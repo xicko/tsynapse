@@ -130,7 +130,7 @@ test('tells about a failure after the form was closed, above the rules', async (
   await waitFor(() => expect(saving.wasReached()).toBe(true));
   expect(button('Adding…')).toBeDisabled();
   fireEvent.press(button('Cancel'));
-  await waitFor(() => expect(screen.queryByText('Add a block rule')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Add a block rule')).not.toBeOnTheScreen());
   saving.open();
   expect(await openRulesWindow().findByText('Rule not added')).toBeOnTheScreen();
   expect(openRulesWindow().getByText(away)).toBeOnTheScreen();
@@ -145,11 +145,11 @@ test('deletes a rule only after it was confirmed', async () => {
   const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
   fireEvent.press(remove);
   fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
-  await waitFor(() => expect(screen.queryByText('Delete this rule?')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Delete this rule?')).not.toBeOnTheScreen());
   expect(hub.countOf('delete', '/notification-rules/{ruleId}')).toBe(0);
   fireEvent.press(remove);
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(screen.queryByText('pattern 1')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('pattern 1')).not.toBeOnTheScreen());
   expect(hub.requests.at(-2)).toMatchObject({ method: 'DELETE', path: '/notification-rules/1' });
   await sheetToClose('Delete this rule?');
 });
@@ -172,7 +172,7 @@ test('says at the rule why it was not deleted and lets it be tried again', async
     return new Response(null, { status: 204 });
   });
   await confirmDelete();
-  await waitFor(() => expect(screen.queryByText('pattern 1')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('pattern 1')).not.toBeOnTheScreen());
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
@@ -195,7 +195,9 @@ test('says that a rule was not deleted after the rules were closed', async () =>
   await confirmDelete();
   await waitFor(() => expect(deleting.wasReached()).toBe(true));
   fireEvent.press(button('Close'));
-  await waitFor(() => expect(screen.queryByTestId('notification-rules-sheet')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByTestId('notification-rules-sheet')).not.toBeOnTheScreen(),
+  );
   deleting.open();
   expect(await screen.findByText('Rule not deleted')).toBeOnTheScreen();
   expect(screen.getByText(away)).toBeOnTheScreen();
@@ -207,7 +209,9 @@ test('a rule that is being deleted is still busy when the rules are opened again
   await confirmDelete();
   await waitFor(() => expect(deleting.wasReached()).toBe(true));
   fireEvent.press(button('Close'));
-  await waitFor(() => expect(screen.queryByTestId('notification-rules-sheet')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByTestId('notification-rules-sheet')).not.toBeOnTheScreen(),
+  );
   fireEvent.press(button('Block rules'));
   const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
   expect(remove).toBeBusy();

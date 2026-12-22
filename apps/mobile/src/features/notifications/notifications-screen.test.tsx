@@ -144,7 +144,7 @@ test('asks the hub for exactly what was chosen, and only after Apply', async () 
   expect(screen.getByRole('checkbox', { name: 'My phone' })).toBeChecked();
   expect(hub.countOf('get', '/notifications')).toBe(before);
   fireEvent.press(button('Apply'));
-  await waitFor(() => expect(screen.queryByText('Title 2')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Title 2')).not.toBeOnTheScreen());
   expect(await screen.findByText('Title 1')).toBeOnTheScreen();
   expect(lastQuery()).toEqual({
     search: '1',
@@ -172,7 +172,9 @@ test('closing the filters without Apply changes nothing', async () => {
   await openFilters();
   fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'zebra');
   fireEvent.press(button('Close'));
-  await waitFor(() => expect(screen.queryByPlaceholderText('Title, text or app')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByPlaceholderText('Title, text or app')).not.toBeOnTheScreen(),
+  );
   expect(lastQuery()).toEqual({ limit: '50' });
 });
 
@@ -183,7 +185,7 @@ test('narrows the list to the app of a notification', async () => {
   expect(
     await screen.findByRole('button', { name: 'Remove filter App: Example Mail' }),
   ).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByText('Title 2')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Title 2')).not.toBeOnTheScreen());
   expect(lastQuery()).toEqual({ appId: 'com.example.mail', limit: '50' });
   await sheetToClose('Copy text');
 });
@@ -199,7 +201,9 @@ test('deletes a notification once and does not wait for a refresh to hide it', a
   fireEvent.press(remove);
   fireEvent.press(remove);
   expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /Title 1/ })).not.toBeOnTheScreen(),
+  );
   expect(row('Title 2')).toBeOnTheScreen();
   expect(hub.countOf('delete', '/notifications/{notificationId}')).toBe(1);
   await sheetToClose('Copy text');
@@ -212,7 +216,9 @@ test('a notification that another device deleted first counts as deleted', async
   hub.fail('delete', '/notifications/{notificationId}', 404, { detail: 'not found' });
   fireEvent.press(button('Delete'));
   expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /Title 1/ })).not.toBeOnTheScreen(),
+  );
   await sheetToClose('Copy text');
 });
 

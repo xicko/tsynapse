@@ -65,7 +65,9 @@ Answers are typed from the API contract. `hub.connect()` also waits for the refe
 
 A screen that navigates needs the routes around it: `openApp(hub, '/devices')` starts the whole app there with a saved hub, and uses fake timers.
 
-`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows.
+`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows. With a test id as the second argument it reads only that part, such as an open sheet.
+
+Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull()` prints the whole screen on every try and makes a test slow.
 
 ## Android background services
 

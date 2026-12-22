@@ -25,22 +25,24 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 
 ## Catalogue
 
-| Type | Data | Published when | Client does |
-|---|---|---|---|
-| `ready` | none | the socket opens | refetches active queries, since events before it were not delivered |
-| `device.updated` | `deviceId` | a device's config, battery or online state changes | refetches that device and the list |
-| `devices.synced` | none | the tailnet sync adds or removes a device | refetches the list and open devices |
-| `node.updated` | `nodeId` | a node connects, disconnects or changes capabilities | refetches nodes and ADB connections |
-| `notification.created` | `notificationId`, `deviceId` | a mirrored notification is stored | refetches the first page |
-| `note.created` | `noteId`, `deviceId` | a note is stored | refetches the first page |
-| `note.deleted` | `noteId` | a note is deleted | removes it from the cache |
-| `job.updated` | `jobId` | a job changes or a run finishes | refetches that job, its runs and the list. A start has no event, so the app asks every 2 seconds while a run it knows is not finished |
-| `settings.updated` | none | settings change | refetches settings |
-| `file.created` | `fileId` | an upload completes and its hash matches | refetches files |
-| `file.deleted` | `fileId` | a file is deleted or expires | removes it from the cache |
-| `agent.session.updated` | `sessionId` | an agent session changes state | refetches that session |
-| `agent.event.created` | `sessionId`, `sequence` | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence |
-| `agent.approval.updated` | `approvalId`, `sessionId` | an approval is requested or decided | refetches approvals |
+| Type                     | Data                         | Published when                                                                                        | Client does                                                         |
+| ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `ready`                  | none                         | the socket opens                                                                                      | refetches active queries, since events before it were not delivered |
+| `device.updated`         | `deviceId`                   | a device's config, battery or online state changes                                                    | refetches that device and the list                                  |
+| `devices.synced`         | none                         | the tailnet sync adds or removes a device                                                             | refetches the list and open devices                                 |
+| `node.updated`           | `nodeId`                     | a node connects, disconnects or changes capabilities                                                  | refetches nodes, ADB connections and the agents that nodes offer    |
+| `notification.created`   | `notificationId`, `deviceId` | a mirrored notification is stored                                                                     | refetches the first page                                            |
+| `note.created`           | `noteId`, `deviceId`         | a note is stored                                                                                      | refetches the first page                                            |
+| `note.deleted`           | `noteId`                     | a note is deleted                                                                                     | removes it from the cache                                           |
+| `job.updated`            | `jobId`                      | a job changes or a run finishes                                                                       | refetches that job, its runs and the list                           |
+| `settings.updated`       | none                         | settings change                                                                                       | refetches settings                                                  |
+| `file.created`           | `fileId`                     | an upload completes and its hash matches                                                              | refetches files                                                     |
+| `file.deleted`           | `fileId`                     | a file is deleted or expires                                                                          | removes it from the cache                                           |
+| `agent.session.updated`  | `sessionId`                  | an agent session changes state                                                                        | refetches that session                                              |
+| `agent.event.created`    | `sessionId`, `sequence`      | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence                              |
+| `agent.approval.updated` | `approvalId`, `sessionId`    | an approval is requested or decided                                                                   | refetches approvals                                                 |
+
+A run of a job that starts has no event. The app asks every 2 seconds while a run it knows is not finished.
 
 ## Adding an event
 

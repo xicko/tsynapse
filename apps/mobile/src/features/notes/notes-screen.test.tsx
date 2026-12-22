@@ -87,7 +87,7 @@ test('follows notes that other devices write and delete', async () => {
   expect(await screen.findByText('Note 5')).toBeOnTheScreen();
   hub.answer('get', '/notes', () => new Promise<never>(() => undefined));
   hub.publish({ type: 'note.deleted', data: { noteId: '4' } });
-  await waitFor(() => expect(screen.queryByText('Note 4')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Note 4')).not.toBeOnTheScreen());
   expect(screen.getByText('Note 5')).toBeOnTheScreen();
 });
 

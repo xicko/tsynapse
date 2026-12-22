@@ -176,7 +176,7 @@ test('deletes a job after a question, also when it is already gone', async () =>
   expect(hub.countOf('delete', '/jobs/{jobId}')).toBe(0);
   fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1) ?? button('Delete'));
   expect(await screen.findByText('Stand up deleted')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByText('Stand up')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Stand up')).not.toBeOnTheScreen());
   expect(screen.getByText('Water')).toBeOnTheScreen();
   await sheetToClose('Its history goes too.');
 });
