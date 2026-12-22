@@ -47,8 +47,9 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Coding agents
 
-An agent runs with the rights of the user who runs the node. `agent` works only when it is in `TSYN_NODE_CAPABILITIES` and `TSYN_AGENT_ROOTS` names at least one folder.
+An agent runs with the rights of the user who runs the node. `agent` works only when it is in `TSYN_NODE_CAPABILITIES`, `TSYN_AGENT_ROOTS` names at least one folder and the hub [trusts the node](#nodes) with it.
 
+- When the hub no longer trusts a node with `agent`, the node stops its agents, because nobody could stop or answer them. It keeps the events that the hub does not have yet and sends them once it is trusted again.
 - An agent starts only inside those folders. The path is checked after its symlinks are resolved. This limits where an agent starts, not what an allowed command can reach.
 - Nothing turns permission checks off. An unknown policy is refused, and no request can choose a mode that skips them.
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -321,22 +322,28 @@ func (e *Executor) stop(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	}
 }
 
-func (e *Executor) Close() {
+func (e *Executor) running() []*session {
 	e.mutex.Lock()
-	e.closed = true
-	running := make([]*session, 0, len(e.sessions))
-	for _, session := range e.sessions {
-		running = append(running, session)
-	}
-	e.mutex.Unlock()
+	defer e.mutex.Unlock()
+	return slices.Collect(maps.Values(e.sessions))
+}
+
+func (e *Executor) shutDown(running []*session, reason string) {
 	var group sync.WaitGroup
 	for _, session := range running {
 		group.Go(func() {
-			session.shutDown()
+			session.shutDown(reason)
 			<-session.done
 		})
 	}
 	group.Wait()
+}
+
+func (e *Executor) Close() {
+	e.mutex.Lock()
+	e.closed = true
+	e.mutex.Unlock()
+	e.shutDown(e.running(), shutdownReason)
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	for _, box := range e.boxes {

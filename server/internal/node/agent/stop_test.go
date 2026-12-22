@@ -123,3 +123,53 @@ func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
 		return errors.Is(err, os.ErrNotExist)
 	})
 }
+
+func TestAHubThatStopsTrustingTheComputerLosesNothing(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	working := b.start(b.request(claudeName, folder, "say before\nchildren\nhang"))
+	children := agenttest.Children(t, folder)
+	b.waitForState(working, stateWorking)
+	resting := b.start(b.request(codexName, folder, "say ready"))
+	b.waitForState(resting, stateIdle)
+	b.unlink()
+	finished := b.start(b.request(claudeName, folder, "say unheard\ncrash boom"))
+	<-b.executor.find(finished).done
+
+	b.hub.set(func() { b.hub.untrusted = true })
+	b.link()
+	agenttest.Eventually(t, "every agent stops", func() bool { return len(b.executor.running()) == 0 })
+	if slices.ContainsFunc(children, agenttest.IsRunning) {
+		t.Fatal("a child process runs where nobody can stop it")
+	}
+	b.unlink()
+	b.hub.set(func() { b.hub.untrusted = false })
+	b.link()
+
+	lines := outline(b.waitForState(working, stateFailed))
+	if !slices.Contains(lines, "message before") {
+		t.Fatalf("events = %q", lines)
+	}
+	if lines = outline(b.waitForState(finished, stateFailed)); !slices.Contains(lines, "message unheard") {
+		t.Fatalf("events = %q", lines)
+	}
+	for _, id := range []string{working, finished, resting} {
+		wantInOrder(t, b.hub.received(id))
+	}
+	if last := outline(b.hub.received(resting)); last[len(last)-1] != "state "+stateIdle {
+		t.Fatalf("an idle session became %q", last)
+	}
+}
+
+func TestAnAgentWithoutNewsStopsWhenTheHubStopsTrusting(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	id := b.start(b.request(claudeName, b.computer.Folder("app"), "hang"))
+	b.waitForState(id, stateWorking)
+	agenttest.Eventually(t, "the hub has every event", func() bool { return b.executor.find(id).box.isEmpty() })
+	b.unlink()
+	b.hub.set(func() { b.hub.untrusted = true })
+	b.link()
+	agenttest.Eventually(t, "the agent stops", func() bool { return len(b.executor.running()) == 0 })
+}

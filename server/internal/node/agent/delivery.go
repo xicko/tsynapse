@@ -16,9 +16,22 @@ const (
 	longestRetry   = 30 * time.Second
 )
 
+var errNotTrusted = errors.New("the hub does not use agents on this computer")
+
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	e.hub.set(hub)
 	defer e.hub.clear(hub)
+	err := e.exchange(ctx, hub)
+	if !errors.Is(err, errNotTrusted) {
+		return err
+	}
+	e.logger.Warn("running agents are stopped and their events are kept", "reason", err)
+	e.shutDown(e.running(), untrustedReason)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (e *Executor) exchange(ctx context.Context, hub node.Caller) error {
 	for _, box := range e.leftBoxes() {
 		for !box.isEmpty() {
 			if err := e.deliver(ctx, hub, box); err != nil {
@@ -96,6 +109,9 @@ func (e *Executor) deliver(ctx context.Context, hub node.Caller, box *outbox) er
 		if !errors.As(err, &refused) {
 			return fmt.Errorf("deliver agent events: %w", err)
 		}
+		if refused.Code == nodelink.CodeForbidden {
+			return errNotTrusted
+		}
 		if isRefusal(err) {
 			e.logger.Warn("the hub does not take the events of a session", "session", box.sessionID, "error", err)
 			e.abandon(box)
@@ -165,6 +181,8 @@ func (e *Executor) compare(ctx context.Context, hub node.Caller, report nodelink
 			return result, nil
 		case !errors.As(err, &refused):
 			return result, fmt.Errorf("compare the running agents with the hub: %w", err)
+		case refused.Code == nodelink.CodeForbidden:
+			return result, errNotTrusted
 		case isRefusal(err):
 			e.logger.Warn("the hub does not compare running agents", "error", err)
 			return result, nil

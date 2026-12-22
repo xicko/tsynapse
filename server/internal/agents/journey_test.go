@@ -202,3 +202,33 @@ func TestALinkOutOfTheAllowedFoldersIsRefused(t *testing.T) {
 		t.Fatalf("the session is %+v", session)
 	}
 }
+
+func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	folder := computer.Folder("app")
+	running := s.start("say first\nchildren\nhang", target("workshop", "claude", folder))[0].ID
+	children := agenttest.Children(t, folder)
+	s.waitForState(running, "working")
+	s.stopHub()
+	s.trusted = []string{"attic"}
+	s.startHub()
+
+	agenttest.Eventually(t, "the agent ends", func() bool { return !slices.ContainsFunc(children, agenttest.IsRunning) })
+	refused := s.start("say hello", target("workshop", "claude", folder))[0]
+	if refused.State != "failed" || !strings.Contains(refused.Failure, "does not use agent") {
+		t.Fatalf("the session on a computer without trust is %+v", refused)
+	}
+	coretest.WantStatus(t, s.say(running, "go on"), http.StatusServiceUnavailable)
+
+	s.stopHub()
+	s.trusted = []string{"workshop"}
+	s.startHub()
+	s.waitForState(running, "failed")
+	coretest.WantStatus(t, s.say(running, "say second"), http.StatusAccepted)
+	s.waitForState(running, "idle")
+	if got := messages(s.timeline(running)); !slices.Equal(got, []string{"first", "second"}) {
+		t.Fatalf("messages = %q", got)
+	}
+}

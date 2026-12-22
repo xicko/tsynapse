@@ -25,9 +25,10 @@ const (
 	reasonLimit  = 500
 	nameLimit    = 200
 
-	endedReason    = "the agent ended unexpectedly"
-	shutdownReason = "the node on this computer was shut down, send a message to continue"
-	missingReason  = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
+	endedReason     = "the agent ended unexpectedly"
+	shutdownReason  = "the node on this computer was shut down, send a message to continue"
+	untrustedReason = "the hub stopped using agents on this computer, send a message to continue"
+	missingReason   = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
 )
 
 type session struct {
@@ -295,7 +296,7 @@ func (s *session) fail(reason string) {
 	go s.end(stateFailed, reason)
 }
 
-func (s *session) shutDown() {
+func (s *session) shutDown(reason string) {
 	s.mutex.Lock()
 	idle := s.state == stateIdle
 	s.mutex.Unlock()
@@ -303,7 +304,7 @@ func (s *session) shutDown() {
 		s.end(stateIdle, "")
 		return
 	}
-	s.end(stateFailed, shutdownReason)
+	s.end(stateFailed, reason)
 }
 
 func (s *session) decide(ctx context.Context, tool, summary string) nodelink.AgentDecision {

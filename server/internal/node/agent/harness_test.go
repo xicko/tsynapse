@@ -35,13 +35,23 @@ type standInHub struct {
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	failing   error
 	forgetful bool
+	untrusted bool
 }
 
 func newStandInHub() *standInHub {
 	return &standInHub{events: map[string][]nodelink.AgentEvent{}}
 }
 
+func (h *standInHub) refuses() bool {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return h.untrusted
+}
+
 func (h *standInHub) Call(ctx context.Context, method string, parameters, result any) error {
+	if h.refuses() {
+		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
+	}
 	switch request := parameters.(type) {
 	case nodelink.AgentEvents:
 		return h.store(request, result)
