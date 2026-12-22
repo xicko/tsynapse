@@ -99,7 +99,7 @@ In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `b
 | `mirror/`                          | reads notifications, filters them, stores them and sends them in order                                             |
 | `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages                                    |
 | `schedule/`                        | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
-| `wireless/`                        | ADB for the tailnet on a rooted phone: the root shell, the check of the Magisk module and a look at the port       |
+| `wireless/`                        | ADB for the tailnet on a rooted phone: the root shell, the check of the Magisk module, and the watch over the port |
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 
@@ -125,7 +125,14 @@ After a change in that folder:
 2. Run `test:android`. `BootModuleTest` fails and shows the new SHA-256. Put it into `BootModule.kt`.
 3. A phone that has the module says that it is outdated until the owner turns the switch off and on.
 
-`wireless-adb.test.mjs` runs the script against a fake phone in `testing/`, with a firewall that is asked who gets through. It needs no Android SDK and runs with `test`.
+The script answers with one fact per line, such as `result=done`, `port=5555` or `kept=<SHA-256 of the installed module>`. Every result has a name in `RootResult.kt` and a sentence in `root-results.ts`.
+
+`wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, with a firewall that is asked who gets through. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. **The script has not run on a real rooted phone yet**, so try these there after a change:
+
+1. Open the port, then connect from a computer of the tailnet and from one on the same Wi-Fi without Tailscale. Only the first may get an answer.
+2. Restart Android without the phone, for example with `stop; start` as root, and try both again.
+3. Turn on **Open it again after a restart**, restart the phone and try both again.
+4. Close the port and restart once more. The port stays closed and Magisk no longer lists the module.
 
 ### Push messages
 

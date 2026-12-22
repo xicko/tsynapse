@@ -43,26 +43,44 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ADB gives full control of a phone. The Android app can open it for the hub under **Settings > Background Services**, with root.
 
-| | Port 5555 through root (used) | Wireless debugging of Android 11 and newer (not used) |
+| | A fixed port through root (used) | Wireless debugging of Android 11 and newer (not used) |
 | --- | --- | --- |
 | Who gets in | A computer whose key was allowed on the screen of the phone. Keys that were allowed over USB count | A computer that was paired with a code on the screen |
 | Encryption | None by ADB. WireGuard encrypts it on the tailnet | TLS |
-| Port | 5555 | A new one each time it is turned on |
+| Port | 5555, or the one that ADB already uses | A new one each time it is turned on |
 | Network it can be limited to | The tailnet. The firewall rule is there before the port opens | None by Android. A rule could only follow after Android chose the port |
 | Without Wi-Fi | Works | Android turns it off |
-| After a restart | Closed, unless the owner installs the module | Usually off, because Android looks for a known Wi-Fi before there is one |
+| After a restart | Closed, unless a module opens it | Usually off, because Android looks for a known Wi-Fi before there is one |
 
-ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for port 5555 is dropped unless it comes in through the VPN interface, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone and every other VPN.
+ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for the port is dropped unless it comes in through a VPN interface, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone.
 
 - **Only a press opens it.** The app first says what it opens and for whom, and then asks for root. Reading the state needs no root. No event, push message or notification leads to a root command, and the hub has no call for one.
-- **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the address of the phone, and for the module the path and SHA-256. Each is quoted for the shell, and the script checks the address again.
-- **The limit comes first.** If a rule cannot be set, the port stays closed. When the port is open, the app tries to reach it from the phone itself, which the firewall must refuse, and closes the port if that works. The rules are only removed once ADB has stopped listening.
+- **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the port, the address of the phone, and for the module paths and the SHA-256. Each is quoted for the shell, and the script checks the port and the address again.
+- **The limit comes first.** If a rule cannot be set, the port stays closed. When the port is open, the app tries to reach it from the phone itself, which the firewall must refuse, and closes the port if that works. If it cannot be closed either, the app says so. The rules are only removed once ADB has stopped listening.
+- **The limit survives a restart of Android without a restart of the phone.** Android then clears the `INPUT` rules while ADB goes on listening. The limit is therefore in `PREROUTING` of the `mangle` table, which Android does not touch.
+- **The app also looks every 15 minutes** whether the port it limited can be reached from the phone itself. If so, it shows a notification once. Android can delay this while the phone sleeps.
+- **Only ADB may answer on the port.** ADB proves the computer to the phone, but not the phone to the computer, and the hub types PINs through it. Another app could take the port while USB debugging is off. The firewall drops every answer from that port that is not from ADB, and the script checks who listens.
 - **A phone whose ADB asks nobody is refused.** On some systems `ro.adb.secure` is off, and then every computer gets in without a key.
-- **An open port that is not limited** is shown as a warning, whoever opened it. Android drops the rules if its network service restarts, so the app looks each time the screen is open.
 - **After a restart the port is closed.** To open it again, the owner can install a Magisk module that is part of the app. It opens the port after every start, also before the phone is unlocked. The app checks the SHA-256 of the module, copies it to a folder that only root can write to, and checks it there again before Magisk gets it.
-- **Closing the port also takes the module away.** The module does nothing once the app is uninstalled.
+- **Closing the port also takes the module away.** The module needs a file in the folder of the app. Without the app or its data that file is gone. The module then opens nothing, and removes itself at the next start.
 - An update of the app does not change an installed module. The app then says that it is outdated.
+- **What happens after a restart is only known to root.** The app says so until the owner presses **Check with root**, and forgets the answer when it is closed. The check changes nothing.
 - Every device on the tailnet can reach the port, as far as the access rules of the tailnet allow. The key of ADB decides who gets in. Old keys can be removed in the developer options with **Revoke USB debugging authorizations**.
+
+### A port that is already open
+
+The app looks at the port that ADB is set to, whoever opened it. Before Android 12 it cannot read that setting, so it finds another port than 5555 only with **Check with root**.
+
+- An open port that is not limited is shown as a warning. The hub can use it as it is: root checks that ADB is what answers there, and nothing on the phone changes.
+- The app can also limit or close the port until the next restart. It never moves ADB to another port.
+- It does not install its module next to another one that opens ADB, and does not change the other one. It finds a module or start script by the name of the setting, `adb.tcp.port`, in its files.
+
+### What the limit does not do
+
+- ADB announces itself with mDNS on every network of the phone once it has a port. Everybody on the same Wi-Fi can see that ADB runs, with the serial number, the model and the version of Android. The firewall cannot stop this without stopping mDNS for the whole phone. The app says it before it opens the port.
+- A second VPN at the same time, for example in a work profile, also has a VPN interface. Whoever runs that VPN can reach the port with the tailnet address of the phone, and then needs an allowed key. The rule cannot name the interface of Tailscale, because Android gives it a new name when Tailscale connects again.
+- A device that uses the phone as a hotspot cannot reach the same port number on other computers while the limit is there.
+- After a restart without a module the hub still knows the port, and another app could answer there. The app offers to remove it from the hub.
 
 ## Desktop app
 
