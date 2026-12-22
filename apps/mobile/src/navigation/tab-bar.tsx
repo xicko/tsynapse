@@ -8,6 +8,7 @@ import { XStack } from 'tamagui';
 import { useWaitingApprovals } from '@/features/agents/approvals/approval-queries';
 
 import { arrangeTabs, roomyGap, tightGap } from './arrange-tabs';
+import { arrowKeys } from './arrow-keys';
 import { BarButton } from './bar-button';
 import { chooseTab } from './more-tabs-sheet';
 import { TabItem } from './tab-item';
@@ -68,6 +69,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
       <XStack
         testID="tab-list"
         role="tablist"
+        {...arrowKeys}
         gap={gap}
         items="center"
         grow={roomy ? 0 : shown.length}
