@@ -52,5 +52,6 @@ func TestUnknownDevice(t *testing.T) {
 	bench := newBench(t, phone())
 	coretest.WantStatus(t, bench.api.Get("/devices/n404").Code, http.StatusNotFound)
 	coretest.WantStatus(t, bench.api.Patch("/devices/n404/config", map[string]any{"alertsEnabled": true}).Code, http.StatusNotFound)
+	coretest.WantStatus(t, bench.api.Post("/devices/n404/wake").Code, http.StatusNotFound)
 	bench.wantEvents()
 }

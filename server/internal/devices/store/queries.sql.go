@@ -12,6 +12,28 @@ import (
 	"time"
 )
 
+const claimWake = `-- name: ClaimWake :execrows
+INSERT INTO device_wakes (device_id, attempted_at)
+VALUES ($1, $2)
+ON CONFLICT (device_id) DO UPDATE
+SET attempted_at = excluded.attempted_at
+WHERE device_wakes.attempted_at <= $3
+`
+
+type ClaimWakeParams struct {
+	DeviceID    string
+	AttemptedAt time.Time
+	RestedAt    time.Time
+}
+
+func (q *Queries) ClaimWake(ctx context.Context, arg ClaimWakeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimWake, arg.DeviceID, arg.AttemptedAt, arg.RestedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getDevice = `-- name: GetDevice :one
 SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,

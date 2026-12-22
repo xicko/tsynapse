@@ -83,7 +83,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device", http.MethodGet, "/devices/{deviceId}", tag, "Read a device", http.StatusOK), s.getDevice)
 	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), s.updateConfig)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
-	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send a wake-on-LAN packet from every capable node", http.StatusAccepted), core.NotImplemented[PathInput, core.Empty])
+	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send a wake-on-LAN packet from every capable node", http.StatusAccepted), s.postWake)
 }
 
 func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], error) {
@@ -134,6 +134,13 @@ func (s *Service) putBattery(ctx context.Context, input *ReportBatteryInput) (*c
 		return nil, err
 	}
 	if err := s.ReportBattery(ctx, input.DeviceID, nodelink.BatteryReport(input.Body)); err != nil {
+		return nil, toProblem(err)
+	}
+	return &core.Empty{}, nil
+}
+
+func (s *Service) postWake(ctx context.Context, input *PathInput) (*core.Empty, error) {
+	if err := s.wake(ctx, input.DeviceID); err != nil {
 		return nil, toProblem(err)
 	}
 	return &core.Empty{}, nil

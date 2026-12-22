@@ -84,3 +84,10 @@ SET level = excluded.level,
 WHERE excluded.measured_at >= device_batteries.measured_at
     AND (excluded.level, excluded.charging, excluded.measured_at)
         IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.measured_at);
+
+-- name: ClaimWake :execrows
+INSERT INTO device_wakes (device_id, attempted_at)
+VALUES (@device_id, @attempted_at)
+ON CONFLICT (device_id) DO UPDATE
+SET attempted_at = excluded.attempted_at
+WHERE device_wakes.attempted_at <= @rested_at;
