@@ -60,8 +60,11 @@ func TestStoppingDoesNotWaitForeverForAStuckServer(t *testing.T) {
 			if took := time.Since(started); took > 5*time.Second {
 				t.Fatalf("stopping took %v", took)
 			}
-			if dropped := strings.Count(running.logs.String(), "dropped a push message"); dropped != 4 {
-				t.Fatalf("%d drops are logged, want 4: %s", dropped, running.logs)
+			logged := running.logs.String()
+			dropped := strings.Count(logged, "dropped a push message")
+			forEveryDevice := strings.Count(logged, `"device":""`)
+			if dropped+forEveryDevice != 4 {
+				t.Fatalf("%d drops are logged, %d of them for both devices: %s", dropped, forEveryDevice, logged)
 			}
 		})
 	}
