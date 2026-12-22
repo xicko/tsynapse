@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { SheetProvider } from 'react-native-actions-sheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DesktopNotifications } from '@/desktop/desktop-notifications';
 import { ConnectionToasts } from '@/events/connection-toasts';
@@ -27,7 +28,9 @@ function agentPage(title: string) {
 
 export default function HubLayout() {
   const hubUrl = useHubStore((state) => state.hubUrl);
+  const { bottom } = useSafeAreaInsets();
   if (hubUrl === null) return <ConnectScreen />;
+  const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
   return (
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
@@ -38,11 +41,11 @@ export default function HubLayout() {
           <Stack screenOptions={pageOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="services" options={{ title: 'Background Services' }} />
-            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-            <Stack.Screen name="nodes" options={{ title: 'Computers' }} />
-            <Stack.Screen name="devices/[deviceId]" options={{ title: 'Device' }} />
-            <Stack.Screen name="jobs/[jobId]" options={{ title: 'Cron' }} />
+            <Stack.Screen name="services" options={page('Background Services')} />
+            <Stack.Screen name="settings" options={page('Settings')} />
+            <Stack.Screen name="nodes" options={page('Computers')} />
+            <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+            <Stack.Screen name="jobs/[jobId]" options={page('Cron')} />
             <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
             <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
             <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
