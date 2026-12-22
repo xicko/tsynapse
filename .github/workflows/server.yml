@@ -42,18 +42,9 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - name: Module files are tidy
-        run: go mod tidy -diff
+      - run: make tidy
       - run: make lint
       - run: make test
-      - name: Every platform builds
-        run: |
-          for platform in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
-            GOOS=${platform%/*} GOARCH=${platform#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/tsyn
-          done
-      - name: Generated files are current
-        run: |
-          mkdir -p ../packages/api
-          make generate
-          git diff --exit-code -- . ../packages/api/openapi.json
+      - run: make cross
+      - run: make current
       - run: make vuln
