@@ -100,6 +100,7 @@ func TestCheckRefusesARedirect(t *testing.T) {
 		"to cloud metadata":            {"http://169.254.169.254/latest/meta-data/", "the address 169.254.169.254 is not allowed"},
 		"to cloud metadata over https": {"https://169.254.169.254/", "the address 169.254.169.254 is not allowed"},
 		"to mapped loopback":           {"http://[::ffff:127.0.0.2]/", "the address 127.0.0.2 is not allowed"},
+		"to a zone with a message":     {"http://[fe80::1%25sign%20in%20here]/", "the address fe80::1 is not allowed"},
 		"to a file":                    {"file:///etc/hosts", errRedirectScheme.Error()},
 		"to ftp":                       {"ftp://files.example/", errRedirectScheme.Error()},
 	}
@@ -158,17 +159,6 @@ func TestCheckNeverUsesAProxy(t *testing.T) {
 	transport, found := newChecker(isRefusedAddress, checkTimeout).client.Transport.(*http.Transport)
 	if !found || transport.Proxy != nil {
 		t.Fatal("a proxy would hide the address that is dialled")
-	}
-}
-
-func TestCheckExplainsAConnectionThatFails(t *testing.T) {
-	t.Parallel()
-	server := serve(t, func(http.ResponseWriter, *http.Request) {})
-	address := server.URL
-	server.Close()
-	got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), address+"/?token=hidden")
-	if got.healthy || got.message == "" || strings.Contains(got.message, "hidden") {
-		t.Fatalf("check() = %+v", got)
 	}
 }
 

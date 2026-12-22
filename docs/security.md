@@ -29,6 +29,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 - A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.
 - The address is checked when it is dialled, after the name is resolved and again for every redirect. Loopback, link-local and cloud metadata addresses are refused, also when they are wrapped in an IPv6 address.
+- A check reports the status code or one of the hub's own phrases. Text from the other side is never stored or pushed.
 
 ## Data
 
