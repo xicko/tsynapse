@@ -36,7 +36,14 @@ func (s *Service) receive(ctx context.Context, sender identity.Caller, id uuid.U
 		return progress{}, fmt.Errorf("wait for the upload: %w", err)
 	}
 	defer release()
+	reached, err := s.receiveInTurn(ctx, sender, id, offset, chunk)
+	if err != nil {
+		return progress{}, explain(ctx, err)
+	}
+	return reached, nil
+}
 
+func (s *Service) receiveInTurn(ctx context.Context, sender identity.Caller, id uuid.UUID, offset int64, chunk incoming) (progress, error) {
 	upload, err := s.findUpload(ctx, id)
 	if err != nil {
 		return progress{}, err

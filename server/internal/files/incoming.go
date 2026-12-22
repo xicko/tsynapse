@@ -24,6 +24,7 @@ type incoming struct {
 	length          int64
 	contentType     string
 	setReadDeadline func(time.Time) error
+	closeConnection func()
 }
 
 func incomingFrom(ctx huma.Context) incoming {
@@ -32,6 +33,7 @@ func incomingFrom(ctx huma.Context) incoming {
 		length:          -1,
 		contentType:     ctx.Header("Content-Type"),
 		setReadDeadline: ctx.SetReadDeadline,
+		closeConnection: func() { ctx.SetHeader("Connection", "close") },
 	}
 	if chunk.reader == nil {
 		chunk.reader = http.NoBody
@@ -98,24 +100,30 @@ func atEnd(reader io.Reader) bool {
 }
 
 func (c incoming) guarded(ctx context.Context, idle time.Duration) (io.Reader, func()) {
+	reader := &impatientReader{ctx: ctx, chunk: c, idle: idle}
 	interrupted := make(chan struct{})
 	release := context.AfterFunc(ctx, func() {
 		defer close(interrupted)
 		_ = c.setReadDeadline(time.Unix(1, 0))
 	})
-	stop := func() {
-		if !release() {
+	return reader, func() {
+		undisturbed := release()
+		if !undisturbed {
 			<-interrupted
 		}
-		_ = c.setReadDeadline(time.Time{})
+		if undisturbed && !reader.broken {
+			_ = c.setReadDeadline(time.Time{})
+			return
+		}
+		c.closeConnection()
 	}
-	return &impatientReader{ctx: ctx, chunk: c, idle: idle}, stop
 }
 
 type impatientReader struct {
-	ctx   context.Context
-	chunk incoming
-	idle  time.Duration
+	ctx    context.Context
+	chunk  incoming
+	idle   time.Duration
+	broken bool
 }
 
 func (r *impatientReader) Read(target []byte) (int, error) {
@@ -123,5 +131,9 @@ func (r *impatientReader) Read(target []byte) (int, error) {
 	if r.ctx.Err() != nil {
 		return 0, context.Cause(r.ctx)
 	}
-	return r.chunk.reader.Read(target)
+	count, err := r.chunk.reader.Read(target)
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.broken = true
+	}
+	return count, err
 }

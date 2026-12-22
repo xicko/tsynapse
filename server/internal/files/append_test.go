@@ -1,12 +1,15 @@
 package files
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -15,6 +18,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
 func TestUploadSurvivesARestart(t *testing.T) {
@@ -227,6 +231,37 @@ func TestStalledChunkIsReleased(t *testing.T) {
 	h.wantContent(upload.ID, content)
 }
 
+func TestStalledChunkOfKnownLengthIsReleased(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.service.idle = 200 * time.Millisecond
+	content := pattern(1000, 1)
+	upload := h.create(map[string]any{"name": "a", "sizeBytes": 1000, "sha256": hashOf(content)})
+	address, _, _ := strings.Cut(strings.TrimPrefix(h.url, "http://"), "/")
+	connection, err := new(net.Dialer).DialContext(t.Context(), "tcp", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	if err := connection.SetDeadline(time.Now().Add(patience)); err != nil {
+		t.Fatal(err)
+	}
+	head := fmt.Sprintf("PATCH %s/uploads/%s HTTP/1.1\r\nHost: 127.0.0.1\r\nUpload-Offset: 0\r\nContent-Length: 1000\r\n\r\n", httpx.BasePath, upload.ID)
+	if _, err := connection.Write(append([]byte(head), content[:250]...)); err != nil {
+		t.Fatal(err)
+	}
+	response, err := http.ReadResponse(bufio.NewReader(connection), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusRequestTimeout || response.Header.Get("Upload-Offset") != "250" || !response.Close {
+		t.Fatalf("unexpected response %d %v", response.StatusCode, response.Header)
+	}
+	h.wantAppended(h.append(upload.ID, 250, content[250:]), 1000, "complete")
+	h.wantContent(upload.ID, content)
+}
+
 func TestSlowChunkIsNotStalled(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -257,6 +292,33 @@ func TestCancelStopsARunningAppend(t *testing.T) {
 	h.wantOnDisk(upload.ID, false)
 	if h.events.count(events.FileCreated, upload.ID)+h.events.count(events.FileDeleted, upload.ID) != 0 {
 		t.Fatal("a cancelled upload was published")
+	}
+}
+
+func TestCancelRacesTheLastChunk(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	for range 30 {
+		upload := h.create(map[string]any{"name": "a", "sizeBytes": 100})
+		cancelled := make(chan answer, 1)
+		go func() {
+			got, err := h.send(t.Context(), http.MethodDelete, "/uploads/"+upload.ID, nil, nil)
+			if err != nil {
+				t.Error(err)
+			}
+			cancelled <- got
+		}()
+		appended, removed := h.append(upload.ID, 0, pattern(100, 1)), <-cancelled
+		switch appended.status {
+		case http.StatusNoContent:
+			h.want(removed, http.StatusConflict)
+			h.wantContent(upload.ID, pattern(100, 1))
+		default:
+			h.want(appended, http.StatusNotFound)
+			h.want(removed, http.StatusNoContent)
+			h.want(h.get("/files/"+upload.ID), http.StatusNotFound)
+			h.wantOnDisk(upload.ID, false)
+		}
 	}
 }
 

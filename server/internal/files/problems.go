@@ -29,16 +29,32 @@ func atOffset(problem error, offset int64) error {
 	return huma.ErrorWithHeaders(problem, http.Header{"Upload-Offset": {strconv.FormatInt(offset, 10)}})
 }
 
-func interruption(ctx context.Context, received error) error {
-	cause := context.Cause(ctx)
-	switch {
-	case errors.Is(cause, errNoUpload), errors.Is(cause, errStopping):
-		return cause
-	case errors.Is(received, os.ErrDeadlineExceeded):
-		return errStalled
-	default:
-		return errCutShort
+func explain(ctx context.Context, err error) error {
+	if _, isProblem := errors.AsType[huma.StatusError](err); isProblem {
+		return err
 	}
+	if cause := interruptedBy(ctx); cause != nil {
+		return cause
+	}
+	return err
+}
+
+func interruptedBy(ctx context.Context) error {
+	cause := context.Cause(ctx)
+	if errors.Is(cause, errNoUpload) || errors.Is(cause, errStopping) {
+		return cause
+	}
+	return nil
+}
+
+func interruption(ctx context.Context, received error) error {
+	if cause := interruptedBy(ctx); cause != nil {
+		return cause
+	}
+	if errors.Is(received, os.ErrDeadlineExceeded) {
+		return errStalled
+	}
+	return errCutShort
 }
 
 func invalid(location, message string, value any) error {
