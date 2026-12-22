@@ -130,12 +130,12 @@ export async function sendUpload(options: SendUpload): Promise<string> {
     save({ unchecked: undefined });
   }
 
+  if (source && record().unchecked) await checkSameFile(source);
   const { uploadId } = record();
   if (uploadId !== undefined) {
     const reached = await ask(uploadId);
     if (reached.offset >= sizeBytes) return uploadId;
     if (!source) throw new FileNeededError();
-    if (record().unchecked) await checkSameFile(source);
     show({ name: 'moving' });
     await sendFrom(source, reached);
     return uploadId;

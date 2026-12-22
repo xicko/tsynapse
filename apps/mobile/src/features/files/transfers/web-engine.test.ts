@@ -114,6 +114,26 @@ test.each([
   expect(files.onlyUpload().content).toEqual(content);
 });
 
+test('a different file is refused also when the hub already dropped the upload', async () => {
+  const { engine, told } = await uploadUntilReload();
+  await until(inPhase(engine, 'needs-file'));
+  files.uploads.clear();
+  await choose(engine, browserFile('other.mp4', contentOf(50_000, 3)));
+  await until(() => problemOf(engine) !== '');
+  expect(onlyTransfer(engine).phase).toMatchObject({
+    name: 'needs-file',
+    problem: 'That is a different file.',
+  });
+
+  await choose(engine, browserFile('holiday.mp4', content));
+  await until(inPhase(engine, 'stopped'));
+  expect(onlyTransfer(engine).phase).toMatchObject({ remedy: 'restart' });
+  engine.resume(onlyTransfer(engine).record.id);
+  await until(inPhase(engine, 'none'));
+  expect(files.onlyUpload().content).toEqual(content);
+  expect(told.uploaded).toHaveBeenCalledWith('holiday.mp4');
+});
+
 test('a check of the file that was interrupted is made again', async () => {
   const { engine } = await uploadUntilReload();
   await until(inPhase(engine, 'needs-file'));
