@@ -36,8 +36,8 @@ function useRoomProblem(files: readonly ChosenFile[]): string | undefined {
     return `The hub takes files up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
   }
   const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
-  if (!space || needed <= space.freeBytes) return undefined;
-  return `This needs ${formatBytes(needed)}, and the hub has ${formatBytes(space.freeBytes)} free.`;
+  if (!space || needed <= space.availableBytes) return undefined;
+  return `This needs ${formatBytes(needed)}, and the hub has ${formatBytes(space.availableBytes)} free.`;
 }
 
 function useChosenFiles(first: readonly ChosenFile[]) {

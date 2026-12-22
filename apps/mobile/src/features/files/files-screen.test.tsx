@@ -146,7 +146,7 @@ describe('uploading', () => {
   });
 
   test('does not send what the hub has no room for', async () => {
-    files.freeBytes = 1_000;
+    files.availableBytes = 1_000;
     renderWithHub(hub, <FilesScreen />);
     await screen.findByText('1000 B free of 100 GB');
     press('Upload files');

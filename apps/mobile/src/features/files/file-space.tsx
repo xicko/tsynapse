@@ -16,13 +16,13 @@ export function FileSpace() {
       </Text>
     );
   }
-  const { usedBytes, freeBytes, totalBytes } = data;
-  const percent = percentOf(totalBytes - freeBytes, totalBytes);
+  const { usedBytes, availableBytes, totalBytes } = data;
+  const percent = percentOf(totalBytes - availableBytes, totalBytes);
   return (
     <YStack gap="$2">
       <XStack flexWrap="wrap" justify="space-between" columnGap="$3">
         <Text fontSize="$2" color="$color9">
-          {`${formatBytes(freeBytes)} free of ${formatBytes(totalBytes)}`}
+          {`${formatBytes(availableBytes)} free of ${formatBytes(totalBytes)}`}
         </Text>
         <Text fontSize="$2" color="$color9">
           {`Files: ${formatBytes(usedBytes)}`}

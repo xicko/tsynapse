@@ -14,6 +14,7 @@ type Interrupt = (request: ReceivedRequest) => Promise<Response | undefined> | R
 
 const createdAt = '2026-01-02T03:04:05Z';
 const maxChunkBytes = 64 << 20;
+const reservedBytes = 1024 ** 3;
 
 const lastPart = (path: string) => path.split('/').at(-1) ?? '';
 const at = (offset: number) => ({ 'Upload-Offset': String(offset) });
@@ -24,7 +25,7 @@ export class FakeFiles {
   readonly contents = new Map<string, Uint8Array<ArrayBuffer>>();
   readonly chunks: { readonly offset: number; readonly length: number }[] = [];
   readonly ranges: string[] = [];
-  freeBytes = 10 * 1024 ** 3;
+  availableBytes = 10 * 1024 ** 3;
   uploadLimit = maxChunkBytes;
   beforeCreate: Interrupt = () => undefined;
   beforeAppend: Interrupt = () => undefined;
@@ -37,7 +38,12 @@ export class FakeFiles {
     hub.respond('delete', '/files/{fileId}', ({ path }) => this.remove(lastPart(path)));
     hub.respond('get', '/files/{fileId}/content', (request) => this.read(request));
     hub.respond('get', '/file-space', () =>
-      json(200, { usedBytes: 0, freeBytes: this.freeBytes, totalBytes: 100 * 1024 ** 3 }),
+      json(200, {
+        usedBytes: 0,
+        freeBytes: this.availableBytes + reservedBytes,
+        availableBytes: this.availableBytes,
+        totalBytes: 100 * 1024 ** 3,
+      }),
     );
     hub.respond('post', '/uploads', (request) => this.create(request));
     hub.respond('get', '/uploads/{uploadId}', ({ path }) => this.findUpload(lastPart(path)));
