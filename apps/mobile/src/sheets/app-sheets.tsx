@@ -4,6 +4,7 @@ import { SheetRegister } from 'react-native-actions-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
+import { JobSheet } from '@/features/jobs/job-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
 import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
@@ -16,6 +17,7 @@ const sheets = {
   'confirm-sheet': ConfirmSheet,
   'device-control-sheet': DeviceControlSheet,
   'hub-address-sheet': HubAddressSheet,
+  'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,

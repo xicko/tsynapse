@@ -1,0 +1,117 @@
+import type { Job, JobRun } from '@tsynapse/api';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { screen } from 'expo-router/testing-library';
+
+import { installFakeHub } from '@/testing/fake-hub';
+import { createJob, createRun } from '@/testing/job-fixture';
+import { openApp } from '@/testing/open-app';
+
+const hub = installFakeHub();
+let job: Job;
+let runs: JobRun[] = [];
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const list = () => screen.getByTestId('job-runs');
+
+beforeEach(() => {
+  job = createJob();
+  runs = [
+    createRun({ id: 'run-2', trigger: 'manual', finishedAt: '2026-01-02T03:04:06.500Z' }),
+    createRun({ id: 'run-1', status: 'failed', message: 'no device answered' }),
+  ];
+  hub.answer('get', '/jobs', () => ({ items: [job] }));
+  hub.answer('get', '/jobs/{jobId}', () => job);
+  hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: runs }));
+});
+
+afterEach(() => jest.useRealTimers());
+
+const open = async () => {
+  const app = await openApp(hub, '/jobs/job-1');
+  await screen.findByText('Stretch your legs');
+  return app;
+};
+
+test('opens the history of a job from the list and goes back', async () => {
+  const app = await openApp(hub, '/crons');
+  fireEvent.press(await screen.findByRole('button', { name: 'History of Stand up' }));
+  expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();
+  expect(screen.getByText('no device answered')).toBeOnTheScreen();
+  expect(app.getPathname()).toBe('/jobs/job-1');
+});
+
+test('reads older runs at the end and offers to try again when that fails', async () => {
+  hub.answer('get', '/jobs/{jobId}/runs', { items: runs.slice(0, 1), nextCursor: 'run-2' });
+  await open();
+  await screen.findByText('By hand · 1.5 s');
+  hub.fail('get', '/jobs/{jobId}/runs', 400, { detail: 'bad cursor' });
+  fireEvent(list(), 'endReached');
+  const more = await screen.findByRole('button', { name: 'Load more' });
+  hub.answer('get', '/jobs/{jobId}/runs', ({ query }) =>
+    query['cursor'] === 'run-2' ? { items: runs.slice(1) } : { items: [] },
+  );
+  fireEvent.press(more);
+  expect(await screen.findByText('no device answered')).toBeOnTheScreen();
+  expect(screen.getByText('By hand · 1.5 s')).toBeOnTheScreen();
+});
+
+test('adds a run when the hub tells that it ended', async () => {
+  await open();
+  await hub.connect();
+  runs = [createRun({ id: 'run-3', message: 'sent to 2 devices' }), ...runs];
+  hub.publish({ type: 'job.updated', data: { jobId: 'job-1' } });
+  expect(await screen.findByText('sent to 2 devices')).toBeOnTheScreen();
+});
+
+test('follows a run that has not ended', async () => {
+  runs = [createRun({ id: 'run-3', status: 'running' })];
+  await open();
+  await screen.findByText('Running…');
+  runs = [createRun({ id: 'run-3', status: 'succeeded', message: 'done' })];
+  await act(() => jest.advanceTimersByTimeAsync(2_500));
+  expect(await screen.findByText('done')).toBeOnTheScreen();
+});
+
+test('says so when a job never ran', async () => {
+  runs = [];
+  await open();
+  expect(await screen.findByText('This job never ran.')).toBeOnTheScreen();
+});
+
+test('shows the job also when its runs cannot be read', async () => {
+  hub.fail('get', '/jobs/{jobId}/runs', 403, { detail: 'not allowed' });
+  await open();
+  expect(await screen.findByText('not allowed')).toBeOnTheScreen();
+  expect(button('Edit Stand up')).toBeOnTheScreen();
+  expect(screen.queryByText('This job never ran.')).toBeNull();
+});
+
+test.each([404, 422])('a link to a job that answers %i leads to the list', async (status) => {
+  hub.fail('get', '/jobs/{jobId}', status, { detail: 'job not found' });
+  const app = await openApp(hub, '/jobs/old');
+  expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
+  fireEvent.press(button('Go to crons'));
+  await waitFor(() => expect(app.getPathname()).toBe('/crons'));
+});
+
+test('a job that is deleted elsewhere while it is open says that it is gone', async () => {
+  await open();
+  await hub.connect();
+  hub.fail('get', '/jobs/{jobId}', 404, { detail: 'job not found' });
+  hub.publish({ type: 'job.updated', data: { jobId: 'job-1' } });
+  expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
+});
+
+test('goes to the list after the job was deleted here', async () => {
+  const app = await open();
+  hub.respond('delete', '/jobs/{jobId}', () => {
+    hub.fail('get', '/jobs/{jobId}', 404);
+    hub.answer('get', '/jobs', { items: [] });
+    return new Response(null, { status: 204 });
+  });
+  fireEvent.press(button('Delete Stand up'));
+  await screen.findByText('Its history goes too.');
+  fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1) ?? button('Delete'));
+  await waitFor(() => expect(app.getPathname()).toBe('/crons'));
+  expect(await screen.findByText('No jobs yet')).toBeOnTheScreen();
+});

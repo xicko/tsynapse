@@ -1,0 +1,37 @@
+import type { Job, JobRun } from '@tsynapse/api';
+
+import type { JobKind } from './job-draft';
+
+export const jobKinds = [
+  { value: 'reminder', label: 'Reminder' },
+  { value: 'day_count', label: 'Day count' },
+  { value: 'health_check', label: 'Health check' },
+] as const satisfies readonly { readonly value: JobKind; readonly label: string }[];
+
+const runStates = {
+  running: { label: 'Running…', color: '$color10' },
+  succeeded: { label: 'Succeeded', color: '$green10' },
+  failed: { label: 'Failed', color: '$red10' },
+} as const;
+
+export function kindLabel(kind: JobKind): string {
+  return jobKinds.find(({ value }) => value === kind)?.label ?? kind;
+}
+
+export function runState({ status }: Pick<JobRun, 'status'>) {
+  return runStates[status];
+}
+
+export function subjectOf({ kind, parameters }: Pick<Job, 'kind' | 'parameters'>): string {
+  const { message = '', since = '', url = '' } = parameters;
+  if (kind === 'health_check') return url;
+  if (kind === 'reminder') return message;
+  return message ? `Since ${since}: ${message}` : `Since ${since}`;
+}
+
+export function runLength({ startedAt, finishedAt }: JobRun): string | undefined {
+  if (!finishedAt) return undefined;
+  const milliseconds = Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt));
+  if (milliseconds < 1_000) return `${milliseconds} ms`;
+  return `${(milliseconds / 1_000).toFixed(1)} s`;
+}
