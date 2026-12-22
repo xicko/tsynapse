@@ -1,5 +1,4 @@
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
-import { useRef } from 'react';
 
 type FetchOptions = { readonly cancelRefetch: boolean };
 type FetchState = Pick<UseInfiniteQueryResult, 'fetchStatus'>;
@@ -16,19 +15,9 @@ type LoadableQuery = Paging &
 
 const joinRunningFetch = { cancelRefetch: false };
 
-async function fetchNext(query: LoadableQuery) {
+export async function loadMore(query: LoadableQuery): Promise<void> {
+  if (!query.hasNextPage) return;
   let state: FetchState = query;
   while (state.fetchStatus === 'fetching') state = await query.refetch(joinRunningFetch);
   await query.fetchNextPage?.(joinRunningFetch);
-}
-
-export function useLoadMore(query: LoadableQuery): () => void {
-  const running = useRef(false);
-  return () => {
-    if (!query.hasNextPage || running.current) return;
-    running.current = true;
-    void fetchNext(query).finally(() => {
-      running.current = false;
-    });
-  };
 }

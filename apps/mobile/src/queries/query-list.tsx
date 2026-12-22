@@ -4,7 +4,7 @@ import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
 import { Button, Spinner, Text, View, YStack } from 'tamagui';
 
 import { QueryView, type QueryState } from './query-view';
-import { useLoadMore, type Paging } from './use-load-more';
+import { loadMore, type Paging } from './load-more';
 import { useManualRefresh } from './use-manual-refresh';
 
 const gap = 13;
@@ -47,9 +47,9 @@ export function QueryList<Item>({
 }: QueryListProps<Item>) {
   const { width } = useWindowDimensions();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const loadMore = useLoadMore(query);
   const { data, error, fetchStatus, refetch, isFetchingNextPage, isFetchNextPageError } = query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
+  const loadNextPage = () => void loadMore(query);
   const listError = isFetchNextPageError ? null : error;
 
   return (
@@ -73,10 +73,14 @@ export function QueryList<Item>({
           columnWrapperStyle={columns > 1 ? { gap } : undefined}
           contentContainerStyle={{ flexGrow: 1, gap, padding: gap }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-          onEndReached={isFetchNextPageError ? undefined : loadMore}
+          onEndReached={isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
           ListFooterComponent={
-            <Footer loading={isFetchingNextPage} failed={isFetchNextPageError} onRetry={loadMore} />
+            <Footer
+              loading={isFetchingNextPage}
+              failed={isFetchNextPageError}
+              onRetry={loadNextPage}
+            />
           }
         />
       )}

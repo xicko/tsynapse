@@ -5,7 +5,7 @@ import { ConnectionToasts } from '@/events/connection-toasts';
 import { NodesScreen } from '@/features/nodes/nodes-screen';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
-import { changeNetwork } from '@/testing/fake-network';
+import { changeNetwork, networkListeners } from '@/testing/fake-network';
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 import { renderWithHub } from '@/testing/render-with-hub';
 
@@ -89,4 +89,5 @@ test('nothing runs after the session ends', async () => {
   appState.change('active');
   changeNetwork('CELLULAR');
   expect(FakeSocket.opened).toHaveLength(opened);
+  expect(networkListeners()).toBe(0);
 });
