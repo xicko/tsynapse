@@ -101,7 +101,7 @@ func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.
 	appID := s.aliases.appOf(content.Platform, content.AppID)
 	s.events.Publish(events.NotificationCreated, events.NotificationData{NotificationID: id.String(), DeviceID: caller.DeviceID})
 	if err := s.push.Send(ctx, pushMessage(caller, id, appID, content)); err != nil {
-		s.logger.Error("a mirrored notification was not pushed", "notification", id)
+		s.logger.Error("a mirrored notification was not pushed", "notification", id, "error", err)
 	}
 	s.apps.refresh(content.Platform, appID)
 }

@@ -16,8 +16,27 @@ import (
 
 type refusingPush struct{}
 
-func (refusingPush) Send(_ context.Context, message core.Message) error {
-	return errors.New("refused " + message.Title + " " + message.Body)
+func (refusingPush) Send(context.Context, core.Message) error {
+	return errors.New("the queue is full")
+}
+
+func TestAFailedPushIsExplained(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.Dependencies.Push = refusingPush{}
+	h.service = h.newService()
+	result := mirror(t, h.serve(t, phone), phone, nil)
+	wantOutcome(t, result, outcomeStored)
+
+	logs := h.logs.String()
+	for _, want := range []string{"a mirrored notification was not pushed", result.NotificationID, "the queue is full"} {
+		if !strings.Contains(logs, want) {
+			t.Errorf("logged %s without %q", logs, want)
+		}
+	}
+	if strings.Contains(logs, "See you at six") {
+		t.Errorf("logged the notification: %s", logs)
+	}
 }
 
 func TestNotificationTextIsNeverLogged(t *testing.T) {
