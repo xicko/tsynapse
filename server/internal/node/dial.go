@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"tailscale.com/client/local"
 
+	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -73,12 +75,16 @@ func (d dialer) recognize(ctx context.Context, local, remote net.Addr) (string, 
 	return device, nil
 }
 
-func (d dialer) deviceAt(ctx context.Context, local, remote net.Addr) (string, error) {
-	near, err := netip.ParseAddrPort(local.String())
+func tailnetClient(settings config.Node) *local.Client {
+	return &local.Client{Socket: settings.TailscaleSocket, UseSocketOnly: settings.TailscaleSocket != ""}
+}
+
+func (d dialer) deviceAt(ctx context.Context, here, there net.Addr) (string, error) {
+	near, err := netip.ParseAddrPort(here.String())
 	if err != nil {
 		return "", fmt.Errorf("read the address of this computer: %w", err)
 	}
-	far, err := netip.ParseAddrPort(remote.String())
+	far, err := netip.ParseAddrPort(there.String())
 	if err != nil {
 		return "", fmt.Errorf("read the address of the hub: %w", err)
 	}
@@ -94,7 +100,7 @@ func (d dialer) deviceAt(ctx context.Context, local, remote net.Addr) (string, e
 	if !through {
 		return "", fmt.Errorf("%s is not reached through Tailscale, is it connected?", far.Addr())
 	}
-	hub, err := d.tailnet.Resolve(ctx, remote.String())
+	hub, err := d.tailnet.Resolve(ctx, there.String())
 	if errors.Is(err, identity.ErrUnknownPeer) {
 		return "", fmt.Errorf("%s is not a device on the tailnet", far.Addr())
 	}

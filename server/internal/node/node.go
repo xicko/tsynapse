@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
-	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -56,9 +55,8 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	if err != nil {
 		return nil, err
 	}
-	client := &local.Client{Socket: settings.TailscaleSocket}
 	node := &Node{
-		hub:    dialer{address: address, device: settings.HubDevice, tailnet: identity.NewTailscale(client)},
+		hub:    dialer{address: address, device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))},
 		logger: logger,
 	}
 	for _, executor := range executors {

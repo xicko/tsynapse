@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -129,5 +130,24 @@ func TestTheReasonForALostLinkIsShort(t *testing.T) {
 	}
 	if length := len([]rune(entry.Reason)); length != longestReason {
 		t.Fatalf("the reason has %d characters, want %d", length, longestReason)
+	}
+}
+
+func TestTheConfiguredTailscaleSocketIsTheOneAsked(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const socket = "tailscaled.sock"
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(response, `{"BackendState":"Running","TailscaleIPs":["100.64.0.5"]}`)
+	})}
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(func() { _ = server.Close() })
+
+	tailnet := identity.NewTailscale(tailnetClient(config.Node{TailscaleSocket: socket}))
+	if own, err := tailnet.HasAddress(t.Context(), netip.MustParseAddr("100.64.0.5")); err != nil || !own {
+		t.Fatalf("HasAddress() = %v, %v, want the answer of the configured one", own, err)
 	}
 }
