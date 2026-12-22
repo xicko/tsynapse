@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
-    "./jest": "./jest/index.js"
+    "./jest": "./jest/index.js",
+    "./testing": "./src/testing/contrast.ts"
   },
   "scripts": {
     "lint": "eslint .",

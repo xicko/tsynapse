@@ -1,0 +1,54 @@
+import { screen } from '@testing-library/react-native';
+import { contrast, mix, toRgb, type Rgb } from '@tsynapse/ui/testing';
+import { StyleSheet, type TextStyle } from 'react-native';
+
+type Tree = ReturnType<typeof screen.toJSON>;
+type Host = Exclude<Tree, null | readonly unknown[]>;
+type Show = (color: Rgb) => Rgb;
+
+type PaintedText = {
+  readonly text: string;
+  readonly contrast: number;
+};
+
+function styleOf({ props }: Host) {
+  const { backgroundColor, color, opacity, position } = StyleSheet.flatten<TextStyle>([
+    props.style as TextStyle,
+  ]);
+  return {
+    background: typeof backgroundColor === 'string' ? backgroundColor : undefined,
+    color: typeof color === 'string' ? toRgb(color) : undefined,
+    opacity: typeof opacity === 'number' ? opacity : 1,
+    covers: position === 'absolute',
+  };
+}
+
+function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
+  const { background, color, opacity } = styleOf(host);
+  const visible = background !== undefined && background !== 'transparent';
+  const own = visible ? toRgb(background) : under;
+  const showInside: Show = (inside) => show(mix(inside, under, opacity));
+
+  const children = host.children ?? [];
+  const words = children.filter((child) => typeof child === 'string').join('');
+  const painted =
+    color && words ? [{ text: words, contrast: contrast(showInside(color), showInside(own)) }] : [];
+  const hosts = children.filter((child) => typeof child !== 'string');
+  const fills = hosts.flatMap((child) => {
+    const fill = styleOf(child);
+    if (!fill.covers || fill.background === undefined) return [];
+    return [mix(toRgb(fill.background), own, fill.opacity)];
+  });
+  return [
+    ...painted,
+    ...hosts.flatMap((child) =>
+      [own, ...fills].flatMap((behind) => readHost(child, behind, showInside)),
+    ),
+  ];
+}
+
+export function paintedText(page: string): readonly PaintedText[] {
+  const tree = screen.toJSON();
+  const roots = tree === null ? [] : Array.isArray(tree) ? tree : [tree];
+  return roots.flatMap((root) => readHost(root, toRgb(page), (color) => color));
+}
