@@ -48,11 +48,15 @@ func readTimesInUTC(_ context.Context, connection *pgx.Conn) error {
 	return nil
 }
 
-func Migrate(ctx context.Context, url string) (err error) {
+func Migrate(ctx context.Context, url string) error {
 	migrations, err := Migrations()
 	if err != nil {
 		return fmt.Errorf("read migrations: %w", err)
 	}
+	return Apply(ctx, url, migrations)
+}
+
+func Apply(ctx context.Context, url string, migrations fs.FS) (err error) {
 	connection, err := sql.Open("pgx", url)
 	if err != nil {
 		return fmt.Errorf("open the database: %w", err)
@@ -62,7 +66,7 @@ func Migrate(ctx context.Context, url string) (err error) {
 			err = fmt.Errorf("close the database: %w", closeErr)
 		}
 	}()
-	provider, err := goose.NewProvider(goose.DialectPostgres, connection, migrations)
+	provider, err := goose.NewProvider(goose.DialectPostgres, connection, migrations, goose.WithAllowOutofOrder(true))
 	if err != nil {
 		return fmt.Errorf("load migrations: %w", err)
 	}
