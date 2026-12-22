@@ -20,12 +20,13 @@ import (
 const pushCategory = "files"
 
 type description struct {
-	name        string
-	mediaType   string
-	size        int64
-	sha256      []byte
-	expiresAt   *time.Time
-	keepSeconds *int64
+	name           string
+	mediaType      string
+	size           int64
+	sha256         []byte
+	expiresAt      *time.Time
+	keepSeconds    *int64
+	idempotencyKey *string
 }
 
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
@@ -35,15 +36,16 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 		return store.File{}, fmt.Errorf("name the upload: %w", err)
 	}
 	parameters := store.CreateUploadParams{
-		ID:          id,
-		DeviceID:    caller.DeviceID,
-		Name:        described.name,
-		MediaType:   described.mediaType,
-		SizeBytes:   described.size,
-		Sha256:      described.sha256,
-		ExpiresAt:   described.expiresAt,
-		KeepSeconds: described.keepSeconds,
-		Now:         now,
+		ID:             id,
+		DeviceID:       caller.DeviceID,
+		Name:           described.name,
+		MediaType:      described.mediaType,
+		SizeBytes:      described.size,
+		Sha256:         described.sha256,
+		ExpiresAt:      described.expiresAt,
+		KeepSeconds:    described.keepSeconds,
+		IdempotencyKey: described.idempotencyKey,
+		Now:            now,
 	}
 	if described.size == 0 {
 		sum := sha256.Sum256(nil)
@@ -57,19 +59,42 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 			parameters.ExpiresAt = &expiresAt
 		}
 	}
-	upload, err := s.admit(ctx, parameters)
+	upload, err := s.admitOnce(ctx, parameters)
 	if err != nil {
 		return store.File{}, err
 	}
-	if upload.CompletedAt != nil {
+	if upload.CompletedAt != nil && upload.ID == id {
 		s.announce(ctx, caller, upload)
 	}
 	return upload, nil
 }
 
-func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
+func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
 	s.admission.Lock()
 	defer s.admission.Unlock()
+	if parameters.IdempotencyKey == nil {
+		return s.admit(ctx, parameters)
+	}
+	upload, err := s.queries.GetRepeatedUpload(ctx, store.GetRepeatedUploadParams{
+		DeviceID:       parameters.DeviceID,
+		IdempotencyKey: *parameters.IdempotencyKey,
+		CreatedAfter:   parameters.Now.Add(-uploadLifetime),
+		Now:            parameters.Now,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.admit(ctx, parameters)
+	}
+	if err != nil {
+		return store.File{}, fmt.Errorf("look for an upload with the same idempotency key: %w", err)
+	}
+	sameHash := parameters.Sha256 == nil || bytes.Equal(upload.Sha256, parameters.Sha256)
+	if upload.SizeBytes != parameters.SizeBytes || !sameHash {
+		return store.File{}, errReused
+	}
+	return upload, nil
+}
+
+func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
 	promised, err := s.promised(ctx)
 	if err != nil {
 		return store.File{}, err

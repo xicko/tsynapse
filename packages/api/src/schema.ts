@@ -3088,7 +3088,10 @@ export interface operations {
   readonly 'create-upload': {
     readonly parameters: {
       readonly query?: never;
-      readonly header?: never;
+      readonly header?: {
+        /** @description Made up by the client for one upload. The same request sent again with it answers with that upload instead of starting a second one */
+        readonly 'Idempotency-Key'?: string;
+      };
       readonly path?: never;
       readonly cookie?: never;
     };

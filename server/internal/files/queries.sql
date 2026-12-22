@@ -19,12 +19,21 @@ WHERE id = sqlc.arg('id')
   AND (completed_at IS NOT NULL OR created_at > sqlc.arg('created_after')::timestamptz)
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz);
 
+-- name: GetRepeatedUpload :one
+SELECT * FROM files
+WHERE device_id = sqlc.arg('device_id')
+  AND idempotency_key = sqlc.arg('idempotency_key')::text
+  AND (completed_at IS NOT NULL OR created_at > sqlc.arg('created_after')::timestamptz)
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
+ORDER BY id DESC
+LIMIT 1;
+
 -- name: CreateUpload :one
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
 VALUES (
     sqlc.arg('id'), sqlc.arg('device_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
-    sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('keep_seconds'), sqlc.narg('completed_at'),
-    sqlc.arg('now'), sqlc.arg('now')
+    sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('keep_seconds'), sqlc.narg('idempotency_key'),
+    sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
 )
 RETURNING *;
 

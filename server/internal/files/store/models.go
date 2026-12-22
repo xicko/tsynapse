@@ -11,17 +11,18 @@ import (
 )
 
 type File struct {
-	ID            uuid.UUID
-	DeviceID      string
-	Name          string
-	MediaType     string
-	SizeBytes     int64
-	ReceivedBytes int64
-	Sha256        []byte
-	CompletedAt   *time.Time
-	ExpiresAt     *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	HashState     []byte
-	KeepSeconds   *int64
+	ID             uuid.UUID
+	DeviceID       string
+	Name           string
+	MediaType      string
+	SizeBytes      int64
+	ReceivedBytes  int64
+	Sha256         []byte
+	CompletedAt    *time.Time
+	ExpiresAt      *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	HashState      []byte
+	KeepSeconds    *int64
+	IdempotencyKey *string
 }

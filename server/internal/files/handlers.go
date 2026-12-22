@@ -105,6 +105,9 @@ func (s *Service) describe(input *CreateUploadInput) (description, error) {
 		}
 		described.keepSeconds = &body.KeepSeconds
 	}
+	if input.IdempotencyKey != "" {
+		described.idempotencyKey = &input.IdempotencyKey
+	}
 	if body.SHA256 != "" {
 		sum, err := hex.DecodeString(body.SHA256)
 		if err != nil {

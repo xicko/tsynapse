@@ -78,26 +78,27 @@ func (q *Queries) CompleteUpload(ctx context.Context, arg CompleteUploadParams) 
 }
 
 const createUpload = `-- name: CreateUpload :one
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
 VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9,
-    $10, $10
+    $10, $11, $11
 )
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key
 `
 
 type CreateUploadParams struct {
-	ID          uuid.UUID
-	DeviceID    string
-	Name        string
-	MediaType   string
-	SizeBytes   int64
-	Sha256      []byte
-	ExpiresAt   *time.Time
-	KeepSeconds *int64
-	CompletedAt *time.Time
-	Now         time.Time
+	ID             uuid.UUID
+	DeviceID       string
+	Name           string
+	MediaType      string
+	SizeBytes      int64
+	Sha256         []byte
+	ExpiresAt      *time.Time
+	KeepSeconds    *int64
+	IdempotencyKey *string
+	CompletedAt    *time.Time
+	Now            time.Time
 }
 
 func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (File, error) {
@@ -110,6 +111,7 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		arg.Sha256,
 		arg.ExpiresAt,
 		arg.KeepSeconds,
+		arg.IdempotencyKey,
 		arg.CompletedAt,
 		arg.Now,
 	)
@@ -128,6 +130,7 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		&i.UpdatedAt,
 		&i.HashState,
 		&i.KeepSeconds,
+		&i.IdempotencyKey,
 	)
 	return i, err
 }
@@ -242,7 +245,7 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key FROM files
 WHERE id = $1
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -270,6 +273,7 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 		&i.UpdatedAt,
 		&i.HashState,
 		&i.KeepSeconds,
+		&i.IdempotencyKey,
 	)
 	return i, err
 }
@@ -285,8 +289,52 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 	return id, err
 }
 
+const getRepeatedUpload = `-- name: GetRepeatedUpload :one
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key FROM files
+WHERE device_id = $1
+  AND idempotency_key = $2::text
+  AND (completed_at IS NOT NULL OR created_at > $3::timestamptz)
+  AND (expires_at IS NULL OR expires_at > $4::timestamptz)
+ORDER BY id DESC
+LIMIT 1
+`
+
+type GetRepeatedUploadParams struct {
+	DeviceID       string
+	IdempotencyKey string
+	CreatedAfter   time.Time
+	Now            time.Time
+}
+
+func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadParams) (File, error) {
+	row := q.db.QueryRow(ctx, getRepeatedUpload,
+		arg.DeviceID,
+		arg.IdempotencyKey,
+		arg.CreatedAfter,
+		arg.Now,
+	)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+		&i.KeepSeconds,
+		&i.IdempotencyKey,
+	)
+	return i, err
+}
+
 const getUpload = `-- name: GetUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key FROM files
 WHERE id = $1
   AND (completed_at IS NOT NULL OR created_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
@@ -315,6 +363,7 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, err
 		&i.UpdatedAt,
 		&i.HashState,
 		&i.KeepSeconds,
+		&i.IdempotencyKey,
 	)
 	return i, err
 }
@@ -360,7 +409,7 @@ func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uui
 }
 
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key FROM files
 WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $1::timestamptz)
   AND id < $2
@@ -404,6 +453,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.UpdatedAt,
 			&i.HashState,
 			&i.KeepSeconds,
+			&i.IdempotencyKey,
 		); err != nil {
 			return nil, err
 		}

@@ -52,7 +52,8 @@ type PathInput struct {
 }
 
 type CreateUploadInput struct {
-	Body struct {
+	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one upload. The same request sent again with it answers with that upload instead of starting a second one"`
+	Body           struct {
 		Name        string     `json:"name" minLength:"1" maxLength:"255"`
 		MediaType   string     `json:"mediaType,omitempty" maxLength:"255" default:"application/octet-stream"`
 		SizeBytes   int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`

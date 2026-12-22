@@ -170,11 +170,20 @@ func (h *harness) remove(path string) answer {
 
 func (h *harness) propose(fields map[string]any) answer {
 	h.t.Helper()
+	return h.proposeWith("", fields)
+}
+
+func (h *harness) proposeWith(key string, fields map[string]any) answer {
+	h.t.Helper()
 	encoded, err := json.Marshal(fields)
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	return h.call(http.MethodPost, "/uploads", map[string]string{"Content-Type": "application/json"}, bytes.NewReader(encoded))
+	headers := map[string]string{"Content-Type": "application/json"}
+	if key != "" {
+		headers["Idempotency-Key"] = key
+	}
+	return h.call(http.MethodPost, "/uploads", headers, bytes.NewReader(encoded))
 }
 
 func (h *harness) create(fields map[string]any) Upload {

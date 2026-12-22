@@ -85,6 +85,7 @@ A terminal lives in the memory of the hub and as a process of the node. It ends 
 File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the details. Uploads are resumable: create one, append chunks at the offset the hub reports, and the hub checks the SHA-256 before the file appears.
 
 - **One id, one path.** Content is written to `TSYN_FILES_DIR/<id>` from the first byte and never moves. The row decides whether it is an upload or a file, so completing one is a single update.
+- **A lost answer starts nothing twice.** A client that sends an `Idempotency-Key` and gets no answer sends the same request again and hears about the upload it already has. A second one would hold room that nobody uses, and an empty file would appear twice.
 - **The row is the truth about progress.** A chunk is flushed to disk before its offset and the state of the hash are saved. After a crash, whatever lies past the saved offset is cut off and sent again.
 - **An unfinished upload is kept for 24 hours**, or until its `expiresAt`. `keepSeconds` counts from the last byte instead, so a slow upload does not use up the time its file is kept.
 - **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds.

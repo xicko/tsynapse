@@ -4298,6 +4298,18 @@
     "/uploads": {
       "post": {
         "operationId": "create-upload",
+        "parameters": [
+          {
+            "description": "Made up by the client for one upload. The same request sent again with it answers with that upload instead of starting a second one",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one upload. The same request sent again with it answers with that upload instead of starting a second one",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
