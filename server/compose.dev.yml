@@ -1,0 +1,22 @@
+name: tsynapse-dev
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    command: ['postgres', '-c', 'fsync=off', '-c', 'max_connections=300']
+    environment:
+      POSTGRES_DB: tsynapse
+      POSTGRES_USER: tsynapse
+      POSTGRES_PASSWORD: tsynapse
+    ports:
+      - '127.0.0.1:54820:5432'
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'tsynapse', '-d', 'tsynapse']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres:
