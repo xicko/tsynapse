@@ -1,5 +1,56 @@
-import { ComingLater } from '@/components/coming-later';
+import type { Notification } from '@tsynapse/api';
+import { Ban, Filter } from '@tamagui/lucide-icons';
+import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { hashKey } from '@tanstack/react-query';
+import { useState } from 'react';
+import { SheetManager } from 'react-native-actions-sheet';
+import { View } from 'tamagui';
+
+import { useNow } from '@/features/devices/use-now';
+import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+
+import { ActiveFilters } from './active-filters';
+import { filterQuery, noFilter } from './notification-filter';
+import { NotificationList } from './notification-list';
 
 export function NotificationsScreen() {
-  return <ComingLater feature="Notifications" />;
+  const [filter, setFilter] = useState(noFilter);
+  const { nameOf } = useTailnetDevices();
+  const now = useNow();
+  const query = filterQuery(filter, now);
+
+  const chooseFilter = async () => {
+    const chosen = await SheetManager.show('notification-filter-sheet', { payload: { filter } });
+    if (chosen) setFilter(chosen);
+  };
+
+  const open = async (notification: Notification) => {
+    const app = await SheetManager.show('notification-sheet', { payload: { notification } });
+    if (app) setFilter({ ...noFilter, app });
+  };
+
+  return (
+    <View flex={1} bg="$background" gap="$3" px="$3">
+      <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+      <NotificationList
+        key={hashKey([query])}
+        query={query}
+        now={now}
+        deviceName={nameOf}
+        onOpen={(notification) => void open(notification)}
+      />
+      <FloatingButtons>
+        <FloatingButton
+          label="Block rules"
+          icon={Ban}
+          onPress={() => void SheetManager.show('notification-rules-sheet')}
+        />
+        <FloatingButton
+          label="Search and filter"
+          icon={Filter}
+          onPress={() => void chooseFilter()}
+        />
+      </FloatingButtons>
+    </View>
+  );
 }

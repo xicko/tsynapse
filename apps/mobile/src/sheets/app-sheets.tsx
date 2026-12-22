@@ -4,6 +4,10 @@ import { SheetRegister } from 'react-native-actions-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
+import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
+import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
+import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
+import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 
@@ -13,6 +17,10 @@ const sheets = {
   'device-control-sheet': DeviceControlSheet,
   'hub-address-sheet': HubAddressSheet,
   'mac-address-sheet': MacAddressSheet,
+  'notification-filter-sheet': NotificationFilterSheet,
+  'notification-rule-sheet': NotificationRuleSheet,
+  'notification-rules-sheet': NotificationRulesSheet,
+  'notification-sheet': NotificationSheet,
   'remote-device-sheet': RemoteDeviceSheet,
 };
 

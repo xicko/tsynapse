@@ -1,0 +1,212 @@
+import type { Notification } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
+import { Image } from 'react-native';
+
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { paintedText } from '@/testing/painted-text';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
+import { useThemeStore } from '@/theme/theme-store';
+
+import { NotificationsScreen } from './notifications-screen';
+
+const hub = installFakeHub();
+let stored: Notification[] = [];
+
+const mirrored = (id: string, part: Partial<Notification> = {}): Notification => ({
+  id,
+  deviceId: 'phone',
+  platform: 'android',
+  appId: 'com.example.chat',
+  appName: 'Example Chat',
+  title: `Title ${id}`,
+  body: `Body ${id}`,
+  postedAt: '2026-01-02T03:04:05Z',
+  ...part,
+});
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
+const lastQuery = () =>
+  hub.requests.filter(({ method, path }) => method === 'GET' && path === '/notifications').at(-1)
+    ?.query;
+const matching = ({ query }: FakeRequest) => ({
+  items: stored.filter(
+    ({ title, appId }) =>
+      String(title).includes(query['search'] ?? '') && (query['appId'] ?? appId) === appId,
+  ),
+});
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  stored = [mirrored('2'), mirrored('1', { appId: 'com.example.mail', appName: 'Example Mail' })];
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'phone', displayName: 'My phone' }),
+      createDevice({ id: 'desk', displayName: 'Desk', os: 'windows' }),
+      createDevice({ id: 'tablet', displayName: 'Tablet', os: 'ios' }),
+    ],
+  });
+  hub.answer('get', '/notifications', matching);
+  hub.answer('get', '/notification-rules', { items: [] });
+});
+
+afterEach(() => jest.useRealTimers());
+
+async function open() {
+  renderWithHub(hub, <NotificationsScreen />);
+  await screen.findByText('Title 2');
+  await waitFor(() => expect(screen.getAllByText('My phone')).toHaveLength(stored.length));
+}
+
+async function openFilters() {
+  fireEvent.press(button('Search and filter'));
+  await screen.findByPlaceholderText('Title, text or app');
+}
+
+async function openRow(title: string) {
+  fireEvent.press(row(title));
+  await screen.findByRole('button', { name: 'Copy text' });
+}
+
+test('says what is missing when nothing was ever mirrored', async () => {
+  stored = [];
+  renderWithHub(hub, <NotificationsScreen />);
+  expect(await screen.findByText('No notifications yet')).toBeOnTheScreen();
+});
+
+test('shows a notification as soon as the hub has stored it', async () => {
+  await open();
+  await hub.connect();
+  stored = [mirrored('3'), ...stored];
+  hub.publish({ type: 'notification.created', data: { notificationId: '3', deviceId: 'phone' } });
+  expect(await screen.findByText('Title 3')).toBeOnTheScreen();
+});
+
+test('names an app without a name by its id and a device that is gone', async () => {
+  stored = [mirrored('1', { appName: undefined, title: '', deviceId: 'gone' })];
+  renderWithHub(hub, <NotificationsScreen />);
+  expect(await screen.findByText('Removed device')).toBeOnTheScreen();
+  expect(screen.getAllByText('com.example.chat')).toHaveLength(2);
+});
+
+test('shows a letter when the icon of an app does not load', async () => {
+  stored = [mirrored('2', { iconUrl: 'https://icons.example.com/chat.png' })];
+  await open();
+  expect(screen.queryByText('E', { includeHiddenElements: true })).toBeNull();
+  fireEvent(screen.UNSAFE_getByType(Image), 'error');
+  expect(screen.getByText('E', { includeHiddenElements: true })).toBeOnTheScreen();
+});
+
+test('asks the hub for exactly what was chosen, and only after Apply', async () => {
+  await open();
+  await openFilters();
+  const before = hub.countOf('get', '/notifications');
+  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), ' 1 ');
+  fireEvent.press(screen.getByRole('radio', { name: 'Android' }));
+  expect(screen.queryByRole('checkbox', { name: 'Desk' })).toBeNull();
+  fireEvent.press(screen.getByRole('checkbox', { name: 'My phone' }));
+  expect(screen.getByRole('checkbox', { name: 'My phone' })).toBeChecked();
+  expect(hub.countOf('get', '/notifications')).toBe(before);
+  fireEvent.press(button('Apply'));
+  await waitFor(() => expect(screen.queryByText('Title 2')).toBeNull());
+  expect(await screen.findByText('Title 1')).toBeOnTheScreen();
+  expect(lastQuery()).toEqual({
+    search: '1',
+    platform: 'android',
+    deviceId: 'phone',
+    limit: '50',
+  });
+  await sheetToClose('Search and filter');
+});
+
+test('a filter that finds nothing can be removed from the screen', async () => {
+  await open();
+  await openFilters();
+  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'zebra');
+  fireEvent.press(button('Apply'));
+  expect(await screen.findByText('Nothing matches')).toBeOnTheScreen();
+  fireEvent.press(button('Remove filter Search: “zebra”'));
+  expect(await screen.findByText('Title 2')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull();
+  await sheetToClose('Search and filter');
+});
+
+test('closing the filters without Apply changes nothing', async () => {
+  await open();
+  await openFilters();
+  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'zebra');
+  fireEvent.press(button('Close'));
+  await waitFor(() => expect(screen.queryByPlaceholderText('Title, text or app')).toBeNull());
+  expect(lastQuery()).toEqual({ limit: '50' });
+});
+
+test('narrows the list to the app of a notification', async () => {
+  await open();
+  await openRow('Title 1');
+  fireEvent.press(button('Only this app'));
+  expect(
+    await screen.findByRole('button', { name: 'Remove filter App: Example Mail' }),
+  ).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Title 2')).toBeNull());
+  expect(lastQuery()).toEqual({ appId: 'com.example.mail', limit: '50' });
+  await sheetToClose('Copy text');
+});
+
+test('deletes a notification once and does not wait for a refresh to hide it', async () => {
+  await open();
+  await openRow('Title 1');
+  hub.respond('delete', '/notifications/{notificationId}', () => {
+    hub.answer('get', '/notifications', () => new Promise<never>(() => undefined));
+    return new Response(null, { status: 204 });
+  });
+  const remove = button('Delete');
+  fireEvent.press(remove);
+  fireEvent.press(remove);
+  expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull());
+  expect(row('Title 2')).toBeOnTheScreen();
+  expect(hub.countOf('delete', '/notifications/{notificationId}')).toBe(1);
+  await sheetToClose('Copy text');
+});
+
+test('a notification that another device deleted first counts as deleted', async () => {
+  await open();
+  await openRow('Title 1');
+  stored = stored.slice(0, 1);
+  hub.fail('delete', '/notifications/{notificationId}', 404, { detail: 'not found' });
+  fireEvent.press(button('Delete'));
+  expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull());
+  await sheetToClose('Copy text');
+});
+
+test('says why a notification was not deleted and keeps it', async () => {
+  await open();
+  await openRow('Title 1');
+  hub.fail('delete', '/notifications/{notificationId}', 500, { detail: 'the database is away' });
+  fireEvent.press(button('Delete'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('the database is away');
+  expect(row('Title 1')).toBeOnTheScreen();
+});
+
+test('starts a rule for the app of a notification', async () => {
+  await open();
+  await openRow('Title 1');
+  fireEvent.press(button('Block this app'));
+  expect(await screen.findByDisplayValue('com.example.mail')).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'App' })).toBeChecked();
+});
+
+test.each(['light', 'dark'] as const)('every text is readable on the %s theme', async (theme) => {
+  act(() => useThemeStore.setState({ theme }));
+  await open();
+  const texts = paintedText(tamaguiConfig.themes[theme].background.val);
+  expect(texts.map(({ text }) => text)).toEqual(
+    expect.arrayContaining(['Title 2', 'My phone', 'Example Chat']),
+  );
+  expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+  expect(within(row('Title 2')).getByText('Body 2')).toBeOnTheScreen();
+});
