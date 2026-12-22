@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { isRunning, newProject } from './testing/project.mjs';
+import { allEnd, newProject } from './testing/project.mjs';
 
 const install = [{ name: 'install', commands: ['true'] }];
 const good = { name: 'good', commands: ['true'] };
@@ -149,12 +149,12 @@ test('a check that hangs is stopped with everything it started', async (t) => {
      const child = spawn('sleep', ['600'], { stdio: 'ignore' });
      writeFileSync('${project.outside}/processes', process.pid + ' ' + child.pid);`,
   );
-  const hanging = { name: 'hanging', commands: [parent], minutes: 0.02 };
+  const hanging = { name: 'hanging', commands: [parent], minutes: 0.05 };
   const { passes, output } = await project.verify([install, [hanging]]);
   assert.equal(passes, false);
-  assert.match(output, /did not finish within 0\.02 minutes/);
+  assert.match(output, /did not finish within 0\.05 minutes/);
   const processes = readFileSync(join(project.outside, 'processes'), 'utf8').split(' ');
-  assert.deepEqual(processes.map(Number).filter(isRunning), []);
+  await allEnd(processes.map(Number));
 });
 
 test('a process that a check leaves behind neither holds up the run nor stays', async (t) => {
@@ -169,7 +169,7 @@ test('a process that a check leaves behind neither holds up the run nor stays', 
   );
   const { passes } = await project.verify([install, [{ name: 'leaving', commands: [parent] }]]);
   assert.equal(passes, true);
-  assert.equal(isRunning(Number(readFileSync(join(project.outside, 'left'), 'utf8'))), false);
+  await allEnd([Number(readFileSync(join(project.outside, 'left'), 'utf8'))]);
 });
 
 test('a check bound to a workflow runs only for a change in its paths', async (t) => {

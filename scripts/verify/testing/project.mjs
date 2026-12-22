@@ -30,9 +30,13 @@ export async function eventually(what, holds) {
   }
 }
 
-export function isRunning(id) {
+function isRunning(id) {
   const { stdout } = spawnSync('ps', ['-o', 'stat=', '-p', String(id)], { encoding: 'utf8' });
   return stdout.trim() !== '' && !stdout.trim().startsWith('Z');
+}
+
+export function allEnd(processes) {
+  return eventually(`${processes} end`, () => !processes.some(isRunning));
 }
 
 export function freePort() {

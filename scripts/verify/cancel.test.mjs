@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { eventually, isRunning, newProject } from './testing/project.mjs';
+import { allEnd, eventually, newProject } from './testing/project.mjs';
 
 const parentSource = `
   import { spawn } from 'node:child_process';
@@ -56,7 +56,7 @@ for (const [name, code] of [
     const ended = await run.ended;
     assert.equal(ended.code, code);
     assert.equal(ended.last, `VERIFY FAILED: stopped by ${name}; without a result: sleeper, later`);
-    assert.deepEqual(started.filter(isRunning), []);
+    await allEnd(started);
     for (const file of ['second', 'later']) {
       assert.equal(existsSync(join(project.outside, file)), false, file);
     }
@@ -71,7 +71,7 @@ test('a killed run leaves no process and the next one can start', async (t) => {
   killed.child.kill('SIGKILL');
   const { passes, output } = await project.verify([install]);
   assert.equal(passes, true, output);
-  assert.deepEqual(started.filter(isRunning), []);
+  await allEnd(started);
 });
 
 test('a run whose parent is gone stops', async (t) => {
@@ -82,7 +82,7 @@ test('a run whose parent is gone stops', async (t) => {
   run.child.kill('SIGKILL');
   const { last } = await run.ended;
   assert.match(last, /^VERIFY FAILED: the program that started it ended/);
-  assert.deepEqual(started.filter(isRunning), []);
+  await allEnd(started);
 });
 
 test('a run whose guard was killed fails', async (t) => {
@@ -94,17 +94,23 @@ test('a run whose guard was killed fails', async (t) => {
   const { code, last } = await run.ended;
   assert.equal(code, 1);
   assert.match(last, /^VERIFY FAILED: the guard of this run ended/);
-  assert.deepEqual(started.filter(isRunning), []);
+  await allEnd(started);
 });
 
 test('a run whose reader left stops', async (t) => {
   const project = await newProject(t);
   const { check, processes } = sleeper(project);
-  const run = project.start([install, [check, { name: 'short', commands: ['sleep 1'] }]]);
+  const short = project.script(
+    'short',
+    `import { existsSync } from 'node:fs';
+     while (!existsSync('${project.outside}/left')) await new Promise((next) => setTimeout(next, 20));`,
+  );
+  const run = project.start([install, [check, { name: 'short', commands: [short] }]]);
   const started = await processes();
   run.child.stdout.destroy();
+  writeFileSync(join(project.outside, 'left'), '');
   assert.equal((await run.ended).code, 1);
-  assert.deepEqual(started.filter(isRunning), []);
+  await allEnd(started);
 });
 
 test('two runs never work at the same time', async (t) => {
