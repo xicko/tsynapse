@@ -19,8 +19,6 @@ const mediaTypeShape = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 type SendUpload = {
   readonly api: Api;
   readonly source: UploadSource | undefined;
-  readonly sourceIsUnknown: boolean;
-  readonly onSameSource: () => void;
   readonly signal: AbortSignal;
   readonly patience: Patience;
   readonly record: () => UploadRecord;
@@ -31,8 +29,7 @@ type SendUpload = {
 type Reached = { readonly uploadId: string; readonly offset: number; readonly limit: number };
 
 export async function sendUpload(options: SendUpload): Promise<string> {
-  const { api, source, sourceIsUnknown, onSameSource, signal, patience, record, save, show } =
-    options;
+  const { api, source, signal, patience, record, save, show } = options;
   const { sizeBytes } = record();
 
   async function untilAnswered<Result>(ask: () => Promise<Result>): Promise<Result> {
@@ -125,11 +122,12 @@ export async function sendUpload(options: SendUpload): Promise<string> {
     }
   }
 
-  async function checkSameFile(from: UploadSource, sha256: string | undefined) {
+  async function checkSameFile(from: UploadSource) {
+    const { sha256 } = record();
     if (sha256 !== undefined && (await hash(from)) !== sha256) {
       throw new FileNeededError('That is a different file.');
     }
-    onSameSource();
+    save({ unchecked: undefined });
   }
 
   const { uploadId } = record();
@@ -137,7 +135,7 @@ export async function sendUpload(options: SendUpload): Promise<string> {
     const reached = await ask(uploadId);
     if (reached.offset >= sizeBytes) return uploadId;
     if (!source) throw new FileNeededError();
-    if (sourceIsUnknown) await checkSameFile(source, record().sha256);
+    if (record().unchecked) await checkSameFile(source);
     show({ name: 'moving' });
     await sendFrom(source, reached);
     return uploadId;

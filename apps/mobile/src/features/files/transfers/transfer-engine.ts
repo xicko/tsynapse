@@ -45,7 +45,6 @@ type Run = { readonly controller: AbortController; readonly ended: Promise<void>
 
 type Job = {
   transfer: Transfer;
-  sourceIsUnknown: boolean;
   run?: Run;
 };
 
@@ -88,7 +87,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   }
 
   function add(record: TransferRecord): Job {
-    const job: Job = { transfer: { record, phase: { name: 'queued' } }, sourceIsUnknown: false };
+    const job: Job = { transfer: { record, phase: { name: 'queued' } } };
     jobs.set(record.id, job);
     saveTransfer(record);
     publish();
@@ -116,10 +115,6 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       api,
       signal,
       source: findSource(id),
-      sourceIsUnknown: job.sourceIsUnknown,
-      onSameSource: () => {
-        job.sourceIsUnknown = false;
-      },
       patience: createPatience({ alarm, signal, onWaiting: () => show(job, { name: 'waiting' }) }),
       record: () => job.transfer.record as UploadRecord,
       save: (change) => save(job, change),
@@ -169,7 +164,10 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       return;
     }
     if (record.kind === 'upload') forgetFailedUpload(job, record, error);
-    if (record.kind === 'download' && isGone(error)) downloadStore?.drop(record.id);
+    if (record.kind === 'download' && isGone(error)) {
+      downloadStore?.drop(record.id);
+      save(job, { doneBytes: 0 });
+    }
     const stop = record.kind === 'upload' ? uploadStop(error) : downloadStop(error);
     save(job, { stop });
     show(job, { name: 'stopped', ...stop });
@@ -221,8 +219,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     const known = new Set<string>();
     for (const record of saved) {
       if (record.hubUrl === hubUrl) {
-        const phase = { name: 'queued' } as const;
-        jobs.set(record.id, { transfer: { record, phase }, sourceIsUnknown: false });
+        jobs.set(record.id, { transfer: { record, phase: { name: 'queued' } } });
       } else if (Date.now() - record.startedAt > forgottenAfter) {
         forgetTransfer(record.id);
         continue;
@@ -292,12 +289,13 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         show(job, { name: 'needs-file', problem: 'That is a different file.' });
         return;
       }
+      if (continues) save(job, { unchecked: true });
       await file.keep(transferId);
       if (!continues) {
         const { name, mediaType, sizeBytes } = file;
-        save(job, { name, mediaType, sizeBytes, sha256: undefined, doneBytes: 0 });
+        const anew = { sha256: undefined, unchecked: undefined, doneBytes: 0 };
+        save(job, { name, mediaType, sizeBytes, ...anew });
       }
-      job.sourceIsUnknown = continues;
       run(job);
     },
 

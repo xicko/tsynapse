@@ -23,6 +23,7 @@ export type UploadRecord = CommonRecord & {
   readonly sha256?: string | undefined;
   readonly uploadId?: string | undefined;
   readonly discardedAt?: string | undefined;
+  readonly unchecked?: boolean | undefined;
 };
 
 export type DownloadRecord = CommonRecord & {

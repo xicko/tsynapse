@@ -446,6 +446,27 @@ describe('what the device keeps', () => {
     expect(files.onlyUpload().content).toEqual(joined([content]));
   });
 
+  test('a chosen file that was not compared yet is compared after a restart', async () => {
+    files.beforeAppend = () => new Promise(() => undefined);
+    const first = await startUpload();
+    await until(() => files.chunks.length === 1);
+    first.engine.stop();
+    await settle(100);
+    const [copy = ''] = localCopies();
+    new File(Paths.cache, 'uploads', copy).delete();
+    const second = startEngine(hub);
+    await until(inPhase(second.engine, 'needs-file'));
+    const { id } = onlyTransfer(second.engine).record;
+    await second.engine.choose(id, await pickFile('holiday.mp4', contentOf(content.length, 3)));
+    second.engine.stop();
+    files.beforeAppend = () => undefined;
+
+    const { engine } = startEngine(hub);
+    await until(inPhase(engine, 'needs-file'));
+    expect(files.chunks).toHaveLength(1);
+    expect(localCopies()).toEqual([]);
+  });
+
   test('copies that belong to no transfer are deleted at the start', async () => {
     const stray = await pickFile('stray.txt', contentOf(10));
     await stray.keep('upload-stray');
