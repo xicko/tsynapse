@@ -17,5 +17,6 @@ SET name = excluded.name,
 -- name: DisconnectNode :exec
 UPDATE nodes SET connected = false, disconnected_at = now() WHERE id = $1;
 
--- name: DisconnectAllNodes :exec
-UPDATE nodes SET connected = false, disconnected_at = now() WHERE connected;
+-- name: DisconnectOtherNodes :exec
+UPDATE nodes SET connected = false, disconnected_at = now()
+WHERE connected AND NOT id = ANY(@linked::text[]);

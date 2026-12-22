@@ -2,6 +2,7 @@ package nodelink
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sync"
 )
@@ -41,6 +42,12 @@ func (r *Registry) Remove(link *Link) bool {
 	}
 	delete(r.links, link.NodeID)
 	return true
+}
+
+func (r *Registry) NodeIDs() []string {
+	r.mutex.RLock()
+	defer r.mutex.RUnlock()
+	return slices.AppendSeq([]string{}, maps.Keys(r.links))
 }
 
 func (r *Registry) WithCapability(capability Capability) []string {

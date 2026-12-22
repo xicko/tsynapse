@@ -44,21 +44,22 @@ func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error 
 	return err
 }
 
-const disconnectAllNodes = `-- name: DisconnectAllNodes :exec
-UPDATE nodes SET connected = false, disconnected_at = now() WHERE connected
-`
-
-func (q *Queries) DisconnectAllNodes(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, disconnectAllNodes)
-	return err
-}
-
 const disconnectNode = `-- name: DisconnectNode :exec
 UPDATE nodes SET connected = false, disconnected_at = now() WHERE id = $1
 `
 
 func (q *Queries) DisconnectNode(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, disconnectNode, id)
+	return err
+}
+
+const disconnectOtherNodes = `-- name: DisconnectOtherNodes :exec
+UPDATE nodes SET connected = false, disconnected_at = now()
+WHERE connected AND NOT id = ANY($1::text[])
+`
+
+func (q *Queries) DisconnectOtherNodes(ctx context.Context, linked []string) error {
+	_, err := q.db.Exec(ctx, disconnectOtherNodes, linked)
 	return err
 }
 
