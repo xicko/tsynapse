@@ -30,6 +30,7 @@ type Peer struct {
 	logger     *slog.Logger
 	side       string
 	sequence   atomic.Uint64
+	turn       chan struct{}
 
 	mutex   sync.Mutex
 	closed  bool
@@ -50,6 +51,7 @@ func NewPeer(connection *websocket.Conn, side string, handlers map[string]Handle
 		handlers:   handlers,
 		logger:     logger,
 		side:       side,
+		turn:       make(chan struct{}, 1),
 		calls:      map[string]*Stream{},
 		serving:    map[string]*serving{},
 	}
@@ -234,19 +236,33 @@ func (p *Peer) shutdown() {
 }
 
 func (p *Peer) write(ctx context.Context, message frame) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	encoded, err := json.Marshal(message)
 	if err != nil {
 		return fmt.Errorf("encode a link frame: %w", err)
 	}
+	if err := p.takeTurn(ctx); err != nil {
+		return err
+	}
+	defer func() { <-p.turn }()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
 	defer cancel()
 	if err := p.connection.Write(ctx, websocket.MessageText, encoded); err != nil {
+		_ = p.connection.CloseNow()
 		return fmt.Errorf("write to the link: %w", err)
 	}
 	return nil
+}
+
+func (p *Peer) takeTurn(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case p.turn <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {
