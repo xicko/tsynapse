@@ -52,7 +52,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A **stream** is a call that also exchanges data frames until either side ends it. Terminals use this.
 - Closing a call cancels the handler's context on the other side.
 - A reader that falls 256 frames behind loses the stream. A slow reader never blocks the link.
-- A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some.
+- A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
 The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`, and the hub only sends work to nodes with the matching capability.
 
@@ -64,8 +64,11 @@ The methods and their types are in `nodelink/methods.go`. A node announces what 
 - A client sends its size as the text frame `{"columns":80,"rows":24}`, from 1 to 1000 each.
 - When the shell exits, the hub sends the rest of the output and then the text frame `{"exitCode":0}`. A shell that a signal ended reports 128 plus the signal.
 - Every socket starts with a replay of the last 256 KiB, so a client clears its screen when it connects.
-- One socket at a time. A newer one takes over.
+- One socket at a time. A newer one takes over. What the older one sent before is typed first, and nothing it sends later.
+- Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A new size does not wait behind input.
+- A socket that does not answer a test within 2 minutes is lost, unless the program is still taking input from it. That includes an answer the hub cannot read because the input is full.
 - A terminal without a socket closes after 5 minutes. Its shell waits once 256 KiB of output is unseen.
+- A login has at most 32 terminals. `POST /terminals` then answers 409 until one is closed.
 
 | Close code | Meaning | Client does |
 | --- | --- | --- |

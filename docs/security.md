@@ -18,7 +18,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 - Commands are argument arrays. Nothing is joined into a shell string.
 - A node runs only the capabilities enabled in its own config. `terminal` and `agent` are off by default.
-- A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown.
+- A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown. It names the device that closed a terminal. A terminal that ended by itself, was left alone, or was lost with its node or the hub has no such device, so `system` closed it.
 - Closing a terminal ends every process in its session, also those started with `nohup`. A shell never sees the node's `TSYN_` settings.
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
 - ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
