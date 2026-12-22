@@ -17,6 +17,12 @@ func TestTheSummaryShowsTheWholeRequest(t *testing.T) {
 		"several lines":  {`{"command":"make\ndescription: harmless"}`, "command: make\n  description: harmless"},
 		"hidden signs":   {"{\"command\":\"ls \\u202egnp.sh\\u0007\\r\"}", `command: ls \u{202E}gnp.sh\u{0007}\u{000D}`},
 		"forged name":    {`{"a\nb":"c"}`, "a b: c"},
+		"emptied file":   {`{"file_path":"a.go","content":""}`, "file_path: a.go\ncontent is empty"},
+		"removed text":   {`{"file_path":"a.go","old_string":"check()","new_string":""}`, "file_path: a.go\nold_string: check()\nnew_string is empty"},
+		"blank text":     {`{"new_string":" \n\t"}`, `new_string is blank: " \n\t"`},
+		"no value":       {`{"timeout":null}`, "timeout: null"},
+		"blank signs":    {"{\"command\":\"a\u3164b\u2800c\uFE0Fd\u034Fe\u115Ff\u00A0g\uFFA0\"}", `command: a\u{3164}b\u{2800}c\u{FE0F}d\u{034F}e\u{115F}f\u{00A0}g\u{FFA0}`},
+		"other scripts":  {`{"command":"echo né 東京 한국 Дом"}`, "command: echo né 東京 한국 Дом"},
 		"not an object":  {`["ls"]`, `input: ["ls"]`},
 		"without fields": {`{}`, ""},
 	}

@@ -40,7 +40,7 @@ func (c *codexConversation) itemStarted(encoded json.RawMessage) {
 	report := c.run.report
 	switch item.Type {
 	case "commandExecution":
-		report.tool(codexCommand, clipped(render([]field{{"command", item.Command}, {"folder", item.Folder}}), outputLimit))
+		report.tool(codexCommand, clipped(render(filled(field{"command", item.Command}, field{"folder", item.Folder})), outputLimit))
 	case "fileChange":
 		changes := codexChanges(item.Changes)
 		c.mutex.Lock()
@@ -50,7 +50,7 @@ func (c *codexConversation) itemStarted(encoded json.RawMessage) {
 	case "mcpToolCall", "dynamicToolCall":
 		report.tool(codexTool(item), clipped(render(fieldsOf(item.Arguments)), outputLimit))
 	case "webSearch":
-		report.tool(codexSearch, clipped(render([]field{{"query", item.Query}}), outputLimit))
+		report.tool(codexSearch, clipped(render(filled(field{"query", item.Query})), outputLimit))
 	}
 }
 
@@ -170,23 +170,23 @@ func (c *codexConversation) describe(method string, request codexRequest) (strin
 		if changes == "" {
 			changes = "codex did not describe the change"
 		}
-		return codexChange, []field{{"writes below", request.GrantRoot}, {"reason", request.Reason}, {"changes", changes}}
+		return codexChange, filled(field{"writes below", request.GrantRoot}, field{"reason", request.Reason}, field{"changes", changes})
 	}
 	if request.Network != nil {
-		return codexNetwork, []field{
-			{"host", request.Network.Host},
-			{"protocol", request.Network.Protocol},
-			{"command", request.Command},
-			{"folder", request.Folder},
-			{"reason", request.Reason},
-		}
+		return codexNetwork, filled(
+			field{"host", request.Network.Host},
+			field{"protocol", request.Network.Protocol},
+			field{"command", request.Command},
+			field{"folder", request.Folder},
+			field{"reason", request.Reason},
+		)
 	}
 	tool := codexCommandKinds[request.Kind]
 	command := request.Command
 	if command == "" {
 		command = "codex did not show it"
 	}
-	return tool, []field{{tool, command}, {"folder", request.Folder}, {"reason", request.Reason}}
+	return tool, filled(field{tool, command}, field{"folder", request.Folder}, field{"reason", request.Reason})
 }
 
 func codexExtras(params json.RawMessage) []field {

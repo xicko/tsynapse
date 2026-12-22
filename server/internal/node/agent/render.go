@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
-const summaryLimit = 16 << 10
+const (
+	summaryLimit = 16 << 10
+	blankBraille = '\u2800'
+)
 
 var leadingFields = []string{"command", "file_path", "notebook_path", "path", "url", "query", "pattern"}
 
@@ -48,9 +52,9 @@ func rank(name string) int {
 }
 
 func plain(value json.RawMessage) string {
-	var text string
-	if json.Unmarshal(value, &text) == nil {
-		return text
+	var text *string
+	if json.Unmarshal(value, &text) == nil && text != nil {
+		return *text
 	}
 	var compact bytes.Buffer
 	if json.Compact(&compact, value) != nil {
@@ -62,14 +66,21 @@ func plain(value json.RawMessage) string {
 func render(fields []field) string {
 	rendered := make([]string, 0, len(fields))
 	for _, field := range fields {
-		if field.value == "" {
-			continue
-		}
 		name := strings.ReplaceAll(visible(field.name), "\n", " ")
-		value := strings.ReplaceAll(visible(field.value), "\n", "\n  ")
-		rendered = append(rendered, name+": "+value)
+		switch {
+		case field.value == "":
+			rendered = append(rendered, name+" is empty")
+		case strings.TrimSpace(field.value) == "":
+			rendered = append(rendered, name+" is blank: "+strconv.Quote(field.value))
+		default:
+			rendered = append(rendered, name+": "+strings.ReplaceAll(visible(field.value), "\n", "\n  "))
+		}
 	}
 	return strings.Join(rendered, "\n")
+}
+
+func filled(fields ...field) []field {
+	return slices.DeleteFunc(fields, func(field field) bool { return field.value == "" })
 }
 
 func summarize(fields []field) string {
@@ -112,8 +123,11 @@ func visible(text string) string {
 }
 
 func isHidden(character rune) bool {
-	if character == '\n' || character == '\t' {
+	switch character {
+	case '\n', '\t':
 		return false
+	case blankBraille:
+		return true
 	}
-	return unicode.In(character, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp)
+	return !unicode.IsPrint(character) || unicode.In(character, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
 }
