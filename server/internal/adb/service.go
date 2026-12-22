@@ -2,18 +2,82 @@ package adb
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/netip"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	commandTimeout = 30 * time.Second
+	nodeGrace      = 5 * time.Second
 )
 
 type Service struct {
 	dependencies core.Dependencies
+	connecting   *keyedLocks
+	typing       *keyedLocks
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{dependencies: dependencies, connecting: newKeyedLocks(), typing: newKeyedLocks()}
 }
 
-func (s *Service) Run(context.Context) error {
-	return nil
+type target struct {
+	deviceID string
+	serial   string
+}
+
+func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
+	device, err := s.dependencies.Devices.Find(ctx, deviceID)
+	if errors.Is(err, core.ErrNotFound) {
+		return target{}, huma.Error404NotFound("the device does not exist")
+	}
+	if err != nil {
+		return target{}, fmt.Errorf("find the device: %w", err)
+	}
+	serial, reachable := serialOf(device)
+	if !reachable {
+		return target{}, huma.Error409Conflict("the device has no ADB port, set one first")
+	}
+	return target{deviceID: device.ID, serial: serial}, nil
+}
+
+func serialOf(device core.Device) (string, bool) {
+	if !device.Address.IsValid() || device.ADBPort < 1 || device.ADBPort > 65535 {
+		return "", false
+	}
+	return netip.AddrPortFrom(device.Address.Unmap(), uint16(device.ADBPort)).String(), true
+}
+
+func (s *Service) execute(ctx context.Context, nodeID, serial, input string, arguments []string) (nodelink.ADBResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	defer cancel()
+	request := nodelink.ADBRun{
+		Serial:    serial,
+		Arguments: arguments,
+		Input:     input,
+		TimeoutMS: (commandTimeout + nodeGrace).Milliseconds(),
+	}
+	var result nodelink.ADBResult
+	err := s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodADBRun, request, &result)
+	return result, core.NodeError(err)
+}
+
+func (s *Service) record(ctx context.Context, action, deviceID string, outcome core.Outcome) {
+	if err := s.dependencies.Audit.Record(context.WithoutCancel(ctx), action, deviceID, outcome); err != nil {
+		s.dependencies.Logger.Error("record an adb command", "action", action, "device", deviceID, "error", err)
+	}
+}
+
+func outcomeOf(err error) core.Outcome {
+	if err != nil {
+		return core.Failed
+	}
+	return core.Succeeded
 }

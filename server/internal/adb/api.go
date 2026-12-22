@@ -1,6 +1,7 @@
 package adb
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -63,9 +64,33 @@ type DeviceInputInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), core.NotImplemented[core.Empty, core.Output[ADBConnectionList]])
-	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), core.NotImplemented[PathInput, core.Output[ADBConnection]])
-	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), core.NotImplemented[RunADBInput, core.Output[ADBResult]])
-	huma.Register(api, core.Operation("unlock-device", http.MethodPost, "/devices/{deviceId}/adb/unlock", tag, "Unlock an Android device", http.StatusNoContent), core.NotImplemented[UnlockDeviceInput, core.Empty])
-	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), core.NotImplemented[DeviceInputInput, core.Empty])
+	unlock := core.Operation("unlock-device", http.MethodPost, "/devices/{deviceId}/adb/unlock", tag, "Unlock an Android device", http.StatusNoContent)
+	unlock.Middlewares = huma.Middlewares{hideRejectedPIN(api)}
+
+	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), s.connectDevice)
+	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), s.run)
+	huma.Register(api, unlock, s.unlock)
+	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), s.sendInput)
+}
+
+func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[ADBConnectionList], error) {
+	connections, err := s.connections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[ADBConnectionList]{Body: ADBConnectionList{Items: connections}}, nil
+}
+
+func (s *Service) connectDevice(ctx context.Context, input *PathInput) (*core.Output[ADBConnection], error) {
+	device, err := s.find(ctx, input.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	connection, err := s.connect(ctx, device)
+	s.record(ctx, "adb.connect", device.deviceID, outcomeOf(err))
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[ADBConnection]{Body: connection}, nil
 }
