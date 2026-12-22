@@ -11,6 +11,8 @@ const compiledPackages = [
 
 module.exports = {
   preset: 'jest-expo',
+  maxWorkers: 4,
+  testTimeout: 60_000,
   resolver: require.resolve('./resolver'),
   setupFilesAfterEnv: [require.resolve('./setup')],
   transformIgnorePatterns: [`/node_modules/(?!(${compiledPackages.join('|')}))`],

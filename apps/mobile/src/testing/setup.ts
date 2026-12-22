@@ -1,4 +1,4 @@
-import { act, configure } from '@testing-library/react-native';
+import { act } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -15,7 +15,6 @@ jest.mock('react-native-reanimated/mock', () =>
   jest.requireActual<object>('react-native-reanimated'),
 );
 
-configure({ asyncUtilTimeout: 10_000 });
 notifyManager.setNotifyFunction((notify) => act(notify));
 
 beforeEach(() => {
