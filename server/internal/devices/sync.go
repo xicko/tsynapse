@@ -64,6 +64,7 @@ func (s *Service) sync(ctx context.Context) error {
 	for _, device := range found.updated {
 		s.publishUpdate(device.ID)
 	}
+	s.sendAlerts(ctx, s.presence.next(observed))
 	return nil
 }
 

@@ -131,6 +131,17 @@ func (b *bench) wantEvents(want ...published) {
 	}
 }
 
+func (b *bench) wantAlerts(want ...string) {
+	b.t.Helper()
+	var got []string
+	for _, message := range b.Push.Sent() {
+		got = append(got, message.Title+": "+message.Body)
+	}
+	if !slices.Equal(got, want) {
+		b.t.Fatalf("alerts = %q, want %q", got, want)
+	}
+}
+
 func (b *bench) change(deviceID string, config map[string]any) {
 	b.t.Helper()
 	response := b.api.Patch("/devices/"+deviceID+"/config", config)

@@ -18,6 +18,7 @@ import (
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
+	presence     presence
 	interval     time.Duration
 }
 

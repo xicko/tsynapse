@@ -195,6 +195,7 @@ func TestSyncChangesNothingWhileTailscaleIsNotReady(t *testing.T) {
 		}
 	}
 	bench.wantEvents()
+	bench.wantAlerts()
 }
 
 func TestFailedWriteIsNotPublishedAndIsTriedAgain(t *testing.T) {
@@ -217,6 +218,7 @@ func TestFailedWriteIsNotPublishedAndIsTriedAgain(t *testing.T) {
 	}
 	bench.sync(offline(phone()), server())
 	bench.wantEvents(synced(), updated(phoneID))
+	bench.wantAlerts("server: Added to the tailnet")
 }
 
 func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
