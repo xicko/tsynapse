@@ -32,12 +32,23 @@ func baseAppID(platform, appID string) string {
 	if platform != platformAndroid || parts == nil {
 		return appID
 	}
-	base, hash := parts[1], parts[2]
-	mixed := strings.ContainsAny(hash, "0123456789") && strings.ContainsAny(hash, "abcdefABCDEF")
-	if !mixed || !packageName.MatchString(base) || strings.HasSuffix(base, webAppSuffix) {
+	base, suffix := parts[1], parts[2]
+	if !isHash(suffix) || !packageName.MatchString(base) || strings.HasSuffix(base, webAppSuffix) {
 		return appID
 	}
-	return base
+	return baseAppID(platform, base)
+}
+
+func isHash(suffix string) bool {
+	if !strings.ContainsAny(suffix, "0123456789") {
+		return false
+	}
+	return strings.ContainsAny(suffix, "abcdefABCDEF") || !startsWithDate(suffix)
+}
+
+func startsWithDate(digits string) bool {
+	date, err := time.Parse("20060102", digits[:8])
+	return err == nil && date.Year() >= 2000 && date.Year() < 2100
 }
 
 type appStore interface {
