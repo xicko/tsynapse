@@ -1,12 +1,16 @@
 package push
 
 import (
+	"context"
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 const tag = "push"
@@ -33,7 +37,35 @@ type BroadcastInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), core.NotImplemented[PushTokenInput, core.Empty])
-	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), core.NotImplemented[DeletePushTokenInput, core.Empty])
+	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
+	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), core.NotImplemented[BroadcastInput, core.Empty])
+}
+
+func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Empty, error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	if strings.ContainsFunc(input.Body.Token, notInToken) {
+		return nil, huma.Error422UnprocessableEntity("the token may only contain visible ASCII characters")
+	}
+	if err := s.saveToken(ctx, input.DeviceID, input.Provider, input.Body.Token); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
+func (s *Service) deleteToken(ctx context.Context, input *DeletePushTokenInput) (*core.Empty, error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	err := s.queries.DeletePushToken(ctx, store.DeletePushTokenParams{DeviceID: input.DeviceID, Provider: input.Provider})
+	if err != nil {
+		return nil, fmt.Errorf("delete a push token: %w", err)
+	}
+	return nil, nil
+}
+
+func notInToken(character rune) bool {
+	return character <= ' ' || character > '~'
 }

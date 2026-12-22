@@ -9,6 +9,20 @@ import (
 	"context"
 )
 
+const deletePushToken = `-- name: DeletePushToken :exec
+DELETE FROM push_tokens WHERE device_id = $1 AND provider = $2
+`
+
+type DeletePushTokenParams struct {
+	DeviceID string
+	Provider string
+}
+
+func (q *Queries) DeletePushToken(ctx context.Context, arg DeletePushTokenParams) error {
+	_, err := q.db.Exec(ctx, deletePushToken, arg.DeviceID, arg.Provider)
+	return err
+}
+
 const listPushTokens = `-- name: ListPushTokens :many
 SELECT device_id, provider, token FROM push_tokens ORDER BY device_id, provider
 `
@@ -37,4 +51,48 @@ func (q *Queries) ListPushTokens(ctx context.Context) ([]ListPushTokensRow, erro
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockPushTokens = `-- name: LockPushTokens :exec
+LOCK TABLE push_tokens IN SHARE ROW EXCLUSIVE MODE
+`
+
+func (q *Queries) LockPushTokens(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPushTokens)
+	return err
+}
+
+const releasePushToken = `-- name: ReleasePushToken :exec
+DELETE FROM push_tokens
+WHERE provider = $1 AND token = $2 AND device_id <> $3
+`
+
+type ReleasePushTokenParams struct {
+	Provider string
+	Token    string
+	DeviceID string
+}
+
+func (q *Queries) ReleasePushToken(ctx context.Context, arg ReleasePushTokenParams) error {
+	_, err := q.db.Exec(ctx, releasePushToken, arg.Provider, arg.Token, arg.DeviceID)
+	return err
+}
+
+const savePushToken = `-- name: SavePushToken :exec
+INSERT INTO push_tokens (device_id, provider, token)
+VALUES ($1, $2, $3)
+ON CONFLICT (device_id, provider) DO UPDATE
+SET token = excluded.token,
+    updated_at = now()
+`
+
+type SavePushTokenParams struct {
+	DeviceID string
+	Provider string
+	Token    string
+}
+
+func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) error {
+	_, err := q.db.Exec(ctx, savePushToken, arg.DeviceID, arg.Provider, arg.Token)
+	return err
 }

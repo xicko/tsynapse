@@ -4,14 +4,16 @@ import (
 	"context"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 type Service struct {
 	dependencies core.Dependencies
+	queries      *store.Queries
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database)}
 }
 
 func (s *Service) Run(context.Context) error {
