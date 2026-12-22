@@ -75,6 +75,7 @@ func checkRedirect(request *http.Request, via []*http.Request) error {
 	if !isWebScheme(request.URL.Scheme) {
 		return errRedirectScheme
 	}
+	request.Header.Del("Referer")
 	return nil
 }
 

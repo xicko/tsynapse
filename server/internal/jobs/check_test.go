@@ -162,6 +162,27 @@ func TestCheckNeverUsesAProxy(t *testing.T) {
 	}
 }
 
+func TestCheckKeepsTheAddressToItself(t *testing.T) {
+	t.Parallel()
+	headers := make(chan http.Header, 2)
+	last := serve(t, func(_ http.ResponseWriter, request *http.Request) { headers <- request.Header })
+	next := serve(t, func(response http.ResponseWriter, request *http.Request) {
+		headers <- request.Header
+		http.Redirect(response, request, last.URL+"/welcome", http.StatusFound)
+	})
+	first := serve(t, func(response http.ResponseWriter, request *http.Request) {
+		http.Redirect(response, request, next.URL+"/login?key=hidden", http.StatusFound)
+	})
+	if got := newChecker(refusedExceptTestServer, checkTimeout).check(t.Context(), first.URL+"/health?token=hidden"); !got.healthy {
+		t.Fatalf("check() = %+v", got)
+	}
+	for range cap(headers) {
+		if sent := fmt.Sprint(<-headers); strings.Contains(sent, "hidden") || strings.Contains(sent, "Referer") {
+			t.Fatalf("the redirect target was told %s", sent)
+		}
+	}
+}
+
 func TestRefusedAddresses(t *testing.T) {
 	t.Parallel()
 	cases := map[string]bool{
