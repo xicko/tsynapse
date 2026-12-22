@@ -85,6 +85,38 @@ test('shows a notification as soon as the hub has stored it', async () => {
   expect(await screen.findByText('Title 3')).toBeOnTheScreen();
 });
 
+test('reads older notifications at the end of the list with the same filter', async () => {
+  const pageSize = 2;
+  stored = ['5', '4', '3', '2', '1'].map((id) => mirrored(id, { title: `Train ${id}` }));
+  hub.answer('get', '/notifications', (request) => {
+    const { cursor } = request.query;
+    const rest = matching(request).items.filter(({ id }) => cursor === undefined || id < cursor);
+    const items = rest.slice(0, pageSize);
+    return { items, ...(rest.length > pageSize ? { nextCursor: items.at(-1)?.id } : {}) };
+  });
+  const titles = () => screen.queryAllByText(/^Train /).map(({ props }) => String(props.children));
+  const reachEnd = () => fireEvent(screen.getByTestId('feed-list'), 'endReached');
+  renderWithHub(hub, <NotificationsScreen />);
+  await screen.findByText('Train 5');
+  await openFilters();
+  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'Train');
+  fireEvent.press(button('Apply'));
+  await sheetToClose('Search and filter');
+  await waitFor(() => expect(titles()).toEqual(['Train 5', 'Train 4']));
+  reachEnd();
+  await waitFor(() => expect(titles()).toHaveLength(4));
+  expect(lastQuery()).toEqual({ search: 'Train', limit: '50', cursor: '4' });
+  reachEnd();
+  await waitFor(() =>
+    expect(titles()).toEqual(['Train 5', 'Train 4', 'Train 3', 'Train 2', 'Train 1']),
+  );
+  expect(lastQuery()).toEqual({ search: 'Train', limit: '50', cursor: '2' });
+  const before = hub.countOf('get', '/notifications');
+  reachEnd();
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(hub.countOf('get', '/notifications')).toBe(before);
+});
+
 test('names an app without a name by its id and a device that is gone', async () => {
   stored = [mirrored('1', { appName: undefined, title: '', deviceId: 'gone' })];
   renderWithHub(hub, <NotificationsScreen />);
