@@ -22,7 +22,7 @@ func holdBody(ctx context.Context, body json.RawMessage, _ *Stream) (any, error)
 func TestAFloodOfLargeRequestsUsesLittleMemory(t *testing.T) {
 	const requests, size = 12, 1 << 20
 	client := connectClient(t, map[string]Handler{MethodAgentEvents: holdBody})
-	allowed := limitsOf(MethodAgentEvents).bodies / size
+	allowed := limitsOf(MethodAgentEvents).bytes / size
 	body := text(size)
 	before := heldMemory()
 
@@ -39,7 +39,7 @@ func TestAFloodOfLargeRequestsUsesLittleMemory(t *testing.T) {
 		client.request(number, MethodAgentEvents, body)
 	}
 	<-refused
-	if held := heldMemory() - before; held > limitsOf(MethodAgentEvents).bodies+2*size {
+	if held := heldMemory() - before; held > limitsOf(MethodAgentEvents).bytes+2*size {
 		t.Fatalf("%d MiB are held after %d MiB were sent", held>>20, requests*size>>20)
 	}
 	runtime.KeepAlive(body)
@@ -48,7 +48,7 @@ func TestAFloodOfLargeRequestsUsesLittleMemory(t *testing.T) {
 func TestARequestWithARepeatedBodyIsCountedInFull(t *testing.T) {
 	const size = 1 << 20
 	client := connectClient(t, map[string]Handler{MethodAgentEvents: holdBody})
-	allowed := limitsOf(MethodAgentEvents).bodies / size
+	allowed := limitsOf(MethodAgentEvents).bytes / size
 	for number := range allowed + 1 {
 		client.sendRepeated(`{"kind":"request","id":"n`+strconv.Itoa(number)+`","method":"`+MethodAgentEvents+`"`, text(size))
 	}
@@ -118,6 +118,28 @@ func TestAnswersNobodyReadsUseLittleMemory(t *testing.T) {
 		}
 		runtime.KeepAlive(body)
 	})
+}
+
+func TestLargeAnswersNobodyReadsUseLittleMemory(t *testing.T) {
+	const size = 1 << 20
+	body := text(size)
+	large := func(context.Context, json.RawMessage, *Stream) (any, error) { return body, nil }
+	withoutBuffers(t, map[string]Handler{MethodAgentSync: large}, func(t *testing.T, client *client) {
+		allowed := limitsOf(MethodAgentSync).bytes
+		requests := 3 * allowed / size
+		before := heldMemory()
+		for number := range requests {
+			client.request(number, MethodAgentSync, nil)
+			synctest.Wait()
+		}
+		if held := heldMemory() - before; held > allowed+2*size {
+			t.Fatalf("%d MiB are held after %d requests with an answer of 1 MiB", held>>20, requests)
+		}
+		if waiting := client.peer.rooms[MethodAgentSync].answering; waiting < allowed/size {
+			t.Fatalf("%d answers wait, want at least %d", waiting, allowed/size)
+		}
+	})
+	runtime.KeepAlive(body)
 }
 
 func TestBothSidesCanFloodEachOther(t *testing.T) {

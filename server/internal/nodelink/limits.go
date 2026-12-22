@@ -13,20 +13,20 @@ const (
 
 type limits struct {
 	requests int
-	bodies   int
+	bytes    int
 	backlog  int
 }
 
 func limitsOf(method string) limits {
 	switch method {
 	case MethodTerminalOpen:
-		return limits{requests: 256, bodies: 8 << 20, backlog: 1 << 20}
+		return limits{requests: 256, bytes: 8 << 20, backlog: 1 << 20}
 	case MethodAgentApproval:
-		return limits{requests: 256, bodies: 32 << 20, backlog: 64 << 10}
+		return limits{requests: 256, bytes: 32 << 20, backlog: 64 << 10}
 	case MethodAgentStart, MethodAgentSend:
-		return limits{requests: 32, bodies: 32 << 20, backlog: 64 << 10}
+		return limits{requests: 32, bytes: 32 << 20, backlog: 64 << 10}
 	default:
-		return limits{requests: 32, bodies: 8 << 20, backlog: 64 << 10}
+		return limits{requests: 32, bytes: 8 << 20, backlog: 64 << 10}
 	}
 }
 
@@ -40,33 +40,34 @@ type room struct {
 	mutex     sync.Mutex
 	running   int
 	answering int
-	bodies    int
+	bytes     int
 	overrun   bool
 }
 
 func (r *room) enter(size int) bool {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
-	if r.running >= r.limits.requests || r.answering >= answerLimit || r.bodies+size > r.limits.bodies {
+	if r.running >= r.limits.requests || r.answering >= answerLimit || r.bytes+size > r.limits.bytes {
 		return false
 	}
 	r.running++
-	r.bodies += size
+	r.bytes += size
 	return true
 }
 
-func (r *room) finish(size int) {
+func (r *room) finish(asked, answered int) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	r.running--
-	r.bodies -= size
 	r.answering++
+	r.bytes += answered - asked
 }
 
-func (r *room) leave() {
+func (r *room) leave(answered int) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	r.answering--
+	r.bytes -= answered
 }
 
 func (r *room) firstOverrun() bool {

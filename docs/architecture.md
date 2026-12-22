@@ -53,7 +53,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - Closing a call cancels the handler's context on the other side.
 - A reader that falls too far behind loses the stream: 256 frames, or 1 MiB for a terminal and 64 KiB for any other call. A slow reader never blocks the link.
 - Each side serves a limited number of requests at once. The limit counts per method, so a full method never holds up another. It is 256 for `terminal.open` and `agent.approval`, which stay open for long, and 32 for the rest. A request beyond it gets the error `unavailable`, and the caller may try again.
-- The bodies of the requests that run take at most 8 MiB per method, or 32 MiB for `agent.approval`, `agent.start` and `agent.send`.
+- Bytes count too: the requests that run and the answers that wait to be written. A method that holds 8 MiB of them takes no more requests until some are gone. For `agent.approval`, `agent.start` and `agent.send` it is 32 MiB.
 - A side always goes on reading, also while its own frames wait, so two busy sides cannot block each other. A side that keeps sending requests without reading the answers loses the link.
 - A frame waits for its turn as long as the link moves, and then has 10 seconds. If it cannot be written, the link ends, so an answer is never lost on a link that stays open.
 - A side tests the link with a ping only when nothing arrived for 20 seconds. The answer to a ping is written by the side that reads, and on a busy link both sides could wait for each other that way.

@@ -47,16 +47,29 @@ func (p *Peer) serve(ctx context.Context, received frame) error {
 	p.mutex.Unlock()
 	p.group.Go(func() {
 		defer cancel()
-		response := p.handle(ctx, request, handle, room)
-		defer room.leave()
-		p.tell(response)
+		asked := heldBy(request.body)
+		if err := p.answer(room, asked, p.handle(ctx, request, handle)); err != nil {
+			p.logger.Debug("answer a link request", "method", request.method, "error", err)
+		}
 	})
 	return nil
 }
 
-func (p *Peer) handle(ctx context.Context, request *serving, handle Handler, room *room) frame {
+func (p *Peer) answer(room *room, asked int, response frame) error {
+	answer, err := json.Marshal(response)
+	room.finish(asked, heldBy(answer))
+	if err == nil {
+		err = p.takeTurn(context.Background())
+	}
+	room.leave(heldBy(answer))
+	if err != nil {
+		return err
+	}
+	return p.writeInTurn(context.Background(), answer)
+}
+
+func (p *Peer) handle(ctx context.Context, request *serving, handle Handler) frame {
 	body := request.body
-	size := heldBy(body)
 	request.body = nil
 	result, err := handle(ctx, body, request.stream)
 	p.mutex.Lock()
@@ -64,7 +77,6 @@ func (p *Peer) handle(ctx context.Context, request *serving, handle Handler, roo
 	p.mutex.Unlock()
 	request.stream.finish(nil, nil)
 	request.stream.discard()
-	room.finish(size)
 
 	response := frame{Kind: kindResponse, ID: request.id}
 	if err == nil {

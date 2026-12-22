@@ -133,7 +133,7 @@ func TestEveryEndingMakesRoom(t *testing.T) {
 			eventually(t, "the room is empty again", func() bool {
 				room.mutex.Lock()
 				defer room.mutex.Unlock()
-				return room.running == 0 && room.bodies == 0 && room.answering == 0
+				return room.running == 0 && room.bytes == 0 && room.answering == 0
 			})
 		})
 	}
@@ -187,14 +187,14 @@ func TestTheLimitsFitWhatTheFeaturesSend(t *testing.T) {
 		MethodHello, MethodBatteryReport, MethodAgentEvents, MethodAgentApproval, MethodAgentSync, MethodWakeSend, MethodADBDevices,
 		MethodADBConnect, MethodADBRun, MethodTerminalOpen, MethodAgentStart, MethodAgentSend, MethodAgentStop, MethodAgentList,
 	} {
-		if limits := limitsOf(method); limits.bodies < readLimit || limits.requests < agentsPerNode {
+		if limits := limitsOf(method); limits.bytes < readLimit || limits.requests < agentsPerNode {
 			t.Errorf("%s has the limits %+v, which refuse a single large request or one for every agent", method, limits)
 		}
 	}
-	if limits := limitsOf(MethodAgentApproval); limits.requests < waitingApprovals || limits.bodies < waitingApprovals*approvalBody {
+	if limits := limitsOf(MethodAgentApproval); limits.requests < waitingApprovals || limits.bytes < waitingApprovals*approvalBody {
 		t.Errorf("%+v refuses approvals that the hub lets wait", limits)
 	}
-	if limits := limitsOf(MethodAgentStart); limits.bodies < agentsPerNode*longestPrompt {
+	if limits := limitsOf(MethodAgentStart); limits.bytes < agentsPerNode*longestPrompt {
 		t.Errorf("%+v refuses to start all agents with a long prompt", limits)
 	}
 	output, err := json.Marshal(TerminalOutput{Data: make([]byte, TerminalFrameSize), Acknowledged: TerminalWindow})

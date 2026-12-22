@@ -213,6 +213,10 @@ func (p *Peer) write(ctx context.Context, message frame) error {
 	if err := p.takeTurn(ctx); err != nil {
 		return err
 	}
+	return p.writeInTurn(ctx, encoded)
+}
+
+func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 	defer func() { <-p.turn }()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
 	defer cancel()
