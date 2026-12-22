@@ -15,7 +15,6 @@ type Node struct {
 	Os             string
 	Arch           string
 	Capabilities   []string
-	Connected      bool
 	ConnectedAt    time.Time
 	DisconnectedAt *time.Time
 }

@@ -41,7 +41,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if err := s.queries.ForgetOtherNames(ctx, s.trust.names()); err != nil {
 		return fmt.Errorf("forget names that are no longer trusted: %w", err)
 	}
-	nodeIDs, err := s.queries.ListConnectedNodeIDs(ctx)
+	nodeIDs, err := s.queries.ListOpenNodeIDs(ctx)
 	if err != nil {
 		return fmt.Errorf("list the nodes of the last run: %w", err)
 	}

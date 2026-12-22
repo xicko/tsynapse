@@ -44,8 +44,9 @@ func TestAReconnectingNodeStaysConnected(t *testing.T) {
 			t.Fatal(err)
 		}
 		racing.Wait()
-		if linked := h.registry.WithCapability(nodelink.CapabilityWake); len(linked) != 1 || !h.node(laptop).Connected {
-			t.Fatalf("linked %v, listed %+v", linked, h.node(laptop))
+		listed := h.node(laptop)
+		if linked := h.registry.WithCapability(nodelink.CapabilityWake); len(linked) != 1 || !listed.Connected || listed.DisconnectedAt != nil {
+			t.Fatalf("linked %v, listed %+v", linked, listed)
 		}
 		previous = next
 	}
@@ -66,6 +67,26 @@ func TestStartingForgetsOldLinksButNotNewOnes(t *testing.T) {
 	}
 	if !h.node(server).Connected {
 		t.Error("a node that linked while the hub was starting is listed as disconnected")
+	}
+}
+
+func TestALostDisconnectDoesNotKeepANodeListed(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	node := h.link(laptop, nodelink.CapabilityWake)
+	h.execute("ALTER TABLE nodes RENAME TO nodes_away")
+	node.unlink()
+	h.eventually("the hub fails to store the disconnect", func() bool {
+		return strings.Contains(h.logs.String(), "store a node disconnect")
+	})
+	h.execute("ALTER TABLE nodes_away RENAME TO nodes")
+	if h.node(laptop).Connected {
+		t.Fatal("a node without a link is listed as connected")
+	}
+	h.restart()
+	h.run()
+	if listed := h.node(laptop); listed.Connected || listed.DisconnectedAt == nil {
+		t.Fatalf("listed %+v after a restart", listed)
 	}
 }
 

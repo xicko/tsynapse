@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,13 +58,28 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	if err != nil {
 		return nil, fmt.Errorf("list nodes: %w", err)
 	}
-	body := NodeList{Items: make([]Node, 0, len(rows))}
+	linked := s.registry.NodeIDs()
+	items := make([]Node, 0, len(rows))
 	for _, row := range rows {
 		name := strings.ToLower(row.Name)
 		listed := candidate{id: row.ID, name: name, nameHolder: holders[name]}
-		body.Items = append(body.Items, toNode(row, s.trust.judge(listed, converted[nodelink.Capability](row.Capabilities))))
+		node := toNode(row, s.trust.judge(listed, converted[nodelink.Capability](row.Capabilities)))
+		node.Connected = slices.Contains(linked, row.ID)
+		items = append(items, node)
 	}
-	return &core.Output[NodeList]{Body: body}, nil
+	slices.SortStableFunc(items, connectedFirst)
+	return &core.Output[NodeList]{Body: NodeList{Items: items}}, nil
+}
+
+func connectedFirst(left, right Node) int {
+	switch {
+	case left.Connected == right.Connected:
+		return 0
+	case left.Connected:
+		return -1
+	default:
+		return 1
+	}
 }
 
 func toNode(row store.Node, reached verdict) Node {
@@ -75,7 +91,6 @@ func toNode(row store.Node, reached verdict) Node {
 		Arch:           row.Arch,
 		Capabilities:   converted[string](reached.used),
 		Withheld:       reached.withheld,
-		Connected:      row.Connected,
 		ConnectedAt:    row.ConnectedAt,
 		DisconnectedAt: row.DisconnectedAt,
 	}

@@ -28,15 +28,14 @@ func (q *Queries) ClaimName(ctx context.Context, arg ClaimNameParams) (string, e
 }
 
 const connectNode = `-- name: ConnectNode :exec
-INSERT INTO nodes (id, name, version, os, arch, capabilities, connected, connected_at)
-VALUES ($1, $2, $3, $4, $5, $6, true, now())
+INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at)
+VALUES ($1, $2, $3, $4, $5, $6, now())
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     version = excluded.version,
     os = excluded.os,
     arch = excluded.arch,
     capabilities = excluded.capabilities,
-    connected = true,
     connected_at = now(),
     disconnected_at = NULL
 `
@@ -63,7 +62,7 @@ func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error 
 }
 
 const disconnectNode = `-- name: DisconnectNode :exec
-UPDATE nodes SET connected = false, disconnected_at = now() WHERE id = $1
+UPDATE nodes SET disconnected_at = now() WHERE id = $1
 `
 
 func (q *Queries) DisconnectNode(ctx context.Context, id string) error {
@@ -109,32 +108,8 @@ func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, 
 	return items, nil
 }
 
-const listConnectedNodeIDs = `-- name: ListConnectedNodeIDs :many
-SELECT id FROM nodes WHERE connected
-`
-
-func (q *Queries) ListConnectedNodeIDs(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, listConnectedNodeIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected, connected_at, disconnected_at FROM nodes ORDER BY connected DESC, name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at FROM nodes ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -153,13 +128,36 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.Os,
 			&i.Arch,
 			&i.Capabilities,
-			&i.Connected,
 			&i.ConnectedAt,
 			&i.DisconnectedAt,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenNodeIDs = `-- name: ListOpenNodeIDs :many
+SELECT id FROM nodes WHERE disconnected_at IS NULL
+`
+
+func (q *Queries) ListOpenNodeIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listOpenNodeIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

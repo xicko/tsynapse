@@ -105,6 +105,13 @@ func (h *harness) run() {
 	}
 }
 
+func (h *harness) execute(statement string) {
+	h.t.Helper()
+	if _, err := h.fixture.Dependencies.Database.Exec(h.t.Context(), statement); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 type testNode struct {
 	h      *harness
 	peer   *nodelink.Peer
@@ -165,7 +172,11 @@ func (h *harness) list() []Node {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	return coretest.Decode[NodeList](h.t, content).Items
+	if items := coretest.Decode[NodeList](h.t, content).Items; items != nil {
+		return items
+	}
+	h.t.Fatalf("the list has no items: %s", content)
+	return nil
 }
 
 func (h *harness) node(caller identity.Caller) Node {
