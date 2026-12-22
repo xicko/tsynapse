@@ -183,15 +183,20 @@ func TestCreateFinishesWhenTheSenderHangsUp(t *testing.T) {
 func TestAFailedPushKeepsTheNote(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.pushWith(func(_ context.Context, message core.Message) error { return errors.New("refused " + message.Body) })
+	h.pushWith(func(context.Context, core.Message) error { return errors.New("the queue is full") })
 	api := h.serve(t, phone)
 	created := send(t, api, "secret")
 	if got := bodies(list(t, api, "")); got != "secret" {
 		t.Fatalf("listed %q", got)
 	}
 	logs := h.logs.String()
-	if !strings.Contains(logs, "a note was not pushed") || !strings.Contains(logs, created.ID) || strings.Contains(logs, "secret") {
-		t.Fatalf("logged %s", logs)
+	for _, want := range []string{"a note was not pushed", created.ID, "the queue is full"} {
+		if !strings.Contains(logs, want) {
+			t.Errorf("logged %s without %q", logs, want)
+		}
+	}
+	if strings.Contains(logs, "secret") {
+		t.Errorf("logged the note: %s", logs)
 	}
 }
 

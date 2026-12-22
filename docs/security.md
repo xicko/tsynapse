@@ -28,9 +28,10 @@ The hub can run commands on phones and computers. Treat every route as remote co
 ## Data
 
 - Secrets come from the environment. `gitleaks` runs in CI.
-- Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - The audit log keeps each action, its target, its outcome and who asked for it for 180 days. That is a login, the tags of a tagged machine, or `system` when the hub acted by itself.
 - A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
+- An error from `core.Push` never contains the title or body of the message, because the sender logs it.
+- Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
 - Files are served only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.

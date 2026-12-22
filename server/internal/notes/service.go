@@ -57,7 +57,7 @@ func (s *Service) send(ctx context.Context, caller identity.Caller, body string)
 	}
 	s.events.Publish(events.NoteCreated, events.NoteData{NoteID: note.ID.String(), DeviceID: note.DeviceID})
 	if err := s.push.Send(ctx, pushMessage(note)); err != nil {
-		s.logger.Error("a note was not pushed", "note", note.ID)
+		s.logger.Error("a note was not pushed", "note", note.ID, "error", err)
 	}
 	return note, nil
 }
