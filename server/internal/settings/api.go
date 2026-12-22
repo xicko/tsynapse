@@ -1,0 +1,48 @@
+package settings
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+const tag = "settings"
+
+type Settings struct {
+	AlertsEnabled bool      `json:"alertsEnabled" doc:"Send push alerts when devices come and go"`
+	WakeEnabled   bool      `json:"wakeEnabled" doc:"Allow wake-on-LAN"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+type UpdateSettingsInput struct {
+	Body struct {
+		AlertsEnabled *bool `json:"alertsEnabled,omitempty"`
+		WakeEnabled   *bool `json:"wakeEnabled,omitempty"`
+	}
+}
+
+func (s *Service) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("get-settings", http.MethodGet, "/settings", tag, "Read the settings", http.StatusOK), s.get)
+	huma.Register(api, core.Operation("update-settings", http.MethodPatch, "/settings", tag, "Change the settings", http.StatusOK), s.update)
+}
+
+func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[Settings], error) {
+	row, err := s.queries.GetSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[Settings]{Body: Settings(row)}, nil
+}
+
+func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core.Output[Settings], error) {
+	updated, err := s.change(ctx, input.Body.AlertsEnabled, input.Body.WakeEnabled)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[Settings]{Body: updated}, nil
+}

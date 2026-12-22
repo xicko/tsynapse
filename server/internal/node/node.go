@@ -1,0 +1,146 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"maps"
+	"net/url"
+	"runtime"
+	"slices"
+	"time"
+
+	"github.com/coder/websocket"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/version"
+)
+
+const (
+	helloTimeout = 10 * time.Second
+	firstDelay   = time.Second
+	longestDelay = time.Minute
+	stableAfter  = time.Minute
+)
+
+type Caller interface {
+	Call(ctx context.Context, method string, parameters, result any) error
+}
+
+type Executor interface {
+	Capability() nodelink.Capability
+	Available(ctx context.Context) error
+	Handlers(hub Caller) map[string]nodelink.Handler
+	Run(ctx context.Context, hub Caller) error
+}
+
+type Node struct {
+	address   string
+	executors []Executor
+	logger    *slog.Logger
+}
+
+func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
+	address, err := linkAddress(settings.HubURL)
+	if err != nil {
+		return nil, err
+	}
+	node := &Node{address: address, logger: logger}
+	for _, executor := range executors {
+		if !slices.Contains(settings.Capabilities, string(executor.Capability())) {
+			continue
+		}
+		if err := executor.Available(ctx); err != nil {
+			logger.Warn("a capability is off", "capability", executor.Capability(), "reason", err)
+			continue
+		}
+		node.executors = append(node.executors, executor)
+	}
+	return node, nil
+}
+
+func (n *Node) Run(ctx context.Context) error {
+	delay := firstDelay
+	for ctx.Err() == nil {
+		started := time.Now()
+		reason := n.connect(ctx)
+		if time.Since(started) > stableAfter {
+			delay = firstDelay
+		}
+		n.pause(ctx, delay, reason)
+		delay = min(delay*2, longestDelay)
+	}
+	return nil
+}
+
+func (n *Node) pause(ctx context.Context, delay time.Duration, reason error) {
+	if ctx.Err() != nil {
+		return
+	}
+	n.logger.Warn("the hub link is down", "retry", delay, "reason", reason)
+	select {
+	case <-ctx.Done():
+	case <-time.After(delay):
+	}
+}
+
+func (n *Node) connect(ctx context.Context) error {
+	connection, response, err := websocket.Dial(ctx, n.address, nil)
+	if response != nil && response.Body != nil {
+		defer func() { _ = response.Body.Close() }()
+	}
+	if err != nil {
+		return fmt.Errorf("reach the hub: %w", err)
+	}
+	hub := &link{}
+	handlers := map[string]nodelink.Handler{}
+	hello := nodelink.Hello{Version: version.Current(), OS: runtime.GOOS, Arch: runtime.GOARCH, Capabilities: []nodelink.Capability{}}
+	for _, executor := range n.executors {
+		hello.Capabilities = append(hello.Capabilities, executor.Capability())
+		maps.Copy(handlers, executor.Handlers(hub))
+	}
+	hub.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
+
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error { return hub.peer.Run(ctx) })
+	group.Go(func() error {
+		greeting, cancel := context.WithTimeout(ctx, helloTimeout)
+		defer cancel()
+		if err := hub.Call(greeting, nodelink.MethodHello, hello, nil); err != nil {
+			return fmt.Errorf("greet the hub: %w", err)
+		}
+		n.logger.Info("linked to the hub", "capabilities", hello.Capabilities)
+		for _, executor := range n.executors {
+			group.Go(func() error { return executor.Run(ctx, hub) })
+		}
+		return nil
+	})
+	return group.Wait()
+}
+
+type link struct {
+	peer *nodelink.Peer
+}
+
+func (l *link) Call(ctx context.Context, method string, parameters, result any) error {
+	return l.peer.Call(ctx, method, parameters, result)
+}
+
+func linkAddress(hubURL string) (string, error) {
+	parsed, err := url.Parse(hubURL)
+	if err != nil {
+		return "", fmt.Errorf("TSYN_HUB_URL: %w", err)
+	}
+	switch parsed.Scheme {
+	case "http":
+		parsed.Scheme = "ws"
+	case "https":
+		parsed.Scheme = "wss"
+	default:
+		return "", errors.New("TSYN_HUB_URL must start with http:// or https://")
+	}
+	return parsed.JoinPath("/api/v1/nodes/link").String(), nil
+}
