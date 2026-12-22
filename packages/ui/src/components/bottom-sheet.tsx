@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
 import { Button, H6, Text, useTheme, XStack, YStack } from 'tamagui';
 
+import { SheetToastHost } from '../toast/toast';
+
 const maxWidth = 640;
 
 type BottomSheetProps = {
@@ -19,7 +21,8 @@ export function BottomSheet({ id, title, subtitle, children }: BottomSheetProps)
       id={id}
       gestureEnabled
       containerStyle={{ backgroundColor: theme.background.val, maxWidth }}
-      testIDs={{ sheet: id, backdrop: `${id}-backdrop` }}
+      testIDs={{ modal: `${id}-window`, sheet: id, backdrop: `${id}-backdrop` }}
+      ExtraOverlayComponent={<SheetToastHost />}
     >
       <YStack p="$5" gap="$4">
         <XStack justify="space-between" items="center">

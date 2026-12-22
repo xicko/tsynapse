@@ -1,6 +1,11 @@
+import { useEffect } from 'react';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Toast, { type ToastConfig, type ToastConfigParams } from 'react-native-toast-message';
+import Toast, {
+  type ToastConfig,
+  type ToastConfigParams,
+  type ToastShowParams,
+} from 'react-native-toast-message';
 import { Text, View, YStack } from 'tamagui';
 
 import { palette } from '../theme/palette';
@@ -59,16 +64,39 @@ const config: ToastConfig = {
   error: (parameters) => <ToastCard {...parameters} tone="error" />,
 };
 
-export function ToastHost() {
-  return <Toast config={config} position="top" />;
-}
+const withoutEntrance = { enter: { type: 'timing', duration: 0 } } as const;
 
-export function showToast({ title, message, tone = 'info' }: ToastRequest) {
+let shown: ToastRequest | undefined;
+
+function present({ title, message, tone = 'info' }: ToastRequest, options: ToastShowParams = {}) {
   Toast.show({
+    ...options,
     type: tone,
     text1: title,
     ...(message ? { text2: message } : {}),
     position: 'top',
     swipeable: true,
+    onHide: () => {
+      shown = undefined;
+    },
   });
+}
+
+export function ToastHost() {
+  return <Toast config={config} position="top" />;
+}
+
+export function SheetToastHost() {
+  useEffect(
+    () => () => {
+      if (shown) present(shown, { animationConfig: withoutEntrance });
+    },
+    [],
+  );
+  return <ToastHost />;
+}
+
+export function showToast(request: ToastRequest) {
+  shown = request;
+  present(request);
 }
