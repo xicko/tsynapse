@@ -1,4 +1,5 @@
 import type { JobRun } from '@tsynapse/api';
+import { StaleNotice } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
@@ -72,9 +73,10 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
             History
           </Text>
           {problem ? (
-            <Text role="alert" fontSize="$2" color="$red9">
-              {problem}
-            </Text>
+            <StaleNotice
+              message={data ? `${problem} Showing saved data.` : problem}
+              onRetry={() => void runs.refetch()}
+            />
           ) : null}
         </YStack>
       }

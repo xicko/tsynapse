@@ -78,12 +78,27 @@ test('says so when a job never ran', async () => {
   expect(await screen.findByText('This job never ran.')).toBeOnTheScreen();
 });
 
-test('shows the job also when its runs cannot be read', async () => {
-  hub.fail('get', '/jobs/{jobId}/runs', 403, { detail: 'not allowed' });
+test('shows the job when its runs cannot be read, and reads them again on request', async () => {
+  hub.fail('get', '/jobs/{jobId}/runs', 500, { detail: 'the database is away' });
   await open();
-  expect(await screen.findByText('not allowed')).toBeOnTheScreen();
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
   expect(button('Edit Stand up')).toBeOnTheScreen();
   expect(screen.queryByText('This job never ran.')).toBeNull();
+  hub.answer('get', '/jobs/{jobId}/runs', () => ({ items: runs }));
+  fireEvent.press(button('Retry'));
+  expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();
+  expect(screen.queryByText('the database is away')).toBeNull();
+});
+
+test('keeps the runs on the screen when they cannot be read again', async () => {
+  await open();
+  await screen.findByText('By hand · 1.5 s');
+  await hub.connect();
+  hub.fail('get', '/jobs/{jobId}/runs', 500, { detail: 'the database is away' });
+  hub.publish({ type: 'job.updated', data: { jobId: 'job-1' } });
+  expect(await screen.findByText('the database is away Showing saved data.')).toBeOnTheScreen();
+  expect(screen.getByText('By hand · 1.5 s')).toBeOnTheScreen();
+  expect(button('Retry')).toBeOnTheScreen();
 });
 
 test.each([404, 422])('a link to a job that answers %i leads to the list', async (status) => {
