@@ -1,0 +1,177 @@
+package files
+
+import (
+	"context"
+	"encoding/hex"
+	"fmt"
+	"mime"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/files/store"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const defaultMediaType = "application/octet-stream"
+
+func (s *Service) listFiles(ctx context.Context, input *ListInput) (*core.Output[core.Page[File]], error) {
+	before, err := core.DecodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	if !storable(input.Search) {
+		return nil, invalid("query.search", "must be plain text", nil)
+	}
+	rows, err := s.queries.ListFiles(ctx, store.ListFilesParams{
+		Now:      s.dependencies.Now(),
+		Before:   before,
+		Search:   input.Search,
+		RowLimit: int64(input.Limit) + 1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list files: %w", err)
+	}
+	page := core.NewPage(rows, input.Limit, fileFrom, func(row store.File) uuid.UUID { return row.ID })
+	return &core.Output[core.Page[File]]{Body: page}, nil
+}
+
+func (s *Service) getFile(ctx context.Context, input *PathInput) (*core.Output[File], error) {
+	id, err := uuid.Parse(input.FileID)
+	if err != nil {
+		return nil, errNoFile
+	}
+	row, err := s.find(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[File]{Body: fileFrom(row)}, nil
+}
+
+func (s *Service) deleteFile(ctx context.Context, input *PathInput) (*core.Empty, error) {
+	id, err := uuid.Parse(input.FileID)
+	if err != nil {
+		return nil, errNoFile
+	}
+	return nil, s.remove(ctx, id)
+}
+
+func (s *Service) getFileSpace(ctx context.Context, _ *core.Empty) (*core.Output[FileSpace], error) {
+	usage, err := s.usage(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[FileSpace]{Body: usage}, nil
+}
+
+func (s *Service) createUpload(ctx context.Context, input *CreateUploadInput) (*core.Created[Upload], error) {
+	caller, found := identity.FromContext(ctx)
+	if !found {
+		return nil, errUnknown
+	}
+	described, err := s.describe(input)
+	if err != nil {
+		return nil, err
+	}
+	row, err := s.begin(ctx, caller, described)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Created[Upload]{Location: httpx.BasePath + "/uploads/" + row.ID.String(), Body: uploadFrom(row)}, nil
+}
+
+func (s *Service) describe(input *CreateUploadInput) (description, error) {
+	body := input.Body
+	if !storable(body.Name) {
+		return description{}, invalid("body.name", "must be plain text", nil)
+	}
+	mediaType := body.MediaType
+	if mediaType == "" {
+		mediaType = defaultMediaType
+	}
+	if _, _, err := mime.ParseMediaType(mediaType); err != nil || !storable(mediaType) {
+		return description{}, invalid("body.mediaType", "must be a media type", body.MediaType)
+	}
+	if body.ExpiresAt != nil && !body.ExpiresAt.After(s.dependencies.Now()) {
+		return description{}, invalid("body.expiresAt", "must be in the future", body.ExpiresAt)
+	}
+	described := description{name: body.Name, mediaType: mediaType, size: body.SizeBytes, expiresAt: body.ExpiresAt}
+	if body.SHA256 != "" {
+		sum, err := hex.DecodeString(body.SHA256)
+		if err != nil {
+			return description{}, invalid("body.sha256", "must be lowercase hex", body.SHA256)
+		}
+		described.sha256 = sum
+	}
+	return described, nil
+}
+
+func (s *Service) getUpload(ctx context.Context, input *UploadPathInput) (*core.Output[Upload], error) {
+	id, err := uuid.Parse(input.UploadID)
+	if err != nil {
+		return nil, errNoUpload
+	}
+	row, err := s.findUpload(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[Upload]{Body: uploadFrom(row)}, nil
+}
+
+func (s *Service) appendUpload(ctx context.Context, input *AppendInput) (*AppendOutput, error) {
+	id, err := uuid.Parse(input.UploadID)
+	if err != nil {
+		return nil, errNoUpload
+	}
+	sender, found := identity.FromContext(ctx)
+	if !found {
+		return nil, errUnknown
+	}
+	reached, err := s.receive(ctx, sender, id, input.Offset, input.chunk)
+	if err != nil {
+		return nil, err
+	}
+	state := "incomplete"
+	if reached.complete {
+		state = "complete"
+	}
+	return &AppendOutput{Offset: reached.received, State: state}, nil
+}
+
+func (s *Service) cancelUpload(ctx context.Context, input *UploadPathInput) (*core.Empty, error) {
+	id, err := uuid.Parse(input.UploadID)
+	if err != nil {
+		return nil, errNoUpload
+	}
+	return nil, s.cancel(ctx, id)
+}
+
+func fileFrom(row store.File) File {
+	return File{
+		ID:        row.ID.String(),
+		DeviceID:  row.DeviceID,
+		Name:      row.Name,
+		MediaType: row.MediaType,
+		SizeBytes: row.SizeBytes,
+		SHA256:    hex.EncodeToString(row.Sha256),
+		ExpiresAt: row.ExpiresAt,
+		CreatedAt: row.CreatedAt,
+	}
+}
+
+func uploadFrom(row store.File) Upload {
+	return Upload{
+		ID:            row.ID.String(),
+		SizeBytes:     row.SizeBytes,
+		ReceivedBytes: row.ReceivedBytes,
+		MaxChunkBytes: maxChunk,
+		ExpiresAt:     uploadExpiry(row),
+	}
+}
+
+func storable(text string) bool {
+	return utf8.ValidString(text) && !strings.ContainsRune(text, 0)
+}

@@ -1,0 +1,50 @@
+package files
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"strconv"
+
+	"github.com/danielgtaylor/huma/v2"
+)
+
+var (
+	errNoFile      = huma.Error404NotFound("there is no such file")
+	errNoUpload    = huma.Error404NotFound("there is no such upload")
+	errComplete    = huma.Error409Conflict("the upload is complete, delete the file instead")
+	errWrongOffset = huma.Error409Conflict("the upload continues at another offset")
+	errTooLong     = huma.NewError(http.StatusRequestEntityTooLarge, "the chunk is longer than the upload or the chunk limit allows")
+	errWrongType   = huma.Error415UnsupportedMediaType("a chunk is sent as " + chunkType)
+	errMismatch    = huma.Error422UnprocessableEntity("the content does not match its SHA-256, so the upload was discarded")
+	errNoRoom      = huma.NewError(http.StatusInsufficientStorage, "there is not enough free space on the hub")
+	errStalled     = huma.NewError(http.StatusRequestTimeout, "the chunk stopped arriving")
+	errCutShort    = huma.Error400BadRequest("the chunk ended early")
+	errStopping    = huma.Error503ServiceUnavailable("the hub is stopping, resume the upload when it is back")
+	errUnknown     = huma.Error401Unauthorized("the caller is unknown")
+)
+
+func atOffset(problem error, offset int64) error {
+	return huma.ErrorWithHeaders(problem, http.Header{"Upload-Offset": {strconv.FormatInt(offset, 10)}})
+}
+
+func interruption(ctx context.Context, received error) error {
+	cause := context.Cause(ctx)
+	switch {
+	case errors.Is(cause, errNoUpload), errors.Is(cause, errStopping):
+		return cause
+	case errors.Is(received, os.ErrDeadlineExceeded):
+		return errStalled
+	default:
+		return errCutShort
+	}
+}
+
+func invalid(location, message string, value any) error {
+	return huma.Error422UnprocessableEntity("validation failed", &huma.ErrorDetail{
+		Location: location,
+		Message:  message,
+		Value:    value,
+	})
+}

@@ -1,0 +1,159 @@
+package files
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/files/store"
+)
+
+const (
+	markerName = ".tsynapse"
+	sweepBatch = 500
+)
+
+var errForeignDirectory = errors.New("TSYN_FILES_DIR does not belong to this database, so nothing was cleaned up")
+
+func (s *Service) expire(ctx context.Context) error {
+	now := s.dependencies.Now()
+	expired, err := s.queries.DeleteExpired(ctx, store.DeleteExpiredParams{Now: now, CreatedBefore: now.Add(-uploadLifetime)})
+	if err != nil {
+		return fmt.Errorf("delete expired rows: %w", err)
+	}
+	for _, file := range expired {
+		s.leases.interrupt(file.ID, errNoUpload)
+		s.removeContent(file.ID)
+		if file.Completed {
+			s.publishDeleted(file.ID)
+		}
+	}
+	return nil
+}
+
+func (s *Service) reconcile(ctx context.Context) error {
+	root, err := s.disk.open()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	s.admission.Lock()
+	claimed, err := s.claim(ctx, root)
+	s.admission.Unlock()
+	if err != nil {
+		return err
+	}
+	if !claimed {
+		return errForeignDirectory
+	}
+	if err := s.removeOrphans(ctx, root); err != nil {
+		return err
+	}
+	return s.forgetLostFiles(ctx, root)
+}
+
+func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
+	id, err := s.queries.GetFileStoreID(ctx)
+	if err != nil {
+		return false, fmt.Errorf("read the file store id: %w", err)
+	}
+	marker, err := root.ReadFile(markerName)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return false, fmt.Errorf("read the files directory marker: %w", err)
+	}
+	if strings.TrimSpace(string(marker)) == id.String() {
+		return true, nil
+	}
+	stored, err := storedIDs(root)
+	if err != nil {
+		return false, err
+	}
+	known, err := s.queries.HasFiles(ctx)
+	if err != nil {
+		return false, fmt.Errorf("look for files: %w", err)
+	}
+	if known || len(stored) > 0 {
+		return false, nil
+	}
+	if err := root.WriteFile(markerName, []byte(id.String()), contentMode); err != nil {
+		return false, fmt.Errorf("mark the files directory: %w", err)
+	}
+	return true, nil
+}
+
+func (s *Service) removeOrphans(ctx context.Context, root *os.Root) error {
+	stored, err := storedIDs(root)
+	if err != nil {
+		return err
+	}
+	for batch := range slices.Chunk(stored, sweepBatch) {
+		if err := s.removeOrphansIn(ctx, root, batch); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) removeOrphansIn(ctx context.Context, root *os.Root, batch []uuid.UUID) error {
+	s.admission.Lock()
+	defer s.admission.Unlock()
+	known, err := s.queries.FindFileIDs(ctx, batch)
+	if err != nil {
+		return fmt.Errorf("look up the stored files: %w", err)
+	}
+	for _, id := range batch {
+		if slices.Contains(known, id) {
+			continue
+		}
+		if err := removeContent(root, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) forgetLostFiles(ctx context.Context, root *os.Root) error {
+	after := uuid.Nil
+	for {
+		ids, err := s.queries.ListFileIDs(ctx, store.ListFileIDsParams{After: after, RowLimit: sweepBatch})
+		if err != nil {
+			return fmt.Errorf("list the file rows: %w", err)
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		for _, id := range ids {
+			if err := s.forgetIfLost(ctx, root, id); err != nil {
+				return err
+			}
+		}
+		after = ids[len(ids)-1]
+	}
+}
+
+func (s *Service) forgetIfLost(ctx context.Context, root *os.Root, id uuid.UUID) error {
+	_, err := root.Stat(id.String())
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("look for the content: %w", err)
+	}
+	deleted, err := s.queries.DeleteLostFile(ctx, id)
+	if err != nil {
+		return fmt.Errorf("delete the row of a lost file: %w", err)
+	}
+	for _, completed := range deleted {
+		s.dependencies.Logger.Warn("forgot a file whose content is gone", "file", id)
+		if completed {
+			s.publishDeleted(id)
+		}
+	}
+	return nil
+}
