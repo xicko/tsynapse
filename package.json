@@ -1,0 +1,29 @@
+{
+  "name": "tsynapse",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "check": "pnpm check:scripts && pnpm check:size && pnpm format:check && turbo run lint typecheck test",
+    "check:comments": "node scripts/check-comments.mjs",
+    "check:size": "node scripts/check-size.mjs",
+    "check:scripts": "node --test scripts/check.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "generate": "make -C server generate && pnpm --filter @tsynapse/api generate",
+    "server:db": "docker compose -f server/compose.dev.yml up -d --wait",
+    "server:hub": "make -C server hub",
+    "server:lint": "make -C server lint",
+    "server:test": "make -C server test"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.28.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.6.0",
+    "turbo": "^2.11.17"
+  }
+}

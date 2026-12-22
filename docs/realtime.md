@@ -1,0 +1,42 @@
+# Realtime
+
+One WebSocket at `GET /api/v1/events` pushes changes to clients. It is a layer over the REST API, never a replacement.
+
+## Rules
+
+1. **Optional.** The app works fully with the socket down. An event only updates or invalidates a query that already has a REST source.
+2. **Server to client only.** A client changes something over REST, the hub stores it, then the hub publishes. The hub never relays a client's payload.
+3. **Published after the write commits.** Never before.
+4. **Signals for anything sensitive.** Notification bodies, note text, shell output and agent output are not in event payloads. The event carries ids and the client fetches.
+5. **Every event is in the catalogue.** No undocumented events.
+
+## Envelope
+
+```json
+{ "id": "0197…", "type": "device.updated", "at": "2026-12-22T09:00:00Z", "data": { "deviceId": "n123" } }
+```
+
+A client that falls behind is disconnected, and refetches when it reconnects. The first message is always `ready`.
+
+## Catalogue
+
+| Type | Data | Published when | Client does |
+|---|---|---|---|
+| `ready` | none | the socket opens | refetches active queries after a reconnect |
+| `device.updated` | `deviceId` | a device's config, battery or online state changes | refetches that device and the list |
+| `devices.synced` | none | the tailnet sync adds or removes a device | refetches the list |
+| `node.updated` | `nodeId` | a node connects, disconnects or changes capabilities | refetches nodes |
+| `notification.created` | `notificationId`, `deviceId` | a mirrored notification is stored | refetches the first page |
+| `note.created` | `noteId`, `deviceId` | a note is stored | refetches notes |
+| `note.deleted` | `noteId` | a note is deleted | removes it from the cache |
+| `job.updated` | `jobId` | a job changes or a run finishes | refetches that job |
+| `settings.updated` | none | settings change | refetches settings |
+| `file.created` | `fileId` | an upload completes and its hash matches | refetches files |
+| `file.deleted` | `fileId` | a file is deleted or expires | removes it from the cache |
+| `agent.session.updated` | `sessionId` | an agent session changes state | refetches that session |
+| `agent.event.created` | `sessionId`, `sequence` | an agent session records output | fetches events after its last sequence |
+| `agent.approval.updated` | `approvalId`, `sessionId` | an approval is requested or decided | refetches approvals |
+
+## Adding an event
+
+Add the constant in `server/internal/events/types.go`, publish it after the write, add the client handler, and add a row above, all in one change.

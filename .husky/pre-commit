@@ -1,0 +1,10 @@
+node scripts/check-comments.mjs --staged
+node scripts/check-size.mjs
+STAGED=$(git diff --cached --name-only --diff-filter=d | grep -E '\.(js|mjs|jsx|ts|tsx|json|yml|yaml)$' || true)
+if [ -n "$STAGED" ]; then echo "$STAGED" | xargs pnpm exec prettier --check --ignore-unknown; fi
+GO=$(git diff --cached --name-only --diff-filter=d -- server | grep -E '\.go$' || true)
+if [ -n "$GO" ]; then
+  UNFORMATTED=$(echo "$GO" | xargs gofmt -l)
+  if [ -n "$UNFORMATTED" ]; then echo "gofmt: $UNFORMATTED" >&2; exit 1; fi
+  (cd server && go vet ./...)
+fi

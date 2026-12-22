@@ -1,0 +1,85 @@
+# tsynapse
+
+A self-hosted hub, mobile app and desktop app for every device on one person's tailnet.
+
+Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md](docs/decisions.md). Realtime work also needs [docs/realtime.md](docs/realtime.md), and anything that reaches a device needs [docs/security.md](docs/security.md).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `server/` | the Go module. One binary, `tsyn`, with `hub` and `node` modes |
+| `server/internal/<feature>/` | one feature: `api.go` (contract), `service.go`, `queries.sql`, `store/` (generated), tests |
+| `packages/api/` | the OpenAPI document and the TypeScript client generated from it |
+| `apps/mobile/` | the Expo app: Android, iOS and the web export |
+| `apps/desktop/` | the Tauri shell around the web export, with `tsyn node` as a sidecar |
+| `deploy/` | Docker Compose and deployment settings |
+| `docs/` | durable documents only |
+
+## Commands
+
+Run from the root.
+
+```bash
+pnpm install
+pnpm check            # everything CI runs that needs no database
+pnpm server:db        # Postgres for development and tests, on 127.0.0.1:54820
+pnpm server:test      # Go tests, with the race detector
+pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
+pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
+```
+
+## Code
+
+- **No comments.** Not in Go, TypeScript, Kotlin, Swift, Rust, SQL, YAML or shell. They go stale and mislead later work. Tool directives (`//go:build`, `//go:embed`, `-- +goose`, `-- name:`, shebangs) are allowed. `pnpm check:comments` fails on anything else. The reason for a change goes in the commit body, the pull request or `docs/`. If code needs explaining, rename or split it.
+- **No suppressions.** Fix the finding instead of adding `nolint`, `eslint-disable`, `@ts-ignore` or `any`.
+- **No god files.** A source file stays under 500 lines. Split by responsibility.
+- **Names over abbreviations.** `deviceID`, not `did`. Never build a name from another project or person.
+- **Errors carry context** and are handled once. Never log and return the same error.
+- **Never log** a PIN, password, token, notification body, shell input or agent prompt.
+
+## Server
+
+- **REST is the source of truth.** Every route lives under `/api/v1`, is registered with Huma and appears in the OpenAPI document. A breaking change gets a new version, never an edit to v1.
+- **Contract first.** `api.go` defines the operations and types. Changing it means running `pnpm generate` and committing the result.
+- **Errors are RFC 9457 problem details**, through `huma.Error4xx` helpers.
+- **Lists use cursors**: `limit` and `cursor` in, `items` and `nextCursor` out.
+- **Timestamps are RFC 3339 in UTC.** IDs are UUIDv7, except Tailscale's own device ids.
+- **The caller is whoever Tailscale says it is.** Take it from `identity.FromContext`. Never trust a forwarding header, a body field or a query parameter for identity.
+- **The schema changes only through migrations** in `server/internal/database/migrations`, named `<timestamp>_<feature>_<what>.sql`. Never edit a migration that is on `main`.
+- **SQL goes through sqlc.** Queries live in the feature's `queries.sql`.
+- **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `cmd/tsyn` wires them.
+- **Tests run against real Postgres** through `databasetest.New(t)`. External services sit behind an interface with a fake.
+
+## Apps
+
+- Expo changes every release. Read the version in `apps/mobile/package.json` and use the matching docs at `https://docs.expo.dev/versions/v<major>.0.0/`.
+- Install native packages with `npx expo install`, never `pnpm add`.
+- All server access goes through `@tsynapse/api`. No hand-written `fetch` calls to the hub.
+- Server state lives in TanStack Query, client state in Zustand. A socket event only updates or invalidates a query that already has a REST source.
+- Every screen handles loading, empty, error and offline.
+- Touch targets are at least 44 pt. Text meets WCAG 2.2 AA contrast.
+- Everything in the JavaScript bundle is public: no secrets, tokens or private addresses.
+
+## Git
+
+- **Commits:** `type(scope): concise message`, at most 100 characters after the colon. Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`. The body, if any, says why.
+- **No attribution trail.** No `Co-Authored-By` and no "Generated with" lines, in commits or pull requests.
+- **Branches:** `type/short-kebab-name`.
+- **One logical change per commit.** Merge commits only, never squash or rebase a merged branch.
+- **Stacked pull requests** each pass CI on their own, target the branch below, and say so in the first line: `Stacked on #N.`
+
+## Pull requests
+
+Title in commit form. Body in this order:
+
+- **Why:** one or two sentences.
+- **Ideas weighed:** only when there was a real choice.
+- **Change:** short bullets.
+- **Checked:** what was actually run, and where.
+- **Not checked:** said plainly.
+- `Closes #N`.
+
+## Issues
+
+Title in plain words. Body: **Now**, **Want**, **Where**, **Done when** (testable), **Source**.

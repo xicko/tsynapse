@@ -1,0 +1,32 @@
+# Security
+
+The hub can run commands on phones and computers. Treat every route as remote code execution until shown otherwise.
+
+## Who may call
+
+- The hub listens on its Tailscale address, or on loopback in development. Never on `0.0.0.0`.
+- Every request and socket is resolved with Tailscale `WhoIs` on the peer address. Forwarding headers are ignored.
+- The caller's login must be in `TSYN_ALLOWED_LOGINS`. Tagged machines must be listed in `TSYN_ALLOWED_TAGS`.
+- Routes that report a device's own state (battery, notifications, push tokens) accept only that device.
+
+## Browsers
+
+- A request with an `Origin` header is refused unless the origin is the hub itself or is listed in `TSYN_ALLOWED_ORIGINS`. This applies to WebSockets too, so a page open in a tailnet browser cannot drive the hub.
+- The `Host` header must match the hub, which stops DNS rebinding.
+
+## Commands
+
+- Commands are argument arrays. Nothing is joined into a shell string.
+- A node runs only the capabilities enabled in its own config. `terminal` and `agent` are off by default.
+- A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
+
+## Data
+
+- Secrets come from the environment. `gitleaks` runs in CI.
+- Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
+- Uploads are hashed while they stream. A mismatch deletes the file.
+- File names from clients are labels only. Paths on disk are generated.
+
+## Reporting
+
+This is a private repository. Open an issue with the `security` label.
