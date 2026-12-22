@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -211,4 +212,27 @@ func TestCodexItemsBecomeEvents(t *testing.T) {
 		`{"method":"turn/completed","params":{"turn":{"id":"t1","status":"failed","error":{"message":"no credit"}}}}`,
 	)
 	wantNoted(t, b.report, "message Hello", "tool db.query query: x", "result db.query offline failed", "result command oops\nexit code 2 failed", "problem overloaded", "fail no credit")
+}
+
+func TestCodexTakesALimitedNumberOfMessages(t *testing.T) {
+	t.Parallel()
+	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
+	for range codexQueueLength {
+		if err := b.talk.send("wait"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := b.talk.send("one more"); !isUnavailable(err) {
+		t.Fatalf("message %d = %v", codexQueueLength+1, err)
+	}
+	b.open()
+	b.want(`"method":"turn/start"`, `"text":"wait"`)
+	if err := b.talk.send("room again"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func isUnavailable(err error) bool {
+	var refused *nodelink.Error
+	return errors.As(err, &refused) && refused.Code == nodelink.CodeUnavailable
 }

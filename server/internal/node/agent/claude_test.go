@@ -210,3 +210,26 @@ func TestClaudeFailuresKeepTheirReason(t *testing.T) {
 		wantNoted(t, report, want)
 	}
 }
+
+func TestClaudeDoesNotWaitForAMessageItNeverGot(t *testing.T) {
+	t.Parallel()
+	report := &notedReport{}
+	full := false
+	talk := claude{}.converse(run{report: report}, func(any) error {
+		if full {
+			return nodelink.Errorf(nodelink.CodeUnavailable, "the agent does not read its messages")
+		}
+		return nil
+	})
+	if err := talk.send("one"); err != nil {
+		t.Fatal(err)
+	}
+	full = true
+	if err := talk.send("two"); err == nil {
+		t.Fatal("a lost message was accepted")
+	}
+	conversation, _ := talk.(*claudeConversation)
+	if len(conversation.unanswered) != 1 {
+		t.Fatalf("%d messages wait for an answer", len(conversation.unanswered))
+	}
+}

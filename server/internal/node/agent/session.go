@@ -23,6 +23,7 @@ const (
 	messageLimit = 64 << 10
 	outputLimit  = 16 << 10
 	reasonLimit  = 500
+	nameLimit    = 200
 
 	endedReason    = "the agent ended unexpectedly"
 	shutdownReason = "the node on this computer was shut down, send a message to continue"
@@ -218,11 +219,11 @@ func (s *session) message(text string) {
 }
 
 func (s *session) tool(name, arguments string) {
-	s.add(nodelink.AgentEvent{Kind: "tool", Tool: name, Detail: arguments}, false)
+	s.add(nodelink.AgentEvent{Kind: "tool", Tool: cut(name, nameLimit), Detail: arguments}, false)
 }
 
 func (s *session) result(tool, output string, failed bool) {
-	event := nodelink.AgentEvent{Kind: "result", Tool: tool, Text: clipped(output, outputLimit)}
+	event := nodelink.AgentEvent{Kind: "result", Tool: cut(tool, nameLimit), Text: clipped(output, outputLimit)}
 	if failed {
 		event.Detail = "failed"
 	}
@@ -234,6 +235,10 @@ func (s *session) problem(text string) {
 }
 
 func (s *session) resumeWith(token string) {
+	if len(token) > nameLimit {
+		s.problem("the agent named its conversation in a way that cannot be used to continue it")
+		return
+	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.add(nodelink.AgentEvent{Kind: "state", ResumeToken: token}, true)
@@ -302,6 +307,10 @@ func (s *session) shutDown() {
 }
 
 func (s *session) decide(ctx context.Context, tool, summary string) nodelink.AgentDecision {
+	tool = visible(tool)
+	if len(tool) > nameLimit {
+		return nodelink.AgentDecision{Reason: "the name of the tool is too long to show"}
+	}
 	select {
 	case s.asking <- struct{}{}:
 		defer func() { <-s.asking }()

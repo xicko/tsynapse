@@ -296,7 +296,11 @@ func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Str
 	if running == nil || running.run != request.Run {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
-	return nil, running.send(request.Text)
+	err := running.send(request.Text)
+	if err != nil {
+		running.problem("the agent did not take the last message")
+	}
+	return nil, err
 }
 
 func (e *Executor) stop(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {

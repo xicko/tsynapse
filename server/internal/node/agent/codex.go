@@ -27,6 +27,7 @@ const (
 	codexReviewer = "user"
 
 	codexUnsupported = -32601
+	codexQueueLength = 20
 )
 
 type codexLimits struct {
@@ -207,6 +208,9 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 func (c *codexConversation) send(text string) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if len(c.queue) >= codexQueueLength {
+		return nodelink.Errorf(nodelink.CodeUnavailable, "%d messages already wait for the agent", codexQueueLength)
+	}
 	c.queue = append(c.queue, text)
 	c.run.report.working()
 	c.advance()
@@ -379,7 +383,7 @@ func (c *codexConversation) steerAfter(decision nodelink.AgentDecision) {
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	if c.turnID != "" {
+	if c.turnID != "" && len(c.queue) < codexQueueLength {
 		c.queue = append(c.queue, denial(decision.Reason))
 		c.advance()
 	}

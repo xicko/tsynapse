@@ -119,7 +119,11 @@ func (c *claudeConversation) send(text string) error {
 	c.unanswered[id] = true
 	c.sawResult, c.sawIdleness = false, false
 	c.report.working()
-	return c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: text}})
+	err := c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: text}})
+	if err != nil {
+		delete(c.unanswered, id)
+	}
+	return err
 }
 
 type claudeEvent struct {
