@@ -1,0 +1,160 @@
+import type { CreateUploadInputBody, File as HubFile, Upload } from '@tsynapse/api';
+
+import { json, problem, type FakeHub, type ReceivedRequest } from '@/testing/fake-hub';
+
+import { hashOf, joined } from './content';
+
+type StoredUpload = {
+  readonly id: string;
+  readonly wanted: CreateUploadInputBody;
+  content: Uint8Array<ArrayBuffer>;
+};
+
+type Interrupt = (request: ReceivedRequest) => Promise<Response | undefined> | Response | undefined;
+
+const createdAt = '2026-01-02T03:04:05Z';
+const maxChunkBytes = 64 << 20;
+
+const lastPart = (path: string) => path.split('/').at(-1) ?? '';
+const at = (offset: number) => ({ 'Upload-Offset': String(offset) });
+
+export class FakeFiles {
+  readonly uploads = new Map<string, StoredUpload>();
+  readonly files = new Map<string, HubFile>();
+  readonly contents = new Map<string, Uint8Array<ArrayBuffer>>();
+  readonly chunks: { readonly offset: number; readonly length: number }[] = [];
+  readonly ranges: string[] = [];
+  freeBytes = 10 * 1024 ** 3;
+  uploadLimit = maxChunkBytes;
+  beforeCreate: Interrupt = () => undefined;
+  beforeAppend: Interrupt = () => undefined;
+  beforeRead: Interrupt = () => undefined;
+  private count = 0;
+
+  constructor(hub: FakeHub) {
+    hub.respond('get', '/files', (request) => this.list(request));
+    hub.respond('get', '/files/{fileId}', ({ path }) => this.find(lastPart(path)));
+    hub.respond('delete', '/files/{fileId}', ({ path }) => this.remove(lastPart(path)));
+    hub.respond('get', '/files/{fileId}/content', (request) => this.read(request));
+    hub.respond('get', '/file-space', () =>
+      json(200, { usedBytes: 0, freeBytes: this.freeBytes, totalBytes: 100 * 1024 ** 3 }),
+    );
+    hub.respond('post', '/uploads', (request) => this.create(request));
+    hub.respond('get', '/uploads/{uploadId}', ({ path }) => this.findUpload(lastPart(path)));
+    hub.respond('patch', '/uploads/{uploadId}', (request) => this.append(request));
+    hub.respond('delete', '/uploads/{uploadId}', ({ path }) => this.cancel(lastPart(path)));
+  }
+
+  store(name: string, content: Uint8Array<ArrayBuffer>, details: Partial<HubFile> = {}): HubFile {
+    this.count += 1;
+    const file: HubFile = {
+      id: `file-${this.count}`,
+      deviceId: 'device-1',
+      name,
+      mediaType: 'application/octet-stream',
+      sizeBytes: content.length,
+      sha256: hashOf(content),
+      createdAt,
+      ...details,
+    };
+    this.files.set(file.id, file);
+    this.contents.set(file.id, content);
+    return file;
+  }
+
+  onlyUpload(): StoredUpload {
+    const [upload] = this.uploads.values();
+    if (!upload || this.uploads.size > 1) throw new Error(`${this.uploads.size} uploads`);
+    return upload;
+  }
+
+  receive(content: Uint8Array): void {
+    const upload = this.onlyUpload();
+    upload.content = joined([upload.content, content]);
+  }
+
+  private list({ query }: ReceivedRequest): Response {
+    const items = [...this.files.values()].filter(({ name }) => name.includes(query.search ?? ''));
+    return json(200, { items: items.reverse() });
+  }
+
+  private find(id: string): Response {
+    const file = this.files.get(id);
+    return file ? json(200, file) : problem(404, { detail: 'there is no such file' });
+  }
+
+  private remove(id: string): Response {
+    if (!this.files.delete(id)) return problem(404, { detail: 'there is no such file' });
+    return json(204, undefined);
+  }
+
+  private async read(request: ReceivedRequest): Promise<Response> {
+    const range = request.headers.get('range') ?? '';
+    this.ranges.push(range);
+    const interrupted = await this.beforeRead(request);
+    if (interrupted) return interrupted;
+    const id = request.path.split('/').at(-2) ?? '';
+    const content = this.files.has(id) ? this.contents.get(id) : undefined;
+    if (!content) return problem(404, { detail: 'there is no such file' });
+    const [, start = '0', end = '0'] = /^bytes=(\d+)-(\d+)$/.exec(range) ?? [];
+    return new Response(content.slice(Number(start), Number(end) + 1), {
+      status: 206,
+      headers: { 'content-type': 'application/octet-stream' },
+    });
+  }
+
+  private async create(request: ReceivedRequest): Promise<Response> {
+    const interrupted = await this.beforeCreate(request);
+    if (interrupted) return interrupted;
+    this.count += 1;
+    const id = `upload-${this.count}`;
+    const wanted = request.body as CreateUploadInputBody;
+    this.uploads.set(id, { id, wanted, content: new Uint8Array(0) });
+    return this.findUpload(id);
+  }
+
+  private findUpload(id: string): Response {
+    const upload = this.uploads.get(id);
+    if (!upload) return problem(404, { detail: 'there is no such upload' });
+    const answer: Upload = {
+      id,
+      sizeBytes: upload.wanted.sizeBytes,
+      receivedBytes: upload.content.length,
+      maxChunkBytes: this.uploadLimit,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000).toISOString(),
+    };
+    return json(200, answer);
+  }
+
+  private async append(request: ReceivedRequest): Promise<Response> {
+    const offset = Number(request.headers.get('upload-offset'));
+    this.chunks.push({ offset, length: request.bytes.length });
+    const interrupted = await this.beforeAppend(request);
+    if (interrupted) return interrupted;
+    const upload = this.uploads.get(lastPart(request.path));
+    if (!upload) return problem(404, { detail: 'there is no such upload' });
+    if (offset !== upload.content.length) return problem(409, {}, at(upload.content.length));
+    upload.content = joined([upload.content, request.bytes]);
+    const { sha256, sizeBytes } = upload.wanted;
+    const complete = upload.content.length === sizeBytes;
+    if (complete && sha256 !== undefined && sha256 !== hashOf(upload.content)) {
+      this.uploads.delete(upload.id);
+      return problem(422, { detail: 'the content does not match its SHA-256' });
+    }
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...at(upload.content.length),
+        'Upload-Status': complete ? 'complete' : 'incomplete',
+      },
+    });
+  }
+
+  private cancel(id: string): Response {
+    const upload = this.uploads.get(id);
+    if (!upload) return problem(404, { detail: 'there is no such upload' });
+    if (upload.content.length === upload.wanted.sizeBytes) return problem(409, {});
+    this.uploads.delete(id);
+    return json(204, undefined);
+  }
+}
