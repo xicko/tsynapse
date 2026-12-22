@@ -76,9 +76,11 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 - **Every transfer is saved** under its own key, so it goes on after a restart. The app asks the hub for the offset each time and never trusts its own count.
 - **`on-device/`** is all that touches files. A `.web.ts` file next to the native one does the same with what a browser can do: it cannot reopen a file after a reload, so the owner chooses it again and the hash decides whether it is the same one.
+- **A cancelled upload stays saved**, but out of sight, until the hub has answered. The hub may already have the whole file, and then the app says so.
+- **A browser tab shows only its own uploads** and those that no open tab holds. `on-device/tab-claims.web.ts` asks the other tabs.
 - **`problems.ts`** turns an error into what the owner reads and what helps: continue, start again, or choose the file again.
 
-In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it.
+In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it, and `afterCreate` loses the answer to a new upload.
 
 ## Android background services
 

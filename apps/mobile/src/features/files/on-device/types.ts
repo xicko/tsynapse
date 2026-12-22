@@ -31,6 +31,13 @@ export type DownloadStore = {
   readonly dropUnknown: (knownIds: ReadonlySet<string>) => void;
 };
 
+export type TabClaims = {
+  readonly heldElsewhere: (transferIds: readonly string[]) => Promise<ReadonlySet<string>>;
+  readonly close: () => void;
+};
+
+export type OpenTabClaims = (holds: (transferId: string) => boolean) => TabClaims;
+
 export class UnreadableFileError extends Error {
   constructor(cause?: unknown) {
     super('The file cannot be read any more.', { cause });

@@ -1,6 +1,7 @@
 import { installFakeHub } from '@/testing/fake-hub';
 
 import { chosenFrom, dropUnknownSources } from '../on-device/sources.web';
+import { browserFile } from '../testing/browser-file';
 import { contentOf, hashOf } from '../testing/content';
 import {
   onlyTransfer,
@@ -11,39 +12,25 @@ import {
   stopEngines,
   until,
 } from '../testing/engine-harness';
+import { FakeChannel } from '../testing/fake-channel';
 import { FakeFiles } from '../testing/fake-files';
 import type { TransferEngine } from './transfer-engine';
 
 jest.mock('../on-device/downloads', () => jest.requireActual<object>('../on-device/downloads.web'));
 jest.mock('../on-device/sources', () => jest.requireActual<object>('../on-device/sources.web'));
+jest.mock('../on-device/tab-claims', () =>
+  jest.requireActual<object>('../on-device/tab-claims.web'),
+);
 
 const hub = installFakeHub();
 const content = contentOf(50_000);
 let files: FakeFiles;
 
-type FakeFileOptions = { readonly onRead?: (start: number, end: number) => void };
-
-function browserFile(name: string, body: Uint8Array, { onRead }: FakeFileOptions = {}): File {
-  const slice = (start: number, end: number) => ({
-    arrayBuffer: () => {
-      onRead?.(start, end);
-      return Promise.resolve(body.slice(start, end).buffer);
-    },
-  });
-  const whole = () => Promise.reject(new Error('The whole file was read.'));
-  return {
-    name,
-    type: 'video/mp4',
-    size: body.length,
-    slice,
-    arrayBuffer: whole,
-  } as unknown as File;
-}
-
 const reloadPage = () => dropUnknownSources(new Set());
 
 beforeEach(() => {
   jest.useFakeTimers();
+  Object.assign(globalThis, { BroadcastChannel: FakeChannel });
   files = new FakeFiles(hub);
   files.uploadLimit = 10_000;
 });
@@ -147,7 +134,9 @@ test('a check of the file that was interrupted is made again', async () => {
 
 test('a reload after the last byte arrived needs no file', async () => {
   const { engine, told } = await uploadUntilReload(content.length);
-  await until(inPhase(engine, 'none'));
+  await until(() => told.uploaded.mock.calls.length > 0);
+  await settle(1_000);
+  expect(phaseOf(engine)).toBe('none');
   expect(told.uploaded).toHaveBeenCalledTimes(1);
 });
 

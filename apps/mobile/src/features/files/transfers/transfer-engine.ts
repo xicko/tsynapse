@@ -3,7 +3,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { downloadStore } from '../on-device/downloads';
 import { dropSource, dropUnknownSources, findSource } from '../on-device/sources';
-import { UnreadableFileError, type ChosenFile } from '../on-device/types';
+import { openTabClaims } from '../on-device/tab-claims';
+import { UnreadableFileError, type ChosenFile, type TabClaims } from '../on-device/types';
 import { discardUpload } from './discard-upload';
 import { fetchDownload } from './fetch-download';
 import { createAlarm, createPatience } from './patience';
@@ -74,7 +75,8 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   const jobs = new Map<string, Job>();
   const alarm = createAlarm();
   const turns = createTurns(atTheSameTime);
-  let loaded = false;
+  let claims: TabClaims | undefined;
+  let tidied = false;
 
   const isKnown = (job: Job) => jobs.get(job.transfer.record.id) === job;
 
@@ -234,33 +236,52 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     }
   }
 
-  function load() {
-    const saved = savedTransfers();
-    const known = new Set<string>();
-    for (const record of saved) {
-      if (record.hubUrl === hubUrl) {
-        jobs.set(record.id, { transfer: { record, phase: { name: 'queued' } } });
-      } else if (Date.now() - record.startedAt > forgottenAfter) {
-        forgetTransfer(record.id);
-        continue;
-      }
-      known.add(record.id);
+  function tidy() {
+    if (tidied) return;
+    tidied = true;
+    for (const { id, hubUrl: other, startedAt } of savedTransfers()) {
+      if (other !== hubUrl && Date.now() - startedAt > forgottenAfter) forgetTransfer(id);
     }
+    const known = new Set(savedTransfers().map(({ id }) => id));
     dropUnknownSources(known);
     downloadStore?.dropUnknown(known);
-    loaded = true;
+  }
+
+  function savedButUnknown(): readonly TransferRecord[] {
+    return savedTransfers().filter((record) => record.hubUrl === hubUrl && !jobs.has(record.id));
+  }
+
+  async function adopt() {
+    const current = claims;
+    const asked = savedButUnknown().map(({ id }) => id);
+    if (asked.length === 0) return;
+    const held = current ? await current.heldElsewhere(asked) : new Set<string>();
+    if (claims !== current) return;
+    for (const record of savedButUnknown()) {
+      if (!asked.includes(record.id) || held.has(record.id)) continue;
+      const job: Job = { transfer: { record, phase: { name: 'queued' } } };
+      jobs.set(record.id, job);
+      restore(job);
+    }
   }
 
   return {
     store,
     start: () => {
-      if (!loaded) load();
+      tidy();
+      claims = openTabClaims?.((transferId) => jobs.has(transferId));
       for (const job of [...jobs.values()]) restore(job);
+      void adopt();
     },
     stop: () => {
+      claims?.close();
+      claims = undefined;
       for (const { run: current } of jobs.values()) current?.controller.abort();
     },
-    wake: alarm.ring,
+    wake: () => {
+      alarm.ring();
+      if (claims) void adopt();
+    },
 
     upload: async (file, keepSeconds) => {
       const id = newId('upload');
