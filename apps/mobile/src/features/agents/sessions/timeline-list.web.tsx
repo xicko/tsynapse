@@ -1,6 +1,7 @@
-import { Fragment, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { useDeferredValue, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { createNearRows, NearRow } from './near-row';
 import { gap, listContent, type TimelineListProps } from './timeline-list-props';
 import { placeOf } from './use-follow-end';
 
@@ -22,8 +23,12 @@ export function TimelineList<Row>({
   const list = useRef<ScrollView>(null);
   const firstRow = useRef({ key: '', top: 0 });
   const container = useRef<View>(null);
+  const [width, setWidth] = useState(0);
+  const settledWidth = useDeferredValue(width);
 
   const scroller = () => list.current?.getScrollableNode() as unknown as HTMLElement | undefined;
+
+  const [nearRows] = useState(createNearRows);
 
   useImperativeHandle(ref, () => ({
     scrollToEnd: () => {
@@ -31,6 +36,11 @@ export function TimelineList<Row>({
       if (node) node.scrollTop = node.scrollHeight;
     },
   }));
+
+  useLayoutEffect(() => {
+    const node = scroller();
+    if (node) nearRows.scrollIn(node);
+  }, [nearRows]);
 
   useLayoutEffect(() => {
     const elements = (container.current as unknown as HTMLElement | null)?.children;
@@ -59,9 +69,15 @@ export function TimelineList<Row>({
       onLayout={onResized}
     >
       {header}
-      <View ref={container} style={{ gap }}>
+      <View
+        ref={container}
+        style={{ gap }}
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      >
         {rows.map((row) => (
-          <Fragment key={keyOf(row)}>{renderRow(row)}</Fragment>
+          <NearRow key={keyOf(row)} rows={nearRows} width={settledWidth}>
+            {renderRow(row)}
+          </NearRow>
         ))}
       </View>
     </ScrollView>
