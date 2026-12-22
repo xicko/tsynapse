@@ -19,11 +19,20 @@
             "type": "string"
           },
           "state": {
-            "enum": ["device", "offline", "unauthorized", "other"],
+            "enum": [
+              "device",
+              "offline",
+              "unauthorized",
+              "other"
+            ],
             "type": "string"
           }
         },
-        "required": ["nodeId", "serial", "state"],
+        "required": [
+          "nodeId",
+          "serial",
+          "state"
+        ],
         "type": "object"
       },
       "ADBConnectionList": {
@@ -36,7 +45,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "ADBResult": {
@@ -56,7 +67,12 @@
             "type": "boolean"
           }
         },
-        "required": ["nodeId", "exitCode", "output", "truncated"],
+        "required": [
+          "nodeId",
+          "exitCode",
+          "output",
+          "truncated"
+        ],
         "type": "object"
       },
       "AgentApproval": {
@@ -85,7 +101,12 @@
             "type": "string"
           },
           "status": {
-            "enum": ["pending", "allowed", "denied", "expired"],
+            "enum": [
+              "pending",
+              "allowed",
+              "denied",
+              "expired"
+            ],
             "type": "string"
           },
           "summary": {
@@ -95,7 +116,14 @@
             "type": "string"
           }
         },
-        "required": ["id", "sessionId", "tool", "summary", "status", "createdAt"],
+        "required": [
+          "id",
+          "sessionId",
+          "tool",
+          "summary",
+          "status",
+          "createdAt"
+        ],
         "type": "object"
       },
       "AgentEvent": {
@@ -109,7 +137,14 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["prompt", "message", "tool", "result", "state", "error"],
+            "enum": [
+              "prompt",
+              "message",
+              "tool",
+              "result",
+              "state",
+              "error"
+            ],
             "type": "string"
           },
           "sequence": {
@@ -123,7 +158,11 @@
             "type": "string"
           }
         },
-        "required": ["sequence", "kind", "at"],
+        "required": [
+          "sequence",
+          "kind",
+          "at"
+        ],
         "type": "object"
       },
       "AgentEventList": {
@@ -136,7 +175,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "AgentMessageInputBody": {
@@ -148,7 +189,9 @@
             "type": "string"
           }
         },
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "type": "object"
       },
       "AgentProvider": {
@@ -172,7 +215,12 @@
             "type": "string"
           }
         },
-        "required": ["nodeId", "name", "version", "directories"],
+        "required": [
+          "nodeId",
+          "name",
+          "version",
+          "directories"
+        ],
         "type": "object"
       },
       "AgentProviderList": {
@@ -185,14 +233,20 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "AgentSession": {
         "additionalProperties": false,
         "properties": {
           "approvalPolicy": {
-            "enum": ["ask", "read_only", "edit"],
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
             "type": "string"
           },
           "createdAt": {
@@ -234,7 +288,14 @@
             "type": "string"
           },
           "state": {
-            "enum": ["starting", "working", "waiting", "idle", "stopped", "failed"],
+            "enum": [
+              "starting",
+              "working",
+              "waiting",
+              "idle",
+              "stopped",
+              "failed"
+            ],
             "type": "string"
           },
           "title": {
@@ -270,7 +331,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "AgentTarget": {
@@ -296,7 +359,11 @@
             "type": "string"
           }
         },
-        "required": ["nodeId", "provider", "directory"],
+        "required": [
+          "nodeId",
+          "provider",
+          "directory"
+        ],
         "type": "object"
       },
       "AuditEntry": {
@@ -320,14 +387,26 @@
             "type": "string"
           },
           "outcome": {
-            "enum": ["succeeded", "failed", "refused"],
+            "enum": [
+              "succeeded",
+              "failed",
+              "refused"
+            ],
             "type": "string"
           },
           "target": {
             "type": "string"
           }
         },
-        "required": ["id", "at", "actorLogin", "deviceId", "action", "target", "outcome"],
+        "required": [
+          "id",
+          "at",
+          "actorLogin",
+          "deviceId",
+          "action",
+          "target",
+          "outcome"
+        ],
         "type": "object"
       },
       "Battery": {
@@ -347,7 +426,11 @@
             "type": "string"
           }
         },
-        "required": ["level", "charging", "measuredAt"],
+        "required": [
+          "level",
+          "charging",
+          "measuredAt"
+        ],
         "type": "object"
       },
       "BroadcastInputBody": {
@@ -367,7 +450,10 @@
             "type": "boolean"
           }
         },
-        "required": ["title", "body"],
+        "required": [
+          "title",
+          "body"
+        ],
         "type": "object"
       },
       "CreateJobInputBody": {
@@ -378,7 +464,11 @@
             "type": "boolean"
           },
           "kind": {
-            "enum": ["reminder", "day_count", "health_check"],
+            "enum": [
+              "reminder",
+              "day_count",
+              "health_check"
+            ],
             "type": "string"
           },
           "name": {
@@ -402,7 +492,12 @@
             "type": "string"
           }
         },
-        "required": ["name", "kind", "schedule", "parameters"],
+        "required": [
+          "name",
+          "kind",
+          "schedule",
+          "parameters"
+        ],
         "type": "object"
       },
       "CreateNoteInputBody": {
@@ -414,7 +509,9 @@
             "type": "string"
           }
         },
-        "required": ["body"],
+        "required": [
+          "body"
+        ],
         "type": "object"
       },
       "CreateNotificationRuleInputBody": {
@@ -425,7 +522,10 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["app", "text"],
+            "enum": [
+              "app",
+              "text"
+            ],
             "type": "string"
           },
           "pattern": {
@@ -434,7 +534,10 @@
             "type": "string"
           }
         },
-        "required": ["kind", "pattern"],
+        "required": [
+          "kind",
+          "pattern"
+        ],
         "type": "object"
       },
       "CreateUploadInputBody": {
@@ -467,14 +570,20 @@
             "type": "integer"
           }
         },
-        "required": ["name", "sizeBytes"],
+        "required": [
+          "name",
+          "sizeBytes"
+        ],
         "type": "object"
       },
       "DecideApprovalInputBody": {
         "additionalProperties": false,
         "properties": {
           "decision": {
-            "enum": ["allow", "deny"],
+            "enum": [
+              "allow",
+              "deny"
+            ],
             "type": "string"
           },
           "reason": {
@@ -482,7 +591,9 @@
             "type": "string"
           }
         },
-        "required": ["decision"],
+        "required": [
+          "decision"
+        ],
         "type": "object"
       },
       "Device": {
@@ -576,7 +687,10 @@
             "type": "string"
           }
         },
-        "required": ["batterySyncEnabled", "alertsEnabled"],
+        "required": [
+          "batterySyncEnabled",
+          "alertsEnabled"
+        ],
         "type": "object"
       },
       "DeviceInputInputBody": {
@@ -594,7 +708,12 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["key", "text", "tap", "swipe"],
+            "enum": [
+              "key",
+              "text",
+              "tap",
+              "swipe"
+            ],
             "type": "string"
           },
           "text": {
@@ -626,7 +745,9 @@
             "type": "integer"
           }
         },
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "type": "object"
       },
       "DeviceList": {
@@ -639,7 +760,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "ErrorDetail": {
@@ -664,7 +787,9 @@
         "properties": {
           "detail": {
             "description": "A human-readable explanation specific to this occurrence of the problem.",
-            "examples": ["Property foo is required but is missing."],
+            "examples": [
+              "Property foo is required but is missing."
+            ],
             "type": "string"
           },
           "errors": {
@@ -672,29 +797,40 @@
             "items": {
               "$ref": "#/components/schemas/ErrorDetail"
             },
-            "type": ["array", "null"]
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "instance": {
             "description": "A URI reference that identifies the specific occurrence of the problem.",
-            "examples": ["https://example.com/error-log/abc123"],
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
             "format": "uri",
             "type": "string"
           },
           "status": {
             "description": "HTTP status code",
-            "examples": [400],
+            "examples": [
+              400
+            ],
             "format": "int64",
             "type": "integer"
           },
           "title": {
             "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
-            "examples": ["Bad Request"],
+            "examples": [
+              "Bad Request"
+            ],
             "type": "string"
           },
           "type": {
             "default": "about:blank",
             "description": "A URI reference to human-readable documentation for the error.",
-            "examples": ["https://example.com/errors/example"],
+            "examples": [
+              "https://example.com/errors/example"
+            ],
             "format": "uri",
             "type": "string"
           }
@@ -734,7 +870,15 @@
             "type": "integer"
           }
         },
-        "required": ["id", "deviceId", "name", "mediaType", "sizeBytes", "sha256", "createdAt"],
+        "required": [
+          "id",
+          "deviceId",
+          "name",
+          "mediaType",
+          "sizeBytes",
+          "sha256",
+          "createdAt"
+        ],
         "type": "object"
       },
       "FileSpace": {
@@ -755,7 +899,11 @@
             "type": "integer"
           }
         },
-        "required": ["usedBytes", "freeBytes", "totalBytes"],
+        "required": [
+          "usedBytes",
+          "freeBytes",
+          "totalBytes"
+        ],
         "type": "object"
       },
       "Job": {
@@ -773,7 +921,11 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["reminder", "day_count", "health_check"],
+            "enum": [
+              "reminder",
+              "day_count",
+              "health_check"
+            ],
             "type": "string"
           },
           "lastRun": {
@@ -854,15 +1006,27 @@
             "type": "string"
           },
           "status": {
-            "enum": ["running", "succeeded", "failed"],
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
             "type": "string"
           },
           "trigger": {
-            "enum": ["schedule", "manual"],
+            "enum": [
+              "schedule",
+              "manual"
+            ],
             "type": "string"
           }
         },
-        "required": ["id", "trigger", "status", "startedAt"],
+        "required": [
+          "id",
+          "trigger",
+          "status",
+          "startedAt"
+        ],
         "type": "object"
       },
       "Me": {
@@ -881,7 +1045,12 @@
             "type": "string"
           }
         },
-        "required": ["login", "displayName", "deviceId", "deviceName"],
+        "required": [
+          "login",
+          "displayName",
+          "deviceId",
+          "deviceName"
+        ],
         "type": "object"
       },
       "MirrorResult": {
@@ -891,11 +1060,17 @@
             "type": "string"
           },
           "outcome": {
-            "enum": ["stored", "duplicate", "blocked"],
+            "enum": [
+              "stored",
+              "duplicate",
+              "blocked"
+            ],
             "type": "string"
           }
         },
-        "required": ["outcome"],
+        "required": [
+          "outcome"
+        ],
         "type": "object"
       },
       "Node": {
@@ -906,7 +1081,13 @@
           },
           "capabilities": {
             "items": {
-              "enum": ["battery", "wake", "adb", "terminal", "agent"],
+              "enum": [
+                "battery",
+                "wake",
+                "adb",
+                "terminal",
+                "agent"
+              ],
               "type": "string"
             },
             "type": "array"
@@ -958,7 +1139,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "Note": {
@@ -982,7 +1165,13 @@
             "type": "string"
           }
         },
-        "required": ["id", "deviceId", "deviceName", "body", "createdAt"],
+        "required": [
+          "id",
+          "deviceId",
+          "deviceName",
+          "body",
+          "createdAt"
+        ],
         "type": "object"
       },
       "Notification": {
@@ -1017,7 +1206,12 @@
             "type": "string"
           },
           "platform": {
-            "enum": ["android", "windows", "macos", "linux"],
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
             "type": "string"
           },
           "postedAt": {
@@ -1029,7 +1223,13 @@
             "type": "string"
           }
         },
-        "required": ["id", "deviceId", "platform", "appId", "postedAt"],
+        "required": [
+          "id",
+          "deviceId",
+          "platform",
+          "appId",
+          "postedAt"
+        ],
         "type": "object"
       },
       "NotificationContent": {
@@ -1053,7 +1253,12 @@
             "type": "string"
           },
           "platform": {
-            "enum": ["android", "windows", "macos", "linux"],
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
             "type": "string"
           },
           "postedAt": {
@@ -1065,7 +1270,11 @@
             "type": "string"
           }
         },
-        "required": ["platform", "appId", "postedAt"],
+        "required": [
+          "platform",
+          "appId",
+          "postedAt"
+        ],
         "type": "object"
       },
       "NotificationRule": {
@@ -1084,14 +1293,22 @@
             "type": "string"
           },
           "kind": {
-            "enum": ["app", "text"],
+            "enum": [
+              "app",
+              "text"
+            ],
             "type": "string"
           },
           "pattern": {
             "type": "string"
           }
         },
-        "required": ["id", "kind", "pattern", "createdAt"],
+        "required": [
+          "id",
+          "kind",
+          "pattern",
+          "createdAt"
+        ],
         "type": "object"
       },
       "OpenTerminalInputBody": {
@@ -1121,7 +1338,9 @@
             "type": "integer"
           }
         },
-        "required": ["nodeId"],
+        "required": [
+          "nodeId"
+        ],
         "type": "object"
       },
       "PageAgentApproval": {
@@ -1138,7 +1357,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageAgentSession": {
@@ -1155,7 +1376,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageAuditEntry": {
@@ -1172,7 +1395,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageFile": {
@@ -1189,7 +1414,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageJob": {
@@ -1206,7 +1433,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageJobRun": {
@@ -1223,7 +1452,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageNote": {
@@ -1240,7 +1471,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageNotification": {
@@ -1257,7 +1490,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PageNotificationRule": {
@@ -1274,7 +1509,9 @@
             "type": "string"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "PushTokenInputBody": {
@@ -1287,7 +1524,9 @@
             "writeOnly": true
           }
         },
-        "required": ["token"],
+        "required": [
+          "token"
+        ],
         "type": "object"
       },
       "RunADBInputBody": {
@@ -1300,10 +1539,15 @@
             },
             "maxItems": 64,
             "minItems": 1,
-            "type": ["array", "null"]
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
-        "required": ["arguments"],
+        "required": [
+          "arguments"
+        ],
         "type": "object"
       },
       "Settings": {
@@ -1322,7 +1566,11 @@
             "type": "boolean"
           }
         },
-        "required": ["alertsEnabled", "wakeEnabled", "updatedAt"],
+        "required": [
+          "alertsEnabled",
+          "wakeEnabled",
+          "updatedAt"
+        ],
         "type": "object"
       },
       "StartAgentsInputBody": {
@@ -1330,7 +1578,11 @@
         "properties": {
           "approvalPolicy": {
             "default": "ask",
-            "enum": ["ask", "read_only", "edit"],
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
             "type": "string"
           },
           "prompt": {
@@ -1345,14 +1597,20 @@
             },
             "maxItems": 20,
             "minItems": 1,
-            "type": ["array", "null"]
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "title": {
             "maxLength": 200,
             "type": "string"
           }
         },
-        "required": ["prompt", "targets"],
+        "required": [
+          "prompt",
+          "targets"
+        ],
         "type": "object"
       },
       "Terminal": {
@@ -1373,7 +1631,11 @@
             "type": "string"
           }
         },
-        "required": ["id", "nodeId", "createdAt"],
+        "required": [
+          "id",
+          "nodeId",
+          "createdAt"
+        ],
         "type": "object"
       },
       "TerminalList": {
@@ -1386,7 +1648,9 @@
             "type": "array"
           }
         },
-        "required": ["items"],
+        "required": [
+          "items"
+        ],
         "type": "object"
       },
       "UnlockDeviceInputBody": {
@@ -1400,7 +1664,9 @@
             "writeOnly": true
           }
         },
-        "required": ["pin"],
+        "required": [
+          "pin"
+        ],
         "type": "object"
       },
       "UpdateDeviceConfigInputBody": {
@@ -1491,7 +1757,13 @@
             "type": "integer"
           }
         },
-        "required": ["id", "sizeBytes", "receivedBytes", "maxChunkBytes", "expiresAt"],
+        "required": [
+          "id",
+          "sizeBytes",
+          "receivedBytes",
+          "maxChunkBytes",
+          "expiresAt"
+        ],
         "type": "object"
       }
     }
@@ -1529,7 +1801,9 @@
           }
         },
         "summary": "List ADB connections across nodes",
-        "tags": ["adb"]
+        "tags": [
+          "adb"
+        ]
       }
     },
     "/agent-approvals": {
@@ -1566,7 +1840,12 @@
             "in": "query",
             "name": "status",
             "schema": {
-              "enum": ["pending", "allowed", "denied", "expired"],
+              "enum": [
+                "pending",
+                "allowed",
+                "denied",
+                "expired"
+              ],
               "type": "string"
             }
           }
@@ -1594,7 +1873,9 @@
           }
         },
         "summary": "List approval requests, newest first",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-approvals/{approvalId}/decision": {
@@ -1644,7 +1925,9 @@
           }
         },
         "summary": "Allow or deny a request",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-providers": {
@@ -1673,7 +1956,9 @@
           }
         },
         "summary": "List the coding agents installed on each node",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-sessions": {
@@ -1710,7 +1995,14 @@
             "in": "query",
             "name": "state",
             "schema": {
-              "enum": ["starting", "working", "waiting", "idle", "stopped", "failed"],
+              "enum": [
+                "starting",
+                "working",
+                "waiting",
+                "idle",
+                "stopped",
+                "failed"
+              ],
               "type": "string"
             }
           },
@@ -1747,7 +2039,9 @@
           }
         },
         "summary": "List agent sessions, newest first",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       },
       "post": {
         "operationId": "start-agent-sessions",
@@ -1784,7 +2078,9 @@
           }
         },
         "summary": "Start one session on each target",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-sessions/{sessionId}": {
@@ -1824,7 +2120,9 @@
           }
         },
         "summary": "Read an agent session",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-sessions/{sessionId}/events": {
@@ -1888,7 +2186,9 @@
           }
         },
         "summary": "List what an agent session did, oldest first",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-sessions/{sessionId}/messages": {
@@ -1931,7 +2231,9 @@
           }
         },
         "summary": "Send a message to an agent session",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/agent-sessions/{sessionId}/stop": {
@@ -1964,7 +2266,9 @@
           }
         },
         "summary": "Stop an agent session",
-        "tags": ["agents"]
+        "tags": [
+          "agents"
+        ]
       }
     },
     "/audit-entries": {
@@ -2020,7 +2324,9 @@
           }
         },
         "summary": "List what was done and by whom, newest first",
-        "tags": ["audit"]
+        "tags": [
+          "audit"
+        ]
       }
     },
     "/broadcasts": {
@@ -2052,7 +2358,9 @@
           }
         },
         "summary": "Send a push message to every device",
-        "tags": ["push"]
+        "tags": [
+          "push"
+        ]
       }
     },
     "/devices": {
@@ -2081,7 +2389,9 @@
           }
         },
         "summary": "List the tailnet devices",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/devices/{deviceId}": {
@@ -2121,7 +2431,9 @@
           }
         },
         "summary": "Read a device",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/devices/{deviceId}/adb/commands": {
@@ -2171,7 +2483,9 @@
           }
         },
         "summary": "Run an ADB command",
-        "tags": ["adb"]
+        "tags": [
+          "adb"
+        ]
       }
     },
     "/devices/{deviceId}/adb/connect": {
@@ -2211,7 +2525,9 @@
           }
         },
         "summary": "Connect ADB to a device over the tailnet",
-        "tags": ["adb"]
+        "tags": [
+          "adb"
+        ]
       }
     },
     "/devices/{deviceId}/adb/input": {
@@ -2254,7 +2570,9 @@
           }
         },
         "summary": "Press a key, type, tap or swipe",
-        "tags": ["adb"]
+        "tags": [
+          "adb"
+        ]
       }
     },
     "/devices/{deviceId}/adb/unlock": {
@@ -2297,7 +2615,9 @@
           }
         },
         "summary": "Unlock an Android device",
-        "tags": ["adb"]
+        "tags": [
+          "adb"
+        ]
       }
     },
     "/devices/{deviceId}/battery": {
@@ -2340,7 +2660,9 @@
           }
         },
         "summary": "Report the calling device battery",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/devices/{deviceId}/config": {
@@ -2390,7 +2712,9 @@
           }
         },
         "summary": "Change a device config",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/devices/{deviceId}/notifications": {
@@ -2440,7 +2764,9 @@
           }
         },
         "summary": "Mirror a notification from the calling device",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/devices/{deviceId}/push-tokens/{provider}": {
@@ -2461,7 +2787,9 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": ["fcm"],
+              "enum": [
+                "fcm"
+              ],
               "type": "string"
             }
           }
@@ -2482,7 +2810,9 @@
           }
         },
         "summary": "Forget the calling device push token",
-        "tags": ["push"]
+        "tags": [
+          "push"
+        ]
       },
       "put": {
         "operationId": "put-push-token",
@@ -2501,7 +2831,9 @@
             "name": "provider",
             "required": true,
             "schema": {
-              "enum": ["fcm"],
+              "enum": [
+                "fcm"
+              ],
               "type": "string"
             }
           }
@@ -2532,7 +2864,9 @@
           }
         },
         "summary": "Store the calling device push token",
-        "tags": ["push"]
+        "tags": [
+          "push"
+        ]
       }
     },
     "/devices/{deviceId}/wake": {
@@ -2565,7 +2899,9 @@
           }
         },
         "summary": "Send a wake-on-LAN packet from every capable node",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/file-space": {
@@ -2594,7 +2930,9 @@
           }
         },
         "summary": "Read how much space is left",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     },
     "/files": {
@@ -2659,7 +2997,9 @@
           }
         },
         "summary": "List files, newest first",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     },
     "/files/{fileId}": {
@@ -2692,7 +3032,9 @@
           }
         },
         "summary": "Delete a file",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       },
       "get": {
         "operationId": "get-file",
@@ -2730,7 +3072,9 @@
           }
         },
         "summary": "Read a file's details",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     },
     "/files/{fileId}/content": {
@@ -2783,7 +3127,9 @@
           }
         },
         "summary": "Download a file",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     },
     "/jobs": {
@@ -2839,7 +3185,9 @@
           }
         },
         "summary": "List jobs, newest first",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       },
       "post": {
         "operationId": "create-job",
@@ -2883,7 +3231,9 @@
           }
         },
         "summary": "Create a job",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       }
     },
     "/jobs/{jobId}": {
@@ -2916,7 +3266,9 @@
           }
         },
         "summary": "Delete a job and its runs",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       },
       "get": {
         "operationId": "get-job",
@@ -2954,7 +3306,9 @@
           }
         },
         "summary": "Read a job",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       },
       "patch": {
         "operationId": "update-job",
@@ -3002,7 +3356,9 @@
           }
         },
         "summary": "Change a job",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       }
     },
     "/jobs/{jobId}/runs": {
@@ -3067,7 +3423,9 @@
           }
         },
         "summary": "List the runs of a job, newest first",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       },
       "post": {
         "operationId": "run-job",
@@ -3105,7 +3463,9 @@
           }
         },
         "summary": "Run a job now",
-        "tags": ["jobs"]
+        "tags": [
+          "jobs"
+        ]
       }
     },
     "/me": {
@@ -3134,7 +3494,9 @@
           }
         },
         "summary": "Read who the caller is",
-        "tags": ["devices"]
+        "tags": [
+          "devices"
+        ]
       }
     },
     "/nodes": {
@@ -3163,7 +3525,9 @@
           }
         },
         "summary": "List the computers running tsyn node",
-        "tags": ["nodes"]
+        "tags": [
+          "nodes"
+        ]
       }
     },
     "/notes": {
@@ -3219,7 +3583,9 @@
           }
         },
         "summary": "List notes, newest first",
-        "tags": ["notes"]
+        "tags": [
+          "notes"
+        ]
       },
       "post": {
         "operationId": "create-note",
@@ -3263,7 +3629,9 @@
           }
         },
         "summary": "Send a note to every device",
-        "tags": ["notes"]
+        "tags": [
+          "notes"
+        ]
       }
     },
     "/notes/{noteId}": {
@@ -3296,7 +3664,9 @@
           }
         },
         "summary": "Delete a note",
-        "tags": ["notes"]
+        "tags": [
+          "notes"
+        ]
       }
     },
     "/notification-rules": {
@@ -3352,7 +3722,9 @@
           }
         },
         "summary": "List the block rules",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       },
       "post": {
         "operationId": "create-notification-rule",
@@ -3396,7 +3768,9 @@
           }
         },
         "summary": "Block an app or a text",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/notification-rules/{ruleId}": {
@@ -3429,7 +3803,9 @@
           }
         },
         "summary": "Delete a block rule",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/notifications": {
@@ -3470,7 +3846,10 @@
                 "type": "string"
               },
               "maxItems": 50,
-              "type": ["array", "null"]
+              "type": [
+                "array",
+                "null"
+              ]
             }
           },
           {
@@ -3478,7 +3857,12 @@
             "in": "query",
             "name": "platform",
             "schema": {
-              "enum": ["android", "windows", "macos", "linux"],
+              "enum": [
+                "android",
+                "windows",
+                "macos",
+                "linux"
+              ],
               "type": "string"
             }
           },
@@ -3542,7 +3926,9 @@
           }
         },
         "summary": "List mirrored notifications, newest first",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/notifications/{notificationId}": {
@@ -3575,7 +3961,9 @@
           }
         },
         "summary": "Delete a mirrored notification",
-        "tags": ["notifications"]
+        "tags": [
+          "notifications"
+        ]
       }
     },
     "/settings": {
@@ -3604,7 +3992,9 @@
           }
         },
         "summary": "Read the settings",
-        "tags": ["settings"]
+        "tags": [
+          "settings"
+        ]
       },
       "patch": {
         "operationId": "update-settings",
@@ -3641,7 +4031,9 @@
           }
         },
         "summary": "Change the settings",
-        "tags": ["settings"]
+        "tags": [
+          "settings"
+        ]
       }
     },
     "/terminals": {
@@ -3670,7 +4062,9 @@
           }
         },
         "summary": "List the caller's open terminals",
-        "tags": ["terminals"]
+        "tags": [
+          "terminals"
+        ]
       },
       "post": {
         "operationId": "open-terminal",
@@ -3714,7 +4108,9 @@
           }
         },
         "summary": "Open a terminal on a node",
-        "tags": ["terminals"]
+        "tags": [
+          "terminals"
+        ]
       }
     },
     "/terminals/{terminalId}": {
@@ -3747,7 +4143,9 @@
           }
         },
         "summary": "Close a terminal",
-        "tags": ["terminals"]
+        "tags": [
+          "terminals"
+        ]
       }
     },
     "/uploads": {
@@ -3793,7 +4191,9 @@
           }
         },
         "summary": "Start a resumable upload",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     },
     "/uploads/{uploadId}": {
@@ -3826,7 +4226,9 @@
           }
         },
         "summary": "Discard an unfinished upload",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       },
       "get": {
         "operationId": "get-upload",
@@ -3864,7 +4266,9 @@
           }
         },
         "summary": "Read how far an upload got",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       },
       "patch": {
         "operationId": "append-upload",
@@ -3915,7 +4319,10 @@
               },
               "Upload-Status": {
                 "schema": {
-                  "enum": ["incomplete", "complete"],
+                  "enum": [
+                    "incomplete",
+                    "complete"
+                  ],
                   "type": "string"
                 }
               }
@@ -3933,7 +4340,9 @@
           }
         },
         "summary": "Append a chunk to an upload",
-        "tags": ["files"]
+        "tags": [
+          "files"
+        ]
       }
     }
   },

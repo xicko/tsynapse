@@ -48,7 +48,7 @@ pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
 - **The caller is whoever Tailscale says it is.** Take it from `identity.FromContext`. Never trust a forwarding header, a body field or a query parameter for identity.
 - **The schema changes only through migrations** in `server/internal/database/migrations`, named `<timestamp>_<feature>_<what>.sql`. Never edit a migration that is on `main`.
 - **SQL goes through sqlc.** Queries live in the feature's `queries.sql`.
-- **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `cmd/tsyn` wires them.
+- **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `internal/hub` wires them.
 - **Tests run against real Postgres** through `databasetest.New(t)`. External services sit behind an interface with a fake.
 
 ## Apps
