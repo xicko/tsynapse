@@ -138,7 +138,7 @@ describe('with a hub', () => {
     const oldSocket = FakeSocket.opened.at(-1);
     hub.answer('get', '/nodes', () => new Promise<never>(() => undefined));
     act(() => useHubStore.getState().saveHubUrl('http://other.test:7420'));
-    await waitFor(() => expect(screen.queryByText('old computer')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('old computer')).not.toBeOnTheScreen());
     expect(screen.getByText('Loading computers…')).toBeOnTheScreen();
     expect(oldSocket?.closed).toBe(true);
     expect(FakeSocket.opened.at(-1)?.url).toBe('ws://other.test:7420/api/v1/events');

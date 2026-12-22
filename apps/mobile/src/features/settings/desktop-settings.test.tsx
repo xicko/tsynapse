@@ -134,7 +134,7 @@ test('what the hub does not use says why, until the hub trusts this computer', a
   await hub.connect();
   hub.answer('get', '/nodes', { items: [computer('desk')] });
   hub.publish({ type: 'node.updated', data: { nodeId: 'desk' } });
-  await waitFor(() => expect(screen.queryByText(/TSYN_TRUSTED_NODES/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/TSYN_TRUSTED_NODES/)).not.toBeOnTheScreen());
   expect(
     screen.getByText('Connected. Offers battery level, phone control over adb.'),
   ).toBeOnTheScreen();

@@ -132,7 +132,7 @@ test('a list on screen says at once that the device went offline', async () => {
   expect(screen.getByText('This device is offline. Showing saved data.')).toBeOnTheScreen();
   expect(screen.getByText('note a')).toBeOnTheScreen();
   changeNetwork('WIFI');
-  await waitFor(() => expect(screen.queryByText(/offline/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/offline/)).not.toBeOnTheScreen());
 });
 
 test('pulling down shows the spinner until the answer comes, an event does not', async () => {
@@ -210,6 +210,6 @@ test('a deleted note leaves the list before the refetch answers', async () => {
   await hub.connect();
   hub.answer('get', '/notes', () => new Promise<never>(() => undefined));
   hub.publish({ type: 'note.deleted', data: { noteId: 'a' } });
-  await waitFor(() => expect(screen.queryByText('note a')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('note a')).not.toBeOnTheScreen());
   expect(screen.getByText('note b')).toBeOnTheScreen();
 });

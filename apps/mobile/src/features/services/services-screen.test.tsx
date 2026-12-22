@@ -63,7 +63,7 @@ test('the connection service and its notices can be switched off', async () => {
   fireEvent.press(await screen.findByRole('switch', { name: 'Tell me when the hub is lost' }));
   await waitFor(() => expect(notices()).not.toBeChecked());
   fireEvent.press(screen.getByRole('switch', { name: 'Keep this phone connected' }));
-  await waitFor(() => expect(notices()).toBeNull());
+  await waitFor(() => expect(notices()).not.toBeOnTheScreen());
   expect(phone.state).toMatchObject({ connectionService: false, connectionNotices: false });
 });
 

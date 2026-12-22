@@ -226,7 +226,9 @@ describe('following a session', () => {
     agents.writeMany(session, 3);
     agents.announceEvents(session);
     fireEvent.press(await screen.findByRole('button', { name: '3 new' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /new|Latest/ })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /new|Latest/ })).not.toBeOnTheScreen(),
+    );
   });
 });
 
