@@ -56,15 +56,16 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 | --- | --- | --- |
 | `ask` | mode `default` | read-only sandbox, asks on request |
 | `edit` | mode `acceptEdits` | sandbox that may write in the folder, asks on request |
-| `read_only` | mode `plan`, without the editing tools, and what would ask is refused | read-only sandbox, never asks |
+| `read_only` | mode `plan` with the tools that read files and the web, no shell and no MCP tools, and what would ask is refused | read-only sandbox, never asks |
 
 - No answer is a no. That covers silence for 10 minutes, a lost link, a stopped session and a request the node cannot read. A yes counts only while the node waits for it.
-- The request shows every argument, the command first. Invisible and direction-changing characters are written out. When a request is too long to show, its first line says how much is missing.
-- Rules in the user's own Claude Code settings still apply, so a tool that is allowed there does not ask. Settings, hooks and MCP servers from the project folder are not loaded, because a repository could use them to allow itself.
+- The request shows every argument, the command first, and says when one is empty. Invisible, blank and direction-changing characters are written out. When a request is too long to show, its first line says how much is missing.
+- Rules in the user's own Claude Code settings still apply to `ask` and `edit`, so a tool that is allowed there does not ask. They cannot widen `read_only`. MCP servers from the user's own Codex settings run in every policy.
+- Settings, hooks and MCP servers from the project folder are not loaded, because a repository could use them to allow itself. For Codex the node marks the project and every folder above it as untrusted, also when the user trusts it elsewhere. This holds for the session only and changes no file.
 - Any device that may call the hub can answer, also the computer the agent runs on. A command that somebody allowed can therefore reach the hub as that computer. Allow commands with that in mind.
 - The agent gets a short list of environment variables: the user, paths, locale and where the agent keeps its settings. It gets no `TSYN_` variable and no other secret from the node's environment, also no API key. The agent has to be logged in by itself.
 - Claude Code asks through an endpoint on loopback that exists while the session runs. It needs a random token, refuses browsers, and can only ask.
-- Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. They are never logged and never part of an event or a push message. A push message names the session, the computer and the tool. Nothing deletes old sessions yet.
+- Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. The list of an agent's process ids is kept next to them on macOS. They are never logged and never part of an event or a push message. A push message names the session, the computer and the tool. Nothing deletes old sessions yet.
 
 ## Data
 

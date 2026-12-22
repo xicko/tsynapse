@@ -98,15 +98,20 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 A session is one conversation with a coding agent in one folder of one computer. The hub keeps the session, its events and its approvals in Postgres. The node runs the agent's own program and translates.
 
 - **A provider is one file** in `node/agent`: `claude.go` drives `claude --print` with JSON on standard input and output, `codex.go` drives `codex app-server`. To add an agent, implement `provider` and add it to `providers()`.
-- **A run** is one process of a session. A message to a session whose process has ended starts the next run with the agent's own resume id. Both sides send the run number, so a late answer from an old run changes nothing.
+- **A run** is one process of a session. A message to a session whose process has ended starts the next run with the agent's own resume id. Both sides send the run number, so a late answer from an old run changes nothing. When a message is refused because the next run did not start, its number is never used again. If that run did start behind a broken link, it is stopped at the next reconnect.
 - **Events are numbered on the node** and written to a file before they are sent. The hub stores them in one transaction with the session's state, answers with the last number it has, and ignores repeats. After a gap it answers with the older number and the node sends again. The hub gives every event its own sequence without gaps, because it adds some itself.
-- **The file has a limit.** It holds 10,000 events or 16 MiB per session. When it is full the node stops reading from the agent, which waits. Nothing is dropped.
-- **An approval** is stored, pushed and answered within 10 minutes. The request stays open between node and hub while it waits. After a lost link the node asks again with the same id and gets the same request, so an answer given in between counts.
+- **The file has a limit.** It holds 10,000 events or 16 MiB per session. When it is full the node stops reading from the agent, which waits. An agent that ends by itself in the meantime is read to its end once there is room. Only a stop can leave out output while the file is full, and the session then says so.
+- **The hub checks sizes again.** A text is cut at 65 KiB, a tool's arguments at 17 KiB and a prompt at 400 KB, always with a note. A request for an approval is refused above 128 KiB.
+- **An approval** is stored, pushed and answered within 10 minutes. The request stays open between node and hub while it waits. After a lost link the node asks again with the same id and gets the same request, so an answer given in between counts. The later call replaces the earlier one, and at most 200 calls of a computer wait at the same time.
+- **An agent can end its turn while a request waits.** The hub remembers that, so the session becomes `idle` and not `working` when the last request is answered, expires or is withdrawn.
 - **After a reconnect** the node says which runs it still has. The hub ends sessions that were lost with a node process, and names the runs that were stopped in the meantime. An idle session stays idle, because a message can resume it.
 - **Stopping** ends the whole process tree: the process group, its descendants, and on macOS and Linux also processes that left both but still carry the session's marker in their environment. They get 5 seconds before they are killed. A node that starts again first stops what a crashed one left behind. Windows uses a job object.
+- **macOS hides the environment** of its own programs, such as `/bin/sh`, unless System Integrity Protection is off. The node therefore also writes down the processes of an agent while they start, told by the kernel about every fork. A background process is missed only if its shell ends within a few milliseconds. On Linux a process is missed if it empties its environment and leaves both the group and its parent.
 - **A computer that cannot start** its session does not fail the request. That session comes back as `failed` with the reason, next to the ones that started.
 
-A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message.
+A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message. The versions of the installed agents are read again after a minute, not for every request.
+
+A push message is sent when a request waits, when a turn ends, and when a session stops or fails, also when it never started. Events that arrive together cause one message. A computer can cause 30 messages at once and one more every 2 seconds, counted separately for requests and for the rest. What is left out is still in the app.
 
 ## Apps
 

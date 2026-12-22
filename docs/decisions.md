@@ -30,4 +30,6 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | Agents run through their own programs, `claude` and `codex`, not through a vendor SDK | The programs keep their login, settings and permission checks. The SDKs start the same programs and exist for other languages than Go |
 | 2026-12-22 | Claude Code asks through a `PermissionRequest` HTTP hook | It is the documented way to answer a permission prompt from outside. The input of a `--permission-prompt-tool` is not documented |
 | 2026-12-22 | A node writes agent events to disk and holds the agent back when the file is full | A dropped event would leave a gap that nobody can see. A waiting agent is visible and harmless |
-| 2026-12-22 | Project settings of Claude Code are not loaded | They can allow tools and run hooks, so a cloned repository could approve its own commands |
+| 2026-12-22 | Project settings of Claude Code and Codex are not loaded | They can allow tools and run hooks, so a cloned repository could approve its own commands |
+| 2026-12-22 | Codex is started with every folder from the project up to the root marked as untrusted | Codex otherwise trusts a folder for good as soon as a session may write in it, and then starts the commands from its `.codex/config.toml` outside the sandbox |
+| 2026-12-22 | A `read_only` Claude session has only the tools that read, without a shell | Plan mode still runs what the user's own settings allow. The price is that it cannot look at the Git history |
