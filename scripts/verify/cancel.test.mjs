@@ -17,9 +17,12 @@ function sleeper(project) {
     'sleeper',
     `import { spawn } from 'node:child_process';
      import { renameSync, writeFileSync } from 'node:fs';
-     const child = spawn('sleep', ['600'], { stdio: 'ignore' });
+     const children = [false, true].map((detached) =>
+       spawn('sleep', ['60'], { detached, stdio: 'ignore' }),
+     );
      const list = '${project.outside}/processes';
-     writeFileSync(list + '.new', process.pid + ' ' + child.pid);
+     const processes = [process, ...children].map(({ pid }) => pid);
+     writeFileSync(list + '.new', processes.join(' '));
      renameSync(list + '.new', list);`,
   );
   const list = join(project.outside, 'processes');

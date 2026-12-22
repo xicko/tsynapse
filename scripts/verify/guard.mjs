@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-import { endGroup } from './groups.mjs';
+import { followGroups } from './groups.mjs';
 import { takeTurn } from './turn.mjs';
 
 const program = fileURLToPath(import.meta.url);
@@ -16,13 +16,13 @@ export function openGuard({ port, folder, onWait, onLost }) {
     child.once('exit', resolve);
     child.once('error', resolve);
   });
-  const groups = new Set();
+  const running = new Set();
   let closing = false;
   const close = async () => {
     closing = true;
     child.stdin.end();
     await ended;
-    await Promise.all([...groups].map(endGroup));
+    await Promise.all([...running].map(({ end }) => end()));
   };
   child.stdin.on('error', () => child.stdin.destroy());
   const ready = new Promise((resolve, reject) => {
@@ -39,13 +39,15 @@ export function openGuard({ port, folder, onWait, onLost }) {
   return {
     ready,
     close,
-    add(group) {
-      groups.add(group);
+    follow(group) {
+      const followed = followGroups(group);
+      running.add(followed);
       child.stdin.write(`add ${group}\n`);
-    },
-    remove(group) {
-      groups.delete(group);
-      child.stdin.write(`remove ${group}\n`);
+      return async () => {
+        await followed.end();
+        running.delete(followed);
+        child.stdin.write(`remove ${group}\n`);
+      };
     },
   };
 }
@@ -54,7 +56,7 @@ async function guard([port, folder, pid]) {
   const groups = new Set();
   const say = (news) => process.stdout.write(`${JSON.stringify(news)}\n`);
   const finish = async () => {
-    await Promise.all([...groups].map(endGroup));
+    await Promise.all([...groups].map((group) => followGroups(group).end()));
     process.exit();
   };
   process.stdout.on('error', () => process.stdout.destroy());

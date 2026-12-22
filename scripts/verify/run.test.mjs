@@ -144,10 +144,12 @@ test('a check that hangs is stopped with everything it started', async (t) => {
     'hang',
     `import { spawn } from 'node:child_process';
      import { writeFileSync } from 'node:fs';
-     process.on('SIGTERM', () => {});
-     setInterval(() => {}, 1000);
-     const child = spawn('sleep', ['600'], { stdio: 'ignore' });
-     writeFileSync('${project.outside}/processes', process.pid + ' ' + child.pid);`,
+     const stubborn = "process.on('SIGTERM', () => {}); setTimeout(() => {}, 60_000);";
+     const children = [false, true].map((detached) =>
+       spawn(process.execPath, ['--eval', stubborn], { detached, stdio: 'ignore' }),
+     );
+     const processes = [process, ...children].map(({ pid }) => pid);
+     writeFileSync('${project.outside}/processes', processes.join(' '));`,
   );
   const hanging = { name: 'hanging', commands: [parent], minutes: 0.05 };
   const { passes, output } = await project.verify([install, [hanging]]);

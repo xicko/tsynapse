@@ -1,8 +1,6 @@
 import { spawn } from 'node:child_process';
 import { open } from 'node:fs/promises';
 
-import { endGroup } from './groups.mjs';
-
 const minute = 60_000;
 
 function describe(code, signal) {
@@ -22,16 +20,15 @@ function runCommand(command, { folder, environment, output, guard, minutes, sign
     });
     child.once('error', (error) => resolve(`did not start: ${error.message}`));
     if (child.pid === undefined) return;
-    guard.add(child.pid);
+    const end = guard.follow(child.pid);
     let isLate = false;
     const timer = setTimeout(() => {
       isLate = true;
-      void endGroup(child.pid);
+      void end();
     }, minutes * minute);
     child.once('exit', async (code, name) => {
       clearTimeout(timer);
-      await endGroup(child.pid);
-      guard.remove(child.pid);
+      await end();
       resolve(isLate ? `did not finish within ${minutes} minutes` : describe(code, name));
     });
   });
