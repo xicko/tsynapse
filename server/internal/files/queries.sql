@@ -1,5 +1,82 @@
 -- name: ListFiles :many
 SELECT * FROM files
-WHERE completed_at IS NOT NULL AND id < sqlc.arg('before')
+WHERE completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
+  AND id < sqlc.arg('before')
+  AND strpos(lower(name), lower(sqlc.arg('search')::text)) > 0
 ORDER BY id DESC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: GetFile :one
+SELECT * FROM files
+WHERE id = sqlc.arg('id')
+  AND completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz);
+
+-- name: GetUpload :one
+SELECT * FROM files
+WHERE id = sqlc.arg('id')
+  AND (completed_at IS NOT NULL OR created_at > sqlc.arg('created_after')::timestamptz)
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz);
+
+-- name: CreateUpload :one
+INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, completed_at, created_at, updated_at)
+VALUES (
+    sqlc.arg('id'), sqlc.arg('device_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
+    sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
+)
+RETURNING *;
+
+-- name: AdvanceUpload :execrows
+UPDATE files
+SET received_bytes = sqlc.arg('received_bytes'),
+    hash_state = sqlc.arg('hash_state'),
+    updated_at = sqlc.arg('now')
+WHERE id = sqlc.arg('id')
+  AND completed_at IS NULL
+  AND received_bytes = sqlc.arg('previous_bytes');
+
+-- name: CompleteUpload :execrows
+UPDATE files
+SET received_bytes = size_bytes,
+    sha256 = sqlc.arg('sha256'),
+    hash_state = NULL,
+    completed_at = sqlc.arg('now')::timestamptz,
+    updated_at = sqlc.arg('now')::timestamptz
+WHERE id = sqlc.arg('id')
+  AND completed_at IS NULL
+  AND received_bytes = sqlc.arg('previous_bytes');
+
+-- name: DiscardUpload :execrows
+DELETE FROM files WHERE id = $1 AND completed_at IS NULL;
+
+-- name: DeleteFile :execrows
+DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL;
+
+-- name: DeleteExpired :many
+DELETE FROM files
+WHERE expires_at <= sqlc.arg('now')::timestamptz
+   OR (completed_at IS NULL AND created_at <= sqlc.arg('created_before')::timestamptz)
+RETURNING id, (completed_at IS NOT NULL)::boolean AS completed;
+
+-- name: SumStoredBytes :one
+SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT NULL;
+
+-- name: SumPendingBytes :one
+SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
+WHERE completed_at IS NULL AND created_at > sqlc.arg('created_after')::timestamptz;
+
+-- name: ListFileIDs :many
+SELECT id FROM files WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: FindFileIDs :many
+SELECT id FROM files WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: DeleteLostFile :many
+DELETE FROM files WHERE id = $1 RETURNING (completed_at IS NOT NULL)::boolean AS completed;
+
+-- name: HasFiles :one
+SELECT EXISTS (SELECT 1 FROM files);
+
+-- name: GetFileStoreID :one
+SELECT id FROM file_store;

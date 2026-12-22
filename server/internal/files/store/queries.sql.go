@@ -7,24 +7,375 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const advanceUpload = `-- name: AdvanceUpload :execrows
+UPDATE files
+SET received_bytes = $1,
+    hash_state = $2,
+    updated_at = $3
+WHERE id = $4
+  AND completed_at IS NULL
+  AND received_bytes = $5
+`
+
+type AdvanceUploadParams struct {
+	ReceivedBytes int64
+	HashState     []byte
+	Now           time.Time
+	ID            uuid.UUID
+	PreviousBytes int64
+}
+
+func (q *Queries) AdvanceUpload(ctx context.Context, arg AdvanceUploadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, advanceUpload,
+		arg.ReceivedBytes,
+		arg.HashState,
+		arg.Now,
+		arg.ID,
+		arg.PreviousBytes,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const completeUpload = `-- name: CompleteUpload :execrows
+UPDATE files
+SET received_bytes = size_bytes,
+    sha256 = $1,
+    hash_state = NULL,
+    completed_at = $2::timestamptz,
+    updated_at = $2::timestamptz
+WHERE id = $3
+  AND completed_at IS NULL
+  AND received_bytes = $4
+`
+
+type CompleteUploadParams struct {
+	Sha256        []byte
+	Now           time.Time
+	ID            uuid.UUID
+	PreviousBytes int64
+}
+
+func (q *Queries) CompleteUpload(ctx context.Context, arg CompleteUploadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeUpload,
+		arg.Sha256,
+		arg.Now,
+		arg.ID,
+		arg.PreviousBytes,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const createUpload = `-- name: CreateUpload :one
+INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, completed_at, created_at, updated_at)
+VALUES (
+    $1, $2, $3, $4, $5,
+    $6, $7, $8, $9, $9
+)
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state
+`
+
+type CreateUploadParams struct {
+	ID          uuid.UUID
+	DeviceID    string
+	Name        string
+	MediaType   string
+	SizeBytes   int64
+	Sha256      []byte
+	ExpiresAt   *time.Time
+	CompletedAt *time.Time
+	Now         time.Time
+}
+
+func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (File, error) {
+	row := q.db.QueryRow(ctx, createUpload,
+		arg.ID,
+		arg.DeviceID,
+		arg.Name,
+		arg.MediaType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.ExpiresAt,
+		arg.CompletedAt,
+		arg.Now,
+	)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+	)
+	return i, err
+}
+
+const deleteExpired = `-- name: DeleteExpired :many
+DELETE FROM files
+WHERE expires_at <= $1::timestamptz
+   OR (completed_at IS NULL AND created_at <= $2::timestamptz)
+RETURNING id, (completed_at IS NOT NULL)::boolean AS completed
+`
+
+type DeleteExpiredParams struct {
+	Now           time.Time
+	CreatedBefore time.Time
+}
+
+type DeleteExpiredRow struct {
+	ID        uuid.UUID
+	Completed bool
+}
+
+func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([]DeleteExpiredRow, error) {
+	rows, err := q.db.Query(ctx, deleteExpired, arg.Now, arg.CreatedBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeleteExpiredRow{}
+	for rows.Next() {
+		var i DeleteExpiredRow
+		if err := rows.Scan(&i.ID, &i.Completed); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteFile = `-- name: DeleteFile :execrows
+DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL
+`
+
+func (q *Queries) DeleteFile(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFile, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteLostFile = `-- name: DeleteLostFile :many
+DELETE FROM files WHERE id = $1 RETURNING (completed_at IS NOT NULL)::boolean AS completed
+`
+
+func (q *Queries) DeleteLostFile(ctx context.Context, id uuid.UUID) ([]bool, error) {
+	rows, err := q.db.Query(ctx, deleteLostFile, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []bool{}
+	for rows.Next() {
+		var completed bool
+		if err := rows.Scan(&completed); err != nil {
+			return nil, err
+		}
+		items = append(items, completed)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const discardUpload = `-- name: DiscardUpload :execrows
+DELETE FROM files WHERE id = $1 AND completed_at IS NULL
+`
+
+func (q *Queries) DiscardUpload(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, discardUpload, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const findFileIDs = `-- name: FindFileIDs :many
+SELECT id FROM files WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, findFileIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getFile = `-- name: GetFile :one
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state FROM files
+WHERE id = $1
+  AND completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > $2::timestamptz)
+`
+
+type GetFileParams struct {
+	ID  uuid.UUID
+	Now time.Time
+}
+
+func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) {
+	row := q.db.QueryRow(ctx, getFile, arg.ID, arg.Now)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+	)
+	return i, err
+}
+
+const getFileStoreID = `-- name: GetFileStoreID :one
+SELECT id FROM file_store
+`
+
+func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getFileStoreID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getUpload = `-- name: GetUpload :one
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state FROM files
+WHERE id = $1
+  AND (completed_at IS NOT NULL OR created_at > $2::timestamptz)
+  AND (expires_at IS NULL OR expires_at > $3::timestamptz)
+`
+
+type GetUploadParams struct {
+	ID           uuid.UUID
+	CreatedAfter time.Time
+	Now          time.Time
+}
+
+func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, error) {
+	row := q.db.QueryRow(ctx, getUpload, arg.ID, arg.CreatedAfter, arg.Now)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.ReceivedBytes,
+		&i.Sha256,
+		&i.CompletedAt,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.HashState,
+	)
+	return i, err
+}
+
+const hasFiles = `-- name: HasFiles :one
+SELECT EXISTS (SELECT 1 FROM files)
+`
+
+func (q *Queries) HasFiles(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasFiles)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listFileIDs = `-- name: ListFileIDs :many
+SELECT id FROM files WHERE id > $1 ORDER BY id LIMIT $2::bigint
+`
+
+type ListFileIDsParams struct {
+	After    uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listFileIDs, arg.After, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at FROM files
-WHERE completed_at IS NOT NULL AND id < $1
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state FROM files
+WHERE completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > $1::timestamptz)
+  AND id < $2
+  AND strpos(lower(name), lower($3::text)) > 0
 ORDER BY id DESC
-LIMIT $2
+LIMIT $4::bigint
 `
 
 type ListFilesParams struct {
+	Now      time.Time
 	Before   uuid.UUID
-	RowLimit int32
+	Search   string
+	RowLimit int64
 }
 
 func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, error) {
-	rows, err := q.db.Query(ctx, listFiles, arg.Before, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listFiles,
+		arg.Now,
+		arg.Before,
+		arg.Search,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -44,6 +395,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.ExpiresAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.HashState,
 		); err != nil {
 			return nil, err
 		}
@@ -53,4 +405,27 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 		return nil, err
 	}
 	return items, nil
+}
+
+const sumPendingBytes = `-- name: SumPendingBytes :one
+SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
+WHERE completed_at IS NULL AND created_at > $1::timestamptz
+`
+
+func (q *Queries) SumPendingBytes(ctx context.Context, createdAfter time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, sumPendingBytes, createdAfter)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const sumStoredBytes = `-- name: SumStoredBytes :one
+SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT NULL
+`
+
+func (q *Queries) SumStoredBytes(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, sumStoredBytes)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
