@@ -52,7 +52,7 @@ ADB gives full control of a phone. The Android app can open it for the hub under
 | Without Wi-Fi | Works | Android turns it off |
 | After a restart | Closed, unless a module opens it | Usually off, because Android looks for a known Wi-Fi before there is one |
 
-ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for the port is dropped unless it comes in through a VPN interface, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone.
+ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for the port is dropped unless it comes in through a VPN interface or one that Tailscale made itself, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone.
 
 - **Only a press opens it.** The app first says what it opens and for whom, and then asks for root. Reading the state needs no root. No event, push message or notification leads to a root command, and the hub has no call for one.
 - **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the port, the address of the phone, and for the module paths and the SHA-256. Each is quoted for the shell, and the script checks the port and the address again.
@@ -79,6 +79,7 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 
 - ADB announces itself with mDNS on every network of the phone once it has a port. Everybody on the same Wi-Fi can see that ADB runs, with the serial number, the model and the version of Android. The firewall cannot stop this without stopping mDNS for the whole phone. The app says it before it opens the port.
 - A second VPN at the same time, for example in a work profile, also has a VPN interface. Whoever runs that VPN can reach the port with the tailnet address of the phone, and then needs an allowed key. The rule cannot name the interface of Tailscale, because Android gives it a new name when Tailscale connects again.
+- Tailscale can also run without its app and without an interface of its own. Then no rule can tell the tailnet from the other apps of the phone. The app opens nothing and says that Tailscale is not connected.
 - A device that uses the phone as a hotspot cannot reach the same port number on other computers while the limit is there.
 - After a restart without a module the hub still knows the port, and another app could answer there. The app offers to remove it from the hub.
 

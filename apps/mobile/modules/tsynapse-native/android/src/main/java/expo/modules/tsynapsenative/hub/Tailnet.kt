@@ -25,14 +25,23 @@ internal fun interface Tunnel {
   fun carries(source: InetAddress?): Boolean
 }
 
-internal class TailscaleTunnel(private val context: Context) : Tunnel {
-  override fun isUp(): Boolean = link() != null
+internal class TailscaleTunnel(
+  private val context: Context,
+  private val ownAddresses: () -> List<InetAddress> = ::addressesOfThisDevice,
+  private val activeInterfaceOf: (InetAddress) -> String? = ::activeInterface,
+) : Tunnel {
+  override fun carries(source: InetAddress?): Boolean = vpnOfTailscale() != null || isInterfaceOfTailscale(source)
 
-  fun address(): String? = link()
+  fun address(): String? = (addressOfVpn() ?: addressOfInterface())?.hostAddress
+
+  private fun addressOfVpn(): InetAddress? = vpnOfTailscale()
     ?.takeIf { it.interfaceName.orEmpty().startsWith("tun") }
     ?.linkAddresses
-    ?.firstNotNullOfOrNull { (it.address as? Inet4Address)?.takeIf(InetAddress::isOnTailnet) }
-    ?.hostAddress
+    ?.map { it.address }
+    ?.find { it is Inet4Address && it.isOnTailnet }
+
+  private fun addressOfInterface(): InetAddress? =
+    ownAddresses().find { it is Inet4Address && isInterfaceOfTailscale(it) }
 
   private fun link(): LinkProperties? {
     val networks = context.getSystemService(ConnectivityManager::class.java) ?: return null
@@ -45,3 +54,7 @@ internal class TailscaleTunnel(private val context: Context) : Tunnel {
 
 private fun activeInterface(source: InetAddress): String? =
   runCatching { NetworkInterface.getByInetAddress(source)?.takeIf { it.isUp }?.name }.getOrNull()
+
+private fun addressesOfThisDevice(): List<InetAddress> =
+  runCatching { NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() } }
+    .getOrDefault(emptyList())

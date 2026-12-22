@@ -74,9 +74,11 @@ remove_limit() {
 let_only_tailnet_in() {
   iptables -w -t mangle -N "$chain" &&
     iptables -w -t mangle -A "$chain" -p tcp ! --dport "$port" -j RETURN &&
-    iptables -w -t mangle -A "$chain" ! -i tun+ -j DROP &&
     iptables -w -t mangle -A "$chain" ! -s 100.64.0.0/10 -j DROP &&
     iptables -w -t mangle -A "$chain" ! -d "$1" -j DROP &&
+    iptables -w -t mangle -A "$chain" -i tun+ -j RETURN &&
+    iptables -w -t mangle -A "$chain" -i tailscale+ -j RETURN &&
+    iptables -w -t mangle -A "$chain" -j DROP &&
     iptables -w -t mangle -I PREROUTING 1 -p tcp -j "$chain" &&
     ip6tables -w -t mangle -N "$chain" &&
     ip6tables -w -t mangle -A "$chain" -p tcp --dport "$port" -j DROP &&

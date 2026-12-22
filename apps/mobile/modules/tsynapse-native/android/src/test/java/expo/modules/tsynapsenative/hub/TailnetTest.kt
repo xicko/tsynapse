@@ -98,6 +98,22 @@ class TailnetTest {
     assertNull(tunnel.address())
   }
 
+  @Test
+  fun `tells the address that Tailscale has without its app`() {
+    val interfaces = mapOf("192.168.1.5" to "wlan0", "100.70.0.9" to "rmnet1", "fd7a:115c:a1e0::1" to "tailscale0", "100.100.1.2" to "tailscale0")
+    fun addressAmong(vararg addresses: String) =
+      TailscaleTunnel(context, { addresses.map(InetAddress::getByName) }) { source ->
+        interfaces.entries.find { InetAddress.getByName(it.key) == source }?.value
+      }.address()
+
+    useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
+    assertEquals("100.100.1.2", addressAmong(*interfaces.keys.toTypedArray()))
+    assertNull("only other networks", addressAmong("192.168.1.5", "100.70.0.9"))
+    assertNull("only IPv6", addressAmong("fd7a:115c:a1e0::1"))
+    useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.3")
+    assertEquals("the app comes first", "100.100.1.3", addressAmong("100.100.1.2"))
+  }
+
   private class TailnetHub : AutoCloseable {
     private val fixture = Fixture()
     var tunnelIsUp = true
