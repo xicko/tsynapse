@@ -52,8 +52,30 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A **stream** is a call that also exchanges data frames until either side ends it. Terminals use this.
 - Closing a call cancels the handler's context on the other side.
 - A reader that falls 256 frames behind loses the stream. A slow reader never blocks the link.
+- A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some.
 
 The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`, and the hub only sends work to nodes with the matching capability.
+
+## Terminals
+
+`POST /terminals` starts the login shell of the node's account. `GET /terminals/{id}/stream` is its WebSocket, which is not in the OpenAPI document.
+
+- Binary frames are bytes, in both directions. A client sends at most 1 MiB in one frame. The hub sends an empty frame now and then to test the connection.
+- A client sends its size as the text frame `{"columns":80,"rows":24}`, from 1 to 1000 each.
+- When the shell exits, the hub sends the rest of the output and then the text frame `{"exitCode":0}`. A shell that a signal ended reports 128 plus the signal.
+- Every socket starts with a replay of the last 256 KiB, so a client clears its screen when it connects.
+- One socket at a time. A newer one takes over.
+- A terminal without a socket closes after 5 minutes. Its shell waits once 256 KiB of output is unseen.
+
+| Close code | Meaning | Client does |
+| --- | --- | --- |
+| 1000 | the shell exited | nothing |
+| 1008 | a text frame was not a valid size | fixes the frame |
+| 4001 | the terminal was opened on another socket | waits for the person to take it back |
+| 4004 | the terminal is gone: closed, or its node disconnected | opens a new one |
+| any other | the connection failed | connects again |
+
+A terminal lives in the memory of the hub and as a process of the node. It ends when the hub stops or the node link drops.
 
 ## Files
 
