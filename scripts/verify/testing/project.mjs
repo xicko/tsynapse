@@ -7,14 +7,10 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { verify } from '../run.mjs';
+import { withoutRepository } from '../tools.mjs';
 
 const program = fileURLToPath(new URL('program.mjs', import.meta.url));
 const patience = 20_000;
-const gitEnvironment = {
-  ...process.env,
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_SYSTEM: '/dev/null',
-};
 const files = {
   '.gitignore': '*.log\n',
   '.github/workflows/tools.yml': "on:\n  pull_request:\n    paths: ['tools/**']\n",
@@ -55,6 +51,11 @@ export function newFolder(t) {
 }
 
 export async function newProject(t) {
+  const gitEnvironment = {
+    ...withoutRepository(process.env),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_SYSTEM: '/dev/null',
+  };
   const outside = newFolder(t);
   const folder = join(outside, 'project');
   const origin = join(outside, 'origin.git');

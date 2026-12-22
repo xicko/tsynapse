@@ -8,7 +8,9 @@ const database = 'postgres://127.0.0.1:54820';
 const oldestJava = 17;
 const patience = 5_000;
 
-const dropped = /^(TSYN_|TURBO_|FORCE_COLOR$|GIT_(DIR|INDEX_FILE|PREFIX|WORK_TREE)$)/;
+const dropped = /^(TSYN_|TURBO_|FORCE_COLOR$)/;
+const repository =
+  /^GIT_(ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|DIR|INDEX_FILE|NAMESPACE|OBJECT_DIRECTORY|PREFIX|WORK_TREE)$/;
 const kept = 'TSYN_TEST_DATABASE_URL';
 const settings = {
   CI: 'true',
@@ -20,9 +22,15 @@ const settings = {
   TURBO_FORCE: 'true',
 };
 
+export function withoutRepository(given) {
+  return Object.fromEntries(Object.entries(given).filter(([name]) => !repository.test(name)));
+}
+
 export function checkEnvironment(given, home = homedir()) {
   const environment = Object.fromEntries(
-    Object.entries(given).filter(([name]) => name === kept || !dropped.test(name)),
+    Object.entries(withoutRepository(given)).filter(
+      ([name]) => name === kept || !dropped.test(name),
+    ),
   );
   const cargo = join(given.CARGO_HOME || join(home, '.cargo'), 'bin');
   const path = [given.PATH, cargo].filter(Boolean).join(delimiter);
