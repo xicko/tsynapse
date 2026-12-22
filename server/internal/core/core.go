@@ -1,0 +1,103 @@
+package core
+
+import (
+	"context"
+	"log/slog"
+	"net/netip"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"tailscale.com/ipn/ipnstate"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type Module interface {
+	Register(api huma.API, sockets chi.Router)
+	Run(ctx context.Context) error
+}
+
+type LinkModule interface {
+	LinkHandlers(nodeID string) map[string]nodelink.Handler
+}
+
+type Dependencies struct {
+	Config   config.Hub
+	Database *pgxpool.Pool
+	Tailnet  Tailnet
+	Events   events.Publisher
+	Nodes    Nodes
+	Devices  Devices
+	Push     Push
+	Settings Settings
+	Audit    Audit
+	Logger   *slog.Logger
+	Now      func() time.Time
+}
+
+type Tailnet interface {
+	Status(ctx context.Context) (*ipnstate.Status, error)
+}
+
+type Nodes interface {
+	WithCapability(capability nodelink.Capability) []string
+	Call(ctx context.Context, nodeID, method string, parameters, result any) error
+	Open(ctx context.Context, nodeID, method string, parameters any) (*nodelink.Stream, error)
+}
+
+type Device struct {
+	ID            string
+	Name          string
+	Hostname      string
+	OS            string
+	Address       netip.Addr
+	Online        bool
+	BatterySync   bool
+	AlertsEnabled bool
+	MACAddress    string
+	ADBPort       int
+}
+
+type Devices interface {
+	Find(ctx context.Context, deviceID string) (Device, error)
+	List(ctx context.Context) ([]Device, error)
+	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
+}
+
+type Message struct {
+	Title           string
+	Body            string
+	Category        string
+	Urgent          bool
+	Data            map[string]string
+	ExcludeDeviceID string
+}
+
+type Push interface {
+	Send(ctx context.Context, message Message) error
+}
+
+type SettingsValues struct {
+	AlertsEnabled bool
+	WakeEnabled   bool
+}
+
+type Settings interface {
+	Current(ctx context.Context) (SettingsValues, error)
+}
+
+type Outcome string
+
+const (
+	Succeeded Outcome = "succeeded"
+	Failed    Outcome = "failed"
+	Refused   Outcome = "refused"
+)
+
+type Audit interface {
+	Record(ctx context.Context, action, target string, outcome Outcome) error
+}

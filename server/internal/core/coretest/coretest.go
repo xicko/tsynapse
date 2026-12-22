@@ -1,0 +1,220 @@
+package coretest
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"tailscale.com/ipn/ipnstate"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+var Caller = identity.Caller{
+	Login:       "me@example.com",
+	DisplayName: "Me",
+	DeviceID:    "n1",
+	DeviceName:  "laptop",
+}
+
+type Fixture struct {
+	Tailnet      *Tailnet
+	Dependencies core.Dependencies
+	Events       *Events
+	Nodes        *Nodes
+	Devices      *Devices
+	Push         *Push
+	Settings     *Settings
+	Audit        *Audit
+}
+
+func New(database *pgxpool.Pool) *Fixture {
+	fixture := &Fixture{
+		Tailnet:  &Tailnet{Value: &ipnstate.Status{}},
+		Events:   &Events{},
+		Nodes:    &Nodes{Handlers: map[string]NodeHandler{}},
+		Devices:  &Devices{},
+		Push:     &Push{},
+		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true}},
+		Audit:    &Audit{},
+	}
+	fixture.Dependencies = core.Dependencies{
+		Database: database,
+		Tailnet:  fixture.Tailnet,
+		Events:   fixture.Events,
+		Nodes:    fixture.Nodes,
+		Devices:  fixture.Devices,
+		Push:     fixture.Push,
+		Settings: fixture.Settings,
+		Audit:    fixture.Audit,
+		Logger:   slog.New(slog.DiscardHandler),
+		Now:      time.Now,
+	}
+	return fixture
+}
+
+func Serve(t *testing.T, module core.Module, caller identity.Caller) humatest.TestAPI {
+	t.Helper()
+	router := chi.NewRouter()
+	_, api := humatest.New(t, huma.DefaultConfig("test", "1"))
+	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
+		next(huma.WithContext(ctx, identity.WithCaller(ctx.Context(), caller)))
+	})
+	module.Register(api, router)
+	return api
+}
+
+func Decode[T any](t *testing.T, body []byte) T {
+	t.Helper()
+	var value T
+	if err := json.Unmarshal(body, &value); err != nil {
+		t.Fatalf("decode %s: %v", body, err)
+	}
+	return value
+}
+
+func WantStatus(t *testing.T, got, want int) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("status = %d %s, want %d %s", got, http.StatusText(got), want, http.StatusText(want))
+	}
+}
+
+type Tailnet struct {
+	Value *ipnstate.Status
+}
+
+func (t *Tailnet) Status(context.Context) (*ipnstate.Status, error) {
+	return t.Value, nil
+}
+
+type Events struct {
+	mutex     sync.Mutex
+	published []events.Type
+}
+
+func (e *Events) Publish(eventType events.Type, _ any) {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	e.published = append(e.published, eventType)
+}
+
+func (e *Events) Published() []events.Type {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	return slices.Clone(e.published)
+}
+
+type NodeHandler func(nodeID string, parameters any) (any, error)
+
+type Nodes struct {
+	Capable  map[nodelink.Capability][]string
+	Handlers map[string]NodeHandler
+}
+
+func (n *Nodes) WithCapability(capability nodelink.Capability) []string {
+	return n.Capable[capability]
+}
+
+func (n *Nodes) Call(_ context.Context, nodeID, method string, parameters, result any) error {
+	handler, found := n.Handlers[method]
+	if !found {
+		return nodelink.ErrDisconnected
+	}
+	answer, err := handler(nodeID, parameters)
+	if err != nil || result == nil {
+		return err
+	}
+	encoded, err := json.Marshal(answer)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(encoded, result)
+}
+
+func (n *Nodes) Open(context.Context, string, string, any) (*nodelink.Stream, error) {
+	return nil, nodelink.ErrDisconnected
+}
+
+type Devices struct {
+	Items []core.Device
+}
+
+func (d *Devices) Find(_ context.Context, deviceID string) (core.Device, error) {
+	for _, device := range d.Items {
+		if device.ID == deviceID {
+			return device, nil
+		}
+	}
+	return core.Device{}, core.ErrNotFound
+}
+
+func (d *Devices) List(context.Context) ([]core.Device, error) {
+	return d.Items, nil
+}
+
+func (d *Devices) ReportBattery(context.Context, string, nodelink.BatteryReport) error {
+	return nil
+}
+
+type Push struct {
+	mutex    sync.Mutex
+	messages []core.Message
+}
+
+func (p *Push) Send(_ context.Context, message core.Message) error {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	p.messages = append(p.messages, message)
+	return nil
+}
+
+func (p *Push) Sent() []core.Message {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Clone(p.messages)
+}
+
+type Settings struct {
+	Values core.SettingsValues
+}
+
+func (s *Settings) Current(context.Context) (core.SettingsValues, error) {
+	return s.Values, nil
+}
+
+type AuditEntry struct {
+	Action  string
+	Target  string
+	Outcome core.Outcome
+}
+
+type Audit struct {
+	mutex   sync.Mutex
+	entries []AuditEntry
+}
+
+func (a *Audit) Record(_ context.Context, action, target string, outcome core.Outcome) error {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	a.entries = append(a.entries, AuditEntry{Action: action, Target: target, Outcome: outcome})
+	return nil
+}
+
+func (a *Audit) Entries() []AuditEntry {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	return slices.Clone(a.entries)
+}
