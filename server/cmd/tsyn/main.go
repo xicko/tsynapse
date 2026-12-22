@@ -27,7 +27,7 @@ Usage:
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, os.Args[1:], os.Stdout)
+	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout)
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "tsyn:", err)
@@ -35,7 +35,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, arguments []string, output io.Writer) error {
+func run(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	command := ""
 	if len(arguments) == 1 {
 		command = arguments[0]
@@ -44,7 +44,7 @@ func run(ctx context.Context, arguments []string, output io.Writer) error {
 	case "hub":
 		return runHub(ctx)
 	case "node":
-		return runNode(ctx)
+		return runNode(ctx, input)
 	case "openapi":
 		return printDocument(output)
 	case "version":
@@ -64,10 +64,19 @@ func runHub(ctx context.Context) error {
 	return hub.Start(ctx, settings, newLogger(settings.LogLevel))
 }
 
-func runNode(ctx context.Context) error {
+func runNode(ctx context.Context, input io.Reader) error {
 	settings, err := config.LoadNode()
 	if err != nil {
 		return err
+	}
+	if settings.StopWithInput {
+		var stop context.CancelFunc
+		ctx, stop = context.WithCancel(ctx)
+		defer stop()
+		go func() {
+			_, _ = io.Copy(io.Discard, input)
+			stop()
+		}()
 	}
 	logger := newLogger(settings.LogLevel)
 	running, err := node.New(ctx, settings, executors(settings, logger), logger)
