@@ -154,6 +154,8 @@ func toProblem(err error) error {
 		return huma.Error409Conflict(errBatterySyncOff.Error())
 	case errors.Is(err, errInvalidBattery):
 		return huma.Error422UnprocessableEntity(errInvalidBattery.Error())
+	case errors.Is(err, errFutureBattery):
+		return huma.Error422UnprocessableEntity(errFutureBattery.Error())
 	default:
 		return err
 	}

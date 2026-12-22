@@ -11,6 +11,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const beforeTheCalendar = "0000-01-01T00:00:00+14:00"
+
 func report(level int, charging bool, measuredAt time.Time) map[string]any {
 	return map[string]any{"level": level, "charging": charging, "measuredAt": measuredAt}
 }
@@ -57,14 +59,46 @@ func TestReportBattery(t *testing.T) {
 	}
 }
 
-func TestBatteryFromAFastClockDoesNotBlockLaterReports(t *testing.T) {
+func TestAnOlderBatteryFromAFastClockIsIgnored(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, phone())
-	bench.reportBattery(http.StatusNoContent, report(50, false, bench.clock.read().Add(24*time.Hour)))
-	bench.wantBattery(Battery{Level: 50, MeasuredAt: bench.clock.read()})
-	bench.clock.advance(time.Minute)
-	bench.reportBattery(http.StatusNoContent, report(49, false, bench.clock.read()))
-	bench.wantBattery(Battery{Level: 49, MeasuredAt: bench.clock.read()})
+	ahead := bench.clock.read().Add(clockTolerance)
+	bench.reportBattery(http.StatusNoContent, report(50, false, ahead))
+	bench.wantEvents(updated(laptopID))
+
+	bench.clock.advance(time.Second)
+	bench.reportBattery(http.StatusNoContent, report(90, true, ahead.Add(-time.Minute)))
+	bench.wantBattery(Battery{Level: 50, MeasuredAt: ahead})
+	bench.wantEvents()
+
+	bench.reportBattery(http.StatusNoContent, report(49, false, ahead.Add(time.Second)))
+	bench.wantBattery(Battery{Level: 49, MeasuredAt: ahead.Add(time.Second)})
+}
+
+func TestBatteryFromAWrongClockDoesNotBlockLaterReports(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	now := bench.clock.read()
+	bench.reportBattery(http.StatusUnprocessableEntity, report(50, false, now.Add(24*time.Hour)))
+	bench.reportBattery(http.StatusUnprocessableEntity, report(50, false, now.Add(clockTolerance+time.Second)))
+	bench.wantEvents()
+	if bench.device(laptopID).Battery != nil {
+		t.Fatal("a battery from the future was stored")
+	}
+	bench.reportBattery(http.StatusNoContent, report(49, false, now))
+	bench.wantBattery(Battery{Level: 49, MeasuredAt: now})
+}
+
+func TestBatteryFromBeforeTheCalendarDoesNotBreakTheDevices(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	body := map[string]any{"level": 5, "charging": false, "measuredAt": beforeTheCalendar}
+	bench.reportBattery(http.StatusUnprocessableEntity, body)
+	response := bench.api.Get("/devices")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if listed := coretest.Decode[DeviceList](t, response.Body.Bytes()).Items; len(listed) != 2 || listed[0].Battery != nil {
+		t.Fatalf("devices = %+v", listed)
+	}
 }
 
 func TestOnlyTheDeviceItselfReportsItsBattery(t *testing.T) {
@@ -146,6 +180,8 @@ func TestNodeReportsItsBattery(t *testing.T) {
 		{laptopID, "80%", nodelink.CodeInvalid},
 		{laptopID, nodelink.BatteryReport{Level: 200, MeasuredAt: now}, nodelink.CodeInvalid},
 		{laptopID, nodelink.BatteryReport{Level: 20}, nodelink.CodeInvalid},
+		{laptopID, map[string]any{"level": 20, "measuredAt": beforeTheCalendar}, nodelink.CodeInvalid},
+		{laptopID, nodelink.BatteryReport{Level: 20, MeasuredAt: now.Add(time.Hour)}, nodelink.CodeInvalid},
 		{"n404", nodelink.BatteryReport{Level: 20, MeasuredAt: now}, nodelink.CodeNotFound},
 		{phoneID, nodelink.BatteryReport{Level: 20, MeasuredAt: now}, nodelink.CodeForbidden},
 	}
