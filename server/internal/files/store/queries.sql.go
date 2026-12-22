@@ -407,6 +407,15 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 	return items, nil
 }
 
+const setFileStoreID = `-- name: SetFileStoreID :exec
+UPDATE file_store SET id = $1
+`
+
+func (q *Queries) SetFileStoreID(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setFileStoreID, id)
+	return err
+}
+
 const sumPendingBytes = `-- name: SumPendingBytes :one
 SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
 WHERE completed_at IS NULL

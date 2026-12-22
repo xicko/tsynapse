@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"os"
 	"syscall"
 
 	"github.com/google/uuid"
@@ -93,7 +94,12 @@ func (s *Service) receiveNothing(ctx context.Context, chunk *incoming, offset in
 
 func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, upload store.File, chunk *incoming, allowed int64) (progress, error) {
 	offset := upload.ReceivedBytes
-	available, err := s.available()
+	root, err := s.openStore(ctx)
+	if err != nil {
+		return progress{}, err
+	}
+	defer root.Close()
+	available, err := s.measure(s.disk.directory)
 	if err != nil {
 		return progress{}, err
 	}
@@ -104,7 +110,7 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 	if err != nil {
 		return progress{}, err
 	}
-	copied, err := s.write(ctx, upload, chunk, digest, allowed)
+	copied, err := s.write(ctx, root, upload, chunk, digest, allowed)
 	switch {
 	case errors.Is(err, errContentLost):
 		if _, err := s.discard(ctx, upload.ID); err != nil {
@@ -128,8 +134,8 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 	return saved, nil
 }
 
-func (s *Service) write(ctx context.Context, upload store.File, chunk *incoming, digest hash.Hash, allowed int64) (transfer, error) {
-	file, err := s.disk.resume(upload.ID, upload.ReceivedBytes)
+func (s *Service) write(ctx context.Context, root *os.Root, upload store.File, chunk *incoming, digest hash.Hash, allowed int64) (transfer, error) {
+	file, err := resumeContent(root, upload.ID, upload.ReceivedBytes)
 	if err != nil {
 		return transfer{}, err
 	}

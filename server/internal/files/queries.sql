@@ -82,3 +82,6 @@ SELECT EXISTS (SELECT 1 FROM files);
 
 -- name: GetFileStoreID :one
 SELECT id FROM file_store;
+
+-- name: SetFileStoreID :exec
+UPDATE file_store SET id = $1;

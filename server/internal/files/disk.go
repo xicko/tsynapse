@@ -32,12 +32,7 @@ func (d disk) open() (*os.Root, error) {
 	return root, nil
 }
 
-func (d disk) read(id uuid.UUID) (*os.File, error) {
-	root, err := d.open()
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
+func openContent(root *os.Root, id uuid.UUID) (*os.File, error) {
 	file, err := root.Open(id.String())
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, errContentLost
@@ -48,12 +43,7 @@ func (d disk) read(id uuid.UUID) (*os.File, error) {
 	return file, nil
 }
 
-func (d disk) resume(id uuid.UUID, offset int64) (*os.File, error) {
-	root, err := d.open()
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
+func resumeContent(root *os.Root, id uuid.UUID, offset int64) (*os.File, error) {
 	file, err := root.OpenFile(id.String(), os.O_WRONLY, contentMode)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, errContentLost

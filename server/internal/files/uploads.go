@@ -76,15 +76,19 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 		return store.File{}, err
 	}
 	defer root.Close()
+	claimed, err := s.claim(ctx, root)
+	if err != nil {
+		return store.File{}, err
+	}
+	if !claimed {
+		return store.File{}, errAway
+	}
 	available, err := s.measure(s.disk.directory)
 	if err != nil {
 		return store.File{}, err
 	}
 	if parameters.SizeBytes > available.free-pending-reservedBytes {
 		return store.File{}, errNoRoom
-	}
-	if _, err := s.claim(ctx, root); err != nil {
-		return store.File{}, err
 	}
 	if err := createContent(root, parameters.ID); err != nil {
 		return store.File{}, err

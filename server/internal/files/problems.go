@@ -20,6 +20,7 @@ var (
 	errWrongType   = huma.Error415UnsupportedMediaType("a chunk is sent as " + chunkType)
 	errMismatch    = huma.Error422UnprocessableEntity("the content does not match its SHA-256, so the upload was discarded")
 	errNoRoom      = huma.NewError(http.StatusInsufficientStorage, "there is not enough free space on the hub")
+	errAway        = huma.Error503ServiceUnavailable("the hub's files directory is not available")
 	errStalled     = huma.NewError(http.StatusRequestTimeout, "the chunk stopped arriving")
 	errCutShort    = huma.Error400BadRequest("the chunk ended early")
 	errStopping    = huma.Error503ServiceUnavailable("the hub is stopping, resume the upload when it is back")

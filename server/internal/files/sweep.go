@@ -58,7 +58,7 @@ func (s *Service) reconcile(ctx context.Context) error {
 	return s.forgetLostFiles(ctx, root)
 }
 
-func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
+func (s *Service) recognizes(ctx context.Context, root *os.Root) (bool, error) {
 	id, err := s.queries.GetFileStoreID(ctx)
 	if err != nil {
 		return false, fmt.Errorf("read the file store id: %w", err)
@@ -67,8 +67,13 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return false, fmt.Errorf("read the files directory marker: %w", err)
 	}
-	if strings.TrimSpace(string(marker)) == id.String() {
-		return true, nil
+	return strings.TrimSpace(string(marker)) == id.String(), nil
+}
+
+func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
+	recognized, err := s.recognizes(ctx, root)
+	if err != nil || recognized {
+		return recognized, err
 	}
 	stored, err := storedIDs(root)
 	if err != nil {
@@ -81,8 +86,12 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 	if known || len(stored) > 0 {
 		return false, nil
 	}
+	id := uuid.New()
 	if err := root.WriteFile(markerName, []byte(id.String()), contentMode); err != nil {
 		return false, fmt.Errorf("mark the files directory: %w", err)
+	}
+	if err := s.queries.SetFileStoreID(ctx, id); err != nil {
+		return false, fmt.Errorf("save the file store id: %w", err)
 	}
 	return true, nil
 }

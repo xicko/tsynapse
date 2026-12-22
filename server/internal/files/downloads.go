@@ -35,10 +35,7 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 		problem := huma.NewError(http.StatusRequestedRangeNotSatisfiable, err.Error())
 		return nil, huma.ErrorWithHeaders(problem, http.Header{"Content-Range": {fmt.Sprintf("bytes */%d", row.SizeBytes)}})
 	}
-	content, err := s.disk.read(id)
-	if errors.Is(err, errContentLost) {
-		return nil, errNoFile
-	}
+	content, err := s.openFile(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -58,6 +55,27 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 		}
 		s.send(response.BodyWriter(), content, selected, id)
 	}}, nil
+}
+
+func (s *Service) openFile(ctx context.Context, id uuid.UUID) (*os.File, error) {
+	root, err := s.disk.open()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	content, err := openContent(root, id)
+	if !errors.Is(err, errContentLost) {
+		return content, err
+	}
+	ours, err := s.recognizes(ctx, root)
+	switch {
+	case err != nil:
+		return nil, err
+	case !ours:
+		return nil, errAway
+	default:
+		return nil, errNoFile
+	}
 }
 
 func (s *Service) send(target io.Writer, content *os.File, selected section, id uuid.UUID) {

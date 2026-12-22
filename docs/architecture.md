@@ -64,7 +64,8 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds.
 - **One chunk at a time.** A second append waits for the first, then hears the right offset. It waits at most 45 seconds, and at most 8 appends wait per upload. The newest goes first, because an older one often belongs to a connection that is already gone.
 - **Space is promised when an upload starts.** The hub counts what unfinished uploads still need and keeps 1 GiB free. After an hour without progress an upload loses the promise but keeps its content, and goes on if there is still room.
-- **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error and removes neither.
+- **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
+- **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
 
 ## Apps
 

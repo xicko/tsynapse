@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 	"time"
 
@@ -132,6 +133,21 @@ func (s *Service) usage(ctx context.Context) (FileSpace, error) {
 		return FileSpace{}, err
 	}
 	return FileSpace{UsedBytes: stored, FreeBytes: available.free, TotalBytes: available.total}, nil
+}
+
+func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
+	root, err := s.disk.open()
+	if err != nil {
+		return nil, err
+	}
+	recognized, err := s.recognizes(ctx, root)
+	if err == nil && !recognized {
+		err = errAway
+	}
+	if err != nil {
+		return nil, errors.Join(err, root.Close())
+	}
+	return root, nil
 }
 
 func (s *Service) available() (space, error) {
