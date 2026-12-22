@@ -8,6 +8,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - Every request and socket is resolved with Tailscale `WhoIs` on the peer address. Forwarding headers are ignored.
 - The caller's login must be in `TSYN_ALLOWED_LOGINS`. Tagged machines must be listed in `TSYN_ALLOWED_TAGS`.
 - Routes that report a device's own state (battery, notifications, push tokens) accept only that device.
+- A request body has at most 15 seconds to arrive, also when the hub refuses the caller or the route takes no body. After the answer is ready the rest has 5 seconds, then the connection closes. Uploads set their own pace, and a call may run for as long as it needs once its body has arrived.
 
 ## Browsers
 

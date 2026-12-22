@@ -31,7 +31,7 @@ type Options struct {
 
 func NewRouter(options Options) (http.Handler, huma.API) {
 	router := chi.NewRouter()
-	router.Use(nameRequests, logRequests(options.Logger), recoverPanics(options.Logger))
+	router.Use(limitBodies, nameRequests, logRequests(options.Logger), recoverPanics(options.Logger))
 	if options.Health != nil {
 		router.Group(options.Health)
 	}
