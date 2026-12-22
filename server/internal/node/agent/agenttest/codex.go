@@ -189,13 +189,15 @@ func (c *fakeCodex) fail(reason string) {
 
 func (c *fakeCodex) interrupt(command string) {
 	c.mutex.Lock()
-	defer c.mutex.Unlock()
 	c.count++
 	id := json.RawMessage(strconv.Itoa(1000 + c.count))
 	c.emit(map[string]any{"id": id, "method": "item/commandExecution/requestApproval", "params": map[string]any{
 		"itemId": "item", "threadId": c.threadID, "turnId": c.turnID, "command": command,
 	}})
-	time.Sleep(100 * time.Millisecond)
+	c.mutex.Unlock()
+	awaitSignal(interruptedFile)
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
 	c.emit(map[string]any{"method": "serverRequest/resolved", "params": map[string]any{"threadId": c.threadID, "requestId": id}})
 	c.stopped = true
 }

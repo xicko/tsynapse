@@ -142,7 +142,10 @@ func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
-	id := s.start("interrupt make all", target("workshop", "codex", computer.Folder("app")))[0].ID
+	folder := computer.Folder("app")
+	id := s.start("interrupt make all", target("workshop", "codex", folder))[0].ID
+	s.pending(1)
+	agenttest.Interrupt(t, folder)
 	agenttest.Eventually(t, "the request is withdrawn", func() bool {
 		var page core.Page[agents.AgentApproval]
 		coretest.WantStatus(t, s.get("/agent-approvals?status=denied", &page), http.StatusOK)

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -128,6 +129,19 @@ func startEscaped() {
 	escaped, err := shell.Output()
 	must(err)
 	recordChildren(string(escaped))
+}
+
+func awaitSignal(signal string) {
+	for {
+		_, err := os.Stat(signal)
+		if err == nil {
+			return
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			must(err)
+		}
+		time.Sleep(pause)
+	}
 }
 
 func recordUse(tool string) {

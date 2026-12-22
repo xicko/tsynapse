@@ -17,9 +17,10 @@ const (
 	ClaudeVersion = "9.8.7"
 	CodexVersion  = "0.99.1"
 
-	childrenFile = "children"
-	patience     = 15 * time.Second
-	pause        = 10 * time.Millisecond
+	childrenFile    = "children"
+	interruptedFile = "interrupted"
+	patience        = 15 * time.Second
+	pause           = 10 * time.Millisecond
 )
 
 func Intercept() {
@@ -97,6 +98,18 @@ func Used(t *testing.T, folder, tool string) bool {
 		t.Fatal(err)
 	}
 	return err == nil
+}
+
+func Interrupt(t *testing.T, folder string) {
+	t.Helper()
+	give(t, folder, interruptedFile)
+}
+
+func give(t *testing.T, folder, signal string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(folder, signal), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func Children(t *testing.T, folder string) []int {
