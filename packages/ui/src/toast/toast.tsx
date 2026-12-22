@@ -35,6 +35,7 @@ function ToastCard({
     >
       <TouchableOpacity
         activeOpacity={0.8}
+        focusable={false}
         onPress={() => hide()}
         style={{ width: '100%', maxWidth: 560, alignItems: 'center' }}
       >

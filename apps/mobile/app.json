@@ -13,12 +13,17 @@
       "bundleIdentifier": "com.xicko.tsynapse",
       "supportsTablet": true,
       "infoPlist": {
+        "NSLocalNetworkUsageDescription": "tsynapse connects to your hub, which can be on this network.",
         "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true },
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.xicko.tsynapse",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#141414"
