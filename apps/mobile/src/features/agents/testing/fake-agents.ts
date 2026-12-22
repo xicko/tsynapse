@@ -6,18 +6,10 @@ import type {
   Node,
 } from '@tsynapse/api';
 import { act } from '@testing-library/react-native';
-import { renderRouter } from 'expo-router/testing-library';
 
-import '@/app/_layout';
-import '@/app/(hub)/_layout';
-import '@/app/(hub)/(tabs)/_layout';
-import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
 
-import '../approvals/approval-screen';
-import '../overview/agents-screen';
-import '../sessions/session-screen';
-import '../start/start-screen';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
@@ -155,12 +147,7 @@ export function installFakeAgents() {
       hub.publish({ type: 'agent.approval.updated', data: { approvalId: id, sessionId } });
     },
 
-    async open(initialUrl: string) {
-      act(() => useHubStore.getState().saveHubUrl(hub.url));
-      const app = renderRouter('./src/app', { initialUrl });
-      await agents.wait(100);
-      return app;
-    },
+    open: (initialUrl: string) => openApp(hub, initialUrl),
 
     wait: (duration: number) => act(() => jest.advanceTimersByTimeAsync(duration)),
   };

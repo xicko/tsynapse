@@ -44,8 +44,8 @@ const everyKey = {
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
   'device.updated': ['devices', 'device'],
-  'devices.synced': ['devices'],
-  'node.updated': ['nodes', 'providers'],
+  'devices.synced': ['devices', 'device', 'otherDevice'],
+  'node.updated': ['nodes', 'connections', 'providers'],
   'notification.created': ['notifications'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],

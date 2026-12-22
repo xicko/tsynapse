@@ -28,17 +28,17 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 
 ## Server packages
 
-| Package | Job |
-| --- | --- |
-| `hub` | builds every feature, wires them together, runs them |
-| `core` | the small interfaces features share, plus paging, errors and `coretest` fakes |
-| `httpx` | router, guards, logging |
-| `identity` | the caller, from Tailscale |
-| `database` | the pool and migrations; `databasetest.New(t)` gives a test its own database |
-| `events` | the event catalogue and the socket that delivers it |
-| `nodelink` | the protocol between hub and node: calls, streams, cancellation |
-| `node` | the node process; one folder per capability under `node/` |
-| `settings`, `devices`, `nodes`, … | one feature each |
+| Package                           | Job                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------- |
+| `hub`                             | builds every feature, wires them together, runs them                          |
+| `core`                            | the small interfaces features share, plus paging, errors and `coretest` fakes |
+| `httpx`                           | router, guards, logging                                                       |
+| `identity`                        | the caller, from Tailscale                                                    |
+| `database`                        | the pool and migrations; `databasetest.New(t)` gives a test its own database  |
+| `events`                          | the event catalogue and the socket that delivers it                           |
+| `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
+| `node`                            | the node process; one folder per capability under `node/`                     |
+| `settings`, `devices`, `nodes`, … | one feature each                                                              |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
@@ -70,13 +70,13 @@ The methods and their types are in `nodelink/methods.go`. A node announces what 
 - A terminal without a socket closes after 5 minutes. Its shell waits once 256 KiB of output is unseen.
 - A login has at most 32 terminals. `POST /terminals` then answers 409 until one is closed.
 
-| Close code | Meaning | Client does |
-| --- | --- | --- |
-| 1000 | the shell exited | nothing |
-| 1008 | a text frame was not a valid size | fixes the frame |
-| 4001 | the terminal was opened on another socket | waits for the person to take it back |
-| 4004 | the terminal is gone: closed, or its node disconnected | opens a new one |
-| any other | the connection failed | connects again |
+| Close code | Meaning                                                | Client does                          |
+| ---------- | ------------------------------------------------------ | ------------------------------------ |
+| 1000       | the shell exited                                       | nothing                              |
+| 1008       | a text frame was not a valid size                      | fixes the frame                      |
+| 4001       | the terminal was opened on another socket              | waits for the person to take it back |
+| 4004       | the terminal is gone: closed, or its node disconnected | opens a new one                      |
+| any other  | the connection failed                                  | connects again                       |
 
 A terminal lives in the memory of the hub and as a process of the node. It ends when the hub stops or the node link drops.
 
@@ -138,11 +138,11 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens.
 - Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
 
-| Setting | What |
-| --- | --- |
-| `TSYN_FCM_CREDENTIALS_FILE` | the service account key file of the Firebase project |
-| `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither |
-| `TSYN_NTFY_TOKEN` | an ntfy access token, when the topic needs one |
+| Setting                            | What                                                 |
+| ---------------------------------- | ---------------------------------------------------- |
+| `TSYN_FCM_CREDENTIALS_FILE`        | the service account key file of the Firebase project |
+| `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither           |
+| `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
 
 With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 

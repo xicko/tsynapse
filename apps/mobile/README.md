@@ -12,15 +12,16 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 
 ## Where things are
 
-| Path | What |
-|---|---|
-| `src/app/` | routes only. Each file re-exports a screen |
-| `src/features/<name>/` | screens, queries, query keys and sheets of one feature |
-| `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
-| `src/events/` | the events socket and the map from events to queries |
-| `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, network and app state. `src/features/agents/testing/` has a hub with agents for tests of the whole app |
-| `packages/ui` | theme, fonts, shared components and toasts |
+| Path                       | What                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/app/`                 | routes only. Each file re-exports a screen                                                       |
+| `src/features/<name>/`     | screens, queries, query keys and sheets of one feature                                           |
+| `src/hub/`                 | the hub address, the check of it, and the session: API client, query cache and socket            |
+| `src/events/`              | the events socket and the map from events to queries                                             |
+| `src/queries/`             | screens and helpers for loading, empty, error, offline and paged data                            |
+| `src/testing/`             | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
+| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS                      |
+| `packages/ui`              | theme, fonts, shared components and toasts                                                       |
 
 ## Adding a screen
 
@@ -69,13 +70,13 @@ A screen that navigates needs the routes around it: `openApp(hub, '/devices')` s
 
 `modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.
 
-| Part | What it does |
-|---|---|
-| `storage/` | one SQLite file, left out of backups: the hub address, the choices and the notifications that wait |
-| `hub/` | the calls to the hub, the id of this device and the check that nothing for a tailnet hub leaves the tailnet |
-| `mirror/` | reads notifications, filters them, stores them and sends them in order |
-| `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages |
-| `schedule/` | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
+| Part                               | What it does                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `storage/`                         | one SQLite file, left out of backups: the hub address, the choices and the notifications that wait                 |
+| `hub/`                             | the calls to the hub, the id of this device and the check that nothing for a tailnet hub leaves the tailnet        |
+| `mirror/`                          | reads notifications, filters them, stores them and sends them in order                                             |
+| `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages                                    |
+| `schedule/`                        | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 

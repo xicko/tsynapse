@@ -53,11 +53,11 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - An agent starts only inside those folders. The path is checked after its symlinks are resolved. This limits where an agent starts, not what an allowed command can reach.
 - Nothing turns permission checks off. An unknown policy is refused, and no request can choose a mode that skips them.
 
-| Policy | Claude Code | Codex |
-| --- | --- | --- |
-| `ask` | mode `default` | read-only sandbox, asks on request |
-| `edit` | mode `acceptEdits` | sandbox that may write in the folder, asks on request |
-| `read_only` | mode `plan` with the tools that read files and the web, no shell and no MCP tools, and what would ask is refused | read-only sandbox, never asks |
+| Policy      | Claude Code                                                                                                      | Codex                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `ask`       | mode `default`                                                                                                   | read-only sandbox, asks on request                    |
+| `edit`      | mode `acceptEdits`                                                                                               | sandbox that may write in the folder, asks on request |
+| `read_only` | mode `plan` with the tools that read files and the web, no shell and no MCP tools, and what would ask is refused | read-only sandbox, never asks                         |
 
 - No answer is a no. That covers silence for 10 minutes, a lost link, a stopped session and a request the node cannot read. A yes counts only while the node waits for it.
 - The request shows every argument, the command first, and says when one is empty. Invisible, blank and direction-changing characters are written out. When a request is too long to show, its first line says how much is missing.
