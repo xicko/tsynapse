@@ -75,6 +75,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
+- An Android phone keeps unsent notifications for at most 24 hours in a file that only the app can read and that no backup contains.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
 - Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.

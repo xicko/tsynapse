@@ -19,7 +19,8 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 | `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
 | `src/events/` | the events socket and the map from events to queries |
 | `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, network and app state |
+| `src/testing/` | the fake hub, phone, network and app state |
+| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
 | `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
@@ -55,6 +56,35 @@ test('refetches when a computer changes', async () => {
 
 Answers are typed from the API contract. `hub.connect()` also waits for the refetch that follows a new socket. `hub.fail` sends a problem, `hub.reachable = false` cuts the connection, `hub.requests` lists what was sent, and a route without an answer replies 501 as the hub does.
 
-A screen that navigates needs the routes around it: `openApp(hub, '/devices')` starts the whole app there with a saved hub, and uses fake timers.
+## Android background services
 
-`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows.
+`modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.
+
+| Part | What it does |
+|---|---|
+| `storage/` | one SQLite file, left out of backups: the hub address, the choices and the notifications that wait |
+| `hub/` | the calls to the hub, the id of this device and the check that nothing for a tailnet hub leaves the tailnet |
+| `mirror/` | reads notifications, filters them, stores them and sends them in order |
+| `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages |
+| `schedule/` | the workers, and the receiver that starts them again after a restart or an update |
+
+`tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
+
+The generated `android/` folder is not committed. The Kotlin tests need the Android SDK in `ANDROID_HOME` and Java 17 or newer:
+
+```bash
+pnpm --filter @tsynapse/mobile test:android
+```
+
+### What the owner has to allow
+
+Notification access, notifications and unrestricted battery use are chosen on that screen. Android 13 and newer refuse notification access to an app that came from a file: open App Info, then the menu at the top right, and choose **Allow restricted settings**.
+
+### Push messages
+
+The app builds and runs without Firebase, and then push messages are off. To turn them on:
+
+1. Create a Firebase project and add an Android app with the package `com.xicko.tsynapse`.
+2. Save its `google-services.json` as `apps/mobile/google-services.json`. Git ignores it.
+3. Build the app again, starting with `npx expo prebuild --platform android --clean`.
+4. Give the hub the service account key of the same project in `TSYN_FCM_CREDENTIALS_FILE`.
