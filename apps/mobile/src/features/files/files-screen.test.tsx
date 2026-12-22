@@ -29,7 +29,7 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const press = (name: string | RegExp) => fireEvent.press(button(name));
 
 const sheetCloses = () =>
-  waitFor(() => expect(screen.queryByRole('button', { name: 'Upload' })).toBeNull());
+  waitFor(() => expect(screen.queryByRole('button', { name: 'Upload' })).not.toBeOnTheScreen());
 
 async function upload(name: string, content = contentOf(100)) {
   press('Upload files');
@@ -97,7 +97,7 @@ describe('the list', () => {
     await screen.findByText('photo.jpg');
     const field = screen.getByLabelText('Search files');
     for (const typed of ['b', 'bu', 'bud ']) fireEvent.changeText(field, typed);
-    await waitFor(() => expect(screen.queryByText('photo.jpg')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('photo.jpg')).not.toBeOnTheScreen());
     expect(await screen.findByText('budget.xlsx')).toBeOnTheScreen();
     const searches = hub.requests.filter(({ path }) => path === '/files');
     expect(searches.map(({ query }) => query.search)).toEqual([undefined, 'bud']);
@@ -117,7 +117,7 @@ describe('the list', () => {
     expect(await screen.findByText('second.txt')).toBeOnTheScreen();
     files.files.delete(first.id);
     hub.publish({ type: 'file.deleted', data: { fileId: first.id } });
-    await waitFor(() => expect(screen.queryByText('first.txt')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('first.txt')).not.toBeOnTheScreen());
   });
 });
 
@@ -186,7 +186,7 @@ describe('uploading', () => {
     press('Remove film.mp4');
     expect(await screen.findByText('Stop this upload?')).toBeOnTheScreen();
     press('Cancel');
-    await waitFor(() => expect(screen.queryByText('Stop this upload?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Stop this upload?')).not.toBeOnTheScreen());
     expect(files.uploads.size).toBe(1);
     press('Remove film.mp4');
     await screen.findByText('Stop this upload?');

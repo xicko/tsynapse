@@ -32,7 +32,8 @@ afterEach(() => jest.useRealTimers());
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
-const sheetCloses = () => waitFor(() => expect(screen.queryByText('SHA-256')).toBeNull());
+const sheetCloses = () =>
+  waitFor(() => expect(screen.queryByText('SHA-256')).not.toBeOnTheScreen());
 
 async function confirmDelete() {
   press('Delete');
@@ -79,7 +80,7 @@ test('asks before it deletes, and removes the file from the list', async () => {
   press('Delete');
   await screen.findByText('Delete this file?');
   press('Cancel');
-  await waitFor(() => expect(screen.queryByText('Delete this file?')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Delete this file?')).not.toBeOnTheScreen());
   expect(files.files.size).toBe(1);
   await confirmDelete();
   expect(await screen.findByText('File deleted')).toBeOnTheScreen();
