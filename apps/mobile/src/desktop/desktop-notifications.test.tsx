@@ -1,4 +1,5 @@
-import { act, waitFor } from '@testing-library/react-native';
+import type { AgentApproval, Job, Note } from '@tsynapse/api';
+import { act } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { installFakeShell } from '@/testing/fake-shell';
@@ -13,7 +14,61 @@ const hub = installFakeHub();
 const shell = installFakeShell();
 const hasFocus = jest.fn(() => false);
 
+let notes: Note[] = [];
+let jobs: Job[] = [];
+let approvals: AgentApproval[] = [];
+
+const note = (id: string, deviceId: string, body: string): Note => ({
+  id,
+  deviceId,
+  deviceName: deviceId,
+  body,
+  createdAt: at,
+});
+
+const reminder = (runId: string, finishedAt?: string): Job => ({
+  id: 'job-1',
+  name: 'Water the plants',
+  kind: 'reminder',
+  schedule: '0 9 * * *',
+  timeZone: 'UTC',
+  enabled: true,
+  parameters: { message: 'The ones in the kitchen' },
+  createdAt: at,
+  updatedAt: at,
+  lastRun: {
+    id: runId,
+    trigger: 'schedule',
+    status: finishedAt ? 'succeeded' : 'running',
+    startedAt: at,
+    finishedAt,
+  },
+});
+
+const approval: AgentApproval = {
+  id: 'approval-1',
+  sessionId: 'session-1',
+  tool: 'Bash',
+  summary: 'curl https://example.com/?key=secret',
+  status: 'pending',
+  createdAt: at,
+};
+
+const approvalEvent = {
+  type: 'agent.approval.updated',
+  data: { approvalId: approval.id, sessionId: approval.sessionId },
+} as const;
+
+const jobEvent = { type: 'job.updated', data: { jobId: 'job-1' } } as const;
+
+const later = (milliseconds: number) =>
+  act(() => jest.advanceTimersByTimeAsync(milliseconds).then(() => undefined));
+
+const told = () => shell.calls.notify.mock.calls;
+
 beforeEach(() => {
+  jest.useFakeTimers();
+  [notes, jobs, approvals] = [[note('note-0', 'phone', 'An old one')], [], []];
   hasFocus.mockReturnValue(false);
   Object.assign(globalThis, { document: { hasFocus } });
   hub.answer('get', '/me', {
@@ -22,8 +77,14 @@ beforeEach(() => {
     deviceId: 'desk',
     deviceName: 'desk',
   });
+  hub.answer('get', '/notifications', { items: [] });
+  hub.answer('get', '/files', { items: [] });
+  hub.answer('get', '/notes', () => ({ items: notes }));
+  hub.answer('get', '/jobs', () => ({ items: jobs }));
+  hub.answer('get', '/agent-approvals', () => ({ items: approvals }));
 });
 afterEach(() => {
+  jest.useRealTimers();
   Reflect.deleteProperty(globalThis, 'document');
 });
 
@@ -31,85 +92,128 @@ async function open() {
   renderWithHub(hub, <DesktopNotifications />);
   await shell.show({});
   await hub.connect();
-}
-
-async function expectNews(...news: readonly (readonly [string, string])[]) {
-  await waitFor(() => expect(shell.calls.notify.mock.calls).toEqual(news));
+  await later(6_000);
+  expect(told()).toEqual([]);
 }
 
 test('a note from another device is shown, and one from this computer is not', async () => {
-  const note = { deviceName: 'phone', createdAt: at };
-  hub.answer('get', '/notes', {
+  await open();
+  notes = [note('note-2', 'desk', 'Written here'), note('note-1', 'phone', 'Buy milk'), ...notes];
+  hub.publish({ type: 'note.created', data: { noteId: 'note-1', deviceId: 'phone' } });
+  await later(600);
+  expect(told()).toEqual([['phone', 'Buy milk']]);
+});
+
+test('a notification of another device names the device and the app', async () => {
+  await open();
+  hub.answer('get', '/devices', {
+    items: [{ id: 'phone', displayName: 'My phone' }] as never,
+  });
+  const mirrored = { platform: 'android', postedAt: at, title: 'Kim', body: 'Hello' } as const;
+  hub.answer('get', '/notifications', {
     items: [
-      { ...note, id: 'note-1', deviceId: 'phone', body: 'Buy milk' },
-      { ...note, id: 'note-2', deviceId: 'desk', body: 'Written here' },
-      { ...note, id: 'note-0', deviceId: 'phone', body: 'An old one' },
+      { ...mirrored, id: 'n-2', deviceId: 'desk', appId: 'com.example.chat' },
+      { ...mirrored, id: 'n-1', deviceId: 'phone', appId: 'com.example.chat', appName: 'Chat' },
     ],
   });
-  await open();
-  hub.publish({ type: 'note.created', data: { noteId: 'note-1', deviceId: 'phone' } });
-  hub.publish({ type: 'note.created', data: { noteId: 'note-2', deviceId: 'desk' } });
-  await expectNews(['phone', 'Buy milk']);
+  hub.publish({
+    type: 'notification.created',
+    data: { notificationId: 'n-1', deviceId: 'phone' },
+  });
+  await later(600);
+  expect(told()).toEqual([['My phone: Chat', 'Kim · Hello']]);
 });
 
 test('a finished reminder is shown once, and a job that only changed is not', async () => {
-  const job = {
-    id: 'job-1',
-    name: 'Water the plants',
-    kind: 'reminder' as const,
-    schedule: '0 9 * * *',
-    timeZone: 'UTC',
-    enabled: true,
-    parameters: { message: 'The ones in the kitchen' },
-    createdAt: at,
-    updatedAt: at,
-  };
-  const run = {
-    id: 'run-1',
-    trigger: 'schedule' as const,
-    status: 'succeeded' as const,
-    startedAt: at,
-  };
-  hub.answer('get', '/jobs/{jobId}', ({ path }) => {
-    if (path.endsWith('running'))
-      return { ...job, lastRun: { ...run, id: 'run-2', status: 'running' } };
-    if (path.endsWith('old')) {
-      return { ...job, lastRun: { ...run, id: 'run-0', finishedAt: '2026-01-01T03:04:05Z' } };
-    }
-    return { ...job, lastRun: { ...run, finishedAt: at } };
-  });
+  jobs = [reminder('run-1', at)];
   await open();
-  for (const jobId of ['running', 'old', 'job-1']) {
-    hub.publish({ type: 'job.updated', data: { jobId } });
-  }
-  await expectNews(['Water the plants', 'The ones in the kitchen']);
+  hub.publish(jobEvent);
+  await later(6_000);
+  jobs = [reminder('run-2')];
+  hub.publish(jobEvent);
+  await later(6_000);
+  expect(told()).toEqual([]);
+  jobs = [reminder('run-2', at)];
+  hub.publish(jobEvent);
+  await later(6_000);
+  hub.publish(jobEvent);
+  await later(6_000);
+  expect(told()).toEqual([['Water the plants', 'The ones in the kitchen']]);
+});
+
+test('a reminder that the window showed is not new when its job is edited', async () => {
+  await open();
+  hasFocus.mockReturnValue(true);
+  jobs = [reminder('run-1', at)];
+  hub.publish(jobEvent);
+  await later(6_000);
+  hasFocus.mockReturnValue(false);
+  hub.publish(jobEvent);
+  await later(6_000);
+  expect(told()).toEqual([]);
 });
 
 test('an approval names the tool and not what the agent wants to run', async () => {
-  hub.answer('get', '/agent-approvals', {
-    items: [
-      {
-        id: 'approval-1',
-        sessionId: 'session-1',
-        tool: 'Bash',
-        summary: 'curl https://example.com/?key=secret',
-        status: 'pending',
-        createdAt: at,
-      },
-    ],
-  });
   await open();
-  const data = { approvalId: 'approval-1', sessionId: 'session-1' };
-  hub.publish({ type: 'agent.approval.updated', data });
-  await expectNews(['An agent needs your approval', 'It wants to use Bash']);
+  approvals = [approval];
+  hub.publish(approvalEvent);
+  await later(600);
+  expect(told()).toEqual([['An agent needs your approval', 'It wants to use Bash']]);
   expect(hub.requests.at(-1)?.query).toMatchObject({ status: 'pending' });
+});
+
+test('what the hub cannot say does not hide the rest, and is said later', async () => {
+  await open();
+  hub.fail('get', '/notes', 500);
+  notes = [note('note-1', 'phone', 'Buy milk'), ...notes];
+  approvals = [approval];
+  hub.publish({ type: 'note.created', data: { noteId: 'note-1', deviceId: 'phone' } });
+  hub.publish(approvalEvent);
+  await later(6_000);
+  expect(told()).toEqual([['An agent needs your approval', 'It wants to use Bash']]);
+  hub.answer('get', '/notes', () => ({ items: notes }));
+  hub.publish({ type: 'device.updated', data: { deviceId: 'phone' } });
+  await later(600);
+  expect(told().slice(1)).toEqual([['phone', 'Buy milk']]);
+});
+
+test('what came while the hub was away is shown when it is back', async () => {
+  await open();
+  hub.disconnect();
+  approvals = [approval];
+  await later(2_000);
+  expect(told()).toEqual([]);
+  await hub.connect();
+  await later(600);
+  expect(told()).toEqual([['An agent needs your approval', 'It wants to use Bash']]);
+});
+
+test('a device that floods the hub does not make this one do the same', async () => {
+  await open();
+  const before = hub.requests.length;
+  for (let sent = 0; sent < 2_000; sent += 1) hub.publish(jobEvent);
+  await later(6_000);
+  expect(hub.requests.length - before).toBe(1);
+});
+
+test('switched on while the hub is connected, only what comes from then on is shown', async () => {
+  renderWithHub(hub, <DesktopNotifications />);
+  await shell.show({ notifications: false });
+  await hub.connect();
+  await shell.show({ notifications: true });
+  await later(6_000);
+  notes = [note('note-1', 'phone', 'Buy milk'), ...notes];
+  hub.publish({ type: 'note.created', data: { noteId: 'note-1', deviceId: 'phone' } });
+  await later(600);
+  expect(told()).toEqual([['phone', 'Buy milk']]);
 });
 
 test('switched off, nothing is asked and nothing is shown', async () => {
   await open();
   await shell.show({ notifications: false });
+  const before = hub.requests.length;
   hub.publish({ type: 'file.created', data: { fileId: 'file-1' } });
-  await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
-  expect(hub.countOf('get', '/files/{fileId}')).toBe(0);
-  expect(shell.calls.notify).not.toHaveBeenCalled();
+  await later(6_000);
+  expect(hub.requests).toHaveLength(before);
+  expect(told()).toEqual([]);
 });

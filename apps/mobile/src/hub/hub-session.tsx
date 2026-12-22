@@ -10,14 +10,17 @@ import { hubFetch } from './hub-fetch';
 import { followAppLifecycle } from './lifecycle';
 import { createQueryClient } from './query-client';
 
-type EventListener = (event: HubEvent) => void;
+type HubListener = {
+  readonly onEvent: (event: HubEvent) => void;
+  readonly onReady: () => void;
+};
 
 type HubSession = {
   readonly hubUrl: string;
   readonly api: Api;
   readonly events: EventsConnection;
   readonly queryClient: QueryClient;
-  readonly listen: (listener: EventListener) => () => void;
+  readonly listen: (listener: HubListener) => () => void;
 };
 
 const HubContext = createContext<HubSession | null>(null);
@@ -25,16 +28,17 @@ const HubContext = createContext<HubSession | null>(null);
 function createSession(hubUrl: string): HubSession {
   const queryClient = createQueryClient(hubUrl);
   const refresher = createQueryRefresher(queryClient);
-  const listeners = new Set<EventListener>();
+  const listeners = new Set<HubListener>();
   const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
     onReady: ({ resumed }) => {
       if (resumed) void queryClient.invalidateQueries();
       else refresher.refreshAll();
+      for (const { onReady } of listeners) onReady();
     },
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
       refresher.refresh(staleQueries(event));
-      for (const listener of listeners) listener(event);
+      for (const { onEvent } of listeners) onEvent(event);
     },
   });
   return {

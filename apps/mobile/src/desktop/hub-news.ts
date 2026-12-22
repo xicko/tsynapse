@@ -1,110 +1,112 @@
-import type { Api, HubEvent } from '@tsynapse/api';
+import type { Api, HubEvent, Job } from '@tsynapse/api';
 
 import { unwrap } from '@/hub/unwrap';
+import type { Page } from '@/queries/pages';
+
+import { createFeed } from './news-feed';
 
 export type News = { readonly title: string; readonly body: string };
 
-type EventOf<Type extends HubEvent['type']> = Extract<HubEvent, { readonly type: Type }>;
+export const newsTopics = ['notifications', 'notes', 'files', 'jobs', 'approvals'] as const;
+export type NewsTopic = (typeof newsTopics)[number];
 
-const pageSize = 100;
-const freshRun = 2 * 60_000;
+export type NewsReport = {
+  readonly news: readonly News[];
+  readonly failed: readonly NewsTopic[];
+};
 
-function ofType<Type extends HubEvent['type']>(events: readonly HubEvent[], type: Type) {
-  return events.filter((event): event is EventOf<Type> => event.type === type);
+const topicOfEvent: Partial<Record<HubEvent['type'], NewsTopic>> = {
+  'notification.created': 'notifications',
+  'note.created': 'notes',
+  'file.created': 'files',
+  'job.updated': 'jobs',
+  'agent.approval.updated': 'approvals',
+};
+
+export function topicOf({ type }: HubEvent): NewsTopic | undefined {
+  return topicOfEvent[type];
 }
 
-async function notificationNews(
-  api: Api,
-  events: readonly EventOf<'notification.created'>[],
-): Promise<News[]> {
-  if (events.length === 0) return [];
-  const [{ items }, { items: devices }] = await Promise.all([
-    unwrap(api.GET('/notifications', { params: { query: { limit: pageSize } } })),
-    unwrap(api.GET('/devices')),
-  ]);
-  const names = new Map(devices.map(({ id, displayName }) => [id, displayName]));
-  const wanted = new Set(events.map(({ data }) => data.notificationId));
-  return items
-    .filter(({ id }) => wanted.has(id))
-    .map(({ deviceId, appId, appName, title, body }) => ({
-      title: [names.get(deviceId), appName ?? appId].filter(Boolean).join(': '),
-      body: [title, body].filter(Boolean).join(' · '),
-    }));
+const newest = { limit: 100 };
+
+function messageOf({ kind, parameters, lastRun }: Job): string | undefined {
+  if (kind === 'reminder') return parameters.message;
+  return kind === 'day_count' && lastRun?.status === 'succeeded' ? lastRun.message : undefined;
 }
 
-async function noteNews(api: Api, events: readonly EventOf<'note.created'>[]): Promise<News[]> {
-  if (events.length === 0) return [];
-  const { items } = await unwrap(api.GET('/notes', { params: { query: { limit: pageSize } } }));
-  const wanted = new Set(events.map(({ data }) => data.noteId));
-  return items
-    .filter(({ id }) => wanted.has(id))
-    .map(({ deviceName, body }) => ({ title: deviceName, body }));
+async function finishedJobs(api: Api): Promise<Page<Job>> {
+  const page = await unwrap(api.GET('/jobs', { params: { query: newest } }));
+  return { ...page, items: page.items.filter(({ lastRun }) => lastRun?.finishedAt) };
 }
 
-async function approvalNews(
-  api: Api,
-  events: readonly EventOf<'agent.approval.updated'>[],
-): Promise<News[]> {
-  if (events.length === 0) return [];
-  const { items } = await unwrap(
-    api.GET('/agent-approvals', { params: { query: { limit: pageSize, status: 'pending' } } }),
-  );
-  const wanted = new Set(events.map(({ data }) => data.approvalId));
-  return items
-    .filter(({ id }) => wanted.has(id))
-    .map(({ tool }) => ({
-      title: 'An agent needs your approval',
-      body: `It wants to use ${tool}`,
-    }));
-}
+function createFeeds(api: Api): Record<NewsTopic, () => Promise<readonly News[]>> {
+  let ownId: string | undefined;
 
-async function fileNews(api: Api, { data }: EventOf<'file.created'>, ownId: string) {
-  const { deviceId, name } = await unwrap(
-    api.GET('/files/{fileId}', { params: { path: { fileId: data.fileId } } }),
-  );
-  return deviceId === ownId ? [] : [{ title: 'New file', body: name }];
-}
+  async function fromOthers<Item extends { readonly deviceId: string }>(items: readonly Item[]) {
+    if (items.length === 0) return items;
+    ownId ??= (await unwrap(api.GET('/me'))).deviceId;
+    return items.filter(({ deviceId }) => deviceId !== ownId);
+  }
 
-async function jobNews(api: Api, { data, at }: EventOf<'job.updated'>, told: Set<string>) {
-  const { name, kind, parameters, lastRun } = await unwrap(
-    api.GET('/jobs/{jobId}', { params: { path: { jobId: data.jobId } } }),
-  );
-  if (!lastRun?.finishedAt || told.has(lastRun.id)) return [];
-  if (Date.parse(at) - Date.parse(lastRun.finishedAt) > freshRun) return [];
-  const counted = lastRun.status === 'succeeded' ? lastRun.message : undefined;
-  const body =
-    kind === 'reminder' ? parameters.message : kind === 'day_count' ? counted : undefined;
-  if (!body) return [];
-  told.add(lastRun.id);
-  return [{ title: name, body }];
+  return {
+    notifications: createFeed({
+      list: () => unwrap(api.GET('/notifications', { params: { query: newest } })),
+      idOf: ({ id }) => id,
+      describe: async (items) => {
+        const foreign = await fromOthers(items);
+        if (foreign.length === 0) return [];
+        const devices = await unwrap(api.GET('/devices'));
+        const names = new Map(devices.items.map(({ id, displayName }) => [id, displayName]));
+        return foreign.map(({ deviceId, appId, appName, title, body }) => ({
+          title: [names.get(deviceId), appName ?? appId].filter(Boolean).join(': '),
+          body: [title, body].filter(Boolean).join(' · '),
+        }));
+      },
+    }),
+    notes: createFeed({
+      list: () => unwrap(api.GET('/notes', { params: { query: newest } })),
+      idOf: ({ id }) => id,
+      describe: async (items) =>
+        (await fromOthers(items)).map(({ deviceName, body }) => ({ title: deviceName, body })),
+    }),
+    files: createFeed({
+      list: () => unwrap(api.GET('/files', { params: { query: newest } })),
+      idOf: ({ id }) => id,
+      describe: async (items) =>
+        (await fromOthers(items)).map(({ name }) => ({ title: 'New file', body: name })),
+    }),
+    jobs: createFeed({
+      list: () => finishedJobs(api),
+      idOf: ({ id, lastRun }) => lastRun?.id ?? id,
+      describe: (items) =>
+        items.flatMap((job) => {
+          const body = messageOf(job);
+          return body ? [{ title: job.name, body }] : [];
+        }),
+    }),
+    approvals: createFeed({
+      list: () =>
+        unwrap(
+          api.GET('/agent-approvals', { params: { query: { ...newest, status: 'pending' } } }),
+        ),
+      idOf: ({ id }) => id,
+      describe: (items) =>
+        items.map(({ tool }) => ({
+          title: 'An agent needs your approval',
+          body: `It wants to use ${tool}`,
+        })),
+    }),
+  };
 }
 
 export function createNewsReader(api: Api) {
-  const told = new Set<string>();
-  let me: Promise<{ readonly deviceId: string }> | undefined;
+  const feeds = createFeeds(api);
 
-  async function findOwnId(): Promise<string> {
-    me ??= unwrap(api.GET('/me'));
-    try {
-      return (await me).deviceId;
-    } catch (error) {
-      me = undefined;
-      throw error;
-    }
-  }
-
-  return async function readNews(events: readonly HubEvent[]): Promise<readonly News[]> {
-    const ownId = await findOwnId();
-    const foreign = events.filter(
-      ({ data }) => !(data && 'deviceId' in data && data.deviceId === ownId),
-    );
-    const news = await Promise.all([
-      notificationNews(api, ofType(foreign, 'notification.created')),
-      noteNews(api, ofType(foreign, 'note.created')),
-      approvalNews(api, ofType(foreign, 'agent.approval.updated')),
-      ...ofType(foreign, 'file.created').map((event) => fileNews(api, event, ownId)),
-      ...ofType(foreign, 'job.updated').map((event) => jobNews(api, event, told)),
-    ]);
-    return news.flat();
+  return async function readNews(topics: readonly NewsTopic[]): Promise<NewsReport> {
+    const answers = await Promise.allSettled(topics.map((topic) => feeds[topic]()));
+    return {
+      news: answers.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : [])),
+      failed: topics.filter((_, index) => answers[index]?.status === 'rejected'),
+    };
   };
 }

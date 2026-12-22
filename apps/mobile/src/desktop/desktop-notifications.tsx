@@ -9,7 +9,7 @@ import { createNewsDesk } from './news-desk';
 import { findShell } from './shell';
 
 function HubNews({ shell }: { readonly shell: DesktopShell }) {
-  const { api, listen } = useHub();
+  const { api, events, listen } = useHub();
 
   useEffect(() => {
     const desk = createNewsDesk({
@@ -17,12 +17,13 @@ function HubNews({ shell }: { readonly shell: DesktopShell }) {
       show: ({ title, body }) => void shell.notify(title, body).catch(() => undefined),
       isWatched: () => document.hasFocus(),
     });
-    const stopListening = listen(desk.receive);
+    const stopListening = listen({ onEvent: desk.receive, onReady: desk.catchUp });
+    if (events.getStatus() === 'open') desk.catchUp();
     return () => {
       stopListening();
       desk.close();
     };
-  }, [api, listen, shell]);
+  }, [api, events, listen, shell]);
 
   return null;
 }
