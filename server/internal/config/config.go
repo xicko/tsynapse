@@ -1,0 +1,92 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/netip"
+	"time"
+
+	"github.com/caarlos0/env/v11"
+)
+
+type Environment string
+
+const (
+	Development Environment = "development"
+	Production  Environment = "production"
+)
+
+type Hub struct {
+	Environment           Environment   `env:"ENV" envDefault:"production"`
+	Listen                string        `env:"LISTEN" envDefault:"127.0.0.1:7420"`
+	DatabaseURL           string        `env:"DATABASE_URL,required,unset"`
+	LogLevel              slog.Level    `env:"LOG_LEVEL" envDefault:"info"`
+	TailscaleSocket       string        `env:"TAILSCALE_SOCKET"`
+	AllowedLogins         []string      `env:"ALLOWED_LOGINS"`
+	AllowedTags           []string      `env:"ALLOWED_TAGS"`
+	AllowedOrigins        []string      `env:"ALLOWED_ORIGINS" envDefault:"tauri://localhost,http://tauri.localhost"`
+	AllowedHosts          []string      `env:"ALLOWED_HOSTS"`
+	WebDir                string        `env:"WEB_DIR"`
+	FilesDir              string        `env:"FILES_DIR" envDefault:"/var/lib/tsynapse/files"`
+	NotificationRetention time.Duration `env:"NOTIFICATION_RETENTION" envDefault:"720h"`
+	NtfyURL               string        `env:"NTFY_URL"`
+	NtfyTopic             string        `env:"NTFY_TOPIC"`
+	NtfyToken             string        `env:"NTFY_TOKEN,unset"`
+	FCMCredentialsFile    string        `env:"FCM_CREDENTIALS_FILE"`
+}
+
+type Node struct {
+	HubURL       string     `env:"HUB_URL,required"`
+	LogLevel     slog.Level `env:"LOG_LEVEL" envDefault:"info"`
+	Capabilities []string   `env:"NODE_CAPABILITIES" envDefault:"battery,wake,adb"`
+	ADBPath      string     `env:"ADB_PATH" envDefault:"adb"`
+	Shell        string     `env:"NODE_SHELL"`
+	AgentRoots   []string   `env:"AGENT_ROOTS"`
+}
+
+const prefix = "TSYN_"
+
+func LoadHub() (Hub, error) {
+	hub, err := env.ParseAsWithOptions[Hub](env.Options{Prefix: prefix})
+	if err != nil {
+		return Hub{}, fmt.Errorf("read hub settings: %w", err)
+	}
+	if err := hub.validate(); err != nil {
+		return Hub{}, fmt.Errorf("check hub settings: %w", err)
+	}
+	return hub, nil
+}
+
+func LoadNode() (Node, error) {
+	node, err := env.ParseAsWithOptions[Node](env.Options{Prefix: prefix})
+	if err != nil {
+		return Node{}, fmt.Errorf("read node settings: %w", err)
+	}
+	return node, nil
+}
+
+func (h Hub) validate() error {
+	if h.Environment != Development && h.Environment != Production {
+		return fmt.Errorf("TSYN_ENV must be %q or %q", Development, Production)
+	}
+	host, _, err := net.SplitHostPort(h.Listen)
+	if err != nil {
+		return fmt.Errorf("TSYN_LISTEN: %w", err)
+	}
+	address, err := netip.ParseAddr(host)
+	if err != nil {
+		return fmt.Errorf("TSYN_LISTEN must use an IP address: %w", err)
+	}
+	if address.IsUnspecified() {
+		return errors.New("TSYN_LISTEN must be one address, not every interface")
+	}
+	if h.Environment == Development && !address.IsLoopback() {
+		return errors.New("development mode only listens on loopback")
+	}
+	if h.Environment == Production && len(h.AllowedLogins) == 0 && len(h.AllowedTags) == 0 {
+		return errors.New("set TSYN_ALLOWED_LOGINS or TSYN_ALLOWED_TAGS")
+	}
+	return nil
+}

@@ -1,0 +1,77 @@
+package identity
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"tailscale.com/client/local"
+	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/tailcfg"
+)
+
+type fakeWhoIs struct {
+	response *apitype.WhoIsResponse
+	err      error
+}
+
+func (f fakeWhoIs) WhoIs(context.Context, string) (*apitype.WhoIsResponse, error) {
+	return f.response, f.err
+}
+
+func TestTailscaleResolve(t *testing.T) {
+	profile := &tailcfg.UserProfile{LoginName: "me@example.com", DisplayName: "Me"}
+
+	t.Run("a person's device", func(t *testing.T) {
+		node := &tailcfg.Node{StableID: "n1", Name: "phone.example.ts.net."}
+		resolver := Tailscale{client: fakeWhoIs{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
+		caller, err := resolver.Resolve(t.Context(), "100.64.0.2:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if caller.Login != "me@example.com" || caller.DeviceID != "n1" || caller.DeviceName != "phone.example.ts.net" {
+			t.Fatalf("unexpected caller %+v", caller)
+		}
+	})
+
+	t.Run("a tagged device has no login", func(t *testing.T) {
+		node := &tailcfg.Node{StableID: "n2", Tags: []string{"tag:server"}}
+		resolver := Tailscale{client: fakeWhoIs{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
+		caller, err := resolver.Resolve(t.Context(), "100.64.0.3:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if caller.Login != "" || len(caller.Tags) != 1 {
+			t.Fatalf("unexpected caller %+v", caller)
+		}
+	})
+
+	t.Run("an unknown address", func(t *testing.T) {
+		resolver := Tailscale{client: fakeWhoIs{err: local.ErrPeerNotFound}}
+		if _, err := resolver.Resolve(t.Context(), "192.0.2.1:1"); !errors.Is(err, ErrUnknownPeer) {
+			t.Fatalf("error = %v, want ErrUnknownPeer", err)
+		}
+	})
+}
+
+func TestPolicyAllows(t *testing.T) {
+	policy := Policy{Logins: []string{"me@example.com"}, Tags: []string{"tag:server"}}
+	cases := map[string]struct {
+		caller Caller
+		want   bool
+	}{
+		"allowed login":              {Caller{Login: "Me@Example.com"}, true},
+		"another login":              {Caller{Login: "you@example.com"}, false},
+		"allowed tag":                {Caller{Tags: []string{"tag:server"}}, true},
+		"another tag":                {Caller{Tags: []string{"tag:ci"}}, false},
+		"a tag never uses its login": {Caller{Login: "me@example.com", Tags: []string{"tag:ci"}}, false},
+		"nobody":                     {Caller{}, false},
+	}
+	for name, testCase := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := policy.Allows(testCase.caller); got != testCase.want {
+				t.Fatalf("Allows() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

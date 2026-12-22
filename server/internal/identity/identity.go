@@ -1,0 +1,93 @@
+package identity
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"tailscale.com/client/local"
+	"tailscale.com/client/tailscale/apitype"
+)
+
+type Caller struct {
+	Login       string
+	DisplayName string
+	DeviceID    string
+	DeviceName  string
+	Tags        []string
+}
+
+type Resolver interface {
+	Resolve(ctx context.Context, remoteAddress string) (Caller, error)
+}
+
+var ErrUnknownPeer = errors.New("the address does not belong to a tailnet device")
+
+type contextKey struct{}
+
+func WithCaller(ctx context.Context, caller Caller) context.Context {
+	return context.WithValue(ctx, contextKey{}, caller)
+}
+
+func FromContext(ctx context.Context) (Caller, bool) {
+	caller, found := ctx.Value(contextKey{}).(Caller)
+	return caller, found
+}
+
+type whoIser interface {
+	WhoIs(ctx context.Context, remoteAddress string) (*apitype.WhoIsResponse, error)
+}
+
+type Tailscale struct {
+	client whoIser
+}
+
+func NewTailscale(client *local.Client) Tailscale {
+	return Tailscale{client: client}
+}
+
+func (t Tailscale) Resolve(ctx context.Context, remoteAddress string) (Caller, error) {
+	response, err := t.client.WhoIs(ctx, remoteAddress)
+	if errors.Is(err, local.ErrPeerNotFound) {
+		return Caller{}, ErrUnknownPeer
+	}
+	if err != nil {
+		return Caller{}, fmt.Errorf("ask tailscale who is calling: %w", err)
+	}
+	caller := Caller{
+		DeviceID:   string(response.Node.StableID),
+		DeviceName: strings.TrimSuffix(response.Node.Name, "."),
+		Tags:       response.Node.Tags,
+	}
+	if !response.Node.IsTagged() {
+		caller.Login = response.UserProfile.LoginName
+		caller.DisplayName = response.UserProfile.DisplayName
+	}
+	return caller, nil
+}
+
+type Fixed struct {
+	Caller Caller
+}
+
+func (f Fixed) Resolve(context.Context, string) (Caller, error) {
+	return f.Caller, nil
+}
+
+type Policy struct {
+	Logins []string
+	Tags   []string
+}
+
+func (p Policy) Allows(caller Caller) bool {
+	if len(caller.Tags) > 0 {
+		return slices.ContainsFunc(caller.Tags, func(tag string) bool {
+			return slices.Contains(p.Tags, tag)
+		})
+	}
+	return caller.Login != "" && slices.ContainsFunc(p.Logins, func(login string) bool {
+		return strings.EqualFold(login, caller.Login)
+	})
+}
