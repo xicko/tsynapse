@@ -1,0 +1,38 @@
+name: Android
+
+on:
+  pull_request:
+    paths: &paths
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/assets/**'
+      - 'apps/mobile/modules/**'
+      - 'apps/mobile/package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/actions/setup-node/**'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Kotlin tests
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: pnpm --filter @tsynapse/mobile test:android
