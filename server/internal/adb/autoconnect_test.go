@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -48,19 +49,75 @@ func TestAndroidDevicesAreConnectedAtStartOnATimerAndWhenANodeLinks(t *testing.T
 		wantConnects(t, nodes)
 
 		nodes.link("b", listing())
-		time.Sleep(linkCheckInterval)
 		wantConnects(t, nodes, "b connect "+phoneSerial)
 
 		nodes.unlink("a")
-		time.Sleep(linkCheckInterval)
 		wantConnects(t, nodes)
 		nodes.link("a", listing())
-		time.Sleep(linkCheckInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 
 		time.Sleep(reconnectInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
 	})
+}
+
+func TestANodeThatLinksAgainIsNoticedAtOnce(t *testing.T) {
+	t.Parallel()
+	for name, relink := range map[string]func(*fakeNodes){
+		"after a short drop": func(nodes *fakeNodes) {
+			nodes.unlink("a")
+			synctest.Wait()
+			nodes.link("a", listing())
+		},
+		"in place of a dead link": func(nodes *fakeNodes) { nodes.link("a", listing()) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				service, _, nodes := newService(map[string]*fakeNode{"a": listing()}, phone)
+				startService(t, service)
+				wantConnects(t, nodes, "a connect "+phoneSerial)
+				time.Sleep(time.Minute)
+				relink(nodes)
+				wantConnects(t, nodes, "a connect "+phoneSerial)
+			})
+		})
+	}
+}
+
+type countedEvents struct {
+	*events.Hub
+	subscriptions []*events.Subscription
+}
+
+func (c *countedEvents) Subscribe() *events.Subscription {
+	c.subscriptions = append(c.subscriptions, c.Hub.Subscribe())
+	return c.subscriptions[len(c.subscriptions)-1]
+}
+
+func TestLinksAreStillNoticedAfterFallingBehindTheEvents(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		service, _, nodes := newService(map[string]*fakeNode{"a": listing()}, phone)
+		counted := &countedEvents{Hub: nodes.events}
+		service.dependencies.Events = counted
+		startService(t, service)
+		wantConnects(t, nodes, "a connect "+phoneSerial)
+
+		nodes.events.Unsubscribe(counted.subscriptions[0])
+		wantConnects(t, nodes, "a connect "+phoneSerial)
+		nodes.link("b", listing())
+		wantConnects(t, nodes, "b connect "+phoneSerial)
+	})
+}
+
+func TestRunNeedsEventsItCanFollow(t *testing.T) {
+	t.Parallel()
+	service, fixture, _ := newService(nil)
+	service.dependencies.Events = fixture.Events
+	if err := service.Run(t.Context()); err == nil {
+		t.Fatal("Run() ignored events it cannot follow")
+	}
 }
 
 func TestOnlyReachableAndroidDevicesAreConnected(t *testing.T) {
@@ -104,7 +161,6 @@ func TestAPhoneThatDoesNotAnswerHoldsNothingUp(t *testing.T) {
 		wantConnects(t, nodes, "silent connect "+phoneSerial)
 
 		nodes.link("b", listing())
-		time.Sleep(linkCheckInterval)
 		wantConnects(t, nodes, "b connect "+phoneSerial)
 
 		time.Sleep(reconnectInterval)

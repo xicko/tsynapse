@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/netip"
 	"slices"
 	"sync"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -32,6 +34,7 @@ type fakeNodes struct {
 	mutex   sync.Mutex
 	linked  map[string]*fakeNode
 	history []string
+	events  *events.Hub
 }
 
 type fakeNode struct {
@@ -43,14 +46,16 @@ type fakeNode struct {
 
 func (f *fakeNodes) link(nodeID string, node *fakeNode) {
 	f.mutex.Lock()
-	defer f.mutex.Unlock()
 	f.linked[nodeID] = node
+	f.mutex.Unlock()
+	f.events.Publish(events.NodeUpdated, events.NodeData{NodeID: nodeID})
 }
 
 func (f *fakeNodes) unlink(nodeID string) {
 	f.mutex.Lock()
-	defer f.mutex.Unlock()
 	delete(f.linked, nodeID)
+	f.mutex.Unlock()
+	f.events.Publish(events.NodeUpdated, events.NodeData{NodeID: nodeID})
 }
 
 func (f *fakeNodes) calls() []string {
@@ -157,8 +162,9 @@ func hang(ctx context.Context) error {
 func newService(nodes map[string]*fakeNode, devices ...core.Device) (*Service, *coretest.Fixture, *fakeNodes) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = devices
-	fake := &fakeNodes{linked: nodes}
+	fake := &fakeNodes{linked: nodes, events: events.NewHub(slog.New(slog.DiscardHandler))}
 	fixture.Dependencies.Nodes = fake
+	fixture.Dependencies.Events = fake.events
 	return New(fixture.Dependencies), fixture, fake
 }
 

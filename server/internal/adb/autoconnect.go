@@ -2,6 +2,8 @@ package adb
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -9,40 +11,76 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
 	reconnectInterval   = 10 * time.Minute
-	linkCheckInterval   = 2 * time.Second
 	connectionsPerNode  = 4
 	autoConnectDeadline = 30 * time.Second
 )
 
+type eventSource interface {
+	Subscribe() *events.Subscription
+	Unsubscribe(subscription *events.Subscription)
+}
+
+var (
+	_ eventSource = (*events.Hub)(nil)
+
+	errNoSubscriptions = errors.New("connect adb when a node links: the events cannot be followed")
+)
+
 func (s *Service) Run(ctx context.Context) error {
+	source, followed := s.dependencies.Events.(eventSource)
+	if !followed {
+		return errNoSubscriptions
+	}
+	subscription := source.Subscribe()
+	defer func() { source.Unsubscribe(subscription) }()
+
 	var passes sync.WaitGroup
 	defer passes.Wait()
-	ticker := time.NewTicker(linkCheckInterval)
+	connect := func(nodeIDs []string) {
+		passes.Go(func() { s.connectAll(ctx, nodeIDs) })
+	}
+	ticker := time.NewTicker(reconnectInterval)
 	defer ticker.Stop()
 
-	var known []string
-	due := time.Now()
+	connect(s.linkedNodes())
 	for {
-		linked := s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB)
-		waiting := slices.DeleteFunc(slices.Clone(linked), func(nodeID string) bool { return slices.Contains(known, nodeID) })
-		if now := time.Now(); !now.Before(due) {
-			waiting, due = linked, now.Add(reconnectInterval)
-		}
-		if len(waiting) > 0 {
-			passes.Go(func() { s.connectAll(ctx, waiting) })
-		}
-		known = linked
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
+			connect(s.linkedNodes())
+		case message, open := <-subscription.Messages():
+			if !open {
+				subscription = source.Subscribe()
+				connect(s.linkedNodes())
+				continue
+			}
+			if nodeID, updated := updatedNode(message); updated && slices.Contains(s.linkedNodes(), nodeID) {
+				connect([]string{nodeID})
+			}
 		}
 	}
+}
+
+func (s *Service) linkedNodes() []string {
+	return s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB)
+}
+
+func updatedNode(message []byte) (string, bool) {
+	var event struct {
+		Type events.Type     `json:"type"`
+		Data events.NodeData `json:"data"`
+	}
+	if err := json.Unmarshal(message, &event); err != nil {
+		return "", false
+	}
+	return event.Data.NodeID, event.Type == events.NodeUpdated
 }
 
 func (s *Service) connectAll(ctx context.Context, nodeIDs []string) {

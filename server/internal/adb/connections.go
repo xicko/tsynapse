@@ -39,7 +39,7 @@ func (r report) find(serial string) (nodelink.ADBDevice, bool) {
 }
 
 func (s *Service) survey(ctx context.Context) <-chan report {
-	nodeIDs := s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB)
+	nodeIDs := s.linkedNodes()
 	reports := make(chan report, len(nodeIDs))
 	var asking sync.WaitGroup
 	for _, nodeID := range nodeIDs {
@@ -150,7 +150,7 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 	}
 	var best ADBConnection
 	failure := errNoNode()
-	for tried := range s.attempts(ctx, s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB), device.serial) {
+	for tried := range s.attempts(ctx, s.linkedNodes(), device.serial) {
 		if tried.err != nil {
 			failure = core.NodeError(tried.err)
 			continue
