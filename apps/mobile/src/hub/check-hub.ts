@@ -2,9 +2,9 @@ import { ApiError, createApi } from '@tsynapse/api';
 import { Platform } from 'react-native';
 
 import { isUnreachable } from './failure';
-import { hubFetch } from './hub-fetch';
+import { hubFetchWithin } from './hub-fetch';
 
-const checkTimeout = 8_000;
+const checkLimit = 8_000;
 const notAHub = 'Something answered, but it is not a tsynapse hub.';
 
 function isSettings(value: unknown): boolean {
@@ -29,20 +29,13 @@ export async function findHubProblem(
   hubUrl: string,
   signal: AbortSignal,
 ): Promise<string | undefined> {
-  const api = createApi({ hubUrl, fetch: hubFetch });
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  signal.addEventListener('abort', abort);
-  const timer = setTimeout(abort, checkTimeout);
+  const api = createApi({ hubUrl, fetch: hubFetchWithin(checkLimit) });
   try {
-    const { data } = await api.GET('/settings', { signal: controller.signal });
+    const { data } = await api.GET('/settings', { signal });
     return isSettings(data) ? undefined : notAHub;
   } catch (error) {
     if (signal.aborted) throw error;
     if (error instanceof ApiError) return refusal(error);
     return isUnreachable(error) ? unreachableMessage(hubUrl) : notAHub;
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', abort);
   }
 }

@@ -33,6 +33,10 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast is hidden behind an open sheet, so inside a sheet the error goes in the sheet.
 6. **Sheets** are added to `src/sheets/app-sheets.tsx`. Ask before anything destructive with `confirm()`: `Alert.alert` does nothing on the web.
 
+## Waiting for the hub
+
+A read fails after 20 seconds and a change after 60. The app cannot know whether a change without an answer was made, so `failureMessage` says that. A call that needs another limit, such as a long command or an upload, passes `fetch: hubFetchWithin(milliseconds)`. The contents of a file are only limited until they start to arrive.
+
 ## Testing a screen
 
 ```tsx

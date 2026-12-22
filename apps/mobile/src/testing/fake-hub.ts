@@ -55,7 +55,7 @@ async function read(request: Request): Promise<FakeRequest> {
 
 function untilAborted(signal: AbortSignal | null | undefined): Promise<never> {
   return new Promise((_, reject) => {
-    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+    const abort = () => reject(new Error('fetch failed: Fetch request has been canceled'));
     if (signal?.aborted) abort();
     signal?.addEventListener('abort', abort);
   });

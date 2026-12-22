@@ -2,16 +2,12 @@ import { ApiError } from '@tsynapse/api';
 
 import { UnreachableError } from './hub-fetch';
 
-const interrupted = new Set(['AbortError', 'TimeoutError']);
-
 export function isUnreachable(error: unknown): boolean {
-  if (error instanceof UnreachableError) return true;
-  return error instanceof Error && interrupted.has(error.name);
+  return error instanceof UnreachableError;
 }
 
 export function failureMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  if (isUnreachable(error)) return 'The hub did not answer.';
+  if (error instanceof ApiError || error instanceof UnreachableError) return error.message;
   return 'The hub sent an answer this app does not understand.';
 }
 

@@ -31,7 +31,7 @@ test('other failures have no field errors', () => {
 
 test('the message is the one the hub sent, never an internal one', () => {
   expect(failureMessage(problem(409))).toBe('said the hub');
-  expect(failureMessage(new UnreachableError(new Error('ECONNREFUSED')))).toBe(
+  expect(failureMessage(new UnreachableError('GET', new Error('ECONNREFUSED')))).toBe(
     'The hub did not answer.',
   );
   expect(failureMessage(new SyntaxError('Unexpected token <'))).not.toMatch(/token/);
@@ -50,7 +50,7 @@ test.each([
 });
 
 test('an unreachable hub is retried', () => {
-  const error = new UnreachableError(new Error());
+  const error = new UnreachableError('GET', new Error());
   expect(isUnreachable(error)).toBe(true);
   expect(isWorthRetrying(error)).toBe(true);
 });
