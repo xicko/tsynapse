@@ -1,0 +1,154 @@
+//go:build darwin || linux
+
+package terminal
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/creack/pty"
+	"golang.org/x/sys/unix"
+)
+
+const (
+	hangupPatience = 2 * time.Second
+	killPatience   = 5 * time.Second
+	checkInterval  = 10 * time.Millisecond
+	quietAfterExit = 500 * time.Millisecond
+	leftAfterExit  = 1 << 20
+	signalBase     = 128
+	unknownExit    = -1
+)
+
+type console struct {
+	command   *exec.Cmd
+	terminal  *os.File
+	ended     atomic.Bool
+	remaining int
+}
+
+func supported() error {
+	return nil
+}
+
+func start(plan launch, initial size) (*console, error) {
+	command := &exec.Cmd{Path: plan.path, Args: plan.arguments, Dir: plan.directory, Env: plan.environment}
+	master, err := pty.StartWithSize(command, &pty.Winsize{Cols: initial.columns, Rows: initial.rows})
+	if err != nil {
+		return nil, fmt.Errorf("start in a pseudo-terminal: %w", err)
+	}
+	defer func() { _ = master.Close() }()
+	terminal, err := withoutBlocking(master)
+	if err != nil {
+		_ = command.Process.Kill()
+		_ = command.Wait()
+		return nil, err
+	}
+	return &console{command: command, terminal: terminal, remaining: leftAfterExit}, nil
+}
+
+func withoutBlocking(master *os.File) (*os.File, error) {
+	descriptor, err := unix.FcntlInt(master.Fd(), unix.F_DUPFD_CLOEXEC, 0)
+	if err != nil {
+		return nil, fmt.Errorf("copy the pseudo-terminal: %w", err)
+	}
+	if err := unix.SetNonblock(descriptor, true); err != nil {
+		_ = unix.Close(descriptor)
+		return nil, fmt.Errorf("prepare the pseudo-terminal: %w", err)
+	}
+	return os.NewFile(uintptr(descriptor), master.Name()), nil
+}
+
+func (c *console) read(buffer []byte) (int, error) {
+	ended := c.ended.Load()
+	if ended {
+		if c.remaining <= 0 {
+			return 0, io.EOF
+		}
+		_ = c.terminal.SetReadDeadline(time.Now().Add(quietAfterExit))
+	}
+	count, err := c.terminal.Read(buffer)
+	if ended {
+		c.remaining -= count
+	}
+	return count, err
+}
+
+func (c *console) write(input []byte) {
+	_, _ = c.terminal.Write(input)
+}
+
+func (c *console) resize(to size) {
+	connection, err := c.terminal.SyscallConn()
+	if err != nil {
+		return
+	}
+	_ = connection.Control(func(descriptor uintptr) {
+		_ = unix.IoctlSetWinsize(int(descriptor), unix.TIOCSWINSZ, &unix.Winsize{Col: to.columns, Row: to.rows})
+	})
+}
+
+func (c *console) wait() int {
+	_ = c.command.Wait()
+	state := c.command.ProcessState
+	if state == nil {
+		return unknownExit
+	}
+	if status, known := state.Sys().(syscall.WaitStatus); known && status.Signaled() {
+		return signalBase + int(status.Signal())
+	}
+	return state.ExitCode()
+}
+
+func (c *console) end() bool {
+	leader := c.command.Process.Pid
+	signalSession(leader, unix.SIGHUP)
+	signalSession(leader, unix.SIGCONT)
+	ended := sessionEnds(leader, hangupPatience) || killSession(leader)
+	c.ended.Store(true)
+	_ = c.terminal.SetReadDeadline(time.Now().Add(quietAfterExit))
+	return ended
+}
+
+func (c *console) close() {
+	_ = c.terminal.Close()
+}
+
+func killSession(leader int) bool {
+	for deadline := time.Now().Add(killPatience); time.Now().Before(deadline); {
+		signalSession(leader, unix.SIGKILL)
+		if sessionEnds(leader, checkInterval) {
+			return true
+		}
+	}
+	return false
+}
+
+func sessionEnds(leader int, patience time.Duration) bool {
+	for deadline := time.Now().Add(patience); ; time.Sleep(checkInterval) {
+		members, err := sessionMembers(leader)
+		if err == nil && len(members) == 0 {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+	}
+}
+
+func signalSession(leader int, signal unix.Signal) {
+	members, _ := sessionMembers(leader)
+	for _, process := range members {
+		_ = unix.Kill(process, signal)
+	}
+}
+
+func belongsTo(leader, process int) bool {
+	session, err := unix.Getsid(process)
+	return err == nil && session == leader
+}

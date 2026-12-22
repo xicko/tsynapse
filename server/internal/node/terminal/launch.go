@@ -1,0 +1,78 @@
+package terminal
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type size struct {
+	columns uint16
+	rows    uint16
+}
+
+type launch struct {
+	path        string
+	arguments   []string
+	directory   string
+	environment []string
+}
+
+func (e *Executor) prepare(ctx context.Context, request nodelink.TerminalOpen) (launch, error) {
+	account, err := user.Current()
+	if err != nil {
+		return launch{}, fmt.Errorf("find the account of this node: %w", err)
+	}
+	directory, err := findDirectory(account.HomeDir, request.Directory)
+	if err != nil {
+		return launch{}, err
+	}
+	shell, err := findShell(ctx, e.settings.Shell)
+	if err != nil {
+		return launch{}, nodelink.Errorf(nodelink.CodeUnavailable, "this computer has no usable shell")
+	}
+	plan := launch{
+		path:        shell,
+		arguments:   loginArguments(shell),
+		directory:   directory,
+		environment: environment(os.Environ(), account, shell, directory),
+	}
+	if len(request.Command) > 0 {
+		plan.arguments = request.Command
+		plan.path, err = findProgram(request.Command[0])
+		if err != nil {
+			return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the command does not exist on this computer")
+		}
+	}
+	return plan, nil
+}
+
+func findDirectory(home, requested string) (string, error) {
+	directory := requested
+	if rest, found := strings.CutPrefix(requested, "~"); found && (rest == "" || os.IsPathSeparator(rest[0])) {
+		directory = filepath.Join(home, rest)
+	}
+	if !filepath.IsAbs(directory) {
+		directory = filepath.Join(home, directory)
+	}
+	details, err := os.Stat(directory)
+	if err != nil || !details.IsDir() {
+		return "", nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer")
+	}
+	return directory, nil
+}
+
+func withoutNodeSettings(inherited []string) []string {
+	kept := make([]string, 0, len(inherited))
+	for _, entry := range inherited {
+		if !strings.HasPrefix(strings.ToUpper(entry), "TSYN_") {
+			kept = append(kept, entry)
+		}
+	}
+	return kept
+}
