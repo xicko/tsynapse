@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "start": "expo start",
     "test": "jest && node --test scripts/*.test.mjs modules/*/*.test.mjs",
-    "test:android": "expo prebuild --platform android --no-install && android/gradlew -p android :tsynapse-native:testDebugUnitTest",
+    "test:android": "expo prebuild --platform android --no-install && android/gradlew -p android :tsynapse-native:testDebugUnitTest :file-digest:testDebugUnitTest",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "web": "expo start --web"
   },
