@@ -93,6 +93,9 @@ func TestEventsAreOrderedWithoutGapsOrRepeats(t *testing.T) {
 	if got := outline(b.events(id)); !slices.Equal(got, want) {
 		t.Fatalf("events = %q, want %q", got, want)
 	}
+	if newest := b.session(id).LastSequence; newest != int64(len(want)) {
+		t.Fatalf("the newest event is %d, want %d", newest, len(want))
+	}
 	page := coretest.Decode[AgentEventList](t, b.phone.Get("/agent-sessions/"+id+"/events?after=2&limit=2").Body.Bytes()).Items
 	if got := outline(page); !slices.Equal(got, want[2:4]) {
 		t.Fatalf("events after 2 = %q", got)

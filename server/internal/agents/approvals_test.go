@@ -59,6 +59,23 @@ func TestAnotherDeviceDecides(t *testing.T) {
 	}
 }
 
+func TestOneRequestCanBeReadAtAnyTime(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	asked := b.ask(b.startOne().ID)
+	asking := b.approval(asked.id)
+	if asking.Status != statusPending || !asking.ExpiresAt.Equal(asking.CreatedAt.Add(defaultAnswerWindow)) {
+		t.Fatalf("the waiting request is %+v", asking)
+	}
+	b.clock.advance(time.Minute)
+	b.decide(b.laptop, asked.id, "deny", "not now")
+	decided := b.approval(asked.id)
+	if decided.Status != statusDenied || decided.Reason != "not now" || !decided.ExpiresAt.Equal(asking.ExpiresAt) {
+		t.Fatalf("the answered request is %+v", decided)
+	}
+	coretest.WantStatus(t, b.phone.Get("/agent-approvals/"+uuid.NewString()).Code, http.StatusNotFound)
+}
+
 func TestADecisionIsFinal(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

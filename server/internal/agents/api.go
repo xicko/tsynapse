@@ -41,6 +41,7 @@ type AgentSession struct {
 	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
+	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
@@ -112,6 +113,7 @@ type AgentApproval struct {
 	Reason    string     `json:"reason,omitempty"`
 	DecidedBy string     `json:"decidedBy,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`
+	ExpiresAt time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no"`
 	DecidedAt *time.Time `json:"decidedAt,omitempty"`
 }
 
@@ -120,9 +122,13 @@ type ApprovalsInput struct {
 	Status string `query:"status" enum:"pending,allowed,denied,expired"`
 }
 
-type DecideApprovalInput struct {
+type ApprovalPathInput struct {
 	ApprovalID string `path:"approvalId" format:"uuid"`
-	Body       struct {
+}
+
+type DecideApprovalInput struct {
+	ApprovalPathInput
+	Body struct {
 		Decision string `json:"decision" enum:"allow,deny"`
 		Reason   string `json:"reason,omitempty" maxLength:"1000"`
 	}
@@ -137,5 +143,6 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)
+	huma.Register(api, core.Operation("get-agent-approval", http.MethodGet, "/agent-approvals/{approvalId}", tag, "Read an approval request", http.StatusOK), s.getApproval)
 	huma.Register(api, core.Operation("decide-agent-approval", http.MethodPost, "/agent-approvals/{approvalId}/decision", tag, "Allow or deny a request", http.StatusOK), s.decideApproval)
 }

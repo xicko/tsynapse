@@ -132,8 +132,20 @@ func (s *Service) listApprovals(ctx context.Context, input *ApprovalsInput) (*co
 	if err != nil {
 		return nil, fmt.Errorf("list agent approvals: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, toApproval, func(row store.AgentApproval) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, s.toApproval, func(row store.AgentApproval) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AgentApproval]]{Body: page}, nil
+}
+
+func (s *Service) getApproval(ctx context.Context, input *ApprovalPathInput) (*core.Output[AgentApproval], error) {
+	approvalID, err := approvalIDFrom(input)
+	if err != nil {
+		return nil, err
+	}
+	approval, err := s.findApproval(ctx, approvalID)
+	if err != nil {
+		return nil, problem(err)
+	}
+	return &core.Output[AgentApproval]{Body: s.toApproval(approval)}, nil
 }
 
 func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput) (*core.Output[AgentApproval], error) {
@@ -141,15 +153,15 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, err
 	}
-	approvalID, err := uuid.Parse(input.ApprovalID)
+	approvalID, err := approvalIDFrom(&input.ApprovalPathInput)
 	if err != nil {
-		return nil, problem(errUnknownApproval)
+		return nil, err
 	}
 	approval, err := s.decide(ctx, caller, approvalID, input.Body.Decision == "allow", strings.TrimSpace(storable(input.Body.Reason)))
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentApproval]{Body: toApproval(approval)}, nil
+	return &core.Output[AgentApproval]{Body: s.toApproval(approval)}, nil
 }
 
 func (s *Service) recordOutcome(ctx context.Context, action string, sessionID uuid.UUID, err error) {
@@ -173,6 +185,14 @@ func sessionIDFrom(input *PathInput) (uuid.UUID, error) {
 	id, err := uuid.Parse(input.SessionID)
 	if err != nil {
 		return uuid.UUID{}, problem(errUnknownSession)
+	}
+	return id, nil
+}
+
+func approvalIDFrom(input *ApprovalPathInput) (uuid.UUID, error) {
+	id, err := uuid.Parse(input.ApprovalID)
+	if err != nil {
+		return uuid.UUID{}, problem(errUnknownApproval)
 	}
 	return id, nil
 }
@@ -206,6 +226,7 @@ func toSession(row store.AgentSession) AgentSession {
 		ApprovalPolicy: row.ApprovalPolicy,
 		State:          row.State,
 		Failure:        row.Failure,
+		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,
@@ -221,7 +242,7 @@ func toEvent(row store.AgentEvent) AgentEvent {
 	return AgentEvent{Sequence: row.Sequence, Kind: row.Kind, Text: row.Body, Tool: row.Tool, Detail: row.Detail, At: row.At}
 }
 
-func toApproval(row store.AgentApproval) AgentApproval {
+func (s *Service) toApproval(row store.AgentApproval) AgentApproval {
 	return AgentApproval{
 		ID:        row.ID.String(),
 		SessionID: row.SessionID.String(),
@@ -231,6 +252,7 @@ func toApproval(row store.AgentApproval) AgentApproval {
 		Reason:    row.Reason,
 		DecidedBy: row.DecidedBy,
 		CreatedAt: row.CreatedAt,
+		ExpiresAt: s.expiryOf(row),
 		DecidedAt: row.DecidedAt,
 	}
 }

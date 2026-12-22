@@ -89,6 +89,11 @@
           "decidedBy": {
             "type": "string"
           },
+          "expiresAt": {
+            "description": "Without an answer until then, the answer is no",
+            "format": "date-time",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -122,7 +127,8 @@
           "tool",
           "summary",
           "status",
-          "createdAt"
+          "createdAt",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -300,6 +306,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "lastSequence": {
+            "description": "The sequence of the newest event, 0 before the first one",
+            "format": "int64",
+            "type": "integer"
+          },
           "model": {
             "type": "string"
           },
@@ -340,6 +351,7 @@
           "prompt",
           "approvalPolicy",
           "state",
+          "lastSequence",
           "createdBy",
           "createdAt",
           "updatedAt"
@@ -1929,6 +1941,48 @@
           }
         },
         "summary": "List approval requests, newest first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-approvals/{approvalId}": {
+      "get": {
+        "operationId": "get-agent-approval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "approvalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentApproval"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read an approval request",
         "tags": [
           "agents"
         ]

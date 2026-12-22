@@ -49,7 +49,7 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 	if err != nil {
 		return nodelink.AgentDecision{}, err
 	}
-	deadline := time.NewTimer(approval.CreatedAt.Add(s.answerWindow).Sub(s.now()))
+	deadline := time.NewTimer(s.expiryOf(approval).Sub(s.now()))
 	defer deadline.Stop()
 	for approval.Status == statusPending {
 		select {
@@ -129,13 +129,21 @@ func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary st
 	return approval, nil
 }
 
-func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID uuid.UUID, allow bool, reason string) (store.AgentApproval, error) {
+func (s *Service) findApproval(ctx context.Context, approvalID uuid.UUID) (store.AgentApproval, error) {
 	approval, err := s.queries.GetAgentApproval(ctx, approvalID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return store.AgentApproval{}, errUnknownApproval
 	}
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("read an agent approval: %w", err)
+	}
+	return approval, nil
+}
+
+func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID uuid.UUID, allow bool, reason string) (store.AgentApproval, error) {
+	approval, err := s.findApproval(ctx, approvalID)
+	if err != nil {
+		return store.AgentApproval{}, err
 	}
 	ctx = context.WithoutCancel(ctx)
 	action := denyAction
@@ -218,7 +226,11 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 }
 
 func (s *Service) isOverdue(approval store.AgentApproval, now time.Time) bool {
-	return !now.Before(approval.CreatedAt.Add(s.answerWindow))
+	return !now.Before(s.expiryOf(approval))
+}
+
+func (s *Service) expiryOf(approval store.AgentApproval) time.Time {
+	return approval.CreatedAt.Add(s.answerWindow)
 }
 
 func (c *change) proceed(ctx context.Context, tool, detail string) error {

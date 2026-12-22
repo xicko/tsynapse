@@ -38,6 +38,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-approvals/{approvalId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read an approval request */
+    readonly get: operations['get-agent-approval'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-approvals/{approvalId}/decision': {
     readonly parameters: {
       readonly query?: never;
@@ -761,6 +778,11 @@ export interface components {
       /** Format: date-time */
       readonly decidedAt?: string;
       readonly decidedBy?: string;
+      /**
+       * Format: date-time
+       * @description Without an answer until then, the answer is no
+       */
+      readonly expiresAt: string;
       /** Format: uuid */
       readonly id: string;
       readonly reason?: string;
@@ -823,6 +845,11 @@ export interface components {
       readonly groupId?: string;
       /** Format: uuid */
       readonly id: string;
+      /**
+       * Format: int64
+       * @description The sequence of the newest event, 0 before the first one
+       */
+      readonly lastSequence: number;
       readonly model?: string;
       readonly nodeId: string;
       readonly prompt: string;
@@ -1423,6 +1450,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageAgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-approval': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly approvalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentApproval'];
         };
       };
       /** @description Error */

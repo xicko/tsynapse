@@ -259,6 +259,13 @@ func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
 	return asked
 }
 
+func (b *bench) approval(id string) AgentApproval {
+	b.t.Helper()
+	response := b.phone.Get("/agent-approvals/" + id)
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[AgentApproval](b.t, response.Body.Bytes())
+}
+
 func (b *bench) approvals(status string) []AgentApproval {
 	b.t.Helper()
 	response := b.phone.Get("/agent-approvals?status=" + status)
