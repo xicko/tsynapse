@@ -57,6 +57,16 @@ func (p *Phone) Keyguard(dump string) {
 	p.write("keyguard", dump+"\n")
 }
 
+func (p *Phone) KeyguardAfter(command, dump string) {
+	p.t.Helper()
+	p.write("keyguard-after-"+command, dump+"\n")
+}
+
+func (p *Phone) FailKeyguard() {
+	p.t.Helper()
+	p.write("keyguard-failure", "")
+}
+
 func (p *Phone) FailInput(output string) {
 	p.t.Helper()
 	p.write("input-failure", output+"\n")

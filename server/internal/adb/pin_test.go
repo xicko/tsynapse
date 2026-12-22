@@ -4,6 +4,7 @@ package adb
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -54,16 +55,20 @@ func (p *phoneTest) wantSecretHidden(t *testing.T, body string) {
 	}
 }
 
+func keyguard(showing, occluded, live bool) string {
+	return fmt.Sprintf("  KeyguardServiceDelegate\n    showing=%t\n    occluded=%t\n    secure=true\n    KeyguardStateMonitor\n      mIsShowing=%t", showing, occluded, live)
+}
+
 func TestUnlockTypesThePINWithoutShowingIt(t *testing.T) {
 	t.Parallel()
-	for name, keyguard := range map[string]string{
-		"locked":              "  KeyguardServiceDelegate\n    showing=true\n    secure=true",
-		"unknown dump format": "WINDOW MANAGER POLICY STATE",
+	for name, dump := range map[string]string{
+		"locked":          keyguard(true, false, true),
+		"no live reading": "  KeyguardServiceDelegate\n    showing=true\n    secure=true",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			test := servePhone(t, "")
-			test.phone.Keyguard(keyguard)
+			test.phone.Keyguard(dump)
 			test.unlock(t, http.StatusNoContent, map[string]any{"pin": secret})
 			if got := test.phone.Inputs(); !slices.Equal(got, unlockSteps) {
 				t.Fatalf("the phone received %q, want %q", got, unlockSteps)
@@ -73,11 +78,51 @@ func TestUnlockTypesThePINWithoutShowingIt(t *testing.T) {
 	}
 }
 
-func TestUnlockDoesNotTypeThePINIntoAnUnlockedPhone(t *testing.T) {
+func TestUnlockStopsOnceTheLockScreenIsNotInFront(t *testing.T) {
+	t.Parallel()
+	const unknown = "WINDOW MANAGER POLICY STATE"
+	for name, test := range map[string]struct {
+		before string
+		after  map[string]string
+		steps  int
+		status int
+	}{
+		"unlocked before":                   {before: keyguard(false, false, false), steps: 1, status: http.StatusNoContent},
+		"unlocked before by a live reading": {before: keyguard(true, false, false), steps: 1, status: http.StatusNoContent},
+		"unlocked by the swipe":             {before: keyguard(true, false, true), after: map[string]string{"swipe": keyguard(false, false, false)}, steps: 2, status: http.StatusNoContent},
+		"unlocked by the last digit":        {before: keyguard(true, false, true), after: map[string]string{"text": keyguard(false, false, false)}, steps: 3, status: http.StatusNoContent},
+		"an app covers it":                  {before: keyguard(true, true, true), steps: 1, status: http.StatusBadGateway},
+		"an app covers it after the swipe":  {before: keyguard(true, false, true), after: map[string]string{"swipe": keyguard(true, true, true)}, steps: 2, status: http.StatusBadGateway},
+		"no answer":                         {steps: 1, status: http.StatusBadGateway},
+		"unknown format":                    {before: unknown, steps: 1, status: http.StatusBadGateway},
+		"unknown format after the swipe":    {before: keyguard(true, false, true), after: map[string]string{"swipe": unknown}, steps: 2, status: http.StatusBadGateway},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			served := servePhone(t, "")
+			served.phone.Keyguard(test.before)
+			for command, dump := range test.after {
+				served.phone.KeyguardAfter(command, dump)
+			}
+			served.unlock(t, test.status, map[string]any{"pin": secret})
+			if got, want := served.phone.Inputs(), unlockSteps[:test.steps]; !slices.Equal(got, want) {
+				t.Fatalf("the phone received %q, want %q", got, want)
+			}
+			outcome := core.Succeeded
+			if test.status != http.StatusNoContent {
+				outcome = core.Failed
+			}
+			wantAudit(t, served.fixture, "adb.unlock", outcome)
+		})
+	}
+}
+
+func TestUnlockStopsWhenTheLockScreenCannotBeRead(t *testing.T) {
 	t.Parallel()
 	test := servePhone(t, "")
-	test.phone.Keyguard("  KeyguardServiceDelegate\n    showing=false\n    secure=true")
-	test.unlock(t, http.StatusNoContent, map[string]any{"pin": secret})
+	test.phone.Keyguard(keyguard(true, false, true))
+	test.phone.FailKeyguard()
+	test.unlock(t, http.StatusBadGateway, map[string]any{"pin": secret})
 	if got, want := test.phone.Inputs(), unlockSteps[:1]; !slices.Equal(got, want) {
 		t.Fatalf("the phone received %q, want %q", got, want)
 	}

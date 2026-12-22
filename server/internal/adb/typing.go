@@ -19,13 +19,20 @@ var unlockScript string
 //go:embed typing.sh
 var typingFunctions string
 
+const lockScreenHidden = 3
+
 type keystrokes struct {
 	arguments []string
 	input     string
+	problems  map[int]string
 }
 
 func (s *Service) unlock(ctx context.Context, input *UnlockDeviceInput) (*core.Empty, error) {
-	unlocking := keystrokes{arguments: []string{"shell", unlockScript}, input: input.Body.PIN + "\n"}
+	unlocking := keystrokes{
+		arguments: []string{"shell", unlockScript},
+		input:     input.Body.PIN + "\n",
+		problems:  map[int]string{lockScreenHidden: "the phone did not confirm that its lock screen is in front, so unlocking stopped"},
+	}
 	return s.send(ctx, input.DeviceID, "adb.unlock", unlocking)
 }
 
@@ -64,10 +71,13 @@ func (s *Service) typeOn(ctx context.Context, device target, typed keystrokes) e
 	if err != nil {
 		return err
 	}
-	if result.ExitCode != 0 {
-		return huma.NewError(http.StatusBadGateway, "the device did not accept the input")
+	if result.ExitCode == 0 {
+		return nil
 	}
-	return nil
+	if problem, known := typed.problems[result.ExitCode]; known {
+		return huma.NewError(http.StatusBadGateway, problem)
+	}
+	return huma.NewError(http.StatusBadGateway, "the device did not accept the input")
 }
 
 func keystrokesFor(input *DeviceInputInput) (keystrokes, string) {

@@ -2,3 +2,4 @@
 if [ -f "$FAKE_PHONE/keyguard" ]; then
   cat "$FAKE_PHONE/keyguard"
 fi
+[ ! -f "$FAKE_PHONE/keyguard-failure" ]
