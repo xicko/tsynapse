@@ -10,7 +10,10 @@ internal enum class RootResult(val value: String) {
   NOT_LIMITED("not-limited"),
   NOT_LISTENING("not-listening"),
   STILL_OPEN("still-open"),
+  OTHER_PORT("other-port"),
+  PORT_TAKEN("port-taken"),
   NO_MAGISK("no-magisk"),
+  OTHER_MODULE("other-module"),
   WRONG_MODULE("wrong-module"),
   NOT_INSTALLED("not-installed"),
   FAILED("failed");

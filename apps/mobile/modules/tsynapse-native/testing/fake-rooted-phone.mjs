@@ -13,8 +13,22 @@ const matches = {
   '-s': (packet, range) => isInside(packet.from, range),
   '-d': (packet, range) => isInside(packet.to, range),
   '-p': (_, protocol) => protocol === 'tcp',
+  '-m': (_, name) => name === 'owner',
   '--dport': (packet, port) => packet.port === Number(port),
+  '--sport': (packet, port) => packet.port === Number(port),
+  '--uid-owner': (packet, uid) => packet.uid === Number(uid),
 };
+const tables = {
+  mangle: ['PREROUTING', 'INPUT', 'FORWARD', 'OUTPUT', 'POSTROUTING'],
+  filter: ['INPUT', 'FORWARD', 'OUTPUT'],
+};
+const clearedByNetd = [
+  'mangle/INPUT',
+  'mangle/FORWARD',
+  'mangle/OUTPUT',
+  'filter/INPUT',
+  'filter/FORWARD',
+];
 
 function toNumber(address) {
   return address.split('.').reduce((all, part) => all * 256 + Number(part), 0);
@@ -45,10 +59,10 @@ export class FakeRootedPhone {
     const phone = new FakeRootedPhone(root);
     await cp(join(here, 'phone-bin'), join(root, 'bin'), { recursive: true });
     await symlink('iptables', join(root, 'bin/ip6tables'));
-    for (const folder of ['props', 'proc/net', 'data/adb/modules', 'apps', 'dev', 'firewall']) {
+    for (const folder of ['props', 'proc/net', 'data/adb/modules', 'dev', 'firewall']) {
       await mkdir(phone.path(folder), { recursive: true });
     }
-    for (const file of ['proc/net/tcp', 'apps/com.xicko.tsynapse']) await phone.put(file);
+    await phone.put('proc/net/tcp');
     await phone.turnOff();
     await phone.setProperties({
       'ro.adb.secure': '1',
@@ -93,9 +107,17 @@ export class FakeRootedPhone {
     }
   }
 
-  async whileWaiting(script) {
-    await this.put('while-waiting', `#!/bin/sh\n${script}\n`);
-    await chmod(this.path('while-waiting'), 0o755);
+  async putScript(name, script) {
+    await this.put(name, `#!/bin/sh\n${script}\n`);
+    await chmod(this.path(name), 0o755);
+  }
+
+  whileWaiting(script) {
+    return this.putScript('while-waiting', script);
+  }
+
+  runBeforeAdbListens(script) {
+    return this.putScript('before-adb-listens', script);
   }
 
   environment() {
@@ -103,7 +125,7 @@ export class FakeRootedPhone {
   }
 
   ask(...words) {
-    const { stdout } = spawnSync('sh', ['-s', '--', ...words], {
+    const { stdout } = spawnSync('sh', ['-s', '--', ...words.map(String)], {
       input: readFileSync(this.path('module/wireless-adb.sh')),
       env: this.environment(),
       encoding: 'utf8',
@@ -115,16 +137,39 @@ export class FakeRootedPhone {
     execFileSync('sh', [this.path(`module/${name}`)], { env: this.environment() });
   }
 
-  async openToEveryone() {
-    await this.setProperties({ 'service.adb.tcp.port': '5555' });
-    execFileSync(this.path('bin/setprop'), ['ctl.restart', 'adbd'], { env: this.environment() });
+  runTool(name, ...words) {
+    execFileSync(this.path(`bin/${name}`), words.map(String), { env: this.environment() });
+  }
+
+  async openToEveryone(port = 5555) {
+    await this.setProperties({ 'service.adb.tcp.port': port });
+    this.runTool('setprop', 'ctl.restart', 'adbd');
+  }
+
+  async turnDebuggingOff() {
+    await this.setProperties({ 'init.svc.adbd': 'stopped' });
+    await this.put('proc/net/tcp6');
+  }
+
+  async restartZygote() {
+    for (const tool of ['iptables', 'ip6tables']) {
+      for (const chain of clearedByNetd) await this.put(`firewall/${tool}/${chain}`);
+    }
+  }
+
+  async installModule(id, script) {
+    await mkdir(this.path(`data/adb/modules/${id}`));
+    await this.put(`data/adb/modules/${id}/module.prop`, `id=${id}\n`);
+    await this.put(`data/adb/modules/${id}/service.sh`, script);
   }
 
   async turnOff() {
     await rm(this.path('firewall'), { recursive: true });
-    for (const tables of ['iptables', 'ip6tables']) {
-      await mkdir(this.path(`firewall/${tables}`), { recursive: true });
-      await this.put(`firewall/${tables}/INPUT`);
+    for (const tool of ['iptables', 'ip6tables']) {
+      for (const [table, chains] of Object.entries(tables)) {
+        await mkdir(this.path(`firewall/${tool}/${table}`), { recursive: true });
+        for (const chain of chains) await this.put(`firewall/${tool}/${table}/${chain}`);
+      }
     }
     for (const file of ['proc/net/tcp6', 'props/service.adb.tcp.port', 'calls']) {
       await this.put(file);
@@ -136,31 +181,51 @@ export class FakeRootedPhone {
     return readFileSync(this.path('calls'), 'utf8').split('\n').filter(Boolean);
   }
 
-  isListening() {
-    return readFileSync(this.path('proc/net/tcp6'), 'utf8').includes(':15B3 ');
+  listeners() {
+    const lines = readFileSync(this.path('proc/net/tcp6'), 'utf8').split('\n').filter(Boolean);
+    return lines.map((line) => {
+      const words = line.trim().split(/\s+/);
+      return { port: parseInt(words[1].split(':')[1], 16), uid: Number(words[7]) };
+    });
   }
 
-  rules(tables, firewall = 'firewall') {
-    const read = (chain) => {
-      const path = this.path(`${firewall}/${tables}/${chain}`);
-      if (!existsSync(path)) return [];
-      return readFileSync(path, 'utf8').split('\n').filter(Boolean).map(readRule);
-    };
-    return { read };
+  isListening(port = 5555) {
+    return this.listeners().some((each) => each.port === port && each.uid === 2000);
   }
 
-  lets(packet, { tables = 'iptables', firewall = 'firewall' } = {}) {
-    const { read } = this.rules(tables, firewall);
-    const passes = (chain) => {
-      for (const { target, applies } of read(chain)) {
+  rules({ tool = 'iptables', table, chain, firewall = 'firewall' }) {
+    const path = this.path(`${firewall}/${tool}/${table}/${chain}`);
+    if (!existsSync(path)) return [];
+    return readFileSync(path, 'utf8').split('\n').filter(Boolean).map(readRule);
+  }
+
+  passes(packet, { table, chain, ...where }) {
+    const verdictOf = (name) => {
+      for (const { target, applies } of this.rules({ table, chain: name, ...where })) {
         if (!applies(packet)) continue;
-        if (target === 'DROP') return false;
-        if (target === 'ACCEPT') return true;
-        if (!passes(target)) return false;
+        if (target === 'RETURN') return undefined;
+        const verdict = ['ACCEPT', 'DROP'].includes(target) ? target : verdictOf(target);
+        if (verdict) return verdict;
       }
-      return true;
+      return undefined;
     };
-    return passes('INPUT');
+    return verdictOf(chain) !== 'DROP';
+  }
+
+  lets(packet, where = {}) {
+    return (
+      this.passes(packet, { ...where, table: 'mangle', chain: 'PREROUTING' }) &&
+      this.passes(packet, { ...where, table: 'mangle', chain: 'INPUT' }) &&
+      this.passes(packet, { ...where, table: 'filter', chain: 'INPUT' })
+    );
+  }
+
+  letsAnswer(uid, port = 5555) {
+    const packet = { uid, port };
+    return (
+      this.passes(packet, { table: 'mangle', chain: 'OUTPUT' }) &&
+      this.passes(packet, { table: 'filter', chain: 'OUTPUT' })
+    );
   }
 
   stop() {

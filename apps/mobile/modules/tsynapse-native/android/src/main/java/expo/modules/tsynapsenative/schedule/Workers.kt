@@ -50,6 +50,13 @@ internal class CleanupWorker(context: Context, parameters: WorkerParameters) : S
   }
 }
 
+internal class AdbPortWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.portWatch.check()
+    return true
+  }
+}
+
 internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean = services.deliver()
 }

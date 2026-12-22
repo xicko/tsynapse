@@ -40,6 +40,14 @@ internal class WorkSchedule(context: Context) {
     planned.addListener(planUnlessWaiting, Runnable::run)
   }
 
+  fun watchAdbPort(watching: Boolean) {
+    if (watching) {
+      repeat(ADB_PORT, PeriodicWorkRequest.Builder(AdbPortWorker::class.java, 15, TimeUnit.MINUTES))
+    } else {
+      work.cancelUniqueWork(ADB_PORT)
+    }
+  }
+
   private fun askingTheHub(worker: Class<out ListenableWorker>) =
     PeriodicWorkRequest.Builder(worker, 15, TimeUnit.MINUTES).setConstraints(whenConnected)
 
@@ -64,6 +72,7 @@ internal class WorkSchedule(context: Context) {
     const val CONNECTION = "connection"
     const val DELIVERY = "delivery"
     const val CLEANUP = "cleanup"
+    const val ADB_PORT = "adb-port"
     val notStarted = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)
   }
 }

@@ -7,4 +7,6 @@
   <string name="tsynapse_connection_lost_text">Notifications wait on this phone. Check Tailscale and the hub.</string>
   <string name="tsynapse_connection_refused_title">The hub refuses this phone</string>
   <string name="tsynapse_connection_refused_text">Check which accounts the hub allows.</string>
+  <string name="tsynapse_adb_open_title">ADB is open to every network</string>
+  <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
 </resources>

@@ -5,9 +5,13 @@ if [ "$1 $2" != 'ctl.restart adbd' ]; then
   exit
 fi
 [ ! -e "$PHONE/adbd-is-stuck" ] || exit 0
-: >"$PHONE/proc/net/tcp6"
-port=$(cat "$PHONE/props/service.adb.tcp.port" 2>/dev/null || cat "$PHONE/props/persist.adb.tcp.port" 2>/dev/null || echo 0)
-[ "$port" -gt 0 ] && [ ! -e "$PHONE/port-is-taken" ] || exit 0
+listening="$PHONE/proc/net/tcp6"
+sed '/ 2000 /d' "$listening" >"$listening.new" && mv "$listening.new" "$listening"
+port=$(cat "$PHONE/props/service.adb.tcp.port" 2>/dev/null)
+[ -n "$port" ] || port=$(cat "$PHONE/props/persist.adb.tcp.port" 2>/dev/null || echo 0)
+[ "$port" -gt 0 ] || exit 0
+[ ! -x "$PHONE/before-adb-listens" ] || "$PHONE/before-adb-listens" "$port"
+! grep -q ":$(printf %04X "$port") " "$listening" && [ ! -e "$PHONE/adb-does-not-listen" ] || exit 0
 rm -rf "$PHONE/firewall-when-opened"
 cp -R "$PHONE/firewall" "$PHONE/firewall-when-opened"
-printf '   0: %032d:%04X %032d:0000 0A 00000000:00000000\n' 0 "$port" 0 >"$PHONE/proc/net/tcp6"
+"$PHONE/bin/listen" "$port" 2000

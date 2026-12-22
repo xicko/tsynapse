@@ -5,51 +5,73 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 internal data class WirelessAdbState(
-  val access: PortAccess,
+  val port: SeenPort,
   val afterRestart: String,
   val otherModule: Boolean,
 ) {
   fun toMap(): Map<String, Any> = mapOf(
-    "port" to WirelessAdb.PORT,
-    "access" to access.value,
+    "port" to port.number,
+    "access" to port.access.value,
     "afterRestart" to afterRestart,
     "otherModule" to otherModule,
   )
 }
 
+private data class RootFacts(val hasMagisk: Boolean, val module: String?, val otherModule: Boolean)
+
 internal class WirelessAdb(
   private val settings: ServiceSettings,
   private val root: RootShell,
   private val module: BootModule,
+  private val wish: File,
   private val tailnetAddress: () -> String?,
-  private val lookAtPort: () -> PortAccess = { PortAccess.of(PORT) },
+  private val look: () -> SeenPort,
+  private val watch: PortWatch,
 ) {
   private val turn = Mutex()
 
+  @Volatile
+  private var facts: RootFacts? = null
+
   suspend fun state(): WirelessAdbState? = withContext(Dispatchers.IO) {
-    if (root.isAvailable) WirelessAdbState(lookAtPort(), afterRestart(), settings.otherModuleOpensPort) else null
+    if (root.isAvailable) WirelessAdbState(look(), afterRestart(), facts?.otherModule == true) else null
   }
 
-  suspend fun open(): RootResult = inTurn {
+  suspend fun askRoot(): RootResult = inTurn { ask("look") }
+
+  suspend fun verify(port: Int): RootResult = inTurn { ask("verify", port.toString()) }
+
+  suspend fun open(port: Int): RootResult = inTurn {
     val address = tailnetAddress() ?: return@inTurn RootResult.NO_TAILNET
-    val result = ask("open", address)
-    if (result != RootResult.DONE || lookAtPort() == PortAccess.TAILNET) return@inTurn result
-    ask("close")
-    RootResult.NOT_LIMITED
+    val result = ask("open", address, port.toString())
+    if (result == RootResult.DONE && look().access != PortAccess.TAILNET) return@inTurn closeUnlimited()
+    if (result == RootResult.DONE || result == RootResult.NO_ANSWER) watch.start()
+    result
   }
 
-  suspend fun close(): RootResult = inTurn { ask("close") }
+  suspend fun close(): RootResult = inTurn {
+    ask("close").also { if (it == RootResult.DONE) watch.stop() }
+  }
 
-  suspend fun keepAfterRestart(): RootResult = inTurn {
+  suspend fun keepAfterRestart(port: Int): RootResult = inTurn {
     val address = tailnetAddress() ?: return@inTurn RootResult.NO_TAILNET
-    val result = module.asFile { ask("keep", address, it.path, BootModule.SHA256) }
-    if (result == RootResult.DONE) settings.keptModule = BootModule.SHA256
-    result ?: RootResult.WRONG_MODULE
+    val isNew = wish.createNewFile()
+    val result = module.asFile { ask("keep", address, port.toString(), it.path, BootModule.SHA256, wish.path) }
+      ?: RootResult.WRONG_MODULE
+    if (isNew && result in nothingRan) wish.delete()
+    result
   }
 
-  suspend fun forgetAfterRestart(): RootResult = inTurn { ask("forget") }
+  suspend fun forgetAfterRestart(): RootResult = inTurn {
+    wish.delete()
+    ask("forget").let { if (it == RootResult.REFUSED) RootResult.DONE else it }
+  }
+
+  private suspend fun closeUnlimited(): RootResult =
+    if (ask("close") == RootResult.DONE) RootResult.NOT_LIMITED else RootResult.STILL_OPEN
 
   private suspend fun inTurn(change: suspend () -> RootResult): RootResult =
     withContext(Dispatchers.IO) { turn.withLock { change() } }
@@ -64,23 +86,25 @@ internal class WirelessAdb(
   }
 
   private fun read(lines: List<String>): RootResult {
-    val facts = lines.filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=") }
-    val result = facts["result"] ?: return RootResult.FAILED
-    settings.hasMagisk = facts["magisk"] == "yes"
-    settings.otherModuleOpensPort = facts["other-module"] == "yes"
-    settings.keptModule = if (facts["kept"] == "yes") settings.keptModule ?: UNKNOWN_MODULE else null
+    val found = lines.filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=") }
+    val result = found["result"] ?: return RootResult.FAILED
+    facts = RootFacts(found["magisk"] == "yes", found["kept"], found["other-module"] == "yes")
+    if (found["kept"] == null) wish.delete()
+    found["port"]?.toIntOrNull()?.let(settings::rememberAdbPort)
     return RootResult.of(result)
   }
 
-  private fun afterRestart(): String = when {
-    !settings.hasMagisk -> "unavailable"
-    settings.keptModule == null -> "off"
-    settings.keptModule == BootModule.SHA256 -> "on"
-    else -> "outdated"
+  private fun afterRestart(): String {
+    val known = facts ?: return "unknown"
+    return when {
+      !known.hasMagisk -> "unavailable"
+      known.module == null || !wish.exists() -> "off"
+      known.module == BootModule.SHA256 -> "on"
+      else -> "outdated"
+    }
   }
 
-  companion object {
-    const val PORT = 5555
-    private const val UNKNOWN_MODULE = "unknown"
+  private companion object {
+    val nothingRan = setOf(RootResult.REFUSED, RootResult.WRONG_MODULE)
   }
 }

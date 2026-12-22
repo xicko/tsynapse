@@ -62,9 +62,11 @@ class TsynapseNativeModule : Module() {
     Function("disconnectTailscale") { services.tailscale.disconnect() }
 
     AsyncFunction("readWirelessAdb") Coroutine { -> services.wirelessAdb.state()?.toMap() }
-    AsyncFunction("openAdbPort") Coroutine { -> services.wirelessAdb.open().value }
+    AsyncFunction("askRootAboutAdb") Coroutine { -> services.wirelessAdb.askRoot().value }
+    AsyncFunction("verifyAdbPort") Coroutine { port: Int -> services.wirelessAdb.verify(port).value }
+    AsyncFunction("openAdbPort") Coroutine { port: Int -> services.wirelessAdb.open(port).value }
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
-    AsyncFunction("keepAdbPort") Coroutine { -> services.wirelessAdb.keepAfterRestart().value }
+    AsyncFunction("keepAdbPort") Coroutine { port: Int -> services.wirelessAdb.keepAfterRestart(port).value }
     AsyncFunction("forgetAdbPort") Coroutine { -> services.wirelessAdb.forgetAfterRestart().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
 

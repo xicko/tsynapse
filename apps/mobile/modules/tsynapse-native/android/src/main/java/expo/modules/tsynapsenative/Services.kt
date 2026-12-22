@@ -23,12 +23,16 @@ import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.BootModule
+import expo.modules.tsynapsenative.wireless.PortNotice
+import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 
 internal class Services(
   private val context: Context,
@@ -49,10 +53,20 @@ internal class Services(
     settings,
   )
   private val delivery = Delivery(outbox, hub)
+  private val adbPort = AdbPort(settings)
 
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
-  val wirelessAdb = WirelessAdb(settings, RootShell(), BootModule(context), tunnel::address)
+  val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
+  val wirelessAdb = WirelessAdb(
+    settings = settings,
+    root = RootShell(),
+    module = BootModule(context),
+    wish = File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "adb-after-restart"),
+    tailnetAddress = tunnel::address,
+    look = adbPort::look,
+    watch = portWatch,
+  )
   val watch = HubWatch(settings, hub, tailscale::connect, notice)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
