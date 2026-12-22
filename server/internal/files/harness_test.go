@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -114,7 +113,7 @@ func (h *harness) restart() {
 func (h *harness) handler() http.Handler {
 	handler, _ := httpx.NewRouter(httpx.Options{
 		Version:      "test",
-		Logger:       slog.New(slog.DiscardHandler),
+		Logger:       h.fixture.Dependencies.Logger,
 		Resolver:     identity.Fixed{Caller: coretest.Caller},
 		Policy:       identity.Policy{Logins: []string{coretest.Caller.Login}},
 		AllowedHosts: []string{"127.0.0.1"},
