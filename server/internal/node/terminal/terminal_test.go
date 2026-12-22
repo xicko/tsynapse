@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -80,6 +81,25 @@ func TestExitCodeOfAKilledShell(t *testing.T) {
 	t.Parallel()
 	if exitCode, err := connect(t, config.Node{}).script(t, "kill -KILL $$").finish(); err != nil || exitCode != 137 {
 		t.Fatalf("exit code = %d, %v, want 137", exitCode, err)
+	}
+}
+
+func TestSignalsTheNodeIgnoresStillReachTheShell(t *testing.T) {
+	t.Parallel()
+	if os.Getenv(ignoringSwitch) == "" {
+		again := exec.CommandContext(t.Context(), "/bin/sh", "-c", `trap "" HUP INT; exec "$0" "$@"`,
+			os.Args[0], "-test.run=^"+t.Name()+"$")
+		again.Env = append(os.Environ(), ignoringSwitch+"=1")
+		if output, err := again.CombinedOutput(); err != nil {
+			t.Fatalf("in a node that ignores the signals: %v\n%s", err, output)
+		}
+		return
+	}
+	link := connect(t, config.Node{})
+	for name, want := range map[string]int{"HUP": 129, "INT": 130} {
+		if exitCode, err := link.script(t, "kill -"+name+" $$; exit 0").finish(); err != nil || exitCode != want {
+			t.Errorf("after %s the exit code = %d, %v, want %d", name, exitCode, err, want)
+		}
 	}
 }
 

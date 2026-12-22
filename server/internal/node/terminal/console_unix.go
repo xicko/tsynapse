@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -37,6 +38,7 @@ func supported() error {
 }
 
 func start(plan launch, initial size) (*console, error) {
+	keepIgnoredSignalsHere()
 	command := &exec.Cmd{Path: plan.path, Args: plan.arguments, Dir: plan.directory, Env: plan.environment}
 	master, err := pty.StartWithSize(command, &pty.Winsize{Cols: initial.columns, Rows: initial.rows})
 	if err != nil {
@@ -50,6 +52,14 @@ func start(plan launch, initial size) (*console, error) {
 		return nil, err
 	}
 	return &console{command: command, terminal: terminal, remaining: leftAfterExit}, nil
+}
+
+func keepIgnoredSignalsHere() {
+	for _, ignored := range []os.Signal{unix.SIGHUP, unix.SIGINT} {
+		if signal.Ignored(ignored) {
+			signal.Notify(make(chan os.Signal, 1), ignored)
+		}
+	}
 }
 
 func withoutBlocking(master *os.File) (*os.File, error) {

@@ -28,6 +28,8 @@ const (
 	shellSwitch  = "TERMINAL_TEST_SHELL"
 	shellAnswer  = 7
 	probedSecret = "TSYN_PROBE"
+
+	ignoringSwitch = "TERMINAL_TEST_IGNORING"
 )
 
 func TestMain(m *testing.M) {
