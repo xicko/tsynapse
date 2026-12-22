@@ -43,7 +43,7 @@ export function plan({ base, platform }) {
       { name: 'scripts', commands: ['pnpm check:scripts'], cost: 2 },
       {
         name: 'secrets',
-        commands: [`go run ${gitleaks} git --redact --no-banner .`],
+        commands: [`go run ${gitleaks} git --log-opts=HEAD --redact --no-banner .`],
         needs: ['go'],
       },
     ],

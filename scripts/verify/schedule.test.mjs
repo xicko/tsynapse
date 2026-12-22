@@ -46,3 +46,9 @@ test('a generator never runs beside a check that reads its files', () => {
   const all = names.flat();
   assert.equal(new Set(all).size, all.length);
 });
+
+test('the search for secrets reads the history of HEAD, not of every branch', () => {
+  const checks = plan({ base: 'origin/main', platform: 'darwin' }).flat();
+  const { commands } = checks.find(({ name }) => name === 'secrets');
+  assert.match(commands[0], / --log-opts=HEAD /);
+});
