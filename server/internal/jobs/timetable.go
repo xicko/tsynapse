@@ -32,8 +32,8 @@ func (t timing) next(after time.Time) time.Time {
 
 type timetable []timing
 
-func (t timetable) wait(handled, now time.Time) time.Duration {
-	shortest := longestWait
+func (t timetable) wait(handled, now time.Time, longest time.Duration) time.Duration {
+	shortest := longest
 	for _, entry := range t {
 		shortest = min(shortest, entry.next(handled).Sub(now))
 	}

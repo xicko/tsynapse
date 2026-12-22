@@ -15,10 +15,11 @@ import (
 )
 
 const (
-	storeTimeout  = 5 * time.Second
 	actionTimeout = 30 * time.Second
+	storeTimeout  = 5 * time.Second
 	longestWait   = time.Minute
-	clockJump     = 5 * time.Minute
+	reloadWait    = 5 * time.Second
+	lateLimit     = 5 * time.Minute
 	keptRuns      = 200
 )
 
@@ -60,18 +61,19 @@ func (s *Service) Run(ctx context.Context) error {
 	var scheduled timetable
 	handled := s.dependencies.Now()
 	for {
-		scheduled = s.reload(ctx, scheduled)
+		var longest time.Duration
+		scheduled, longest = s.reload(ctx, scheduled)
 		select {
 		case <-ctx.Done():
 			return nil
 		case request := <-s.requests:
 			running.Go(func() { s.execute(ctx, request) })
 		case <-s.changed:
-		case <-time.After(scheduled.wait(handled, s.dependencies.Now())):
+		case <-time.After(scheduled.wait(handled, s.dependencies.Now(), longest)):
 		}
 
 		now := s.dependencies.Now()
-		if now.Sub(handled).Abs() > clockJump {
+		if now.Sub(handled).Abs() > lateLimit {
 			handled = now
 		}
 		for _, jobID := range scheduled.due(handled, now) {
@@ -99,7 +101,7 @@ func (s *Service) failInterruptedRuns(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) reload(ctx context.Context, previous timetable) timetable {
+func (s *Service) reload(ctx context.Context, previous timetable) (current timetable, longest time.Duration) {
 	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
 	defer cancel()
 	rows, err := s.queries.ListEnabledJobs(ctx)
@@ -107,7 +109,7 @@ func (s *Service) reload(ctx context.Context, previous timetable) timetable {
 		if !errors.Is(err, context.Canceled) {
 			s.dependencies.Logger.Error("load the scheduled jobs", "error", err)
 		}
-		return previous
+		return previous, reloadWait
 	}
 	loaded := make(timetable, 0, len(rows))
 	for _, row := range rows {
@@ -118,7 +120,7 @@ func (s *Service) reload(ctx context.Context, previous timetable) timetable {
 		}
 		loaded = append(loaded, entry)
 	}
-	return loaded
+	return loaded, longestWait
 }
 
 func (s *Service) announceChange(jobID uuid.UUID) {

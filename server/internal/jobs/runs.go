@@ -33,6 +33,7 @@ const (
 var (
 	errAlreadyRunning = errors.New("the job is already running")
 	errDisabled       = errors.New("the job is disabled")
+	errTooLate        = errors.New("the database was away for too long after the scheduled time")
 )
 
 type startResult struct {
@@ -69,7 +70,7 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		s.reportStart(request, store.JobRun{}, err)
 		return
 	}
-	job, run, err := s.begin(ctx, request.jobID, request.trigger)
+	job, run, err := s.startRun(ctx, request)
 	if err != nil && ctx.Err() != nil {
 		err = context.Cause(ctx)
 	}
@@ -78,6 +79,36 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 	release()
 	if recorded {
 		s.publish(request.jobID)
+	}
+}
+
+func (s *Service) startRun(ctx context.Context, request startRequest) (job store.Job, run store.JobRun, err error) {
+	if request.trigger == triggerManual {
+		return s.begin(ctx, request)
+	}
+	wanted := s.dependencies.Now()
+	retry(ctx, func() (done bool) {
+		if s.dependencies.Now().Sub(wanted).Abs() > lateLimit {
+			err = errTooLate
+			return true
+		}
+		job, run, err = s.begin(ctx, request)
+		if err == nil || isExpectedSkip(err) || ctx.Err() != nil {
+			return true
+		}
+		s.dependencies.Logger.Warn("start a job, trying again", "job", request.jobID, "error", err)
+		return false
+	})
+	return job, run, err
+}
+
+func retry(ctx context.Context, attempt func() (done bool)) {
+	for wait := shortestRetry; !attempt(); wait = min(2*wait, longestRetry) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
 	}
 }
 
@@ -96,42 +127,38 @@ func isExpectedSkip(err error) bool {
 	return errors.Is(err, core.ErrNotFound) || errors.Is(err, errDisabled) || errors.Is(err, context.Canceled)
 }
 
-func (s *Service) begin(ctx context.Context, jobID uuid.UUID, trigger string) (job store.Job, run store.JobRun, err error) {
+func (s *Service) begin(ctx context.Context, request startRequest) (job store.Job, run store.JobRun, err error) {
 	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
 	defer cancel()
 	now := s.dependencies.Now()
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
-		if job, err = queries.GetJobForRun(ctx, jobID); err != nil {
+		if job, err = queries.GetJobForRun(ctx, request.jobID); err != nil {
 			return missing(err)
 		}
-		if trigger == triggerSchedule && !job.Enabled {
+		if request.trigger == triggerSchedule && !job.Enabled {
 			return errDisabled
 		}
-		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &jobID, Message: lostMessage, At: now}); err != nil {
+		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &request.jobID, Message: lostMessage, At: now}); err != nil {
 			return fmt.Errorf("close a lost job run: %w", err)
 		}
-		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: jobID, Trigger: trigger, At: now}); err != nil {
+		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, At: now}); err != nil {
 			return fmt.Errorf("store a job run: %w", err)
 		}
-		return queries.TrimRuns(ctx, store.TrimRunsParams{JobID: jobID, Keep: keptRuns})
+		return queries.TrimRuns(ctx, store.TrimRunsParams{JobID: request.jobID, Keep: keptRuns})
 	})
 	return job, run, err
 }
 
 func (s *Service) record(ctx context.Context, job store.Job, runID uuid.UUID, result outcome) (recorded bool) {
-	for wait := shortestRetry; ; wait = min(2*wait, longestRetry) {
-		recorded, err := s.finish(context.WithoutCancel(ctx), job, runID, result)
-		if err == nil {
-			return recorded
+	retry(ctx, func() (done bool) {
+		var err error
+		if recorded, err = s.finish(context.WithoutCancel(ctx), job, runID, result); err != nil {
+			s.dependencies.Logger.Error("record a job run", "job", job.ID, "run", runID, "error", err)
 		}
-		s.dependencies.Logger.Error("record a job run", "job", job.ID, "run", runID, "error", err)
-		select {
-		case <-ctx.Done():
-			return false
-		case <-time.After(wait):
-		}
-	}
+		return err == nil
+	})
+	return recorded
 }
 
 func (s *Service) finish(ctx context.Context, job store.Job, runID uuid.UUID, result outcome) (recorded bool, err error) {
