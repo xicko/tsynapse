@@ -13,5 +13,6 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | Plain WebSocket with a typed event envelope, not Socket.IO | There is no official Go server for Socket.IO, and none of its fallbacks are needed on a tailnet |
 | 2026-12-22 | The desktop app is Tauri around the Expo web export | One set of screens. tsync's Electron renderer had to replace 33 modules with one stub, which silently broke features |
 | 2026-12-22 | Push goes through FCM and ntfy. OneSignal is dropped | One service less that sees notification contents. ntfy covers self-hosting |
+| 2026-12-22 | Push messages wait in memory, not in Postgres | A crash loses a few notifications but no data, because the app reads everything over REST. A stored queue would keep more notification text |
 | 2026-12-22 | No code comments anywhere | They go stale and harm later work. Reasons live in commits, pull requests and `docs/` |
 | 2026-12-22 | ADB subcommands are allowed by name, not refused by name | adb has many subcommands and options that act on the node, and some run another command after them. A list of refused names would miss the next one |

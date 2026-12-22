@@ -72,6 +72,26 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 
 `apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
 
+## Push
+
+A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
+
+- **What the app gets from FCM:** a notification with a title and a body, and data with `category` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category.
+- **Android channels:** `urgent` for urgent messages, `default` for the rest. The app creates both. Android uses the default channel from the app's manifest when a channel is missing.
+- **Each target has its own line.** A device keeps its messages in order, and a slow device or server does not hold up another.
+- **Retries:** a 429, a 5xx or a broken connection is tried again up to 3 times, after 10, 20 and 40 seconds or the longer `Retry-After`. FCM gets a minute after a 429 without one. Then the message is dropped and logged without its text. More than 256 waiting messages are refused.
+- **On shutdown** the hub sends what is queued, for at most 10 seconds.
+- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens.
+- Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
+
+| Setting | What |
+| --- | --- |
+| `TSYN_FCM_CREDENTIALS_FILE` | the service account key file of the Firebase project |
+| `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither |
+| `TSYN_NTFY_TOKEN` | an ntfy access token, when the topic needs one |
+
+With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
+
 ## Settings
 
 Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. A wrong value stops the program with a message that names the variable.
