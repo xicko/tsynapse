@@ -86,14 +86,12 @@ describe('sending a file', () => {
     expect(told.uploaded).toHaveBeenCalledTimes(1);
   });
 
-  test('says when the hub deletes the file, counted from the moment it is asked', async () => {
+  test('lets the hub count how long the file is kept from its last byte', async () => {
     const { engine } = startEngine(hub);
     await engine.upload(await pickFile('a.txt', contentOf(10)), 3_600);
-    const before = Date.now();
     await until(finished(engine));
-    const expiry = Date.parse(files.onlyUpload().wanted.expiresAt ?? '');
-    expect(expiry - before).toBeGreaterThanOrEqual(3_600_000);
-    expect(expiry - before).toBeLessThan(3_610_000);
+    expect(files.onlyUpload().wanted).toMatchObject({ keepSeconds: 3_600 });
+    expect(files.onlyUpload().wanted.expiresAt).toBeUndefined();
   });
 
   test('sends two files at a time and the third one after them', async () => {

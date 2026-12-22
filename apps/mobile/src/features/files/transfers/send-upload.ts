@@ -60,20 +60,19 @@ export async function sendUpload(options: SendUpload): Promise<string> {
 
   async function begin(sha256: string): Promise<Reached> {
     const { name, mediaType = '', keepSeconds } = record();
-    const upload = await untilAnswered(() => {
-      const expiresAt = keepSeconds && new Date(Date.now() + keepSeconds * 1_000).toISOString();
-      return unwrap(
+    const upload = await untilAnswered(() =>
+      unwrap(
         api.POST('/uploads', {
           body: {
             name,
             sizeBytes,
             sha256,
             mediaType: mediaTypeShape.test(mediaType) ? mediaType : anyMediaType,
-            ...(expiresAt ? { expiresAt } : {}),
+            ...(keepSeconds ? { keepSeconds } : {}),
           },
         }),
-      );
-    });
+      ),
+    );
     save({ uploadId: upload.id, doneBytes: upload.receivedBytes, discardedAt: upload.expiresAt });
     throwIfAborted(signal);
     return { uploadId: upload.id, offset: upload.receivedBytes, limit: upload.maxChunkBytes };
