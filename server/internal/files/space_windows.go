@@ -2,7 +2,6 @@ package files
 
 import (
 	"fmt"
-	"math"
 
 	"golang.org/x/sys/windows"
 )
@@ -17,11 +16,4 @@ func measureSpace(directory string) (space, error) {
 		return space{}, fmt.Errorf("measure the disk: %w", err)
 	}
 	return space{free: bounded(free), total: bounded(total)}, nil
-}
-
-func bounded(value uint64) int64 {
-	if value > math.MaxInt64 {
-		return math.MaxInt64
-	}
-	return int64(value)
 }

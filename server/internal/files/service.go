@@ -24,11 +24,6 @@ const (
 	reservedBytes     = 1 << 30
 )
 
-type space struct {
-	free  int64
-	total int64
-}
-
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
