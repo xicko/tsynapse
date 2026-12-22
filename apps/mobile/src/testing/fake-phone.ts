@@ -1,4 +1,10 @@
-import type { OpenedMessage, ServiceState, TsynapseNative } from 'tsynapse-native';
+import type {
+  OpenedMessage,
+  RootResult,
+  ServiceState,
+  TsynapseNative,
+  WirelessAdbState,
+} from 'tsynapse-native';
 
 const settled: ServiceState = {
   notificationsAllowed: true,
@@ -11,6 +17,13 @@ const settled: ServiceState = {
   waitingNotifications: 0,
 };
 
+export const rooted: WirelessAdbState = {
+  port: 5555,
+  access: 'closed',
+  afterRestart: 'unavailable',
+  otherModule: false,
+};
+
 export const phone = {
   state: settled,
   hubUrl: null as string | null,
@@ -18,6 +31,9 @@ export const phone = {
   openedListeners: new Set<() => void>(),
   calls: [] as string[],
   hasSettingsScreens: true,
+  wirelessAdb: null as WirelessAdbState | null,
+  root: (): Promise<RootResult> => Promise.resolve('done'),
+  rootCalls: [] as string[],
 };
 
 export function resetPhone() {
@@ -27,6 +43,9 @@ export function resetPhone() {
   phone.openedListeners.clear();
   phone.calls = [];
   phone.hasSettingsScreens = true;
+  phone.wirelessAdb = null;
+  phone.root = () => Promise.resolve('done');
+  phone.rootCalls = [];
 }
 
 function change(next: Partial<ServiceState>) {
@@ -36,6 +55,15 @@ function change(next: Partial<ServiceState>) {
 function open(name: string): boolean {
   phone.calls.push(name);
   return phone.hasSettingsScreens;
+}
+
+async function asRoot(call: string, next: Partial<WirelessAdbState>): Promise<RootResult> {
+  phone.rootCalls.push(call);
+  const result = await phone.root();
+  if (result === 'done') {
+    phone.wirelessAdb = { ...(phone.wirelessAdb ?? rooted), ...next };
+  }
+  return result;
 }
 
 export const tsynapseNative: TsynapseNative = {
@@ -74,5 +102,17 @@ export const tsynapseNative: TsynapseNative = {
       phone.openedListeners.add(listener);
       return () => phone.openedListeners.delete(listener);
     },
+  },
+  wirelessAdb: {
+    readState: () => Promise.resolve(phone.wirelessAdb),
+    open: () => asRoot('open', { access: 'tailnet' }),
+    close: () =>
+      asRoot('close', {
+        access: 'closed',
+        ...(phone.wirelessAdb?.afterRestart === 'unavailable' ? {} : { afterRestart: 'off' }),
+      }),
+    keepAfterRestart: () => asRoot('keep', { afterRestart: 'on' }),
+    forgetAfterRestart: () => asRoot('forget', { afterRestart: 'off' }),
+    openDeveloperOptions: () => open('developer options'),
   },
 };

@@ -48,9 +48,41 @@ export type PushMessages = {
   readonly onOpened: (listener: () => void) => () => void;
 };
 
+export type WirelessAdbState = {
+  readonly port: number;
+  readonly access: 'closed' | 'tailnet' | 'everywhere';
+  readonly afterRestart: 'unavailable' | 'off' | 'on' | 'outdated';
+  readonly otherModule: boolean;
+};
+
+export type RootResult =
+  | 'done'
+  | 'refused'
+  | 'no-answer'
+  | 'no-tailnet'
+  | 'unprotected'
+  | 'debugging-off'
+  | 'not-limited'
+  | 'not-listening'
+  | 'still-open'
+  | 'no-magisk'
+  | 'wrong-module'
+  | 'not-installed'
+  | 'failed';
+
+export type WirelessAdb = {
+  readonly readState: () => Promise<WirelessAdbState | null>;
+  readonly open: () => Promise<RootResult>;
+  readonly close: () => Promise<RootResult>;
+  readonly keepAfterRestart: () => Promise<RootResult>;
+  readonly forgetAfterRestart: () => Promise<RootResult>;
+  readonly openDeveloperOptions: () => boolean;
+};
+
 export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
   readonly tailscale: Tailscale | null;
   readonly push: PushMessages | null;
+  readonly wirelessAdb: WirelessAdb | null;
 };

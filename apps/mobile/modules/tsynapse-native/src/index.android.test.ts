@@ -10,6 +10,11 @@ jest.mock('expo', () => {
     askForNotifications: jest.fn(),
     openNotificationSettings: jest.fn(() => true),
     takeOpenedMessage: jest.fn(() => ({ category: 'files' })),
+    readWirelessAdb: jest.fn(() => Promise.resolve(null)),
+    openAdbPort: jest.fn(() => Promise.resolve('open')),
+    closeAdbPort: jest.fn(() => Promise.resolve('close')),
+    keepAdbPort: jest.fn(() => Promise.resolve('keep')),
+    forgetAdbPort: jest.fn(() => Promise.resolve('forget')),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   };
   return { requireNativeModule: () => android };
@@ -48,4 +53,13 @@ test('stops listening for opened messages', () => {
   const subscription = called('addListener')?.mock.results[0]?.value as { remove: jest.Mock };
   stop?.();
   expect(subscription.remove).toHaveBeenCalledTimes(1);
+});
+
+test('each root request reaches its own function of the phone', async () => {
+  const { wirelessAdb } = tsynapseNative;
+  expect(await wirelessAdb?.readState()).toBeNull();
+  expect(await wirelessAdb?.open()).toBe('open');
+  expect(await wirelessAdb?.close()).toBe('close');
+  expect(await wirelessAdb?.keepAfterRestart()).toBe('keep');
+  expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
 });

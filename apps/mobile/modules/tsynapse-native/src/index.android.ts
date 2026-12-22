@@ -1,6 +1,12 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
-import type { OpenedMessage, ServiceState, TsynapseNative } from './types';
+import type {
+  OpenedMessage,
+  RootResult,
+  ServiceState,
+  TsynapseNative,
+  WirelessAdbState,
+} from './types';
 
 export type * from './types';
 
@@ -20,6 +26,12 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   connectTailscale(): void;
   disconnectTailscale(): void;
   takeOpenedMessage(): OpenedMessage | null;
+  readWirelessAdb(): Promise<WirelessAdbState | null>;
+  openAdbPort(): Promise<RootResult>;
+  closeAdbPort(): Promise<RootResult>;
+  keepAdbPort(): Promise<RootResult>;
+  forgetAdbPort(): Promise<RootResult>;
+  openDeveloperOptions(): boolean;
 }
 
 const android = requireNativeModule<AndroidModule>('TsynapseNative');
@@ -56,5 +68,13 @@ export const tsynapseNative: TsynapseNative = {
       const subscription = android.addListener('onMessageOpened', listener);
       return () => subscription.remove();
     },
+  },
+  wirelessAdb: {
+    readState: () => android.readWirelessAdb(),
+    open: () => android.openAdbPort(),
+    close: () => android.closeAdbPort(),
+    keepAfterRestart: () => android.keepAdbPort(),
+    forgetAfterRestart: () => android.forgetAdbPort(),
+    openDeveloperOptions: () => android.openDeveloperOptions(),
   },
 };

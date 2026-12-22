@@ -6,6 +6,7 @@ import { ConnectionSection } from './connection-section';
 import { PermissionSections } from './permission-sections';
 import { useServiceState } from './service-state';
 import { TailscaleSection } from './tailscale-section';
+import { WirelessAdbSection } from './wireless-adb/wireless-adb-section';
 
 function Services({ services }: { readonly services: BackgroundServices }) {
   const { data: state, error, refetch, refresh } = useServiceState(services);
@@ -17,6 +18,9 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           <ConnectionSection services={services} state={state} onChanged={refresh} />
           {tsynapseNative.tailscale ? (
             <TailscaleSection tailscale={tsynapseNative.tailscale} state={state} />
+          ) : null}
+          {tsynapseNative.wirelessAdb ? (
+            <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} />
           ) : null}
         </YStack>
       </ScrollView>

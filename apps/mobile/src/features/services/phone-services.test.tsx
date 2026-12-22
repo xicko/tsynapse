@@ -4,7 +4,7 @@ import type { OpenedMessage } from 'tsynapse-native';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { phone, resetPhone, rooted } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
 
 jest.mock('expo-local-authentication', () => ({
@@ -70,6 +70,30 @@ test('a locked app opens the message after it was unlocked', async () => {
   expect(phone.opened).not.toBeNull();
   act(() => useLockStore.setState({ unlocked: true }));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
+});
+
+test.each(['devices', 'agents', 'adb', 'wireless-adb', 'open', 'root'])(
+  'a %s message never asks for root',
+  async (category) => {
+    useSavedHub();
+    phone.wirelessAdb = rooted;
+    await startApp();
+    openMessage({ category, deviceId: 'phone' });
+    await act(() => jest.advanceTimersByTimeAsync(5_000));
+    expect(phone.rootCalls).toEqual([]);
+  },
+);
+
+test('a locked app offers nothing that needs root', async () => {
+  useSavedHub();
+  act(() => useLockStore.setState({ lockEnabled: true, unlocked: false }));
+  phone.wirelessAdb = rooted;
+  await startApp('/services');
+  expect(screen.getByRole('button', { name: 'Unlock' })).toBeOnTheScreen();
+  expect(screen.queryByRole('switch')).toBeNull();
+  act(() => useLockStore.setState({ unlocked: true }));
+  expect(await screen.findByRole('switch', { name: /^Open port 5555/ })).toBeOnTheScreen();
+  expect(phone.rootCalls).toEqual([]);
 });
 
 describe('a message about an agent', () => {

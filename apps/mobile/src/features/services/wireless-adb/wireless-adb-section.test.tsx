@@ -1,0 +1,277 @@
+import type { Device, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
+import type { RootResult, WirelessAdbState } from 'tsynapse-native';
+
+import { useThemeStore } from '@/theme/theme-store';
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { phone, resetPhone, rooted } from '@/testing/fake-phone';
+import { createGate } from '@/testing/gate';
+import { paintedText } from '@/testing/painted-text';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
+
+import { ServicesScreen } from '../services-screen';
+
+jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
+
+const hub = installFakeHub();
+const openSwitch = { name: 'Open port 5555 to your tailnet' };
+const restartSwitch = { name: 'Open it again after a restart' };
+let thisPhone: Device;
+
+function store({ body }: FakeRequest) {
+  const change = body as UpdateDeviceConfigInputBody;
+  const config = { ...thisPhone.config, ...change, adbPort: change.adbPort || undefined };
+  thisPhone = { ...thisPhone, config };
+  return config;
+}
+
+beforeEach(() => {
+  resetPhone();
+  thisPhone = createDevice({ id: 'this-phone', current: true });
+  const other = createDevice({ id: 'other', config: { adbPort: 5555 } });
+  hub.answer('get', '/devices', () => ({ items: [other, thisPhone] }));
+  hub.answer('patch', '/devices/{deviceId}/config', store);
+});
+
+const changes = () =>
+  hub.requests.filter(({ method }) => method === 'PATCH').map(({ path, body }) => ({ path, body }));
+
+async function openScreen(state: Partial<WirelessAdbState> = {}) {
+  phone.wirelessAdb = { ...rooted, ...state };
+  renderWithHub(hub, <ServicesScreen />);
+  await screen.findByText('Wireless ADB');
+  await waitFor(() => expect(hub.countOf('get', '/devices')).toBe(1));
+}
+
+async function answer(label: string, title: string) {
+  fireEvent.press(await screen.findByRole('button', { name: label }));
+  await sheetToClose(title);
+}
+
+test('a phone without root shows nothing about it', async () => {
+  renderWithHub(hub, <ServicesScreen />);
+  expect(await screen.findByText('Connection service')).toBeOnTheScreen();
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+  expect(screen.queryByText(/ADB|root/i)).toBeNull();
+  expect(hub.requests).toEqual([]);
+});
+
+test('the port opens only after a yes to what it opens and for whom', async () => {
+  await openScreen();
+  expect(screen.getByRole('switch', openSwitch)).not.toBeChecked();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  const question = await screen.findByText(/opens port 5555/);
+  expect(question).toHaveTextContent(/every device on your tailnet/i);
+  expect(question).toHaveTextContent(/full control of the phone without another question/);
+  expect(question).toHaveTextContent(/until you close it here or restart the phone/);
+  expect(phone.rootCalls).toEqual([]);
+  await answer('Cancel', 'Open ADB to your tailnet?');
+  expect(phone.rootCalls).toEqual([]);
+
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).toBeChecked());
+  expect(phone.rootCalls).toEqual(['open']);
+  expect(await screen.findByText('Port 5555 is open to your tailnet')).toBeOnTheScreen();
+});
+
+test('the hub hears the port of this phone and no other', async () => {
+  await openScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  await waitFor(() =>
+    expect(changes()).toEqual([{ path: '/devices/this-phone/config', body: { adbPort: 5555 } }]),
+  );
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).toBeChecked());
+
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await waitFor(() =>
+    expect(changes()[1]).toEqual({ path: '/devices/this-phone/config', body: { adbPort: 0 } }),
+  );
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+  expect(phone.rootCalls).toEqual(['open', 'close']);
+  expect(screen.queryByText(/The hub/)).not.toBeOnTheScreen();
+});
+
+test('closing the port leaves another port that the hub was told alone', async () => {
+  thisPhone = createDevice({ id: 'this-phone', current: true, config: { adbPort: 40_123 } });
+  await openScreen({ access: 'everywhere' });
+  await screen.findByRole('button', { name: 'Close the port' });
+  fireEvent.press(screen.getByRole('button', { name: 'Close the port' }));
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+  expect(changes()).toEqual([]);
+});
+
+test('a port the hub did not hear about can be told again', async () => {
+  hub.fail('patch', '/devices/{deviceId}/config', 503, { detail: 'the hub is starting' });
+  await openScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  const again = await screen.findByRole('button', { name: 'Tell the hub' });
+  expect(screen.getByText('The hub does not know port 5555 yet.')).toBeOnTheScreen();
+  hub.answer('patch', '/devices/{deviceId}/config', store);
+  fireEvent.press(again);
+  await waitFor(() => expect(again).not.toBeOnTheScreen());
+  expect(thisPhone.config.adbPort).toBe(5555);
+  expect(phone.rootCalls).toEqual(['open']);
+});
+
+test('after a restart the port of the hub can be removed', async () => {
+  thisPhone = createDevice({ id: 'this-phone', current: true, config: { adbPort: 5555 } });
+  await openScreen();
+  const remove = await screen.findByRole('button', { name: 'Remove the port from the hub' });
+  fireEvent.press(remove);
+  await waitFor(() => expect(remove).not.toBeOnTheScreen());
+  expect(changes()).toEqual([{ path: '/devices/this-phone/config', body: { adbPort: 0 } }]);
+  expect(phone.rootCalls).toEqual([]);
+});
+
+test('works on the phone while the hub is away', async () => {
+  hub.reachable = false;
+  await openScreen({ access: 'tailnet' });
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+  expect(phone.rootCalls).toEqual(['close']);
+});
+
+test('asks root once, however often the switch is pressed', async () => {
+  const root = createGate();
+  phone.root = async () => {
+    await root.pass();
+    return 'done';
+  };
+  await openScreen({ access: 'tailnet' });
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  expect(await screen.findByText(/Waiting for root/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  expect(phone.rootCalls).toEqual(['close']);
+  root.open();
+  await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+  expect(screen.queryByText(/Waiting for root/)).toBeNull();
+  expect(phone.rootCalls).toEqual(['close']);
+});
+
+test.each<[RootResult, RegExp]>([
+  ['refused', /Root was not allowed, so nothing changed/],
+  ['no-answer', /no answer in time/],
+  ['no-tailnet', /Connect Tailscale first/],
+  ['unprotected', /lets every computer in without asking/],
+  ['not-limited', /could not limit the port/],
+  ['not-listening', /did not start on the port/],
+  ['wrong-module', /build of the app is damaged/],
+  ['failed', /did not work/],
+])('says what "%s" means and tells the hub nothing', async (result, meaning) => {
+  phone.root = () => Promise.resolve(result);
+  await openScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  expect(await screen.findByText(meaning)).toBeOnTheScreen();
+  expect(screen.getByRole('switch', openSwitch)).not.toBeChecked();
+  expect(screen.queryByRole('button', { name: 'Developer options' })).toBeNull();
+  expect(changes()).toEqual([]);
+});
+
+test('an error of the phone is not a success', async () => {
+  phone.root = () => Promise.reject(new Error('the module is gone'));
+  await openScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  expect(await screen.findByText(/did not work/)).toBeOnTheScreen();
+  expect(changes()).toEqual([]);
+});
+
+test('leads to the developer options while USB debugging is off', async () => {
+  phone.root = () => Promise.resolve('debugging-off');
+  await openScreen();
+  fireEvent.press(screen.getByRole('switch', openSwitch));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  fireEvent.press(await screen.findByRole('button', { name: 'Developer options' }));
+  expect(phone.calls).toEqual(['developer options']);
+});
+
+test('a port that something else opened to every network can be limited or closed', async () => {
+  await openScreen({ access: 'everywhere' });
+  expect(screen.getByText('Port 5555 is open to every network')).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', openSwitch)).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Limit it to your tailnet' }));
+  await answer('Open the port', 'Open ADB to your tailnet?');
+  expect(await screen.findByRole('switch', openSwitch)).toBeChecked();
+  expect(phone.rootCalls).toEqual(['open']);
+});
+
+describe('after a restart', () => {
+  test('the module is installed only after a yes', async () => {
+    await openScreen({ access: 'tailnet', afterRestart: 'off' });
+    fireEvent.press(screen.getByRole('switch', restartSwitch));
+    const question = await screen.findByText(/installs a Magisk module/);
+    expect(question).toHaveTextContent(/before you unlock it/);
+    expect(question).toHaveTextContent(/every device on your tailnet/);
+    await answer('Cancel', 'Open it after every restart?');
+    expect(phone.rootCalls).toEqual([]);
+    fireEvent.press(screen.getByRole('switch', restartSwitch));
+    await answer('Install the module', 'Open it after every restart?');
+    await waitFor(() => expect(screen.getByRole('switch', restartSwitch)).toBeChecked());
+    fireEvent.press(screen.getByRole('switch', restartSwitch));
+    await waitFor(() => expect(screen.getByRole('switch', restartSwitch)).not.toBeChecked());
+    expect(phone.rootCalls).toEqual(['keep', 'forget']);
+    expect(changes()).toEqual([]);
+  });
+
+  test.each<[string, Partial<WirelessAdbState>]>([
+    ['while the port is closed', { afterRestart: 'off' }],
+    ['without Magisk', { access: 'tailnet', afterRestart: 'unavailable' }],
+  ])('is not offered %s', async (_, state) => {
+    await openScreen(state);
+    expect(screen.queryByRole('switch', restartSwitch)).toBeNull();
+  });
+
+  test('can be turned off while the port is closed', async () => {
+    await openScreen({ afterRestart: 'on' });
+    fireEvent.press(screen.getByRole('switch', restartSwitch));
+    await waitFor(() => expect(phone.rootCalls).toEqual(['forget']));
+  });
+
+  test('closing the port also stops the module', async () => {
+    await openScreen({ access: 'tailnet', afterRestart: 'on' });
+    fireEvent.press(screen.getByRole('switch', openSwitch));
+    await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+    expect(screen.queryByRole('switch', restartSwitch)).toBeNull();
+  });
+
+  test('says that the installed module is old', async () => {
+    await openScreen({ access: 'tailnet', afterRestart: 'outdated' });
+    expect(screen.getByRole('switch', restartSwitch)).toBeChecked();
+    expect(screen.getByText(/comes from another version/)).toBeOnTheScreen();
+  });
+
+  test('warns about another module that opens its port to every network', async () => {
+    await openScreen({ otherModule: true });
+    expect(screen.getByText(/module wireless-adb is installed too/)).toBeOnTheScreen();
+  });
+});
+
+test('no event of the hub touches root', async () => {
+  await openScreen();
+  await hub.connect();
+  thisPhone = createDevice({ id: 'this-phone', current: true, config: { adbPort: 5555 } });
+  hub.publish({ type: 'device.updated', data: { deviceId: 'this-phone' } });
+  hub.publish({ type: 'settings.updated', data: undefined });
+  hub.publish({ type: 'node.updated', data: { nodeId: 'node-1' } });
+  hub.publish({ type: 'notification.created', data: { notificationId: '1', deviceId: 'other' } });
+  expect(await screen.findByText(/still uses port 5555/)).toBeOnTheScreen();
+  expect(phone.rootCalls).toEqual([]);
+});
+
+describe.each(['light', 'dark'] as const)('on the %s theme', (theme) => {
+  test.each(['tailnet', 'everywhere'] as const)('every text is readable: %s', async (access) => {
+    useThemeStore.setState({ theme });
+    await openScreen({ access, afterRestart: 'outdated', otherModule: true });
+    const texts = paintedText(tamaguiConfig.themes[theme].background.val);
+    expect(texts.map(({ text }) => text)).toContain('Wireless ADB');
+    expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+  });
+});
