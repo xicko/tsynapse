@@ -27,6 +27,7 @@ export default function HubLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="nodes" options={{ title: 'Computers' }} />
+            <Stack.Screen name="devices/[deviceId]" options={{ title: 'Device' }} />
           </Stack>
           <AppSheets />
         </SheetProvider>

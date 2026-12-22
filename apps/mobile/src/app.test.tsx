@@ -22,7 +22,10 @@ const node = {
   connectedAt: '2026-01-02T03:04:05Z',
 };
 
-beforeEach(() => hub.answer('get', '/settings', settings));
+beforeEach(() => {
+  hub.answer('get', '/settings', settings);
+  hub.answer('get', '/devices', { items: [] });
+});
 
 const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));
 const enterAddress = (address: string) => {
@@ -34,7 +37,7 @@ describe('the first run', () => {
   test('asks for the hub, then opens the devices', async () => {
     const app = await startApp();
     enterAddress('hub.test');
-    expect(await screen.findByText('Devices: not here yet')).toBeOnTheScreen();
+    expect(await screen.findByText('No devices yet')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/devices');
     expect(storage.getString(storageKeys.hubUrl)).toBe(hub.url);
   });
@@ -67,7 +70,7 @@ describe('the first run', () => {
 
     hub.reachable = true;
     fireEvent.press(screen.getByRole('button', { name: 'Connect' }));
-    expect(await screen.findByText('Devices: not here yet')).toBeOnTheScreen();
+    expect(await screen.findByText('No devices yet')).toBeOnTheScreen();
   });
 
   test('an answer to an address that was changed meanwhile is not used', async () => {

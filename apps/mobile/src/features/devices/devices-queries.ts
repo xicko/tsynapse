@@ -1,0 +1,46 @@
+import type { Device, DeviceList } from '@tsynapse/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useHub } from '@/hub/hub-session';
+import { unwrap } from '@/hub/unwrap';
+
+import { useUnsavedConfig, withChange } from './device-config';
+import { deviceKeys } from './keys';
+
+function useWithUnsaved() {
+  const unsaved = useUnsavedConfig();
+  return (device: Device): Device => ({
+    ...device,
+    config: withChange(device.config, unsaved(device.id)),
+  });
+}
+
+export function useDevices() {
+  const { api } = useHub();
+  const withUnsaved = useWithUnsaved();
+  return useQuery({
+    queryKey: deviceKeys.list,
+    queryFn: ({ signal }): Promise<DeviceList> => unwrap(api.GET('/devices', { signal })),
+    select: ({ items }): readonly Device[] => items.map(withUnsaved),
+  });
+}
+
+export function useDevice(deviceId: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const withUnsaved = useWithUnsaved();
+  return useQuery({
+    queryKey: deviceKeys.detail(deviceId),
+    queryFn: ({ signal }): Promise<Device> =>
+      unwrap(api.GET('/devices/{deviceId}', { params: { path: { deviceId } }, signal })),
+    initialData: () =>
+      queryClient
+        .getQueryData<DeviceList>(deviceKeys.list)
+        ?.items.find((device) => device.id === deviceId),
+    initialDataUpdatedAt: () => {
+      const list = queryClient.getQueryState(deviceKeys.list);
+      return list?.isInvalidated ? 0 : list?.dataUpdatedAt;
+    },
+    select: withUnsaved,
+  });
+}

@@ -8,6 +8,7 @@ import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
+import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { withoutItem } from '@/queries/pages';
 
@@ -18,9 +19,9 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'device.updated':
       return [deviceKeys.list, deviceKeys.detail(event.data.deviceId)];
     case 'devices.synced':
-      return [deviceKeys.list];
+      return [deviceKeys.list, deviceKeys.details];
     case 'node.updated':
-      return [nodeKeys.list];
+      return [nodeKeys.list, remoteKeys.connections];
     case 'notification.created':
       return [notificationKeys.lists];
     case 'note.created':

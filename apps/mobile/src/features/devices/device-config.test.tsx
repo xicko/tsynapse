@@ -1,0 +1,228 @@
+import type { Device, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+import { openApp } from '@/testing/open-app';
+
+const hub = installFakeHub();
+let phone: Device;
+
+const batterySync = () => screen.getByRole('switch', { name: 'Battery sync' });
+const alerts = () => screen.getByRole('switch', { name: 'Online and offline alerts' });
+const syncIsOff = () => screen.queryByText('Battery sync off') !== null;
+
+const changes = () =>
+  hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
+
+function store({ body }: FakeRequest) {
+  phone = { ...phone, config: { ...phone.config, ...(body as UpdateDeviceConfigInputBody) } };
+  return phone.config;
+}
+
+beforeEach(() => {
+  phone = createDevice();
+  hub.answer('get', '/devices', () => ({ items: [phone] }));
+  hub.answer('get', '/devices/{deviceId}', () => phone);
+  hub.answer('patch', '/devices/{deviceId}/config', store);
+});
+
+async function openControls() {
+  await openApp(hub, '/devices');
+  fireEvent.press(await screen.findByRole('button', { name: 'Control phone' }));
+  await screen.findByRole('switch', { name: 'Battery sync' });
+}
+
+test('a change shows at once in the sheet and in the list, and sends only that field', async () => {
+  const saving = createGate();
+  hub.answer('patch', '/devices/{deviceId}/config', async (request) => {
+    await saving.pass();
+    return store(request);
+  });
+  await openControls();
+  expect(syncIsOff()).toBe(false);
+
+  fireEvent.press(batterySync());
+  await waitFor(() => expect(saving.wasReached()).toBe(true));
+  expect(batterySync()).not.toBeChecked();
+  expect(batterySync()).toBeBusy();
+  expect(alerts()).toBeChecked();
+  expect(alerts()).not.toBeBusy();
+  expect(syncIsOff()).toBe(true);
+
+  saving.open();
+  await waitFor(() => expect(batterySync()).not.toBeBusy());
+  expect(batterySync()).not.toBeChecked();
+  expect(syncIsOff()).toBe(true);
+  expect(changes()).toEqual([{ batterySyncEnabled: false }]);
+});
+
+test('a refused change goes back and says why, without undoing another change', async () => {
+  await openControls();
+  const refusing = createGate();
+  hub.respond('patch', '/devices/{deviceId}/config', async (request) => {
+    if (typeof request.body === 'object' && request.body && 'alertsEnabled' in request.body) {
+      return Response.json(store(request));
+    }
+    await refusing.pass();
+    return new Response('{"detail":"this device is locked"}', {
+      status: 409,
+      headers: { 'content-type': 'application/problem+json' },
+    });
+  });
+  fireEvent.press(batterySync());
+  fireEvent.press(alerts());
+  await waitFor(() => expect(alerts()).not.toBeChecked());
+  expect(batterySync()).not.toBeChecked();
+  refusing.open();
+
+  expect((await screen.findAllByText('this device is locked')).length).toBeGreaterThan(0);
+  await waitFor(() => expect(batterySync()).toBeChecked());
+  await waitFor(() => expect(alerts()).not.toBeBusy());
+  expect(alerts()).not.toBeChecked();
+  expect(syncIsOff()).toBe(false);
+  expect(phone.config).toMatchObject({ batterySyncEnabled: true, alertsEnabled: false });
+});
+
+test('a list that was read before the change does not undo it', async () => {
+  await openControls();
+  await hub.connect();
+  const before = phone;
+  const reading = createGate();
+  hub.answer('get', '/devices', async () => {
+    await reading.pass();
+    return { items: [before] };
+  });
+  hub.publish({ type: 'device.updated', data: { deviceId: 'phone' } });
+  await waitFor(() => expect(reading.wasReached()).toBe(true));
+
+  hub.answer('get', '/devices', () => new Promise<never>(() => undefined));
+  fireEvent.press(batterySync());
+  await waitFor(() => expect(phone.config.batterySyncEnabled).toBe(false));
+  reading.open();
+  await waitFor(() => expect(batterySync()).not.toBeBusy());
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  expect(syncIsOff()).toBe(true);
+});
+
+test('quick changes of one switch are sent in order and end with the last one', async () => {
+  await openControls();
+  const saving = createGate();
+  hub.answer('patch', '/devices/{deviceId}/config', async (request) => {
+    await saving.pass();
+    return store(request);
+  });
+  fireEvent.press(batterySync());
+  await waitFor(() => expect(batterySync()).not.toBeChecked());
+  fireEvent.press(batterySync());
+  await waitFor(() => expect(batterySync()).toBeChecked());
+  fireEvent.press(batterySync());
+  await waitFor(() => expect(batterySync()).not.toBeChecked());
+  expect(changes()).toHaveLength(1);
+  saving.open();
+  await waitFor(() => expect(batterySync()).not.toBeBusy());
+  expect(changes()).toEqual([
+    { batterySyncEnabled: false },
+    { batterySyncEnabled: true },
+    { batterySyncEnabled: false },
+  ]);
+  expect(batterySync()).not.toBeChecked();
+});
+
+test('a hub that stops answering leaves no change that only looks saved', async () => {
+  await openControls();
+  hub.answer('patch', '/devices/{deviceId}/config', () => new Promise<never>(() => undefined));
+  fireEvent.press(batterySync());
+  await act(() => jest.advanceTimersByTimeAsync(19_000));
+  expect(batterySync()).toBeBusy();
+  expect(syncIsOff()).toBe(true);
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(screen.getByText('Change not confirmed')).toBeOnTheScreen();
+  expect(batterySync()).toBeChecked();
+  expect(syncIsOff()).toBe(false);
+});
+
+test('a change made elsewhere reaches the open sheet', async () => {
+  await openControls();
+  await hub.connect();
+  phone = { ...phone, config: { ...phone.config, alertsEnabled: false } };
+  hub.publish({ type: 'device.updated', data: { deviceId: 'phone' } });
+  await waitFor(() => expect(alerts()).not.toBeChecked());
+});
+
+describe('the ADB port', () => {
+  async function openPort(current = 'Set ADB port') {
+    await openControls();
+    fireEvent.press(screen.getByRole('button', { name: current }));
+    return screen.findByLabelText('ADB port');
+  }
+  const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+  test.each(['', '0', '65536', '55.5', '-1', 'abc', '0x10'])('%s is not sent', async (typed) => {
+    fireEvent.changeText(await openPort(), typed);
+    save();
+    expect(screen.getByText('Enter a port from 1 to 65535.')).toBeOnTheScreen();
+    expect(changes()).toEqual([]);
+  });
+
+  test('is saved, opens the shell button and can be removed again', async () => {
+    fireEvent.changeText(await openPort(), ' 5555 ');
+    save();
+    expect(await screen.findByText('ADB port saved')).toBeOnTheScreen();
+    expect(changes()).toEqual([{ adbPort: 5555 }]);
+    expect(screen.getByRole('button', { name: 'Open Shell' })).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'ADB port: 5555' }));
+    expect(await screen.findByDisplayValue('5555')).toBeOnTheScreen();
+    hub.answer('patch', '/devices/{deviceId}/config', () => {
+      phone = createDevice();
+      return phone.config;
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText('ADB port removed')).toBeOnTheScreen();
+    expect(changes().at(-1)).toEqual({ adbPort: 0 });
+    expect(screen.queryByRole('button', { name: 'Open Shell' })).toBeNull();
+  });
+
+  test('a refusal stays next to the field and keeps what was typed', async () => {
+    const field = await openPort();
+    hub.fail('patch', '/devices/{deviceId}/config', 422, {
+      detail: 'validation failed',
+      errors: [{ location: 'body.adbPort', message: 'expected number <= 65535' }],
+    });
+    fireEvent.changeText(field, '5555');
+    save();
+    expect(await screen.findByText('expected number <= 65535')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('5555')).toBeOnTheScreen();
+  });
+
+  test('offers the ports that a computer already uses for this device', async () => {
+    hub.answer('get', '/adb/connections', {
+      items: [
+        { nodeId: 'desk', serial: '192.0.2.10:40123', state: 'device' },
+        { nodeId: 'laptop', serial: '192.0.2.10:40123', state: 'offline' },
+        { nodeId: 'desk', serial: '192.0.2.99:5555', state: 'device' },
+        { nodeId: 'desk', serial: 'USB0123', state: 'device' },
+      ],
+    });
+    await openPort();
+    fireEvent.press(await screen.findByRole('button', { name: /^Use 40123/ }));
+    expect(screen.getAllByRole('button', { name: /^Use / })).toHaveLength(1);
+    await waitFor(() => expect(changes()).toEqual([{ adbPort: 40_123 }]));
+  });
+});
+
+test('a MAC address is saved in one form, however it was typed', async () => {
+  phone = createDevice({ os: 'windows' });
+  await openControls();
+  fireEvent.press(screen.getByRole('button', { name: 'Set MAC address for Wake on LAN' }));
+  const field = await screen.findByLabelText('MAC address');
+  fireEvent.changeText(field, '00-00-5E');
+  fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText(/Enter 12 hex digits/)).toBeOnTheScreen();
+  fireEvent.changeText(field, '00005E-005301');
+  fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('MAC address saved')).toBeOnTheScreen();
+  expect(changes()).toEqual([{ macAddress: '00:00:5e:00:53:01' }]);
+});

@@ -24,8 +24,8 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 |---|---|---|---|
 | `ready` | none | the socket opens | refetches active queries, since events before it were not delivered |
 | `device.updated` | `deviceId` | a device's config, battery or online state changes | refetches that device and the list |
-| `devices.synced` | none | the tailnet sync adds or removes a device | refetches the list |
-| `node.updated` | `nodeId` | a node connects, disconnects or changes capabilities | refetches nodes |
+| `devices.synced` | none | the tailnet sync adds or removes a device | refetches the list and open devices |
+| `node.updated` | `nodeId` | a node connects, disconnects or changes capabilities | refetches nodes and ADB connections |
 | `notification.created` | `notificationId`, `deviceId` | a mirrored notification is stored | refetches the first page |
 | `note.created` | `noteId`, `deviceId` | a note is stored | refetches notes |
 | `note.deleted` | `noteId` | a note is deleted | removes it from the cache |

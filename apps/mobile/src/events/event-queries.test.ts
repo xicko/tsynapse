@@ -8,6 +8,7 @@ import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
+import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import type { Page } from '@/queries/pages';
 
@@ -18,6 +19,7 @@ const everyKey = {
   device: deviceKeys.detail('a'),
   otherDevice: deviceKeys.detail('b'),
   nodes: nodeKeys.list,
+  connections: remoteKeys.connections,
   notifications: notificationKeys.list({ deviceId: 'a' }),
   rules: notificationKeys.rules,
   notes: noteKeys.list,
@@ -39,8 +41,8 @@ const everyKey = {
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
   'device.updated': ['devices', 'device'],
-  'devices.synced': ['devices'],
-  'node.updated': ['nodes'],
+  'devices.synced': ['devices', 'device', 'otherDevice'],
+  'node.updated': ['nodes', 'connections'],
   'notification.created': ['notifications'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
