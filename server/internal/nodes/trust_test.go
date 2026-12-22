@@ -95,6 +95,24 @@ func TestFollowingTheReasonHelps(t *testing.T) {
 	}
 }
 
+func TestTheReasonForATakenNameHelps(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	const listed = "terminal:laptop.example.ts.net"
+	namesake := identity.Caller{Login: laptop.Login, DeviceID: "nOTHER9CNTRL", DeviceName: laptop.DeviceName}
+	h.trust(listed)
+	h.link(laptop, nodelink.CapabilityTerminal).unlink()
+	h.link(namesake, nodelink.CapabilityADB)
+	h.wantReason(namesake, "adb", laptop.DeviceID, "adb:"+namesake.DeviceID)
+	if reason := h.node(namesake).Withheld[0].Reason; strings.Contains(reason, "adb:"+namesake.DeviceName) {
+		t.Fatalf("%q names an entry that would trust another device", reason)
+	}
+
+	h.trust(listed + ",adb:" + namesake.DeviceID)
+	h.link(namesake, nodelink.CapabilityADB)
+	h.wantUsed(namesake, "adb")
+}
+
 func TestANodeIsTrustedPerCapability(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
