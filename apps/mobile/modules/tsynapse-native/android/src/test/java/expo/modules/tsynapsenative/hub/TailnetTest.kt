@@ -46,16 +46,39 @@ class TailnetTest {
     LinkAddress::class.java.getConstructor(String::class.java).newInstance("$address/32")
 
   @Test
-  fun `the tunnel is up only on a tailnet`() {
-    val tunnel = TailscaleTunnel(context)
+  fun `the Tailscale app carries a request only while its VPN is the active network`() {
+    val tunnel = TailscaleTunnel(context) { null }
+    val source = InetAddress.getByName("100.100.1.2")
     useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
-    assertFalse(tunnel.isUp())
+    assertFalse(tunnel.carries(source))
     useNetwork(NetworkCapabilities.TRANSPORT_VPN, "10.8.0.2")
-    assertFalse(tunnel.isUp())
+    assertFalse(tunnel.carries(source))
     useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "100.100.1.2")
-    assertFalse(tunnel.isUp())
+    assertFalse(tunnel.carries(source))
     useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2")
-    assertTrue(tunnel.isUp())
+    assertTrue(tunnel.carries(source))
+  }
+
+  @Test
+  fun `Tailscale without its app carries a request that leaves through its own interface`() {
+    useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
+    val interfaces = mutableMapOf("100.100.1.2" to "tailscale0", "192.168.1.5" to "wlan0", "100.70.0.9" to "rmnet1")
+    val tunnel = TailscaleTunnel(context) { interfaces[it.hostAddress] }
+    fun carriesFrom(address: String) = tunnel.carries(InetAddress.getByName(address))
+
+    assertTrue(carriesFrom("100.100.1.2"))
+    assertFalse("a request that leaves through the Wi-Fi", carriesFrom("192.168.1.5"))
+    assertFalse("a mobile network with an address like those of a tailnet", carriesFrom("100.70.0.9"))
+    assertFalse("a request without a source", tunnel.carries(null))
+    interfaces.remove("100.100.1.2")
+    assertFalse("an interface that went away", carriesFrom("100.100.1.2"))
+  }
+
+  @Test
+  fun `an address of this device belongs to its active interface`() {
+    useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
+    assertFalse(TailscaleTunnel(context).carries(InetAddress.getLoopbackAddress()))
+    assertFalse(TailscaleTunnel(context).carries(InetAddress.getByName("100.100.1.2")))
   }
 
   private class TailnetHub : AutoCloseable {

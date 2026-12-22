@@ -15,7 +15,10 @@ export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
   if (!state.tailscaleInstalled) {
     return (
       <Section label="Tailscale">
-        <Hint>Tailscale is not installed on this phone.</Hint>
+        <Hint>
+          The Tailscale app is not on this phone. When Tailscale runs without it, such as from a
+          root module, tsynapse uses it but cannot connect or disconnect it.
+        </Hint>
       </Section>
     );
   }

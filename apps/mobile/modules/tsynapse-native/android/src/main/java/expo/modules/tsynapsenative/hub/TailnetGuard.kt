@@ -15,9 +15,10 @@ internal class TailnetGuard(
   private val isTailnetAddress: (InetAddress) -> Boolean = { it.isOnTailnet },
 ) : Interceptor {
   override fun intercept(chain: Interceptor.Chain): Response {
-    val onTailnet = chain.connection()?.route()?.socketAddress?.address?.let(isTailnetAddress) == true
+    val connection = chain.connection()
+    val onTailnet = connection?.route()?.socketAddress?.address?.let(isTailnetAddress) == true
     if (hubIsOnTailnet() && !onTailnet) throw IOException("the hub is on the tailnet, but this address is not")
-    if (onTailnet && !tunnel.isUp()) throw IOException("the tailnet is not connected")
+    if (onTailnet && !tunnel.carries(connection?.socket()?.localAddress)) throw IOException("the tailnet is not connected")
     chain.request().tag(RouteTaken::class.java)?.onTailnet = onTailnet
     return chain.proceed(chain.request())
   }

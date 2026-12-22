@@ -77,10 +77,11 @@ test('Tailscale can be opened, connected and disconnected', async () => {
   expect(phone.calls).toEqual(['tailscale', 'connect', 'disconnect']);
 });
 
-test('offers nothing for Tailscale when it is not installed', async () => {
+test('offers and promises nothing for Tailscale without its app', async () => {
   phone.state = { ...phone.state, tailscaleInstalled: false };
   open();
-  expect(await screen.findByText('Tailscale is not installed on this phone.')).toBeOnTheScreen();
+  expect(await screen.findByText(/The Tailscale app is not on this phone/)).toBeOnTheScreen();
+  expect(screen.getByText('About every 15 minutes it looks for the hub.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
 });
 

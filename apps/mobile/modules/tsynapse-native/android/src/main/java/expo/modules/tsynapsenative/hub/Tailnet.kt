@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import java.net.InetAddress
+import java.net.NetworkInterface
+
+private const val TAILSCALE_INTERFACE = "tailscale"
 
 private val tailnetIPv6 = intArrayOf(0xfd, 0x7a, 0x11, 0x5c, 0xa1, 0xe0)
 
@@ -17,14 +20,25 @@ internal val InetAddress.isOnTailnet: Boolean
   }
 
 internal fun interface Tunnel {
-  fun isUp(): Boolean
+  fun carries(source: InetAddress?): Boolean
 }
 
-internal class TailscaleTunnel(private val context: Context) : Tunnel {
-  override fun isUp(): Boolean {
+internal class TailscaleTunnel(
+  private val context: Context,
+  private val activeInterfaceOf: (InetAddress) -> String? = ::activeInterface,
+) : Tunnel {
+  override fun carries(source: InetAddress?): Boolean = isVpnOfTailscale() || isInterfaceOfTailscale(source)
+
+  private fun isInterfaceOfTailscale(source: InetAddress?): Boolean =
+    source?.isOnTailnet == true && activeInterfaceOf(source)?.startsWith(TAILSCALE_INTERFACE) == true
+
+  private fun isVpnOfTailscale(): Boolean {
     val networks = context.getSystemService(ConnectivityManager::class.java) ?: return false
     val active = networks.activeNetwork ?: return false
     val isVpn = networks.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     return isVpn && networks.getLinkProperties(active)?.linkAddresses.orEmpty().any { it.address.isOnTailnet }
   }
 }
+
+private fun activeInterface(source: InetAddress): String? =
+  runCatching { NetworkInterface.getByInetAddress(source)?.takeIf { it.isUp }?.name }.getOrNull()
