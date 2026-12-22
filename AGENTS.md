@@ -11,8 +11,10 @@ Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md
 | `server/` | the Go module. One binary, `tsyn`, with `hub` and `node` modes |
 | `server/internal/<feature>/` | one feature: `api.go` (contract), `service.go`, `queries.sql`, `store/` (generated), tests |
 | `packages/api/` | the OpenAPI document and the TypeScript client generated from it |
+| `packages/ui/` | the theme, fonts and shared components of the apps |
 | `apps/mobile/` | the Expo app: Android, iOS and the web export |
 | `apps/desktop/` | the Tauri shell around the web export, with `tsyn node` as a sidecar |
+| `scripts/` | the checks of the repository. `verify/plan.mjs` lists what `pnpm verify` runs |
 | `deploy/` | Docker Compose and deployment settings |
 | `docs/` | durable documents only |
 
@@ -27,7 +29,19 @@ pnpm server:db        # Postgres for development and tests, on 127.0.0.1:54820
 pnpm server:test      # Go tests, with the race detector
 pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
 pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
+pnpm verify           # everything the workflows run, the gate before a merge
 ```
+
+## Verify
+
+`pnpm verify` runs the commands of `.github/workflows` side by side on this computer, prints one line for each and ends with `VERIFY PASSED` and the tested tree, or with `VERIFY FAILED` and the reason. The output of each check stays in `.verify/`.
+
+- **It needs** Go, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
+- **It refuses** files that are not committed, source files that Git ignores, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
+- **The desktop app and the Kotlin tests** run when the change touches the paths in `desktop.yml` or `android.yml`, or with `--all`. They need Rust, and the Android SDK with Java 17.
+- **One run at a time on a computer.** Port 7429 on loopback keeps runs apart, and a second one waits.
+- **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
+- **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a Mac compiles the server for Linux and Windows but does not test it there, and builds the desktop app only for itself.
 
 ## Code
 
@@ -67,9 +81,11 @@ pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
 - **No attribution trail.** No `Co-Authored-By` and no "Generated with" lines, in commits or pull requests.
 - **Branches:** `type/short-kebab-name`.
 - **One logical change per commit.** Merge commits only, never squash or rebase a merged branch.
-- **Stacked pull requests** each pass CI on their own, target the branch below, and say so in the first line: `Stacked on #N.`
+- **Stacked pull requests** each pass `pnpm verify` on their own, target the branch below, and say so in the first line: `Stacked on #N.`
 
 ## Pull requests
+
+**A pull request is merged only after `pnpm verify` passed on its newest commit.** After the merge, `git fetch` and compare `git rev-parse 'origin/main^{tree}'` with the tree that passed. If they differ, run `pnpm verify --all` on `main`.
 
 Title in commit form. Body in this order:
 
