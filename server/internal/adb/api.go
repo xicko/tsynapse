@@ -1,0 +1,71 @@
+package adb
+
+import (
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+const tag = "adb"
+
+type ADBConnection struct {
+	DeviceID string `json:"deviceId,omitempty" doc:"Absent when the serial is not a tailnet device"`
+	NodeID   string `json:"nodeId" doc:"The node that holds the connection"`
+	Serial   string `json:"serial"`
+	State    string `json:"state" enum:"device,offline,unauthorized,other"`
+	Model    string `json:"model,omitempty"`
+}
+
+type ADBConnectionList struct {
+	Items []ADBConnection `json:"items" nullable:"false"`
+}
+
+type PathInput struct {
+	DeviceID string `path:"deviceId" maxLength:"64"`
+}
+
+type RunADBInput struct {
+	PathInput
+	Body struct {
+		Arguments []string `json:"arguments" minItems:"1" maxItems:"64" doc:"The arguments after adb, one item each"`
+	}
+}
+
+type ADBResult struct {
+	NodeID    string `json:"nodeId"`
+	ExitCode  int    `json:"exitCode"`
+	Output    string `json:"output"`
+	Truncated bool   `json:"truncated"`
+}
+
+type UnlockDeviceInput struct {
+	PathInput
+	Body struct {
+		PIN string `json:"pin" minLength:"4" maxLength:"64" pattern:"^[0-9A-Za-z]+$" writeOnly:"true"`
+	}
+}
+
+type DeviceInputInput struct {
+	PathInput
+	Body struct {
+		Kind     string `json:"kind" enum:"key,text,tap,swipe"`
+		Key      string `json:"key,omitempty" pattern:"^[A-Z0-9_]{1,40}$" doc:"An Android key event name or number"`
+		Text     string `json:"text,omitempty" maxLength:"1000"`
+		X        int    `json:"x,omitempty" minimum:"0" maximum:"10000"`
+		Y        int    `json:"y,omitempty" minimum:"0" maximum:"10000"`
+		ToX      int    `json:"toX,omitempty" minimum:"0" maximum:"10000"`
+		ToY      int    `json:"toY,omitempty" minimum:"0" maximum:"10000"`
+		Duration int    `json:"durationMs,omitempty" minimum:"0" maximum:"10000"`
+	}
+}
+
+func (s *Service) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), core.NotImplemented[core.Empty, core.Output[ADBConnectionList]])
+	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), core.NotImplemented[PathInput, core.Output[ADBConnection]])
+	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), core.NotImplemented[RunADBInput, core.Output[ADBResult]])
+	huma.Register(api, core.Operation("unlock-device", http.MethodPost, "/devices/{deviceId}/adb/unlock", tag, "Unlock an Android device", http.StatusNoContent), core.NotImplemented[UnlockDeviceInput, core.Empty])
+	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), core.NotImplemented[DeviceInputInput, core.Empty])
+}

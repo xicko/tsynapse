@@ -1,0 +1,116 @@
+package files
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+const (
+	tag      = "files"
+	maxChunk = 64 << 20
+)
+
+type File struct {
+	ID        string     `json:"id" format:"uuid"`
+	DeviceID  string     `json:"deviceId"`
+	Name      string     `json:"name"`
+	MediaType string     `json:"mediaType"`
+	SizeBytes int64      `json:"sizeBytes"`
+	SHA256    string     `json:"sha256" doc:"Lowercase hex"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+}
+
+type Upload struct {
+	ID            string    `json:"id" format:"uuid" doc:"The file keeps this id once complete"`
+	SizeBytes     int64     `json:"sizeBytes"`
+	ReceivedBytes int64     `json:"receivedBytes"`
+	MaxChunkBytes int64     `json:"maxChunkBytes"`
+	ExpiresAt     time.Time `json:"expiresAt" doc:"When an unfinished upload is discarded"`
+}
+
+type FileSpace struct {
+	UsedBytes  int64 `json:"usedBytes" doc:"Used by stored files"`
+	FreeBytes  int64 `json:"freeBytes" doc:"Free on the hub's disk"`
+	TotalBytes int64 `json:"totalBytes"`
+}
+
+type ListInput struct {
+	core.PageInput
+	Search string `query:"search" maxLength:"200"`
+}
+
+type PathInput struct {
+	FileID string `path:"fileId" format:"uuid"`
+}
+
+type CreateUploadInput struct {
+	Body struct {
+		Name      string     `json:"name" minLength:"1" maxLength:"255"`
+		MediaType string     `json:"mediaType,omitempty" maxLength:"255" default:"application/octet-stream"`
+		SizeBytes int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`
+		SHA256    string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
+		ExpiresAt *time.Time `json:"expiresAt,omitempty" doc:"When the finished file is deleted"`
+	}
+}
+
+type UploadPathInput struct {
+	UploadID string `path:"uploadId" format:"uuid"`
+}
+
+type AppendInput struct {
+	UploadPathInput
+	Offset  int64  `header:"Upload-Offset" required:"true" minimum:"0" doc:"Must equal the bytes received so far"`
+	RawBody []byte `contentType:"application/offset+octet-stream"`
+}
+
+type AppendOutput struct {
+	Offset int64  `header:"Upload-Offset"`
+	State  string `header:"Upload-Status" enum:"incomplete,complete"`
+}
+
+type ContentInput struct {
+	PathInput
+	Range string `header:"Range" doc:"One byte range"`
+}
+
+func (s *Service) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("list-files", http.MethodGet, "/files", tag, "List files, newest first", http.StatusOK), core.NotImplemented[ListInput, core.Output[core.Page[File]]])
+	huma.Register(api, core.Operation("get-file", http.MethodGet, "/files/{fileId}", tag, "Read a file's details", http.StatusOK), core.NotImplemented[PathInput, core.Output[File]])
+	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), core.NotImplemented[PathInput, core.Empty])
+	huma.Register(api, contentOperation(), core.NotImplemented[ContentInput, huma.StreamResponse])
+	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), core.NotImplemented[core.Empty, core.Output[FileSpace]])
+	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), core.NotImplemented[CreateUploadInput, core.Created[Upload]])
+	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), core.NotImplemented[UploadPathInput, core.Output[Upload]])
+	huma.Register(api, appendOperation(), core.NotImplemented[AppendInput, AppendOutput])
+	huma.Register(api, core.Operation("cancel-upload", http.MethodDelete, "/uploads/{uploadId}", tag, "Discard an unfinished upload", http.StatusNoContent), core.NotImplemented[UploadPathInput, core.Empty])
+}
+
+func contentOperation() huma.Operation {
+	operation := core.Operation("get-file-content", http.MethodGet, "/files/{fileId}/content", tag, "Download a file", http.StatusOK)
+	operation.Responses = map[string]*huma.Response{
+		"200": binaryResponse("The whole file"),
+		"206": binaryResponse("The requested range"),
+	}
+	return operation
+}
+
+func binaryResponse(description string) *huma.Response {
+	return &huma.Response{
+		Description: description,
+		Content: map[string]*huma.MediaType{
+			"application/octet-stream": {Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}},
+		},
+	}
+}
+
+func appendOperation() huma.Operation {
+	operation := core.Operation("append-upload", http.MethodPatch, "/uploads/{uploadId}", tag, "Append a chunk to an upload", http.StatusNoContent)
+	operation.MaxBodyBytes = maxChunk
+	return operation
+}

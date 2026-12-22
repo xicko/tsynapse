@@ -1,0 +1,178 @@
+package hub
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/errgroup"
+	"tailscale.com/client/local"
+
+	"github.com/xicko/tsynapse/server/internal/adb"
+	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/audit"
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/database"
+	"github.com/xicko/tsynapse/server/internal/devices"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/files"
+	"github.com/xicko/tsynapse/server/internal/health"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/jobs"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/nodes"
+	"github.com/xicko/tsynapse/server/internal/notes"
+	"github.com/xicko/tsynapse/server/internal/notifications"
+	"github.com/xicko/tsynapse/server/internal/push"
+	"github.com/xicko/tsynapse/server/internal/settings"
+	"github.com/xicko/tsynapse/server/internal/terminals"
+	"github.com/xicko/tsynapse/server/internal/version"
+	"github.com/xicko/tsynapse/server/internal/web"
+)
+
+const shutdownTimeout = 15 * time.Second
+
+type Hub struct {
+	config   config.Hub
+	database *pgxpool.Pool
+	tailnet  *local.Client
+	events   *events.Hub
+	modules  []core.Module
+	logger   *slog.Logger
+}
+
+func New(settings config.Hub, pool *pgxpool.Pool, logger *slog.Logger) *Hub {
+	tailnet := &local.Client{Socket: settings.TailscaleSocket}
+	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(logger), logger: logger}
+	hub.modules = hub.buildModules()
+	return hub
+}
+
+func (h *Hub) buildModules() []core.Module {
+	registry := nodelink.NewRegistry()
+	dependencies := core.Dependencies{
+		Config:   h.config,
+		Database: h.database,
+		Tailnet:  h.tailnet,
+		Events:   h.events,
+		Nodes:    registry,
+		Logger:   h.logger,
+		Now:      time.Now,
+	}
+	settingsService := settings.New(dependencies)
+	dependencies.Settings = settingsService
+	auditService := audit.New(dependencies)
+	dependencies.Audit = auditService
+	pushService := push.New(dependencies)
+	dependencies.Push = pushService
+	devicesService := devices.New(dependencies)
+	dependencies.Devices = devicesService
+	agentsService := agents.New(dependencies)
+
+	return []core.Module{
+		settingsService,
+		auditService,
+		pushService,
+		devicesService,
+		nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService}),
+		adb.New(dependencies),
+		notifications.New(dependencies),
+		notes.New(dependencies),
+		jobs.New(dependencies),
+		files.New(dependencies),
+		terminals.New(dependencies),
+		agentsService,
+	}
+}
+
+func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
+	options := httpx.Options{
+		Version:        version.Current(),
+		Logger:         h.logger,
+		AllowedOrigins: h.config.AllowedOrigins,
+		AllowedHosts:   h.config.AllowedHosts,
+		Events:         h.events,
+		Health:         health.Routes(func(ctx context.Context) error { return h.database.Ping(ctx) }, h.logger),
+		Modules:        h.modules,
+	}
+	if h.config.WebDir != "" {
+		options.Web = web.Handler(os.DirFS(h.config.WebDir))
+	}
+	if h.config.Environment == config.Development {
+		me := identity.Caller{Login: "dev@localhost", DisplayName: "Developer", DeviceID: "dev", DeviceName: "localhost"}
+		options.Resolver = identity.Fixed{Caller: me}
+		options.Policy = identity.Policy{Logins: []string{me.Login}}
+		options.AllowedHosts = append(options.AllowedHosts, "127.0.0.1", "localhost")
+		options.AllowedOrigins = append(options.AllowedOrigins, "http://localhost:8081", "http://localhost:1420")
+	} else {
+		options.Resolver = identity.NewTailscale(h.tailnet)
+		options.Policy = identity.Policy{Logins: h.config.AllowedLogins, Tags: h.config.AllowedTags}
+		names, err := h.ownNames(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		options.AllowedHosts = append(options.AllowedHosts, names...)
+	}
+	handler, api := httpx.NewRouter(options)
+	return handler, api, nil
+}
+
+func (h *Hub) Run(ctx context.Context) error {
+	handler, _, err := h.Handler(ctx)
+	if err != nil {
+		return err
+	}
+	group, ctx := errgroup.WithContext(ctx)
+	for _, module := range h.modules {
+		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })
+	}
+	server := httpx.NewServer(h.config.Listen, handler)
+	group.Go(func() error {
+		h.logger.Info("listening", "address", h.config.Listen, "version", version.Current())
+		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("serve: %w", err)
+		}
+		return nil
+	})
+	group.Go(func() error {
+		<-ctx.Done()
+		stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+		defer cancel()
+		return server.Shutdown(stopping)
+	})
+	return group.Wait()
+}
+
+func Start(ctx context.Context, settings config.Hub, logger *slog.Logger) error {
+	if err := database.Migrate(ctx, settings.DatabaseURL); err != nil {
+		return err
+	}
+	pool, err := database.Open(ctx, settings.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return New(settings, pool, logger).Run(ctx)
+}
+
+func Document() ([]byte, error) {
+	logger := slog.New(slog.DiscardHandler)
+	hub := New(config.Hub{}, nil, logger)
+	_, api := httpx.NewRouter(httpx.Options{Version: "1", Logger: logger, Modules: hub.modules})
+	return api.OpenAPI().MarshalJSON()
+}
+
+func ignoreCancelled(err error) error {
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
+	return err
+}
