@@ -15,8 +15,9 @@ const (
 const (
 	MethodHello         = "node.hello"
 	MethodBatteryReport = "battery.report"
-	MethodAgentEvent    = "agent.event"
+	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
+	MethodAgentSync     = "agent.sync"
 
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"
@@ -108,36 +109,57 @@ type AgentProviders struct {
 
 type AgentStart struct {
 	SessionID      string `json:"sessionId"`
+	Run            int64  `json:"run"`
 	Provider       string `json:"provider"`
 	Directory      string `json:"directory"`
 	Prompt         string `json:"prompt"`
 	Model          string `json:"model,omitempty"`
 	ApprovalPolicy string `json:"approvalPolicy"`
 	ResumeToken    string `json:"resumeToken,omitempty"`
+	LastEvent      int64  `json:"lastEvent"`
+}
+
+type AgentStarted struct {
+	Instance string `json:"instance"`
 }
 
 type AgentSend struct {
 	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
 	Text      string `json:"text"`
 }
 
 type AgentStop struct {
 	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
 }
 
 type AgentEvent struct {
-	SessionID   string    `json:"sessionId"`
+	Number      int64     `json:"number"`
+	Run         int64     `json:"run"`
 	Kind        string    `json:"kind"`
 	Text        string    `json:"text,omitempty"`
 	Tool        string    `json:"tool,omitempty"`
 	Detail      string    `json:"detail,omitempty"`
 	State       string    `json:"state,omitempty"`
 	ResumeToken string    `json:"resumeToken,omitempty"`
+	ApprovalID  string    `json:"approvalId,omitempty"`
 	At          time.Time `json:"at"`
 }
 
+type AgentEvents struct {
+	SessionID string       `json:"sessionId"`
+	Events    []AgentEvent `json:"events"`
+}
+
+type AgentReceipt struct {
+	LastEvent int64 `json:"lastEvent"`
+}
+
 type AgentApproval struct {
+	ID        string `json:"id"`
 	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
 	Tool      string `json:"tool"`
 	Summary   string `json:"summary"`
 }
@@ -145,4 +167,18 @@ type AgentApproval struct {
 type AgentDecision struct {
 	Allowed bool   `json:"allowed"`
 	Reason  string `json:"reason,omitempty"`
+}
+
+type AgentRun struct {
+	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
+}
+
+type AgentSync struct {
+	Instance string     `json:"instance"`
+	Running  []AgentRun `json:"running"`
+}
+
+type AgentSyncResult struct {
+	Stop []AgentRun `json:"stop"`
 }
