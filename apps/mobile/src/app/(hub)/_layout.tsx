@@ -1,0 +1,35 @@
+import { Redirect, Stack } from 'expo-router';
+import { SheetProvider } from 'react-native-actions-sheet';
+
+import { ConnectionToasts } from '@/events/connection-toasts';
+import { HubSessionProvider } from '@/hub/hub-session';
+import { useHubStore } from '@/hub/hub-store';
+import { LockGate } from '@/lock/lock-gate';
+import { BackButton } from '@/navigation/back-button';
+import { AppSheets } from '@/sheets/app-sheets';
+import { headerOptions } from '@/theme/app-theme';
+
+export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
+
+const pageOptions = { ...headerOptions, headerLeft: BackButton, animation: 'fade' } as const;
+
+export default function HubLayout() {
+  const hubUrl = useHubStore((state) => state.hubUrl);
+  if (hubUrl === null) return <Redirect href="/connect" />;
+  return (
+    <LockGate>
+      <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
+        <SheetProvider>
+          <ConnectionToasts />
+          <Stack screenOptions={pageOptions}>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="nodes" options={{ title: 'Computers' }} />
+          </Stack>
+          <AppSheets />
+        </SheetProvider>
+      </HubSessionProvider>
+    </LockGate>
+  );
+}

@@ -1,0 +1,113 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { useHubStore } from '@/hub/hub-store';
+import { storage, storageKeys } from '@/storage/storage';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { useThemeStore } from '@/theme/theme-store';
+
+import { SettingsScreen } from './settings-screen';
+
+const hub = installFakeHub();
+let saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
+
+const alerts = () => screen.getByRole('switch', { name: 'Device alerts' });
+const wake = () => screen.getByRole('switch', { name: 'Wake-on-LAN' });
+
+function store({ body }: FakeRequest) {
+  saved = { ...saved, ...(body as object) };
+  return saved;
+}
+
+beforeEach(() => {
+  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
+  hub.answer('get', '/settings', () => saved);
+  hub.answer('patch', '/settings', store);
+});
+
+async function open() {
+  renderWithHub(hub, <SettingsScreen />);
+  await waitFor(() => expect(alerts()).toBeChecked());
+}
+
+test('switches cannot be used before the settings are known', async () => {
+  hub.answer('get', '/settings', () => new Promise<never>(() => undefined));
+  renderWithHub(hub, <SettingsScreen />);
+  expect(alerts()).toBeDisabled();
+  expect(screen.getAllByText('No data')).toHaveLength(2);
+  await act(() => Promise.resolve());
+});
+
+test('a change shows at once and sends only that field', async () => {
+  const saving = createGate();
+  hub.answer('patch', '/settings', async (request) => {
+    await saving.pass();
+    return store(request);
+  });
+  await open();
+  fireEvent.press(alerts());
+  await waitFor(() => expect(saving.wasReached()).toBe(true));
+  expect(alerts()).not.toBeChecked();
+  saving.open();
+  await waitFor(() => expect(hub.countOf('get', '/settings')).toBe(2));
+  expect(alerts()).not.toBeChecked();
+  expect(hub.requests.find(({ method }) => method === 'PATCH')?.body).toEqual({
+    alertsEnabled: false,
+  });
+});
+
+test('a refused change goes back and says why, without undoing the other switch', async () => {
+  await open();
+  hub.respond('patch', '/settings', ({ body }) => {
+    if (typeof body === 'object' && body && 'alertsEnabled' in body) {
+      return new Response('{"detail":"alerts are locked"}', {
+        status: 409,
+        headers: { 'content-type': 'application/problem+json' },
+      });
+    }
+    return Response.json(store({ method: 'PATCH', path: '/settings', query: {}, body }));
+  });
+  fireEvent.press(alerts());
+  fireEvent.press(wake());
+  expect(await screen.findByText('alerts are locked')).toBeOnTheScreen();
+  await waitFor(() => expect(alerts()).toBeChecked());
+  await waitFor(() => expect(saved.wakeEnabled).toBe(false));
+  await waitFor(() => expect(wake()).not.toBeChecked());
+});
+
+test('a change made on another device arrives through its event', async () => {
+  await open();
+  hub.connect();
+  saved = { ...saved, wakeEnabled: false };
+  hub.publish({ type: 'settings.updated', data: undefined });
+  await waitFor(() => expect(wake()).not.toBeChecked());
+});
+
+test('the rest of the screen works while the hub fails', async () => {
+  hub.fail('get', '/settings', 500, { detail: 'the database is away' });
+  renderWithHub(hub, <SettingsScreen />);
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  const before = useThemeStore.getState().theme;
+  fireEvent.press(screen.getByText('Toggle Theme'));
+  expect(useThemeStore.getState().theme).not.toBe(before);
+  expect(storage.getString(storageKeys.theme)).toBe(useThemeStore.getState().theme);
+});
+
+test('the hub address changes only after the new one was checked', async () => {
+  act(() => useHubStore.getState().saveHubUrl(hub.url));
+  await open();
+  fireEvent.press(screen.getByText('Change Hub Address'));
+  const field = await screen.findByLabelText('Hub address');
+
+  hub.reachable = false;
+  fireEvent.changeText(field, 'other');
+  fireEvent.press(screen.getByText('Check and use'));
+  expect(await screen.findByText(/did not answer/)).toBeOnTheScreen();
+  expect(useHubStore.getState().hubUrl).toBe(hub.url);
+
+  hub.reachable = true;
+  fireEvent.press(screen.getByText('Check and use'));
+  await waitFor(() => expect(useHubStore.getState().hubUrl).toBe('http://other:7420'));
+  expect(storage.getString(storageKeys.hubUrl)).toBe('http://other:7420');
+});

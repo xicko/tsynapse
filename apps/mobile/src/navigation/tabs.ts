@@ -1,0 +1,21 @@
+import {
+  Bell,
+  Box,
+  Clock,
+  Layers2,
+  MessageCircle,
+  MonitorSmartphone,
+  TerminalSquare,
+} from '@tamagui/lucide-icons';
+
+export const tabs = [
+  { name: 'devices', title: 'Devices', icon: MonitorSmartphone },
+  { name: 'notifications', title: 'Notifications', icon: Bell },
+  { name: 'app-control', title: 'App Control', icon: Layers2 },
+  { name: 'shell', title: 'Shell', icon: TerminalSquare },
+  { name: 'message', title: 'Message', icon: MessageCircle },
+  { name: 'storage', title: 'Storage', icon: Box },
+  { name: 'crons', title: 'Crons', icon: Clock },
+] as const;
+
+export type Tab = (typeof tabs)[number];
