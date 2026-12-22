@@ -1,0 +1,97 @@
+package expo.modules.tsynapsenative
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import android.os.PowerManager
+import androidx.core.app.NotificationManagerCompat
+import expo.modules.interfaces.permissions.Permissions
+import expo.modules.interfaces.permissions.PermissionsResponse
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.tsynapsenative.mirror.MirrorListener
+import expo.modules.tsynapsenative.push.takeOpenedMessage
+
+private const val MESSAGE_OPENED = "onMessageOpened"
+
+class TsynapseNativeModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
+
+  private val services: Services
+    get() = Services.of(context)
+
+  private val screens: SystemScreens
+    get() = SystemScreens(context)
+
+  @Volatile
+  private var openedMessage: Map<String, String>? = null
+
+  override fun definition() = ModuleDefinition {
+    Name("TsynapseNative")
+
+    Events(MESSAGE_OPENED)
+
+    OnNewIntent { intent ->
+      takeOpenedMessage(intent)?.let {
+        openedMessage = it
+        sendEvent(MESSAGE_OPENED)
+      }
+    }
+
+    Function("getHubUrl") { services.settings.hubUrl }
+    Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }
+    Function("start") { services.start() }
+    AsyncFunction("getState") { state() }
+
+    Function("setConnectionService") { enabled: Boolean -> services.useConnectionService(enabled) }
+    Function("setConnectionNotices") { enabled: Boolean -> services.useConnectionNotices(enabled) }
+
+    AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }
+    Function("openNotificationSettings") { screens.openNotificationSettings() }
+    Function("openMirrorSettings") { screens.openMirrorSettings() }
+    Function("openAppInfo") { screens.openAppInfo() }
+    Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
+
+    Function("openTailscale") { services.tailscale.open() }
+    Function("connectTailscale") { services.tailscale.connect() }
+    Function("disconnectTailscale") { services.tailscale.disconnect() }
+
+    Function("takeOpenedMessage") {
+      val message = openedMessage ?: takeOpenedMessage(appContext.currentActivity?.intent)
+      openedMessage = null
+      message
+    }
+  }
+
+  private fun state(): Map<String, Any> = mapOf(
+    "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
+    "mirrorAllowed" to MirrorListener.isAllowed(context),
+    "batteryUnrestricted" to isBatteryUnrestricted(),
+    "tailscaleInstalled" to services.tailscale.isInstalled,
+    "pushSetUp" to services.push.isSetUp,
+    "connectionService" to services.settings.connectionServiceEnabled,
+    "connectionNotices" to services.settings.connectionNoticesEnabled,
+    "waitingNotifications" to services.outbox.size,
+  )
+
+  private fun isBatteryUnrestricted(): Boolean =
+    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
+
+  private fun askForNotifications(promise: Promise) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      Permissions.askForPermissionsWithPermissionsManager(
+        appContext.permissions,
+        promise,
+        Manifest.permission.POST_NOTIFICATIONS,
+      )
+      return
+    }
+    val granted = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    promise.resolve(
+      mapOf(PermissionsResponse.GRANTED_KEY to granted, PermissionsResponse.CAN_ASK_AGAIN_KEY to false)
+    )
+  }
+}

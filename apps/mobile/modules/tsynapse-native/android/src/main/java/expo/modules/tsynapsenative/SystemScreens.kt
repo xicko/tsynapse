@@ -1,0 +1,46 @@
+package expo.modules.tsynapsenative
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import expo.modules.tsynapsenative.mirror.MirrorListener
+
+internal class SystemScreens(private val context: Context) {
+  private val thisApp = Uri.fromParts("package", context.packageName, null)
+
+  fun openAppInfo(): Boolean = openFirst(appInfo())
+
+  fun openNotificationSettings(): Boolean = openFirst(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+    appInfo(),
+  )
+
+  fun openMirrorSettings(): Boolean {
+    val allListeners = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return openFirst(allListeners)
+    val thisListener = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+      Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+      MirrorListener.component(context).flattenToString(),
+    )
+    return openFirst(thisListener, allListeners)
+  }
+
+  fun askForUnrestrictedBattery(): Boolean = openFirst(
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, thisApp),
+    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+  )
+
+  private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
+
+  private fun openFirst(vararg screens: Intent): Boolean = screens.any { screen ->
+    try {
+      context.startActivity(screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
+    } catch (_: ActivityNotFoundException) {
+      false
+    }
+  }
+}

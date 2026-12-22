@@ -1,0 +1,107 @@
+package expo.modules.tsynapsenative
+
+import android.content.Context
+import expo.modules.tsynapsenative.battery.Battery
+import expo.modules.tsynapsenative.battery.BatteryReporter
+import expo.modules.tsynapsenative.connection.ConnectionNotice
+import expo.modules.tsynapsenative.connection.HubWatch
+import expo.modules.tsynapsenative.connection.Tailscale
+import expo.modules.tsynapsenative.hub.HubApi
+import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.hub.TailnetGuard
+import expo.modules.tsynapsenative.hub.TailscaleTunnel
+import expo.modules.tsynapsenative.mirror.Delivery
+import expo.modules.tsynapsenative.mirror.MirrorListener
+import expo.modules.tsynapsenative.mirror.NotificationFilter
+import expo.modules.tsynapsenative.mirror.NotificationMirror
+import expo.modules.tsynapsenative.mirror.NotificationReader
+import expo.modules.tsynapsenative.push.FirebasePushTokens
+import expo.modules.tsynapsenative.push.PushRegistration
+import expo.modules.tsynapsenative.push.PushTokens
+import expo.modules.tsynapsenative.schedule.WorkSchedule
+import expo.modules.tsynapsenative.storage.Connection
+import expo.modules.tsynapsenative.storage.Outbox
+import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.storage.ServiceSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+internal class Services(
+  private val context: Context,
+  pushTokens: PushTokens = FirebasePushTokens(context),
+  scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+) {
+  private val database = ServiceDatabase(context)
+  private val schedule = WorkSchedule(context)
+  private val notice = ConnectionNotice(context)
+
+  val settings = ServiceSettings(database)
+  val outbox = Outbox(database)
+  val tailscale = Tailscale(context)
+
+  private val hub = HubLink(
+    HubApi(TailnetGuard(TailscaleTunnel(context), settings::hubIsOnTailnet)),
+    settings,
+  )
+  private val delivery = Delivery(outbox, hub)
+
+  val push = PushRegistration(settings, hub, pushTokens)
+  val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
+  val watch = HubWatch(settings, hub, tailscale::connect, notice::show)
+  val mirror = NotificationMirror(
+    filter = NotificationFilter(context.packageName),
+    reader = NotificationReader(context.packageManager),
+    outbox = outbox,
+    delivery = delivery,
+    scope = scope,
+    inOrder = Dispatchers.IO.limitedParallelism(1),
+    deliverLater = schedule::deliver,
+  )
+
+  fun useHub(hubUrl: String) {
+    if (settings.useHub(hubUrl)) notice.hide()
+    start()
+  }
+
+  fun start() {
+    if (settings.hubUrl == null) return
+    settings.forgetSentPushToken()
+    MirrorListener.bindAgain(context)
+    schedule.start(settings.connectionServiceEnabled)
+  }
+
+  fun useConnectionService(enabled: Boolean) {
+    settings.connectionServiceEnabled = enabled
+    if (!enabled) forgetConnection()
+    start()
+  }
+
+  fun useConnectionNotices(enabled: Boolean) {
+    settings.connectionNoticesEnabled = enabled
+    if (!enabled) notice.hide()
+  }
+
+  suspend fun deliver(): Boolean {
+    val delivered = delivery.deliverAll()
+    return push.register() && delivered
+  }
+
+  private fun forgetConnection() {
+    settings.connection = Connection.OK
+    notice.hide()
+  }
+
+  companion object {
+    @Volatile
+    private var current: Services? = null
+
+    fun of(context: Context): Services = current ?: synchronized(this) {
+      current ?: Services(context.applicationContext).also { current = it }
+    }
+
+    fun replace(services: Services?) {
+      current = services
+    }
+  }
+}
