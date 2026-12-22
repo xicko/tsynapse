@@ -12,10 +12,16 @@ internal enum class PortAccess(val value: String) {
   EVERYWHERE("everywhere");
 
   companion object {
-    private val thisPhone = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+    private val thisPhone = listOf(
+      InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)),
+      InetAddress.getByAddress(ByteArray(15) + 1),
+    )
 
-    fun of(port: Int, patienceMillis: Int = 500): PortAccess = try {
-      Socket().use { it.connect(InetSocketAddress(thisPhone, port), patienceMillis) }
+    fun of(port: Int, patienceMillis: Int = 500): PortAccess =
+      thisPhone.maxOf { reach(InetSocketAddress(it, port), patienceMillis) }
+
+    private fun reach(address: InetSocketAddress, patienceMillis: Int): PortAccess = try {
+      Socket().use { it.connect(address, patienceMillis) }
       EVERYWHERE
     } catch (_: SocketTimeoutException) {
       TAILNET

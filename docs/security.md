@@ -71,6 +71,7 @@ ADB cannot listen on one interface only: it takes a port, not an address. So the
 
 The app looks at the port that ADB is set to, whoever opened it. Before Android 12 it cannot read that setting, so it finds another port than 5555 only with **Check with root**.
 
+- The app tries the port over IPv4 and IPv6. A limit that covers only one of them counts as open to every network.
 - An open port that is not limited is shown as a warning. The hub can use it as it is: root checks that ADB is what answers there, and nothing on the phone changes.
 - The app can also limit or close the port until the next restart. It never moves ADB to another port.
 - It does not install its module next to another one that opens ADB, and does not change the other one. It finds a module or start script by the name of the setting, `adb.tcp.port`, in its files.

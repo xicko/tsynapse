@@ -43,7 +43,10 @@ internal class TailscaleTunnel(
   private fun addressOfInterface(): InetAddress? =
     ownAddresses().find { it is Inet4Address && isInterfaceOfTailscale(it) }
 
-  private fun link(): LinkProperties? {
+  private fun isInterfaceOfTailscale(source: InetAddress?): Boolean =
+    source?.isOnTailnet == true && activeInterfaceOf(source)?.startsWith(TAILSCALE_INTERFACE) == true
+
+  private fun vpnOfTailscale(): LinkProperties? {
     val networks = context.getSystemService(ConnectivityManager::class.java) ?: return null
     val active = networks.activeNetwork ?: return null
     val isVpn = networks.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true

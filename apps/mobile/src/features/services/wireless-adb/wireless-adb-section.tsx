@@ -93,7 +93,7 @@ function ModuleHints({ afterRestart, otherModule }: WirelessAdbState) {
       ) : null}
       {otherModule ? (
         <Hint>
-          Another module on this phone opens ADB after every restart, to every network. tsynapse
+          Another module on this phone opens ADB after every restart, with its own rules. tsynapse
           does not change it.
         </Hint>
       ) : null}
