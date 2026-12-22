@@ -11,6 +11,11 @@ test('finds line and block comments', () => {
   assert.deepEqual(texts('a // b\n/* c */ d', 'x.go'), ['// b', '/* c */']);
 });
 
+test('finds comments in Kotlin after literals that look like one', () => {
+  const source = `/** a */\nval quote = '"' // b\nval url = "http://\${host}" /* c */`;
+  assert.deepEqual(texts(source, 'x.kt'), ['/** a */', '// b', '/* c */']);
+});
+
 test('ignores comment markers inside literals', () => {
   assert.deepEqual(texts('u := "http://x"; r := `/* */`; c := \'"\'', 'x.go'), []);
   assert.deepEqual(texts('let u = r#"// "quoted""#; fn f<\'a>(x: &\'a str) {}', 'x.rs'), []);
