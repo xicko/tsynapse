@@ -38,7 +38,7 @@ export function BatteryBar({ battery, now }: BatteryBarProps) {
           {level}%
         </Text>
         {charging ? <Zap strokeWidth={1.4} size={14} aria-label="Charging" /> : null}
-        <Text fontSize="$1" color="$color9">
+        <Text fontSize="$1" color="$color11">
           {`${new Date(measuredAt).toLocaleTimeString()} (${formatAgo(measuredAt, now)})`}
         </Text>
       </XStack>
