@@ -1,15 +1,22 @@
 package files
 
 import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
 	"io"
 	"mime"
+	"net"
 	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
 func TestDownloadHeaders(t *testing.T) {
@@ -195,5 +202,105 @@ func TestHandlersNeedNoParticularRouter(t *testing.T) {
 	coretest.WantStatus(t, downloaded.Code, http.StatusPartialContent)
 	if downloaded.Body.String() != "bc" {
 		t.Fatalf("body = %q, want bc", downloaded.Body)
+	}
+}
+
+func (h *harness) startDownload(id string) net.Conn {
+	h.t.Helper()
+	connection := h.dial()
+	if err := connection.(*net.TCPConn).SetReadBuffer(4 << 10); err != nil {
+		h.t.Fatal(err)
+	}
+	h.speak(connection, http.MethodGet, "/files/"+id+"/content", nil)
+	return connection
+}
+
+func TestAnUnreadDownloadEnds(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.service.idle = 300 * time.Millisecond
+	content := pattern(16<<20, 1)
+	file := h.store("a", content)
+	response := h.hear(h.startDownload(file.ID))
+	time.Sleep(time.Second)
+	received, err := io.ReadAll(response.Body)
+	if err == nil || len(received) >= len(content) || !bytes.HasPrefix(content, received) {
+		t.Fatalf("received %d bytes, %v; want an early end", len(received), err)
+	}
+	h.wantContent(file.ID, content)
+}
+
+func TestASlowDownloadIsNotStalled(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.service.idle = time.Second
+	content := pattern(16<<20, 1)
+	file := h.store("a", content)
+	response := h.hear(h.startDownload(file.ID))
+	received := bytes.Buffer{}
+	for range 16 {
+		if _, err := io.CopyN(&received, response.Body, 1<<20); err != nil {
+			t.Fatalf("after %d bytes: %v", received.Len(), err)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if !bytes.Equal(received.Bytes(), content) {
+		t.Fatal("the content changed on the way")
+	}
+}
+
+func TestAConnectionOutlivesADownload(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.service.idle = 200 * time.Millisecond
+	file := h.store("a", []byte("abc"))
+	connection := h.dial()
+	reader := bufio.NewReader(connection)
+	ask := func(path string) string {
+		h.speak(connection, http.MethodGet, path, nil)
+		response, err := http.ReadResponse(reader, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		defer response.Body.Close()
+		body, err := io.ReadAll(response.Body)
+		if err != nil || response.StatusCode != http.StatusOK {
+			t.Fatalf("%s: status = %d, %v", path, response.StatusCode, err)
+		}
+		return string(body)
+	}
+	if body := ask("/files/" + file.ID + "/content"); body != "abc" {
+		t.Fatalf("body = %q, want abc", body)
+	}
+	time.Sleep(400 * time.Millisecond)
+	ask("/files/" + file.ID)
+}
+
+func TestStoppingEndsADownload(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	server := httpx.NewServer("", h.handler())
+	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	h.url = "http://" + listener.Addr().String() + httpx.BasePath
+	file := h.store("a", pattern(16<<20, 1))
+	stop := h.run()
+	response := h.hear(h.startDownload(file.ID))
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d", response.StatusCode)
+	}
+
+	stop()
+	ctx, cancel := context.WithTimeout(t.Context(), patience)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		t.Fatalf("the server did not stop: %v", err)
+	}
+	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
+		t.Fatal(err)
 	}
 }

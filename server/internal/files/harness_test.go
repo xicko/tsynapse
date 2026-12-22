@@ -106,6 +106,12 @@ func (h *harness) restart() {
 	h.t.Helper()
 	h.service = New(h.fixture.Dependencies)
 	h.setFree(1 << 40)
+	server := httptest.NewServer(h.handler())
+	h.t.Cleanup(server.Close)
+	h.url = server.URL + httpx.BasePath
+}
+
+func (h *harness) handler() http.Handler {
 	handler, _ := httpx.NewRouter(httpx.Options{
 		Version:      "test",
 		Logger:       slog.New(slog.DiscardHandler),
@@ -114,9 +120,7 @@ func (h *harness) restart() {
 		AllowedHosts: []string{"127.0.0.1"},
 		Modules:      []core.Module{h.service},
 	})
-	server := httptest.NewServer(handler)
-	h.t.Cleanup(server.Close)
-	h.url = server.URL + httpx.BasePath
+	return handler
 }
 
 func (h *harness) setFree(free int64) {

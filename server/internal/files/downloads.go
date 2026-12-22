@@ -53,7 +53,7 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 		} else {
 			response.SetStatus(http.StatusOK)
 		}
-		s.send(response.BodyWriter(), content, selected, id)
+		s.send(response, content, selected, id)
 	}}, nil
 }
 
@@ -78,14 +78,16 @@ func (s *Service) openFile(ctx context.Context, id uuid.UUID) (*os.File, error) 
 	}
 }
 
-func (s *Service) send(target io.Writer, content *os.File, selected section, id uuid.UUID) {
+func (s *Service) send(response huma.Context, content *os.File, selected section, id uuid.UUID) {
 	if _, err := content.Seek(selected.start, io.SeekStart); err != nil {
 		s.dependencies.Logger.Error("find a range in the content", "file", id, "error", err)
 		return
 	}
-	_, err := io.CopyN(target, content, selected.length)
+	ctx, done := s.untilStopped(response.Context())
+	defer done()
+	err := outgoingTo(response).copyFrom(ctx, content, selected.length, s.idle)
 	switch {
-	case errors.Is(err, io.EOF):
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		s.dependencies.Logger.Error("the content is shorter than its row says", "file", id)
 	case err != nil:
 		s.dependencies.Logger.Debug("a download ended early", "file", id, "error", err)
