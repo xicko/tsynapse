@@ -151,8 +151,11 @@ func withBuffers(t *testing.T, buffered int, handlers map[string]Handler, use fu
 		peers, ended := make(chan *Peer, 1), make(chan error, 1)
 		listener := pipes{accepted: make(chan net.Conn), closed: make(chan struct{}), wires: make(chan *wire, 1), buffered: buffered}
 		server := &http.Server{Handler: serveClient(handlers, peers, ended), ReadHeaderTimeout: time.Minute}
-		served := make(chan error, 1)
-		go func() { served <- server.Serve(listener) }()
+		served := make(chan struct{})
+		go func() {
+			defer close(served)
+			_ = server.Serve(listener)
+		}()
 		defer func() {
 			_ = server.Close()
 			<-served
