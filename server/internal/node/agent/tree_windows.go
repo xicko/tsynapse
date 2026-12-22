@@ -10,8 +10,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-type member struct{}
-
 type tree struct {
 	job    windows.Handle
 	closed sync.Once
@@ -19,7 +17,7 @@ type tree struct {
 
 func prepareTree(*exec.Cmd) {}
 
-func openTree(command *exec.Cmd, _ string) (*tree, error) {
+func openTree(command *exec.Cmd, _ string, _ func(map[int]int64)) (*tree, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create a job: %w", err)
@@ -43,15 +41,13 @@ func openTree(command *exec.Cmd, _ string) (*tree, error) {
 	return opened, nil
 }
 
-func (t *tree) members([]member) []member {
-	return nil
-}
+func (t *tree) look() {}
 
 func (t *tree) terminate() {
 	_ = windows.TerminateJobObject(t.job, 1)
 }
 
-func (t *tree) kill([]member) {
+func (t *tree) kill() {
 	_ = windows.TerminateJobObject(t.job, 1)
 }
 
@@ -59,4 +55,4 @@ func (t *tree) close() {
 	t.closed.Do(func() { _ = windows.CloseHandle(t.job) })
 }
 
-func killLeftovers(string) {}
+func killLeftovers(string, map[int]int64) {}

@@ -28,7 +28,7 @@ func listProcesses(marker string) ([]member, error) {
 			parent:  int(process.Eproc.Ppid),
 			group:   int(process.Eproc.Pgid),
 			started: process.Proc.P_starttime.Nano(),
-			marked:  carries(id, marker),
+			marked:  marker != "" && carries(id, marker),
 		})
 	}
 	return found, nil

@@ -95,6 +95,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		sessionID:   s.id,
 		receive:     relay.receive,
 		skipped:     func() { s.problem("a message from the agent was too long to read") },
+		remember:    roster{folder: s.box.folder, sessionID: s.id, logger: s.logger}.save,
 	})
 	if err != nil {
 		launched.close()

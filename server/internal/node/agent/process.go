@@ -35,6 +35,7 @@ type processOptions struct {
 	sessionID   string
 	receive     func(line []byte)
 	skipped     func()
+	remember    func(processes map[int]int64)
 }
 
 type process struct {
@@ -71,7 +72,7 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 	if err := command.Start(); err != nil {
 		return nil, fmt.Errorf("start the agent: %w", err)
 	}
-	started.tree, err = openTree(command, marker(options.sessionID))
+	started.tree, err = openTree(command, marker(options.sessionID), options.remember)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("follow the agent's processes: %w", err), command.Process.Kill(), command.Wait())
 	}
@@ -135,7 +136,7 @@ func (p *process) closeInput() {
 func (p *process) stop() {
 	p.once.Do(func() {
 		p.closeInput()
-		before := p.tree.members(nil)
+		p.tree.look()
 		if !p.hasExited() {
 			p.tree.terminate()
 		}
@@ -143,7 +144,7 @@ func (p *process) stop() {
 		case <-p.exited:
 		case <-time.After(stopGrace):
 		}
-		p.tree.kill(before)
+		p.tree.kill()
 	})
 	<-p.exited
 	p.tree.close()

@@ -36,7 +36,7 @@ func listProcesses(marker string) ([]member, error) {
 			continue
 		}
 		process.id = id
-		if variables, err := fs.ReadFile(table, entry.Name()+"/environ"); err == nil {
+		if variables, err := fs.ReadFile(table, entry.Name()+"/environ"); err == nil && marker != "" {
 			process.marked = hasVariable(variables, marker)
 		}
 		found = append(found, process)

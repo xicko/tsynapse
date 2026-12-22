@@ -102,7 +102,9 @@ func (e *Executor) recover() error {
 		return err
 	}
 	for _, sessionID := range left {
-		killLeftovers(sessionID)
+		processes := roster{folder: e.state, sessionID: sessionID, logger: e.logger}
+		killLeftovers(sessionID, processes.load())
+		processes.save(nil)
 		box, err := openOutbox(e.state, sessionID, e.tell, e.logger)
 		if err != nil {
 			return err

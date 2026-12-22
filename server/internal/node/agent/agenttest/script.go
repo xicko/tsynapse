@@ -46,6 +46,8 @@ func perform(actor actor, script string) {
 			os.Exit(3)
 		case "children":
 			startChildren()
+		case "escape":
+			startEscaped()
 		case "stubborn":
 			signal.Ignore(syscall.SIGTERM)
 		case "hang":
@@ -99,9 +101,21 @@ func startChildren() {
 	orphanMaker.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	orphan, err := orphanMaker.Output()
 	must(err)
-	recorded := fmt.Sprintf("%d %d %s", near.Process.Pid, ownGroup.Process.Pid, orphan)
+	recordChildren(fmt.Sprintf("%d %d %s", near.Process.Pid, ownGroup.Process.Pid, orphan))
+}
+
+func recordChildren(recorded string) {
 	must(os.WriteFile(childrenFile+".new", []byte(recorded), 0o600))
 	must(os.Rename(childrenFile+".new", childrenFile))
+}
+
+func startEscaped() {
+	shell := exec.CommandContext(context.Background(), "/bin/sh", "-c", "/bin/sleep 603 >/dev/null 2>&1 & echo $!; /bin/sleep 0.2")
+	shell.Env = []string{}
+	shell.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	escaped, err := shell.Output()
+	must(err)
+	recordChildren(string(escaped))
 }
 
 func recordUse(tool string) {
