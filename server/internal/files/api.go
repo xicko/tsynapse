@@ -82,14 +82,15 @@ type AppendOutput struct {
 
 type ContentInput struct {
 	PathInput
-	Range string `header:"Range" doc:"One byte range"`
+	Range   string `header:"Range" doc:"One byte range"`
+	IfRange string `header:"If-Range" doc:"Send the range only if this is still the ETag, otherwise the whole file"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-files", http.MethodGet, "/files", tag, "List files, newest first", http.StatusOK), s.listFiles)
 	huma.Register(api, core.Operation("get-file", http.MethodGet, "/files/{fileId}", tag, "Read a file's details", http.StatusOK), s.getFile)
 	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
-	huma.Register(api, contentOperation(), core.NotImplemented[ContentInput, huma.StreamResponse])
+	huma.Register(api, contentOperation(), s.getFileContent)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
 	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), s.createUpload)
 	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), s.getUpload)

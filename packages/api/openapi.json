@@ -3098,6 +3098,15 @@
               "description": "One byte range",
               "type": "string"
             }
+          },
+          {
+            "description": "Send the range only if this is still the ETag, otherwise the whole file",
+            "in": "header",
+            "name": "If-Range",
+            "schema": {
+              "description": "Send the range only if this is still the ETag, otherwise the whole file",
+              "type": "string"
+            }
           }
         ],
         "responses": {

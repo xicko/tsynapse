@@ -2262,6 +2262,8 @@ export interface operations {
       readonly header?: {
         /** @description One byte range */
         readonly Range?: string;
+        /** @description Send the range only if this is still the ETag, otherwise the whole file */
+        readonly 'If-Range'?: string;
       };
       readonly path: {
         readonly fileId: string;
