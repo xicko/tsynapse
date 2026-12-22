@@ -10,8 +10,25 @@ expoModule {
   canBePublished false
 }
 
+def moduleAssets = layout.buildDirectory.dir('generated/magisk')
+
+def wirelessAdbModule = tasks.register('wirelessAdbModule', Zip) {
+  from 'src/main/magisk'
+  destinationDirectory = moduleAssets
+  archiveFileName = 'wireless-adb.zip'
+  entryCompression = ZipEntryCompression.STORED
+  preserveFileTimestamps = false
+  reproducibleFileOrder = true
+  filePermissions { unix('rw-r--r--') }
+}
+
+tasks.named('preBuild') { dependsOn wirelessAdbModule }
+
 android {
   namespace 'expo.modules.tsynapsenative'
+  sourceSets {
+    main.assets.srcDir moduleAssets
+  }
   defaultConfig {
     versionCode 1
     versionName '0.1.0'

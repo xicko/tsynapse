@@ -2,7 +2,9 @@ package expo.modules.tsynapsenative.hub
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.NetworkCapabilities
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
 
@@ -23,20 +25,21 @@ internal fun interface Tunnel {
   fun carries(source: InetAddress?): Boolean
 }
 
-internal class TailscaleTunnel(
-  private val context: Context,
-  private val activeInterfaceOf: (InetAddress) -> String? = ::activeInterface,
-) : Tunnel {
-  override fun carries(source: InetAddress?): Boolean = isVpnOfTailscale() || isInterfaceOfTailscale(source)
+internal class TailscaleTunnel(private val context: Context) : Tunnel {
+  override fun isUp(): Boolean = link() != null
 
-  private fun isInterfaceOfTailscale(source: InetAddress?): Boolean =
-    source?.isOnTailnet == true && activeInterfaceOf(source)?.startsWith(TAILSCALE_INTERFACE) == true
+  fun address(): String? = link()
+    ?.takeIf { it.interfaceName.orEmpty().startsWith("tun") }
+    ?.linkAddresses
+    ?.firstNotNullOfOrNull { (it.address as? Inet4Address)?.takeIf(InetAddress::isOnTailnet) }
+    ?.hostAddress
 
-  private fun isVpnOfTailscale(): Boolean {
-    val networks = context.getSystemService(ConnectivityManager::class.java) ?: return false
-    val active = networks.activeNetwork ?: return false
+  private fun link(): LinkProperties? {
+    val networks = context.getSystemService(ConnectivityManager::class.java) ?: return null
+    val active = networks.activeNetwork ?: return null
     val isVpn = networks.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-    return isVpn && networks.getLinkProperties(active)?.linkAddresses.orEmpty().any { it.address.isOnTailnet }
+    if (!isVpn) return null
+    return networks.getLinkProperties(active)?.takeIf { link -> link.linkAddresses.any { it.address.isOnTailnet } }
   }
 }
 

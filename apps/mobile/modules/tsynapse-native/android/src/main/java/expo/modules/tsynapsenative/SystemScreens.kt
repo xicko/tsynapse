@@ -33,6 +33,11 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
   )
 
+  fun openDeveloperOptions(): Boolean = openFirst(
+    Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+    Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
+  )
+
   private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
 
   private fun openFirst(vararg screens: Intent): Boolean = screens.any { screen ->

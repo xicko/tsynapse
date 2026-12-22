@@ -34,6 +34,20 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     }
     set(connection) = write(ANNOUNCED_CONNECTION, connection.value)
 
+  var hasMagisk: Boolean
+    get() = isOn(HAS_MAGISK, default = false)
+    set(found) = write(HAS_MAGISK, found.toString())
+
+  var otherModuleOpensPort: Boolean
+    get() = isOn(OTHER_ADB_MODULE, default = false)
+    set(found) = write(OTHER_ADB_MODULE, found.toString())
+
+  var keptModule: String?
+    get() = database.readableDatabase.read(KEPT_ADB_MODULE)
+    set(sha256) = database.writableDatabase.run {
+      if (sha256 == null) forget(KEPT_ADB_MODULE) else save(KEPT_ADB_MODULE, sha256)
+    }
+
   val pushTokenIsOutdated: Boolean
     get() = isOn(PUSH_OUTDATED, default = false)
 
@@ -114,6 +128,9 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     const val PUSH_SENT = "push-token-sent"
     const val PUSH_OUTDATED = "push-token-outdated"
     const val OPENED_MESSAGES = "opened-messages"
+    const val HAS_MAGISK = "has-magisk"
+    const val OTHER_ADB_MODULE = "other-adb-module"
+    const val KEPT_ADB_MODULE = "kept-adb-module"
     const val MOST_OPENED_MESSAGES = 100
     val perHub = listOf(DEVICE_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT)
   }

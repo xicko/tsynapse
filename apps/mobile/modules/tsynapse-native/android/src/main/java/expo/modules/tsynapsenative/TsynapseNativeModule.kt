@@ -10,6 +10,7 @@ import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsResponse
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.mirror.MirrorListener
@@ -59,6 +60,13 @@ class TsynapseNativeModule : Module() {
     Function("openTailscale") { services.tailscale.open() }
     Function("connectTailscale") { services.tailscale.connect() }
     Function("disconnectTailscale") { services.tailscale.disconnect() }
+
+    AsyncFunction("readWirelessAdb") Coroutine { -> services.wirelessAdb.state()?.toMap() }
+    AsyncFunction("openAdbPort") Coroutine { -> services.wirelessAdb.open().value }
+    AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
+    AsyncFunction("keepAdbPort") Coroutine { -> services.wirelessAdb.keepAfterRestart().value }
+    AsyncFunction("forgetAdbPort") Coroutine { -> services.wirelessAdb.forgetAfterRestart().value }
+    Function("openDeveloperOptions") { screens.openDeveloperOptions() }
 
     Function("takeOpenedMessage") {
       val message = openedMessage ?: takeOpened(appContext.currentActivity?.intent)

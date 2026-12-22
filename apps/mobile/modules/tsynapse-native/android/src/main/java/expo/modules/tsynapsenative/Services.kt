@@ -23,6 +23,9 @@ import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.wireless.BootModule
+import expo.modules.tsynapsenative.wireless.RootShell
+import expo.modules.tsynapsenative.wireless.WirelessAdb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,19 +38,21 @@ internal class Services(
   private val database = ServiceDatabase(context)
   private val schedule = WorkSchedule(context)
   private val notice = ConnectionNotice(context)
+  private val tunnel = TailscaleTunnel(context)
 
   val settings = ServiceSettings(database)
   val outbox = Outbox(database)
   val tailscale = Tailscale(context)
 
   private val hub = HubLink(
-    HubApi(TailnetGuard(TailscaleTunnel(context), settings::hubIsOnTailnet)),
+    HubApi(TailnetGuard(tunnel, settings::hubIsOnTailnet)),
     settings,
   )
   private val delivery = Delivery(outbox, hub)
 
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
+  val wirelessAdb = WirelessAdb(settings, RootShell(), BootModule(context), tunnel::address)
   val watch = HubWatch(settings, hub, tailscale::connect, notice)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),

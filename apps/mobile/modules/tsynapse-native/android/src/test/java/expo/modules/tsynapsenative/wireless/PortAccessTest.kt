@@ -1,0 +1,34 @@
+package expo.modules.tsynapsenative.wireless
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+
+class PortAccessTest {
+  private val thisComputer = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+
+  @Test
+  fun `a port that answers an app is open to everyone`() {
+    ServerSocket(0, 50, thisComputer).use { assertEquals(PortAccess.EVERYWHERE, PortAccess.of(it.localPort)) }
+  }
+
+  @Test
+  fun `a port that refuses is closed`() {
+    val port = ServerSocket(0, 50, thisComputer).use { it.localPort }
+    assertEquals(PortAccess.CLOSED, PortAccess.of(port))
+  }
+
+  @Test
+  fun `a port that does not even refuse is behind the limit`() {
+    ServerSocket(0, 1, thisComputer).use { server ->
+      val waiting = List(200) {
+        Socket().also { socket -> runCatching { socket.connect(InetSocketAddress(thisComputer, server.localPort), 20) } }
+      }
+      assertEquals(PortAccess.TAILNET, PortAccess.of(server.localPort, patienceMillis = 200))
+      waiting.forEach(Socket::close)
+    }
+  }
+}

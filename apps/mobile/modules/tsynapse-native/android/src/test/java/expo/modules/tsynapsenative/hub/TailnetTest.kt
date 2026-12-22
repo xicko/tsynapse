@@ -9,6 +9,7 @@ import expo.modules.tsynapsenative.testing.context
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,11 +33,12 @@ class TailnetTest {
     }
   }
 
-  private fun useNetwork(transport: Int, address: String) {
+  private fun useNetwork(transport: Int, address: String, interfaceName: String = "tun0") {
     val networks = context.getSystemService(ConnectivityManager::class.java)
     val capabilities = ShadowNetworkCapabilities.newInstance()
     shadowOf(capabilities).addTransportType(transport)
     val link = LinkProperties()
+    link.interfaceName = interfaceName
     link.setLinkAddresses(listOf(linkAddress(address)))
     shadowOf(networks).setNetworkCapabilities(networks.activeNetwork, capabilities)
     shadowOf(networks).setLinkProperties(networks.activeNetwork, link)
@@ -79,6 +81,21 @@ class TailnetTest {
     useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
     assertFalse(TailscaleTunnel(context).carries(InetAddress.getLoopbackAddress()))
     assertFalse(TailscaleTunnel(context).carries(InetAddress.getByName("100.100.1.2")))
+  }
+
+  @Test
+  fun `tells the address of this phone only inside a tunnel`() {
+    val tunnel = TailscaleTunnel(context)
+    useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2")
+    assertEquals("100.100.1.2", tunnel.address())
+    useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2", interfaceName = "wlan0")
+    assertNull(tunnel.address())
+    useNetwork(NetworkCapabilities.TRANSPORT_CELLULAR, "100.100.1.2")
+    assertNull(tunnel.address())
+    useNetwork(NetworkCapabilities.TRANSPORT_VPN, "10.8.0.2")
+    assertNull(tunnel.address())
+    useNetwork(NetworkCapabilities.TRANSPORT_VPN, "fd7a:115c:a1e0::1")
+    assertNull(tunnel.address())
   }
 
   private class TailnetHub : AutoCloseable {

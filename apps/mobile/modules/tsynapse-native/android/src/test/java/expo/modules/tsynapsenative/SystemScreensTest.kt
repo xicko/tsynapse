@@ -49,6 +49,11 @@ class SystemScreensTest {
   }
 
   @Test
+  fun `opens the screen where USB debugging is turned on`() {
+    assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openDeveloperOptions)
+  }
+
+  @Test
   fun `says when the phone has no such screen`() {
     application.checkActivities(true)
     assertFalse(screens.openMirrorSettings())
