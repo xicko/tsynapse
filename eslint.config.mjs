@@ -26,4 +26,5 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error', noInlineConfig: true },
     rules: { 'no-console': 'error' },
   },
+  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
 ]);

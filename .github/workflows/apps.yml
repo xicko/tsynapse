@@ -3,11 +3,25 @@ name: Apps
 on:
   pull_request:
     paths:
-      ['apps/**', 'packages/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/apps.yml']
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'eslint.config.mjs'
+      - '.github/workflows/apps.yml'
   push:
     branches: [main]
     paths:
-      ['apps/**', 'packages/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/apps.yml']
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'eslint.config.mjs'
+      - '.github/workflows/apps.yml'
 
 permissions:
   contents: read
@@ -18,13 +32,13 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck and test
+    name: Lint, typecheck, test and web export
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-node
-      - run: pnpm turbo run lint typecheck test
+      - run: pnpm turbo run lint typecheck test build
       - name: The API client is current
         run: |
           pnpm --filter @tsynapse/api generate
