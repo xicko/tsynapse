@@ -5,12 +5,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Button, Spinner, View, XStack } from 'tamagui';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
+import { failureMessage } from '@/hub/failure';
 
 import { startHref } from '../agent-routes';
 import { MultilineField } from '../multiline-field';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
+import { wasRefused } from '../refused';
 
 import { useSendMessage, useStopSession } from './session-queries';
 
@@ -57,7 +58,7 @@ function Failure({ what, error }: { readonly what: string; readonly error: unkno
   return (
     <Notice
       tone="error"
-      title={isUnreachable(error) ? `${what}: not confirmed` : `${what}: failed`}
+      title={wasRefused(error) ? `${what}: failed` : `${what}: not confirmed`}
       message={failureMessage(error)}
     />
   );

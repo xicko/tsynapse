@@ -6,7 +6,7 @@ import { ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Button, Spinner, Text, YStack } from 'tamagui';
 
-import { failureMessage, fieldErrors, isUnreachable } from '@/hub/failure';
+import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 
 import { sessionHref } from '../agent-routes';
@@ -15,6 +15,7 @@ import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
 import { useNewestSessions } from '../overview/overview-queries';
+import { wasRefused } from '../refused';
 
 import {
   choicesOf,
@@ -54,16 +55,16 @@ function targetProblem(count: number): string | undefined {
 
 function StartFailure({ error }: { readonly error: unknown }) {
   if (!error) return null;
-  const unconfirmed = isUnreachable(error);
+  const refused = wasRefused(error);
   const fields = Object.entries(fieldErrors(error)).filter(([field]) => field !== 'prompt');
   return (
     <Notice
       tone="error"
-      title={unconfirmed ? 'Not confirmed' : 'Nothing was started'}
+      title={refused ? 'Nothing was started' : 'Not confirmed'}
       message={[
         failureMessage(error),
         ...fields.map(([field, message]) => `${field}: ${message}`),
-        unconfirmed ? 'Look at the list of agents before you start again.' : '',
+        refused ? '' : 'Look at the list of agents before you start again.',
       ]
         .filter(Boolean)
         .join('\n')}

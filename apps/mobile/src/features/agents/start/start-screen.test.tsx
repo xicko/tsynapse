@@ -192,6 +192,16 @@ describe('what is missing or wrong', () => {
     expect(screen.getByText(/Look at the list of agents before you start again/)).toBeOnTheScreen();
   });
 
+  test('a hub that failed on the way may have started some, so that is said', async () => {
+    hub.fail('post', '/agent-sessions', 500, { detail: 'the database is away' });
+    await openStart();
+    fireEvent.changeText(field(), prompt);
+    pick(/^desk/);
+    press('Start');
+    expect(await screen.findByText('Not confirmed')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing was started')).toBeNull();
+  });
+
   test('every computer that cannot be used says why and what to change', async () => {
     const reason = 'TSYN_TRUSTED_NODES has neither agent:server nor agent:server.example.ts.net';
     agents.known.nodes = [
