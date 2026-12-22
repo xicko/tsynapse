@@ -81,13 +81,15 @@ type TerminalOpen struct {
 }
 
 type TerminalInput struct {
-	Data    []byte `json:"data,omitempty"`
-	Columns uint16 `json:"columns,omitempty"`
-	Rows    uint16 `json:"rows,omitempty"`
+	Data         []byte `json:"data,omitempty"`
+	Columns      uint16 `json:"columns,omitempty"`
+	Rows         uint16 `json:"rows,omitempty"`
+	Acknowledged int    `json:"acknowledged,omitempty"`
 }
 
 type TerminalOutput struct {
-	Data []byte `json:"data"`
+	Data         []byte `json:"data,omitempty"`
+	Acknowledged int    `json:"acknowledged,omitempty"`
 }
 
 type TerminalExit struct {

@@ -1,0 +1,38 @@
+package nodelink
+
+import "context"
+
+const TerminalWindow = 64
+
+type Window struct {
+	unanswered chan struct{}
+}
+
+func NewWindow(size int) *Window {
+	return &Window{unanswered: make(chan struct{}, size)}
+}
+
+func (w *Window) Acquire(ctx context.Context) error {
+	select {
+	case w.unanswered <- struct{}{}:
+		return nil
+	default:
+	}
+	select {
+	case w.unanswered <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (w *Window) Release(count int) bool {
+	for range count {
+		select {
+		case <-w.unanswered:
+		default:
+			return false
+		}
+	}
+	return count >= 0
+}
