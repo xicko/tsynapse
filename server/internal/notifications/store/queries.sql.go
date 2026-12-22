@@ -238,38 +238,44 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
-LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications.platform = 'android'
-WHERE notifications.id < $1
-  AND (cardinality($2::text[]) = 0 OR notifications.device_id = ANY($2::text[]))
-  AND ($3::text = '' OR notifications.platform = $3::text)
-  AND ($4::text = '' OR notifications.app_id IN ($4::text, $5::text))
-  AND ($4::text = '' OR notifications.app_id = $4::text OR notifications.platform = 'android')
-  AND ($6::timestamptz IS NULL OR notifications.posted_at >= $6::timestamptz)
-  AND ($7::timestamptz IS NULL OR notifications.posted_at <= $7::timestamptz)
+LEFT JOIN app_icons
+    ON notifications.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notifications.app_id), notifications.app_id)
+WHERE notifications.id < $2
+  AND (cardinality($3::text[]) = 0 OR notifications.device_id = ANY($3::text[]))
+  AND ($4::text = '' OR notifications.platform = $4::text)
   AND (
-    $8::text = ''
-    OR notifications.search_text LIKE '%' || lower(normalize($8::text, NFC)) || '%'
+    $5::text = ''
+    OR lower(notifications.app_id) = lower($5::text)
+    OR (notifications.platform = 'android' AND lower(notifications.app_id) = ANY($6::text[]))
+  )
+  AND ($7::timestamptz IS NULL OR notifications.posted_at >= $7::timestamptz)
+  AND ($8::timestamptz IS NULL OR notifications.posted_at <= $8::timestamptz)
+  AND (
+    $9::text = ''
+    OR notifications.search_text LIKE '%' || lower(normalize($9::text, NFC)) || '%'
     OR (
       notifications.platform = 'android'
       AND notifications.app_name = ''
-      AND notifications.app_id = ANY($9::text[])
+      AND lower(notifications.app_id) = ANY($10::text[])
     )
   )
 ORDER BY notifications.id DESC
-LIMIT $10::bigint
+LIMIT $11::bigint
 `
 
 type ListNotificationsParams struct {
-	Before       uuid.UUID
-	DeviceIds    []string
-	Platform     string
-	AppID        string
-	AndroidAppID string
-	Since        *time.Time
-	Until        *time.Time
-	Search       string
-	NamedAppIds  []string
-	RowLimit     int64
+	Aliases       []byte
+	Before        uuid.UUID
+	DeviceIds     []string
+	Platform      string
+	AppID         string
+	Packages      []string
+	Since         *time.Time
+	Until         *time.Time
+	Search        string
+	NamedPackages []string
+	RowLimit      int64
 }
 
 type ListNotificationsRow struct {
@@ -289,15 +295,16 @@ type ListNotificationsRow struct {
 
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
 	rows, err := q.db.Query(ctx, listNotifications,
+		arg.Aliases,
 		arg.Before,
 		arg.DeviceIds,
 		arg.Platform,
 		arg.AppID,
-		arg.AndroidAppID,
+		arg.Packages,
 		arg.Since,
 		arg.Until,
 		arg.Search,
-		arg.NamedAppIds,
+		arg.NamedPackages,
 		arg.RowLimit,
 	)
 	if err != nil {

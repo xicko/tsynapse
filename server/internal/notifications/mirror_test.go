@@ -3,7 +3,6 @@ package notifications
 import (
 	"context"
 	"net/http"
-	"net/url"
 	"reflect"
 	"strings"
 	"sync"
@@ -167,23 +166,6 @@ func TestMirrorStoresOneOfRacingRepeats(t *testing.T) {
 	}
 }
 
-func TestMirrorTreatsAClonedAppAsTheApp(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t)
-	api := h.serve(t, phone)
-
-	wantOutcome(t, mirror(t, api, phone, map[string]any{"appId": "com.example.chat_9f86d081884c7d65"}), outcomeStored)
-	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
-	wantOutcome(t, mirror(t, api, phone, map[string]any{"appId": "com.example.chat.a3f5c9d2"}), outcomeDuplicate)
-
-	for _, appID := range []string{"com.example.chat", "com.example.chat.a3f5c9d2"} {
-		page := list(t, api, url.Values{"appId": {appID}})
-		if len(page.Items) != 1 || page.Items[0].AppID != "com.example.chat" {
-			t.Fatalf("filtering by %s listed %+v", appID, page.Items)
-		}
-	}
-}
-
 func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -195,7 +177,7 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = holder.Rollback(context.Background()) })
 	if _, err := holder.Exec(t.Context(), "INSERT INTO recent_notifications (fingerprint, stored_at) VALUES ($1, $2)",
-		fingerprint(phone.DeviceID, content), h.clock.now()); err != nil {
+		fingerprint(phone.DeviceID, content.AppID, content), h.clock.now()); err != nil {
 		t.Fatal(err)
 	}
 	ctx, hangUp := context.WithCancel(identity.WithCaller(t.Context(), phone))

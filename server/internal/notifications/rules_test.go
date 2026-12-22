@@ -22,13 +22,17 @@ func TestRulesBlockByAppAndText(t *testing.T) {
 	}{
 		"app":                      {"app", "com.example.chat", nil, outcomeBlocked},
 		"app in another case":      {"app", "COM.Example.Chat", nil, outcomeBlocked},
-		"app reported by a clone":  {"app", "com.example.chat", map[string]any{"appId": "com.example.chat_9f86d081"}, outcomeBlocked},
-		"clone named by the rule":  {"app", "com.example.chat_9f86d081", nil, outcomeBlocked},
+		"copy of the app":          {"app", "com.example.chat", map[string]any{"appId": "org.sample.torch"}, outcomeBlocked},
+		"rule on a copy":           {"app", "org.sample.torch", map[string]any{"appId": "org.sample.torch"}, outcomeBlocked},
+		"app of a copy":            {"app", "org.sample.torch", nil, outcomeBlocked},
+		"copy of the same app":     {"app", "Org.Sample.Torch", map[string]any{"appId": "net.invented.Ruler"}, outcomeBlocked},
+		"app beside a copy":        {"app", "org.sample.torch", map[string]any{"appId": "com.example.mail"}, outcomeStored},
+		"windows app of that name": {"app", "com.example.chat", map[string]any{"platform": "windows", "appId": "org.sample.torch"}, outcomeStored},
+		"app with a suffix":        {"app", "com.example.chat", map[string]any{"appId": "com.example.chat_9f86d081"}, outcomeStored},
 		"part of an app":           {"app", "com.example", nil, outcomeStored},
 		"longer app":               {"app", "com.example.chat.beta", nil, outcomeStored},
 		"app rule and the text":    {"app", "Ann", nil, outcomeStored},
 		"windows app":              {"app", "Example.Mail_8wekyb3d8bbwe!App", map[string]any{"platform": "windows", "appId": "Example.Mail_8wekyb3d8bbwe!App"}, outcomeBlocked},
-		"windows app with a hash":  {"app", "example.mail_9f86d081", map[string]any{"platform": "windows", "appId": "example.mail_7a52c1e9"}, outcomeStored},
 		"title":                    {"text", "aNN", nil, outcomeBlocked},
 		"body":                     {"text", "YOU AT", nil, outcomeBlocked},
 		"conversation":             {"text", "famil", nil, outcomeBlocked},
@@ -42,6 +46,7 @@ func TestRulesBlockByAppAndText(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h := newHarness(t)
+			h.alias(t, chatCopies)
 			api := h.serve(t, phone)
 			block(t, api, test.kind, test.pattern, "")
 			wantOutcome(t, mirror(t, api, phone, test.change), test.want)

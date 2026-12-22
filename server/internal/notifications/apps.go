@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
-	"strings"
 	"sync"
 	"time"
 
@@ -15,41 +14,13 @@ import (
 
 const (
 	platformAndroid = "android"
-	webAppSuffix    = ".webapk"
 
 	appQueueSize    = 256
 	appRecheckAfter = 7 * 24 * time.Hour
 	appRetryAfter   = 15 * time.Minute
 )
 
-var (
-	packageName   = regexp.MustCompile(`^[A-Za-z]\w*(\.[A-Za-z]\w*)+$`)
-	clonedPackage = regexp.MustCompile(`^(.+)[._-]([0-9a-fA-F]{8,64})$`)
-)
-
-func baseAppID(platform, appID string) string {
-	parts := clonedPackage.FindStringSubmatch(appID)
-	if platform != platformAndroid || parts == nil {
-		return appID
-	}
-	base, suffix := parts[1], parts[2]
-	if !isHash(suffix) || !packageName.MatchString(base) || strings.HasSuffix(base, webAppSuffix) {
-		return appID
-	}
-	return baseAppID(platform, base)
-}
-
-func isHash(suffix string) bool {
-	if !strings.ContainsAny(suffix, "0123456789") {
-		return false
-	}
-	return strings.ContainsAny(suffix, "abcdefABCDEF") || !startsWithDate(suffix)
-}
-
-func startsWithDate(digits string) bool {
-	date, err := time.Parse("20060102", digits[:8])
-	return err == nil && date.Year() >= 2000 && date.Year() < 2100
-}
+var packageName = regexp.MustCompile(`^[A-Za-z]\w*(\.[A-Za-z]\w*)+$`)
 
 type appStore interface {
 	Find(ctx context.Context, appID string) (appDetails, error)

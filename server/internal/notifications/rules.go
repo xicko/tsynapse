@@ -24,9 +24,10 @@ func (s *Service) isBlocked(ctx context.Context, deviceID string, content Notifi
 		return false, fmt.Errorf("read the block rules: %w", err)
 	}
 	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
+	appID := s.aliases.appOf(content.Platform, content.AppID)
 	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
 		if rule.Kind == appRule {
-			return strings.EqualFold(baseAppID(content.Platform, rule.Pattern), content.AppID)
+			return strings.EqualFold(s.aliases.appOf(content.Platform, rule.Pattern), appID)
 		}
 		pattern := folded(rule.Pattern)
 		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, pattern) })

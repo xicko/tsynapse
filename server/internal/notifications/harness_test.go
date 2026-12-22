@@ -21,6 +21,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
+const chatCopies = "org.sample.torch:com.example.chat, Net.Invented.Ruler : com.example.chat"
+
 var (
 	phone  = identity.Caller{Login: "me@example.com", DeviceID: "phone1", DeviceName: "phone.example.ts.net"}
 	tablet = identity.Caller{Login: "me@example.com", DeviceID: "tablet1", DeviceName: "tablet.example.ts.net"}
@@ -118,6 +120,14 @@ func (h *harness) newService() *Service {
 	service := New(h.Dependencies)
 	service.apps.store = h.store
 	return service
+}
+
+func (h *harness) alias(t *testing.T, pairs string) {
+	t.Helper()
+	if err := h.Dependencies.Config.AppAliases.UnmarshalText([]byte(pairs)); err != nil {
+		t.Fatal(err)
+	}
+	h.service = h.newService()
 }
 
 func (h *harness) serve(t *testing.T, caller identity.Caller) humatest.TestAPI {

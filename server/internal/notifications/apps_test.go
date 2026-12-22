@@ -13,40 +13,6 @@ import (
 
 var chatDetails = appDetails{Name: "Chat Messenger", IconURL: "https://icons.example.com/chat.png"}
 
-func TestBaseAppID(t *testing.T) {
-	t.Parallel()
-	for appID, want := range map[string]string{
-		"com.example.chat":                                  "com.example.chat",
-		"com.example.chat_9f86d081":                         "com.example.chat",
-		"com.example.chat.9f86d081":                         "com.example.chat",
-		"com.example.chat-9F86D081":                         "com.example.chat",
-		"com.example.chat.a94a8fe5ccb19ba61c4c0873d391e987": "com.example.chat",
-		"com.example.chat_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08": "com.example.chat",
-		"com.example.chat9f86d081":                 "com.example.chat9f86d081",
-		"com.example.chat_9f86d08":                 "com.example.chat_9f86d08",
-		"com.example.chat_20301231":                "com.example.chat_20301231",
-		"com.example.chat_20301231235959":          "com.example.chat_20301231235959",
-		"com.example.chat_12345678":                "com.example.chat",
-		"com.example.chat_20301399":                "com.example.chat",
-		"com.example.chat.1234567890123456":        "com.example.chat",
-		"com.example.chat_9f86d081_a3f5c9d2":       "com.example.chat",
-		"com.example.defaced_facadefeed":           "com.example.defaced_facadefeed",
-		"com.example.chat.beta":                    "com.example.chat.beta",
-		"chat.9f86d081":                            "chat.9f86d081",
-		"9f86d081":                                 "9f86d081",
-		"org.chromium.webapk.a9f86d081884c7d65_v2": "org.chromium.webapk.a9f86d081884c7d65_v2",
-		"org.chromium.webapk.a9f86d081884c7d65":    "org.chromium.webapk.a9f86d081884c7d65",
-		"":                                         "",
-	} {
-		if got := baseAppID("android", appID); got != want {
-			t.Errorf("baseAppID(%q) = %q, want %q", appID, got, want)
-		}
-	}
-	if got := baseAppID("windows", "Example.Mail_9f86d081"); got != "Example.Mail_9f86d081" {
-		t.Errorf("a windows app became %q", got)
-	}
-}
-
 func TestIconsArriveInTheBackground(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -157,9 +123,10 @@ func TestAFailedLookupKeepsTheKnownIcon(t *testing.T) {
 func TestListingLooksUpWhatWasMissed(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
+	h.alias(t, chatCopies)
 	api := h.serve(t, phone)
 	mirror(t, api, phone, nil)
-	mirror(t, api, phone, map[string]any{"appId": "com.example.chat_9f86d081", "body": "From a clone"})
+	mirror(t, api, phone, map[string]any{"appId": "org.sample.torch", "body": "From a copy"})
 	mirror(t, api, phone, map[string]any{"appId": "not a package"})
 	mirror(t, api, phone, map[string]any{"platform": "windows", "appId": "com.example.desktop"})
 	h.service = h.newService()

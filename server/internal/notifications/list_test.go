@@ -3,7 +3,6 @@ package notifications
 import (
 	"net/http"
 	"net/url"
-	"slices"
 	"testing"
 	"time"
 
@@ -48,6 +47,8 @@ func TestListFilters(t *testing.T) {
 		"platform=linux":                    "3",
 		"platform=macos":                    "",
 		"appId=com.example.mail":            "2",
+		"appId=COM.Example.Mail":            "2",
+		"appId=com.example":                 "",
 		"since=2030-05-01T09:00:00Z":        "3,2",
 		"until=2030-05-01T09:00:00Z":        "2,1",
 		"since=2030-05-01T17:30:00%2B08:00": "3",
@@ -68,40 +69,6 @@ func TestListFilters(t *testing.T) {
 		}
 	}
 	coretest.WantStatus(t, fromPhone.Get("/notifications?cursor=broken!").Code, http.StatusBadRequest)
-}
-
-func TestListKeepsAppsOfOtherPlatformsApart(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t)
-	api := h.serve(t, phone)
-	for body, app := range map[string][2]string{
-		"windows app":       {"windows", "com.example.chat"},
-		"other windows app": {"windows", "com.example.chat_9f86d081"},
-		"android app":       {"android", "com.example.chat_a3f5c9d2"},
-	} {
-		mirror(t, api, phone, map[string]any{"body": body, "platform": app[0], "appId": app[1]})
-	}
-
-	for query, want := range map[string][]string{
-		"appId=com.example.chat":                           {"android app", "windows app"},
-		"appId=com.example.chat_9f86d081":                  {"android app", "other windows app"},
-		"appId=com.example.chat_9f86d081&platform=windows": {"other windows app"},
-		"appId=com.example.chat_9f86d081&platform=android": {"android app"},
-		"appId=com.example.chat_7a52c1e9&platform=windows": {},
-	} {
-		values, err := url.ParseQuery(query)
-		if err != nil {
-			t.Fatal(err)
-		}
-		found := []string{}
-		for _, item := range list(t, api, values).Items {
-			found = append(found, item.Body)
-		}
-		slices.Sort(found)
-		if !slices.Equal(found, want) {
-			t.Errorf("%q listed %q, want %q", query, found, want)
-		}
-	}
 }
 
 func TestSearchTakesWildcardsLiterally(t *testing.T) {

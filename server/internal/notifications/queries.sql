@@ -38,12 +38,17 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
-LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications.platform = 'android'
+LEFT JOIN app_icons
+    ON notifications.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notifications.app_id), notifications.app_id)
 WHERE notifications.id < sqlc.arg('before')
   AND (cardinality(sqlc.arg('device_ids')::text[]) = 0 OR notifications.device_id = ANY(sqlc.arg('device_ids')::text[]))
   AND (sqlc.arg('platform')::text = '' OR notifications.platform = sqlc.arg('platform')::text)
-  AND (sqlc.arg('app_id')::text = '' OR notifications.app_id IN (sqlc.arg('app_id')::text, sqlc.arg('android_app_id')::text))
-  AND (sqlc.arg('app_id')::text = '' OR notifications.app_id = sqlc.arg('app_id')::text OR notifications.platform = 'android')
+  AND (
+    sqlc.arg('app_id')::text = ''
+    OR lower(notifications.app_id) = lower(sqlc.arg('app_id')::text)
+    OR (notifications.platform = 'android' AND lower(notifications.app_id) = ANY(sqlc.arg('packages')::text[]))
+  )
   AND (sqlc.narg('since')::timestamptz IS NULL OR notifications.posted_at >= sqlc.narg('since')::timestamptz)
   AND (sqlc.narg('until')::timestamptz IS NULL OR notifications.posted_at <= sqlc.narg('until')::timestamptz)
   AND (
@@ -52,7 +57,7 @@ WHERE notifications.id < sqlc.arg('before')
     OR (
       notifications.platform = 'android'
       AND notifications.app_name = ''
-      AND notifications.app_id = ANY(sqlc.arg('named_app_ids')::text[])
+      AND lower(notifications.app_id) = ANY(sqlc.arg('named_packages')::text[])
     )
   )
 ORDER BY notifications.id DESC

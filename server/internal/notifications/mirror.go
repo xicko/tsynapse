@@ -64,7 +64,7 @@ func mirrorOutput(result MirrorResult) *core.Output[MirrorResult] {
 }
 
 func normalized(content NotificationContent) (NotificationContent, error) {
-	content.AppID = baseAppID(content.Platform, strings.TrimSpace(storable(content.AppID)))
+	content.AppID = strings.TrimSpace(storable(content.AppID))
 	if content.AppID == "" {
 		return NotificationContent{}, huma.Error422UnprocessableEntity("the notification has no app",
 			&huma.ErrorDetail{Location: "body.appId", Message: "expected a name that is not blank"})
@@ -83,7 +83,7 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 func (s *Service) store(ctx context.Context, deviceID string, content NotificationContent) (uuid.UUID, error) {
 	now := s.now()
 	return s.queries.InsertNotification(ctx, store.InsertNotificationParams{
-		Fingerprint:  fingerprint(deviceID, content),
+		Fingerprint:  fingerprint(deviceID, s.aliases.appOf(content.Platform, content.AppID), content),
 		RepeatsUntil: now.Add(-repeatWindow),
 		DeviceID:     deviceID,
 		Platform:     content.Platform,
@@ -98,18 +98,19 @@ func (s *Service) store(ctx context.Context, deviceID string, content Notificati
 }
 
 func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.UUID, content NotificationContent) {
+	appID := s.aliases.appOf(content.Platform, content.AppID)
 	s.events.Publish(events.NotificationCreated, events.NotificationData{NotificationID: id.String(), DeviceID: caller.DeviceID})
-	if err := s.push.Send(ctx, pushMessage(caller, id, content)); err != nil {
+	if err := s.push.Send(ctx, pushMessage(caller, id, appID, content)); err != nil {
 		s.logger.Error("a mirrored notification was not pushed", "notification", id)
 	}
-	s.apps.refresh(content.Platform, content.AppID)
+	s.apps.refresh(content.Platform, appID)
 }
 
-func pushMessage(caller identity.Caller, id uuid.UUID, content NotificationContent) core.Message {
+func pushMessage(caller identity.Caller, id uuid.UUID, appID string, content NotificationContent) core.Message {
 	deviceName, _, _ := strings.Cut(caller.DeviceName, ".")
 	app := content.AppName
 	if app == "" {
-		app = content.AppID
+		app = appID
 	}
 	return core.Message{
 		Title:           deviceName + ": " + app,
@@ -121,11 +122,11 @@ func pushMessage(caller identity.Caller, id uuid.UUID, content NotificationConte
 	}
 }
 
-func fingerprint(deviceID string, content NotificationContent) []byte {
+func fingerprint(deviceID, appID string, content NotificationContent) []byte {
 	digest := sha256.Sum256(fmt.Appendf(nil, "%q", []string{
 		deviceID,
 		content.Platform,
-		content.AppID,
+		appID,
 		strings.TrimSpace(content.Title),
 		strings.TrimSpace(content.Body),
 		strings.TrimSpace(content.Conversation),

@@ -6,7 +6,7 @@ ALTER TABLE notifications ADD COLUMN search_text text NOT NULL GENERATED ALWAYS 
 ) STORED;
 
 CREATE INDEX notifications_search_idx ON notifications USING gin (search_text gin_trgm_ops);
-CREATE INDEX notifications_app_idx ON notifications (app_id, id DESC);
+CREATE INDEX notifications_app_idx ON notifications (lower(app_id), id DESC);
 CREATE INDEX notifications_posted_idx ON notifications (posted_at);
 
 ALTER TABLE notification_rules DROP CONSTRAINT notification_rules_kind_pattern_device_id_key;

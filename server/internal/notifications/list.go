@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -18,25 +19,30 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 	if err != nil {
 		return nil, err
 	}
+	aliases, err := json.Marshal(s.aliases)
+	if err != nil {
+		return nil, fmt.Errorf("encode the app aliases: %w", err)
+	}
 	appID := strings.TrimSpace(storable(input.AppID))
 	filters := store.ListNotificationsParams{
-		Before:       before,
-		DeviceIds:    make([]string, 0, len(input.DeviceIDs)),
-		Platform:     input.Platform,
-		AppID:        appID,
-		AndroidAppID: baseAppID(platformAndroid, appID),
-		Since:        optionalTime(input.Since),
-		Until:        optionalTime(input.Until),
-		Search:       literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
-		NamedAppIds:  []string{},
-		RowLimit:     int64(input.Limit) + 1,
+		Aliases:       aliases,
+		Before:        before,
+		DeviceIds:     make([]string, 0, len(input.DeviceIDs)),
+		Platform:      input.Platform,
+		AppID:         appID,
+		Packages:      s.aliases.packagesOf(appID),
+		Since:         optionalTime(input.Since),
+		Until:         optionalTime(input.Until),
+		Search:        literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
+		NamedPackages: []string{},
+		RowLimit:      int64(input.Limit) + 1,
 	}
 	for _, deviceID := range input.DeviceIDs {
 		filters.DeviceIds = append(filters.DeviceIds, storable(deviceID))
 	}
 	if filters.Search != "" {
-		if filters.NamedAppIds, err = s.queries.FindAppsByName(ctx, filters.Search); err != nil {
-			return nil, fmt.Errorf("find apps by name: %w", err)
+		if filters.NamedPackages, err = s.packagesNamed(ctx, filters.Search); err != nil {
+			return nil, err
 		}
 	}
 	rows, err := s.searches.ListNotifications(ctx, filters)
@@ -45,11 +51,25 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 	}
 	for _, row := range rows {
 		if row.RecheckAt == nil || row.RecheckAt.Before(s.now()) {
-			s.apps.refresh(row.Platform, row.AppID)
+			s.apps.refresh(row.Platform, s.aliases.appOf(row.Platform, row.AppID))
 		}
 	}
 	page := core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[Notification]]{Body: page}, nil
+}
+
+func (s *Service) packagesNamed(ctx context.Context, search string) ([]string, error) {
+	appIDs, err := s.queries.FindAppsByName(ctx, search)
+	if err != nil {
+		return nil, fmt.Errorf("find apps by name: %w", err)
+	}
+	packages := []string{}
+	for _, appID := range appIDs {
+		if s.aliases.appOf(platformAndroid, appID) == appID {
+			packages = append(packages, s.aliases.packagesOf(appID)...)
+		}
+	}
+	return packages, nil
 }
 
 func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, error) {
