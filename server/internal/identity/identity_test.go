@@ -3,20 +3,27 @@ package identity
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"testing"
 
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
 )
 
-type fakeWhoIs struct {
+type fakeClient struct {
 	response *apitype.WhoIsResponse
+	status   *ipnstate.Status
 	err      error
 }
 
-func (f fakeWhoIs) WhoIs(context.Context, string) (*apitype.WhoIsResponse, error) {
+func (f fakeClient) WhoIs(context.Context, string) (*apitype.WhoIsResponse, error) {
 	return f.response, f.err
+}
+
+func (f fakeClient) StatusWithoutPeers(context.Context) (*ipnstate.Status, error) {
+	return f.status, f.err
 }
 
 func TestTailscaleResolve(t *testing.T) {
@@ -24,7 +31,7 @@ func TestTailscaleResolve(t *testing.T) {
 
 	t.Run("a person's device", func(t *testing.T) {
 		node := &tailcfg.Node{StableID: "n1", Name: "phone.example.ts.net."}
-		resolver := Tailscale{client: fakeWhoIs{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
+		resolver := Tailscale{client: fakeClient{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
 		caller, err := resolver.Resolve(t.Context(), "100.64.0.2:1")
 		if err != nil {
 			t.Fatal(err)
@@ -36,7 +43,7 @@ func TestTailscaleResolve(t *testing.T) {
 
 	t.Run("a tagged device has no login", func(t *testing.T) {
 		node := &tailcfg.Node{StableID: "n2", Tags: []string{"tag:server"}}
-		resolver := Tailscale{client: fakeWhoIs{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
+		resolver := Tailscale{client: fakeClient{response: &apitype.WhoIsResponse{Node: node, UserProfile: profile}}}
 		caller, err := resolver.Resolve(t.Context(), "100.64.0.3:1")
 		if err != nil {
 			t.Fatal(err)
@@ -47,11 +54,25 @@ func TestTailscaleResolve(t *testing.T) {
 	})
 
 	t.Run("an unknown address", func(t *testing.T) {
-		resolver := Tailscale{client: fakeWhoIs{err: local.ErrPeerNotFound}}
+		resolver := Tailscale{client: fakeClient{err: local.ErrPeerNotFound}}
 		if _, err := resolver.Resolve(t.Context(), "192.0.2.1:1"); !errors.Is(err, ErrUnknownPeer) {
 			t.Fatalf("error = %v, want ErrUnknownPeer", err)
 		}
 	})
+}
+
+func TestTailscaleHasAddress(t *testing.T) {
+	own := netip.MustParseAddr("100.64.0.2")
+	tailnet := Tailscale{client: fakeClient{status: &ipnstate.Status{TailscaleIPs: []netip.Addr{own}}}}
+	for address, want := range map[netip.Addr]bool{own: true, netip.MustParseAddr("100.64.0.3"): false} {
+		if has, err := tailnet.HasAddress(t.Context(), address); err != nil || has != want {
+			t.Errorf("HasAddress(%s) = %v, %v, want %v", address, has, err, want)
+		}
+	}
+	away := errors.New("not running")
+	if _, err := (Tailscale{client: fakeClient{err: away}}).HasAddress(t.Context(), own); !errors.Is(err, away) {
+		t.Errorf("error = %v, want %v", err, away)
+	}
 }
 
 func TestPolicyAllows(t *testing.T) {

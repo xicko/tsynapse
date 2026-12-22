@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn/ipnstate"
 )
 
 type Caller struct {
@@ -36,12 +38,13 @@ func FromContext(ctx context.Context) (Caller, bool) {
 	return caller, found
 }
 
-type whoIser interface {
+type localClient interface {
 	WhoIs(ctx context.Context, remoteAddress string) (*apitype.WhoIsResponse, error)
+	StatusWithoutPeers(ctx context.Context) (*ipnstate.Status, error)
 }
 
 type Tailscale struct {
-	client whoIser
+	client localClient
 }
 
 func NewTailscale(client *local.Client) Tailscale {
@@ -66,6 +69,14 @@ func (t Tailscale) Resolve(ctx context.Context, remoteAddress string) (Caller, e
 		caller.DisplayName = response.UserProfile.DisplayName
 	}
 	return caller, nil
+}
+
+func (t Tailscale) HasAddress(ctx context.Context, address netip.Addr) (bool, error) {
+	status, err := t.client.StatusWithoutPeers(ctx)
+	if err != nil {
+		return false, fmt.Errorf("ask tailscale for the addresses of this computer: %w", err)
+	}
+	return slices.Contains(status.TailscaleIPs, address), nil
 }
 
 type Fixed struct {

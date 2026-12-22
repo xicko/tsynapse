@@ -40,13 +40,15 @@ type Hub struct {
 }
 
 type Node struct {
-	HubURL        string     `env:"HUB_URL,required"`
-	LogLevel      slog.Level `env:"LOG_LEVEL" envDefault:"info"`
-	Capabilities  []string   `env:"NODE_CAPABILITIES" envDefault:"battery,wake,adb"`
-	StopWithInput bool       `env:"NODE_STOP_WITH_INPUT"`
-	ADBPath       string     `env:"ADB_PATH" envDefault:"adb"`
-	Shell         string     `env:"NODE_SHELL"`
-	AgentRoots    []string   `env:"AGENT_ROOTS"`
+	HubURL          string     `env:"HUB_URL,required"`
+	HubDevice       string     `env:"HUB_DEVICE"`
+	LogLevel        slog.Level `env:"LOG_LEVEL" envDefault:"info"`
+	TailscaleSocket string     `env:"TAILSCALE_SOCKET"`
+	Capabilities    []string   `env:"NODE_CAPABILITIES" envDefault:"battery,wake,adb"`
+	StopWithInput   bool       `env:"NODE_STOP_WITH_INPUT"`
+	ADBPath         string     `env:"ADB_PATH" envDefault:"adb"`
+	Shell           string     `env:"NODE_SHELL"`
+	AgentRoots      []string   `env:"AGENT_ROOTS"`
 }
 
 const prefix = "TSYN_"

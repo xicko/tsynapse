@@ -12,10 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/coder/websocket"
 	"golang.org/x/sync/errgroup"
+	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
@@ -25,6 +26,8 @@ const (
 	firstDelay   = time.Second
 	longestDelay = time.Minute
 	stableAfter  = time.Minute
+
+	longestReason = 300
 )
 
 type Caller interface {
@@ -43,7 +46,7 @@ type closer interface {
 }
 
 type Node struct {
-	address   string
+	hub       dialer
 	executors []Executor
 	logger    *slog.Logger
 }
@@ -53,7 +56,11 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	if err != nil {
 		return nil, err
 	}
-	node := &Node{address: address, logger: logger}
+	client := &local.Client{Socket: settings.TailscaleSocket}
+	node := &Node{
+		hub:    dialer{address: address, device: settings.HubDevice, tailnet: identity.NewTailscale(client)},
+		logger: logger,
+	}
 	for _, executor := range executors {
 		if !slices.Contains(settings.Capabilities, string(executor.Capability())) {
 			continue
@@ -96,20 +103,25 @@ func (n *Node) pause(ctx context.Context, delay time.Duration, reason error) {
 	if ctx.Err() != nil {
 		return
 	}
-	n.logger.Warn("the hub link is down", "retry", delay, "reason", reason)
+	n.logger.Warn("the hub link is down", "retry", delay, "reason", brief(reason))
 	select {
 	case <-ctx.Done():
 	case <-time.After(delay):
 	}
 }
 
-func (n *Node) connect(ctx context.Context) error {
-	connection, response, err := websocket.Dial(ctx, n.address, nil)
-	if response != nil && response.Body != nil {
-		defer func() { _ = response.Body.Close() }()
+func brief(reason error) string {
+	text := []rune(fmt.Sprint(reason))
+	if len(text) <= longestReason {
+		return string(text)
 	}
+	return string(text[:longestReason-1]) + "…"
+}
+
+func (n *Node) connect(ctx context.Context) error {
+	connection, device, err := n.hub.dial(ctx)
 	if err != nil {
-		return fmt.Errorf("reach the hub: %w", err)
+		return err
 	}
 	hub := &link{}
 	handlers := map[string]nodelink.Handler{}
@@ -128,7 +140,7 @@ func (n *Node) connect(ctx context.Context) error {
 		if err := hub.Call(greeting, nodelink.MethodHello, hello, nil); err != nil {
 			return fmt.Errorf("greet the hub: %w", err)
 		}
-		n.logger.Info("linked to the hub", "capabilities", hello.Capabilities)
+		n.logger.Info("linked to the hub", "device", device, "capabilities", hello.Capabilities)
 		for _, executor := range n.executors {
 			group.Go(func() error { return executor.Run(ctx, hub) })
 		}

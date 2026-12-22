@@ -1,0 +1,102 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/netip"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	dialTimeout  = 10 * time.Second
+	thisComputer = "localhost"
+)
+
+type tailnet interface {
+	Resolve(ctx context.Context, remoteAddress string) (identity.Caller, error)
+	HasAddress(ctx context.Context, address netip.Addr) (bool, error)
+}
+
+var errAnotherDevice = errors.New("another computer answers at the address of the hub")
+
+type dialer struct {
+	address string
+	device  string
+	tailnet tailnet
+}
+
+func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
+	var device string
+	client := &http.Client{
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				connection, err := (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, network, address)
+				if err != nil {
+					return nil, err
+				}
+				if device, err = d.recognize(ctx, connection.LocalAddr(), connection.RemoteAddr()); err != nil {
+					return nil, errors.Join(err, connection.Close())
+				}
+				return connection, nil
+			},
+			DisableKeepAlives:     true,
+			ResponseHeaderTimeout: dialTimeout,
+			TLSHandshakeTimeout:   dialTimeout,
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	connection, response, err := websocket.Dial(ctx, d.address, &websocket.DialOptions{HTTPClient: client})
+	if response != nil && response.Body != nil {
+		defer func() { _ = response.Body.Close() }()
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("reach the hub: %w", err)
+	}
+	return connection, device, nil
+}
+
+func (d dialer) recognize(ctx context.Context, local, remote net.Addr) (string, error) {
+	device, err := d.deviceAt(ctx, local, remote)
+	if err != nil {
+		return "", err
+	}
+	if d.device != "" && d.device != device {
+		return "", errAnotherDevice
+	}
+	return device, nil
+}
+
+func (d dialer) deviceAt(ctx context.Context, local, remote net.Addr) (string, error) {
+	near, err := netip.ParseAddrPort(local.String())
+	if err != nil {
+		return "", fmt.Errorf("read the address of this computer: %w", err)
+	}
+	far, err := netip.ParseAddrPort(remote.String())
+	if err != nil {
+		return "", fmt.Errorf("read the address of the hub: %w", err)
+	}
+	if far.Addr().Unmap().IsLoopback() {
+		return thisComputer, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, dialTimeout)
+	defer cancel()
+	through, err := d.tailnet.HasAddress(ctx, near.Addr().Unmap())
+	if err != nil {
+		return "", err
+	}
+	if !through {
+		return "", fmt.Errorf("%s is not reached through Tailscale, is it connected?", far.Addr())
+	}
+	hub, err := d.tailnet.Resolve(ctx, remote.String())
+	if errors.Is(err, identity.ErrUnknownPeer) {
+		return "", fmt.Errorf("%s is not a device on the tailnet", far.Addr())
+	}
+	return hub.DeviceID, err
+}
