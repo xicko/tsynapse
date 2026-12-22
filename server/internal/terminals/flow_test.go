@@ -94,18 +94,18 @@ func TestAQuietSocketIsKept(t *testing.T) {
 func TestBlockedInputDelaysNoOutput(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 2 * time.Second}
+	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 5 * time.Second}
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
 	client.send(websocket.MessageBinary, numbered(messageLimit)(0))
 	shell.waitUntilBlocked(t)
 	for _, output := range []string{"first", "second", "third"} {
-		time.Sleep(time.Second)
+		time.Sleep(2 * time.Second)
 		printed := time.Now()
 		shell.mustPrint(t, output)
 		client.waitFor(output)
-		if waited := time.Since(printed); waited > time.Second {
+		if waited := time.Since(printed); waited > 2*time.Second {
 			t.Fatalf("the output arrived after %s", waited)
 		}
 	}

@@ -71,7 +71,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) {
 			return
 		}
 		peer := nodelink.NewPeer(connection, "h", nil, slog.New(slog.DiscardHandler))
-		link := registry.Add(nodeID, nodelink.Hello{Capabilities: []nodelink.Capability{nodelink.CapabilityTerminal}}, peer)
+		link := registry.Add(nodeID, []nodelink.Capability{nodelink.CapabilityTerminal}, peer)
 		defer registry.Remove(link)
 		_ = peer.Run(request.Context())
 	})

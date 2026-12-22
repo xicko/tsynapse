@@ -15,6 +15,7 @@ const desktop: Node = {
   arch: 'amd64',
   version: '0.1.0',
   capabilities: ['battery', 'wake'],
+  withheldCapabilities: [],
   connected: true,
   connectedAt: '2026-01-02T03:04:05Z',
 };

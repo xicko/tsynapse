@@ -36,6 +36,15 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
 - Development mode only listens on loopback and trusts its own node while the setting is empty.
 
+## Requests the hub makes
+
+- A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.
+- The address is checked when it is dialled, after the name is resolved and again for every redirect. Loopback, link-local, multicast and cloud metadata addresses are refused, and so are Tailscale's service addresses, which end on the hub's own computer.
+- An IPv4 address inside an IPv6 one is checked as well: mapped, compatible, NAT64, 6to4 and Tailscale's 4via6. The local NAT64 range `64:ff9b:1::/48` is refused as a whole, because its layout differs per network.
+- A check reports the status code or one of the hub's own phrases. Text from the other side is never stored or pushed.
+- A redirect target is not told which address the check started from.
+- At most 20 checks run at the same time.
+
 ## Data
 
 - Secrets come from the environment. `gitleaks` runs in CI.
