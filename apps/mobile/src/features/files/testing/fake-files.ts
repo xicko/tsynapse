@@ -7,6 +7,7 @@ import { hashOf, joined } from './content';
 type StoredUpload = {
   readonly id: string;
   readonly wanted: CreateUploadInputBody;
+  readonly key: string | null;
   content: Uint8Array<ArrayBuffer>;
 };
 
@@ -28,6 +29,7 @@ export class FakeFiles {
   availableBytes = 10 * 1024 ** 3;
   uploadLimit = maxChunkBytes;
   beforeCreate: Interrupt = () => undefined;
+  afterCreate: Interrupt = () => undefined;
   beforeAppend: Interrupt = () => undefined;
   beforeRead: Interrupt = () => undefined;
   private count = 0;
@@ -112,11 +114,18 @@ export class FakeFiles {
   private async create(request: ReceivedRequest): Promise<Response> {
     const interrupted = await this.beforeCreate(request);
     if (interrupted) return interrupted;
+    const key = request.headers.get('idempotency-key');
+    const id = this.admit(request.body as CreateUploadInputBody, key);
+    return (await this.afterCreate(request)) ?? this.findUpload(id);
+  }
+
+  private admit(wanted: CreateUploadInputBody, key: string | null): string {
+    const known = [...this.uploads.values()].find((upload) => upload.key === key);
+    if (key !== null && known) return known.id;
     this.count += 1;
     const id = `upload-${this.count}`;
-    const wanted = request.body as CreateUploadInputBody;
-    this.uploads.set(id, { id, wanted, content: new Uint8Array(0) });
-    return this.findUpload(id);
+    this.uploads.set(id, { id, wanted, key, content: new Uint8Array(0) });
+    return id;
   }
 
   private findUpload(id: string): Response {

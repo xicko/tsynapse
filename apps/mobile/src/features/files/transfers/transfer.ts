@@ -24,6 +24,8 @@ export type UploadRecord = CommonRecord & {
   readonly uploadId?: string | undefined;
   readonly discardedAt?: string | undefined;
   readonly unchecked?: boolean | undefined;
+  readonly idempotencyKey?: string | undefined;
+  readonly cancelled?: boolean | undefined;
 };
 
 export type DownloadRecord = CommonRecord & {
@@ -57,6 +59,15 @@ const runningPhases: ReadonlySet<Phase['name']> = new Set([
   'moving',
   'waiting',
 ]);
+
+export function newId(kind: 'upload' | 'request'): string {
+  const random = Math.random().toString(36).slice(2, 10);
+  return `${kind}-${Date.now().toString(36)}-${random}`;
+}
+
+export function mayBeOnHub({ uploadId, idempotencyKey }: UploadRecord): boolean {
+  return (uploadId ?? idempotencyKey) !== undefined;
+}
 
 export function isRunning({ phase }: Transfer): boolean {
   return runningPhases.has(phase.name);

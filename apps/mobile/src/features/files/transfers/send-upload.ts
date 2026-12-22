@@ -1,20 +1,18 @@
 import type { Api } from '@tsynapse/api';
 
-import { isWorthRetrying } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
 import { throwIfAborted } from '../on-device/aborted';
 import { UnreadableFileError, type UploadSource } from '../on-device/types';
 import { createPace } from './pace';
-import type { Patience } from './patience';
-import { canContinueLater, FileNeededError, offsetIn, reportedOffset } from './problems';
-import type { Phase, UploadRecord } from './transfer';
+import { openUpload } from './open-upload';
+import { untilAnswered, type Patience } from './patience';
+import { canContinueLater, FileNeededError, isRefusal, offsetIn, reportedOffset } from './problems';
+import { newId, type Phase, type UploadRecord } from './transfer';
 
 const chunkType = 'application/offset+octet-stream';
 const chunkLimit = 90_000;
-const anyMediaType = 'application/octet-stream';
-const mediaTypeShape = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 
 type SendUpload = {
   readonly api: Api;
@@ -32,18 +30,6 @@ export async function sendUpload(options: SendUpload): Promise<string> {
   const { api, source, signal, patience, record, save, show } = options;
   const { sizeBytes } = record();
 
-  async function untilAnswered<Result>(ask: () => Promise<Result>): Promise<Result> {
-    for (;;) {
-      throwIfAborted(signal);
-      try {
-        return await ask();
-      } catch (error) {
-        throwIfAborted(signal);
-        if (!isWorthRetrying(error) || !(await patience.canWaitAfter(error))) throw error;
-      }
-    }
-  }
-
   async function hash(from: UploadSource): Promise<string> {
     const showBytes = (bytes: number) => show({ name: 'checking', bytes });
     showBytes(0);
@@ -51,31 +37,25 @@ export async function sendUpload(options: SendUpload): Promise<string> {
   }
 
   async function ask(uploadId: string): Promise<Reached> {
-    const upload = await untilAnswered(() =>
-      unwrap(api.GET('/uploads/{uploadId}', { params: { path: { uploadId } }, signal })),
+    const upload = await untilAnswered(
+      () => unwrap(api.GET('/uploads/{uploadId}', { params: { path: { uploadId } }, signal })),
+      { signal, patience },
     );
     save({ doneBytes: upload.receivedBytes, discardedAt: upload.expiresAt });
     return { uploadId, offset: upload.receivedBytes, limit: upload.maxChunkBytes };
   }
 
-  async function begin(sha256: string): Promise<Reached> {
-    const { name, mediaType = '', keepSeconds } = record();
-    const upload = await untilAnswered(() =>
-      unwrap(
-        api.POST('/uploads', {
-          body: {
-            name,
-            sizeBytes,
-            sha256,
-            mediaType: mediaTypeShape.test(mediaType) ? mediaType : anyMediaType,
-            ...(keepSeconds ? { keepSeconds } : {}),
-          },
-        }),
-      ),
-    );
-    save({ uploadId: upload.id, doneBytes: upload.receivedBytes, discardedAt: upload.expiresAt });
-    throwIfAborted(signal);
-    return { uploadId: upload.id, offset: upload.receivedBytes, limit: upload.maxChunkBytes };
+  async function begin(): Promise<Reached> {
+    save({ idempotencyKey: record().idempotencyKey ?? newId('request') });
+    try {
+      const upload = await untilAnswered(() => openUpload(api, record()), { signal, patience });
+      save({ uploadId: upload.id, doneBytes: upload.receivedBytes, discardedAt: upload.expiresAt });
+      throwIfAborted(signal);
+      return { uploadId: upload.id, offset: upload.receivedBytes, limit: upload.maxChunkBytes };
+    } catch (error) {
+      if (isRefusal(error)) save({ idempotencyKey: undefined });
+      throw error;
+    }
   }
 
   async function append(uploadId: string, offset: number, bytes: Uint8Array): Promise<number> {
@@ -143,7 +123,7 @@ export async function sendUpload(options: SendUpload): Promise<string> {
   const sha256 = record().sha256 ?? (await hash(source));
   save({ sha256 });
   show({ name: 'moving' });
-  const begun = await begin(sha256);
+  const begun = await begin();
   await sendFrom(source, begun);
   return begun.uploadId;
 }

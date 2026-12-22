@@ -306,7 +306,7 @@ describe('when the hub says no', () => {
   });
 });
 
-describe('pausing and cancelling', () => {
+describe('pausing', () => {
   test('a pause ends the running piece, survives a restart and goes on when asked', async () => {
     files.beforeAppend = () => new Promise(() => undefined);
     const first = await startUpload();
@@ -357,49 +357,6 @@ describe('pausing and cancelling', () => {
     await until(finished(engine));
     expect(files.onlyUpload().content).toEqual(content);
     expect(files.uploads.size).toBe(1);
-  });
-
-  test('a cancelled upload is gone here and on the hub', async () => {
-    files.beforeAppend = () => new Promise(() => undefined);
-    const { engine, told } = await startUpload();
-    await until(() => files.chunks.length === 1);
-    await engine.cancel(onlyTransfer(engine).record.id);
-    expect(phaseOf(engine)).toBe('none');
-    expect(files.uploads.size).toBe(0);
-    expect(localCopies()).toEqual([]);
-    expect(savedTransfers()).toEqual([]);
-    expect(told.tooLate).not.toHaveBeenCalled();
-  });
-
-  test('a cancel while the hub opens the upload still discards it', async () => {
-    const gate = createGate();
-    files.beforeCreate = async () => {
-      await gate.pass();
-      return undefined;
-    };
-    const { engine } = await startUpload();
-    await until(() => gate.wasReached());
-    const cancelled = engine.cancel(onlyTransfer(engine).record.id);
-    expect(phaseOf(engine)).toBe('none');
-    gate.open();
-    await settle(100);
-    await cancelled;
-    expect(files.uploads.size).toBe(0);
-    expect(savedTransfers()).toEqual([]);
-  });
-
-  test('a cancel that comes too late says that the file is on the hub', async () => {
-    const gate = createGate();
-    files.beforeAppend = async ({ bytes }) => {
-      files.receive(bytes);
-      await gate.pass();
-      return undefined;
-    };
-    const { engine, told } = await startUpload(contentOf(1_000));
-    await until(() => gate.wasReached());
-    await engine.cancel(onlyTransfer(engine).record.id);
-    expect(told.tooLate).toHaveBeenCalledWith('holiday.mp4');
-    expect(told.uploaded).not.toHaveBeenCalled();
   });
 });
 

@@ -65,3 +65,24 @@ export function createPatience({ alarm, signal, onWaiting }: PatienceOptions): P
     },
   };
 }
+
+type AskOptions = {
+  readonly signal: AbortSignal;
+  readonly patience: Patience;
+  readonly isWorthRepeating?: (error: unknown) => boolean;
+};
+
+export async function untilAnswered<Result>(
+  ask: () => Promise<Result>,
+  { signal, patience, isWorthRepeating = isWorthRetrying }: AskOptions,
+): Promise<Result> {
+  for (;;) {
+    throwIfAborted(signal);
+    try {
+      return await ask();
+    } catch (error) {
+      throwIfAborted(signal);
+      if (!isWorthRepeating(error) || !(await patience.canWaitAfter(error))) throw error;
+    }
+  }
+}

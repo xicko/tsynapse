@@ -41,6 +41,15 @@ export function isGone(error: unknown): boolean {
   return statusOf(error) === 404;
 }
 
+export function isConflict(error: unknown): boolean {
+  return statusOf(error) === 409;
+}
+
+export function isRefusal(error: unknown): boolean {
+  const status = statusOf(error);
+  return status !== undefined && (status < 500 || status === 507);
+}
+
 export function isMismatch(error: unknown): boolean {
   return error instanceof ApiError && error.status === 422 && !error.problem?.errors?.length;
 }
