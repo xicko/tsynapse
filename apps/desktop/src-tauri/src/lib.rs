@@ -1,4 +1,5 @@
 mod address;
+mod comeback;
 mod commands;
 mod desktop;
 mod downloads;
@@ -24,7 +25,9 @@ use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 use tauri_plugin_window_state::StateFlags;
 
 use crate::{
+    comeback::Comeback,
     desktop::{Desktop, Setup},
+    permission::Questions,
     settings::SettingsFile,
 };
 
@@ -97,8 +100,10 @@ pub fn run() -> tauri::Result<()> {
 
 fn set_up(app: &App) -> error::Result<()> {
     let app = app.handle();
+    let folder = app.path().app_config_dir()?;
+    let comeback = Comeback::new(&folder);
     let desktop = Desktop::start(Setup {
-        file: SettingsFile::new(&app.path().app_config_dir()?),
+        file: SettingsFile::new(&folder),
         node: node_binary()?,
         home: app.path().home_dir().ok(),
         start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
@@ -106,10 +111,13 @@ fn set_up(app: &App) -> error::Result<()> {
         version: app.package_info().version.to_string(),
     });
     let settings = desktop.settings();
+    let comes_back = comeback.take();
     app.manage(desktop);
+    app.manage(comeback);
+    app.manage(Questions::default());
     tray::create(app, settings.tray)?;
     window::create(app, settings.theme)?;
-    if !window::starts_hidden(env::args_os()) {
+    if comes_back || !window::starts_hidden(env::args_os()) {
         window::show(app);
     }
     Ok(())

@@ -18,6 +18,7 @@ const TOOLS_AT_HOME: [&str; 4] = [
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
     hub: String,
+    hub_device: Option<String>,
     capabilities: Vec<&'static str>,
     agent_folders: Vec<String>,
 }
@@ -27,15 +28,21 @@ impl Launch {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
         let mut agent_folders = Vec::new();
-        if settings.terminal {
+        let hub_device = settings
+            .hub_device
+            .clone()
+            .filter(|_| settings.terminal || settings.agent);
+        let agreed = hub_device.is_some();
+        if agreed && settings.terminal {
             capabilities.push("terminal");
         }
-        if settings.agent && !settings.agent_folders.is_empty() {
+        if agreed && settings.agent && !settings.agent_folders.is_empty() {
             capabilities.push("agent");
             agent_folders.clone_from(&settings.agent_folders);
         }
         Some(Self {
             hub,
+            hub_device,
             capabilities,
             agent_folders,
         })
@@ -57,6 +64,9 @@ impl Launch {
         set("TSYN_NODE_CAPABILITIES", self.capabilities.join(","));
         set("TSYN_NODE_STOP_WITH_INPUT", "true".into());
         set("TSYN_LOG_LEVEL", "info".into());
+        if let Some(device) = &self.hub_device {
+            set("TSYN_HUB_DEVICE", device.clone());
+        }
         if !self.agent_folders.is_empty() {
             set("TSYN_AGENT_ROOTS", self.agent_folders.join(","));
         }
@@ -113,6 +123,7 @@ mod tests {
     fn settings() -> Settings {
         Settings {
             hub: Some("http://hub.test:7420".into()),
+            hub_device: Some("nHUB1CNTRL".into()),
             ..Settings::default()
         }
     }
@@ -178,6 +189,34 @@ mod tests {
             ("battery,wake,adb".into(), None),
             "an agent without a folder"
         );
+        assert_eq!(
+            capabilities(Settings {
+                agent: true,
+                agent_folders: vec!["/work/one".into()],
+                terminal: true,
+                hub_device: None,
+                ..settings()
+            }),
+            ("battery,wake,adb".into(), None),
+            "nobody knows which hub was agreed to"
+        );
+    }
+
+    #[test]
+    fn a_shell_and_agents_are_only_for_the_hub_that_was_agreed_to() {
+        let device = |settings: Settings| {
+            let environment = Launch::plan(&settings).unwrap().environment([], None);
+            value(&environment, "TSYN_HUB_DEVICE")
+        };
+        for (terminal, agent) in [(true, false), (false, true)] {
+            let settings = Settings {
+                terminal,
+                agent,
+                ..settings()
+            };
+            assert_eq!(device(settings).as_deref(), Some("nHUB1CNTRL"));
+        }
+        assert_eq!(device(settings()), None);
     }
 
     #[test]
@@ -185,6 +224,7 @@ mod tests {
         let inherited = [
             ("TSYN_NODE_CAPABILITIES", "terminal,agent"),
             ("TSYN_AGENT_ROOTS", "/"),
+            ("TSYN_HUB_DEVICE", "nOTHER9CNTRL"),
             ("tsyn_node_shell", "/tmp/other"),
             ("HOME", "/home/someone"),
         ]
@@ -197,6 +237,7 @@ mod tests {
             Some("battery,wake,adb")
         );
         assert_eq!(value(&environment, "TSYN_AGENT_ROOTS"), None);
+        assert_eq!(value(&environment, "TSYN_HUB_DEVICE"), None);
         assert_eq!(value(&environment, "tsyn_node_shell"), None);
         assert_eq!(
             value(&environment, "HOME").as_deref(),

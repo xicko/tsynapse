@@ -18,6 +18,7 @@ pub enum Theme {
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub hub: Option<String>,
+    pub hub_device: Option<String>,
     pub theme: Theme,
     pub node: bool,
     pub terminal: bool,
@@ -31,6 +32,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hub: None,
+            hub_device: None,
             theme: Theme::default(),
             node: true,
             terminal: false,
@@ -47,6 +49,7 @@ impl Settings {
         if self.hub != hub {
             self.terminal = false;
             self.agent = false;
+            self.hub_device = None;
             self.hub = hub;
         }
     }
@@ -111,6 +114,7 @@ mod tests {
     fn chosen() -> Settings {
         Settings {
             hub: Some("http://hub.test:7420".into()),
+            hub_device: Some("nHUB1CNTRL".into()),
             terminal: true,
             agent: true,
             agent_folders: vec!["/work/one".into()],
@@ -167,6 +171,7 @@ mod tests {
         assert_eq!(settings, chosen());
         settings.use_hub(Some("http://other.test:7420".into()));
         assert!(!settings.terminal && !settings.agent);
+        assert_eq!(settings.hub_device, None);
         assert_eq!(settings.agent_folders, ["/work/one"]);
         assert_eq!(settings.hub.as_deref(), Some("http://other.test:7420"));
     }

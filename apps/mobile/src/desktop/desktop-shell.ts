@@ -3,7 +3,11 @@ import type { ThemeName } from '@tsynapse/ui';
 export type NodeStatus =
   | { readonly state: 'off' }
   | { readonly state: 'starting' }
-  | { readonly state: 'linked'; readonly capabilities: readonly string[] }
+  | {
+      readonly state: 'linked';
+      readonly device: string;
+      readonly capabilities: readonly string[];
+    }
   | { readonly state: 'unlinked'; readonly reason: string }
   | { readonly state: 'stopped'; readonly reason: string; readonly retrySeconds: number };
 
@@ -14,6 +18,7 @@ export type NodeReport = {
 
 export type DesktopState = {
   readonly hub: string | null;
+  readonly hubDevice: string | null;
   readonly theme: ThemeName;
   readonly node: boolean;
   readonly terminal: boolean;

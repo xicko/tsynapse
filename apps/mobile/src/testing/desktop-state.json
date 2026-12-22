@@ -1,5 +1,6 @@
 {
   "hub": null,
+  "hubDevice": null,
   "theme": "dark",
   "node": true,
   "terminal": false,

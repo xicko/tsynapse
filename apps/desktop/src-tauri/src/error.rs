@@ -14,8 +14,12 @@ pub enum Error {
     Notification(#[from] tauri_plugin_notification::Error),
     #[error("the update failed: {0}")]
     Update(#[from] tauri_plugin_updater::Error),
-    #[error("connect to a hub first")]
-    NoHub,
+    #[error("this computer must be connected to the hub first")]
+    NotLinked,
+    #[error("answer the question that is already open")]
+    AlreadyAsked,
+    #[error("you just said no, so nothing asks again for {0} seconds")]
+    JustRefused(u64),
     #[error("the hub changed while you were asked, so nothing was turned on")]
     AnotherHub,
     #[error("choose a folder for agents first")]

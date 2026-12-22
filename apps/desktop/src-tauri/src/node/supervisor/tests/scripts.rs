@@ -131,11 +131,40 @@ fn nothing_starts_after_the_end() {
     block_on(bench.supervisor.end());
     block_on(bench.supervisor.end());
     bench.supervisor.want(launch("http://hub.test"));
-    assert!(
-        bench
-            .reports
-            .iter()
-            .all(|report| report.status == Status::Off)
-    );
+    std::thread::sleep(Duration::from_millis(200));
+    let Bench {
+        supervisor,
+        reports,
+    } = bench;
+    drop(supervisor);
+    assert!(reports.iter().all(|report| report.status == Status::Off));
     assert_eq!(starts(&folder), 0);
+}
+
+#[test]
+fn a_node_that_was_ended_for_nothing_can_begin_again() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat"), QUICK);
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    block_on(bench.supervisor.end());
+    bench.supervisor.begin_again();
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    assert_eq!(starts(&folder), 2);
+    bench.supervisor.begin_again();
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(starts(&folder), 2, "it was running");
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn a_crash_is_reported_with_its_reason() {
+    let trace = "echo 'panic: the battery exploded' >&2; echo '' >&2; echo 'goroutine 1 [running]:' >&2; echo '/src/main.go:4 +0x2c' >&2; exit 2";
+    let (bench, _folder) = script(trace, QUICK);
+    bench.supervisor.want(launch("http://hub.test"));
+    let Status::Stopped { reason, .. } = bench.until(stopped).status else {
+        unreachable!();
+    };
+    assert_eq!(reason, "panic: the battery exploded");
+    block_on(bench.supervisor.end());
 }

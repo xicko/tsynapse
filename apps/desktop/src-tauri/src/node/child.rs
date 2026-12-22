@@ -1,13 +1,14 @@
 use std::{collections::BTreeMap, ffi::OsString, io, path::Path, process::Stdio, time::Duration};
 
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader},
     process::{Child, ChildStdin, Command},
     sync::mpsc,
     time::timeout,
 };
 
 const LAST_LINES: Duration = Duration::from_millis(200);
+const LONGEST_LINE: u64 = 16 * 1024;
 
 pub struct NodeProcess {
     child: Child,
@@ -74,9 +75,40 @@ impl NodeProcess {
 async fn forward(output: impl AsyncRead + Unpin, lines: mpsc::Sender<String>) {
     let mut output = BufReader::new(output);
     let mut line = Vec::new();
-    while matches!(output.read_until(b'\n', &mut line).await, Ok(read) if read > 0) {
-        let text = String::from_utf8_lossy(&line).trim_end().to_owned();
-        let _ = lines.send(text).await;
+    let mut goes_on = false;
+    loop {
+        let mut part = (&mut output).take(LONGEST_LINE);
+        if !matches!(part.read_until(b'\n', &mut line).await, Ok(read) if read > 0) {
+            return;
+        }
+        if !goes_on {
+            let text = String::from_utf8_lossy(&line).trim_end().to_owned();
+            let _ = lines.send(text).await;
+        }
+        goes_on = !line.ends_with(b"\n");
         line.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use tauri::async_runtime::block_on;
+
+    use super::*;
+
+    #[test]
+    fn the_rest_of_an_endless_line_is_left_out() {
+        let output = format!("one\n{}\ntwo\nthree", "a".repeat(5 << 20));
+        let (sender, mut lines) = mpsc::channel(64);
+        let mut read = Vec::new();
+        block_on(async {
+            forward(output.as_bytes(), sender).await;
+            while let Some(line) = lines.recv().await {
+                read.push(line);
+            }
+        });
+        assert_eq!(read.len(), 4);
+        assert_eq!(read[1].len() as u64, LONGEST_LINE);
+        assert_eq!([&read[0], &read[2], &read[3]], ["one", "two", "three"]);
     }
 }

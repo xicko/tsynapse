@@ -2,7 +2,7 @@ use std::{
     env,
     ops::ControlFlow,
     path::PathBuf,
-    sync::{Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
@@ -30,7 +30,7 @@ const PACE: Pace = Pace {
     first_delay: Duration::from_secs(1),
     longest_delay: Duration::from_secs(60),
     stable_after: Duration::from_secs(60),
-    patience: Duration::from_secs(5),
+    patience: Duration::from_secs(20),
 };
 
 struct Backoff {
@@ -64,9 +64,12 @@ enum Order {
     End,
 }
 
+type Task = Option<JoinHandle<()>>;
+
 pub struct Supervisor {
     order: watch::Sender<Order>,
-    task: Mutex<Option<JoinHandle<()>>>,
+    keeper: Arc<Keeper>,
+    task: Mutex<Task>,
 }
 
 impl Supervisor {
@@ -85,15 +88,16 @@ impl Supervisor {
         report: impl Fn(Report) + Send + Sync + 'static,
     ) -> Self {
         let (order, orders) = watch::channel(Order::Rest);
-        let keeper = Keeper {
+        let keeper = Arc::new(Keeper {
             binary,
             home,
             pace,
-            report,
-        };
+            report: Box::new(report),
+        });
         Self {
             order,
-            task: Mutex::new(Some(async_runtime::spawn(keeper.follow(orders)))),
+            task: Mutex::new(Some(follow(&keeper, orders))),
+            keeper,
         }
     }
 
@@ -103,14 +107,23 @@ impl Supervisor {
 
     pub async fn end(&self) {
         self.give(Order::End);
-        let task = self
-            .task
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
+        let task = self.task().take();
         if let Some(task) = task {
             let _ = task.await;
         }
+    }
+
+    pub fn begin_again(&self) {
+        let mut task = self.task();
+        let ended = *self.order.borrow() == Order::End;
+        if ended {
+            self.order.send_replace(Order::Rest);
+            *task = Some(follow(&self.keeper, self.order.subscribe()));
+        }
+    }
+
+    fn task(&self) -> MutexGuard<'_, Task> {
+        self.task.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn give(&self, order: Order) {
@@ -124,15 +137,20 @@ impl Supervisor {
     }
 }
 
-struct Keeper<R> {
+struct Keeper {
     binary: PathBuf,
     home: Option<PathBuf>,
     pace: Pace,
-    report: R,
+    report: Box<dyn Fn(Report) + Send + Sync>,
 }
 
-impl<R: Fn(Report)> Keeper<R> {
-    async fn follow(self, mut orders: watch::Receiver<Order>) {
+fn follow(keeper: &Arc<Keeper>, orders: watch::Receiver<Order>) -> JoinHandle<()> {
+    let keeper = Arc::clone(keeper);
+    async_runtime::spawn(async move { keeper.follow(orders).await })
+}
+
+impl Keeper {
+    async fn follow(&self, mut orders: watch::Receiver<Order>) {
         loop {
             let order = orders.borrow_and_update().clone();
             match order {

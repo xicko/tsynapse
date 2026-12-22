@@ -19,6 +19,7 @@ pub enum Status {
     Off,
     Starting,
     Linked {
+        device: String,
         capabilities: Vec<String>,
     },
     Unlinked {

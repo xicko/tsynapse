@@ -8,7 +8,7 @@ use tauri::ipc::Channel;
 
 use crate::{
     error::{Error, Result},
-    node::{Launch, Report, Supervisor},
+    node::{Launch, Report, Status, Supervisor},
     settings::{Settings, SettingsFile},
 };
 
@@ -32,6 +32,12 @@ pub struct Desktop {
     file: SettingsFile,
     state: Mutex<State>,
     node: Supervisor,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkedHub {
+    pub address: String,
+    pub device: String,
 }
 
 pub struct Setup {
@@ -76,6 +82,17 @@ impl Desktop {
         self.lock().view.settings.clone()
     }
 
+    pub fn linked_hub(&self) -> Result<LinkedHub> {
+        let state = self.lock();
+        match (&state.view.settings.hub, &state.view.node_report.status) {
+            (Some(address), Status::Linked { device, .. }) if !device.is_empty() => Ok(LinkedHub {
+                address: address.clone(),
+                device: device.clone(),
+            }),
+            _ => Err(Error::NotLinked),
+        }
+    }
+
     pub fn watch(&self, watcher: Channel<View>) {
         let mut state = self.lock();
         send(&watcher, &state.view);
@@ -101,6 +118,12 @@ impl Desktop {
 
     pub async fn end_node(&self) {
         self.node.end().await;
+    }
+
+    pub fn start_node_again(&self) {
+        let state = self.lock();
+        self.node.begin_again();
+        self.node.want(Launch::plan(&state.view.settings));
     }
 
     fn show(&self, edit: impl FnOnce(&mut View)) {
@@ -224,6 +247,51 @@ mod tests {
         });
         assert!(matches!(unsaved, Err(Error::Settings(_))));
         assert!(!desktop.settings().terminal);
+    }
+
+    #[test]
+    fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
+        let folder = tempfile::tempdir().unwrap();
+        let desktop = start(folder.path());
+        let status = |device: &str| Report {
+            status: Status::Linked {
+                device: device.into(),
+                capabilities: Vec::new(),
+            },
+            missing: Vec::new(),
+        };
+        desktop.show(|view| view.node_report = status("nHUB1CNTRL"));
+        assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+        desktop.show(|view| view.settings.hub = Some("http://hub.test".into()));
+        let hub = LinkedHub {
+            address: "http://hub.test".into(),
+            device: "nHUB1CNTRL".into(),
+        };
+        assert_eq!(desktop.linked_hub().unwrap(), hub);
+        for report in [status(""), Report::default()] {
+            desktop.show(|view| view.node_report = report);
+            assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+        }
+    }
+
+    #[test]
+    fn an_update_that_failed_brings_the_node_back() {
+        let folder = tempfile::tempdir().unwrap();
+        let desktop = start(folder.path());
+        desktop
+            .change(|settings| {
+                settings.use_hub(Some("http://hub.test".into()));
+                Ok(())
+            })
+            .unwrap();
+        block_on(desktop.end_node());
+        let views = watch(&desktop);
+        views.recv().unwrap();
+        desktop.start_node_again();
+        until(&views, |view| {
+            view["nodeReport"]["status"]["state"] == "starting"
+        });
+        block_on(desktop.end_node());
     }
 
     #[test]

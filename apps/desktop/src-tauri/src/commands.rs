@@ -5,9 +5,11 @@ use tauri_plugin_autostart::ManagerExt;
 
 use crate::{
     address::hub_address,
+    comeback::Comeback,
     desktop::{Desktop, View},
     error::{Error, Result},
-    notify as notification, permission,
+    notify as notification,
+    permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
     update::{self, Available},
@@ -51,20 +53,31 @@ pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn set_terminal(desktop: App<'_>, window: WebviewWindow, on: bool) -> Result<()> {
+pub async fn set_terminal(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
     let switch = |settings: &mut Settings| {
         settings.terminal = on;
         Ok(())
     };
     if on {
-        return permission::grant(&window, &desktop, permission::about_terminal, switch).await;
+        let question = permission::about_terminal;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn set_agent(desktop: App<'_>, window: WebviewWindow, on: bool) -> Result<()> {
+pub async fn set_agent(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
     if on && desktop.settings().agent_folders.is_empty() {
         return Err(Error::NoAgentFolder);
     }
@@ -76,15 +89,20 @@ pub async fn set_agent(desktop: App<'_>, window: WebviewWindow, on: bool) -> Res
         Ok(())
     };
     if on {
-        return permission::grant(&window, &desktop, permission::about_agents, switch).await;
+        let question = permission::about_agents;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
     }
     desktop.change(switch)?;
     Ok(())
 }
 
 #[tauri::command]
-pub async fn add_agent_folder(desktop: App<'_>, window: WebviewWindow) -> Result<()> {
-    if let Some(folder) = permission::choose_folder(&window).await? {
+pub async fn add_agent_folder(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+) -> Result<()> {
+    if let Some(folder) = permission::choose_folder(&window, &questions).await? {
         desktop.change(|settings| {
             settings.add_agent_folder(folder);
             Ok(())
@@ -147,6 +165,10 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<Available>> {
 }
 
 #[tauri::command]
-pub async fn install_update(app: AppHandle, desktop: App<'_>) -> Result<()> {
-    update::install(&app, Arc::clone(&desktop)).await
+pub async fn install_update(
+    app: AppHandle,
+    desktop: App<'_>,
+    comeback: State<'_, Comeback>,
+) -> Result<()> {
+    update::install(&app, &desktop, &comeback).await
 }
