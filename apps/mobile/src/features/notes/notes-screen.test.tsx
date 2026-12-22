@@ -1,0 +1,231 @@
+import type { Note } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
+import { setStringAsync } from 'expo-clipboard';
+
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+import { paintedText } from '@/testing/painted-text';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
+import { useThemeStore } from '@/theme/theme-store';
+
+import { NotesScreen } from './notes-screen';
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+
+const hub = installFakeHub();
+const pageSize = 2;
+let stored: Note[] = [];
+
+const written = (id: string, part: Partial<Note> = {}): Note => ({
+  id,
+  body: `Note ${id}`,
+  deviceId: 'phone',
+  deviceName: 'my-phone.example.test',
+  createdAt: '2026-01-02T03:04:05Z',
+  ...part,
+});
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const composer = () => screen.getByLabelText('Message');
+const type = (text: string) => fireEvent.changeText(composer(), text);
+const sent = () => hub.requests.filter(({ method }) => method === 'POST').map(({ body }) => body);
+const shown = () => screen.queryAllByText(/^Note /).map(({ props }) => props['children'] as string);
+const list = () => screen.getByTestId('feed-list');
+
+function pageOf({ query }: FakeRequest) {
+  const { cursor } = query;
+  const rest = stored.filter(({ id }) => cursor === undefined || id < cursor);
+  const items = rest.slice(0, pageSize);
+  return { items, ...(rest.length > pageSize ? { nextCursor: items.at(-1)?.id } : {}) };
+}
+
+function store({ body }: FakeRequest) {
+  const note = written(String(stored.length + 1), body as Partial<Note>);
+  stored = [note, ...stored];
+  return note;
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.mocked(setStringAsync).mockClear();
+  stored = ['4', '3', '2', '1'].map((id) => written(id));
+  hub.answer('get', '/devices', { items: [createDevice({ id: 'phone', current: true })] });
+  hub.answer('get', '/notes', pageOf);
+  hub.answer('post', '/notes', store);
+});
+
+afterEach(() => jest.useRealTimers());
+
+async function open() {
+  renderWithHub(hub, <NotesScreen />);
+  await screen.findByText('Note 4');
+  await hub.connect();
+}
+
+test('shows the newest notes at the bottom and older ones on the way up', async () => {
+  await open();
+  expect(list()).toHaveProp('inverted', true);
+  expect(shown()).toEqual(['Note 4', 'Note 3']);
+  fireEvent(list(), 'endReached');
+  await waitFor(() => expect(shown()).toEqual(['Note 4', 'Note 3', 'Note 2', 'Note 1']));
+});
+
+test('invites to write when there are no notes, the right way up', async () => {
+  stored = [];
+  renderWithHub(hub, <NotesScreen />);
+  expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+  expect(list()).toHaveProp('inverted', false);
+});
+
+test('follows notes that other devices write and delete', async () => {
+  await open();
+  stored = [written('5'), ...stored];
+  hub.publish({ type: 'note.created', data: { noteId: '5', deviceId: 'desk' } });
+  expect(await screen.findByText('Note 5')).toBeOnTheScreen();
+  hub.answer('get', '/notes', () => new Promise<never>(() => undefined));
+  hub.publish({ type: 'note.deleted', data: { noteId: '4' } });
+  await waitFor(() => expect(screen.queryByText('Note 4')).toBeNull());
+  expect(screen.getByText('Note 5')).toBeOnTheScreen();
+});
+
+test('sends a note once, as it was typed, and empties the field', async () => {
+  await open();
+  type('Note\n  with spaces ');
+  const send = button('Send');
+  fireEvent.press(send);
+  fireEvent.press(send);
+  expect(await screen.findByText(/with spaces/)).toBeOnTheScreen();
+  expect(sent()).toEqual([{ body: 'Note\n  with spaces ' }]);
+  expect(composer()).toHaveProp('value', '');
+});
+
+test('keeps what is typed while a note is on its way', async () => {
+  await open();
+  const sending = createGate();
+  hub.answer('post', '/notes', async (request) => {
+    await sending.pass();
+    return store(request);
+  });
+  type('Note one');
+  fireEvent.press(button('Send'));
+  await waitFor(() => expect(button('Sending…')).toBeDisabled());
+  type('Note one\nand two');
+  sending.open();
+  await waitFor(() => expect(composer()).toHaveProp('value', 'and two'));
+  expect(button('Send')).toBeEnabled();
+});
+
+test('does not send a blank note or one that is too long', async () => {
+  await open();
+  expect(button('Send')).toBeDisabled();
+  type('  \n ');
+  expect(button('Send')).toBeDisabled();
+  type('😀'.repeat(20_000));
+  expect(button('Send')).toBeEnabled();
+  type('😀'.repeat(20_001));
+  expect(button('Send')).toBeDisabled();
+  expect(screen.getByRole('alert')).toHaveTextContent(/The limit is 20,000/);
+  expect(sent()).toEqual([]);
+});
+
+test('shows the reason of the hub at the field and keeps the text', async () => {
+  hub.fail('post', '/notes', 422, {
+    detail: 'validation failed',
+    errors: [{ location: 'body.body', message: 'must not be blank' }],
+  });
+  await open();
+  type('\u200b');
+  fireEvent.press(button('Send'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('must not be blank');
+  expect(composer()).toHaveProp('value', '\u200b');
+  type('text');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('keeps the text when the hub cannot be reached', async () => {
+  await open();
+  hub.reachable = false;
+  type('Do not lose me');
+  fireEvent.press(button('Send'));
+  expect(await screen.findByRole('alert')).toBeOnTheScreen();
+  expect(composer()).toHaveProp('value', 'Do not lose me');
+  expect(button('Send')).toBeEnabled();
+});
+
+test.each([
+  [{ metaKey: true }, 1],
+  [{ ctrlKey: true }, 1],
+  [{}, 0],
+])('Enter with %j sends %i notes', async (modifiers, count) => {
+  await open();
+  type('Note from a keyboard');
+  const preventDefault = jest.fn();
+  fireEvent(composer(), 'keyPress', {
+    nativeEvent: { key: 'Enter', ...modifiers },
+    preventDefault,
+  });
+  await act(() => Promise.resolve());
+  expect(preventDefault).toHaveBeenCalledTimes(count);
+  await waitFor(() => expect(sent()).toHaveLength(count));
+});
+
+test('copies the whole note, also when it is shown in part', async () => {
+  const body = `Note ${'long '.repeat(400)}end`;
+  stored = [written('1', { body })];
+  renderWithHub(hub, <NotesScreen />);
+  const text = await screen.findByText(body);
+  expect(text).toHaveProp('numberOfLines', 14);
+  fireEvent.press(button('Show all'));
+  expect(screen.getByText(body)).not.toHaveProp('numberOfLines', 14);
+  expect(button('Show less')).toBeExpanded();
+  fireEvent.press(button('Copy all'));
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
+  expect(setStringAsync).toHaveBeenCalledWith(body);
+});
+
+test('deletes a note after a question, also when it is already gone', async () => {
+  stored = [written('1')];
+  await openOnly('Note 1');
+  hub.respond('delete', '/notes/{noteId}', () => {
+    stored = [];
+    return new Response('{"detail":"not found"}', { status: 404 });
+  });
+  fireEvent.press(button('Delete note'));
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+  expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+  expect(screen.queryByText('Note not deleted')).toBeNull();
+  await sheetToClose('Delete this note?');
+});
+
+test('says why a note was not deleted', async () => {
+  stored = [written('1')];
+  await openOnly('Note 1');
+  hub.fail('delete', '/notes/{noteId}', 500, { detail: 'the database is away' });
+  fireEvent.press(button('Delete note'));
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  expect(screen.getByText('Note 1')).toBeOnTheScreen();
+  await sheetToClose('Delete this note?');
+});
+
+async function openOnly(text: string) {
+  renderWithHub(hub, <NotesScreen />);
+  await screen.findByText(text);
+}
+
+test.each(['light', 'dark'] as const)('every text is readable on the %s theme', async (theme) => {
+  act(() => useThemeStore.setState({ theme }));
+  stored = [written('2'), written('1', { deviceId: 'desk', deviceName: 'desk.example.test' })];
+  await openOnly('Note 2');
+  await waitFor(() =>
+    expect(screen.getByText('my-phone')).toHaveStyle({ fontFamily: 'Inter_700Bold' }),
+  );
+  const texts = paintedText(tamaguiConfig.themes[theme].background.val);
+  expect(texts.map(({ text }) => text)).toEqual(
+    expect.arrayContaining(['my-phone', 'desk', 'Note 1', 'Copy all', 'Send']),
+  );
+  expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+});

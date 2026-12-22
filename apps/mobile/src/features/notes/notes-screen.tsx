@@ -1,5 +1,44 @@
-import { ComingLater } from '@/components/coming-later';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { View } from 'tamagui';
+
+import { useNow } from '@/features/devices/use-now';
+import { FeedList, readingWidth } from '@/queries/feed-list';
+import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+
+import { NoteComposer } from './note-composer';
+import { NoteRow } from './note-row';
+import { useNotes } from './notes-queries';
 
 export function NotesScreen() {
-  return <ComingLater feature="Message" />;
+  const notes = useNotes();
+  const { current } = useTailnetDevices();
+  const now = useNow();
+  return (
+    <View flex={1} px="$3" pb="$3" bg="$background">
+      <KeyboardAvoidingView
+        automaticOffset
+        behavior="padding"
+        style={{ flex: 1, width: '100%', maxWidth: readingWidth, alignSelf: 'center' }}
+      >
+        <View flex={1} mb="$4" rounded="$4" overflow="hidden" bg="$color2">
+          <FeedList
+            feed={notes}
+            newestAt="bottom"
+            loading="Loading notes…"
+            failed="Could not load notes"
+            empty={{
+              title: 'No notes yet',
+              message: 'What you write here reaches every device on your tailnet.',
+            }}
+            countNew={(waiting) => `${waiting} new note${waiting === 1 ? '' : 's'}`}
+            gap={0}
+            renderItem={(note) => (
+              <NoteRow note={note} own={note.deviceId === current?.id} now={now} />
+            )}
+          />
+        </View>
+        <NoteComposer onSent={notes.showNewest} />
+      </KeyboardAvoidingView>
+    </View>
+  );
 }
