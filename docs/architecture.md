@@ -109,6 +109,8 @@ A session is one conversation with a coding agent in one folder of one computer.
 - **macOS hides the environment** of its own programs, such as `/bin/sh`, unless System Integrity Protection is off. The node therefore also writes down the processes of an agent while they start, told by the kernel about every fork. A background process is missed only if its shell ends within a few milliseconds. On Linux a process is missed if it empties its environment and leaves both the group and its parent.
 - **A computer that cannot start** its session does not fail the request. That session comes back as `failed` with the reason, next to the ones that started.
 
+The app opens a session at its end: it reads `lastSequence` and asks for the 50 events before it, then only for what comes after the last event it has. Every event, a new socket and the return from the background lead to the same request, so nothing is missing and nothing comes twice. What is older loads when the owner scrolls up. While the socket is away the app asks every few seconds.
+
 A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message. The versions of the installed agents are read again after a minute, not for every request.
 
 A push message is sent when a request waits, when a turn ends, and when a session stops or fails, also when it never started. Events that arrive together cause one message. A computer can cause 30 messages at once and one more every 2 seconds, counted separately for requests and for the rest. What is left out is still in the app.

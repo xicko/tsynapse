@@ -19,8 +19,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 | `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
 | `src/events/` | the events socket and the map from events to queries |
 | `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, phone, network and app state |
-| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
+| `src/testing/` | the fake hub, network and app state. `src/features/agents/testing/` has a hub with agents for tests of the whole app |
 | `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
@@ -33,6 +32,10 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 4. **Changes** use a mutation. Show the pending value from the mutation instead of writing it into the cache, as `settings-queries.ts` does, so a failure needs no undo. Mark it as busy until the hub answers.
 5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast is hidden behind an open sheet, so inside a sheet the error goes in the sheet.
 6. **Sheets** are added to `src/sheets/app-sheets.tsx`. Ask before anything destructive with `confirm()`: `Alert.alert` does nothing on the web.
+
+## Opening a page from a notification
+
+A feature turns the data of its notification into a route with one function, such as `agentPushHref` in `src/features/agents/agent-routes.ts`. It checks the ids, because the data comes from outside, and returns nothing for a notification of another feature. The route is behind the app lock like every other page.
 
 ## Waiting for the hub
 
