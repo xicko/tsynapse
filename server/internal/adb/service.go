@@ -65,8 +65,15 @@ func (s *Service) execute(ctx context.Context, nodeID, serial, input string, arg
 		TimeoutMS: (commandTimeout + nodeGrace).Milliseconds(),
 	}
 	var result nodelink.ADBResult
-	err := s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodADBRun, request, &result)
+	err := s.call(ctx, nodeID, nodelink.MethodADBRun, request, &result)
 	return result, core.NodeError(err)
+}
+
+func (s *Service) call(ctx context.Context, nodeID, method string, parameters, result any) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.dependencies.Nodes.Call(ctx, nodeID, method, parameters, result)
 }
 
 func (s *Service) record(ctx context.Context, action, deviceID string, outcome core.Outcome) {

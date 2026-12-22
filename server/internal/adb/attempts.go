@@ -1,0 +1,46 @@
+package adb
+
+import (
+	"context"
+	"iter"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type attempt struct {
+	nodeID string
+	device nodelink.ADBDevice
+	err    error
+}
+
+func (s *Service) attempts(ctx context.Context, nodeIDs []string, serial string) iter.Seq[attempt] {
+	return func(yield func(attempt) bool) {
+		for index, nodeID := range nodeIDs {
+			device, err := s.connectInShare(ctx, len(nodeIDs)-index, nodeID, serial)
+			if !yield(attempt{nodeID: nodeID, device: device, err: err}) {
+				return
+			}
+		}
+	}
+}
+
+func (s *Service) connectInShare(ctx context.Context, waiting int, nodeID, serial string) (nodelink.ADBDevice, error) {
+	if deadline, limited := ctx.Deadline(); limited {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Until(deadline)/time.Duration(waiting))
+		defer cancel()
+	}
+	return s.connectOn(ctx, nodeID, serial)
+}
+
+func (s *Service) connectOn(ctx context.Context, nodeID, serial string) (nodelink.ADBDevice, error) {
+	release, err := s.connecting.acquire(ctx, nodeID+" "+serial)
+	if err != nil {
+		return nodelink.ADBDevice{}, err
+	}
+	defer release()
+	var device nodelink.ADBDevice
+	err = s.call(ctx, nodeID, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: serial}, &device)
+	return device, err
+}

@@ -56,7 +56,7 @@ func (s *Service) ask(ctx context.Context, nodeID string) report {
 	ctx, cancel := context.WithTimeout(ctx, listTimeout)
 	defer cancel()
 	var listed nodelink.ADBDevices
-	err := s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodADBDevices, struct{}{}, &listed)
+	err := s.call(ctx, nodeID, nodelink.MethodADBDevices, struct{}{}, &listed)
 	return report{nodeID: nodeID, devices: listed.Devices, err: err}
 }
 
@@ -122,14 +122,13 @@ func (s *Service) ready(ctx context.Context, serial string) (string, error) {
 		}
 	}
 	slices.Sort(candidates)
-	for _, nodeID := range candidates {
-		device, err := s.connectOn(ctx, nodeID, serial)
+	for tried := range s.attempts(ctx, candidates, serial) {
 		switch {
-		case err != nil:
-			failure = core.NodeError(err)
-		case device.State == stateReady:
-			return nodeID, nil
-		case device.State == stateUnauthorized:
+		case tried.err != nil:
+			failure = core.NodeError(tried.err)
+		case tried.device.State == stateReady:
+			return tried.nodeID, nil
+		case tried.device.State == stateUnauthorized:
 			unauthorized = true
 		default:
 			failure = huma.Error503ServiceUnavailable("the device is not ready for ADB yet")
@@ -151,16 +150,15 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 	}
 	var best ADBConnection
 	failure := errNoNode()
-	for _, nodeID := range s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB) {
-		connected, err := s.connectOn(ctx, nodeID, device.serial)
-		if err != nil {
-			failure = core.NodeError(err)
+	for tried := range s.attempts(ctx, s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB), device.serial) {
+		if tried.err != nil {
+			failure = core.NodeError(tried.err)
 			continue
 		}
-		if connected.State == stateReady || best.NodeID == "" {
-			best = toConnection(device.deviceID, nodeID, connected)
+		if tried.device.State == stateReady || best.NodeID == "" {
+			best = toConnection(device.deviceID, tried.nodeID, tried.device)
 		}
-		if connected.State == stateReady {
+		if tried.device.State == stateReady {
 			break
 		}
 	}
@@ -168,17 +166,6 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 		return ADBConnection{}, failure
 	}
 	return best, nil
-}
-
-func (s *Service) connectOn(ctx context.Context, nodeID, serial string) (nodelink.ADBDevice, error) {
-	release, err := s.connecting.acquire(ctx, nodeID+" "+serial)
-	if err != nil {
-		return nodelink.ADBDevice{}, err
-	}
-	defer release()
-	var device nodelink.ADBDevice
-	err = s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: serial}, &device)
-	return device, err
 }
 
 func toConnection(deviceID, nodeID string, device nodelink.ADBDevice) ADBConnection {
