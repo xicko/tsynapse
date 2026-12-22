@@ -1,0 +1,41 @@
+{
+  "name": "@tsynapse/ui",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts/index.ts",
+    "./jest": "./jest/index.js"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "jest",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "react-native-actions-sheet": "catalog:",
+    "react-native-gesture-handler": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-toast-message": "catalog:",
+    "tamagui": "catalog:"
+  },
+  "dependencies": {
+    "@tamagui/animations-moti": "catalog:",
+    "@tamagui/config": "catalog:",
+    "@tamagui/lucide-icons": "catalog:"
+  },
+  "devDependencies": {
+    "@react-native/jest-preset": "0.86.3",
+    "@testing-library/react-native": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "jest": "catalog:",
+    "jest-expo": "catalog:",
+    "react-test-renderer": "19.2.3",
+    "typescript": "catalog:"
+  }
+}

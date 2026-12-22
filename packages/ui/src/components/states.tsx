@@ -1,0 +1,114 @@
+import type { ReactNode } from 'react';
+import { Button, Spinner, Text, View, XStack } from 'tamagui';
+
+type RetryProps = {
+  readonly onRetry?: (() => void) | undefined;
+};
+
+type MessageProps = {
+  readonly title: string;
+  readonly message?: string | undefined;
+};
+
+function Centered({ children }: { readonly children: ReactNode }) {
+  return (
+    <View flex={1} justify="center" items="center" p="$5" gap="$3" bg="$background">
+      {children}
+    </View>
+  );
+}
+
+function Title({ children, danger = false }: { readonly children: string; danger?: boolean }) {
+  return (
+    <Text
+      text="center"
+      fontSize="$5"
+      fontWeight={danger ? '700' : '600'}
+      color={danger ? '$red10' : '$color'}
+    >
+      {children}
+    </Text>
+  );
+}
+
+function Message({ children }: { readonly children: string | undefined }) {
+  if (!children) return null;
+  return (
+    <Text text="center" maxW={420} color="$color10">
+      {children}
+    </Text>
+  );
+}
+
+function RetryButton({ onRetry }: RetryProps) {
+  if (!onRetry) return null;
+  return <Button onPress={onRetry}>Retry</Button>;
+}
+
+export function LoadingState({ message }: { readonly message: string }) {
+  return (
+    <View flex={1} justify="center" items="center" bg="$background" aria-busy role="status">
+      <Spinner size="large" color="$color" />
+      <Text mt="$3" color="$color10">
+        {message}
+      </Text>
+    </View>
+  );
+}
+
+export function EmptyState({
+  title,
+  message,
+  children,
+}: MessageProps & { readonly children?: ReactNode }) {
+  return (
+    <Centered>
+      <Title>{title}</Title>
+      <Message>{message}</Message>
+      {children}
+    </Centered>
+  );
+}
+
+export function ErrorState({ title, message, onRetry }: MessageProps & RetryProps) {
+  return (
+    <Centered>
+      <View role="alert" gap="$2" items="center">
+        <Title danger>{title}</Title>
+        <Message>{message}</Message>
+      </View>
+      <RetryButton onRetry={onRetry} />
+    </Centered>
+  );
+}
+
+export function OfflineState({ title, message, onRetry }: MessageProps & RetryProps) {
+  return (
+    <Centered>
+      <View role="alert" gap="$2" items="center">
+        <Title>{title}</Title>
+        <Message>{message}</Message>
+      </View>
+      <RetryButton onRetry={onRetry} />
+    </Centered>
+  );
+}
+
+export function StaleNotice({ message, onRetry }: { readonly message: string } & RetryProps) {
+  return (
+    <XStack
+      role="alert"
+      items="center"
+      justify="space-between"
+      gap="$3"
+      px="$4"
+      py="$2"
+      bg="$color3"
+    >
+      <Text flex={1} fontSize="$2" color="$color11">
+        {message}
+      </Text>
+      <RetryButton onRetry={onRetry} />
+    </XStack>
+  );
+}
