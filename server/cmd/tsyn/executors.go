@@ -5,8 +5,19 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/adb"
+	"github.com/xicko/tsynapse/server/internal/node/agent"
+	"github.com/xicko/tsynapse/server/internal/node/battery"
+	"github.com/xicko/tsynapse/server/internal/node/terminal"
+	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
 
-func executors(config.Node, *slog.Logger) []node.Executor {
-	return nil
+func executors(settings config.Node, logger *slog.Logger) []node.Executor {
+	return []node.Executor{
+		battery.New(settings, logger),
+		wake.New(settings, logger),
+		adb.New(settings, logger),
+		terminal.New(settings, logger),
+		agent.New(settings, logger),
+	}
 }
