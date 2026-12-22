@@ -1,0 +1,10 @@
+import type { TsynapseNative } from './types';
+
+export type * from './types';
+
+export const tsynapseNative: TsynapseNative = {
+  hubAddress: null,
+  services: null,
+  tailscale: null,
+  push: null,
+};

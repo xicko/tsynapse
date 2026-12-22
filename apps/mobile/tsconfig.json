@@ -8,7 +8,16 @@
     "noFallthroughCasesInSwitch": true,
     "allowImportingTsExtensions": true,
     "types": ["jest"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "tsynapse-native": ["./modules/tsynapse-native/src/index"]
+    }
   },
-  "include": ["src", "../../packages/ui/src/assets.d.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": [
+    "src",
+    "modules/*/src",
+    "../../packages/ui/src/assets.d.ts",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
 }
