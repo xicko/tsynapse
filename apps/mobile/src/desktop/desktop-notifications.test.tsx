@@ -52,6 +52,7 @@ const approval: AgentApproval = {
   summary: 'curl https://example.com/?key=secret',
   status: 'pending',
   createdAt: at,
+  expiresAt: '2026-01-02T03:14:05Z',
 };
 
 const approvalEvent = {
