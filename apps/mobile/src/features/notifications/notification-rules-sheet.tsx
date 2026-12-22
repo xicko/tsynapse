@@ -1,6 +1,6 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
+import { BottomSheet, confirm } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Button, Spinner, Text, View, XStack, YGroup, YStack } from 'tamagui';
 
@@ -27,18 +27,14 @@ type RuleRowProps = {
 };
 
 function RuleRow({ rule, scope }: RuleRowProps) {
-  const { mutate, isPending } = useDeleteRule(rule.id);
+  const { mutate, isPending, error } = useDeleteRule(rule.id);
   const remove = async () => {
     const agreed = await confirm({
       title: 'Delete this rule?',
       message: `Notifications with “${rule.pattern}” will be stored and pushed again.`,
       confirmLabel: 'Delete',
     });
-    if (!agreed) return;
-    mutate(undefined, {
-      onError: (error) =>
-        showToast({ title: 'Not deleted', message: failureMessage(error), tone: 'error' }),
-    });
+    if (agreed) mutate();
   };
   return (
     <XStack bg="$color3" items="center" gap="$2" pl="$4" pr="$2" py="$2">
@@ -47,6 +43,11 @@ function RuleRow({ rule, scope }: RuleRowProps) {
         <Text fontSize="$2" color="$color9">
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
+        {error ? (
+          <Text role="alert" fontSize="$2" color="$red10">
+            {`Not deleted: ${failureMessage(error)}`}
+          </Text>
+        ) : null}
       </YStack>
       <Button
         chromeless

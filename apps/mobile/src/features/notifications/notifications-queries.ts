@@ -1,6 +1,7 @@
 import type { Notification } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { useLateFailure } from '@/components/use-late-failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -30,6 +31,7 @@ export function useNotifications(filter: FilterQuery) {
 export function useDeleteNotification(notificationId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
+  const reportLateFailure = useLateFailure('Notification not deleted');
   return useSingleMutation({
     mutationKey: notificationKeys.remove(notificationId),
     mutationFn: () =>
@@ -41,6 +43,7 @@ export function useDeleteNotification(notificationId: string) {
       await queryClient.cancelQueries(lists);
       queryClient.setQueriesData(lists, withoutItem(notificationId));
     },
+    onError: reportLateFailure,
     onSettled: () => void queryClient.invalidateQueries({ queryKey: notificationKeys.lists }),
   });
 }

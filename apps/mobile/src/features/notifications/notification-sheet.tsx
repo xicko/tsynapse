@@ -26,6 +26,11 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
+async function closeDeleted() {
+  await SheetManager.hide(sheetId);
+  showToast({ title: 'Notification deleted' });
+}
+
 async function blockApp(appId: string) {
   await SheetManager.hide(sheetId);
   await SheetManager.show('notification-rule-sheet', { payload: { kind: 'app', pattern: appId } });
@@ -39,14 +44,6 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
   const appName = appNameOf(notification);
   const conversation = conversationOf(notification);
   const facts = [nameOf(notification.deviceId), appName === appId ? undefined : appId];
-
-  const removeAndClose = () =>
-    remove.mutate(undefined, {
-      onSuccess: () => {
-        void SheetManager.hide(sheetId);
-        showToast({ title: 'Notification deleted' });
-      },
-    });
 
   return (
     <BottomSheet id={sheetId} title={headingOf(notification)} subtitle={appName}>
@@ -88,7 +85,7 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
           disabled={remove.isPending}
           aria-disabled={remove.isPending}
           aria-busy={remove.isPending}
-          onPress={removeAndClose}
+          onPress={() => remove.mutate(undefined, { onSuccess: () => void closeDeleted() })}
         >
           Delete
         </Button>

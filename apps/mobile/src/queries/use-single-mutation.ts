@@ -1,4 +1,5 @@
 import {
+  useIsMutating,
   useMutation,
   useQueryClient,
   type MutationKey,
@@ -14,10 +15,10 @@ export function useSingleMutation<Data, Variables>(
 ) {
   const queryClient = useQueryClient();
   const mutation = useMutation(options);
-  const { mutationKey } = options;
+  const same = { mutationKey: options.mutationKey, exact: true };
+  const isPending = useIsMutating(same) > 0;
   const mutate: typeof mutation.mutate = (...request) => {
-    const running = queryClient.isMutating({ mutationKey, exact: true }) > 0;
-    if (!running) mutation.mutate(...request);
+    if (queryClient.isMutating(same) === 0) mutation.mutate(...request);
   };
-  return { ...mutation, mutate };
+  return { ...mutation, mutate, isPending };
 }

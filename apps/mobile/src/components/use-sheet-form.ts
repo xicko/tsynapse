@@ -1,8 +1,11 @@
 import { showToast } from '@tsynapse/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { SheetManager, type Sheets } from 'react-native-actions-sheet';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
+import { showFailure } from '@/hub/show-failure';
+
+import { useSheetOpen } from './use-sheet-open';
 
 type FieldProblems<Field extends string> = Partial<Record<Field, string>>;
 type Problems<Field extends string> = {
@@ -40,14 +43,7 @@ export function useSheetForm<Field extends string>({
   const [problems, setProblems] = useState<Problems<Field>>({ fields: {} });
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
-  const open = useRef(false);
-
-  useEffect(() => {
-    open.current = true;
-    return () => {
-      open.current = false;
-    };
-  }, []);
+  const open = useSheetOpen();
 
   const finish = async (success: Success) => {
     if (open.current) await SheetManager.hide(sheetId);
@@ -56,7 +52,7 @@ export function useSheetForm<Field extends string>({
 
   const refuse = (error: unknown) => {
     if (open.current) setProblems(problemsOf(error, fields));
-    else showToast({ title: failed, message: failureMessage(error), tone: 'error' });
+    else showFailure(failed, error);
   };
 
   return {

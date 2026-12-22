@@ -1,15 +1,16 @@
 import type { NotificationRule } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
-import { createGate } from '@/testing/gate';
+import { holdThenFail } from '@/testing/hold-then-fail';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
 import { NotificationsScreen } from './notifications-screen';
 
 const hub = installFakeHub();
+const away = 'the database is away';
 let rules: NotificationRule[] = [];
 
 const rule = (id: string, part: Partial<NotificationRule> = {}): NotificationRule => ({
@@ -21,6 +22,8 @@ const rule = (id: string, part: Partial<NotificationRule> = {}): NotificationRul
 });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const pattern = () => screen.getByLabelText('Text to block');
+const rulesSheet = () => within(screen.getByTestId('notification-rules-sheet'));
+const openRulesWindow = () => within(screen.getByTestId('notification-rules-sheet-window'));
 const sent = () => hub.requests.filter(({ method }) => method === 'POST').map(({ body }) => body);
 
 beforeEach(() => {
@@ -116,15 +119,8 @@ test('shows a refusal without a field above the buttons and keeps the form', asy
   expect(button('Add')).toBeEnabled();
 });
 
-test('tells about a failure after the form was closed', async () => {
-  const saving = createGate();
-  hub.respond('post', '/notification-rules', async () => {
-    await saving.pass();
-    return new Response('{"detail":"the database is away"}', {
-      status: 500,
-      headers: { 'content-type': 'application/problem+json' },
-    });
-  });
+test('tells about a failure after the form was closed, above the rules', async () => {
+  const saving = holdThenFail(hub, 'post', '/notification-rules', away);
   await openNewRule();
   fireEvent.changeText(pattern(), 'offer');
   fireEvent.press(button('Add'));
@@ -133,8 +129,8 @@ test('tells about a failure after the form was closed', async () => {
   fireEvent.press(button('Cancel'));
   await waitFor(() => expect(screen.queryByText('Add a block rule')).toBeNull());
   saving.open();
-  expect(await screen.findByText('Rule not added')).toBeOnTheScreen();
-  expect(screen.getByText('the database is away')).toBeOnTheScreen();
+  expect(await openRulesWindow().findByText('Rule not added')).toBeOnTheScreen();
+  expect(openRulesWindow().getByText(away)).toBeOnTheScreen();
 });
 
 test('deletes a rule only after it was confirmed', async () => {
@@ -153,6 +149,55 @@ test('deletes a rule only after it was confirmed', async () => {
   await waitFor(() => expect(screen.queryByText('pattern 1')).toBeNull());
   expect(hub.requests.at(-2)).toMatchObject({ method: 'DELETE', path: '/notification-rules/1' });
   await sheetToClose('Delete this rule?');
+});
+
+async function confirmDelete() {
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete the rule for pattern 1' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+  await sheetToClose('Delete this rule?');
+}
+
+test('says at the rule why it was not deleted and lets it be tried again', async () => {
+  hub.fail('delete', '/notification-rules/{ruleId}', 500, { detail: away });
+  await openRules();
+  await confirmDelete();
+  expect(await rulesSheet().findByRole('alert')).toHaveTextContent(`Not deleted: ${away}`);
+  expect(screen.queryAllByRole('alert')).toHaveLength(1);
+  expect(rulesSheet().getByText('pattern 1')).toBeOnTheScreen();
+  hub.respond('delete', '/notification-rules/{ruleId}', () => {
+    rules = rules.slice(1);
+    return new Response(null, { status: 204 });
+  });
+  await confirmDelete();
+  await waitFor(() => expect(screen.queryByText('pattern 1')).toBeNull());
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('says that a rule was not deleted after the rules were closed', async () => {
+  const deleting = holdThenFail(hub, 'delete', '/notification-rules/{ruleId}', away);
+  await openRules();
+  await confirmDelete();
+  await waitFor(() => expect(deleting.wasReached()).toBe(true));
+  fireEvent.press(button('Close'));
+  await waitFor(() => expect(screen.queryByTestId('notification-rules-sheet')).toBeNull());
+  deleting.open();
+  expect(await screen.findByText('Rule not deleted')).toBeOnTheScreen();
+  expect(screen.getByText(away)).toBeOnTheScreen();
+});
+
+test('a rule that is being deleted is still busy when the rules are opened again', async () => {
+  const deleting = holdThenFail(hub, 'delete', '/notification-rules/{ruleId}', away);
+  await openRules();
+  await confirmDelete();
+  await waitFor(() => expect(deleting.wasReached()).toBe(true));
+  fireEvent.press(button('Close'));
+  await waitFor(() => expect(screen.queryByTestId('notification-rules-sheet')).toBeNull());
+  fireEvent.press(button('Block rules'));
+  const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
+  expect(remove).toBeBusy();
+  deleting.open();
+  expect(await openRulesWindow().findByText('Rule not deleted')).toBeOnTheScreen();
+  await waitFor(() => expect(remove).not.toBeBusy());
 });
 
 test('loads the rest of a long list on request', async () => {

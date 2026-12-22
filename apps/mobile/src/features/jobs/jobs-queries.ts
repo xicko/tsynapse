@@ -9,9 +9,9 @@ import {
 } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
 import { pagedQueryOptions, withoutItem } from '@/queries/pages';
@@ -48,10 +48,6 @@ async function storeJob(queryClient: QueryClient, job: Job): Promise<void> {
       },
   );
   queryClient.setQueryData(detail.queryKey, job);
-}
-
-function reportFailure(title: string) {
-  return (error: Error) => showToast({ title, message: failureMessage(error), tone: 'error' });
 }
 
 export function useJobs() {
@@ -127,7 +123,7 @@ export function useJobSwitch(job: Job) {
         api.PATCH('/jobs/{jobId}', { params: { path: { jobId: job.id } }, body: { enabled } }),
       ),
     onSuccess: (saved) => storeJob(queryClient, saved),
-    onError: reportFailure(`${job.name} was not changed`),
+    onError: (error) => showFailure(`${job.name} was not changed`, error),
     onSettled: () => refreshJobs(queryClient),
   });
   const unsaved = useMutationState({
@@ -150,7 +146,7 @@ export function useDeleteJob(job: Job) {
       queryClient.setQueriesData({ queryKey: jobKeys.list }, withoutItem(job.id));
       showToast({ title: `${job.name} deleted` });
     },
-    onError: reportFailure(`${job.name} was not deleted`),
+    onError: (error) => showFailure(`${job.name} was not deleted`, error),
     onSettled: () => refreshJobs(queryClient),
   });
 }
@@ -163,7 +159,7 @@ export function useRunJob(job: Job) {
     mutationFn: () =>
       unwrap(api.POST('/jobs/{jobId}/runs', { params: { path: { jobId: job.id } } })),
     onSuccess: () => showToast({ title: `${job.name} started` }),
-    onError: reportFailure(`${job.name} did not start`),
+    onError: (error) => showFailure(`${job.name} did not start`, error),
     onSettled: () => refreshJobs(queryClient),
   });
 }

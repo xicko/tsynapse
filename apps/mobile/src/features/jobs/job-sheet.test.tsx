@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TextInput } from 'react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
-import { createGate } from '@/testing/gate';
+import { holdThenFail } from '@/testing/hold-then-fail';
 import { createJob } from '@/testing/job-fixture';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
@@ -207,11 +207,7 @@ test('an error without a field shows above the buttons', async () => {
 });
 
 test('a failure after the form was closed is told with a toast', async () => {
-  const saving = createGate();
-  hub.respond('post', '/jobs', async () => {
-    await saving.pass();
-    return new Response('{"detail":"the database is away"}', { status: 500 });
-  });
+  const saving = holdThenFail(hub, 'post', '/jobs', 'the database is away');
   await openNew();
   fill('Name', 'Stand up');
   fill('Message', 'Stretch');
@@ -222,6 +218,7 @@ test('a failure after the form was closed is told with a toast', async () => {
   await sheetToClose('New job');
   saving.open();
   expect(await screen.findByText('The job was not created')).toBeOnTheScreen();
+  expect(screen.getByText('the database is away')).toBeOnTheScreen();
 });
 
 describe('editing', () => {

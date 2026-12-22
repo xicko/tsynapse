@@ -5,6 +5,7 @@ import { Image } from 'react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { holdThenFail } from '@/testing/hold-then-fail';
 import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
@@ -221,6 +222,21 @@ test('says why a notification was not deleted and keeps it', async () => {
   hub.fail('delete', '/notifications/{notificationId}', 500, { detail: 'the database is away' });
   fireEvent.press(button('Delete'));
   expect(await screen.findByRole('alert')).toHaveTextContent('the database is away');
+  expect(row('Title 1')).toBeOnTheScreen();
+});
+
+test('says that a notification was not deleted after its sheet was closed', async () => {
+  const detail = 'the database is away';
+  const deleting = holdThenFail(hub, 'delete', '/notifications/{notificationId}', detail);
+  await open();
+  await openRow('Title 1');
+  fireEvent.press(button('Delete'));
+  await waitFor(() => expect(deleting.wasReached()).toBe(true));
+  fireEvent.press(button('Close'));
+  await sheetToClose('Copy text');
+  deleting.open();
+  expect(await screen.findByText('Notification not deleted')).toBeOnTheScreen();
+  expect(screen.getByText(detail)).toBeOnTheScreen();
   expect(row('Title 1')).toBeOnTheScreen();
 });
 

@@ -1,6 +1,7 @@
 import type { CreateNotificationRuleInputBody } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { useLateFailure } from '@/components/use-late-failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -42,10 +43,12 @@ export function useCreateRule() {
 export function useDeleteRule(ruleId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
+  const reportLateFailure = useLateFailure('Rule not deleted');
   return useSingleMutation({
     mutationKey: notificationKeys.removeRule(ruleId),
     mutationFn: () =>
       ignoreMissing(api.DELETE('/notification-rules/{ruleId}', { params: { path: { ruleId } } })),
+    onError: reportLateFailure,
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.rules }),
   });
 }

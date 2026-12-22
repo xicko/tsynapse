@@ -1,10 +1,9 @@
 import type { Note } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { showToast } from '@tsynapse/ui';
 
-import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { withoutItem, type Page } from '@/queries/pages';
 import { useFeed } from '@/queries/use-feed';
@@ -42,8 +41,7 @@ export function useDeleteNote(noteId: string) {
       await queryClient.cancelQueries({ queryKey: noteKeys.list });
       queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(noteId));
     },
-    onError: (error) =>
-      showToast({ title: 'Note not deleted', message: failureMessage(error), tone: 'error' }),
+    onError: (error) => showFailure('Note not deleted', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: noteKeys.list }),
   });
 }
