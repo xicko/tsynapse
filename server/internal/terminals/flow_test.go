@@ -88,18 +88,24 @@ func TestAQuietSocketIsKept(t *testing.T) {
 	shell.wantOpen(t)
 }
 
-func TestASocketWithBlockedInputIsKept(t *testing.T) {
+func TestBlockedInputDelaysNoOutput(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 100 * time.Millisecond}
+	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 2 * time.Second}
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
 	client.send(websocket.MessageBinary, numbered(messageLimit)(0))
-	time.Sleep(time.Second)
-	shell.wantOpen(t)
-	shell.mustPrint(t, "still here")
-	client.waitFor("still here")
+	waitUntil(t, "the window is full", func() bool { return len(shell.inputs) == nodelink.TerminalWindow })
+	for _, output := range []string{"first", "second", "third"} {
+		time.Sleep(time.Second)
+		printed := time.Now()
+		shell.mustPrint(t, output)
+		client.waitFor(output)
+		if waited := time.Since(printed); waited > time.Second {
+			t.Fatalf("the output arrived after %s", waited)
+		}
+	}
 }
 
 func TestANodeThatIgnoresTheWindowLosesTheTerminal(t *testing.T) {
