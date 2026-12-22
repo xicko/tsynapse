@@ -109,7 +109,7 @@ func (s *Service) connectAll(ctx context.Context, nodeIDs []string) {
 func (s *Service) connectMissing(ctx context.Context, nodeID string, targets []target) {
 	current := s.ask(ctx, nodeID)
 	if current.err != nil {
-		s.dependencies.Logger.Warn("list adb devices on a node", "node", nodeID, "error", current.err)
+		s.warnListing(current)
 		return
 	}
 	var connecting errgroup.Group
@@ -122,7 +122,7 @@ func (s *Service) connectMissing(ctx context.Context, nodeID string, targets []t
 			ctx, cancel := context.WithTimeout(ctx, autoConnectDeadline)
 			defer cancel()
 			if _, err := s.connectOn(ctx, nodeID, missing.serial); err != nil {
-				s.dependencies.Logger.Debug("connect adb to a device", "device", missing.deviceID, "node", nodeID, "error", err)
+				s.dependencies.Logger.Debug("connect adb to a device", "device", missing.deviceID, "node", nodeID, "error", shortened(err))
 			}
 			return nil
 		})

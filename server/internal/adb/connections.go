@@ -67,11 +67,10 @@ func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
 	}
 	connections := []ADBConnection{}
 	answered := false
-	var failure error
+	var failed []report
 	for report := range s.survey(ctx) {
 		if report.err != nil {
-			s.dependencies.Logger.Warn("list adb devices on a node", "node", report.nodeID, "error", report.err)
-			failure = report.err
+			failed = append(failed, report)
 			continue
 		}
 		answered = true
@@ -79,8 +78,11 @@ func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
 			connections = append(connections, toConnection(owners[device.Serial], report.nodeID, device))
 		}
 	}
-	if failure != nil && !answered {
-		return nil, core.NodeError(failure)
+	if len(failed) > 0 && !answered {
+		return nil, core.NodeError(failed[0].err)
+	}
+	for _, report := range failed {
+		s.warnListing(report)
 	}
 	slices.SortFunc(connections, func(a, b ADBConnection) int {
 		return cmp.Or(cmp.Compare(a.NodeID, b.NodeID), cmp.Compare(a.Serial, b.Serial))
