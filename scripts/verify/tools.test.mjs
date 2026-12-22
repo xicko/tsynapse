@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { freePort, newFolder } from './testing/project.mjs';
 import { checkEnvironment, findMissing } from './tools.mjs';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
 
 function program(folder, name, source = 'exit 0') {
   mkdirSync(folder, { recursive: true });
@@ -33,6 +37,20 @@ test('settings of the hub and of a cache do not reach the checks', () => {
   assert.equal(environment.CI, 'true');
   assert.equal(environment.HOME, '/home/someone');
   assert.equal(environment.TSYN_TEST_DATABASE_URL, 'postgres://db.example.com/test');
+});
+
+test('the setting that keeps .env files out reaches what Turborepo starts', () => {
+  const turbo = join(root, 'node_modules/.bin/turbo');
+  const plan = execFileSync(turbo, ['run', 'build', '--dry=json'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: checkEnvironment(process.env),
+  });
+  const { configured } = JSON.parse(plan).globalCacheInputs.environmentVariables;
+  assert.deepEqual(
+    configured.map((variable) => variable.split('=')[0]),
+    ['EXPO_NO_DOTENV'],
+  );
 });
 
 test('cargo is found in its own folder when it is not on the PATH', async (t) => {

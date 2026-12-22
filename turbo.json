@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "globalDependencies": ["eslint.config.mjs"],
+  "globalEnv": ["EXPO_NO_DOTENV"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
