@@ -35,16 +35,20 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
 - The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
 - Development mode only listens on loopback and trusts its own node while the setting is empty.
+- **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale and ends at a device of the tailnet, or when the hub is on the same computer. Without Tailscale a hub's name or address leads to whatever the network at hand puts there. The check asks the local Tailscale for both ends of the connection, so a network that hands out Tailscale addresses does not pass it.
+- `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
+- A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses.
 
 ## Desktop app
 
 - The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command.
 - The page can call the commands in `capabilities/main.json` and nothing of Tauri's own, except to ask if notifications are allowed: no files, no processes, no shell. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
-- `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. The answer holds for one hub: another address switches both off. The hub must also trust this computer for them, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
+- `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. Return, Escape and Space all say no, because a script could open the dialog while the owner types. There is one question at a time, and after a no the next one waits 30 seconds.
+- The yes holds for one hub: another address switches both off, and the node refuses another device at the same address. The hub must also trust this computer for them, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
 - Folders for agents are only added through the folder picker of the system.
 - The node gets its settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on.
-- A notification names the tool that an agent wants to use, not what it wants to run.
-- macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic.
+- A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
+- macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic while Tailscale is connected. The page cannot check that, only the node does. Without Tailscale the page shows what answers at the address of the hub.
 - Updates stay off until the owner adds a signing key. See `apps/desktop/README.md`.
 
 ## Requests the hub makes

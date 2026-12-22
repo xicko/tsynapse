@@ -127,6 +127,8 @@ The desktop app holds the hub address, the switches for this computer and the no
 
 `TSYN_NODE_STOP_WITH_INPUT` ties a node to the program that started it: the node ends when its standard input closes. The desktop app sets it, so no node is left behind when the app is killed.
 
+Its notifications follow the hub's events, but the events only say when to look. The page then reads the newest entries of each list and shows what was not there before. It also looks after every `ready`, so nothing is missed while the socket was closed.
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.

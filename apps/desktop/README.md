@@ -12,7 +12,7 @@ pnpm --filter @tsynapse/desktop rust:check   # fmt, clippy and cargo test
 
 `dev` needs a hub that accepts `http://localhost:8081`, which the development hub does (`pnpm server:hub`).
 
-You need Go, Rust 1.94 or newer and the [system packages of Tauri](https://v2.tauri.app/start/prerequisites/). `cargo` alone needs two things that the commands above make first: the node binary (`pnpm --filter @tsynapse/desktop node:build`) and the web export (`pnpm --filter @tsynapse/mobile build`).
+The app runs on macOS 14 and newer. To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](https://v2.tauri.app/start/prerequisites/). `cargo` alone needs two things that the commands above make first: the node binary (`pnpm --filter @tsynapse/desktop node:build`) and the web export (`pnpm --filter @tsynapse/mobile build`).
 
 ## Where things are
 
@@ -23,6 +23,7 @@ You need Go, Rust 1.94 or newer and the [system packages of Tauri](https://v2.ta
 | `src-tauri/src/desktop.rs` | the settings and the state that the page shows |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
 | `src-tauri/src/permission.rs` | the questions before a shell or agents are allowed |
+| `src-tauri/src/update.rs`, `comeback.rs` | the updater, and showing the window again after it |
 | `src-tauri/src/window.rs`, `tray.rs` | the window, its links and the tray icon |
 | `src-tauri/capabilities/main.json` | the commands that the page may call |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |
@@ -35,9 +36,10 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 - **One instance.** Starting the app again shows the window that is there.
 - **Start at login** is off until it is switched on. It starts without a window.
 - **Links** to other addresses open in the browser. The window only ever shows the app.
-- **Notifications** come from the hub's events while the window is not in front: mirrored notifications, notes, files, reminders and agent approvals. More than three at once become one. Device alerts, broadcasts and health checks only travel by push, so they do not show here yet.
-- **The node** gets the hub of the app and nothing from the environment. It starts again after 1 second, then after 2, 4 and up to 60. It ends when its input closes, so it also ends when the app is killed. The settings screen shows its state and why a capability is missing.
-- **Shell and agents** are off. Switching one on asks in a window of the system that the page cannot answer, and changing the hub switches both off. The hub uses them only when its `TSYN_TRUSTED_NODES` names this computer. Until then the switch is on and nothing can use it.
+- **Notifications** come from the hub's events while the window is not in front: mirrored notifications, notes, files, reminders and agent approvals. More than three at once become one. What came while the hub was out of reach shows when it is back. What was already there when the app started does not. Device alerts, broadcasts and health checks only travel by push, so they do not show here yet.
+- **The node** gets the hub of the app and nothing from the environment. It links only through Tailscale, or to a hub on the same computer. It starts again after 1 second, then after 2, 4 and up to 60. It ends when its input closes, so it also ends when the app is killed. It gets 20 seconds for that, because it stops running agents first. The settings screen shows its state, why a capability is missing and what the hub does not use it for.
+- **Shell and agents** are off. Switching one on needs a connection to the hub and asks in a window of the system. Changing the hub switches both off. The hub uses them only when its `TSYN_TRUSTED_NODES` names this computer.
+- **A hub that moves to another computer** under the same address is refused while the shell or agents are on: "another computer answers at the address of the hub". Switch both off, wait for the connection, and switch them on again.
 - **Files.** Settings are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
 
 ## Turning the updater on
@@ -66,22 +68,23 @@ The app is not signed for macOS or Windows either. macOS refuses a downloaded co
 
 ## Memory
 
-Measured on 2026-12-22 on an Apple silicon Mac with macOS 15 and 16 GB of memory, 15 seconds after the start, with the window open, connected to a hub and the node running. The size is the physical footprint, which is what Activity Monitor shows and includes compressed and swapped memory.
+**The app does not use less memory than Electron.** On macOS the same page took more memory in this app than in a plain Electron window. The clear gain is the size on disk: 23 MB against 300 MB.
 
-| Process | Release build |
-|---|---|
-| `tsynapse` | 26 MB |
-| `tsyn node` | 8 MB |
-| WebKit, page | 126 MB |
-| WebKit, graphics | 20 MB |
-| WebKit, network | 7 MB |
-| Together | 186 MB |
+| Physical footprint | tsynapse, release build | Plain Electron 43.2.0 |
+|---|---|---|
+| App | 25 MB | 34 MB |
+| `tsyn node` | 8 MB | none |
+| Page | 126 MB | 58 MB |
+| Graphics | 20 MB | 44 MB |
+| Network | 7 MB | 8 MB |
+| Together after 90 seconds | 186 MB | 144 MB |
+| Together after 20 seconds, two runs | 180 and 186 MB | 167 and 167 MB |
 
-The page showed the Devices tab while that was still an empty placeholder, so expect more once the screens are filled in. A debug build, started hidden, took 182 MB. The release app is 22 MB on disk. tsync's Electron app is 278 MB.
+Measured on 2026-12-22 on a Mac with an Apple chip. Both showed the same web export in a window of 1100 by 760, connected to the same hub on this computer. The screen was locked and the computer had about 11 GB in swap. The page was the Devices tab while that was still an empty placeholder, so expect more once the screens are filled in. The physical footprint is what Activity Monitor shows. It includes compressed and swapped memory, which the resident size of `ps` leaves out.
 
-**There is no fair comparison of memory with the Electron app yet.** It was running without a window, so it had no page process, and only its resident size was read. That was 17 MB for its three processes. In the same minute the resident size of all of tsynapse was 31 MB, a sixth of its footprint, and the computer had about 12 GB in swap. Resident sizes leave out what is swapped or compressed, so they say little in that state.
+**tsync's own Electron app is not in this table.** It ran without a window during the test, so it had no page to compare. Plain Electron 43.2.0 is the version it uses, without tsync's code. It shows what Electron costs, not what tsync costs.
 
-To compare them, open the windows of both apps and close Safari and other apps that use WebKit. Then run:
+To compare with tsync itself, open the windows of both apps and close Safari and other apps that use WebKit. Then run:
 
 ```bash
 footprint -p tsynapse -p tsyn -p com.apple.WebKit.WebContent -p com.apple.WebKit.GPU -p com.apple.WebKit.Networking
