@@ -26,6 +26,7 @@ export function computer(id: string, fields: Partial<Node> = {}): Node {
   return {
     id,
     name: `${id}.example.ts.net`,
+    displayName: id,
     os: 'linux',
     arch: 'amd64',
     version: '0.1.0',

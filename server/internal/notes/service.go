@@ -77,9 +77,8 @@ func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
 }
 
 func pushMessage(note store.Note) core.Message {
-	deviceName, _, _ := strings.Cut(note.DeviceName, ".")
 	return core.Message{
-		Title:           deviceName,
+		Title:           core.ShortName(note.DeviceName),
 		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
 		Category:        pushCategory,
 		Urgent:          true,

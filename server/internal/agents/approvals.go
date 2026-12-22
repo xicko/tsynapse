@@ -180,7 +180,7 @@ func (a answer) status() string {
 }
 
 func (a answer) detail() string {
-	by := hostName(a.caller.DeviceName)
+	by := core.ShortName(a.caller.DeviceName)
 	if a.allow {
 		return "allowed from " + by
 	}

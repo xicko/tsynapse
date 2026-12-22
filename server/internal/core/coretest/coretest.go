@@ -26,7 +26,7 @@ var Caller = identity.Caller{
 	Login:       "me@example.com",
 	DisplayName: "Me",
 	DeviceID:    "n1",
-	DeviceName:  "laptop",
+	DeviceName:  "laptop.example.ts.net",
 }
 
 type Fixture struct {

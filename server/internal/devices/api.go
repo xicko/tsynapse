@@ -165,7 +165,7 @@ func toDevice(row store.GetDeviceRow, caller identity.Caller) Device {
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
-		DisplayName:  displayName(row.Device.Name),
+		DisplayName:  core.ShortName(row.Device.Name),
 		Hostname:     row.Device.Hostname,
 		OS:           row.Device.Os,
 		OwnerLogin:   row.Device.OwnerLogin,

@@ -21,6 +21,7 @@ const tag = "nodes"
 type Node struct {
 	ID             string               `json:"id" doc:"The same as the device id"`
 	Name           string               `json:"name"`
+	DisplayName    string               `json:"displayName" doc:"The first label of the MagicDNS name"`
 	Version        string               `json:"version"`
 	OS             string               `json:"os"`
 	Arch           string               `json:"arch"`
@@ -86,6 +87,7 @@ func toNode(row store.Node, reached verdict) Node {
 	return Node{
 		ID:             row.ID,
 		Name:           row.Name,
+		DisplayName:    core.ShortName(row.Name),
 		Version:        row.Version,
 		OS:             row.Os,
 		Arch:           row.Arch,

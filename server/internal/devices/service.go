@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -91,9 +90,4 @@ func mainAddress(addresses []netip.Addr) netip.Addr {
 		return addresses[0]
 	}
 	return netip.Addr{}
-}
-
-func displayName(name string) string {
-	label, _, _ := strings.Cut(name, ".")
-	return label
 }

@@ -167,7 +167,7 @@ func (s *Service) discard(ctx context.Context, id uuid.UUID) (bool, error) {
 func (s *Service) announce(ctx context.Context, sender identity.Caller, file store.File) {
 	s.dependencies.Events.Publish(events.FileCreated, events.FileData{FileID: file.ID.String()})
 	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title:           "New file from " + sender.DeviceName,
+		Title:           "New file from " + core.ShortName(sender.DeviceName),
 		Body:            file.Name,
 		Category:        pushCategory,
 		Data:            map[string]string{"fileId": file.ID.String()},

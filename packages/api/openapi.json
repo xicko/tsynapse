@@ -1154,6 +1154,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "displayName": {
+            "description": "The first label of the MagicDNS name",
+            "type": "string"
+          },
           "id": {
             "description": "The same as the device id",
             "type": "string"
@@ -1178,6 +1182,7 @@
         "required": [
           "id",
           "name",
+          "displayName",
           "version",
           "os",
           "arch",

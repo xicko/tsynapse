@@ -132,7 +132,9 @@ describe('with a hub', () => {
   });
 
   test('changing the hub drops the old socket and everything the old hub said', async () => {
-    hub.answer('get', '/nodes', { items: [{ ...node, name: 'old computer' }] });
+    hub.answer('get', '/nodes', {
+      items: [{ ...node, name: 'old.example.ts.net', displayName: 'old computer' }],
+    });
     await startApp('/nodes');
     expect(await screen.findByText('old computer')).toBeOnTheScreen();
     const oldSocket = FakeSocket.opened.at(-1);

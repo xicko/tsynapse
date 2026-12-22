@@ -1134,6 +1134,8 @@ export interface components {
       readonly connectedAt: string;
       /** Format: date-time */
       readonly disconnectedAt?: string;
+      /** @description The first label of the MagicDNS name */
+      readonly displayName: string;
       /** @description The same as the device id */
       readonly id: string;
       readonly name: string;

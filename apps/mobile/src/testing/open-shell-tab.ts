@@ -21,7 +21,8 @@ export const tablet = createDevice({
 
 export const adbNode: Node = {
   id: 'desk',
-  name: 'desk',
+  name: 'desk.example.ts.net',
+  displayName: 'desk',
   os: 'linux',
   arch: 'amd64',
   version: '0.1.0',

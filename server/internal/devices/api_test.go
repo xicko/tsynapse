@@ -14,7 +14,7 @@ func TestMe(t *testing.T) {
 	bench := newBench(t)
 	response := bench.api.Get("/me")
 	coretest.WantStatus(t, response.Code, http.StatusOK)
-	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop"}
+	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop.example.ts.net"}
 	if got := coretest.Decode[Me](t, response.Body.Bytes()); got != want {
 		t.Fatalf("me = %+v, want %+v", got, want)
 	}

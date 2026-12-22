@@ -108,13 +108,12 @@ func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.
 }
 
 func pushMessage(caller identity.Caller, id uuid.UUID, appID string, content NotificationContent) core.Message {
-	deviceName, _, _ := strings.Cut(caller.DeviceName, ".")
 	app := content.AppName
 	if app == "" {
 		app = appID
 	}
 	return core.Message{
-		Title:           deviceName + ": " + app,
+		Title:           core.ShortName(caller.DeviceName) + ": " + app,
 		Body:            shortened(strings.TrimSpace(content.Title+"\n"+content.Body), pushTextLimit),
 		Category:        pushCategory,
 		Urgent:          true,

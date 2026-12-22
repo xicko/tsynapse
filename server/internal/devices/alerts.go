@@ -94,7 +94,7 @@ func (s *Service) sendAlert(ctx context.Context, pending alert) error {
 		return err
 	}
 	return s.dependencies.Push.Send(ctx, core.Message{
-		Title:           displayName(device.Name),
+		Title:           core.ShortName(device.Name),
 		Body:            pending.body,
 		Category:        alertCategory,
 		Urgent:          true,

@@ -41,8 +41,3 @@ func oneLine(text string, limit int) string {
 	}, storable(text))
 	return shortened(strings.Join(strings.Fields(printable), " "), limit)
 }
-
-func hostName(name string) string {
-	host, _, _ := strings.Cut(name, ".")
-	return host
-}

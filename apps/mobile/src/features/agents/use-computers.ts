@@ -6,7 +6,6 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from './keys';
-import { computerName } from './names';
 
 const namesLastFor = 5 * 60_000;
 
@@ -25,7 +24,7 @@ export function useComputers(): Computers {
     get,
     nameOf: (nodeId) => {
       const node = get(nodeId);
-      if (node) return computerName(node);
+      if (node) return node.displayName;
       return isPending ? '…' : 'Unknown computer';
     },
     refetch: () => void refetch(),

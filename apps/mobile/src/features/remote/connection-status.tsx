@@ -18,9 +18,9 @@ type Status = {
 };
 
 function explainMissingNode(connected: readonly Node[]): string {
-  for (const { name, withheldCapabilities } of connected) {
+  for (const { displayName, withheldCapabilities } of connected) {
     const withheld = withheldCapabilities.find(({ capability }) => capability === 'adb');
-    if (withheld) return `The hub does not use ADB on ${name}: ${withheld.reason}.`;
+    if (withheld) return `The hub does not use ADB on ${displayName}: ${withheld.reason}.`;
   }
   return noAdbNode;
 }
@@ -32,7 +32,7 @@ function statusOf(
 ): Status {
   if (connection?.state === 'device') {
     const node = nodes?.find(({ id }) => id === connection.nodeId);
-    const text = `Connected through ${node?.name ?? 'a computer'}`;
+    const text = `Connected through ${node?.displayName ?? 'a computer'}`;
     return { text, ready: true, canConnect: false };
   }
   const connected = nodes?.filter((node) => node.connected);

@@ -19,7 +19,7 @@ func TestANodeIsListedWhileItIsLinked(t *testing.T) {
 	h := newHarness(t)
 	node := h.link(laptop, nodelink.CapabilityWake, nodelink.CapabilityBattery)
 	listed := h.node(laptop)
-	if !listed.Connected || listed.DisconnectedAt != nil || listed.Name != laptop.DeviceName || listed.Version != "1.2.3" {
+	if !listed.Connected || listed.DisconnectedAt != nil || listed.Name != laptop.DeviceName || listed.DisplayName != "laptop" || listed.Version != "1.2.3" {
 		t.Fatalf("listed %+v", listed)
 	}
 	node.unlink()

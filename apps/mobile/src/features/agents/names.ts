@@ -1,4 +1,4 @@
-import type { AgentSession, Node } from '@tsynapse/api';
+import type { AgentSession } from '@tsynapse/api';
 
 import { revealHidden } from './text/plain-text';
 
@@ -39,10 +39,6 @@ export function providerName(provider: string): string {
 
 export function policyInShort(policy: ApprovalPolicy): string {
   return policies.find(({ value }) => value === policy)?.short ?? policy;
-}
-
-export function computerName({ name }: Pick<Node, 'name'>): string {
-  return name.split('.')[0] || name;
 }
 
 export function folderName(directory: string): string {

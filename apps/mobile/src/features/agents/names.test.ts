@@ -1,4 +1,4 @@
-import { computerName, folderName, policies, policyInShort, providerName } from './names';
+import { folderName, policies, policyInShort, providerName } from './names';
 import { clockTime, timeAgo, timeLeft } from './time';
 
 test.each([
@@ -11,10 +11,7 @@ test.each([
   expect(folderName(directory)).toBe(name);
 });
 
-test('a computer goes by the first part of its name, and unknown agents by their own', () => {
-  expect(computerName({ name: 'desk.example.ts.net' })).toBe('desk');
-  expect(computerName({ name: 'desk' })).toBe('desk');
-  expect(computerName({ name: '.odd' })).toBe('.odd');
+test('an unknown agent goes by its own name', () => {
   expect(providerName('codex')).toBe('Codex');
   expect(providerName('another')).toBe('another');
 });

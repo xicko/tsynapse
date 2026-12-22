@@ -40,7 +40,7 @@ export function NodeCard({ node }: { readonly node: Node }) {
         <PlatformIcon platform={node.os} />
         <YStack flex={1}>
           <Text fontWeight="600" numberOfLines={1}>
-            {node.name}
+            {node.displayName}
           </Text>
           <Text fontSize="$2" color={node.connected ? '$green10' : '$color9'}>
             {presence(node)}

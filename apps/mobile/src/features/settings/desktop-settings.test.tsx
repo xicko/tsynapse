@@ -18,6 +18,7 @@ function computer(id: string, withheldCapabilities: readonly WithheldCapability[
   return {
     id,
     name: `${id}.example.ts.net`,
+    displayName: id,
     os: 'linux',
     arch: 'amd64',
     version: '0.1.0',

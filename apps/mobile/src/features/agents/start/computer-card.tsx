@@ -6,7 +6,7 @@ import { Button, Text, XStack, YStack } from 'tamagui';
 
 import type { Answer } from '@/hub/unwrap';
 
-import { computerName, providerName } from '../names';
+import { providerName } from '../names';
 import { PlainText } from '../text/plain-text-view';
 
 import { ChoiceRow } from './choice-row';
@@ -147,7 +147,7 @@ function UnusableComputer({ node, obstacle }: UnusableComputerProps) {
         <PlatformIcon platform={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600" color="$color10">
-            {computerName(node)}
+            {node.displayName}
           </Text>
           <Text fontSize="$2" fontWeight="500" color="$orange9">
             {obstacle.title}
@@ -169,7 +169,7 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
     <Card p="$2" borderColor={choice ? '$blue8' : '$borderColor'}>
       <ChoiceRow
         kind="checkbox"
-        label={computerName(node)}
+        label={node.displayName}
         explanation={agents.map(({ name }) => providerName(name)).join(', ')}
         chosen={choice !== undefined}
         onPress={() => onChange(choice ? undefined : firstChoice(option))}

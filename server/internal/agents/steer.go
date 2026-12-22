@@ -305,7 +305,7 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 			return nil
 		}
 		ended = true
-		err := made.end(ctx, stateStopped, "stopped from "+hostName(caller.DeviceName))
+		err := made.end(ctx, stateStopped, "stopped from "+core.ShortName(caller.DeviceName))
 		made.outcome.deviceID = caller.DeviceID
 		return err
 	})

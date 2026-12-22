@@ -10,7 +10,8 @@ const hub = installFakeHub();
 
 const desktop: Node = {
   id: 'node-1',
-  name: 'desk',
+  name: 'desk.example.ts.net',
+  displayName: 'desk',
   os: 'linux',
   arch: 'amd64',
   version: '0.1.0',
