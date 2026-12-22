@@ -21,6 +21,8 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
 - ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
 - A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.
+- Unlocking checks before the swipe, before the PIN and before Enter that the lock screen is in front. It stops when the phone does not confirm that, so the PIN does not end up in an app.
+- The hub believes a node about which phones it reaches. Any computer that may link can announce `adb`, so it can receive a PIN or typed text meant for a phone. Allow only logins and tags you trust with that.
 - The audit log names the ADB subcommand, never its arguments.
 
 ## Data
