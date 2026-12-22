@@ -2,6 +2,8 @@ import { Text, YStack } from 'tamagui';
 
 import type { NodeReport, NodeStatus } from '@/desktop/desktop-shell';
 
+import { useWithheld } from './use-withheld';
+
 const capabilityNames: Readonly<Record<string, string>> = {
   battery: 'battery level',
   wake: 'waking devices',
@@ -9,8 +11,6 @@ const capabilityNames: Readonly<Record<string, string>> = {
   terminal: 'shell',
   agent: 'agents',
 };
-
-const trustedOnly: readonly string[] = ['adb', 'terminal', 'agent'];
 
 const nameOf = (capability: string) => capabilityNames[capability] ?? capability;
 
@@ -29,36 +29,33 @@ function describe(status: NodeStatus): string {
   }
 }
 
-function trustNeeded(status: NodeStatus): string | null {
-  if (status.state !== 'linked') return null;
-  const offered = status.capabilities.filter((capability) => trustedOnly.includes(capability));
-  if (offered.length === 0) return null;
-  const names = offered.map(nameOf).join(', ');
-  return `Needs the trust of the hub: ${names}. Its setting TSYN_TRUSTED_NODES must list this computer for ${offered.join(', ')}.`;
-}
-
 function colorOf({ state }: NodeStatus) {
   if (state === 'linked') return '$green10';
   return state === 'unlinked' || state === 'stopped' ? '$red10' : '$color10';
 }
 
+type Lack = { readonly capability: string; readonly reason: string };
+
+function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {
+  return lacks.map(({ capability, reason }) => (
+    <Text key={capability} fontSize="$2" color="$color10" style={{ overflowWrap: 'anywhere' }}>
+      {`${label}: ${nameOf(capability)}. ${reason}`}
+    </Text>
+  ));
+}
+
+function WithheldText() {
+  return <Lacks label="The hub does not use" lacks={useWithheld()} />;
+}
+
 export function NodeStatusText({ report }: { readonly report: NodeReport }) {
-  const trust = trustNeeded(report.status);
   return (
     <YStack gap="$1">
       <Text fontSize="$2" color={colorOf(report.status)} aria-live="polite">
         {describe(report.status)}
       </Text>
-      {trust ? (
-        <Text fontSize="$2" color="$color10">
-          {trust}
-        </Text>
-      ) : null}
-      {report.missing.map(({ capability, reason }) => (
-        <Text key={capability} fontSize="$2" color="$color10">
-          {`Not available: ${nameOf(capability)}. ${reason}`}
-        </Text>
-      ))}
+      {report.status.state === 'linked' ? <WithheldText /> : null}
+      <Lacks label="Not available" lacks={report.missing} />
     </YStack>
   );
 }

@@ -1,24 +1,51 @@
+import type { Node, WithheldCapability } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { installFakeHub } from '@/testing/fake-hub';
 import { installFakeShell } from '@/testing/fake-shell';
 import { createGate } from '@/testing/gate';
-import { renderInApp } from '@/testing/render-in-app';
+import { renderWithHub } from '@/testing/render-with-hub';
 
 import { DesktopSettings } from './desktop-settings';
 
 jest.mock('@/desktop/shell', () => jest.requireActual<object>('@/testing/fake-shell'));
 
+const hub = installFakeHub();
 const shell = installFakeShell();
 const button = (name: string) => screen.getByRole('switch', { name });
 
+function computer(id: string, withheldCapabilities: readonly WithheldCapability[] = []): Node {
+  return {
+    id,
+    name: `${id}.example.ts.net`,
+    os: 'linux',
+    arch: 'amd64',
+    version: '0.1.0',
+    capabilities: ['battery'],
+    withheldCapabilities,
+    connected: true,
+    connectedAt: '2026-01-02T03:04:05Z',
+  };
+}
+
+beforeEach(() => {
+  hub.answer('get', '/nodes', { items: [] });
+  hub.answer('get', '/me', {
+    login: 'someone@example.com',
+    displayName: 'Someone',
+    deviceId: 'desk',
+    deviceName: 'desk',
+  });
+});
+
 async function open(state: Parameters<typeof shell.show>[0] = {}) {
-  renderInApp(<DesktopSettings />);
+  renderWithHub(hub, <DesktopSettings />);
   await shell.show(state);
 }
 
 test('nothing of the desktop app shows in a browser', () => {
   shell.leave();
-  renderInApp(<DesktopSettings />);
+  renderWithHub(hub, <DesktopSettings />);
   expect(screen.queryAllByRole('switch')).toEqual([]);
 });
 
@@ -77,7 +104,7 @@ test('folders for agents are added and removed', async () => {
 test('the state of the node is told in words', async () => {
   await open({
     nodeReport: {
-      status: { state: 'linked', capabilities: ['battery', 'wake'] },
+      status: { state: 'linked', device: 'hub', capabilities: ['battery', 'wake'] },
       missing: [{ capability: 'adb', reason: 'adb was not found' }],
     },
   });
@@ -91,24 +118,25 @@ test('the state of the node is told in words', async () => {
   expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
 });
 
-test('what only a trusted computer may offer names the setting of the hub', async () => {
-  await open({
-    nodeReport: {
-      status: { state: 'linked', capabilities: ['battery', 'wake'] },
-      missing: [],
-    },
+test('what the hub does not use says why, until the hub trusts this computer', async () => {
+  const reason = 'TSYN_TRUSTED_NODES has neither adb:desk nor adb:desk.example.ts.net';
+  const other = { capability: 'terminal', reason: 'about another computer' } as const;
+  hub.answer('get', '/nodes', {
+    items: [computer('server', [other]), computer('desk', [{ capability: 'adb', reason }])],
   });
-  expect(screen.queryByText(/TSYN_TRUSTED_NODES/)).toBeNull();
-  await shell.show({
-    nodeReport: {
-      status: { state: 'linked', capabilities: ['battery', 'terminal', 'agent'] },
-      missing: [],
-    },
-  });
+  const status = { state: 'linked', device: 'hub', capabilities: ['battery', 'adb'] } as const;
+  await open({ nodeReport: { status, missing: [] } });
   expect(
-    screen.getByText(
-      'Needs the trust of the hub: shell, agents. Its setting TSYN_TRUSTED_NODES must list this computer for terminal, agent.',
-    ),
+    await screen.findByText(`The hub does not use: phone control over adb. ${reason}`),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText(/another computer/)).toBeNull();
+
+  await hub.connect();
+  hub.answer('get', '/nodes', { items: [computer('desk')] });
+  hub.publish({ type: 'node.updated', data: { nodeId: 'desk' } });
+  await waitFor(() => expect(screen.queryByText(/TSYN_TRUSTED_NODES/)).toBeNull());
+  expect(
+    screen.getByText('Connected. Offers battery level, phone control over adb.'),
   ).toBeOnTheScreen();
 });
 
