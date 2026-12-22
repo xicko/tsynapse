@@ -64,12 +64,9 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
 	s.admission.Lock()
 	defer s.admission.Unlock()
-	pending, err := s.queries.SumPendingBytes(ctx, store.SumPendingBytesParams{
-		CreatedAfter: parameters.Now.Add(-uploadLifetime),
-		ActiveAfter:  parameters.Now.Add(-reservationLifetime),
-	})
+	promised, err := s.promised(ctx)
 	if err != nil {
-		return store.File{}, fmt.Errorf("add up the unfinished uploads: %w", err)
+		return store.File{}, err
 	}
 	root, err := s.disk.open()
 	if err != nil {
@@ -83,11 +80,11 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 	if !claimed {
 		return store.File{}, errAway
 	}
-	available, err := s.measure(s.disk.directory)
+	measured, err := s.measure(s.disk.directory)
 	if err != nil {
 		return store.File{}, err
 	}
-	if parameters.SizeBytes > available.free-pending-reservedBytes {
+	if parameters.SizeBytes > measured.forUploads(promised) {
 		return store.File{}, errNoRoom
 	}
 	if err := createContent(root, parameters.ID); err != nil {

@@ -7,6 +7,10 @@ type space struct {
 	total int64
 }
 
+func (s space) forUploads(promised int64) int64 {
+	return s.free - promised - reservedBytes
+}
+
 func bounded(value uint64) int64 {
 	if value > math.MaxInt64 {
 		return math.MaxInt64

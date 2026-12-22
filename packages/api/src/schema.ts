@@ -1048,6 +1048,11 @@ export interface components {
     readonly FileSpace: {
       /**
        * Format: int64
+       * @description Left for new uploads, without the hub's reserve and what unfinished uploads still need
+       */
+      readonly availableBytes: number;
+      /**
+       * Format: int64
        * @description Free on the hub's disk
        */
       readonly freeBytes: number;

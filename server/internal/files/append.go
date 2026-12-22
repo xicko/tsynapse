@@ -99,11 +99,11 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 		return progress{}, err
 	}
 	defer root.Close()
-	available, err := s.measure(s.disk.directory)
+	measured, err := s.measure(s.disk.directory)
 	if err != nil {
 		return progress{}, err
 	}
-	if chunk.atMost(allowed) > available.free-reservedBytes {
+	if chunk.atMost(allowed) > measured.forUploads(0) {
 		return progress{}, atOffset(errNoRoom, offset)
 	}
 	digest, err := resumeHash(upload.HashState)

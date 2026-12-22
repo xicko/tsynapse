@@ -128,11 +128,32 @@ func (s *Service) usage(ctx context.Context) (FileSpace, error) {
 	if err != nil {
 		return FileSpace{}, fmt.Errorf("add up the stored files: %w", err)
 	}
-	available, err := s.available()
+	promised, err := s.promised(ctx)
 	if err != nil {
 		return FileSpace{}, err
 	}
-	return FileSpace{UsedBytes: stored, FreeBytes: available.free, TotalBytes: available.total}, nil
+	measured, err := s.measureStore()
+	if err != nil {
+		return FileSpace{}, err
+	}
+	return FileSpace{
+		UsedBytes:      stored,
+		FreeBytes:      measured.free,
+		AvailableBytes: max(0, measured.forUploads(promised)),
+		TotalBytes:     measured.total,
+	}, nil
+}
+
+func (s *Service) promised(ctx context.Context) (int64, error) {
+	now := s.dependencies.Now()
+	pending, err := s.queries.SumPendingBytes(ctx, store.SumPendingBytesParams{
+		CreatedAfter: now.Add(-uploadLifetime),
+		ActiveAfter:  now.Add(-reservationLifetime),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("add up the unfinished uploads: %w", err)
+	}
+	return pending, nil
 }
 
 func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
@@ -150,7 +171,7 @@ func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
 	return root, nil
 }
 
-func (s *Service) available() (space, error) {
+func (s *Service) measureStore() (space, error) {
 	root, err := s.disk.open()
 	if err != nil {
 		return space{}, err

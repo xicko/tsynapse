@@ -921,6 +921,11 @@
       "FileSpace": {
         "additionalProperties": false,
         "properties": {
+          "availableBytes": {
+            "description": "Left for new uploads, without the hub's reserve and what unfinished uploads still need",
+            "format": "int64",
+            "type": "integer"
+          },
           "freeBytes": {
             "description": "Free on the hub's disk",
             "format": "int64",
@@ -939,6 +944,7 @@
         "required": [
           "usedBytes",
           "freeBytes",
+          "availableBytes",
           "totalBytes"
         ],
         "type": "object"

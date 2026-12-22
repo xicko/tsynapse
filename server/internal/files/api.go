@@ -36,9 +36,10 @@ type Upload struct {
 }
 
 type FileSpace struct {
-	UsedBytes  int64 `json:"usedBytes" doc:"Used by stored files"`
-	FreeBytes  int64 `json:"freeBytes" doc:"Free on the hub's disk"`
-	TotalBytes int64 `json:"totalBytes"`
+	UsedBytes      int64 `json:"usedBytes" doc:"Used by stored files"`
+	FreeBytes      int64 `json:"freeBytes" doc:"Free on the hub's disk"`
+	AvailableBytes int64 `json:"availableBytes" doc:"Left for new uploads, without the hub's reserve and what unfinished uploads still need"`
+	TotalBytes     int64 `json:"totalBytes"`
 }
 
 type ListInput struct {

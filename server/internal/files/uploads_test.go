@@ -222,13 +222,23 @@ func TestFileSpace(t *testing.T) {
 	h.store("b", pattern(200, 1))
 	unfinished := h.create(map[string]any{"name": "c", "sizeBytes": 100})
 	h.wantAppended(h.append(unfinished.ID, 0, pattern(50, 1)), 50, "incomplete")
-	h.setFree(5000)
-
-	got := h.get("/file-space")
-	h.want(got, http.StatusOK)
-	if usage := coretest.Decode[FileSpace](t, got.body); usage != (FileSpace{UsedBytes: 500, FreeBytes: 5000, TotalBytes: 1 << 41}) {
-		t.Fatalf("unexpected space %+v", usage)
+	for free, available := range map[int64]int64{
+		reservedBytes + 5000: 4950,
+		reservedBytes + 50:   0,
+		5000:                 0,
+	} {
+		h.setFree(free)
+		got := h.get("/file-space")
+		h.want(got, http.StatusOK)
+		want := FileSpace{UsedBytes: 500, FreeBytes: free, AvailableBytes: available, TotalBytes: 1 << 41}
+		if usage := coretest.Decode[FileSpace](t, got.body); usage != want {
+			t.Fatalf("space = %+v, want %+v", usage, want)
+		}
 	}
+
+	h.setFree(reservedBytes + 5000)
+	h.want(h.propose(map[string]any{"name": "too big", "sizeBytes": 4951}), http.StatusInsufficientStorage)
+	h.create(map[string]any{"name": "fits", "sizeBytes": 4950})
 
 	measured, err := measureSpace(t.TempDir())
 	if err != nil || measured.free <= 0 || measured.total < measured.free {
