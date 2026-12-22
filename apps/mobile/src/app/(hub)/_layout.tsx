@@ -3,6 +3,7 @@ import { SheetProvider } from 'react-native-actions-sheet';
 
 import { ConnectionToasts } from '@/events/connection-toasts';
 import { ConnectScreen } from '@/features/connect/connect-screen';
+import { PhoneServices } from '@/features/services/phone-services';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
@@ -25,11 +26,13 @@ export default function HubLayout() {
           <Stack screenOptions={pageOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="services" options={{ title: 'Background Services' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="nodes" options={{ title: 'Computers' }} />
             <Stack.Screen name="devices/[deviceId]" options={{ title: 'Device' }} />
           </Stack>
           <AppSheets />
+          <PhoneServices />
         </SheetProvider>
       </HubSessionProvider>
     </LockGate>

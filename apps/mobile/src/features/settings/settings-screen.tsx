@@ -1,9 +1,10 @@
-import { Globe, Palette, Server } from '@tamagui/lucide-icons';
+import { Activity, Globe, Palette, Server } from '@tamagui/lucide-icons';
 import { Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Button, ScrollView, YGroup, YStack } from 'tamagui';
+import { tsynapseNative } from 'tsynapse-native';
 
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -30,6 +31,11 @@ export function SettingsScreen() {
             <Button justify="flex-start" icon={Server} onPress={() => router.push('/nodes')}>
               Computers
             </Button>
+            {tsynapseNative.services ? (
+              <Button justify="flex-start" icon={Activity} onPress={() => router.push('/services')}>
+                Background Services
+              </Button>
+            ) : null}
           </YGroup>
         </Section>
         <HubSettings />

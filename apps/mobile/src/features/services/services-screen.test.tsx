@@ -1,0 +1,102 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
+
+import { installFakeHub } from '@/testing/fake-hub';
+import { phone, resetPhone } from '@/testing/fake-phone';
+import { renderWithHub } from '@/testing/render-with-hub';
+
+import { ServicesScreen } from './services-screen';
+
+jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
+
+const hub = installFakeHub();
+
+beforeEach(resetPhone);
+
+afterEach(() => jest.restoreAllMocks());
+
+const open = () => renderWithHub(hub, <ServicesScreen />);
+
+test('says that everything is set up', async () => {
+  open();
+  expect(screen.getByText('Reading the services…')).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('button', { name: 'Notification access: Allowed' }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Notifications: Allowed' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Battery use: Not restricted' })).toBeOnTheScreen();
+  expect(screen.getByRole('switch', { name: 'Keep this phone connected' })).toBeChecked();
+  expect(screen.queryByText(/restricted setting/)).toBeNull();
+  expect(screen.queryByText(/Firebase/)).toBeNull();
+  expect(screen.queryByText(/for the hub\./)).toBeNull();
+});
+
+test('leads to the setting that is missing', async () => {
+  phone.state = { ...phone.state, mirrorAllowed: false, batteryUnrestricted: false };
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Notification access: Not allowed' }));
+  fireEvent.press(screen.getByRole('button', { name: 'App Info' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Battery use: Restricted' }));
+  expect(phone.calls).toEqual(['mirror settings', 'app info', 'battery question']);
+  expect(screen.getByText(/Allow restricted settings/)).toBeOnTheScreen();
+});
+
+test('shows a permission as soon as it is given', async () => {
+  phone.state = { ...phone.state, notificationsAllowed: false };
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Notifications: Not allowed' }));
+  expect(await screen.findByRole('button', { name: 'Notifications: Allowed' })).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Notifications: Allowed' }));
+  expect(phone.calls).toEqual(['notification settings']);
+});
+
+test('says when a build cannot receive messages and what waits', async () => {
+  phone.state = { ...phone.state, pushSetUp: false, waitingNotifications: 3 };
+  open();
+  expect(await screen.findByText(/no Firebase settings/)).toBeOnTheScreen();
+  expect(screen.getByText('3 notifications wait for the hub.')).toBeOnTheScreen();
+});
+
+test('the connection service and its notices can be switched off', async () => {
+  open();
+  const notices = () => screen.queryByRole('switch', { name: 'Tell me when the hub is lost' });
+  fireEvent.press(await screen.findByRole('switch', { name: 'Tell me when the hub is lost' }));
+  await waitFor(() => expect(notices()).not.toBeChecked());
+  fireEvent.press(screen.getByRole('switch', { name: 'Keep this phone connected' }));
+  await waitFor(() => expect(notices()).toBeNull());
+  expect(phone.state).toMatchObject({ connectionService: false, connectionNotices: false });
+});
+
+test('Tailscale can be opened, connected and disconnected', async () => {
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Open Tailscale' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Connect' }));
+  expect(await screen.findByText('Asked Tailscale to connect')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Disconnect' }));
+  expect(await screen.findByText('Asked Tailscale to disconnect')).toBeOnTheScreen();
+  expect(phone.calls).toEqual(['tailscale', 'connect', 'disconnect']);
+});
+
+test('offers nothing for Tailscale when it is not installed', async () => {
+  phone.state = { ...phone.state, tailscaleInstalled: false };
+  open();
+  expect(await screen.findByText('Tailscale is not installed on this phone.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+});
+
+test('says so when the phone has no such settings screen', async () => {
+  phone.hasSettingsScreens = false;
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Battery use: Not restricted' }));
+  expect(await screen.findByText('This screen could not be opened')).toBeOnTheScreen();
+});
+
+test('a failure can be tried again', async () => {
+  const services = tsynapseNative.services as BackgroundServices;
+  const read = jest.spyOn(services, 'readState').mockRejectedValue(new Error('no database'));
+  open();
+  expect(await screen.findByText('Could not read the services')).toBeOnTheScreen();
+  read.mockResolvedValue(phone.state);
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Connection service')).toBeOnTheScreen();
+});
