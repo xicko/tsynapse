@@ -113,8 +113,8 @@ func TestSearchKeepsUsingItsIndex(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	api := h.serve(t, phone)
-	_, err := h.database.Exec(t.Context(), `INSERT INTO notifications (device_id, platform, app_id, title, body, fingerprint, posted_at)
-		SELECT 'phone1', 'android', 'com.example.app' || number % 40, 'Number ' || number, md5(number::text), decode(md5(number::text), 'hex'), now()
+	_, err := h.database.Exec(t.Context(), `INSERT INTO notifications (device_id, platform, app_id, title, body, posted_at)
+		SELECT 'phone1', 'android', 'com.example.app' || number % 40, 'Number ' || number, md5(number::text), now()
 		FROM generate_series(1, 20000) AS number`)
 	if err != nil {
 		t.Fatal(err)
@@ -169,6 +169,11 @@ func TestOldNotificationsAreDeleted(t *testing.T) {
 	if got := bodies(list(t, api, nil)); got != "young" {
 		t.Fatalf("kept %q", got)
 	}
+	eventually(t, "the memory of repeats is cleared", func() bool {
+		var remembered int
+		err := h.database.QueryRow(t.Context(), "SELECT count(*) FROM recent_notifications").Scan(&remembered)
+		return err == nil && remembered == 0
+	})
 }
 
 func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {

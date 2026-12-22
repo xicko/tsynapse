@@ -22,7 +22,6 @@ const (
 )
 
 type Service struct {
-	database  *pgxpool.Pool
 	queries   *store.Queries
 	searches  *store.Queries
 	events    events.Publisher
@@ -37,7 +36,6 @@ type Service struct {
 func New(dependencies core.Dependencies) *Service {
 	queries := store.New(dependencies.Database)
 	return &Service{
-		database:  dependencies.Database,
 		queries:   queries,
 		searches:  store.New(plannedPerQuery{dependencies.Database}),
 		events:    dependencies.Events,
@@ -82,12 +80,16 @@ func (s *Service) expireEvery(ctx context.Context, interval time.Duration) {
 }
 
 func (s *Service) expire(ctx context.Context) error {
-	deleted, err := s.queries.ExpireNotifications(ctx, s.now().Add(-s.retention))
+	now := s.now()
+	deleted, err := s.queries.ExpireNotifications(ctx, now.Add(-s.retention))
 	if err != nil {
 		return fmt.Errorf("delete notifications past their retention: %w", err)
 	}
 	if deleted > 0 {
 		s.logger.Info("deleted old notifications", "count", deleted)
+	}
+	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-repeatWindow)); err != nil {
+		return fmt.Errorf("forget notifications that may repeat: %w", err)
 	}
 	return nil
 }

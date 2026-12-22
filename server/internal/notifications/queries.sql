@@ -1,9 +1,14 @@
--- name: LockContent :exec
-SELECT pg_advisory_xact_lock(sqlc.arg('content')::bigint);
-
 -- name: InsertNotification :one
+WITH claimed AS (
+    INSERT INTO recent_notifications (fingerprint, stored_at)
+    VALUES (sqlc.arg('fingerprint')::bytea, sqlc.arg('created_at')::timestamptz)
+    ON CONFLICT (fingerprint) DO UPDATE
+    SET stored_at = excluded.stored_at
+    WHERE recent_notifications.stored_at <= sqlc.arg('repeats_until')::timestamptz
+    RETURNING fingerprint
+)
 INSERT INTO notifications (
-    device_id, platform, app_id, app_name, title, body, conversation, fingerprint, posted_at, created_at
+    device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
 )
 SELECT
     sqlc.arg('device_id')::text,
@@ -13,14 +18,9 @@ SELECT
     sqlc.arg('title')::text,
     sqlc.arg('body')::text,
     sqlc.arg('conversation')::text,
-    sqlc.arg('fingerprint')::bytea,
     sqlc.arg('posted_at')::timestamptz,
     sqlc.arg('created_at')::timestamptz
-WHERE NOT EXISTS (
-    SELECT 1 FROM notifications AS earlier
-    WHERE earlier.fingerprint = sqlc.arg('fingerprint')::bytea
-      AND earlier.created_at > sqlc.arg('repeats_since')::timestamptz
-)
+FROM claimed
 RETURNING id;
 
 -- name: ListNotifications :many
@@ -58,6 +58,9 @@ DELETE FROM notifications WHERE id = $1;
 
 -- name: ExpireNotifications :execrows
 DELETE FROM notifications WHERE created_at < sqlc.arg('stored_before');
+
+-- name: ForgetRecentNotifications :exec
+DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('repeats_until');
 
 -- name: ListNotificationRules :many
 SELECT * FROM notification_rules

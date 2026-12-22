@@ -3,7 +3,6 @@ package notifications
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"strings"
@@ -82,31 +81,20 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 }
 
 func (s *Service) store(ctx context.Context, deviceID string, content NotificationContent) (uuid.UUID, error) {
-	digest := fingerprint(deviceID, content)
-	var id uuid.UUID
-	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
-		queries := s.queries.WithTx(tx)
-		if err := queries.LockContent(ctx, int64(binary.BigEndian.Uint64(digest)>>1)); err != nil {
-			return err
-		}
-		now := s.now()
-		inserted, err := queries.InsertNotification(ctx, store.InsertNotificationParams{
-			DeviceID:     deviceID,
-			Platform:     content.Platform,
-			AppID:        content.AppID,
-			AppName:      content.AppName,
-			Title:        content.Title,
-			Body:         content.Body,
-			Conversation: content.Conversation,
-			Fingerprint:  digest,
-			PostedAt:     content.PostedAt,
-			CreatedAt:    now,
-			RepeatsSince: now.Add(-repeatWindow),
-		})
-		id = inserted
-		return err
+	now := s.now()
+	return s.queries.InsertNotification(ctx, store.InsertNotificationParams{
+		Fingerprint:  fingerprint(deviceID, content),
+		RepeatsUntil: now.Add(-repeatWindow),
+		DeviceID:     deviceID,
+		Platform:     content.Platform,
+		AppID:        content.AppID,
+		AppName:      content.AppName,
+		Title:        content.Title,
+		Body:         content.Body,
+		Conversation: content.Conversation,
+		PostedAt:     content.PostedAt,
+		CreatedAt:    now,
 	})
-	return id, err
 }
 
 func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.UUID, content NotificationContent) {

@@ -2,7 +2,6 @@ package notifications
 
 import (
 	"context"
-	"encoding/binary"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -95,6 +94,40 @@ func TestMirrorDropsRepeatsAfterARestart(t *testing.T) {
 	wantOutcome(t, mirror(t, h.serve(t, phone), phone, nil), outcomeDuplicate)
 }
 
+func TestMirrorDropsRepeatsOfADeletedNotification(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	stored := mirror(t, api, phone, nil)
+	coretest.WantStatus(t, api.Delete("/notifications/"+stored.NotificationID).Code, http.StatusNoContent)
+
+	h.clock.advance(repeatWindow - time.Second)
+	if err := h.service.expire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
+	if h.count(t) != 0 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
+		t.Fatal("a deleted notification came back")
+	}
+	h.clock.advance(time.Second)
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeStored)
+}
+
+func TestMirrorAcceptsARetryAfterAFailure(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	if _, err := h.database.Exec(t.Context(), "ALTER TABLE notifications ADD CONSTRAINT refused CHECK (title <> 'Ann')"); err != nil {
+		t.Fatal(err)
+	}
+	response := api.Post("/devices/"+phone.DeviceID+"/notifications", message(nil))
+	coretest.WantStatus(t, response.Code, http.StatusInternalServerError)
+	if _, err := h.database.Exec(t.Context(), "ALTER TABLE notifications DROP CONSTRAINT refused"); err != nil {
+		t.Fatal(err)
+	}
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeStored)
+}
+
 func TestMirrorStoresOneOfRacingRepeats(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -155,14 +188,14 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	content := NotificationContent{Platform: "android", AppID: "com.example.chat", Title: "Ann", PostedAt: h.clock.now()}
-	digest := fingerprint(phone.DeviceID, content)
 
 	holder, err := h.database.Begin(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = holder.Rollback(context.Background()) })
-	if _, err := holder.Exec(t.Context(), "SELECT pg_advisory_xact_lock($1)", int64(binary.BigEndian.Uint64(digest)>>1)); err != nil {
+	if _, err := holder.Exec(t.Context(), "INSERT INTO recent_notifications (fingerprint, stored_at) VALUES ($1, $2)",
+		fingerprint(phone.DeviceID, content), h.clock.now()); err != nil {
 		t.Fatal(err)
 	}
 	ctx, hangUp := context.WithCancel(identity.WithCaller(t.Context(), phone))
@@ -176,11 +209,10 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 		}
 		outcomes <- result.Body.Outcome
 	}()
-	eventually(t, "the request waits for the lock", func() bool {
+	eventually(t, "the request waits for the other one", func() bool {
 		var waiting int
-		err := h.database.QueryRow(t.Context(), `SELECT count(*) FROM pg_locks
-			WHERE locktype = 'advisory' AND NOT granted
-			AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).Scan(&waiting)
+		err := h.database.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)
 		return err == nil && waiting == 1
 	})
 	hangUp()

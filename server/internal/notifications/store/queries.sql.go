@@ -99,9 +99,26 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 	return items, nil
 }
 
+const forgetRecentNotifications = `-- name: ForgetRecentNotifications :exec
+DELETE FROM recent_notifications WHERE stored_at <= $1
+`
+
+func (q *Queries) ForgetRecentNotifications(ctx context.Context, repeatsUntil time.Time) error {
+	_, err := q.db.Exec(ctx, forgetRecentNotifications, repeatsUntil)
+	return err
+}
+
 const insertNotification = `-- name: InsertNotification :one
+WITH claimed AS (
+    INSERT INTO recent_notifications (fingerprint, stored_at)
+    VALUES ($10::bytea, $9::timestamptz)
+    ON CONFLICT (fingerprint) DO UPDATE
+    SET stored_at = excluded.stored_at
+    WHERE recent_notifications.stored_at <= $11::timestamptz
+    RETURNING fingerprint
+)
 INSERT INTO notifications (
-    device_id, platform, app_id, app_name, title, body, conversation, fingerprint, posted_at, created_at
+    device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
 )
 SELECT
     $1::text,
@@ -111,14 +128,9 @@ SELECT
     $5::text,
     $6::text,
     $7::text,
-    $8::bytea,
-    $9::timestamptz,
-    $10::timestamptz
-WHERE NOT EXISTS (
-    SELECT 1 FROM notifications AS earlier
-    WHERE earlier.fingerprint = $8::bytea
-      AND earlier.created_at > $11::timestamptz
-)
+    $8::timestamptz,
+    $9::timestamptz
+FROM claimed
 RETURNING id
 `
 
@@ -130,10 +142,10 @@ type InsertNotificationParams struct {
 	Title        string
 	Body         string
 	Conversation string
-	Fingerprint  []byte
 	PostedAt     time.Time
 	CreatedAt    time.Time
-	RepeatsSince time.Time
+	Fingerprint  []byte
+	RepeatsUntil time.Time
 }
 
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (uuid.UUID, error) {
@@ -145,10 +157,10 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.Title,
 		arg.Body,
 		arg.Conversation,
-		arg.Fingerprint,
 		arg.PostedAt,
 		arg.CreatedAt,
-		arg.RepeatsSince,
+		arg.Fingerprint,
+		arg.RepeatsUntil,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -340,15 +352,6 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 		return nil, err
 	}
 	return items, nil
-}
-
-const lockContent = `-- name: LockContent :exec
-SELECT pg_advisory_xact_lock($1::bigint)
-`
-
-func (q *Queries) LockContent(ctx context.Context, content int64) error {
-	_, err := q.db.Exec(ctx, lockContent, content)
-	return err
 }
 
 const saveApp = `-- name: SaveApp :exec
