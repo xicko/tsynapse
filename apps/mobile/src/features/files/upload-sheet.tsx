@@ -1,0 +1,188 @@
+import { FileUp, Upload, X } from '@tamagui/lucide-icons';
+import { BottomSheet, showToast } from '@tsynapse/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, useWindowDimensions } from 'react-native';
+import {
+  ScrollView,
+  SheetManager,
+  type SheetDefinition,
+  type SheetProps,
+} from 'react-native-actions-sheet';
+import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+
+import { DropZone } from './drop-zone';
+import { formatBytes } from './file-facts';
+import { FileRow } from './file-row';
+import { useFileSpace } from './files-queries';
+import { KeepFor, usualKeepSeconds } from './keep-for';
+import { chooseFiles } from './on-device/sources';
+import type { ChosenFile } from './on-device/types';
+import { useTransferEngine } from './transfers/use-transfers';
+
+const sheetId = 'upload-sheet';
+const largestFile = 64 * 1024 ** 3;
+const shareOfScreen = 0.7;
+
+declare module 'react-native-actions-sheet' {
+  interface Sheets {
+    'upload-sheet': SheetDefinition<{ payload: readonly ChosenFile[] }>;
+  }
+}
+
+function useRoomProblem(files: readonly ChosenFile[]): string | undefined {
+  const { data: space } = useFileSpace();
+  const tooLarge = files.find(({ sizeBytes }) => sizeBytes > largestFile);
+  if (tooLarge) {
+    return `The hub takes files up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
+  }
+  const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
+  if (!space || needed <= space.freeBytes) return undefined;
+  return `This needs ${formatBytes(needed)}, and the hub has ${formatBytes(space.freeBytes)} free.`;
+}
+
+function useChosenFiles(first: readonly ChosenFile[]) {
+  const [files, setFiles] = useState(first);
+  const [opening, setOpening] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const unsent = useRef<ReadonlySet<ChosenFile>>(new Set(first));
+  const closed = useRef(false);
+
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      for (const file of unsent.current) file.discard();
+    };
+  }, []);
+
+  const add = (more: readonly ChosenFile[]) => {
+    if (closed.current) {
+      for (const file of more) file.discard();
+      return;
+    }
+    unsent.current = new Set([...unsent.current, ...more]);
+    setProblem(undefined);
+    setFiles((known) => [...known, ...more]);
+  };
+  const choose = async () => {
+    setOpening(true);
+    setProblem(undefined);
+    try {
+      add(await chooseFiles({ multiple: true }));
+    } catch {
+      setProblem('The files could not be opened.');
+    } finally {
+      setOpening(false);
+    }
+  };
+  const remove = (file: ChosenFile) => {
+    unsent.current = new Set([...unsent.current].filter((other) => other !== file));
+    file.discard();
+    setFiles((known) => known.filter((other) => other !== file));
+  };
+  const send = () => {
+    unsent.current = new Set();
+  };
+  return { files, opening, problem, setProblem, add, choose, remove, send };
+}
+
+type ChooseButtonProps = {
+  readonly opening: boolean;
+  readonly small: boolean;
+  readonly onPress: () => void;
+};
+
+function ChooseButton({ opening, small, onPress }: ChooseButtonProps) {
+  const hint = Platform.OS === 'web' ? 'Choose files or drop them here' : 'Choose files';
+  return (
+    <Button
+      height={small ? undefined : 160}
+      borderWidth={1}
+      borderStyle="dashed"
+      borderColor="$color8"
+      bg="$color1"
+      flexDirection={small ? 'row' : 'column'}
+      icon={opening ? <Spinner size="small" color="$color10" /> : <FileUp color="$color10" />}
+      disabled={opening}
+      aria-disabled={opening}
+      aria-busy={opening}
+      onPress={onPress}
+    >
+      {opening ? 'Opening…' : small ? 'Choose more files' : hint}
+    </Button>
+  );
+}
+
+export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
+  const engine = useTransferEngine();
+  const { height } = useWindowDimensions();
+  const chosen = useChosenFiles(payload ?? []);
+  const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
+  const { files, opening } = chosen;
+  const roomProblem = useRoomProblem(files);
+  const problem = roomProblem ?? chosen.problem;
+  const ready = files.length > 0 && !opening && !roomProblem;
+
+  const upload = () => {
+    chosen.send();
+    void SheetManager.hide(sheetId);
+    for (const file of files) {
+      engine.upload(file, keepSeconds).catch(() => {
+        showToast({ title: 'This file could not be opened', message: file.name, tone: 'error' });
+      });
+    }
+  };
+
+  return (
+    <BottomSheet id={sheetId} title="Upload files">
+      <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
+        <ScrollView style={{ maxHeight: height * shareOfScreen }}>
+          <YStack gap="$4" pb="$2">
+            {files.map((file, index) => (
+              <FileRow
+                key={`${index}-${file.name}`}
+                name={file.name}
+                mediaType={file.mediaType}
+                detail={formatBytes(file.sizeBytes)}
+              >
+                <Button
+                  chromeless
+                  width={44}
+                  p={0}
+                  icon={X}
+                  aria-label={`Leave out ${file.name}`}
+                  onPress={() => chosen.remove(file)}
+                />
+              </FileRow>
+            ))}
+            <ChooseButton
+              opening={opening}
+              small={files.length > 0}
+              onPress={() => void chosen.choose()}
+            />
+            {files.length > 0 ? <KeepFor value={keepSeconds} onChange={setKeepSeconds} /> : null}
+            {problem ? (
+              <Text role="alert" fontSize="$3" color="$red9">
+                {problem}
+              </Text>
+            ) : null}
+            <XStack gap="$3">
+              <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
+              <Button
+                flex={1}
+                themeInverse
+                icon={Upload}
+                disabled={!ready}
+                aria-disabled={!ready}
+                opacity={ready ? 1 : 0.5}
+                onPress={upload}
+              >
+                Upload
+              </Button>
+            </XStack>
+          </YStack>
+        </ScrollView>
+      </DropZone>
+    </BottomSheet>
+  );
+}

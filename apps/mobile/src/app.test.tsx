@@ -46,9 +46,10 @@ describe('the first run', () => {
   test.each([
     ['/settings', 'Wake-on-LAN'],
     ['/nodes', 'No computers yet'],
-    ['/storage', 'Storage: not here yet'],
+    ['/storage', 'No files yet'],
   ])('%s waits for a hub and then opens', async (path, content) => {
     hub.answer('get', '/nodes', { items: [] });
+    hub.answer('get', '/files', { items: [] });
     const app = await startApp(path);
     expect(screen.getByText('Connect to your hub')).toBeOnTheScreen();
     expect(FakeSocket.opened).toHaveLength(0);

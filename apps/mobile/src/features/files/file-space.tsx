@@ -1,0 +1,34 @@
+import { Text, XStack, YStack } from 'tamagui';
+
+import { useProblem } from '@/queries/use-problem';
+
+import { formatBytes, percentOf } from './file-facts';
+import { useFileSpace } from './files-queries';
+import { ProgressBar } from './progress-bar';
+
+export function FileSpace() {
+  const { data, error } = useFileSpace();
+  const problem = useProblem(error);
+  if (!data) {
+    return (
+      <Text fontSize="$2" color="$color9">
+        {problem ? 'The free space on the hub is unknown.' : 'Reading the free space on the hub…'}
+      </Text>
+    );
+  }
+  const { usedBytes, freeBytes, totalBytes } = data;
+  const percent = percentOf(totalBytes - freeBytes, totalBytes);
+  return (
+    <YStack gap="$2">
+      <XStack flexWrap="wrap" justify="space-between" columnGap="$3">
+        <Text fontSize="$2" color="$color9">
+          {`${formatBytes(freeBytes)} free of ${formatBytes(totalBytes)}`}
+        </Text>
+        <Text fontSize="$2" color="$color9">
+          {`Files: ${formatBytes(usedBytes)}`}
+        </Text>
+      </XStack>
+      <ProgressBar label="Used space on the hub" percent={percent} quiet />
+    </YStack>
+  );
+}
