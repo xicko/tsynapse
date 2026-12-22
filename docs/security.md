@@ -99,6 +99,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
+- A phone keeps downloads and the copies of unfinished uploads in the cache folder of the app, which no backup contains.
 - Files are served only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
 
 ## Reporting

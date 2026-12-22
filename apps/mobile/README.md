@@ -22,6 +22,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 | `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
 | `src/testing/` | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
 | `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
+| `modules/file-digest/` | the SHA-256 of a file on a phone, read in pieces |
 | `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
@@ -68,6 +69,16 @@ A screen that navigates needs the routes around it: `openApp(hub, '/devices')` s
 `paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows. With a test id as the second argument it reads only that part, such as an open sheet.
 
 Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull()` prints the whole screen on every try and makes a test slow.
+
+## File transfers
+
+`src/features/files/transfers` sends and fetches files in pieces of 256 KiB to 4 MiB. One engine per hub session holds them, and `TransferRunner` in the hub layout starts it and wakes it when the hub or the network is back.
+
+- **Every transfer is saved** under its own key, so it goes on after a restart. The app asks the hub for the offset each time and never trusts its own count.
+- **`on-device/`** is all that touches files. A `.web.ts` file next to the native one does the same with what a browser can do: it cannot reopen a file after a reload, so the owner chooses it again and the hash decides whether it is the same one.
+- **`problems.ts`** turns an error into what the owner reads and what helps: continue, start again, or choose the file again.
+
+In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it.
 
 ## Android background services
 
