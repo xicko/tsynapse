@@ -47,6 +47,7 @@ export function MultilineField({
         borderWidth={1}
         borderColor={error ? '$red9' : '$borderColor'}
         verticalAlign="top"
+        placeholderTextColor="$color9"
         onKeyPress={submitOnShortcut}
         {...growing}
         {...input}

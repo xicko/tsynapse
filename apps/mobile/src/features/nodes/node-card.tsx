@@ -42,7 +42,7 @@ export function NodeCard({ node }: { readonly node: Node }) {
           <Text fontWeight="600" numberOfLines={1}>
             {node.name}
           </Text>
-          <Text fontSize="$2" color={node.connected ? '$green9' : '$color9'}>
+          <Text fontSize="$2" color={node.connected ? '$green10' : '$color9'}>
             {presence(node)}
           </Text>
         </YStack>
