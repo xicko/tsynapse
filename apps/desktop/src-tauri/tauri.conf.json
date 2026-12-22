@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "tsynapse",
+  "version": "../package.json",
+  "identifier": "com.xicko.tsynapse.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile start --port 8081",
+    "devUrl": "http://localhost:8081",
+    "beforeBuildCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile build",
+    "frontendDist": "../../mobile/dist",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "tsynapse",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 390,
+        "minHeight": 560,
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#171717",
+        "backgroundThrottling": "disabled",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "capabilities": ["main"],
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'",
+        "img-src": "'self' data: blob: https:",
+        "media-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost http: https: ws: wss:",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis", "deb", "appimage"],
+    "category": "Utility",
+    "shortDescription": "Every device on your tailnet",
+    "externalBin": ["binaries/tsyn"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "13.0" },
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

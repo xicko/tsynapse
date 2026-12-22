@@ -1,0 +1,130 @@
+mod address;
+mod commands;
+mod desktop;
+mod downloads;
+mod error;
+mod node;
+mod notify;
+mod permission;
+mod settings;
+mod text;
+mod tray;
+mod update;
+mod window;
+
+use std::{
+    env::{self, consts::EXE_SUFFIX},
+    path::PathBuf,
+    sync::Arc,
+};
+
+use tauri::{App, AppHandle, Manager, RunEvent, async_runtime::block_on};
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+use tauri_plugin_window_state::StateFlags;
+
+use crate::{
+    desktop::{Desktop, Setup},
+    settings::SettingsFile,
+};
+
+const LARGEST_LOG: u128 = 1_000_000;
+
+pub fn run() -> tauri::Result<()> {
+    let context = tauri::generate_context!();
+    let mut builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
+            if !window::starts_hidden(arguments) {
+                window::show(app);
+            }
+        }))
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .max_file_size(LARGEST_LOG)
+                .rotation_strategy(RotationStrategy::KeepOne)
+                .clear_targets()
+                .target(Target::new(TargetKind::Stdout))
+                .target(Target::new(TargetKind::LogDir { file_name: None }))
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(window::HIDDEN)
+                .build(),
+        )
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        );
+    if update::is_configured(context.config()) {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.on_web_content_process_terminate(window::load_again);
+    }
+    builder
+        .invoke_handler(tauri::generate_handler![
+            commands::watch,
+            commands::set_hub,
+            commands::set_theme,
+            commands::set_node,
+            commands::set_terminal,
+            commands::set_agent,
+            commands::add_agent_folder,
+            commands::remove_agent_folder,
+            commands::set_start_at_login,
+            commands::set_tray,
+            commands::set_notifications,
+            commands::notify,
+            commands::check_for_update,
+            commands::install_update,
+        ])
+        .setup(|app| Ok(set_up(app)?))
+        .build(context)?
+        .run(handle);
+    Ok(())
+}
+
+fn set_up(app: &App) -> error::Result<()> {
+    let app = app.handle();
+    let desktop = Desktop::start(Setup {
+        file: SettingsFile::new(&app.path().app_config_dir()?),
+        node: node_binary()?,
+        home: app.path().home_dir().ok(),
+        start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
+        updates: update::is_configured(app.config()),
+        version: app.package_info().version.to_string(),
+    });
+    let settings = desktop.settings();
+    app.manage(desktop);
+    tray::create(app, settings.tray)?;
+    window::create(app, settings.theme)?;
+    if !window::starts_hidden(env::args_os()) {
+        window::show(app);
+    }
+    Ok(())
+}
+
+fn node_binary() -> std::io::Result<PathBuf> {
+    Ok(env::current_exe()?.with_file_name(format!("tsyn{EXE_SUFFIX}")))
+}
+
+fn handle(app: &AppHandle, event: RunEvent) {
+    let Some(desktop) = app.try_state::<Arc<Desktop>>() else {
+        return;
+    };
+    if matches!(event, RunEvent::Exit) {
+        block_on(desktop.end_node());
+    }
+    window::handle(app, &event, || desktop.settings().tray);
+}

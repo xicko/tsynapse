@@ -1,0 +1,43 @@
+mod child;
+mod launch;
+mod log;
+mod supervisor;
+
+pub use launch::Launch;
+pub use supervisor::Supervisor;
+
+use serde::Serialize;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Status {
+    #[default]
+    Off,
+    Starting,
+    Linked {
+        capabilities: Vec<String>,
+    },
+    Unlinked {
+        reason: String,
+    },
+    Stopped {
+        reason: String,
+        retry_seconds: u64,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Missing {
+    pub capability: String,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Report {
+    pub status: Status,
+    pub missing: Vec<Missing>,
+}

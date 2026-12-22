@@ -1,0 +1,141 @@
+use std::{fs, os::unix::fs::PermissionsExt, sync::mpsc::RecvTimeoutError};
+
+use tempfile::TempDir;
+
+use super::*;
+
+const LINKED: &str =
+    r#"echo '{"level":"INFO","msg":"linked to the hub","capabilities":["wake"]}' >&2"#;
+
+fn script(body: &str, pace: Pace) -> (Bench, TempDir) {
+    let folder = tempfile::tempdir().unwrap();
+    let binary = folder.path().join("tsyn");
+    let starts = folder.path().join("starts");
+    let text = format!(
+        "#!/bin/sh\necho \"$TSYN_HUB_URL\" >> '{}'\n{body}\n",
+        starts.display()
+    );
+    fs::write(&binary, text).unwrap();
+    fs::set_permissions(&binary, fs::Permissions::from_mode(0o755)).unwrap();
+    (Bench::new(binary, pace), folder)
+}
+
+fn starts(folder: &TempDir) -> usize {
+    fs::read_to_string(folder.path().join("starts"))
+        .map(|text| text.lines().count())
+        .unwrap_or_default()
+}
+
+fn linked(status: &Status) -> bool {
+    matches!(status, Status::Linked { .. })
+}
+
+#[test]
+fn a_node_that_stops_says_why_and_comes_back_after_a_wait() {
+    let (bench, folder) = script("echo 'tsyn: no luck' >&2; exit 1", QUICK);
+    bench.supervisor.want(launch("http://hub.test"));
+    let begun = Instant::now();
+    for _ in 0..4 {
+        let report = bench.until(stopped);
+        let Status::Stopped { reason, .. } = report.status else {
+            unreachable!();
+        };
+        assert_eq!(reason, "tsyn: no luck");
+    }
+    assert!(begun.elapsed() >= Duration::from_millis(20 + 40 + 80));
+    block_on(bench.supervisor.end());
+    assert!(starts(&folder) >= 4);
+}
+
+#[test]
+fn a_node_keeps_its_input_until_it_must_stop() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat\necho over >> \"$0.over\""), QUICK);
+    let over = folder.path().join("tsyn.over");
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!over.exists());
+    bench.supervisor.want(None);
+    bench.until(|status| *status == Status::Off);
+    assert!(over.exists());
+    assert_eq!(starts(&folder), 1);
+}
+
+#[test]
+fn a_node_that_does_not_listen_is_ended() {
+    let pace = Pace {
+        patience: Duration::from_millis(100),
+        ..QUICK
+    };
+    let (bench, _folder) = script(
+        &format!("trap '' TERM INT\n{LINKED}\nwhile :; do sleep 1; done"),
+        pace,
+    );
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    let asked = Instant::now();
+    block_on(bench.supervisor.end());
+    assert!(asked.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn another_hub_replaces_the_node() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat"), QUICK);
+    bench.supervisor.want(launch("http://one.test"));
+    bench.until(linked);
+    bench.supervisor.want(launch("http://one.test"));
+    bench.supervisor.want(launch("http://two.test"));
+    bench.until(linked);
+    let starts = fs::read_to_string(folder.path().join("starts")).unwrap();
+    assert_eq!(starts, "http://one.test\nhttp://two.test\n");
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn a_new_hub_does_not_wait_for_the_next_try() {
+    let slow = Pace {
+        first_delay: Duration::from_secs(60),
+        ..QUICK
+    };
+    let (bench, _folder) = script(
+        &format!("[ \"$TSYN_HUB_URL\" = http://good.test ] || exit 1\n{LINKED}\ncat"),
+        slow,
+    );
+    bench.supervisor.want(launch("http://bad.test"));
+    bench.until(stopped);
+    bench.supervisor.want(launch("http://good.test"));
+    bench.until(linked);
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn a_node_ends_with_its_supervisor() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat"), QUICK);
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    let Bench {
+        supervisor,
+        reports,
+    } = bench;
+    drop(supervisor);
+    assert_eq!(
+        reports.recv_timeout(SOON),
+        Err(RecvTimeoutError::Disconnected)
+    );
+    assert_eq!(starts(&folder), 1);
+}
+
+#[test]
+fn nothing_starts_after_the_end() {
+    let (bench, folder) = script(&format!("{LINKED}\ncat"), QUICK);
+    block_on(bench.supervisor.end());
+    block_on(bench.supervisor.end());
+    bench.supervisor.want(launch("http://hub.test"));
+    assert!(
+        bench
+            .reports
+            .iter()
+            .all(|report| report.status == Status::Off)
+    );
+    assert_eq!(starts(&folder), 0);
+}

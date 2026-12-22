@@ -1,0 +1,26 @@
+use tauri_build::{AppManifest, Attributes, try_build};
+
+const COMMANDS: &[&str] = &[
+    "watch",
+    "set_hub",
+    "set_theme",
+    "set_node",
+    "set_terminal",
+    "set_agent",
+    "add_agent_folder",
+    "remove_agent_folder",
+    "set_start_at_login",
+    "set_tray",
+    "set_notifications",
+    "notify",
+    "check_for_update",
+    "install_update",
+];
+
+fn main() {
+    let manifest = AppManifest::new().commands(COMMANDS);
+    if let Err(error) = try_build(Attributes::new().app_manifest(manifest)) {
+        eprintln!("{error:#}");
+        std::process::exit(1);
+    }
+}

@@ -1,0 +1,37 @@
+use serde::{Serialize, Serializer};
+
+use crate::address::AddressError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Address(#[from] AddressError),
+    #[error("the settings could not be saved: {0}")]
+    Settings(#[from] std::io::Error),
+    #[error("start at login could not be changed: {0}")]
+    StartAtLogin(#[from] tauri_plugin_autostart::Error),
+    #[error("the notification could not be shown: {0}")]
+    Notification(#[from] tauri_plugin_notification::Error),
+    #[error("the update failed: {0}")]
+    Update(#[from] tauri_plugin_updater::Error),
+    #[error("connect to a hub first")]
+    NoHub,
+    #[error("the hub changed while you were asked, so nothing was turned on")]
+    AnotherHub,
+    #[error("choose a folder for agents first")]
+    NoAgentFolder,
+    #[error("the name of the folder contains a character that the node cannot read")]
+    AgentFolderName,
+    #[error("this version cannot update itself")]
+    NoUpdates,
+    #[error(transparent)]
+    App(#[from] tauri::Error),
+}
+
+impl Serialize for Error {
+    fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;

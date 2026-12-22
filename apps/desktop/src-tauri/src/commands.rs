@@ -1,0 +1,152 @@
+use std::sync::Arc;
+
+use tauri::{AppHandle, State, WebviewWindow, ipc::Channel};
+use tauri_plugin_autostart::ManagerExt;
+
+use crate::{
+    address::hub_address,
+    desktop::{Desktop, View},
+    error::{Error, Result},
+    notify as notification, permission,
+    settings::{Settings, Theme},
+    tray,
+    update::{self, Available},
+    window,
+};
+
+type App<'a> = State<'a, Arc<Desktop>>;
+
+#[tauri::command]
+pub fn watch(desktop: App<'_>, watcher: Channel<View>) {
+    desktop.watch(watcher);
+}
+
+#[tauri::command]
+pub fn set_hub(desktop: App<'_>, address: Option<String>) -> Result<()> {
+    let hub = address.as_deref().map(hub_address).transpose()?;
+    desktop.change(|settings| {
+        settings.use_hub(hub);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Result<()> {
+    window::set_theme(&window, theme)?;
+    desktop.change(|settings| {
+        settings.theme = theme;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
+    desktop.change(|settings| {
+        settings.node = on;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_terminal(desktop: App<'_>, window: WebviewWindow, on: bool) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.terminal = on;
+        Ok(())
+    };
+    if on {
+        return permission::grant(&window, &desktop, permission::about_terminal, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_agent(desktop: App<'_>, window: WebviewWindow, on: bool) -> Result<()> {
+    if on && desktop.settings().agent_folders.is_empty() {
+        return Err(Error::NoAgentFolder);
+    }
+    let switch = |settings: &mut Settings| {
+        if on && settings.agent_folders.is_empty() {
+            return Err(Error::NoAgentFolder);
+        }
+        settings.agent = on;
+        Ok(())
+    };
+    if on {
+        return permission::grant(&window, &desktop, permission::about_agents, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn add_agent_folder(desktop: App<'_>, window: WebviewWindow) -> Result<()> {
+    if let Some(folder) = permission::choose_folder(&window).await? {
+        desktop.change(|settings| {
+            settings.add_agent_folder(folder);
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn remove_agent_folder(desktop: App<'_>, folder: &str) -> Result<()> {
+    desktop.change(|settings| {
+        settings.remove_agent_folder(folder);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_start_at_login(app: AppHandle, desktop: App<'_>, on: bool) -> Result<()> {
+    let start = app.autolaunch();
+    if on {
+        start.enable()?;
+    } else {
+        start.disable()?;
+    }
+    desktop.set_start_at_login(start.is_enabled()?);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_tray(app: AppHandle, desktop: App<'_>, on: bool) -> Result<()> {
+    tray::set_visible(&app, on)?;
+    desktop.change(|settings| {
+        settings.tray = on;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_notifications(desktop: App<'_>, on: bool) -> Result<()> {
+    desktop.change(|settings| {
+        settings.notifications = on;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn notify(app: AppHandle, desktop: App<'_>, title: &str, body: &str) -> Result<()> {
+    if desktop.settings().notifications && !window::is_in_front(&app) {
+        notification::show(&app, title, body)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> Result<Option<Available>> {
+    update::check(&app).await
+}
+
+#[tauri::command]
+pub async fn install_update(app: AppHandle, desktop: App<'_>) -> Result<()> {
+    update::install(&app, Arc::clone(&desktop)).await
+}

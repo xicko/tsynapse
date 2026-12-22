@@ -1,0 +1,19 @@
+{
+  "name": "@tsynapse/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "tauri build",
+    "app:debug": "tauri build --debug",
+    "dev": "tauri dev",
+    "lint": "eslint scripts",
+    "node:build": "node scripts/build-node.mjs",
+    "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
+    "tauri": "tauri",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
