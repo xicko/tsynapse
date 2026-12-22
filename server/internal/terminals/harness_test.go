@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,12 +29,13 @@ import (
 )
 
 const (
-	patience    = 20 * time.Second
-	nodeID      = "node-1"
-	loginHeader = "Test-Login"
-	me          = "me@example.com"
-	stranger    = "you@example.com"
-	nobody      = "nobody"
+	patience     = 20 * time.Second
+	nodeID       = "node-1"
+	loginHeader  = "Test-Login"
+	deviceHeader = "Test-Device"
+	me           = "me@example.com"
+	stranger     = "you@example.com"
+	nobody       = "nobody"
 )
 
 type rig struct {
@@ -43,6 +45,8 @@ type rig struct {
 	address string
 	shells  chan *shell
 	node    *websocket.Conn
+	device  string
+	sockets atomic.Int64
 }
 
 func newRig(t *testing.T) *rig {
@@ -72,7 +76,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) {
 		_ = peer.Run(request.Context())
 	})
 	router.Group(func(guarded chi.Router) {
-		guarded.Use(identify)
+		guarded.Use(identify, r.countSockets)
 		r.service.Register(humachi.New(guarded, huma.DefaultConfig("test", "1")), guarded)
 	})
 	server := httptest.NewServer(router)
@@ -106,11 +110,21 @@ func (r *rig) linkNode(handlers map[string]nodelink.Handler) {
 
 func identify(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		caller := identity.Caller{Login: request.Header.Get(loginHeader), DeviceID: "phone"}
+		caller := identity.Caller{Login: request.Header.Get(loginHeader), DeviceID: request.Header.Get(deviceHeader)}
 		if caller.Login == nobody {
 			caller = identity.Caller{DeviceID: "server", Tags: []string{"tag:server"}}
 		}
 		next.ServeHTTP(response, request.WithContext(identity.WithCaller(request.Context(), caller)))
+	})
+}
+
+func (r *rig) countSockets(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if strings.HasSuffix(request.URL.Path, "/stream") {
+			r.sockets.Add(1)
+			defer r.sockets.Add(-1)
+		}
+		next.ServeHTTP(response, request)
 	})
 }
 
@@ -128,6 +142,7 @@ func (r *rig) call(ctx context.Context, login, method, path string, body any) (i
 		return 0, nil, nil, err
 	}
 	request.Header.Set(loginHeader, login)
+	request.Header.Set(deviceHeader, r.device)
 	request.Header.Set("Content-Type", "application/json")
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {

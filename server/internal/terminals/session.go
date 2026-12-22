@@ -26,8 +26,11 @@ type session struct {
 	running  context.Context
 	stop     context.CancelFunc
 	recorded chan struct{}
+	input    chan struct{}
 
 	mutex          sync.Mutex
+	typed          []byte
+	resized        *windowSize
 	output         history
 	unacknowledged int
 	ending         *ending
@@ -47,11 +50,15 @@ func newSession(terminal Terminal, owner string, stream *nodelink.Stream) *sessi
 		running:  running,
 		stop:     stop,
 		recorded: make(chan struct{}),
+		input:    make(chan struct{}, 1),
 	}
 }
 
 func (s *session) follow() error {
+	var forwarding sync.WaitGroup
+	defer forwarding.Wait()
 	defer s.stop()
+	forwarding.Go(s.forwardInput)
 	exit, err := s.receive()
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -118,15 +125,8 @@ func (s *session) acknowledge(count int) {
 
 func (s *session) tell() {
 	if s.viewer != nil {
-		s.viewer.tell()
+		notify(s.viewer.news)
 	}
-}
-
-func (s *session) enter(ctx context.Context, input nodelink.TerminalInput) error {
-	if err := s.window.Acquire(ctx); err != nil {
-		return err
-	}
-	return s.stream.Send(context.Background(), input)
 }
 
 func (s *session) next(reader *viewer, buffer []byte) (int, *ending) {

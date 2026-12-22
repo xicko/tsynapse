@@ -27,6 +27,7 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		s.dependencies.Logger.Debug("accept a terminal socket", "error", err)
 		return
 	}
+	connection.SetReadLimit(messageLimit)
 	s.show(request, joined, newViewer(joined, connection, s.limits))
 }
 

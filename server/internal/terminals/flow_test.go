@@ -33,7 +33,7 @@ func TestABusyShellHoldsTheInputBack(t *testing.T) {
 	client := rig.join(opened.ID)
 	pasted := numbered(messageLimit)(0)
 	client.send(websocket.MessageBinary, pasted)
-	waitUntil(t, "the window is full", func() bool { return len(shell.inputs) == nodelink.TerminalWindow })
+	shell.waitUntilBlocked(t)
 	time.Sleep(100 * time.Millisecond)
 	if got := len(shell.inputs); got != nodelink.TerminalWindow {
 		t.Fatalf("%d input frames arrived, want %d until some are acknowledged", got, nodelink.TerminalWindow)
@@ -44,9 +44,7 @@ func TestABusyShellHoldsTheInputBack(t *testing.T) {
 	var received strings.Builder
 	for received.Len() < len(pasted) {
 		received.Write(shell.input(t).Data)
-		if err := shell.stream.Send(t.Context(), nodelink.TerminalOutput{Acknowledged: 1}); err != nil {
-			t.Fatal(err)
-		}
+		shell.acknowledge(t)
 	}
 	if received.String() != pasted {
 		t.Fatal("the pasted text arrived out of order")
@@ -59,8 +57,10 @@ func TestABlockedPasteDoesNotDelayTheEnd(t *testing.T) {
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
-	client.send(websocket.MessageBinary, numbered(messageLimit)(0))
-	waitUntil(t, "the window is full", func() bool { return len(shell.inputs) == nodelink.TerminalWindow })
+	for range 3 {
+		client.send(websocket.MessageBinary, numbered(messageLimit)(0))
+	}
+	shell.waitUntilBlocked(t)
 	shell.exit <- 1
 	client.wantExit(1)
 }
@@ -80,6 +80,9 @@ func TestAQuietSocketIsKept(t *testing.T) {
 	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 5 * time.Second}
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
+	if kind, message, err := client.read(); err != nil || kind != websocket.MessageBinary || len(message) != 0 {
+		t.Fatalf("the hub tested the connection with %v %q, %v, want an empty binary frame", kind, message, err)
+	}
 	go func() {
 		time.Sleep(time.Second)
 		_ = shell.print(t.Context(), "still here")
@@ -96,7 +99,7 @@ func TestBlockedInputDelaysNoOutput(t *testing.T) {
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
 	client.send(websocket.MessageBinary, numbered(messageLimit)(0))
-	waitUntil(t, "the window is full", func() bool { return len(shell.inputs) == nodelink.TerminalWindow })
+	shell.waitUntilBlocked(t)
 	for _, output := range []string{"first", "second", "third"} {
 		time.Sleep(time.Second)
 		printed := time.Now()
