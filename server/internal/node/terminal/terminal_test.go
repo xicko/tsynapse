@@ -137,6 +137,13 @@ func TestFindDirectoryUnderstandsHome(t *testing.T) {
 			t.Errorf("findDirectory(%q) = %q, %v, want %q", requested, got, err, want)
 		}
 	}
+	missing := filepath.Join(home, "missing")
+	if got, err := findDirectory(missing, ""); err != nil || got != "/" {
+		t.Errorf("without a home directory the shell starts in %q, %v, want /", got, err)
+	}
+	if got, err := findDirectory(missing, "~"); err == nil {
+		t.Errorf("a missing directory was accepted as %q", got)
+	}
 }
 
 func TestBadRequestsAreRefused(t *testing.T) {
@@ -227,14 +234,17 @@ func TestOutputWaitsForAcknowledgements(t *testing.T) {
 	wantSame(t, opened.shown.String(), want.String())
 }
 
-func TestClosingABlockedTerminalKeepsTheLink(t *testing.T) {
+func TestClosingANoisyTerminalKeepsTheLink(t *testing.T) {
 	t.Parallel()
 	link := connect(t, config.Node{})
 	other := link.open(t, nodelink.TerminalOpen{Command: []string{"/bin/sh"}})
-	for range 10 {
+	for shown := range 30 {
 		noisy := link.script(t, `echo noisy=$$; echo noisy=done; exec yes`)
 		processes := noisy.processes("noisy", 1)
 		wantRunning(t, processes)
+		for range 10 * shown {
+			noisy.show()
+		}
 		noisy.stream.Close()
 		wantGone(t, processes)
 	}

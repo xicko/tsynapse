@@ -53,6 +53,9 @@ func (e *Executor) prepare(ctx context.Context, request nodelink.TerminalOpen) (
 }
 
 func findDirectory(home, requested string) (string, error) {
+	if requested == "" && !isDirectory(home) {
+		return string(filepath.Separator), nil
+	}
 	directory := requested
 	if rest, found := strings.CutPrefix(requested, "~"); found && (rest == "" || os.IsPathSeparator(rest[0])) {
 		directory = filepath.Join(home, rest)
@@ -60,11 +63,15 @@ func findDirectory(home, requested string) (string, error) {
 	if !filepath.IsAbs(directory) {
 		directory = filepath.Join(home, directory)
 	}
-	details, err := os.Stat(directory)
-	if err != nil || !details.IsDir() {
+	if !isDirectory(directory) {
 		return "", nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer")
 	}
 	return directory, nil
+}
+
+func isDirectory(path string) bool {
+	details, err := os.Stat(path)
+	return err == nil && details.IsDir()
 }
 
 func withoutNodeSettings(inherited []string) []string {
