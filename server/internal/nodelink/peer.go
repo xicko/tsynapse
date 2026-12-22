@@ -20,7 +20,11 @@ const (
 	pingInterval = 20 * time.Second
 )
 
-var ErrStreamEnded = errors.New("the stream ended")
+var (
+	ErrStreamEnded = errors.New("the stream ended")
+
+	errLongName = errors.New("a link frame has an id or a method that is too long")
+)
 
 type Handler func(ctx context.Context, body json.RawMessage, stream *Stream) (any, error)
 
@@ -30,7 +34,10 @@ type Peer struct {
 	logger     *slog.Logger
 	side       string
 	sequence   atomic.Uint64
-	turn       chan struct{}
+
+	rooms    map[string]*room
+	refusals *refusals
+	turn     chan struct{}
 
 	mutex   sync.Mutex
 	closed  bool
@@ -39,18 +46,19 @@ type Peer struct {
 	group   sync.WaitGroup
 }
 
-type serving struct {
-	stream *Stream
-	cancel context.CancelFunc
-}
-
 func NewPeer(connection *websocket.Conn, side string, handlers map[string]Handler, logger *slog.Logger) *Peer {
 	connection.SetReadLimit(readLimit)
+	rooms := make(map[string]*room, len(handlers))
+	for method := range handlers {
+		rooms[method] = &room{limits: limitsOf(method)}
+	}
 	return &Peer{
 		connection: connection,
 		handlers:   handlers,
 		logger:     logger,
 		side:       side,
+		rooms:      rooms,
+		refusals:   newRefusals(),
 		turn:       make(chan struct{}, 1),
 		calls:      map[string]*Stream{},
 		serving:    map[string]*serving{},
@@ -64,6 +72,7 @@ func (p *Peer) Run(ctx context.Context) error {
 	defer cancel()
 
 	p.group.Go(func() { p.keepAlive(ctx, cancel) })
+	p.group.Go(func() { p.sendRefusals(ctx) })
 	for {
 		_, message, err := p.connection.Read(ctx)
 		if err != nil {
@@ -73,7 +82,9 @@ func (p *Peer) Run(ctx context.Context) error {
 		if err := json.Unmarshal(message, &received); err != nil {
 			return fmt.Errorf("decode a link frame: %w", err)
 		}
-		p.dispatch(ctx, received)
+		if err := p.dispatch(ctx, received); err != nil {
+			return err
+		}
 	}
 }
 
@@ -91,7 +102,7 @@ func (p *Peer) Open(ctx context.Context, method string, parameters any) (*Stream
 	if err != nil {
 		return nil, fmt.Errorf("encode %s: %w", method, err)
 	}
-	stream := newStream(p, p.side+strconv.FormatUint(p.sequence.Add(1), 10))
+	stream := newStream(p, p.side+strconv.FormatUint(p.sequence.Add(1), 10), limitsOf(method).backlog)
 	p.mutex.Lock()
 	if p.closed {
 		p.mutex.Unlock()
@@ -107,10 +118,13 @@ func (p *Peer) Open(ctx context.Context, method string, parameters any) (*Stream
 	return stream, nil
 }
 
-func (p *Peer) dispatch(ctx context.Context, received frame) {
+func (p *Peer) dispatch(ctx context.Context, received frame) error {
+	if len(received.ID) > nameLimit || len(received.Method) > nameLimit {
+		return errLongName
+	}
 	switch received.Kind {
 	case kindRequest:
-		p.serve(ctx, received)
+		return p.serve(ctx, received)
 	case kindResponse:
 		if stream := p.forget(received.ID); stream != nil {
 			stream.finish(received.Body, errorOrNil(received.Error))
@@ -118,61 +132,11 @@ func (p *Peer) dispatch(ctx context.Context, received frame) {
 	case kindData:
 		p.deliver(received)
 	case kindCancel:
-		p.mutex.Lock()
-		active := p.serving[received.ID]
-		p.mutex.Unlock()
-		if active != nil {
+		if active := p.served(received.ID); active != nil {
 			active.cancel()
 		}
 	}
-}
-
-func (p *Peer) serve(ctx context.Context, received frame) {
-	ctx, cancel := context.WithCancel(ctx)
-	stream := newStream(p, received.ID)
-	p.mutex.Lock()
-	p.serving[received.ID] = &serving{stream: stream, cancel: cancel}
-	p.mutex.Unlock()
-
-	p.group.Go(func() {
-		defer cancel()
-		result, err := p.handle(ctx, received, stream)
-		p.mutex.Lock()
-		delete(p.serving, received.ID)
-		p.mutex.Unlock()
-		stream.finish(nil, nil)
-
-		response := frame{Kind: kindResponse, ID: received.ID}
-		if err == nil {
-			response.Body, err = json.Marshal(result)
-		}
-		if err != nil {
-			response.Error = p.publicError(received.Method, err)
-		}
-		if err := p.write(context.WithoutCancel(ctx), response); err != nil {
-			p.logger.Debug("answer a link request", "method", received.Method, "error", err)
-		}
-	})
-}
-
-func (p *Peer) handle(ctx context.Context, received frame, stream *Stream) (any, error) {
-	handler, found := p.handlers[received.Method]
-	if !found {
-		return nil, Errorf(CodeUnknownMethod, "%s is not supported here", received.Method)
-	}
-	return handler(ctx, received.Body, stream)
-}
-
-func (p *Peer) publicError(method string, err error) *Error {
-	var linkError *Error
-	if errors.As(err, &linkError) {
-		return linkError
-	}
-	if errors.Is(err, context.Canceled) {
-		return Errorf(CodeUnavailable, "%s was cancelled", method)
-	}
-	p.logger.Error("handle a link request", "method", method, "error", err)
-	return Errorf(CodeInternal, "%s failed", method)
+	return nil
 }
 
 func (p *Peer) deliver(received frame) {
@@ -203,11 +167,7 @@ func (p *Peer) withdraw(id string) bool {
 		return false
 	}
 	delete(p.calls, id)
-	p.group.Go(func() {
-		if err := p.write(context.Background(), frame{Kind: kindCancel, ID: id}); err != nil {
-			p.logger.Debug("cancel a link request", "error", err)
-		}
-	})
+	p.group.Go(func() { p.tell(frame{Kind: kindCancel, ID: id}) })
 	return true
 }
 
@@ -233,6 +193,14 @@ func (p *Peer) shutdown() {
 		stream.finish(nil, ErrDisconnected)
 	}
 	_ = p.connection.CloseNow()
+}
+
+func (p *Peer) tell(message frame) bool {
+	err := p.write(context.Background(), message)
+	if err != nil {
+		p.logger.Debug("write a link frame", "kind", message.Kind, "error", err)
+	}
+	return err == nil
 }
 
 func (p *Peer) write(ctx context.Context, message frame) error {

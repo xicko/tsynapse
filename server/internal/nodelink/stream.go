@@ -5,22 +5,31 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"sync/atomic"
 )
 
-const streamBuffer = 256
+const streamFrames = 256
 
 type Stream struct {
 	id      string
 	peer    *Peer
 	inbound chan json.RawMessage
+	backlog int64
+	waiting atomic.Int64
 	done    chan struct{}
 	once    sync.Once
 	body    json.RawMessage
 	err     error
 }
 
-func newStream(peer *Peer, id string) *Stream {
-	return &Stream{id: id, peer: peer, inbound: make(chan json.RawMessage, streamBuffer), done: make(chan struct{})}
+func newStream(peer *Peer, id string, backlog int) *Stream {
+	return &Stream{
+		id:      id,
+		peer:    peer,
+		inbound: make(chan json.RawMessage, streamFrames),
+		backlog: int64(backlog),
+		done:    make(chan struct{}),
+	}
 }
 
 func (s *Stream) Send(ctx context.Context, value any) error {
@@ -39,16 +48,16 @@ func (s *Stream) Send(ctx context.Context, value any) error {
 func (s *Stream) Receive(ctx context.Context, value any) error {
 	select {
 	case body := <-s.inbound:
-		return decode(body, value)
+		return s.read(body, value)
 	default:
 	}
 	select {
 	case body := <-s.inbound:
-		return decode(body, value)
+		return s.read(body, value)
 	case <-s.done:
 		select {
 		case body := <-s.inbound:
-			return decode(body, value)
+			return s.read(body, value)
 		default:
 			return s.closedError()
 		}
@@ -75,10 +84,33 @@ func (s *Stream) Close() {
 
 func (s *Stream) push(body json.RawMessage) bool {
 	select {
+	case <-s.done:
+		return false
+	default:
+	}
+	if s.waiting.Add(int64(len(body))) > s.backlog {
+		return false
+	}
+	select {
 	case s.inbound <- body:
 		return true
 	default:
 		return false
+	}
+}
+
+func (s *Stream) read(body json.RawMessage, value any) error {
+	s.waiting.Add(-int64(len(body)))
+	return decode(body, value)
+}
+
+func (s *Stream) discard() {
+	for {
+		select {
+		case <-s.inbound:
+		default:
+			return
+		}
 	}
 }
 

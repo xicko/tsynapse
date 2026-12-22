@@ -51,11 +51,14 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A **call** is a request and one response.
 - A **stream** is a call that also exchanges data frames until either side ends it. Terminals use this.
 - Closing a call cancels the handler's context on the other side.
-- A reader that falls 256 frames behind loses the stream. A slow reader never blocks the link.
+- A reader that falls too far behind loses the stream: 256 frames, or 1 MiB for a terminal and 64 KiB for any other call. A slow reader never blocks the link.
+- Each side serves a limited number of requests at once. The limit counts per method, so a full method never holds up another. It is 256 for `terminal.open` and `agent.approval`, which stay open for long, and 32 for the rest. A request beyond it gets the error `unavailable`, and the caller may try again.
+- The bodies of the requests that run take at most 8 MiB per method, or 32 MiB for `agent.approval`, `agent.start` and `agent.send`.
+- A side always goes on reading, also while its own frames wait, so two busy sides cannot block each other. A side that keeps sending requests without reading the answers loses the link.
 - A frame waits for its turn as long as the link moves, and then has 10 seconds. If it cannot be written, the link ends, so an answer is never lost on a link that stays open.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery` and `wake` are open to every node, the others need [trust](security.md#nodes).
+The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery` and `wake` are open to every node, the others need [trust](security.md#nodes).
 
 ## Terminals
 
