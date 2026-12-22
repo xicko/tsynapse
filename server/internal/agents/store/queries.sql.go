@@ -218,9 +218,11 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 
 const listAgentApprovals = `-- name: ListAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
-WHERE id < $1
+WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (
+        SELECT earlier.created_at, earlier.id FROM agent_approvals AS earlier WHERE earlier.id = $1::uuid
+    ))
     AND ($2::text = '' OR status = $2::text)
-ORDER BY id DESC
+ORDER BY created_at DESC, id DESC
 LIMIT $3::bigint
 `
 

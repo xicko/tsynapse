@@ -55,9 +55,11 @@ LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListAgentApprovals :many
 SELECT * FROM agent_approvals
-WHERE id < sqlc.arg('before')
+WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (
+        SELECT earlier.created_at, earlier.id FROM agent_approvals AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
+    ))
     AND (sqlc.arg('status')::text = '' OR status = sqlc.arg('status')::text)
-ORDER BY id DESC
+ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: GetAgentApproval :one
