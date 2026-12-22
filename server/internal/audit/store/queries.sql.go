@@ -7,17 +7,59 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const expireAuditEntries = `-- name: ExpireAuditEntries :execrows
+DELETE FROM audit_entries WHERE at < $1
+`
+
+func (q *Queries) ExpireAuditEntries(ctx context.Context, recordedBefore time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, expireAuditEntries, recordedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertAuditEntry = `-- name: InsertAuditEntry :exec
+INSERT INTO audit_entries (at, actor_login, actor_device_id, action, target, outcome)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertAuditEntryParams struct {
+	At            time.Time
+	ActorLogin    string
+	ActorDeviceID string
+	Action        string
+	Target        string
+	Outcome       string
+}
+
+func (q *Queries) InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error {
+	_, err := q.db.Exec(ctx, insertAuditEntry,
+		arg.At,
+		arg.ActorLogin,
+		arg.ActorDeviceID,
+		arg.Action,
+		arg.Target,
+		arg.Outcome,
+	)
+	return err
+}
+
 const listAuditEntries = `-- name: ListAuditEntries :many
-SELECT id, at, actor_login, actor_device_id, action, target, outcome FROM audit_entries WHERE id < $1 ORDER BY id DESC LIMIT $2
+SELECT id, at, actor_login, actor_device_id, action, target, outcome FROM audit_entries
+WHERE id < $1
+ORDER BY id DESC
+LIMIT $2::bigint
 `
 
 type ListAuditEntriesParams struct {
 	Before   uuid.UUID
-	RowLimit int32
+	RowLimit int64
 }
 
 func (q *Queries) ListAuditEntries(ctx context.Context, arg ListAuditEntriesParams) ([]AuditEntry, error) {
