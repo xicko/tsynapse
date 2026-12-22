@@ -68,3 +68,19 @@ SET battery_sync_enabled = excluded.battery_sync_enabled,
     mac_address = excluded.mac_address,
     adb_port = excluded.adb_port,
     updated_at = now();
+
+-- name: StoreBattery :execrows
+INSERT INTO device_batteries (device_id, level, charging, measured_at)
+SELECT devices.id, @level, @charging, @measured_at
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+WHERE devices.id = @device_id
+    AND devices.removed_at IS NULL
+    AND coalesce(device_configs.battery_sync_enabled, true)
+ON CONFLICT (device_id) DO UPDATE
+SET level = excluded.level,
+    charging = excluded.charging,
+    measured_at = excluded.measured_at
+WHERE excluded.measured_at >= device_batteries.measured_at
+    AND (excluded.level, excluded.charging, excluded.measured_at)
+        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.measured_at);

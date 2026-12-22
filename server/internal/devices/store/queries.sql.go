@@ -211,6 +211,43 @@ func (q *Queries) RemoveDevices(ctx context.Context, arg RemoveDevicesParams) er
 	return err
 }
 
+const storeBattery = `-- name: StoreBattery :execrows
+INSERT INTO device_batteries (device_id, level, charging, measured_at)
+SELECT devices.id, $1, $2, $3
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+WHERE devices.id = $4
+    AND devices.removed_at IS NULL
+    AND coalesce(device_configs.battery_sync_enabled, true)
+ON CONFLICT (device_id) DO UPDATE
+SET level = excluded.level,
+    charging = excluded.charging,
+    measured_at = excluded.measured_at
+WHERE excluded.measured_at >= device_batteries.measured_at
+    AND (excluded.level, excluded.charging, excluded.measured_at)
+        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.measured_at)
+`
+
+type StoreBatteryParams struct {
+	Level      int32
+	Charging   bool
+	MeasuredAt time.Time
+	DeviceID   string
+}
+
+func (q *Queries) StoreBattery(ctx context.Context, arg StoreBatteryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, storeBattery,
+		arg.Level,
+		arg.Charging,
+		arg.MeasuredAt,
+		arg.DeviceID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const storeDevice = `-- name: StoreDevice :exec
 INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)

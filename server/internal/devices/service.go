@@ -50,12 +50,8 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 	return devices, nil
 }
 
-func (s *Service) ReportBattery(context.Context, string, nodelink.BatteryReport) error {
-	return nil
-}
-
-func (s *Service) LinkHandlers(string) map[string]nodelink.Handler {
-	return nil
+func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{nodelink.MethodBatteryReport: s.batteryHandler(nodeID)}
 }
 
 func (s *Service) find(ctx context.Context, deviceID string) (store.GetDeviceRow, error) {

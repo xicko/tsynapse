@@ -1,0 +1,68 @@
+package devices
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+var (
+	errBatterySyncOff = errors.New("battery sync is off for this device")
+	errInvalidBattery = errors.New("the battery needs a level from 0 to 100 and the time it was measured")
+)
+
+func (s *Service) ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error {
+	if report.Level < 0 || report.Level > 100 || report.MeasuredAt.IsZero() {
+		return errInvalidBattery
+	}
+	device, err := s.Find(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	if !device.BatterySync {
+		return errBatterySyncOff
+	}
+	measuredAt := report.MeasuredAt
+	if now := s.dependencies.Now(); measuredAt.After(now) {
+		measuredAt = now
+	}
+	stored, err := s.queries.StoreBattery(ctx, store.StoreBatteryParams{
+		DeviceID:   deviceID,
+		Level:      int32(report.Level),
+		Charging:   report.Charging,
+		MeasuredAt: measuredAt,
+	})
+	if err != nil {
+		return fmt.Errorf("store a battery: %w", err)
+	}
+	if stored > 0 {
+		s.publishUpdate(deviceID)
+	}
+	return nil
+}
+
+func (s *Service) batteryHandler(nodeID string) nodelink.Handler {
+	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		var report nodelink.BatteryReport
+		if err := json.Unmarshal(body, &report); err != nil {
+			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the battery report is not valid")
+		}
+		err := s.ReportBattery(ctx, nodeID, report)
+		switch {
+		case errors.Is(err, core.ErrNotFound):
+			return nil, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
+		case errors.Is(err, errBatterySyncOff):
+			return nil, nodelink.Errorf(nodelink.CodeForbidden, "%v", err)
+		case errors.Is(err, errInvalidBattery):
+			return nil, nodelink.Errorf(nodelink.CodeInvalid, "%v", err)
+		case err != nil:
+			return nil, err
+		}
+		return struct{}{}, nil
+	}
+}
