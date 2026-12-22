@@ -1,0 +1,60 @@
+package events
+
+type Type string
+
+const (
+	Ready                Type = "ready"
+	DeviceUpdated        Type = "device.updated"
+	DevicesSynced        Type = "devices.synced"
+	NodeUpdated          Type = "node.updated"
+	NotificationCreated  Type = "notification.created"
+	NoteCreated          Type = "note.created"
+	NoteDeleted          Type = "note.deleted"
+	JobUpdated           Type = "job.updated"
+	SettingsUpdated      Type = "settings.updated"
+	FileCreated          Type = "file.created"
+	FileDeleted          Type = "file.deleted"
+	AgentSessionUpdated  Type = "agent.session.updated"
+	AgentEventCreated    Type = "agent.event.created"
+	AgentApprovalUpdated Type = "agent.approval.updated"
+)
+
+type DeviceData struct {
+	DeviceID string `json:"deviceId"`
+}
+
+type NodeData struct {
+	NodeID string `json:"nodeId"`
+}
+
+type NotificationData struct {
+	NotificationID string `json:"notificationId"`
+	DeviceID       string `json:"deviceId"`
+}
+
+type NoteData struct {
+	NoteID   string `json:"noteId"`
+	DeviceID string `json:"deviceId,omitempty"`
+}
+
+type JobData struct {
+	JobID string `json:"jobId"`
+}
+
+type FileData struct {
+	FileID string `json:"fileId"`
+}
+
+type AgentSessionData struct {
+	SessionID string `json:"sessionId"`
+}
+
+type AgentEventData struct {
+	SessionID string `json:"sessionId"`
+	Sequence  int64  `json:"sequence"`
+}
+
+type AgentApprovalData struct {
+	ApprovalID string `json:"approvalId"`
+	SessionID  string `json:"sessionId"`
+}
