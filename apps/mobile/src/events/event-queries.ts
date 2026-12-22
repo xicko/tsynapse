@@ -1,0 +1,52 @@
+import type { HubEvent } from '@tsynapse/api';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+
+import { agentKeys } from '@/features/agents/keys';
+import { deviceKeys } from '@/features/devices/keys';
+import { fileKeys } from '@/features/files/keys';
+import { jobKeys } from '@/features/jobs/keys';
+import { nodeKeys } from '@/features/nodes/keys';
+import { noteKeys } from '@/features/notes/keys';
+import { notificationKeys } from '@/features/notifications/keys';
+import { settingsKeys } from '@/features/settings/keys';
+import { withoutItem } from '@/queries/pages';
+
+export function staleQueries(event: HubEvent): readonly QueryKey[] {
+  switch (event.type) {
+    case 'ready':
+      return [];
+    case 'device.updated':
+      return [deviceKeys.list, deviceKeys.detail(event.data.deviceId)];
+    case 'devices.synced':
+      return [deviceKeys.list];
+    case 'node.updated':
+      return [nodeKeys.list];
+    case 'notification.created':
+      return [notificationKeys.lists];
+    case 'note.created':
+    case 'note.deleted':
+      return [noteKeys.list];
+    case 'job.updated':
+      return [jobKeys.list, jobKeys.detail(event.data.jobId), jobKeys.runs(event.data.jobId)];
+    case 'settings.updated':
+      return [settingsKeys.current];
+    case 'file.created':
+      return [fileKeys.lists, fileKeys.space];
+    case 'file.deleted':
+      return [fileKeys.lists, fileKeys.space, fileKeys.detail(event.data.fileId)];
+    case 'agent.session.updated':
+      return [agentKeys.sessions, agentKeys.session(event.data.sessionId)];
+    case 'agent.event.created':
+      return [agentKeys.events(event.data.sessionId)];
+    case 'agent.approval.updated':
+      return [agentKeys.approvals];
+  }
+}
+
+export function forgetDeleted(queryClient: QueryClient, event: HubEvent): void {
+  if (event.type === 'note.deleted') {
+    queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(event.data.noteId));
+  } else if (event.type === 'file.deleted') {
+    queryClient.setQueriesData({ queryKey: fileKeys.lists }, withoutItem(event.data.fileId));
+  }
+}

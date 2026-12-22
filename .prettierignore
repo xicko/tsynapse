@@ -7,5 +7,6 @@ apps/desktop/src-tauri/gen
 apps/mobile/android
 apps/mobile/ios
 apps/mobile/dist
+apps/mobile/expo-env.d.ts
 *.md
 .husky/_

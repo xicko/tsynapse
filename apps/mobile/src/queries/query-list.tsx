@@ -1,0 +1,85 @@
+import { EmptyState } from '@tsynapse/ui';
+import type { ReactElement } from 'react';
+import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
+import { Button, Spinner, Text, View, YStack } from 'tamagui';
+
+import { QueryView, type QueryState } from './query-view';
+import { useLoadMore, type Paging } from './use-load-more';
+import { useManualRefresh } from './use-manual-refresh';
+
+const gap = 13;
+
+type QueryListProps<Item> = {
+  readonly query: QueryState<readonly Item[]> & Paging;
+  readonly loading: string;
+  readonly failed: string;
+  readonly empty: { readonly title: string; readonly message: string };
+  readonly renderItem: (item: Item) => ReactElement;
+  readonly keyOf: (item: Item) => string;
+  readonly minColumnWidth?: number;
+};
+
+type FooterProps = {
+  readonly loading: boolean | undefined;
+  readonly failed: boolean | undefined;
+  readonly onRetry: () => void;
+};
+
+function Footer({ loading, failed, onRetry }: FooterProps) {
+  if (loading) return <Spinner p="$4" color="$color" />;
+  if (!failed) return null;
+  return (
+    <YStack items="center" gap="$2" p="$4">
+      <Text color="$color10">Could not load more.</Text>
+      <Button onPress={onRetry}>Load more</Button>
+    </YStack>
+  );
+}
+
+export function QueryList<Item>({
+  query,
+  loading,
+  failed,
+  empty,
+  renderItem,
+  keyOf,
+  minColumnWidth = 360,
+}: QueryListProps<Item>) {
+  const { width } = useWindowDimensions();
+  const { refreshing, refresh } = useManualRefresh(query.refetch);
+  const loadMore = useLoadMore(query);
+  const { data, error, fetchStatus, refetch, isFetchingNextPage, isFetchNextPageError } = query;
+  const columns = Math.max(1, Math.floor(width / minColumnWidth));
+  const listError = isFetchNextPageError ? null : error;
+
+  return (
+    <QueryView
+      query={{ data, error: listError, fetchStatus, refetch }}
+      loading={loading}
+      failed={failed}
+    >
+      {(items) => (
+        <FlatList
+          key={columns}
+          testID="query-list"
+          data={items}
+          numColumns={columns}
+          keyExtractor={keyOf}
+          renderItem={({ item }) => (
+            <View flex={1} maxW={`${100 / columns}%`}>
+              {renderItem(item)}
+            </View>
+          )}
+          columnWrapperStyle={columns > 1 ? { gap } : undefined}
+          contentContainerStyle={{ flexGrow: 1, gap, padding: gap }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+          onEndReached={isFetchNextPageError ? undefined : loadMore}
+          ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
+          ListFooterComponent={
+            <Footer loading={isFetchingNextPage} failed={isFetchNextPageError} onRetry={loadMore} />
+          }
+        />
+      )}
+    </QueryView>
+  );
+}

@@ -1,0 +1,109 @@
+import { hubEventTypes, type HubEvent } from '@tsynapse/api';
+import { QueryClient, type InfiniteData, type QueryKey } from '@tanstack/react-query';
+
+import { agentKeys } from '@/features/agents/keys';
+import { deviceKeys } from '@/features/devices/keys';
+import { fileKeys } from '@/features/files/keys';
+import { jobKeys } from '@/features/jobs/keys';
+import { nodeKeys } from '@/features/nodes/keys';
+import { noteKeys } from '@/features/notes/keys';
+import { notificationKeys } from '@/features/notifications/keys';
+import { settingsKeys } from '@/features/settings/keys';
+import type { Page } from '@/queries/pages';
+
+import { forgetDeleted, staleQueries } from './event-queries';
+
+const everyKey = {
+  devices: deviceKeys.list,
+  device: deviceKeys.detail('a'),
+  otherDevice: deviceKeys.detail('b'),
+  nodes: nodeKeys.list,
+  notifications: notificationKeys.list({ deviceId: 'a' }),
+  rules: notificationKeys.rules,
+  notes: noteKeys.list,
+  jobs: jobKeys.list,
+  job: jobKeys.detail('a'),
+  otherJob: jobKeys.detail('b'),
+  jobRuns: jobKeys.runs('a'),
+  settings: settingsKeys.current,
+  files: fileKeys.list('photo'),
+  file: fileKeys.detail('a'),
+  space: fileKeys.space,
+  sessions: agentKeys.sessions,
+  session: agentKeys.session('a'),
+  otherSession: agentKeys.session('b'),
+  sessionEvents: agentKeys.events('a'),
+  approvals: agentKeys.approvals,
+} satisfies Record<string, QueryKey>;
+
+const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
+  ready: [],
+  'device.updated': ['devices', 'device'],
+  'devices.synced': ['devices'],
+  'node.updated': ['nodes'],
+  'notification.created': ['notifications'],
+  'note.created': ['notes'],
+  'note.deleted': ['notes'],
+  'job.updated': ['jobs', 'job', 'jobRuns'],
+  'settings.updated': ['settings'],
+  'file.created': ['files', 'space'],
+  'file.deleted': ['files', 'file', 'space'],
+  'agent.session.updated': ['sessions', 'session'],
+  'agent.event.created': ['sessionEvents'],
+  'agent.approval.updated': ['approvals'],
+};
+
+function eventOf(type: HubEvent['type']): HubEvent {
+  const id = 'a';
+  const data = {
+    deviceId: id,
+    nodeId: id,
+    notificationId: id,
+    noteId: id,
+    jobId: id,
+    fileId: id,
+    sessionId: id,
+    approvalId: id,
+  };
+  return { id: 'event-1', type, at: '2026-01-02T03:04:05Z', data } as unknown as HubEvent;
+}
+
+test.each(hubEventTypes)('%s refreshes its queries and no others', async (type) => {
+  const queryClient = new QueryClient();
+  for (const queryKey of Object.values(everyKey)) queryClient.setQueryData(queryKey, {});
+  for (const queryKey of staleQueries(eventOf(type))) {
+    await queryClient.invalidateQueries({ queryKey });
+  }
+  const refreshed = Object.entries(everyKey)
+    .filter(([, queryKey]) => queryClient.getQueryState(queryKey)?.isInvalidated)
+    .map(([name]) => name);
+  expect(refreshed.sort()).toEqual([...refreshes[type]].sort());
+  queryClient.clear();
+});
+
+type Pages = InfiniteData<Page<{ readonly id: string }>>;
+
+const pages: Pages = {
+  pages: [{ items: [{ id: 'a' }, { id: 'b' }], nextCursor: 'more' }, { items: [{ id: 'c' }] }],
+  pageParams: [undefined, 'more'],
+};
+
+test.each([
+  ['note.deleted', noteKeys.list],
+  ['file.deleted', fileKeys.list('photo')],
+] as const)('%s takes the item out of the loaded pages', (type, queryKey) => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(queryKey, pages);
+  forgetDeleted(queryClient, eventOf(type));
+  expect(queryClient.getQueryData<Pages>(queryKey)?.pages).toEqual([
+    { items: [{ id: 'b' }], nextCursor: 'more' },
+    { items: [{ id: 'c' }] },
+  ]);
+  queryClient.clear();
+});
+
+test('a deletion before the list was loaded changes nothing', () => {
+  const queryClient = new QueryClient();
+  forgetDeleted(queryClient, eventOf('note.deleted'));
+  expect(queryClient.getQueryData(noteKeys.list)).toBeUndefined();
+});

@@ -1,0 +1,148 @@
+import type { ErrorModel, HubEvent, paths } from '@tsynapse/api';
+import { act } from '@testing-library/react-native';
+
+import { FakeSocket, lastSocket } from './fake-socket';
+
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+type Path = keyof paths;
+type MethodOf<P extends Path> = {
+  [M in Method]: paths[P][M] extends { responses: unknown } ? M : never;
+}[Method];
+
+type JsonOf<Response> = Response extends { content: { 'application/json': infer Body } }
+  ? Body
+  : undefined;
+type SuccessOf<Operation> = Operation extends { responses: infer Responses }
+  ? JsonOf<Responses[keyof Responses & (200 | 201 | 202 | 204)]>
+  : never;
+
+export type FakeRequest = {
+  readonly method: string;
+  readonly path: string;
+  readonly query: Readonly<Record<string, string>>;
+  readonly body: unknown;
+};
+
+type Respond = (request: FakeRequest) => Promise<Response> | Response;
+type Route = { readonly method: string; readonly pattern: RegExp; readonly respond: Respond };
+type PublishedEvent = { [E in HubEvent as E['type']]: Pick<E, 'type' | 'data'> }[HubEvent['type']];
+
+const prefix = '/api/v1';
+
+function patternOf(path: string): RegExp {
+  return new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
+}
+
+function json(status: number, body: unknown, type = 'application/json'): Response {
+  if (body === undefined) return new Response(null, { status: 204 });
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
+}
+
+function problem(status: number, details: Partial<ErrorModel>): Response {
+  return json(status, { status, title: 'Failed', ...details }, 'application/problem+json');
+}
+
+async function read(request: Request): Promise<FakeRequest> {
+  const url = new URL(request.url);
+  const text = await request.clone().text();
+  return {
+    method: request.method,
+    path: url.pathname.slice(prefix.length),
+    query: Object.fromEntries(url.searchParams),
+    body: text ? (JSON.parse(text) as unknown) : undefined,
+  };
+}
+
+function untilAborted(signal: AbortSignal | null | undefined): Promise<never> {
+  return new Promise((_, reject) => {
+    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal?.aborted) abort();
+    signal?.addEventListener('abort', abort);
+  });
+}
+
+export class FakeHub {
+  readonly url = 'http://hub.test:7420';
+  readonly requests: FakeRequest[] = [];
+  reachable = true;
+  private routes: Route[] = [];
+
+  answer<P extends Path, M extends MethodOf<P>>(
+    method: M,
+    path: P,
+    body:
+      | SuccessOf<paths[P][M]>
+      | ((request: FakeRequest) => SuccessOf<paths[P][M]> | Promise<SuccessOf<paths[P][M]>>),
+  ) {
+    this.respond(method, path, async (request) => {
+      const answer: unknown = typeof body === 'function' ? await body(request) : body;
+      return json(200, answer);
+    });
+  }
+
+  fail<P extends Path>(
+    method: MethodOf<P>,
+    path: P,
+    status: number,
+    details: Partial<ErrorModel> = {},
+  ) {
+    this.respond(method, path, () => problem(status, details));
+  }
+
+  respond(method: string, path: string, respond: Respond) {
+    const route = { method: method.toUpperCase(), pattern: patternOf(path), respond };
+    this.routes = [route, ...this.routes];
+  }
+
+  countOf(method: string, path: string): number {
+    const pattern = patternOf(path);
+    return this.requests.filter(
+      (request) => request.method === method.toUpperCase() && pattern.test(request.path),
+    ).length;
+  }
+
+  readonly fetch = async (request: Request, init?: RequestInit): Promise<Response> => {
+    const received = await read(request);
+    this.requests.push(received);
+    if (!this.reachable) throw new TypeError('Network request failed');
+    const route = this.routes.find(
+      ({ method, pattern }) => method === received.method && pattern.test(received.path),
+    );
+    if (!route) return problem(501, { title: 'Not Implemented' });
+    return Promise.race([route.respond(received), untilAborted(init?.signal)]);
+  };
+
+  reset() {
+    this.routes = [];
+    this.requests.length = 0;
+    this.reachable = true;
+  }
+
+  connect() {
+    act(() => lastSocket().receiveEvent('ready'));
+  }
+
+  publish({ type, data }: PublishedEvent) {
+    act(() => lastSocket().receiveEvent(type, data));
+  }
+
+  disconnect() {
+    act(() => lastSocket().drop());
+  }
+}
+
+export function installFakeHub(): FakeHub {
+  const hub = new FakeHub();
+  const original = { fetch: globalThis.fetch, WebSocket: globalThis.WebSocket };
+
+  beforeEach(() => {
+    FakeSocket.opened = [];
+    hub.reset();
+    Object.assign(globalThis, { fetch: hub.fetch, WebSocket: FakeSocket });
+  });
+  afterEach(() => {
+    Object.assign(globalThis, original);
+  });
+
+  return hub;
+}
