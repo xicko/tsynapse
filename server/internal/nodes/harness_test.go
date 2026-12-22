@@ -16,6 +16,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -52,6 +54,7 @@ type harness struct {
 	logs     *logBuffer
 	service  *Service
 	registry *nodelink.Registry
+	modules  []core.LinkModule
 	url      string
 	callers  sync.Map
 }
@@ -67,7 +70,7 @@ func newHarness(t *testing.T) *harness {
 func (h *harness) restart() {
 	h.t.Helper()
 	h.registry = nodelink.NewRegistry()
-	h.service = New(h.fixture.Dependencies, h.registry, nil)
+	h.service = New(h.fixture.Dependencies, h.registry, h.modules)
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -81,6 +84,18 @@ func (h *harness) restart() {
 	running := httptest.NewServer(router)
 	h.t.Cleanup(running.Close)
 	h.url = running.URL
+}
+
+func (h *harness) trust(pairs string) {
+	h.t.Helper()
+	trusted := config.TrustedNodes{}
+	if pairs != "" {
+		if err := trusted.UnmarshalText([]byte(pairs)); err != nil {
+			h.t.Fatal(err)
+		}
+	}
+	h.fixture.Dependencies.Config.TrustedNodes = trusted
+	h.restart()
 }
 
 func (h *harness) run() {

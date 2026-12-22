@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -13,17 +14,26 @@ type Registry struct {
 }
 
 type Link struct {
-	NodeID string
-	Hello  Hello
-	peer   *Peer
+	NodeID       string
+	capabilities []Capability
+	peer         *Peer
+}
+
+func (l *Link) Covers(method string) bool {
+	return slices.Contains(l.capabilities, capabilityOf(method))
+}
+
+func capabilityOf(method string) Capability {
+	capability, _, _ := strings.Cut(method, ".")
+	return Capability(capability)
 }
 
 func NewRegistry() *Registry {
 	return &Registry{links: map[string]*Link{}}
 }
 
-func (r *Registry) Add(nodeID string, hello Hello, peer *Peer) *Link {
-	link := &Link{NodeID: nodeID, Hello: hello, peer: peer}
+func (r *Registry) Add(nodeID string, capabilities []Capability, peer *Peer) *Link {
+	link := &Link{NodeID: nodeID, capabilities: slices.Clone(capabilities), peer: peer}
 	r.mutex.Lock()
 	previous := r.links[nodeID]
 	r.links[nodeID] = link
@@ -55,7 +65,7 @@ func (r *Registry) WithCapability(capability Capability) []string {
 	defer r.mutex.RUnlock()
 	var nodeIDs []string
 	for nodeID, link := range r.links {
-		if slices.Contains(link.Hello.Capabilities, capability) {
+		if slices.Contains(link.capabilities, capability) {
 			nodeIDs = append(nodeIDs, nodeID)
 		}
 	}
@@ -64,7 +74,7 @@ func (r *Registry) WithCapability(capability Capability) []string {
 }
 
 func (r *Registry) Call(ctx context.Context, nodeID, method string, parameters, result any) error {
-	link, err := r.find(nodeID)
+	link, err := r.find(nodeID, method)
 	if err != nil {
 		return err
 	}
@@ -72,19 +82,22 @@ func (r *Registry) Call(ctx context.Context, nodeID, method string, parameters, 
 }
 
 func (r *Registry) Open(ctx context.Context, nodeID, method string, parameters any) (*Stream, error) {
-	link, err := r.find(nodeID)
+	link, err := r.find(nodeID, method)
 	if err != nil {
 		return nil, err
 	}
 	return link.peer.Open(ctx, method, parameters)
 }
 
-func (r *Registry) find(nodeID string) (*Link, error) {
+func (r *Registry) find(nodeID, method string) (*Link, error) {
 	r.mutex.RLock()
 	defer r.mutex.RUnlock()
 	link, found := r.links[nodeID]
 	if !found {
 		return nil, ErrDisconnected
+	}
+	if !link.Covers(method) {
+		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this node", capabilityOf(method))
 	}
 	return link, nil
 }

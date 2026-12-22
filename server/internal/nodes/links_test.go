@@ -2,11 +2,13 @@ package nodes
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/coder/websocket"
 
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -87,13 +89,36 @@ func TestHelloIsAcceptedOnce(t *testing.T) {
 	}
 }
 
+func TestABrokenHelloIsRefused(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	node := h.dial(laptop)
+	for name, hello := range map[string]any{
+		"no object":      "hello",
+		"no list":        map[string]any{"capabilities": "wake"},
+		"a long version": nodelink.Hello{Version: strings.Repeat("1", 1<<20)},
+	} {
+		if err := node.peer.Call(t.Context(), nodelink.MethodHello, hello, nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+			t.Errorf("%s: %v, want invalid", name, err)
+		}
+	}
+	if listed := h.list(); len(listed) != 0 {
+		t.Fatalf("listed %+v", listed)
+	}
+	if err := node.greet(nodelink.CapabilityWake); err != nil {
+		t.Fatalf("a correct hello after broken ones: %v", err)
+	}
+}
+
 func TestOnlyAKnownDeviceMayLink(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.callers.Store(laptop.DeviceID, laptop)
+	h.callers.Store("nameless", identity.Caller{Login: "me@example.com", DeviceName: "laptop.example.ts.net"})
 	for name, header := range map[string]http.Header{
-		"an unknown caller": {},
-		"a browser":         {"Test-Caller": {laptop.DeviceID}, "Origin": {h.url}},
+		"an unknown caller":      {},
+		"a device without an id": {"Test-Caller": {"nameless"}},
+		"a browser":              {"Test-Caller": {laptop.DeviceID}, "Origin": {h.url}},
 	} {
 		connection, response, err := websocket.Dial(t.Context(), h.url+"/nodes/link", &websocket.DialOptions{HTTPHeader: header})
 		if err == nil {

@@ -20,3 +20,14 @@ UPDATE nodes SET connected = false, disconnected_at = now() WHERE id = $1;
 -- name: DisconnectOtherNodes :exec
 UPDATE nodes SET connected = false, disconnected_at = now()
 WHERE connected AND NOT id = ANY(@linked::text[]);
+
+-- name: ClaimName :one
+INSERT INTO trusted_node_names (name, node_id) VALUES ($1, $2)
+ON CONFLICT (name) DO UPDATE SET name = excluded.name
+RETURNING node_id;
+
+-- name: ListClaimedNames :many
+SELECT name, node_id FROM trusted_node_names;
+
+-- name: ForgetOtherNames :exec
+DELETE FROM trusted_node_names WHERE NOT name = ANY(@listed::text[]);

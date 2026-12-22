@@ -2,28 +2,37 @@ package nodes
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
 )
 
 const tag = "nodes"
 
 type Node struct {
-	ID             string     `json:"id" doc:"The same as the device id"`
-	Name           string     `json:"name"`
-	Version        string     `json:"version"`
-	OS             string     `json:"os"`
-	Arch           string     `json:"arch"`
-	Capabilities   []string   `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent"`
-	Connected      bool       `json:"connected"`
-	ConnectedAt    time.Time  `json:"connectedAt"`
-	DisconnectedAt *time.Time `json:"disconnectedAt,omitempty"`
+	ID             string               `json:"id" doc:"The same as the device id"`
+	Name           string               `json:"name"`
+	Version        string               `json:"version"`
+	OS             string               `json:"os"`
+	Arch           string               `json:"arch"`
+	Capabilities   []string             `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent" doc:"What the hub uses this node for"`
+	Withheld       []WithheldCapability `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
+	Connected      bool                 `json:"connected"`
+	ConnectedAt    time.Time            `json:"connectedAt"`
+	DisconnectedAt *time.Time           `json:"disconnectedAt,omitempty"`
+}
+
+type WithheldCapability struct {
+	Capability string `json:"capability" enum:"adb,terminal,agent"`
+	Reason     string `json:"reason" doc:"Why, and which setting changes it"`
 }
 
 type NodeList struct {
@@ -36,25 +45,36 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 }
 
 func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeList], error) {
+	claimed, err := s.queries.ListClaimedNames(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list claimed names: %w", err)
+	}
+	holders := map[string]string{}
+	for _, claim := range claimed {
+		holders[claim.Name] = claim.NodeID
+	}
 	rows, err := s.queries.ListNodes(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list nodes: %w", err)
 	}
 	body := NodeList{Items: make([]Node, 0, len(rows))}
 	for _, row := range rows {
-		body.Items = append(body.Items, toNode(row))
+		name := strings.ToLower(row.Name)
+		listed := candidate{id: row.ID, name: name, nameHolder: holders[name]}
+		body.Items = append(body.Items, toNode(row, s.trust.judge(listed, converted[nodelink.Capability](row.Capabilities))))
 	}
 	return &core.Output[NodeList]{Body: body}, nil
 }
 
-func toNode(row store.Node) Node {
+func toNode(row store.Node, reached verdict) Node {
 	return Node{
 		ID:             row.ID,
 		Name:           row.Name,
 		Version:        row.Version,
 		OS:             row.Os,
 		Arch:           row.Arch,
-		Capabilities:   row.Capabilities,
+		Capabilities:   converted[string](reached.used),
+		Withheld:       reached.withheld,
 		Connected:      row.Connected,
 		ConnectedAt:    row.ConnectedAt,
 		DisconnectedAt: row.DisconnectedAt,

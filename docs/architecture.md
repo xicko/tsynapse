@@ -54,7 +54,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A reader that falls 256 frames behind loses the stream. A slow reader never blocks the link.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`, and the hub only sends work to nodes with the matching capability.
+The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery` and `wake` are open to every node, the others need [trust](security.md#nodes).
 
 ## Terminals
 

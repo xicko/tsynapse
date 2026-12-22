@@ -1083,6 +1083,7 @@ export interface components {
     };
     readonly Node: {
       readonly arch: string;
+      /** @description What the hub uses this node for */
       readonly capabilities: readonly ('battery' | 'wake' | 'adb' | 'terminal' | 'agent')[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -1094,6 +1095,8 @@ export interface components {
       readonly name: string;
       readonly os: string;
       readonly version: string;
+      /** @description What the node offers and the hub does not use */
+      readonly withheldCapabilities: readonly components['schemas']['WithheldCapability'][];
     };
     readonly NodeList: {
       readonly items: readonly components['schemas']['Node'][];
@@ -1284,6 +1287,12 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly WithheldCapability: {
+      /** @enum {string} */
+      readonly capability: 'adb' | 'terminal' | 'agent';
+      /** @description Why, and which setting changes it */
+      readonly reason: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -1352,6 +1361,7 @@ export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceCon
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
+export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {
   readonly 'list-adb-connections': {

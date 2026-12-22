@@ -25,17 +25,16 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
 - A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.
 - Unlocking checks before the swipe, before the PIN and before Enter that the lock screen is in front. It stops when the phone does not confirm that, so the PIN does not end up in an app.
-- The hub believes a node about which phones it reaches. Any computer that may link can announce `adb`, so it can receive a PIN or typed text meant for a phone. Allow only logins and tags you trust with that.
 - The audit log names the ADB subcommand, never its arguments.
 
-## Requests the hub makes
+## Nodes
 
-- A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.
-- The address is checked when it is dialled, after the name is resolved and again for every redirect. Loopback, link-local, multicast and cloud metadata addresses are refused, and so are Tailscale's service addresses, which end on the hub's own computer.
-- An IPv4 address inside an IPv6 one is checked as well: mapped, compatible, NAT64, 6to4 and Tailscale's 4via6. The local NAT64 range `64:ff9b:1::/48` is refused as a whole, because its layout differs per network.
-- A check reports the status code or one of the hub's own phrases. Text from the other side is never stored or pushed.
-- A redirect target is not told which address the check started from.
-- At most 20 checks run at the same time.
+- Every computer that may call the hub may link as a node, report its battery and send wake packets. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
+- Trust works in both directions. A node that is not listed gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
+- **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
+- The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
+- The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
+- Development mode only listens on loopback and trusts its own node while the setting is empty.
 
 ## Data
 

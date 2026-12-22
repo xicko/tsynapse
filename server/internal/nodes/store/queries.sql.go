@@ -9,6 +9,24 @@ import (
 	"context"
 )
 
+const claimName = `-- name: ClaimName :one
+INSERT INTO trusted_node_names (name, node_id) VALUES ($1, $2)
+ON CONFLICT (name) DO UPDATE SET name = excluded.name
+RETURNING node_id
+`
+
+type ClaimNameParams struct {
+	Name   string
+	NodeID string
+}
+
+func (q *Queries) ClaimName(ctx context.Context, arg ClaimNameParams) (string, error) {
+	row := q.db.QueryRow(ctx, claimName, arg.Name, arg.NodeID)
+	var node_id string
+	err := row.Scan(&node_id)
+	return node_id, err
+}
+
 const connectNode = `-- name: ConnectNode :exec
 INSERT INTO nodes (id, name, version, os, arch, capabilities, connected, connected_at)
 VALUES ($1, $2, $3, $4, $5, $6, true, now())
@@ -61,6 +79,44 @@ WHERE connected AND NOT id = ANY($1::text[])
 func (q *Queries) DisconnectOtherNodes(ctx context.Context, linked []string) error {
 	_, err := q.db.Exec(ctx, disconnectOtherNodes, linked)
 	return err
+}
+
+const forgetOtherNames = `-- name: ForgetOtherNames :exec
+DELETE FROM trusted_node_names WHERE NOT name = ANY($1::text[])
+`
+
+func (q *Queries) ForgetOtherNames(ctx context.Context, listed []string) error {
+	_, err := q.db.Exec(ctx, forgetOtherNames, listed)
+	return err
+}
+
+const listClaimedNames = `-- name: ListClaimedNames :many
+SELECT name, node_id FROM trusted_node_names
+`
+
+type ListClaimedNamesRow struct {
+	Name   string
+	NodeID string
+}
+
+func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, error) {
+	rows, err := q.db.Query(ctx, listClaimedNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClaimedNamesRow{}
+	for rows.Next() {
+		var i ListClaimedNamesRow
+		if err := rows.Scan(&i.Name, &i.NodeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listNodes = `-- name: ListNodes :many

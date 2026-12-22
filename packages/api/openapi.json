@@ -1080,6 +1080,7 @@
             "type": "string"
           },
           "capabilities": {
+            "description": "What the hub uses this node for",
             "items": {
               "enum": [
                 "battery",
@@ -1115,6 +1116,13 @@
           },
           "version": {
             "type": "string"
+          },
+          "withheldCapabilities": {
+            "description": "What the node offers and the hub does not use",
+            "items": {
+              "$ref": "#/components/schemas/WithheldCapability"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -1124,6 +1132,7 @@
           "os",
           "arch",
           "capabilities",
+          "withheldCapabilities",
           "connected",
           "connectedAt"
         ],
@@ -1763,6 +1772,28 @@
           "receivedBytes",
           "maxChunkBytes",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "WithheldCapability": {
+        "additionalProperties": false,
+        "properties": {
+          "capability": {
+            "enum": [
+              "adb",
+              "terminal",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, and which setting changes it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capability",
+          "reason"
         ],
         "type": "object"
       }

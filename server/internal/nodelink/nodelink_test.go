@@ -153,8 +153,8 @@ func TestDisconnectFailsPendingCalls(t *testing.T) {
 
 func TestRegistryFindsCapableNodes(t *testing.T) {
 	registry := NewRegistry()
-	first := registry.Add("n1", Hello{Capabilities: []Capability{CapabilityWake}}, &Peer{})
-	registry.Add("n2", Hello{Capabilities: []Capability{CapabilityADB}}, &Peer{})
+	first := registry.Add("n1", []Capability{CapabilityWake}, &Peer{})
+	registry.Add("n2", []Capability{CapabilityADB}, &Peer{})
 	if got := registry.WithCapability(CapabilityWake); len(got) != 1 || got[0] != "n1" {
 		t.Fatalf("WithCapability() = %v", got)
 	}
