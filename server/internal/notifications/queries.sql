@@ -42,13 +42,18 @@ LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications
 WHERE notifications.id < sqlc.arg('before')
   AND (cardinality(sqlc.arg('device_ids')::text[]) = 0 OR notifications.device_id = ANY(sqlc.arg('device_ids')::text[]))
   AND (sqlc.arg('platform')::text = '' OR notifications.platform = sqlc.arg('platform')::text)
-  AND (cardinality(sqlc.arg('app_ids')::text[]) = 0 OR notifications.app_id = ANY(sqlc.arg('app_ids')::text[]))
+  AND (sqlc.arg('app_id')::text = '' OR notifications.app_id IN (sqlc.arg('app_id')::text, sqlc.arg('android_app_id')::text))
+  AND (sqlc.arg('app_id')::text = '' OR notifications.app_id = sqlc.arg('app_id')::text OR notifications.platform = 'android')
   AND (sqlc.narg('since')::timestamptz IS NULL OR notifications.posted_at >= sqlc.narg('since')::timestamptz)
   AND (sqlc.narg('until')::timestamptz IS NULL OR notifications.posted_at <= sqlc.narg('until')::timestamptz)
   AND (
     sqlc.arg('search')::text = ''
     OR notifications.search_text LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC)) || '%'
-    OR (notifications.app_name = '' AND notifications.app_id = ANY(sqlc.arg('named_app_ids')::text[]))
+    OR (
+      notifications.platform = 'android'
+      AND notifications.app_name = ''
+      AND notifications.app_id = ANY(sqlc.arg('named_app_ids')::text[])
+    )
   )
 ORDER BY notifications.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;

@@ -82,6 +82,21 @@ func TestIconsArriveInTheBackground(t *testing.T) {
 	}
 }
 
+func TestSearchingAStoreNameFindsOnlyAndroidApps(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.store.answer(chatDetails, nil)
+	api := h.serve(t, phone)
+	mirror(t, api, phone, map[string]any{"body": "From android"})
+	mirror(t, api, phone, map[string]any{"body": "From linux", "platform": "linux"})
+	if err := h.service.apps.lookUp(t.Context(), "com.example.chat"); err != nil {
+		t.Fatal(err)
+	}
+	if found := bodies(list(t, api, url.Values{"search": {"messenger"}})); found != "From android" {
+		t.Fatalf("searching the store name listed %q", found)
+	}
+}
+
 func TestIconLookupsAreRemembered(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {

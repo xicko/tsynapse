@@ -242,28 +242,34 @@ LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications
 WHERE notifications.id < $1
   AND (cardinality($2::text[]) = 0 OR notifications.device_id = ANY($2::text[]))
   AND ($3::text = '' OR notifications.platform = $3::text)
-  AND (cardinality($4::text[]) = 0 OR notifications.app_id = ANY($4::text[]))
-  AND ($5::timestamptz IS NULL OR notifications.posted_at >= $5::timestamptz)
-  AND ($6::timestamptz IS NULL OR notifications.posted_at <= $6::timestamptz)
+  AND ($4::text = '' OR notifications.app_id IN ($4::text, $5::text))
+  AND ($4::text = '' OR notifications.app_id = $4::text OR notifications.platform = 'android')
+  AND ($6::timestamptz IS NULL OR notifications.posted_at >= $6::timestamptz)
+  AND ($7::timestamptz IS NULL OR notifications.posted_at <= $7::timestamptz)
   AND (
-    $7::text = ''
-    OR notifications.search_text LIKE '%' || lower(normalize($7::text, NFC)) || '%'
-    OR (notifications.app_name = '' AND notifications.app_id = ANY($8::text[]))
+    $8::text = ''
+    OR notifications.search_text LIKE '%' || lower(normalize($8::text, NFC)) || '%'
+    OR (
+      notifications.platform = 'android'
+      AND notifications.app_name = ''
+      AND notifications.app_id = ANY($9::text[])
+    )
   )
 ORDER BY notifications.id DESC
-LIMIT $9::bigint
+LIMIT $10::bigint
 `
 
 type ListNotificationsParams struct {
-	Before      uuid.UUID
-	DeviceIds   []string
-	Platform    string
-	AppIds      []string
-	Since       *time.Time
-	Until       *time.Time
-	Search      string
-	NamedAppIds []string
-	RowLimit    int64
+	Before       uuid.UUID
+	DeviceIds    []string
+	Platform     string
+	AppID        string
+	AndroidAppID string
+	Since        *time.Time
+	Until        *time.Time
+	Search       string
+	NamedAppIds  []string
+	RowLimit     int64
 }
 
 type ListNotificationsRow struct {
@@ -286,7 +292,8 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 		arg.Before,
 		arg.DeviceIds,
 		arg.Platform,
-		arg.AppIds,
+		arg.AppID,
+		arg.AndroidAppID,
 		arg.Since,
 		arg.Until,
 		arg.Search,

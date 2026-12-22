@@ -18,16 +18,18 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 	if err != nil {
 		return nil, err
 	}
+	appID := strings.TrimSpace(storable(input.AppID))
 	filters := store.ListNotificationsParams{
-		Before:      before,
-		DeviceIds:   make([]string, 0, len(input.DeviceIDs)),
-		Platform:    input.Platform,
-		AppIds:      appFilter(strings.TrimSpace(storable(input.AppID))),
-		Since:       optionalTime(input.Since),
-		Until:       optionalTime(input.Until),
-		Search:      literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
-		NamedAppIds: []string{},
-		RowLimit:    int64(input.Limit) + 1,
+		Before:       before,
+		DeviceIds:    make([]string, 0, len(input.DeviceIDs)),
+		Platform:     input.Platform,
+		AppID:        appID,
+		AndroidAppID: baseAppID(platformAndroid, appID),
+		Since:        optionalTime(input.Since),
+		Until:        optionalTime(input.Until),
+		Search:       literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
+		NamedAppIds:  []string{},
+		RowLimit:     int64(input.Limit) + 1,
 	}
 	for _, deviceID := range input.DeviceIDs {
 		filters.DeviceIds = append(filters.DeviceIds, storable(deviceID))
@@ -63,13 +65,6 @@ func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, er
 		return nil, huma.Error404NotFound("the notification does not exist")
 	}
 	return nil, nil
-}
-
-func appFilter(appID string) []string {
-	if appID == "" {
-		return []string{}
-	}
-	return []string{appID, baseAppID(platformAndroid, appID)}
 }
 
 func optionalTime(value time.Time) *time.Time {
