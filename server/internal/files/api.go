@@ -67,11 +67,12 @@ type UploadPathInput struct {
 type AppendInput struct {
 	UploadPathInput
 	Offset int64 `header:"Upload-Offset" required:"true" minimum:"0" doc:"Must equal the bytes received so far"`
-	chunk  incoming
+	chunk  *incoming
 }
 
 func (i *AppendInput) Resolve(ctx huma.Context) []error {
 	i.chunk = incomingFrom(ctx)
+	i.chunk.hurryRest()
 	return nil
 }
 

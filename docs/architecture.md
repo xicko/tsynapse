@@ -61,7 +61,8 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 
 - **One id, one path.** Content is written to `TSYN_FILES_DIR/<id>` from the first byte and never moves. The row decides whether it is an upload or a file, so completing one is a single update.
 - **The row is the truth about progress.** A chunk is flushed to disk before its offset and the state of the hash are saved. After a crash, whatever lies past the saved offset is cut off and sent again.
-- **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds. A second append waits for the first, then hears the right offset.
+- **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds.
+- **One chunk at a time.** A second append waits for the first, then hears the right offset. It waits at most 45 seconds, and at most 8 appends wait per upload. The newest goes first, because an older one often belongs to a connection that is already gone.
 - **Space is promised when an upload starts.** The hub counts what unfinished uploads still need and keeps 1 GiB free. After an hour without progress an upload loses the promise but keeps its content, and goes on if there is still room.
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error and removes neither.
 

@@ -132,6 +132,7 @@ func (s *Service) appendUpload(ctx context.Context, input *AppendInput) (*Append
 	}
 	reached, err := s.receive(ctx, sender, id, input.Offset, input.chunk)
 	if err != nil {
+		s.dismiss(input.chunk)
 		return nil, err
 	}
 	state := "incomplete"

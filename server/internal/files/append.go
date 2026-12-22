@@ -27,23 +27,44 @@ type resumableHash interface {
 	encoding.BinaryUnmarshaler
 }
 
-func (s *Service) receive(ctx context.Context, sender identity.Caller, id uuid.UUID, offset int64, chunk incoming) (progress, error) {
+func (s *Service) receive(ctx context.Context, sender identity.Caller, id uuid.UUID, offset int64, chunk *incoming) (progress, error) {
 	if err := chunk.checkType(); err != nil {
 		return progress{}, err
 	}
-	ctx, release, err := s.leases.acquire(ctx, id)
+	ctx, done := s.untilStopped(ctx)
+	defer done()
+	turn, release, err := s.leases.acquire(ctx, id, s.patience)
 	if err != nil {
-		return progress{}, fmt.Errorf("wait for the upload: %w", err)
+		return progress{}, s.turnedAway(ctx, id, err)
 	}
 	defer release()
-	reached, err := s.receiveInTurn(ctx, sender, id, offset, chunk)
+	reached, err := s.receiveInTurn(turn, sender, id, offset, chunk)
 	if err != nil {
-		return progress{}, explain(ctx, err)
+		return progress{}, explain(turn, err)
 	}
 	return reached, nil
 }
 
-func (s *Service) receiveInTurn(ctx context.Context, sender identity.Caller, id uuid.UUID, offset int64, chunk incoming) (progress, error) {
+func (s *Service) dismiss(chunk *incoming) {
+	if s.stopping.Err() != nil {
+		chunk.dropRest()
+		return
+	}
+	chunk.hurryRest()
+}
+
+func (s *Service) turnedAway(ctx context.Context, id uuid.UUID, cause error) error {
+	if !errors.Is(cause, errBusy) {
+		return fmt.Errorf("wait for the upload: %w", cause)
+	}
+	upload, err := s.findUpload(ctx, id)
+	if err != nil {
+		return err
+	}
+	return atOffset(cause, upload.ReceivedBytes)
+}
+
+func (s *Service) receiveInTurn(ctx context.Context, sender identity.Caller, id uuid.UUID, offset int64, chunk *incoming) (progress, error) {
 	upload, err := s.findUpload(ctx, id)
 	if err != nil {
 		return progress{}, err
@@ -61,7 +82,7 @@ func (s *Service) receiveInTurn(ctx context.Context, sender identity.Caller, id 
 	return s.receiveChunk(ctx, sender, upload, chunk, allowed)
 }
 
-func (s *Service) receiveNothing(ctx context.Context, chunk incoming, offset int64) (progress, error) {
+func (s *Service) receiveNothing(ctx context.Context, chunk *incoming, offset int64) (progress, error) {
 	reader, stop := chunk.guarded(ctx, s.idle)
 	defer stop()
 	if !atEnd(reader) {
@@ -70,7 +91,7 @@ func (s *Service) receiveNothing(ctx context.Context, chunk incoming, offset int
 	return progress{received: offset, complete: true}, nil
 }
 
-func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, upload store.File, chunk incoming, allowed int64) (progress, error) {
+func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, upload store.File, chunk *incoming, allowed int64) (progress, error) {
 	offset := upload.ReceivedBytes
 	available, err := s.available()
 	if err != nil {
@@ -107,7 +128,7 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 	return saved, nil
 }
 
-func (s *Service) write(ctx context.Context, upload store.File, chunk incoming, digest hash.Hash, allowed int64) (transfer, error) {
+func (s *Service) write(ctx context.Context, upload store.File, chunk *incoming, digest hash.Hash, allowed int64) (transfer, error) {
 	file, err := s.disk.resume(upload.ID, upload.ReceivedBytes)
 	if err != nil {
 		return transfer{}, err

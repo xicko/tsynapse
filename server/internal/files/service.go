@@ -33,9 +33,13 @@ type Service struct {
 	admission    sync.Mutex
 	measure      func(directory string) (space, error)
 	idle         time.Duration
+	patience     time.Duration
+	stopping     context.Context
+	stop         context.CancelCauseFunc
 }
 
 func New(dependencies core.Dependencies) *Service {
+	stopping, stop := context.WithCancelCause(context.Background())
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
@@ -43,6 +47,9 @@ func New(dependencies core.Dependencies) *Service {
 		leases:       newLeases(),
 		measure:      measureSpace,
 		idle:         idleTimeout,
+		patience:     idleTimeout + saveTimeout,
+		stopping:     stopping,
+		stop:         stop,
 	}
 }
 
@@ -54,7 +61,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if err := root.Close(); err != nil {
 		return fmt.Errorf("TSYN_FILES_DIR: %w", err)
 	}
-	defer s.leases.interruptAll(errStopping)
+	defer s.stop(errStopping)
 
 	expiry := time.NewTicker(expiryInterval)
 	defer expiry.Stop()

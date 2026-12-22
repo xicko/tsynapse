@@ -15,7 +15,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-const bufferSize = 256 << 10
+const (
+	bufferSize  = 256 << 10
+	restTimeout = 5 * time.Second
+)
 
 var errChunkTooLong = errors.New("the chunk is longer than allowed")
 
@@ -23,20 +26,22 @@ type incoming struct {
 	reader          io.Reader
 	length          int64
 	contentType     string
+	settled         bool
 	setReadDeadline func(time.Time) error
 	closeConnection func()
 }
 
-func incomingFrom(ctx huma.Context) incoming {
-	chunk := incoming{
+func incomingFrom(ctx huma.Context) *incoming {
+	chunk := &incoming{
 		reader:          ctx.BodyReader(),
 		length:          -1,
 		contentType:     ctx.Header("Content-Type"),
 		setReadDeadline: ctx.SetReadDeadline,
 		closeConnection: func() { ctx.SetHeader("Connection", "close") },
 	}
-	if chunk.reader == nil {
+	if chunk.reader == nil || chunk.reader == http.NoBody {
 		chunk.reader = http.NoBody
+		chunk.settled = true
 	}
 	if length, err := strconv.ParseInt(ctx.Header("Content-Length"), 10, 64); err == nil {
 		chunk.length = length
@@ -44,7 +49,20 @@ func incomingFrom(ctx huma.Context) incoming {
 	return chunk
 }
 
-func (c incoming) checkType() error {
+func (c *incoming) hurryRest() {
+	if !c.settled {
+		_ = c.setReadDeadline(time.Now().Add(restTimeout))
+	}
+}
+
+func (c *incoming) dropRest() {
+	if !c.settled {
+		_ = c.setReadDeadline(past)
+		c.closeConnection()
+	}
+}
+
+func (c *incoming) checkType() error {
 	if c.contentType == "" {
 		return nil
 	}
@@ -54,7 +72,7 @@ func (c incoming) checkType() error {
 	return nil
 }
 
-func (c incoming) atMost(allowed int64) int64 {
+func (c *incoming) atMost(allowed int64) int64 {
 	if c.length >= 0 {
 		return min(c.length, allowed)
 	}
@@ -66,7 +84,7 @@ type transfer struct {
 	received error
 }
 
-func (c incoming) copyTo(ctx context.Context, file *os.File, digest hash.Hash, allowed int64, idle time.Duration) (transfer, error) {
+func (c *incoming) copyTo(ctx context.Context, file *os.File, digest hash.Hash, allowed int64, idle time.Duration) (transfer, error) {
 	reader, stop := c.guarded(ctx, idle)
 	defer stop()
 	var copied transfer
@@ -99,29 +117,22 @@ func atEnd(reader io.Reader) bool {
 	return count == 0
 }
 
-func (c incoming) guarded(ctx context.Context, idle time.Duration) (io.Reader, func()) {
+func (c *incoming) guarded(ctx context.Context, idle time.Duration) (io.Reader, func()) {
 	reader := &impatientReader{ctx: ctx, chunk: c, idle: idle}
-	interrupted := make(chan struct{})
-	release := context.AfterFunc(ctx, func() {
-		defer close(interrupted)
-		_ = c.setReadDeadline(time.Unix(1, 0))
-	})
+	release := whenDone(ctx, func() { _ = c.setReadDeadline(past) })
 	return reader, func() {
-		undisturbed := release()
-		if !undisturbed {
-			<-interrupted
-		}
-		if undisturbed && !reader.broken {
+		if release() && !reader.broken {
 			_ = c.setReadDeadline(time.Time{})
 			return
 		}
+		c.settled = true
 		c.closeConnection()
 	}
 }
 
 type impatientReader struct {
 	ctx    context.Context
-	chunk  incoming
+	chunk  *incoming
 	idle   time.Duration
 	broken bool
 }
@@ -132,7 +143,10 @@ func (r *impatientReader) Read(target []byte) (int, error) {
 		return 0, context.Cause(r.ctx)
 	}
 	count, err := r.chunk.reader.Read(target)
-	if err != nil && !errors.Is(err, io.EOF) {
+	switch {
+	case errors.Is(err, io.EOF):
+		r.chunk.settled = true
+	case err != nil:
 		r.broken = true
 	}
 	return count, err

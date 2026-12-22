@@ -197,7 +197,7 @@ func (h *harness) claims(id string) int {
 	h.service.leases.mutex.Lock()
 	defer h.service.leases.mutex.Unlock()
 	if held, found := h.service.leases.held[uuid.MustParse(id)]; found {
-		return held.claims
+		return 1 + len(held.waiting)
 	}
 	return 0
 }

@@ -2,10 +2,14 @@ package files
 
 import (
 	"context"
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const maxWaiting = 8
 
 type leases struct {
 	mutex sync.Mutex
@@ -13,72 +17,91 @@ type leases struct {
 }
 
 type lease struct {
-	turn      chan struct{}
-	claims    int
-	interrupt context.CancelCauseFunc
+	holder  *claim
+	waiting []*claim
+}
+
+type claim struct {
+	turn   chan struct{}
+	cancel context.CancelCauseFunc
 }
 
 func newLeases() *leases {
 	return &leases{held: map[uuid.UUID]*lease{}}
 }
 
-func (l *leases) acquire(ctx context.Context, id uuid.UUID) (context.Context, func(), error) {
-	claimed := l.claim(id)
-	select {
-	case claimed.turn <- struct{}{}:
-	case <-ctx.Done():
-		l.drop(id, claimed)
-		return nil, nil, ctx.Err()
-	}
+func (l *leases) acquire(ctx context.Context, id uuid.UUID, patience time.Duration) (context.Context, func(), error) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	l.mutex.Lock()
-	claimed.interrupt = cancel
-	l.mutex.Unlock()
-	return ctx, func() {
-		l.mutex.Lock()
-		claimed.interrupt = nil
-		l.mutex.Unlock()
+	mine := &claim{turn: make(chan struct{}), cancel: cancel}
+	release := func() {
 		cancel(nil)
-		<-claimed.turn
-		l.drop(id, claimed)
-	}, nil
+		l.leave(id, mine)
+	}
+	l.join(id, mine)
+	limit := time.NewTimer(patience)
+	defer limit.Stop()
+	select {
+	case <-mine.turn:
+		if ctx.Err() == nil {
+			return ctx, release, nil
+		}
+		release()
+		return nil, nil, context.Cause(ctx)
+	case <-limit.C:
+		release()
+		return nil, nil, errBusy
+	case <-ctx.Done():
+		release()
+		return nil, nil, context.Cause(ctx)
+	}
 }
 
-func (l *leases) claim(id uuid.UUID) *lease {
+func (l *leases) join(id uuid.UUID, mine *claim) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	claimed, found := l.held[id]
+	current, found := l.held[id]
 	if !found {
-		claimed = &lease{turn: make(chan struct{}, 1)}
-		l.held[id] = claimed
+		l.held[id] = &lease{holder: mine}
+		close(mine.turn)
+		return
 	}
-	claimed.claims++
-	return claimed
+	if len(current.waiting) == maxWaiting {
+		current.waiting[0].cancel(errBusy)
+		current.waiting = slices.Delete(current.waiting, 0, 1)
+	}
+	current.waiting = append(current.waiting, mine)
 }
 
-func (l *leases) drop(id uuid.UUID, claimed *lease) {
+func (l *leases) leave(id uuid.UUID, mine *claim) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	claimed.claims--
-	if claimed.claims == 0 {
-		delete(l.held, id)
+	current, found := l.held[id]
+	if !found {
+		return
 	}
+	if current.holder != mine {
+		current.waiting = slices.DeleteFunc(current.waiting, func(other *claim) bool { return other == mine })
+		return
+	}
+	newest := len(current.waiting) - 1
+	if newest < 0 {
+		delete(l.held, id)
+		return
+	}
+	current.holder = current.waiting[newest]
+	current.waiting = slices.Delete(current.waiting, newest, newest+1)
+	close(current.holder.turn)
 }
 
 func (l *leases) interrupt(id uuid.UUID, cause error) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	if claimed, found := l.held[id]; found && claimed.interrupt != nil {
-		claimed.interrupt(cause)
+	current, found := l.held[id]
+	if !found {
+		return
 	}
-}
-
-func (l *leases) interruptAll(cause error) {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	for _, claimed := range l.held {
-		if claimed.interrupt != nil {
-			claimed.interrupt(cause)
-		}
+	current.holder.cancel(cause)
+	for _, waiting := range current.waiting {
+		waiting.cancel(cause)
 	}
 }

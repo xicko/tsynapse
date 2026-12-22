@@ -14,6 +14,7 @@ var (
 	errNoFile      = huma.Error404NotFound("there is no such file")
 	errNoUpload    = huma.Error404NotFound("there is no such upload")
 	errComplete    = huma.Error409Conflict("the upload is complete, delete the file instead")
+	errBusy        = huma.Error409Conflict("another chunk of this upload is still arriving")
 	errWrongOffset = huma.Error409Conflict("the upload continues at another offset")
 	errTooLong     = huma.NewError(http.StatusRequestEntityTooLarge, "the chunk is longer than the upload or the chunk limit allows")
 	errWrongType   = huma.Error415UnsupportedMediaType("a chunk is sent as " + chunkType)
