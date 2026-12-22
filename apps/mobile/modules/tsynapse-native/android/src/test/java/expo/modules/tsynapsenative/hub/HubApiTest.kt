@@ -27,6 +27,8 @@ class HubApiTest {
   @After
   fun close() = fixture.close()
 
+  private suspend fun askWhoThisIs() = withTimeout(5_000) { api.me(hub.url) }
+
   @Test
   fun `asks the hub who this device is`() = runBlocking {
     val answer = api.me(hub.url) as HubAnswer.Accepted
@@ -104,7 +106,7 @@ class HubApiTest {
     )
     for ((body, deviceId) in answers) {
       hub.respond = { TestHub.json(body) }
-      assertEquals(body, HubAnswer.Accepted(deviceId, onTailnet = false), api.me(hub.url))
+      assertEquals(body, HubAnswer.Accepted(deviceId, onTailnet = false), askWhoThisIs())
     }
   }
 
@@ -113,7 +115,7 @@ class HubApiTest {
     val answers = listOf("", "[]", "\"phone-1\"", """{"deviceId":"phone-1"""", """{"deviceId":"phone-1"} {}""")
     for (body in answers) {
       hub.respond = { TestHub.json(body) }
-      assertEquals(body, HubAnswer.Unreachable, api.me(hub.url))
+      assertEquals(body, HubAnswer.Unreachable, askWhoThisIs())
     }
   }
 
@@ -121,17 +123,16 @@ class HubApiTest {
   fun `a deeply nested answer does not end the app`() = runBlocking {
     for (depth in listOf(5_000, 30_000, 65_000)) {
       hub.respond = { TestHub.json("""{"a":""" + "[".repeat(depth)) }
-      withTimeout(5_000) { assertEquals(HubAnswer.Unreachable, api.me(hub.url)) }
+      assertEquals(HubAnswer.Unreachable, askWhoThisIs())
       hub.respond = { TestHub.json("""{"a":""" + "[".repeat(depth) + "]".repeat(depth) + "}") }
-      val answer = withTimeout(5_000) { api.me(hub.url) }
-      assertEquals(depth < 32_000, answer is HubAnswer.Accepted)
+      assertEquals(depth < 32_000, askWhoThisIs() is HubAnswer.Accepted)
     }
   }
 
   @Test
   fun `gives up on a hub that does not answer`() = runBlocking {
     hub.respond = { TestHub.silence() }
-    withTimeout(5_000) { assertEquals(HubAnswer.Unreachable, api.me(hub.url)) }
+    assertEquals(HubAnswer.Unreachable, askWhoThisIs())
   }
 
   @Test

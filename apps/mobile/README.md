@@ -56,6 +56,10 @@ test('refetches when a computer changes', async () => {
 
 Answers are typed from the API contract. `hub.connect()` also waits for the refetch that follows a new socket. `hub.fail` sends a problem, `hub.reachable = false` cuts the connection, `hub.requests` lists what was sent, and a route without an answer replies 501 as the hub does.
 
+A screen that navigates needs the routes around it: `openApp(hub, '/devices')` starts the whole app there with a saved hub, and uses fake timers.
+
+`paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows.
+
 ## Android background services
 
 `modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.
