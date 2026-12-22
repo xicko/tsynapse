@@ -25,7 +25,7 @@ jobs:
       - uses: ./.github/actions/setup-node
       - name: Commit messages
         if: github.event_name == 'pull_request'
-        run: node scripts/check-commit.mjs "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
+        run: node scripts/check-commit.mjs --range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
       - name: Pull request title
         if: github.event_name == 'pull_request'
         env:
