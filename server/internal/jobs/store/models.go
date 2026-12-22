@@ -20,4 +20,15 @@ type Job struct {
 	Enabled    bool
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	Healthy    *bool
+}
+
+type JobRun struct {
+	ID         uuid.UUID
+	JobID      uuid.UUID
+	Trigger    string
+	Status     string
+	Message    string
+	StartedAt  time.Time
+	FinishedAt *time.Time
 }

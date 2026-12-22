@@ -52,7 +52,7 @@ type CreateJobInput struct {
 		Schedule   string        `json:"schedule" minLength:"9" maxLength:"100" doc:"A five-field cron expression"`
 		TimeZone   string        `json:"timeZone,omitempty" maxLength:"64" default:"UTC" doc:"An IANA time zone"`
 		Parameters JobParameters `json:"parameters"`
-		Enabled    bool          `json:"enabled,omitempty" default:"true"`
+		Enabled    *bool         `json:"enabled,omitempty" default:"true"`
 	}
 }
 
@@ -73,11 +73,11 @@ type RunsInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-jobs", http.MethodGet, "/jobs", tag, "List jobs, newest first", http.StatusOK), core.NotImplemented[core.PageInput, core.Output[core.Page[Job]]])
-	huma.Register(api, core.Operation("create-job", http.MethodPost, "/jobs", tag, "Create a job", http.StatusCreated), core.NotImplemented[CreateJobInput, core.Created[Job]])
-	huma.Register(api, core.Operation("get-job", http.MethodGet, "/jobs/{jobId}", tag, "Read a job", http.StatusOK), core.NotImplemented[PathInput, core.Output[Job]])
-	huma.Register(api, core.Operation("update-job", http.MethodPatch, "/jobs/{jobId}", tag, "Change a job", http.StatusOK), core.NotImplemented[UpdateJobInput, core.Output[Job]])
-	huma.Register(api, core.Operation("delete-job", http.MethodDelete, "/jobs/{jobId}", tag, "Delete a job and its runs", http.StatusNoContent), core.NotImplemented[PathInput, core.Empty])
-	huma.Register(api, core.Operation("list-job-runs", http.MethodGet, "/jobs/{jobId}/runs", tag, "List the runs of a job, newest first", http.StatusOK), core.NotImplemented[RunsInput, core.Output[core.Page[JobRun]]])
-	huma.Register(api, core.Operation("run-job", http.MethodPost, "/jobs/{jobId}/runs", tag, "Run a job now", http.StatusAccepted), core.NotImplemented[PathInput, core.Output[JobRun]])
+	huma.Register(api, core.Operation("list-jobs", http.MethodGet, "/jobs", tag, "List jobs, newest first", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("create-job", http.MethodPost, "/jobs", tag, "Create a job", http.StatusCreated), s.create)
+	huma.Register(api, core.Operation("get-job", http.MethodGet, "/jobs/{jobId}", tag, "Read a job", http.StatusOK), s.get)
+	huma.Register(api, core.Operation("update-job", http.MethodPatch, "/jobs/{jobId}", tag, "Change a job", http.StatusOK), s.update)
+	huma.Register(api, core.Operation("delete-job", http.MethodDelete, "/jobs/{jobId}", tag, "Delete a job and its runs", http.StatusNoContent), s.remove)
+	huma.Register(api, core.Operation("list-job-runs", http.MethodGet, "/jobs/{jobId}/runs", tag, "List the runs of a job, newest first", http.StatusOK), s.listRuns)
+	huma.Register(api, core.Operation("run-job", http.MethodPost, "/jobs/{jobId}/runs", tag, "Run a job now", http.StatusAccepted), s.runNow)
 }

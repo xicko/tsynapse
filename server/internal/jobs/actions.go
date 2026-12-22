@@ -1,0 +1,101 @@
+package jobs
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/jobs/store"
+)
+
+const pushCategory = "jobs"
+
+const unsentMessage = "the push message could not be sent"
+
+type outcome struct {
+	failed  bool
+	message string
+	healthy *bool
+}
+
+func (s *Service) perform(ctx context.Context, job store.Job) outcome {
+	ctx, cancel := context.WithTimeout(ctx, actionTimeout)
+	defer cancel()
+	parameters, err := parametersOf(job)
+	if err != nil {
+		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
+		return outcome{failed: true, message: "the parameters could not be read"}
+	}
+	switch job.Kind {
+	case kindReminder:
+		return s.push(ctx, job, parameters.Message, "")
+	case kindDayCount:
+		return s.countDays(ctx, job, parameters)
+	case kindHealthCheck:
+		return s.checkHealth(ctx, job, parameters.URL)
+	default:
+		return outcome{failed: true, message: "this kind of job is not known"}
+	}
+}
+
+func (s *Service) push(ctx context.Context, job store.Job, body, message string) outcome {
+	err := s.dependencies.Push.Send(ctx, core.Message{
+		Title:    job.Name,
+		Body:     body,
+		Category: pushCategory,
+		Urgent:   true,
+		Data:     map[string]string{"jobId": job.ID.String()},
+	})
+	if err == nil {
+		return outcome{message: message}
+	}
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return outcome{failed: true, message: stoppedMessage}
+	}
+	s.dependencies.Logger.Error("send a job message", "job", job.ID, "error", err)
+	return outcome{failed: true, message: unsentMessage}
+}
+
+func (s *Service) countDays(ctx context.Context, job store.Job, parameters JobParameters) outcome {
+	location, err := loadZone(job.TimeZone)
+	if err != nil {
+		return outcome{failed: true, message: err.Error()}
+	}
+	days, err := daysSince(parameters.Since, s.dependencies.Now().In(location))
+	if err != nil {
+		return outcome{failed: true, message: err.Error()}
+	}
+	text := dayCountText(days, parameters)
+	return s.push(ctx, job, text, text)
+}
+
+func dayCountText(days int, parameters JobParameters) string {
+	if parameters.Message != "" {
+		return fmt.Sprintf("%d %s", days, parameters.Message)
+	}
+	unit := "days"
+	if days == 1 {
+		unit = "day"
+	}
+	return fmt.Sprintf("%d %s since %s", days, unit, parameters.Since)
+}
+
+func (s *Service) checkHealth(ctx context.Context, job store.Job, address string) outcome {
+	found := s.probe(ctx, address)
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return outcome{failed: true, message: stoppedMessage}
+	}
+	result := outcome{failed: !found.healthy, message: found.message, healthy: &found.healthy}
+	if job.Healthy == nil || *job.Healthy == found.healthy {
+		return result
+	}
+	text := "Not healthy: " + found.message
+	if found.healthy {
+		text = "Healthy again: " + found.message
+	}
+	if sent := s.push(ctx, job, text, ""); sent.failed {
+		return outcome{failed: true, message: found.message + ", but " + sent.message}
+	}
+	return result
+}

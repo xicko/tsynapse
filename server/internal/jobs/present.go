@@ -1,0 +1,78 @@
+package jobs
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/jobs/store"
+)
+
+type presented struct {
+	id  uuid.UUID
+	job Job
+}
+
+func (s *Service) present(ctx context.Context, rows ...store.Job) ([]presented, error) {
+	jobIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		jobIDs = append(jobIDs, row.ID)
+	}
+	runs, err := s.queries.ListLastRuns(ctx, jobIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read the last runs: %w", err)
+	}
+	lastRuns := make(map[uuid.UUID]JobRun, len(runs))
+	for _, run := range runs {
+		lastRuns[run.JobID] = presentRun(run)
+	}
+	items := make([]presented, 0, len(rows))
+	for _, row := range rows {
+		job, err := s.presentJob(row)
+		if err != nil {
+			return nil, err
+		}
+		if run, found := lastRuns[row.ID]; found {
+			job.LastRun = &run
+		}
+		items = append(items, presented{id: row.ID, job: job})
+	}
+	return items, nil
+}
+
+func (s *Service) presentJob(row store.Job) (Job, error) {
+	parameters, err := parametersOf(row)
+	if err != nil {
+		return Job{}, err
+	}
+	job := Job{
+		ID:         row.ID.String(),
+		Name:       row.Name,
+		Kind:       row.Kind,
+		Schedule:   row.Schedule,
+		TimeZone:   row.TimeZone,
+		Parameters: parameters,
+		Enabled:    row.Enabled,
+		CreatedAt:  row.CreatedAt,
+		UpdatedAt:  row.UpdatedAt,
+	}
+	if row.Enabled {
+		if entry, err := newTiming(row.ID, row.Schedule, row.TimeZone); err == nil {
+			next := entry.next(s.dependencies.Now())
+			job.NextRunAt = &next
+		}
+	}
+	return job, nil
+}
+
+func presentRun(row store.JobRun) JobRun {
+	return JobRun{
+		ID:         row.ID.String(),
+		Trigger:    row.Trigger,
+		Status:     row.Status,
+		Message:    row.Message,
+		StartedAt:  row.StartedAt,
+		FinishedAt: row.FinishedAt,
+	}
+}

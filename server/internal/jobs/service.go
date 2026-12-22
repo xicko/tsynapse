@@ -2,18 +2,128 @@ package jobs
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/jobs/store"
+)
+
+const (
+	storeTimeout  = 5 * time.Second
+	actionTimeout = 30 * time.Second
+	longestWait   = time.Minute
+	clockJump     = 5 * time.Minute
+	keptRuns      = 200
 )
 
 type Service struct {
 	dependencies core.Dependencies
+	queries      *store.Queries
+	probe        func(ctx context.Context, address string) health
+	active       activeRuns
+	changed      chan struct{}
+	requests     chan startRequest
+	stopped      chan struct{}
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{
+		dependencies: dependencies,
+		queries:      store.New(dependencies.Database),
+		probe:        newChecker(isRefusedAddress, checkTimeout).check,
+		active:       activeRuns{cancels: map[uuid.UUID]context.CancelCauseFunc{}},
+		changed:      make(chan struct{}, 1),
+		requests:     make(chan startRequest),
+		stopped:      make(chan struct{}),
+	}
 }
 
-func (s *Service) Run(context.Context) error {
+func (s *Service) Run(ctx context.Context) error {
+	var running sync.WaitGroup
+	defer running.Wait()
+	defer close(s.stopped)
+
+	if err := s.failInterruptedRuns(ctx); err != nil {
+		return err
+	}
+	var scheduled timetable
+	handled := s.dependencies.Now()
+	for {
+		scheduled = s.reload(ctx, scheduled)
+		select {
+		case <-ctx.Done():
+			return nil
+		case request := <-s.requests:
+			running.Go(func() { s.execute(ctx, request) })
+		case <-s.changed:
+		case <-time.After(scheduled.wait(handled, s.dependencies.Now())):
+		}
+
+		now := s.dependencies.Now()
+		if now.Sub(handled).Abs() > clockJump {
+			handled = now
+		}
+		for _, jobID := range scheduled.due(handled, now) {
+			running.Go(func() { s.execute(ctx, startRequest{jobID: jobID, trigger: triggerSchedule}) })
+		}
+		if now.After(handled) {
+			handled = now
+		}
+	}
+}
+
+func (s *Service) failInterruptedRuns(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	defer cancel()
+	jobIDs, err := s.queries.FailRunningRuns(ctx, store.FailRunningRunsParams{
+		Message: stoppedMessage,
+		At:      s.dependencies.Now(),
+	})
+	if err != nil {
+		return fmt.Errorf("fail the runs that the last stop interrupted: %w", err)
+	}
+	for _, jobID := range jobIDs {
+		s.publish(jobID)
+	}
 	return nil
+}
+
+func (s *Service) reload(ctx context.Context, previous timetable) timetable {
+	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	defer cancel()
+	rows, err := s.queries.ListEnabledJobs(ctx)
+	if err != nil {
+		if !errors.Is(err, context.Canceled) {
+			s.dependencies.Logger.Error("load the scheduled jobs", "error", err)
+		}
+		return previous
+	}
+	loaded := make(timetable, 0, len(rows))
+	for _, row := range rows {
+		entry, err := newTiming(row.ID, row.Schedule, row.TimeZone)
+		if err != nil {
+			s.dependencies.Logger.Error("schedule a job", "job", row.ID, "error", err)
+			continue
+		}
+		loaded = append(loaded, entry)
+	}
+	return loaded
+}
+
+func (s *Service) announceChange(jobID uuid.UUID) {
+	select {
+	case s.changed <- struct{}{}:
+	default:
+	}
+	s.publish(jobID)
+}
+
+func (s *Service) publish(jobID uuid.UUID) {
+	s.dependencies.Events.Publish(events.JobUpdated, events.JobData{JobID: jobID.String()})
 }

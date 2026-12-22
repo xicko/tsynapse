@@ -7,17 +7,230 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const createJob = `-- name: CreateJob :one
+INSERT INTO jobs (name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at)
+VALUES (
+    $1, $2, $3, $4,
+    $5, $6, $7, $7
+)
+RETURNING id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy
+`
+
+type CreateJobParams struct {
+	Name       string
+	Kind       string
+	Schedule   string
+	TimeZone   string
+	Parameters []byte
+	Enabled    bool
+	At         time.Time
+}
+
+func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (Job, error) {
+	row := q.db.QueryRow(ctx, createJob,
+		arg.Name,
+		arg.Kind,
+		arg.Schedule,
+		arg.TimeZone,
+		arg.Parameters,
+		arg.Enabled,
+		arg.At,
+	)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Schedule,
+		&i.TimeZone,
+		&i.Parameters,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Healthy,
+	)
+	return i, err
+}
+
+const deleteJob = `-- name: DeleteJob :execrows
+DELETE FROM jobs WHERE id = $1
+`
+
+func (q *Queries) DeleteJob(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteJob, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const failRunningRuns = `-- name: FailRunningRuns :many
+UPDATE job_runs
+SET status = 'failed', message = $1, finished_at = $2::timestamptz
+WHERE status = 'running' AND job_id = coalesce($3, job_id)
+RETURNING job_id
+`
+
+type FailRunningRunsParams struct {
+	Message string
+	At      time.Time
+	JobID   *uuid.UUID
+}
+
+func (q *Queries) FailRunningRuns(ctx context.Context, arg FailRunningRunsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, failRunningRuns, arg.Message, arg.At, arg.JobID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var job_id uuid.UUID
+		if err := rows.Scan(&job_id); err != nil {
+			return nil, err
+		}
+		items = append(items, job_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const finishRun = `-- name: FinishRun :execrows
+UPDATE job_runs
+SET status = $1, message = $2, finished_at = $3::timestamptz
+WHERE id = $4 AND status = 'running'
+`
+
+type FinishRunParams struct {
+	Status  string
+	Message string
+	At      time.Time
+	ID      uuid.UUID
+}
+
+func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishRun,
+		arg.Status,
+		arg.Message,
+		arg.At,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getJob = `-- name: GetJob :one
+SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy FROM jobs WHERE id = $1
+`
+
+func (q *Queries) GetJob(ctx context.Context, id uuid.UUID) (Job, error) {
+	row := q.db.QueryRow(ctx, getJob, id)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Schedule,
+		&i.TimeZone,
+		&i.Parameters,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Healthy,
+	)
+	return i, err
+}
+
+const getJobForRun = `-- name: GetJobForRun :one
+SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy FROM jobs WHERE id = $1 FOR SHARE
+`
+
+func (q *Queries) GetJobForRun(ctx context.Context, id uuid.UUID) (Job, error) {
+	row := q.db.QueryRow(ctx, getJobForRun, id)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Schedule,
+		&i.TimeZone,
+		&i.Parameters,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Healthy,
+	)
+	return i, err
+}
+
+const getJobForUpdate = `-- name: GetJobForUpdate :one
+SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy FROM jobs WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) GetJobForUpdate(ctx context.Context, id uuid.UUID) (Job, error) {
+	row := q.db.QueryRow(ctx, getJobForUpdate, id)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Schedule,
+		&i.TimeZone,
+		&i.Parameters,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Healthy,
+	)
+	return i, err
+}
+
+const listEnabledJobs = `-- name: ListEnabledJobs :many
+SELECT id, schedule, time_zone FROM jobs WHERE enabled
+`
+
+type ListEnabledJobsRow struct {
+	ID       uuid.UUID
+	Schedule string
+	TimeZone string
+}
+
+func (q *Queries) ListEnabledJobs(ctx context.Context) ([]ListEnabledJobsRow, error) {
+	rows, err := q.db.Query(ctx, listEnabledJobs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEnabledJobsRow{}
+	for rows.Next() {
+		var i ListEnabledJobsRow
+		if err := rows.Scan(&i.ID, &i.Schedule, &i.TimeZone); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listJobs = `-- name: ListJobs :many
-SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at FROM jobs WHERE id < $1 ORDER BY id DESC LIMIT $2
+SELECT id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy FROM jobs WHERE id < $1 ORDER BY id DESC LIMIT $2::bigint
 `
 
 type ListJobsParams struct {
 	Before   uuid.UUID
-	RowLimit int32
+	RowLimit int64
 }
 
 func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, error) {
@@ -39,6 +252,7 @@ func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, erro
 			&i.Enabled,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Healthy,
 		); err != nil {
 			return nil, err
 		}
@@ -48,4 +262,191 @@ func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, erro
 		return nil, err
 	}
 	return items, nil
+}
+
+const listLastRuns = `-- name: ListLastRuns :many
+SELECT DISTINCT ON (job_id) id, job_id, trigger, status, message, started_at, finished_at FROM job_runs
+WHERE job_id = ANY($1::uuid[])
+ORDER BY job_id, id DESC
+`
+
+func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRun, error) {
+	rows, err := q.db.Query(ctx, listLastRuns, jobIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []JobRun{}
+	for rows.Next() {
+		var i JobRun
+		if err := rows.Scan(
+			&i.ID,
+			&i.JobID,
+			&i.Trigger,
+			&i.Status,
+			&i.Message,
+			&i.StartedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRuns = `-- name: ListRuns :many
+SELECT id, job_id, trigger, status, message, started_at, finished_at FROM job_runs
+WHERE job_id = $1 AND id < $2
+ORDER BY id DESC
+LIMIT $3::bigint
+`
+
+type ListRunsParams struct {
+	JobID    uuid.UUID
+	Before   uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]JobRun, error) {
+	rows, err := q.db.Query(ctx, listRuns, arg.JobID, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []JobRun{}
+	for rows.Next() {
+		var i JobRun
+		if err := rows.Scan(
+			&i.ID,
+			&i.JobID,
+			&i.Trigger,
+			&i.Status,
+			&i.Message,
+			&i.StartedAt,
+			&i.FinishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const startRun = `-- name: StartRun :one
+INSERT INTO job_runs (job_id, trigger, status, started_at)
+VALUES ($1, $2, 'running', $3)
+RETURNING id, job_id, trigger, status, message, started_at, finished_at
+`
+
+type StartRunParams struct {
+	JobID   uuid.UUID
+	Trigger string
+	At      time.Time
+}
+
+func (q *Queries) StartRun(ctx context.Context, arg StartRunParams) (JobRun, error) {
+	row := q.db.QueryRow(ctx, startRun, arg.JobID, arg.Trigger, arg.At)
+	var i JobRun
+	err := row.Scan(
+		&i.ID,
+		&i.JobID,
+		&i.Trigger,
+		&i.Status,
+		&i.Message,
+		&i.StartedAt,
+		&i.FinishedAt,
+	)
+	return i, err
+}
+
+const storeHealth = `-- name: StoreHealth :exec
+UPDATE jobs SET healthy = $1::boolean
+WHERE id = $2 AND parameters = $3
+`
+
+type StoreHealthParams struct {
+	Healthy    bool
+	ID         uuid.UUID
+	Parameters []byte
+}
+
+func (q *Queries) StoreHealth(ctx context.Context, arg StoreHealthParams) error {
+	_, err := q.db.Exec(ctx, storeHealth, arg.Healthy, arg.ID, arg.Parameters)
+	return err
+}
+
+const trimRuns = `-- name: TrimRuns :exec
+DELETE FROM job_runs AS old
+WHERE old.job_id = $1 AND old.status <> 'running' AND old.id <= (
+    SELECT kept.id FROM job_runs AS kept
+    WHERE kept.job_id = $1
+    ORDER BY kept.id DESC
+    OFFSET $2 LIMIT 1
+)
+`
+
+type TrimRunsParams struct {
+	JobID uuid.UUID
+	Keep  int32
+}
+
+func (q *Queries) TrimRuns(ctx context.Context, arg TrimRunsParams) error {
+	_, err := q.db.Exec(ctx, trimRuns, arg.JobID, arg.Keep)
+	return err
+}
+
+const updateJob = `-- name: UpdateJob :one
+UPDATE jobs
+SET name = $1,
+    schedule = $2,
+    time_zone = $3,
+    healthy = CASE WHEN parameters = $4 THEN healthy END,
+    parameters = $4,
+    enabled = $5,
+    updated_at = $6
+WHERE id = $7
+RETURNING id, name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at, healthy
+`
+
+type UpdateJobParams struct {
+	Name       string
+	Schedule   string
+	TimeZone   string
+	Parameters []byte
+	Enabled    bool
+	At         time.Time
+	ID         uuid.UUID
+}
+
+func (q *Queries) UpdateJob(ctx context.Context, arg UpdateJobParams) (Job, error) {
+	row := q.db.QueryRow(ctx, updateJob,
+		arg.Name,
+		arg.Schedule,
+		arg.TimeZone,
+		arg.Parameters,
+		arg.Enabled,
+		arg.At,
+		arg.ID,
+	)
+	var i Job
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Schedule,
+		&i.TimeZone,
+		&i.Parameters,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Healthy,
+	)
+	return i, err
 }
