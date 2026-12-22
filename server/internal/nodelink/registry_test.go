@@ -42,7 +42,7 @@ func TestEveryMethodBelongsToACapability(t *testing.T) {
 		CapabilityWake:     {MethodWakeSend},
 		CapabilityADB:      {MethodADBDevices, MethodADBConnect, MethodADBRun},
 		CapabilityTerminal: {MethodTerminalOpen},
-		CapabilityAgent:    {MethodAgentStart, MethodAgentSend, MethodAgentStop, MethodAgentList, MethodAgentEvent, MethodAgentApproval},
+		CapabilityAgent:    {MethodAgentStart, MethodAgentSend, MethodAgentStop, MethodAgentList, MethodAgentEvents, MethodAgentSync, MethodAgentApproval},
 	} {
 		link := NewRegistry().Add("n1", []Capability{capability}, nil)
 		for _, method := range methods {

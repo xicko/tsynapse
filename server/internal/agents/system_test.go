@@ -49,6 +49,7 @@ type system struct {
 	current atomic.Pointer[runningHub]
 	phone   *httptest.Server
 	window  time.Duration
+	trusted []string
 }
 
 type runningHub struct {
@@ -62,11 +63,12 @@ func newSystem(t *testing.T) *system {
 	t.Helper()
 	log := &lockedBuffer{}
 	s := &system{
-		t:      t,
-		pool:   databasetest.New(t),
-		log:    log,
-		logger: slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug})),
-		window: time.Minute,
+		t:       t,
+		pool:    databasetest.New(t),
+		log:     log,
+		logger:  slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		window:  time.Minute,
+		trusted: []string{"workshop", "attic"},
 	}
 	s.phone = s.serve(identity.Caller{Login: owner, DeviceID: "phone", DeviceName: "phone.example.ts.net"})
 	s.startHub()
@@ -102,6 +104,7 @@ func (s *system) startHub() {
 	registry := nodelink.NewRegistry()
 	fixture := coretest.New(s.pool)
 	fixture.Devices.Items = []core.Device{{ID: "workshop", Name: "workshop.example.ts.net"}, {ID: "attic", Name: "attic.example.ts.net"}}
+	fixture.Dependencies.Config.TrustedNodes = config.TrustedNodes{nodelink.CapabilityAgent: {IDs: s.trusted}}
 	fixture.Dependencies.Nodes = registry
 	fixture.Dependencies.Logger = s.logger
 	service := agents.New(fixture.Dependencies)

@@ -33,3 +33,4 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | Project settings of Claude Code and Codex are not loaded | They can allow tools and run hooks, so a cloned repository could approve its own commands |
 | 2026-12-22 | Codex is started with every folder from the project up to the root marked as untrusted | Codex otherwise trusts a folder for good as soon as a session may write in it, and then starts the commands from its `.codex/config.toml` outside the sandbox |
 | 2026-12-22 | A `read_only` Claude session has only the tools that read, without a shell | Plan mode still runs what the user's own settings allow. The price is that it cannot look at the Git history |
+| 2026-12-22 | A trusted node is listed by device id, or by a name that is tied to the first device that links under it | A computer picks its own name and can take one that is free again. Ids alone would be safe but are hard to read in a setting |

@@ -113,6 +113,7 @@ func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
 	folder := b.computer.Folder("app")
 	id := b.start(b.request(claudeName, folder, "children\nhang"))
 	children := agenttest.Children(t, folder)
+	b.waitFor(id, "the last event of the start", func(event nodelink.AgentEvent) bool { return event.ResumeToken != "" })
 	b.hub.set(func() { b.hub.failing = nodelink.Errorf(nodelink.CodeNotFound, "gone") })
 	if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more"}, nil); err != nil {
 		t.Fatal(err)
@@ -166,7 +167,7 @@ func TestAnAgentWithoutNewsStopsWhenTheHubStopsTrusting(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "hang"))
-	b.waitForState(id, stateWorking)
+	b.waitFor(id, "the last event of the start", func(event nodelink.AgentEvent) bool { return event.ResumeToken != "" })
 	agenttest.Eventually(t, "the hub has every event", func() bool { return b.executor.find(id).box.isEmpty() })
 	b.unlink()
 	b.hub.set(func() { b.hub.untrusted = true })
