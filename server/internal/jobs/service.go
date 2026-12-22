@@ -15,18 +15,21 @@ import (
 )
 
 const (
-	actionTimeout = 30 * time.Second
-	storeTimeout  = 5 * time.Second
-	longestWait   = time.Minute
-	reloadWait    = 5 * time.Second
-	lateLimit     = 5 * time.Minute
-	keptRuns      = 200
+	storeTimeout       = 5 * time.Second
+	pushTimeout        = 20 * time.Second
+	longestWait        = time.Minute
+	reloadWait         = 5 * time.Second
+	lateLimit          = 5 * time.Minute
+	keptRuns           = 200
+	jobLimit           = 100
+	simultaneousChecks = 20
 )
 
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
 	probe        func(ctx context.Context, address string) health
+	checking     chan struct{}
 	active       activeRuns
 	changed      chan struct{}
 	requests     chan startRequest
@@ -39,6 +42,7 @@ func New(dependencies core.Dependencies) *Service {
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		probe:        newChecker(isRefusedAddress, checkTimeout).check,
+		checking:     make(chan struct{}, simultaneousChecks),
 		active:       activeRuns{cancels: map[uuid.UUID]context.CancelCauseFunc{}},
 		changed:      make(chan struct{}, 1),
 		requests:     make(chan startRequest),

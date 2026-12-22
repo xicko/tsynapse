@@ -48,11 +48,16 @@ type pushes struct {
 	mutex    sync.Mutex
 	messages []core.Message
 	failure  error
+	stuck    bool
 }
 
-func (p *pushes) Send(_ context.Context, message core.Message) error {
+func (p *pushes) Send(ctx context.Context, message core.Message) error {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
+	if p.stuck {
+		<-ctx.Done()
+		return ctx.Err()
+	}
 	if p.failure != nil {
 		return p.failure
 	}
@@ -64,6 +69,12 @@ func (p *pushes) failWith(err error) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	p.failure = err
+}
+
+func (p *pushes) getStuck() {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	p.stuck = true
 }
 
 func (p *pushes) take() []string {
@@ -83,13 +94,18 @@ type site struct {
 	delay   time.Duration
 	visited []string
 	aborted int
+	current int
+	busiest int
 }
 
 func (s *site) probe(ctx context.Context, address string) health {
 	s.mutex.Lock()
 	s.visited = append(s.visited, address)
+	s.current++
+	s.busiest = max(s.busiest, s.current)
 	answer, delay := s.answer, s.delay
 	s.mutex.Unlock()
+	defer s.leave()
 	select {
 	case <-ctx.Done():
 		s.mutex.Lock()
@@ -99,6 +115,18 @@ func (s *site) probe(ctx context.Context, address string) health {
 	case <-time.After(delay):
 		return answer
 	}
+}
+
+func (s *site) leave() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.current--
+}
+
+func (s *site) counts() (visits, busiest int) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return len(s.visited), s.busiest
 }
 
 func (s *site) set(healthy bool, message string) {
@@ -172,11 +200,15 @@ func (h *harness) stop() {
 	if err := <-h.finished; err != nil && !errors.Is(err, context.Canceled) {
 		h.t.Errorf("Run() = %v", err)
 	}
-	h.service.active.mutex.Lock()
-	defer h.service.active.mutex.Unlock()
-	if left := len(h.service.active.cancels); left != 0 {
+	if left := h.service.active.count(); left != 0 {
 		h.t.Errorf("Run() returned before %d runs ended", left)
 	}
+}
+
+func (a *activeRuns) count() int {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	return len(a.cancels)
 }
 
 func (h *harness) sleep(duration time.Duration) {

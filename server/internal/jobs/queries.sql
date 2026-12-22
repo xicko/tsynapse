@@ -21,6 +21,9 @@ VALUES (
 )
 RETURNING *;
 
+-- name: CountJobs :one
+SELECT count(*) FROM jobs;
+
 -- name: UpdateJob :one
 UPDATE jobs
 SET name = sqlc.arg('name'),

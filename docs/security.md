@@ -32,6 +32,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - An IPv4 address inside an IPv6 one is checked as well: mapped, compatible, NAT64, 6to4 and Tailscale's 4via6. The local NAT64 range `64:ff9b:1::/48` is refused as a whole, because its layout differs per network.
 - A check reports the status code or one of the hub's own phrases. Text from the other side is never stored or pushed.
 - A redirect target is not told which address the check started from.
+- At most 20 checks run at the same time.
 
 ## Data
 

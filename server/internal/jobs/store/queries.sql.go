@@ -12,6 +12,17 @@ import (
 	"github.com/google/uuid"
 )
 
+const countJobs = `-- name: CountJobs :one
+SELECT count(*) FROM jobs
+`
+
+func (q *Queries) CountJobs(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countJobs)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createJob = `-- name: CreateJob :one
 INSERT INTO jobs (name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at)
 VALUES (

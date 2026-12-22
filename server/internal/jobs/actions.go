@@ -2,7 +2,6 @@ package jobs
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -20,8 +19,6 @@ type outcome struct {
 }
 
 func (s *Service) perform(ctx context.Context, job store.Job) outcome {
-	ctx, cancel := context.WithTimeout(ctx, actionTimeout)
-	defer cancel()
 	parameters, err := parametersOf(job)
 	if err != nil {
 		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
@@ -40,7 +37,9 @@ func (s *Service) perform(ctx context.Context, job store.Job) outcome {
 }
 
 func (s *Service) push(ctx context.Context, job store.Job, body, message string) outcome {
-	err := s.dependencies.Push.Send(ctx, core.Message{
+	sending, cancel := context.WithTimeout(ctx, pushTimeout)
+	defer cancel()
+	err := s.dependencies.Push.Send(sending, core.Message{
 		Title:    job.Name,
 		Body:     body,
 		Category: pushCategory,
@@ -50,7 +49,7 @@ func (s *Service) push(ctx context.Context, job store.Job, body, message string)
 	if err == nil {
 		return outcome{message: message}
 	}
-	if errors.Is(ctx.Err(), context.Canceled) {
+	if ctx.Err() != nil {
 		return outcome{failed: true, message: stoppedMessage}
 	}
 	s.dependencies.Logger.Error("send a job message", "job", job.ID, "error", err)
@@ -82,8 +81,8 @@ func dayCountText(days int, parameters JobParameters) string {
 }
 
 func (s *Service) checkHealth(ctx context.Context, job store.Job, address string) outcome {
-	found := s.probe(ctx, address)
-	if errors.Is(ctx.Err(), context.Canceled) {
+	found := s.probeInTurn(ctx, address)
+	if ctx.Err() != nil {
 		return outcome{failed: true, message: stoppedMessage}
 	}
 	result := outcome{failed: !found.healthy, message: found.message, healthy: &found.healthy}
@@ -98,4 +97,14 @@ func (s *Service) checkHealth(ctx context.Context, job store.Job, address string
 		return outcome{failed: true, message: found.message + ", but " + sent.message}
 	}
 	return result
+}
+
+func (s *Service) probeInTurn(ctx context.Context, address string) health {
+	select {
+	case s.checking <- struct{}{}:
+	case <-ctx.Done():
+		return health{}
+	}
+	defer func() { <-s.checking }()
+	return s.probe(ctx, address)
 }

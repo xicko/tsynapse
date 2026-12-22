@@ -54,6 +54,13 @@ func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Crea
 	if err != nil {
 		return nil, fmt.Errorf("encode the parameters of a job: %w", err)
 	}
+	count, err := s.queries.CountJobs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("count the jobs: %w", err)
+	}
+	if count >= jobLimit {
+		return nil, huma.Error409Conflict(fmt.Sprintf("there are already %d jobs, delete one first", count))
+	}
 	row, err := s.queries.CreateJob(ctx, store.CreateJobParams{
 		Name:       wanted.name,
 		Kind:       wanted.kind,

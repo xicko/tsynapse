@@ -74,8 +74,9 @@ func TestOnlyOneOfManySimultaneousRequestsStartsARun(t *testing.T) {
 			t.Fatalf("statuses = %v", statuses)
 		}
 		hub.sleep(time.Minute)
-		if runs := hub.runs(job.ID); len(runs) != 1 || len(hub.site.visited) != 1 {
-			t.Fatalf("%d runs, %d visits", len(runs), len(hub.site.visited))
+		visits, _ := hub.site.counts()
+		if runs := hub.runs(job.ID); len(runs) != 1 || visits != 1 {
+			t.Fatalf("%d runs, %d visits", len(runs), visits)
 		}
 	})
 }
@@ -206,6 +207,19 @@ func TestAPushThatFailsFailsTheRun(t *testing.T) {
 		hub.push.failWith(nil)
 		hub.sleepUntil("2026-01-05T12:02:00Z")
 		if last := hub.read(job.ID).LastRun; last.Status != "succeeded" {
+			t.Fatalf("lastRun = %+v", last)
+		}
+	})
+}
+
+func TestAPushThatNeverEndsFailsTheRun(t *testing.T) {
+	onFakeClock(t, "2026-01-05T12:00:10Z", func(hub *harness) {
+		job := hub.create(reminder("Break", "0 18 * * *"))
+		hub.push.getStuck()
+		started := hub.runNow(job.ID)
+		hub.sleep(time.Minute)
+		last := hub.read(job.ID).LastRun
+		if last.Status != statusFailed || last.Message != unsentMessage || last.FinishedAt.Sub(started.StartedAt) != pushTimeout {
 			t.Fatalf("lastRun = %+v", last)
 		}
 	})
