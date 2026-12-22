@@ -1,13 +1,19 @@
-import { CodeXml, Lock, X } from '@tamagui/lucide-icons';
+import { CodeXml, Search } from '@tamagui/lucide-icons';
 import { Section, showToast } from '@tsynapse/ui';
-import { Button, Text, YGroup, YStack } from 'tamagui';
+import { Button, Text, YGroup } from 'tamagui';
 import type { WirelessAdb, WirelessAdbState } from 'tsynapse-native';
 
 import { openScreen } from '../open-screen';
 import { Hint, SwitchRow } from '../service-rows';
 import { HubPort, useHubPort } from './hub-port';
-import { askToKeep, askToOpen } from './root-questions';
-import { useRootChange, useWirelessAdbState, type RootChange } from './wireless-adb-state';
+import { OpenToEveryone } from './open-to-everyone';
+import { askToKeep, askToLimit, askToOpen } from './root-questions';
+import {
+  useRootChange,
+  useWirelessAdbState,
+  type RootChange,
+  type RootRequest,
+} from './wireless-adb-state';
 
 type RootedPhoneProps = {
   readonly wirelessAdb: WirelessAdb;
@@ -20,8 +26,12 @@ type RootRowProps = {
   readonly onChange: (change: RootChange) => void;
 };
 
-function doneMessage(change: RootChange, port: number): string {
+function doneMessage({ change, port }: RootRequest): string {
   switch (change) {
+    case 'askRoot':
+      return 'Checked with root';
+    case 'verify':
+      return `ADB answers on port ${port}`;
     case 'open':
       return `Port ${port} is open to your tailnet`;
     case 'close':
@@ -33,27 +43,23 @@ function doneMessage(change: RootChange, port: number): string {
   }
 }
 
-function OpenToEveryone({ state: { port }, busy, onChange }: RootRowProps) {
-  return (
-    <YStack role="alert" gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$red8">
-      <Text fontWeight="600" color="$red10">{`Port ${port} is open to every network`}</Text>
-      <Text fontSize="$2" color="$color11">
-        Another app opened it, or Android dropped the limit. Every network this phone joins and
-        every app on it can reach ADB.
-      </Text>
-      <Button icon={Lock} disabled={busy} onPress={() => onChange('open')}>
-        Limit it to your tailnet
-      </Button>
-      <Button icon={X} disabled={busy} onPress={() => onChange('close')}>
-        Close the port
-      </Button>
-    </YStack>
-  );
+function isKept({ afterRestart }: WirelessAdbState): boolean {
+  return afterRestart === 'on' || afterRestart === 'outdated';
+}
+
+function canBeKept({ access, afterRestart, otherModule }: WirelessAdbState): boolean {
+  return access === 'tailnet' && afterRestart === 'off' && !otherModule;
+}
+
+function isAgreed(change: RootChange, state: WirelessAdbState): Promise<boolean> | boolean {
+  const { access, port } = state;
+  if (change === 'keepAfterRestart') return askToKeep(port);
+  if (change !== 'open') return true;
+  return access === 'everywhere' ? askToLimit(port, isKept(state)) : askToOpen(port);
 }
 
 function PortRows({ state, busy, onChange }: RootRowProps) {
-  const { access, afterRestart, port } = state;
-  const isKept = afterRestart === 'on' || afterRestart === 'outdated';
+  const { access, port } = state;
   return (
     <YGroup gap="$0.5">
       {access === 'everywhere' ? null : (
@@ -64,10 +70,10 @@ function PortRows({ state, busy, onChange }: RootRowProps) {
           onChange={(on) => onChange(on ? 'open' : 'close')}
         />
       )}
-      {isKept || (access === 'tailnet' && afterRestart === 'off') ? (
+      {isKept(state) || canBeKept(state) ? (
         <SwitchRow
           label="Open it again after a restart"
-          on={isKept}
+          on={isKept(state)}
           disabled={busy}
           onChange={(on) => onChange(on ? 'keepAfterRestart' : 'forgetAfterRestart')}
         />
@@ -87,20 +93,37 @@ function ModuleHints({ afterRestart, otherModule }: WirelessAdbState) {
       ) : null}
       {otherModule ? (
         <Hint>
-          The Magisk module wireless-adb is installed too. After a restart it opens its port to
-          every network. Turn it off in Magisk.
+          Another module on this phone opens ADB after every restart, to every network. tsynapse
+          does not change it.
         </Hint>
       ) : null}
     </>
   );
 }
 
-function explain({ access, afterRestart }: WirelessAdbState): string {
+function CheckWithRoot({ state, busy, onChange }: RootRowProps) {
+  return (
+    <>
+      {state.afterRestart === 'unknown' ? (
+        <Hint>
+          Only root knows whether something opens ADB after a restart, and on which port. Checking
+          changes nothing.
+        </Hint>
+      ) : null}
+      <Button icon={Search} disabled={busy} onPress={() => onChange('askRoot')}>
+        Check with root
+      </Button>
+    </>
+  );
+}
+
+function explain(state: WirelessAdbState): string {
+  const { access, afterRestart, otherModule } = state;
   if (access === 'closed') {
     return 'Lets the computers of your tailnet control this phone with ADB. It needs root and USB debugging.';
   }
   const newComputers = 'A new computer has to be allowed on the screen of this phone.';
-  return afterRestart === 'on' || afterRestart === 'outdated'
+  return isKept(state) || afterRestart === 'unknown' || otherModule
     ? newComputers
     : `${newComputers} The port closes when the phone restarts.`;
 }
@@ -108,22 +131,22 @@ function explain({ access, afterRestart }: WirelessAdbState): string {
 function RootedPhone({ wirelessAdb, state }: RootedPhoneProps) {
   const { port, access } = state;
   const hub = useHubPort();
-  const root = useRootChange(wirelessAdb, (change) => {
-    if (change === 'open') hub.save(port);
-    if (change === 'close' && hub.port === port) hub.save(0);
-    showToast({ title: doneMessage(change, port) });
+  const root = useRootChange(wirelessAdb, (request) => {
+    if (request.change === 'open' || request.change === 'verify') hub.save(request.port);
+    if (request.change === 'close' && hub.port === request.port) hub.save(0);
+    showToast({ title: doneMessage(request) });
   });
 
   const start = async (change: RootChange) => {
-    if (change === 'open' && !(await askToOpen(port))) return;
-    if (change === 'keepAfterRestart' && !(await askToKeep(port))) return;
-    root.mutate(change);
+    if (await isAgreed(change, state)) root.mutate({ change, port });
   };
   const row = { state, busy: root.isPending, onChange: (change: RootChange) => void start(change) };
 
   return (
     <Section label="Wireless ADB">
-      {access === 'everywhere' ? <OpenToEveryone {...row} /> : null}
+      {access === 'everywhere' ? (
+        <OpenToEveryone port={port} hub={hub} busy={row.busy} onChange={row.onChange} />
+      ) : null}
       <PortRows {...row} />
       <ModuleHints {...state} />
       {access === 'everywhere' ? null : <Hint>{explain(state)}</Hint>}
@@ -136,6 +159,7 @@ function RootedPhone({ wirelessAdb, state }: RootedPhoneProps) {
         </Button>
       ) : null}
       {root.isPending ? null : <HubPort access={access} port={port} hub={hub} />}
+      <CheckWithRoot {...row} />
     </Section>
   );
 }

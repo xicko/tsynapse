@@ -15,8 +15,10 @@ export function useHubPort() {
   return { port: current?.config.adbPort, isKnown: current !== undefined, save, saving };
 }
 
+export type HubPortState = ReturnType<typeof useHubPort>;
+
 type HubPortProps = Pick<WirelessAdbState, 'access' | 'port'> & {
-  readonly hub: ReturnType<typeof useHubPort>;
+  readonly hub: HubPortState;
 };
 
 export function HubPort({ access, port, hub }: HubPortProps) {
@@ -34,7 +36,9 @@ export function HubPort({ access, port, hub }: HubPortProps) {
   if (access === 'closed' && hub.port === port) {
     return (
       <>
-        <Hint>{`The hub still uses port ${port} for this phone.`}</Hint>
+        <Hint>
+          {`The hub still uses port ${port} for this phone, and another app could answer there.`}
+        </Hint>
         <Button disabled={hub.saving} onPress={() => hub.save(0)}>
           Remove the port from the hub
         </Button>

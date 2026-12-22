@@ -11,9 +11,11 @@ jest.mock('expo', () => {
     openNotificationSettings: jest.fn(() => true),
     takeOpenedMessage: jest.fn(() => ({ category: 'files' })),
     readWirelessAdb: jest.fn(() => Promise.resolve(null)),
-    openAdbPort: jest.fn(() => Promise.resolve('open')),
+    askRootAboutAdb: jest.fn(() => Promise.resolve('look')),
+    verifyAdbPort: jest.fn((port: number) => Promise.resolve(`verify ${port}`)),
+    openAdbPort: jest.fn((port: number) => Promise.resolve(`open ${port}`)),
     closeAdbPort: jest.fn(() => Promise.resolve('close')),
-    keepAdbPort: jest.fn(() => Promise.resolve('keep')),
+    keepAdbPort: jest.fn((port: number) => Promise.resolve(`keep ${port}`)),
     forgetAdbPort: jest.fn(() => Promise.resolve('forget')),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
   };
@@ -58,8 +60,10 @@ test('stops listening for opened messages', () => {
 test('each root request reaches its own function of the phone', async () => {
   const { wirelessAdb } = tsynapseNative;
   expect(await wirelessAdb?.readState()).toBeNull();
-  expect(await wirelessAdb?.open()).toBe('open');
+  expect(await wirelessAdb?.askRoot()).toBe('look');
+  expect(await wirelessAdb?.verify(5556)).toBe('verify 5556');
+  expect(await wirelessAdb?.open(5556)).toBe('open 5556');
   expect(await wirelessAdb?.close()).toBe('close');
-  expect(await wirelessAdb?.keepAfterRestart()).toBe('keep');
+  expect(await wirelessAdb?.keepAfterRestart(5556)).toBe('keep 5556');
   expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
 });

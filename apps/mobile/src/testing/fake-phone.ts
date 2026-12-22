@@ -20,9 +20,11 @@ const settled: ServiceState = {
 export const rooted: WirelessAdbState = {
   port: 5555,
   access: 'closed',
-  afterRestart: 'unavailable',
+  afterRestart: 'unknown',
   otherModule: false,
 };
+
+const magiskAlone: Partial<WirelessAdbState> = { afterRestart: 'off' };
 
 export const phone = {
   state: settled,
@@ -33,6 +35,7 @@ export const phone = {
   hasSettingsScreens: true,
   wirelessAdb: null as WirelessAdbState | null,
   root: (): Promise<RootResult> => Promise.resolve('done'),
+  rootFinds: magiskAlone,
   rootCalls: [] as string[],
 };
 
@@ -45,6 +48,7 @@ export function resetPhone() {
   phone.hasSettingsScreens = true;
   phone.wirelessAdb = null;
   phone.root = () => Promise.resolve('done');
+  phone.rootFinds = magiskAlone;
   phone.rootCalls = [];
 }
 
@@ -57,11 +61,11 @@ function open(name: string): boolean {
   return phone.hasSettingsScreens;
 }
 
-async function asRoot(call: string, next: Partial<WirelessAdbState>): Promise<RootResult> {
+async function asRoot(call: string, next: Partial<WirelessAdbState> = {}): Promise<RootResult> {
   phone.rootCalls.push(call);
   const result = await phone.root();
   if (result === 'done') {
-    phone.wirelessAdb = { ...(phone.wirelessAdb ?? rooted), ...next };
+    phone.wirelessAdb = { ...(phone.wirelessAdb ?? rooted), ...phone.rootFinds, ...next };
   }
   return result;
 }
@@ -105,13 +109,11 @@ export const tsynapseNative: TsynapseNative = {
   },
   wirelessAdb: {
     readState: () => Promise.resolve(phone.wirelessAdb),
-    open: () => asRoot('open', { access: 'tailnet' }),
-    close: () =>
-      asRoot('close', {
-        access: 'closed',
-        ...(phone.wirelessAdb?.afterRestart === 'unavailable' ? {} : { afterRestart: 'off' }),
-      }),
-    keepAfterRestart: () => asRoot('keep', { afterRestart: 'on' }),
+    askRoot: () => asRoot('look'),
+    verify: (port) => asRoot(`verify ${port}`),
+    open: (port) => asRoot(`open ${port}`, { access: 'tailnet' }),
+    close: () => asRoot('close', { access: 'closed' }),
+    keepAfterRestart: (port) => asRoot(`keep ${port}`, { afterRestart: 'on' }),
     forgetAfterRestart: () => asRoot('forget', { afterRestart: 'off' }),
     openDeveloperOptions: () => open('developer options'),
   },

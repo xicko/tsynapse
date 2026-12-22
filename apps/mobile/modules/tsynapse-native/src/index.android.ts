@@ -27,9 +27,11 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   disconnectTailscale(): void;
   takeOpenedMessage(): OpenedMessage | null;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
-  openAdbPort(): Promise<RootResult>;
+  askRootAboutAdb(): Promise<RootResult>;
+  verifyAdbPort(port: number): Promise<RootResult>;
+  openAdbPort(port: number): Promise<RootResult>;
   closeAdbPort(): Promise<RootResult>;
-  keepAdbPort(): Promise<RootResult>;
+  keepAdbPort(port: number): Promise<RootResult>;
   forgetAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
 }
@@ -71,9 +73,11 @@ export const tsynapseNative: TsynapseNative = {
   },
   wirelessAdb: {
     readState: () => android.readWirelessAdb(),
-    open: () => android.openAdbPort(),
+    askRoot: () => android.askRootAboutAdb(),
+    verify: (port) => android.verifyAdbPort(port),
+    open: (port) => android.openAdbPort(port),
     close: () => android.closeAdbPort(),
-    keepAfterRestart: () => android.keepAdbPort(),
+    keepAfterRestart: (port) => android.keepAdbPort(port),
     forgetAfterRestart: () => android.forgetAdbPort(),
     openDeveloperOptions: () => android.openDeveloperOptions(),
   },

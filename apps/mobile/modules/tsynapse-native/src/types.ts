@@ -51,7 +51,7 @@ export type PushMessages = {
 export type WirelessAdbState = {
   readonly port: number;
   readonly access: 'closed' | 'tailnet' | 'everywhere';
-  readonly afterRestart: 'unavailable' | 'off' | 'on' | 'outdated';
+  readonly afterRestart: 'unknown' | 'unavailable' | 'off' | 'on' | 'outdated';
   readonly otherModule: boolean;
 };
 
@@ -65,16 +65,21 @@ export type RootResult =
   | 'not-limited'
   | 'not-listening'
   | 'still-open'
+  | 'other-port'
+  | 'port-taken'
   | 'no-magisk'
+  | 'other-module'
   | 'wrong-module'
   | 'not-installed'
   | 'failed';
 
 export type WirelessAdb = {
   readonly readState: () => Promise<WirelessAdbState | null>;
-  readonly open: () => Promise<RootResult>;
+  readonly askRoot: () => Promise<RootResult>;
+  readonly verify: (port: number) => Promise<RootResult>;
+  readonly open: (port: number) => Promise<RootResult>;
   readonly close: () => Promise<RootResult>;
-  readonly keepAfterRestart: () => Promise<RootResult>;
+  readonly keepAfterRestart: (port: number) => Promise<RootResult>;
   readonly forgetAfterRestart: () => Promise<RootResult>;
   readonly openDeveloperOptions: () => boolean;
 };

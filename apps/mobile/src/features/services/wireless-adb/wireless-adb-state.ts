@@ -17,15 +17,20 @@ export function useWirelessAdbState(wirelessAdb: WirelessAdb) {
   });
 }
 
-export type RootChange = 'open' | 'close' | 'keepAfterRestart' | 'forgetAfterRestart';
+export type RootChange = Exclude<keyof WirelessAdb, 'readState' | 'openDeveloperOptions'>;
 
-export function useRootChange(wirelessAdb: WirelessAdb, onDone: (change: RootChange) => void) {
+export type RootRequest = {
+  readonly change: RootChange;
+  readonly port: number;
+};
+
+export function useRootChange(wirelessAdb: WirelessAdb, onDone: (request: RootRequest) => void) {
   const queryClient = useQueryClient();
-  const { mutate, isPending, data, isError } = useSingleMutation<RootResult, RootChange>({
+  const { mutate, isPending, data, isError } = useSingleMutation<RootResult, RootRequest>({
     mutationKey: ['wireless-adb-change'],
-    mutationFn: (change) => wirelessAdb[change](),
-    onSuccess: (result, change) => {
-      if (result === 'done') onDone(change);
+    mutationFn: ({ change, port }) => wirelessAdb[change](port),
+    onSuccess: (result, request) => {
+      if (result === 'done') onDone(request);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: stateKey }),
   });
