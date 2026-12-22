@@ -31,6 +31,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
+- Files are served only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
 
 ## Reporting
 

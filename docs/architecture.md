@@ -59,6 +59,12 @@ The methods and their types are in `nodelink/methods.go`. A node announces what 
 
 File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the details. Uploads are resumable: create one, append chunks at the offset the hub reports, and the hub checks the SHA-256 before the file appears.
 
+- **One id, one path.** Content is written to `TSYN_FILES_DIR/<id>` from the first byte and never moves. The row decides whether it is an upload or a file, so completing one is a single update.
+- **The row is the truth about progress.** A chunk is flushed to disk before its offset and the state of the hash are saved. After a crash, whatever lies past the saved offset is cut off and sent again.
+- **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds. A second append waits for the first, then hears the right offset.
+- **Space is promised when an upload starts.** The hub counts what unfinished uploads still need and keeps 1 GiB free.
+- **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error and removes neither.
+
 ## Apps
 
 `apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
