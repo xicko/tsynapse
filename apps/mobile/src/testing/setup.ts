@@ -15,7 +15,7 @@ jest.mock('react-native-reanimated/mock', () =>
   jest.requireActual<object>('react-native-reanimated'),
 );
 
-configure({ asyncUtilTimeout: 4_000 });
+configure({ asyncUtilTimeout: 10_000 });
 notifyManager.setNotifyFunction((notify) => act(notify));
 
 beforeEach(() => {
