@@ -8,6 +8,7 @@ import { loadMore, type LoadableQuery } from './load-more';
 import { useManualRefresh } from './use-manual-refresh';
 
 const gap = 13;
+const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type QueryListProps<Item> = {
   readonly query: QueryState<readonly Item[]> &
@@ -65,7 +66,7 @@ export function QueryList<Item>({
           numColumns={columns}
           keyExtractor={keyOf}
           renderItem={({ item }) => (
-            <View flex={1} maxW={`${100 / columns}%`}>
+            <View {...(columns > 1 ? equalShare : {})} maxW={`${100 / columns}%`}>
               {renderItem(item)}
             </View>
           )}
