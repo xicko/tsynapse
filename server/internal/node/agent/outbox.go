@@ -102,7 +102,7 @@ func (o *outbox) startAfter(last int64) {
 	o.last = max(o.last, last)
 }
 
-func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool) {
+func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool) bool {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	for !always && (len(o.pending) >= outboxEvents || o.bytes >= outboxBytes) {
@@ -114,7 +114,7 @@ func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool
 		}
 		o.mutex.Lock()
 		if ctx.Err() != nil {
-			return
+			return false
 		}
 	}
 	o.last++
@@ -122,7 +122,7 @@ func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool
 	encoded, err := json.Marshal(event)
 	if err != nil {
 		o.last--
-		return
+		return false
 	}
 	encoded = append(encoded, '\n')
 	if _, err := o.file.Write(encoded); err != nil {
@@ -131,6 +131,7 @@ func (o *outbox) add(ctx context.Context, event nodelink.AgentEvent, always bool
 	o.pending = append(o.pending, entry{event: event, size: len(encoded)})
 	o.bytes += len(encoded)
 	o.wake()
+	return true
 }
 
 func (o *outbox) batch() []nodelink.AgentEvent {

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -25,6 +26,7 @@ const (
 
 	endedReason    = "the agent ended unexpectedly"
 	shutdownReason = "the node on this computer was shut down, send a message to continue"
+	missingReason  = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
 )
 
 type session struct {
@@ -38,6 +40,7 @@ type session struct {
 	cancel  context.CancelFunc
 	asking  chan struct{}
 	done    chan struct{}
+	missing atomic.Bool
 
 	mutex        sync.Mutex
 	state        string
@@ -134,6 +137,7 @@ func (r *relay) receive(line []byte) {
 func (s *session) follow(process *process, release func()) {
 	<-process.exited
 	process.stop()
+	process.drain()
 	s.cancel()
 	release()
 	s.conclude(process)
@@ -145,6 +149,9 @@ func (s *session) conclude(process *process) {
 	defer s.mutex.Unlock()
 	if s.idleTimer != nil {
 		s.idleTimer.Stop()
+	}
+	if s.missing.Load() {
+		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
 	}
 	ending, reason := s.ending, s.reason
 	if ending == "" && s.state != stateIdle {
@@ -199,7 +206,9 @@ func (s *session) end(state, reason string) {
 func (s *session) add(event nodelink.AgentEvent, always bool) {
 	event.Run = s.run
 	event.At = time.Now().UTC()
-	s.box.add(s.context, event, always)
+	if !s.box.add(s.context, event, always) {
+		s.missing.Store(true)
+	}
 }
 
 func (s *session) message(text string) {
