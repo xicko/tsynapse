@@ -49,7 +49,7 @@ func TestSyncNoticesEveryDetail(t *testing.T) {
 		"system":    func(peer *ipnstate.PeerStatus) { peer.OS = "linux" },
 		"owner":     func(peer *ipnstate.PeerStatus) { peer.UserID = 0 },
 		"addresses": func(peer *ipnstate.PeerStatus) { peer.TailscaleIPs = peer.TailscaleIPs[:1] },
-		"tags":      func(peer *ipnstate.PeerStatus) { tagged(peer, "tag:kiosk") },
+		"tagging":   func(peer *ipnstate.PeerStatus) { tagged(peer, "tag:kiosk") },
 		"expiry":    func(peer *ipnstate.PeerStatus) { peer.KeyExpiry = &expiry },
 		"last seen": func(peer *ipnstate.PeerStatus) { peer.LastSeen = expiry },
 	}
@@ -67,6 +67,20 @@ func TestSyncNoticesEveryDetail(t *testing.T) {
 		if got := bench.events.take(); len(got) != 0 {
 			t.Errorf("%s: a repeated sync published %v", name, got)
 		}
+	}
+}
+
+func TestSyncNoticesAnotherTag(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, tagged(phone(), "tag:kiosk"))
+	for _, tags := range [][]string{{"tag:server"}, {"tag:server", "tag:kiosk"}, {"tag:kiosk"}} {
+		bench.sync(tagged(phone(), tags...))
+		bench.wantEvents(updated(phoneID))
+		if got := bench.device(phoneID).Tags; !slices.Equal(got, tags) {
+			t.Fatalf("tags = %q, want %q", got, tags)
+		}
+		bench.sync(tagged(phone(), tags...))
+		bench.wantEvents()
 	}
 }
 
