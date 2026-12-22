@@ -2,18 +2,100 @@ package notifications
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/notifications/store"
+)
+
+const (
+	longestExpiryInterval  = time.Hour
+	shortestExpiryInterval = time.Minute
 )
 
 type Service struct {
-	dependencies core.Dependencies
+	database  *pgxpool.Pool
+	queries   *store.Queries
+	searches  *store.Queries
+	events    events.Publisher
+	push      core.Push
+	devices   core.Devices
+	apps      *appDirectory
+	retention time.Duration
+	logger    *slog.Logger
+	now       func() time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	queries := store.New(dependencies.Database)
+	return &Service{
+		database:  dependencies.Database,
+		queries:   queries,
+		searches:  store.New(plannedPerQuery{dependencies.Database}),
+		events:    dependencies.Events,
+		push:      dependencies.Push,
+		devices:   dependencies.Devices,
+		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
+		retention: dependencies.Config.NotificationRetention,
+		logger:    dependencies.Logger,
+		now:       dependencies.Now,
+	}
 }
 
-func (s *Service) Run(context.Context) error {
+func (s *Service) Run(ctx context.Context) error {
+	if s.retention <= 0 {
+		return errors.New("TSYN_NOTIFICATION_RETENTION must be longer than zero")
+	}
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error {
+		s.apps.run(ctx)
+		return nil
+	})
+	group.Go(func() error {
+		s.expireEvery(ctx, min(longestExpiryInterval, max(shortestExpiryInterval, s.retention)))
+		return nil
+	})
+	return group.Wait()
+}
+
+func (s *Service) expireEvery(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		if err := s.expire(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("delete old notifications", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func (s *Service) expire(ctx context.Context) error {
+	deleted, err := s.queries.ExpireNotifications(ctx, s.now().Add(-s.retention))
+	if err != nil {
+		return fmt.Errorf("delete notifications past their retention: %w", err)
+	}
+	if deleted > 0 {
+		s.logger.Info("deleted old notifications", "count", deleted)
+	}
 	return nil
+}
+
+type plannedPerQuery struct {
+	*pgxpool.Pool
+}
+
+func (p plannedPerQuery) Query(ctx context.Context, statement string, arguments ...any) (pgx.Rows, error) {
+	return p.Pool.Query(ctx, statement, append([]any{pgx.QueryExecModeCacheDescribe}, arguments...)...)
 }

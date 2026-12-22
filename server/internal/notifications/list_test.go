@@ -1,0 +1,213 @@
+package notifications
+
+import (
+	"net/http"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+)
+
+func TestListPagesWhileNotificationsArrive(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	for _, body := range []string{"1", "2", "3", "4", "5"} {
+		mirror(t, api, phone, map[string]any{"body": body})
+	}
+
+	first := list(t, api, url.Values{"limit": {"2"}})
+	mirror(t, api, phone, map[string]any{"body": "6"})
+	second := list(t, api, url.Values{"limit": {"2"}, "cursor": {first.NextCursor}})
+	last := list(t, api, url.Values{"limit": {"2"}, "cursor": {second.NextCursor}})
+	if got := bodies(first) + "|" + bodies(second) + "|" + bodies(last); got != "5,4|3,2|1" || last.NextCursor != "" {
+		t.Fatalf("paged %s, then cursor %q", got, last.NextCursor)
+	}
+	if got := bodies(list(t, api, nil)); got != "6,5,4,3,2,1" {
+		t.Fatalf("listed %s", got)
+	}
+}
+
+func TestListFilters(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	fromPhone, fromTablet := h.serve(t, phone), h.serve(t, tablet)
+	mirror(t, fromPhone, phone, map[string]any{"body": "1", "postedAt": "2030-05-01T08:00:00Z"})
+	mirror(t, fromPhone, phone, map[string]any{"body": "2", "postedAt": "2030-05-01T09:00:00Z", "appId": "com.example.mail"})
+	mirror(t, fromTablet, tablet, map[string]any{"body": "3", "postedAt": "2030-05-01T19:00:00+09:00", "platform": "linux", "appId": "mail"})
+
+	for query, want := range map[string]string{
+		"":                                  "3,2,1",
+		"deviceId=phone1":                   "2,1",
+		"deviceId=phone1&deviceId=tablet1":  "3,2,1",
+		"deviceId=unknown":                  "",
+		"platform=linux":                    "3",
+		"platform=macos":                    "",
+		"appId=com.example.mail":            "2",
+		"since=2030-05-01T09:00:00Z":        "3,2",
+		"until=2030-05-01T09:00:00Z":        "2,1",
+		"since=2030-05-01T17:30:00%2B08:00": "3",
+		"since=2030-05-02T00:00:00Z":        "",
+		"deviceId=phone1&until=2030-05-01T08:30:00Z&platform=android&search=ann": "1",
+	} {
+		values, err := url.ParseQuery(query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := bodies(list(t, fromPhone, values)); got != want {
+			t.Errorf("%q listed %q, want %q", query, got, want)
+		}
+	}
+	for _, query := range []string{"platform=ios", "limit=0", "limit=101", "since=today", "sort=title"} {
+		if code := fromPhone.Get("/notifications?" + query).Code; code != http.StatusUnprocessableEntity {
+			t.Errorf("%q answered %d", query, code)
+		}
+	}
+	coretest.WantStatus(t, fromPhone.Get("/notifications?cursor=broken!").Code, http.StatusBadRequest)
+}
+
+func TestSearchTakesWildcardsLiterally(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	for _, body := range []string{"50% off", "50 euro off", "snake_case", "snakeXcase", `C:\Temp`, "C:Temp", "Ваша СКИДКА", "Café"} {
+		mirror(t, api, phone, map[string]any{"body": body, "title": "", "conversation": "Shop"})
+	}
+	mirror(t, api, phone, map[string]any{"body": "elsewhere", "title": "Parcel", "conversation": "Courier", "appName": "Post", "appId": "com.example.parcels"})
+
+	for search, want := range map[string]string{
+		"50%":              "50% off",
+		"%":                "50% off",
+		"0%off":            "",
+		"50% o":            "50% off",
+		"snake_case":       "snake_case",
+		"_":                "snake_case",
+		`\`:                `C:\Temp`,
+		`c:\temp`:          `C:\Temp`,
+		`\%`:               "",
+		"SNAKEX":           "snakeXcase",
+		" 50 euro ":        "50 euro off",
+		"скидка":           "Ваша СКИДКА",
+		"CAFE\u0301":       "Café",
+		"parcel":           "elsewhere",
+		"courier":          "elsewhere",
+		"post":             "elsewhere",
+		"example.parcels":  "elsewhere",
+		"Parcel elsewhere": "",
+		"50%\x00":          "50% off",
+		"\xff":             "",
+	} {
+		if got := bodies(list(t, api, url.Values{"search": {search}})); got != want {
+			t.Errorf("searching %q found %q, want %q", search, got, want)
+		}
+	}
+	if got := len(list(t, api, url.Values{"search": {"  "}}).Items); got != 9 {
+		t.Errorf("a blank search found %d", got)
+	}
+}
+
+func TestSearchKeepsUsingItsIndex(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	_, err := h.database.Exec(t.Context(), `INSERT INTO notifications (device_id, platform, app_id, title, body, fingerprint, posted_at)
+		SELECT 'phone1', 'android', 'com.example.app' || number % 40, 'Number ' || number, md5(number::text), decode(md5(number::text), 'hex'), now()
+		FROM generate_series(1, 20000) AS number`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.database.Exec(t.Context(), "VACUUM ANALYZE notifications"); err != nil {
+		t.Fatal(err)
+	}
+
+	const searches = 12
+	for range searches {
+		if page := list(t, api, url.Values{"search": {"number 1234"}}); len(page.Items) == 0 || page.Items[0].Title != "Number 12349" {
+			t.Fatalf("found %+v", page.Items)
+		}
+	}
+	h.database.Reset()
+	var scans int
+	eventually(t, "every search reads the index", func() bool {
+		err := h.database.QueryRow(t.Context(),
+			"SELECT idx_scan FROM pg_stat_user_indexes WHERE indexrelname = 'notifications_search_idx'").Scan(&scans)
+		return err == nil && scans >= searches
+	})
+}
+
+func TestDeleteNotification(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	kept := mirror(t, api, phone, map[string]any{"body": "kept"})
+	removed := mirror(t, api, phone, map[string]any{"body": "removed"})
+
+	response := h.serve(t, tablet).Delete("/notifications/" + removed.NotificationID)
+	coretest.WantStatus(t, response.Code, http.StatusNoContent)
+	if page := list(t, api, nil); len(page.Items) != 1 || page.Items[0].ID != kept.NotificationID {
+		t.Fatalf("listed %+v", page.Items)
+	}
+	coretest.WantStatus(t, api.Delete("/notifications/"+removed.NotificationID).Code, http.StatusNotFound)
+	coretest.WantStatus(t, api.Delete("/notifications/"+uuid.NewString()).Code, http.StatusNotFound)
+	coretest.WantStatus(t, api.Delete("/notifications/1").Code, http.StatusUnprocessableEntity)
+}
+
+func TestOldNotificationsAreDeleted(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	mirror(t, api, phone, map[string]any{"body": "old", "postedAt": "2031-01-01T00:00:00Z"})
+	h.clock.advance(time.Hour)
+	mirror(t, api, phone, map[string]any{"body": "young", "postedAt": "2020-01-01T00:00:00Z"})
+	h.clock.advance(h.service.retention - time.Minute)
+
+	h.run(t)
+	eventually(t, "the old notification is deleted", func() bool { return h.count(t) == 1 })
+	if got := bodies(list(t, api, nil)); got != "young" {
+		t.Fatalf("kept %q", got)
+	}
+}
+
+func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	if _, err := h.database.Exec(t.Context(), "ALTER TABLE notifications RENAME TO hidden"); err != nil {
+		t.Fatal(err)
+	}
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		h.service.expireEvery(t.Context(), 10*time.Millisecond)
+	}()
+	t.Cleanup(func() { <-finished })
+	eventually(t, "a failure is logged", func() bool { return h.logs.String() != "" })
+	if _, err := h.database.Exec(t.Context(), "ALTER TABLE hidden RENAME TO notifications"); err != nil {
+		t.Fatal(err)
+	}
+
+	mirror(t, api, phone, nil)
+	if h.count(t) != 1 {
+		t.Fatal("a new notification was deleted")
+	}
+	h.clock.advance(h.service.retention + time.Second)
+	eventually(t, "a later round deletes the notification", func() bool { return h.count(t) == 0 })
+}
+
+func TestRunRefusesARetentionThatDeletesEverything(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	mirror(t, h.serve(t, phone), phone, nil)
+	for _, retention := range []time.Duration{0, -time.Hour} {
+		h.Dependencies.Config.NotificationRetention = retention
+		if err := h.newService().Run(t.Context()); err == nil {
+			t.Fatalf("Run() accepted a retention of %s", retention)
+		}
+	}
+	if h.count(t) != 1 {
+		t.Fatal("the notification was deleted")
+	}
+}

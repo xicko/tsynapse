@@ -1,0 +1,115 @@
+package notifications
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/notifications/store"
+)
+
+const appRule = "app"
+
+func (s *Service) isBlocked(ctx context.Context, deviceID string, content NotificationContent) (bool, error) {
+	rules, err := s.queries.ListRulesForDevice(ctx, deviceID)
+	if err != nil {
+		return false, fmt.Errorf("read the block rules: %w", err)
+	}
+	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
+	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
+		if rule.Kind == appRule {
+			return strings.EqualFold(baseAppID(content.Platform, rule.Pattern), content.AppID)
+		}
+		pattern := folded(rule.Pattern)
+		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, pattern) })
+	}), nil
+}
+
+func (s *Service) listRules(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[NotificationRule]], error) {
+	before, err := core.DecodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.queries.ListNotificationRules(ctx, store.ListNotificationRulesParams{
+		Before:   before,
+		RowLimit: int64(input.Limit) + 1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list the block rules: %w", err)
+	}
+	page := core.NewPage(rows, input.Limit, toRule, func(row store.NotificationRule) uuid.UUID { return row.ID })
+	return &core.Output[core.Page[NotificationRule]]{Body: page}, nil
+}
+
+func (s *Service) createRule(ctx context.Context, input *CreateNotificationRuleInput) (*core.Created[NotificationRule], error) {
+	pattern := strings.TrimSpace(storable(input.Body.Pattern))
+	if pattern == "" {
+		return nil, huma.Error422UnprocessableEntity("the rule has no pattern",
+			&huma.ErrorDetail{Location: "body.pattern", Message: "expected text that is not blank"})
+	}
+	deviceID, err := s.ruleDevice(ctx, input.Body.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	row, err := s.queries.CreateNotificationRule(ctx, store.CreateNotificationRuleParams{
+		Kind:     input.Body.Kind,
+		Pattern:  pattern,
+		DeviceID: deviceID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, huma.Error409Conflict("this rule already exists")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("create a block rule: %w", err)
+	}
+	return &core.Created[NotificationRule]{
+		Location: httpx.BasePath + "/notification-rules/" + row.ID.String(),
+		Body:     toRule(row),
+	}, nil
+}
+
+func (s *Service) ruleDevice(ctx context.Context, deviceID string) (*string, error) {
+	if deviceID == "" {
+		return nil, nil
+	}
+	device, err := s.devices.Find(ctx, storable(deviceID))
+	if errors.Is(err, core.ErrNotFound) {
+		return nil, huma.Error422UnprocessableEntity("the rule names an unknown device",
+			&huma.ErrorDetail{Location: "body.deviceId", Message: "expected the id of a device on this tailnet"})
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find the device of a block rule: %w", err)
+	}
+	return &device.ID, nil
+}
+
+func (s *Service) deleteRule(ctx context.Context, input *RulePathInput) (*core.Empty, error) {
+	id, err := uuid.Parse(input.RuleID)
+	if err != nil {
+		return nil, huma.Error404NotFound("the rule does not exist")
+	}
+	deleted, err := s.queries.DeleteNotificationRule(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("delete a block rule: %w", err)
+	}
+	if deleted == 0 {
+		return nil, huma.Error404NotFound("the rule does not exist")
+	}
+	return nil, nil
+}
+
+func toRule(row store.NotificationRule) NotificationRule {
+	rule := NotificationRule{ID: row.ID.String(), Kind: row.Kind, Pattern: row.Pattern, CreatedAt: row.CreatedAt}
+	if row.DeviceID != nil {
+		rule.DeviceID = *row.DeviceID
+	}
+	return rule
+}

@@ -1,2 +1,96 @@
+-- name: LockContent :exec
+SELECT pg_advisory_xact_lock(sqlc.arg('content')::bigint);
+
+-- name: InsertNotification :one
+INSERT INTO notifications (
+    device_id, platform, app_id, app_name, title, body, conversation, fingerprint, posted_at, created_at
+)
+SELECT
+    sqlc.arg('device_id')::text,
+    sqlc.arg('platform')::text,
+    sqlc.arg('app_id')::text,
+    sqlc.arg('app_name')::text,
+    sqlc.arg('title')::text,
+    sqlc.arg('body')::text,
+    sqlc.arg('conversation')::text,
+    sqlc.arg('fingerprint')::bytea,
+    sqlc.arg('posted_at')::timestamptz,
+    sqlc.arg('created_at')::timestamptz
+WHERE NOT EXISTS (
+    SELECT 1 FROM notifications AS earlier
+    WHERE earlier.fingerprint = sqlc.arg('fingerprint')::bytea
+      AND earlier.created_at > sqlc.arg('repeats_since')::timestamptz
+)
+RETURNING id;
+
+-- name: ListNotifications :many
+SELECT
+    notifications.id,
+    notifications.device_id,
+    notifications.platform,
+    notifications.app_id,
+    notifications.app_name,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at,
+    app_icons.app_name AS known_app_name,
+    app_icons.icon_url,
+    app_icons.recheck_at
+FROM notifications
+LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications.platform = 'android'
+WHERE notifications.id < sqlc.arg('before')
+  AND (cardinality(sqlc.arg('device_ids')::text[]) = 0 OR notifications.device_id = ANY(sqlc.arg('device_ids')::text[]))
+  AND (sqlc.arg('platform')::text = '' OR notifications.platform = sqlc.arg('platform')::text)
+  AND (cardinality(sqlc.arg('app_ids')::text[]) = 0 OR notifications.app_id = ANY(sqlc.arg('app_ids')::text[]))
+  AND (sqlc.narg('since')::timestamptz IS NULL OR notifications.posted_at >= sqlc.narg('since')::timestamptz)
+  AND (sqlc.narg('until')::timestamptz IS NULL OR notifications.posted_at <= sqlc.narg('until')::timestamptz)
+  AND (
+    sqlc.arg('search')::text = ''
+    OR notifications.search_text LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC)) || '%'
+    OR (notifications.app_name = '' AND notifications.app_id = ANY(sqlc.arg('named_app_ids')::text[]))
+  )
+ORDER BY notifications.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: DeleteNotification :execrows
+DELETE FROM notifications WHERE id = $1;
+
+-- name: ExpireNotifications :execrows
+DELETE FROM notifications WHERE created_at < sqlc.arg('stored_before');
+
 -- name: ListNotificationRules :many
-SELECT * FROM notification_rules WHERE id < sqlc.arg('before') ORDER BY id DESC LIMIT sqlc.arg('row_limit');
+SELECT * FROM notification_rules
+WHERE id < sqlc.arg('before')
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListRulesForDevice :many
+SELECT kind, pattern FROM notification_rules
+WHERE device_id IS NULL OR device_id = sqlc.arg('device_id')::text;
+
+-- name: CreateNotificationRule :one
+INSERT INTO notification_rules (kind, pattern, device_id)
+VALUES (sqlc.arg('kind'), sqlc.arg('pattern'), sqlc.narg('device_id'))
+ON CONFLICT DO NOTHING
+RETURNING *;
+
+-- name: DeleteNotificationRule :execrows
+DELETE FROM notification_rules WHERE id = $1;
+
+-- name: FindAppsByName :many
+SELECT app_id FROM app_icons
+WHERE lower(normalize(app_name, NFC)) LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC)) || '%';
+
+-- name: IsAppCurrent :one
+SELECT EXISTS (
+    SELECT 1 FROM app_icons WHERE app_id = sqlc.arg('app_id') AND recheck_at > sqlc.arg('now')
+);
+
+-- name: SaveApp :exec
+INSERT INTO app_icons (app_id, app_name, icon_url, recheck_at)
+VALUES (sqlc.arg('app_id'), sqlc.arg('app_name'), sqlc.narg('icon_url'), sqlc.arg('recheck_at'))
+ON CONFLICT (app_id) DO UPDATE
+SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
+    icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
+    recheck_at = excluded.recheck_at;

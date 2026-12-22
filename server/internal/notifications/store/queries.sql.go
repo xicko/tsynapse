@@ -7,17 +7,182 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const createNotificationRule = `-- name: CreateNotificationRule :one
+INSERT INTO notification_rules (kind, pattern, device_id)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
+RETURNING id, kind, pattern, device_id, created_at
+`
+
+type CreateNotificationRuleParams struct {
+	Kind     string
+	Pattern  string
+	DeviceID *string
+}
+
+func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotificationRuleParams) (NotificationRule, error) {
+	row := q.db.QueryRow(ctx, createNotificationRule, arg.Kind, arg.Pattern, arg.DeviceID)
+	var i NotificationRule
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.Pattern,
+		&i.DeviceID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const deleteNotification = `-- name: DeleteNotification :execrows
+DELETE FROM notifications WHERE id = $1
+`
+
+func (q *Queries) DeleteNotification(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNotification, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteNotificationRule = `-- name: DeleteNotificationRule :execrows
+DELETE FROM notification_rules WHERE id = $1
+`
+
+func (q *Queries) DeleteNotificationRule(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNotificationRule, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const expireNotifications = `-- name: ExpireNotifications :execrows
+DELETE FROM notifications WHERE created_at < $1
+`
+
+func (q *Queries) ExpireNotifications(ctx context.Context, storedBefore time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, expireNotifications, storedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const findAppsByName = `-- name: FindAppsByName :many
+SELECT app_id FROM app_icons
+WHERE lower(normalize(app_name, NFC)) LIKE '%' || lower(normalize($1::text, NFC)) || '%'
+`
+
+func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, error) {
+	rows, err := q.db.Query(ctx, findAppsByName, search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var app_id string
+		if err := rows.Scan(&app_id); err != nil {
+			return nil, err
+		}
+		items = append(items, app_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const insertNotification = `-- name: InsertNotification :one
+INSERT INTO notifications (
+    device_id, platform, app_id, app_name, title, body, conversation, fingerprint, posted_at, created_at
+)
+SELECT
+    $1::text,
+    $2::text,
+    $3::text,
+    $4::text,
+    $5::text,
+    $6::text,
+    $7::text,
+    $8::bytea,
+    $9::timestamptz,
+    $10::timestamptz
+WHERE NOT EXISTS (
+    SELECT 1 FROM notifications AS earlier
+    WHERE earlier.fingerprint = $8::bytea
+      AND earlier.created_at > $11::timestamptz
+)
+RETURNING id
+`
+
+type InsertNotificationParams struct {
+	DeviceID     string
+	Platform     string
+	AppID        string
+	AppName      string
+	Title        string
+	Body         string
+	Conversation string
+	Fingerprint  []byte
+	PostedAt     time.Time
+	CreatedAt    time.Time
+	RepeatsSince time.Time
+}
+
+func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertNotification,
+		arg.DeviceID,
+		arg.Platform,
+		arg.AppID,
+		arg.AppName,
+		arg.Title,
+		arg.Body,
+		arg.Conversation,
+		arg.Fingerprint,
+		arg.PostedAt,
+		arg.CreatedAt,
+		arg.RepeatsSince,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const isAppCurrent = `-- name: IsAppCurrent :one
+SELECT EXISTS (
+    SELECT 1 FROM app_icons WHERE app_id = $1 AND recheck_at > $2
+)
+`
+
+type IsAppCurrentParams struct {
+	AppID string
+	Now   time.Time
+}
+
+func (q *Queries) IsAppCurrent(ctx context.Context, arg IsAppCurrentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isAppCurrent, arg.AppID, arg.Now)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listNotificationRules = `-- name: ListNotificationRules :many
-SELECT id, kind, pattern, device_id, created_at FROM notification_rules WHERE id < $1 ORDER BY id DESC LIMIT $2
+SELECT id, kind, pattern, device_id, created_at FROM notification_rules
+WHERE id < $1
+ORDER BY id DESC
+LIMIT $2::bigint
 `
 
 type ListNotificationRulesParams struct {
 	Before   uuid.UUID
-	RowLimit int32
+	RowLimit int64
 }
 
 func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificationRulesParams) ([]NotificationRule, error) {
@@ -44,4 +209,170 @@ func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificatio
 		return nil, err
 	}
 	return items, nil
+}
+
+const listNotifications = `-- name: ListNotifications :many
+SELECT
+    notifications.id,
+    notifications.device_id,
+    notifications.platform,
+    notifications.app_id,
+    notifications.app_name,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at,
+    app_icons.app_name AS known_app_name,
+    app_icons.icon_url,
+    app_icons.recheck_at
+FROM notifications
+LEFT JOIN app_icons ON app_icons.app_id = notifications.app_id AND notifications.platform = 'android'
+WHERE notifications.id < $1
+  AND (cardinality($2::text[]) = 0 OR notifications.device_id = ANY($2::text[]))
+  AND ($3::text = '' OR notifications.platform = $3::text)
+  AND (cardinality($4::text[]) = 0 OR notifications.app_id = ANY($4::text[]))
+  AND ($5::timestamptz IS NULL OR notifications.posted_at >= $5::timestamptz)
+  AND ($6::timestamptz IS NULL OR notifications.posted_at <= $6::timestamptz)
+  AND (
+    $7::text = ''
+    OR notifications.search_text LIKE '%' || lower(normalize($7::text, NFC)) || '%'
+    OR (notifications.app_name = '' AND notifications.app_id = ANY($8::text[]))
+  )
+ORDER BY notifications.id DESC
+LIMIT $9::bigint
+`
+
+type ListNotificationsParams struct {
+	Before      uuid.UUID
+	DeviceIds   []string
+	Platform    string
+	AppIds      []string
+	Since       *time.Time
+	Until       *time.Time
+	Search      string
+	NamedAppIds []string
+	RowLimit    int64
+}
+
+type ListNotificationsRow struct {
+	ID           uuid.UUID
+	DeviceID     string
+	Platform     string
+	AppID        string
+	AppName      string
+	Title        string
+	Body         string
+	Conversation string
+	PostedAt     time.Time
+	KnownAppName *string
+	IconUrl      *string
+	RecheckAt    *time.Time
+}
+
+func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
+	rows, err := q.db.Query(ctx, listNotifications,
+		arg.Before,
+		arg.DeviceIds,
+		arg.Platform,
+		arg.AppIds,
+		arg.Since,
+		arg.Until,
+		arg.Search,
+		arg.NamedAppIds,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationsRow{}
+	for rows.Next() {
+		var i ListNotificationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Platform,
+			&i.AppID,
+			&i.AppName,
+			&i.Title,
+			&i.Body,
+			&i.Conversation,
+			&i.PostedAt,
+			&i.KnownAppName,
+			&i.IconUrl,
+			&i.RecheckAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRulesForDevice = `-- name: ListRulesForDevice :many
+SELECT kind, pattern FROM notification_rules
+WHERE device_id IS NULL OR device_id = $1::text
+`
+
+type ListRulesForDeviceRow struct {
+	Kind    string
+	Pattern string
+}
+
+func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]ListRulesForDeviceRow, error) {
+	rows, err := q.db.Query(ctx, listRulesForDevice, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRulesForDeviceRow{}
+	for rows.Next() {
+		var i ListRulesForDeviceRow
+		if err := rows.Scan(&i.Kind, &i.Pattern); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockContent = `-- name: LockContent :exec
+SELECT pg_advisory_xact_lock($1::bigint)
+`
+
+func (q *Queries) LockContent(ctx context.Context, content int64) error {
+	_, err := q.db.Exec(ctx, lockContent, content)
+	return err
+}
+
+const saveApp = `-- name: SaveApp :exec
+INSERT INTO app_icons (app_id, app_name, icon_url, recheck_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (app_id) DO UPDATE
+SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
+    icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
+    recheck_at = excluded.recheck_at
+`
+
+type SaveAppParams struct {
+	AppID     string
+	AppName   string
+	IconUrl   *string
+	RecheckAt time.Time
+}
+
+func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
+	_, err := q.db.Exec(ctx, saveApp,
+		arg.AppID,
+		arg.AppName,
+		arg.IconUrl,
+		arg.RecheckAt,
+	)
+	return err
 }

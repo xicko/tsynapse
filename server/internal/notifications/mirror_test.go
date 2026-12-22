@@ -1,0 +1,230 @@
+package notifications
+
+import (
+	"context"
+	"encoding/binary"
+	"net/http"
+	"net/url"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+func TestMirrorStoresPublishesAndPushes(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+
+	result := mirror(t, api, phone, map[string]any{"appName": "Chat"})
+	wantOutcome(t, result, outcomeStored)
+
+	page := list(t, api, nil)
+	want := Notification{
+		NotificationContent: NotificationContent{
+			Platform: "android", AppID: "com.example.chat", AppName: "Chat", Title: "Ann", Body: "See you at six",
+			Conversation: "Family", PostedAt: time.Date(2030, 5, 1, 11, 59, 58, 0, time.UTC),
+		},
+		ID:       result.NotificationID,
+		DeviceID: phone.DeviceID,
+	}
+	if len(page.Items) != 1 || !reflect.DeepEqual(page.Items[0], want) {
+		t.Fatalf("listed %+v, want %+v", page.Items, want)
+	}
+	if published := h.Events.Published(); len(published) != 1 || published[0] != events.NotificationCreated {
+		t.Fatalf("published %v", published)
+	}
+	sent := h.Push.Sent()
+	wantMessage := core.Message{
+		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true,
+		Data:            map[string]string{"notificationId": result.NotificationID, "deviceId": phone.DeviceID},
+		ExcludeDeviceID: phone.DeviceID,
+	}
+	if len(sent) != 1 || !reflect.DeepEqual(sent[0], wantMessage) {
+		t.Fatalf("pushed %+v, want %+v", sent, wantMessage)
+	}
+}
+
+func TestMirrorAcceptsOnlyTheDeviceItself(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+
+	response := h.serve(t, tablet).Post("/devices/"+phone.DeviceID+"/notifications", message(nil))
+	coretest.WantStatus(t, response.Code, http.StatusForbidden)
+	if h.count(t) != 0 || len(h.Events.Published()) != 0 || len(h.Push.Sent()) != 0 {
+		t.Fatal("another device mirrored a notification for the phone")
+	}
+}
+
+func TestMirrorDropsRepeats(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	fromPhone, fromTablet := h.serve(t, phone), h.serve(t, tablet)
+
+	wantOutcome(t, mirror(t, fromPhone, phone, nil), outcomeStored)
+	h.clock.advance(29 * time.Second)
+	wantOutcome(t, mirror(t, fromPhone, phone, map[string]any{"postedAt": "2030-05-01T12:00:27Z"}), outcomeDuplicate)
+	if len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
+		t.Fatal("a repeat was published or pushed")
+	}
+
+	wantOutcome(t, mirror(t, fromTablet, tablet, nil), outcomeStored)
+	for _, change := range []map[string]any{
+		{"title": "Bob"}, {"body": "See you at seven"}, {"conversation": "Work"}, {"appId": "com.example.mail"},
+		{"title": "Ann See", "body": "you at six"},
+	} {
+		wantOutcome(t, mirror(t, fromPhone, phone, change), outcomeStored)
+	}
+
+	h.clock.advance(time.Second)
+	wantOutcome(t, mirror(t, fromPhone, phone, nil), outcomeStored)
+}
+
+func TestMirrorDropsRepeatsAfterARestart(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	wantOutcome(t, mirror(t, h.serve(t, phone), phone, nil), outcomeStored)
+	h.service = h.newService()
+	wantOutcome(t, mirror(t, h.serve(t, phone), phone, nil), outcomeDuplicate)
+}
+
+func TestMirrorStoresOneOfRacingRepeats(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	first := h.serve(t, phone)
+	h.service = h.newService()
+	second := h.serve(t, phone)
+
+	const rounds, racers = 12, 8
+	for round := range rounds {
+		outcomes := make(chan string, racers)
+		start := make(chan struct{})
+		var racing sync.WaitGroup
+		for racer := range racers {
+			api := first
+			if racer%2 == 1 {
+				api = second
+			}
+			racing.Go(func() {
+				<-start
+				response := api.Post("/devices/"+phone.DeviceID+"/notifications", message(map[string]any{"title": strings.Repeat("a", round+1)}))
+				outcomes <- coretest.Decode[MirrorResult](t, response.Body.Bytes()).Outcome
+			})
+		}
+		close(start)
+		racing.Wait()
+		close(outcomes)
+		counts := map[string]int{}
+		for outcome := range outcomes {
+			counts[outcome]++
+		}
+		if counts[outcomeStored] != 1 || counts[outcomeDuplicate] != racers-1 {
+			t.Fatalf("round %d ended with %v", round, counts)
+		}
+	}
+	if h.count(t) != rounds || len(h.Push.Sent()) != rounds || len(h.Events.Published()) != rounds {
+		t.Fatalf("stored %d, pushed %d, published %d, want %d of each", h.count(t), len(h.Push.Sent()), len(h.Events.Published()), rounds)
+	}
+}
+
+func TestMirrorTreatsAClonedAppAsTheApp(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+
+	wantOutcome(t, mirror(t, api, phone, map[string]any{"appId": "com.example.chat_9f86d081884c7d65"}), outcomeStored)
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
+	wantOutcome(t, mirror(t, api, phone, map[string]any{"appId": "com.example.chat.a3f5c9d2"}), outcomeDuplicate)
+
+	for _, appID := range []string{"com.example.chat", "com.example.chat.a3f5c9d2"} {
+		page := list(t, api, url.Values{"appId": {appID}})
+		if len(page.Items) != 1 || page.Items[0].AppID != "com.example.chat" {
+			t.Fatalf("filtering by %s listed %+v", appID, page.Items)
+		}
+	}
+}
+
+func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	content := NotificationContent{Platform: "android", AppID: "com.example.chat", Title: "Ann", PostedAt: h.clock.now()}
+	digest := fingerprint(phone.DeviceID, content)
+
+	holder, err := h.database.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = holder.Rollback(context.Background()) })
+	if _, err := holder.Exec(t.Context(), "SELECT pg_advisory_xact_lock($1)", int64(binary.BigEndian.Uint64(digest)>>1)); err != nil {
+		t.Fatal(err)
+	}
+	ctx, hangUp := context.WithCancel(identity.WithCaller(t.Context(), phone))
+	defer hangUp()
+	outcomes := make(chan string, 1)
+	go func() {
+		result, err := h.service.mirror(ctx, &MirrorInput{DeviceID: phone.DeviceID, Body: content})
+		if err != nil {
+			outcomes <- err.Error()
+			return
+		}
+		outcomes <- result.Body.Outcome
+	}()
+	eventually(t, "the request waits for the lock", func() bool {
+		var waiting int
+		err := h.database.QueryRow(t.Context(), `SELECT count(*) FROM pg_locks
+			WHERE locktype = 'advisory' AND NOT granted
+			AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).Scan(&waiting)
+		return err == nil && waiting == 1
+	})
+	hangUp()
+	if err := holder.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if outcome := <-outcomes; outcome != outcomeStored {
+		t.Fatalf("the request ended with %q", outcome)
+	}
+	if h.count(t) != 1 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
+		t.Fatal("the notification was stored without being announced")
+	}
+}
+
+func TestMirrorHandlesOddContent(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+
+	wantOutcome(t, mirror(t, api, phone, map[string]any{"title": "a\x00b", "body": strings.Repeat("я", 10000)}), outcomeStored)
+	page := list(t, api, nil)
+	if page.Items[0].Title != "ab" || utf8.RuneCountInString(page.Items[0].Body) != 10000 {
+		t.Fatal("the text was not kept")
+	}
+	if pushed := h.Push.Sent()[0].Body; utf8.RuneCountInString(pushed) != pushTextLimit || !strings.HasSuffix(pushed, "…") {
+		t.Fatalf("pushed %d characters", utf8.RuneCountInString(pushed))
+	}
+
+	for name, change := range map[string]map[string]any{
+		"blank app":        {"appId": " \x00 "},
+		"unknown platform": {"platform": "ios"},
+		"long title":       {"title": strings.Repeat("a", 1001)},
+		"long body":        {"body": strings.Repeat("a", 10001)},
+		"bad time":         {"postedAt": "yesterday"},
+		"time past 9999":   {"postedAt": "9999-12-31T23:59:59-10:00"},
+		"time before 0000": {"postedAt": "0000-01-01T00:00:00+10:00"},
+		"unknown field":    {"deviceId": tablet.DeviceID},
+	} {
+		response := api.Post("/devices/"+phone.DeviceID+"/notifications", message(change))
+		if response.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s answered %d", name, response.Code)
+		}
+	}
+	if h.count(t) != 1 || len(list(t, api, nil).Items) != 1 {
+		t.Fatal("bad input was stored")
+	}
+}
