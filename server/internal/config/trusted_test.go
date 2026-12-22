@@ -13,9 +13,10 @@ func TestLoadHubReadsTrustedNodes(t *testing.T) {
 		setting string
 		want    TrustedNodes
 	}{
-		"nothing": {"", nil},
-		"an id":   {"adb:nTESTa1CNTRL", TrustedNodes{nodelink.CapabilityADB: {IDs: []string{"nTESTa1CNTRL"}}}},
-		"a name":  {"terminal:laptop.example.ts.net", TrustedNodes{nodelink.CapabilityTerminal: {Names: []string{"laptop.example.ts.net"}}}},
+		"nothing":                         {"", nil},
+		"an id":                           {"adb:nTESTa1CNTRL", TrustedNodes{nodelink.CapabilityADB: {IDs: []string{"nTESTa1CNTRL"}}}},
+		"a name":                          {"terminal:laptop.example.ts.net", TrustedNodes{nodelink.CapabilityTerminal: {Names: []string{"laptop.example.ts.net"}}}},
+		"an id of another control server": {"agent:12", TrustedNodes{nodelink.CapabilityAgent: {IDs: []string{"12"}}}},
 		"several": {
 			"adb:nTESTa1CNTRL,agent:desk-2.example.ts.net,adb:laptop.example.ts.net",
 			TrustedNodes{
@@ -38,7 +39,7 @@ func TestLoadHubReadsTrustedNodes(t *testing.T) {
 }
 
 func TestLoadHubRefusesBrokenTrustedNodes(t *testing.T) {
-	const pair, capability, device = "is not a capability:node pair", "is not one of", "is neither a device id nor"
+	const pair, capability, device = "is not a capability:node pair", "is not one of", "is neither a device id such as"
 	for name, test := range map[string]struct{ setting, problem string }{
 		"no capability":       {"laptop.example.ts.net", pair},
 		"a blank capability":  {" :nTESTa1CNTRL", pair},
@@ -49,7 +50,11 @@ func TestLoadHubRefusesBrokenTrustedNodes(t *testing.T) {
 		"every capability":    {"*:nTESTa1CNTRL", capability},
 		"every node":          {"adb:*", device},
 		"every node of a net": {"adb:*.example.ts.net", device},
-		"a short name":        {"adb:laptop-2", device},
+		"a short name":        {"adb:laptop", device},
+		"a capital name":      {"adb:Laptop", device},
+		"a name in capitals":  {"adb:LAPTOP", device},
+		"a numbered name":     {"adb:nas2", device},
+		"a hyphenated name":   {"adb:laptop-2", device},
 		"two nodes in one":    {"adb:nTESTa1CNTRL nTESTb2CNTRL", device},
 		"an empty label":      {"adb:laptop..ts.net", device},
 		"a tag":               {"adb:tag:server", device},

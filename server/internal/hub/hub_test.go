@@ -75,7 +75,7 @@ func TestNodeLinksToTheHub(t *testing.T) {
 	waitForNode(t, handler, false)
 }
 
-func waitForNode(t *testing.T, handler http.Handler, connected bool) {
+func waitForNode(t *testing.T, handler http.Handler, connected bool) nodes.Node {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
@@ -85,9 +85,10 @@ func waitForNode(t *testing.T, handler http.Handler, connected bool) {
 		handler.ServeHTTP(recorder, request)
 		listed := coretest.Decode[nodes.NodeList](t, recorder.Body.Bytes())
 		if len(listed.Items) == 1 && listed.Items[0].Connected == connected {
-			return
+			return listed.Items[0]
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatalf("the node never became connected = %v", connected)
+	return nodes.Node{}
 }

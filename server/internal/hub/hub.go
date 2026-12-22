@@ -107,7 +107,7 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 		options.Web = web.Handler(os.DirFS(h.config.WebDir))
 	}
 	if h.config.Environment == config.Development {
-		me := identity.Caller{Login: "dev@localhost", DisplayName: "Developer", DeviceID: "dev", DeviceName: "localhost"}
+		me := identity.Caller{Login: "dev@localhost", DisplayName: "Developer", DeviceID: "nDEVELOPER", DeviceName: "localhost"}
 		options.Resolver = identity.Fixed{Caller: me}
 		options.Policy = identity.Policy{Logins: []string{me.Login}}
 		options.AllowedHosts = append(options.AllowedHosts, "127.0.0.1", "localhost")

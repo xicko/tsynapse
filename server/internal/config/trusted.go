@@ -13,9 +13,9 @@ import (
 
 var (
 	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
-	deviceID    = regexp.MustCompile(`^[0-9A-Za-z]+$`)
+	deviceID    = regexp.MustCompile(`^(n[0-9A-Za-z]+[A-Z]|[0-9]+)$`)
 	magicDNS    = regexp.MustCompile(`^[0-9a-z-]+(\.[0-9a-z-]+)+$`)
-	errNoDevice = errors.New("is neither a device id nor a full MagicDNS name such as laptop.example.ts.net")
+	errNoDevice = errors.New("is neither a device id such as nTESTa1CNTRL nor a full MagicDNS name such as laptop.example.ts.net")
 	errAddress  = errors.New("is an address, use the device id or the full MagicDNS name")
 )
 

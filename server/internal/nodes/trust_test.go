@@ -147,9 +147,8 @@ func TestWhichNodesMatch(t *testing.T) {
 		trusted         bool
 	}{
 		"the id":                      {"adb:nLAPTOP1CNTRL", "nLAPTOP1CNTRL", "other.example.ts.net", true},
-		"the id in another case":      {"adb:nlaptop1cntrl", "nLAPTOP1CNTRL", "laptop.example.ts.net", false},
+		"the id in another case":      {"adb:nlaptop1CNTRL", "nLAPTOP1CNTRL", "laptop.example.ts.net", false},
 		"the name in another case":    {"adb:Laptop.example.ts.net", "nLAPTOP1CNTRL", "LAPTOP.example.ts.net", true},
-		"the short name":              {"adb:laptop", "nLAPTOP1CNTRL", "laptop.example.ts.net", false},
 		"the name on another tailnet": {"adb:laptop.example.ts.net", "nLAPTOP1CNTRL", "laptop.sample.ts.net", false},
 		"a longer name":               {"adb:laptop.example.ts.net", "nLAPTOP1CNTRL", "my.laptop.example.ts.net", false},
 		"a name that is a trusted id": {"adb:12345", "n9", "12345", false},

@@ -106,6 +106,33 @@ func TestAPINReachesOnlyATrustedNode(t *testing.T) {
 	}
 }
 
+func TestTheDevelopmentNodeSuggestsAnEntryThatWorks(t *testing.T) {
+	t.Parallel()
+	withheld := developmentNode(t, "terminal:nOTHER9CNTRL").Withheld
+	if len(withheld) != 1 {
+		t.Fatalf("withheld %+v, want adb", withheld)
+	}
+	reason := withheld[0].Reason
+	suggested := reason[strings.LastIndex(reason, " ")+1:]
+	if used := developmentNode(t, suggested).Capabilities; !slices.Contains(used, "adb") {
+		t.Fatalf("%q did not help, the node is used for %v", suggested, used)
+	}
+}
+
+func developmentNode(t *testing.T, trusted string) nodes.Node {
+	t.Helper()
+	settings := config.Hub{Environment: config.Development}
+	if err := settings.TrustedNodes.UnmarshalText([]byte(trusted)); err != nil {
+		t.Fatal(err)
+	}
+	handler, _, err := New(settings, databasetest.New(t), slog.New(slog.DiscardHandler)).Handler(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	startNode(t, handler, phoneExecutor{})
+	return waitForNode(t, handler, true)
+}
+
 type tailnet struct {
 	hub *Hub
 }
@@ -138,7 +165,18 @@ func (n tailnet) handlerFor(caller identity.Caller) http.Handler {
 
 func (n tailnet) link(t *testing.T, caller identity.Caller, executor node.Executor) {
 	t.Helper()
-	server := httptest.NewServer(n.handlerFor(caller))
+	startNode(t, n.handlerFor(caller), executor)
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if n.lists(t, caller) {
+			return
+		}
+	}
+	t.Fatalf("%s never linked", caller.DeviceName)
+}
+
+func startNode(t *testing.T, handler http.Handler, executor node.Executor) {
+	t.Helper()
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	settings := config.Node{HubURL: server.URL, Capabilities: []string{string(executor.Capability())}}
 	linked, err := node.New(t.Context(), settings, []node.Executor{executor}, slog.New(slog.DiscardHandler))
@@ -154,12 +192,6 @@ func (n tailnet) link(t *testing.T, caller identity.Caller, executor node.Execut
 			t.Error(err)
 		}
 	})
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
-		if n.lists(t, caller) {
-			return
-		}
-	}
-	t.Fatalf("%s never linked", caller.DeviceName)
 }
 
 func (n tailnet) lists(t *testing.T, caller identity.Caller) bool {
