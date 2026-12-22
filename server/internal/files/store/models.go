@@ -23,4 +23,5 @@ type File struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	HashState     []byte
+	KeepSeconds   *int64
 }

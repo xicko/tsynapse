@@ -99,6 +99,12 @@ func (s *Service) describe(input *CreateUploadInput) (description, error) {
 		return description{}, invalid("body.expiresAt", "must be in the future", body.ExpiresAt)
 	}
 	described := description{name: body.Name, mediaType: mediaType, size: body.SizeBytes, expiresAt: body.ExpiresAt}
+	if body.KeepSeconds > 0 {
+		if body.ExpiresAt != nil {
+			return description{}, invalid("body.keepSeconds", "cannot be combined with expiresAt", body.KeepSeconds)
+		}
+		described.keepSeconds = &body.KeepSeconds
+	}
 	if body.SHA256 != "" {
 		sum, err := hex.DecodeString(body.SHA256)
 		if err != nil {

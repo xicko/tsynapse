@@ -20,11 +20,12 @@ import (
 const pushCategory = "files"
 
 type description struct {
-	name      string
-	mediaType string
-	size      int64
-	sha256    []byte
-	expiresAt *time.Time
+	name        string
+	mediaType   string
+	size        int64
+	sha256      []byte
+	expiresAt   *time.Time
+	keepSeconds *int64
 }
 
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
@@ -34,14 +35,15 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 		return store.File{}, fmt.Errorf("name the upload: %w", err)
 	}
 	parameters := store.CreateUploadParams{
-		ID:        id,
-		DeviceID:  caller.DeviceID,
-		Name:      described.name,
-		MediaType: described.mediaType,
-		SizeBytes: described.size,
-		Sha256:    described.sha256,
-		ExpiresAt: described.expiresAt,
-		Now:       now,
+		ID:          id,
+		DeviceID:    caller.DeviceID,
+		Name:        described.name,
+		MediaType:   described.mediaType,
+		SizeBytes:   described.size,
+		Sha256:      described.sha256,
+		ExpiresAt:   described.expiresAt,
+		KeepSeconds: described.keepSeconds,
+		Now:         now,
 	}
 	if described.size == 0 {
 		sum := sha256.Sum256(nil)
@@ -50,6 +52,10 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 		}
 		parameters.Sha256 = sum[:]
 		parameters.CompletedAt = &now
+		if described.keepSeconds != nil {
+			expiresAt := now.Add(time.Duration(*described.keepSeconds) * time.Second)
+			parameters.ExpiresAt = &expiresAt
+		}
 	}
 	upload, err := s.admit(ctx, parameters)
 	if err != nil {

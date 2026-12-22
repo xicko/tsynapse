@@ -581,9 +581,16 @@
         "additionalProperties": false,
         "properties": {
           "expiresAt": {
-            "description": "When the finished file is deleted",
+            "description": "When the file is deleted, finished or not",
             "format": "date-time",
             "type": "string"
+          },
+          "keepSeconds": {
+            "description": "How long the finished file is kept, counted from its last byte. Not together with expiresAt",
+            "format": "int64",
+            "maximum": 315360000,
+            "minimum": 1,
+            "type": "integer"
           },
           "mediaType": {
             "default": "application/octet-stream",

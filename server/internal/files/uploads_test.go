@@ -92,6 +92,31 @@ func TestEmptyFileIsCompleteAtOnce(t *testing.T) {
 	h.want(h.propose(map[string]any{"name": "empty", "sizeBytes": 0, "sha256": hashOf([]byte("x"))}), http.StatusUnprocessableEntity)
 }
 
+func TestAFileIsKeptFromItsLastByte(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	upload := h.create(map[string]any{"name": "slow", "sizeBytes": 100, "keepSeconds": 3600})
+	if want := h.clock.Now().Add(uploadLifetime); !upload.ExpiresAt.Equal(want) {
+		t.Fatalf("the unfinished upload expires at %s, want %s", upload.ExpiresAt, want)
+	}
+	h.wantAppended(h.append(upload.ID, 0, pattern(50, 1)), 50, "incomplete")
+	h.clock.advance(3 * time.Hour)
+	if err := h.service.expire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	h.wantAppended(h.append(upload.ID, 50, pattern(50, 1)), 100, "complete")
+
+	empty := h.create(map[string]any{"name": "empty", "sizeBytes": 0, "keepSeconds": 3600})
+	for _, id := range []string{upload.ID, empty.ID} {
+		if expiry, want := h.file(id).ExpiresAt, h.clock.Now().Add(time.Hour); expiry == nil || !expiry.Equal(want) {
+			t.Fatalf("the finished file expires at %v, want %s", expiry, want)
+		}
+	}
+	h.clock.advance(time.Hour)
+	h.want(h.get("/files/"+upload.ID), http.StatusNotFound)
+	h.want(h.get("/files/"+empty.ID), http.StatusNotFound)
+}
+
 func TestMismatchDiscardsTheUpload(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -123,6 +148,9 @@ func TestCreateRejectsBadInput(t *testing.T) {
 		"a bad media type":   {"name": "a", "sizeBytes": 1, "mediaType": "text/\r\nX-Evil: 1"},
 		"a past expiry":      {"name": "a", "sizeBytes": 1, "expiresAt": h.clock.Now().Add(-time.Second)},
 		"an expiry of now":   {"name": "a", "sizeBytes": 1, "expiresAt": h.clock.Now()},
+		"a time of zero":     {"name": "a", "sizeBytes": 1, "keepSeconds": 0},
+		"an endless time":    {"name": "a", "sizeBytes": 1, "keepSeconds": 315360001},
+		"two expiries":       {"name": "a", "sizeBytes": 1, "keepSeconds": 60, "expiresAt": h.clock.Now().Add(time.Hour)},
 		"an unknown field":   {"name": "a", "sizeBytes": 1, "path": "/etc/passwd"},
 	}
 	for name, fields := range cases {

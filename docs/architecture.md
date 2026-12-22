@@ -86,6 +86,7 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 
 - **One id, one path.** Content is written to `TSYN_FILES_DIR/<id>` from the first byte and never moves. The row decides whether it is an upload or a file, so completing one is a single update.
 - **The row is the truth about progress.** A chunk is flushed to disk before its offset and the state of the hash are saved. After a crash, whatever lies past the saved offset is cut off and sent again.
+- **An unfinished upload is kept for 24 hours**, or until its `expiresAt`. `keepSeconds` counts from the last byte instead, so a slow upload does not use up the time its file is kept.
 - **A chunk that breaks off is kept.** The hub saves the bytes that arrived, also when it stops or when nothing arrives for 30 seconds.
 - **One chunk at a time.** A second append waits for the first, then hears the right offset. It waits at most 45 seconds, and at most 8 appends wait per upload. The newest goes first, because an older one often belongs to a connection that is already gone.
 - **A download ends** when the client takes less than 64 KiB in 30 seconds or when the hub stops. The client asks for the rest with a range.

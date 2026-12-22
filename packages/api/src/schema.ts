@@ -920,9 +920,14 @@ export interface components {
     readonly CreateUploadInputBody: {
       /**
        * Format: date-time
-       * @description When the finished file is deleted
+       * @description When the file is deleted, finished or not
        */
       readonly expiresAt?: string;
+      /**
+       * Format: int64
+       * @description How long the finished file is kept, counted from its last byte. Not together with expiresAt
+       */
+      readonly keepSeconds?: number;
       /** @default application/octet-stream */
       readonly mediaType: string;
       readonly name: string;

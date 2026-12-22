@@ -20,10 +20,11 @@ WHERE id = sqlc.arg('id')
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz);
 
 -- name: CreateUpload :one
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, completed_at, created_at, updated_at)
 VALUES (
     sqlc.arg('id'), sqlc.arg('device_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
-    sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
+    sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('keep_seconds'), sqlc.narg('completed_at'),
+    sqlc.arg('now'), sqlc.arg('now')
 )
 RETURNING *;
 
@@ -41,6 +42,7 @@ UPDATE files
 SET received_bytes = size_bytes,
     sha256 = sqlc.arg('sha256'),
     hash_state = NULL,
+    expires_at = coalesce(sqlc.arg('now')::timestamptz + make_interval(secs => keep_seconds), expires_at),
     completed_at = sqlc.arg('now')::timestamptz,
     updated_at = sqlc.arg('now')::timestamptz
 WHERE id = sqlc.arg('id')

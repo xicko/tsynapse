@@ -53,11 +53,12 @@ type PathInput struct {
 
 type CreateUploadInput struct {
 	Body struct {
-		Name      string     `json:"name" minLength:"1" maxLength:"255"`
-		MediaType string     `json:"mediaType,omitempty" maxLength:"255" default:"application/octet-stream"`
-		SizeBytes int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`
-		SHA256    string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
-		ExpiresAt *time.Time `json:"expiresAt,omitempty" doc:"When the finished file is deleted"`
+		Name        string     `json:"name" minLength:"1" maxLength:"255"`
+		MediaType   string     `json:"mediaType,omitempty" maxLength:"255" default:"application/octet-stream"`
+		SizeBytes   int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`
+		SHA256      string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
+		ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the file is deleted, finished or not"`
+		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. Not together with expiresAt"`
 	}
 }
 
