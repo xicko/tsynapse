@@ -25,7 +25,7 @@ const (
 	outcomeBlocked   = "blocked"
 
 	repeatWindow  = 30 * time.Second
-	storeTimeout  = 10 * time.Second
+	finishTimeout = 10 * time.Second
 	pushTextLimit = 500
 	pushCategory  = "notification"
 )
@@ -47,7 +47,8 @@ func (s *Service) mirror(ctx context.Context, input *MirrorInput) (*core.Output[
 		return mirrorOutput(MirrorResult{Outcome: outcomeBlocked}), nil
 	}
 
-	ctx = context.WithoutCancel(ctx)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
 	id, err := s.store(ctx, caller.DeviceID, content)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return mirrorOutput(MirrorResult{Outcome: outcomeDuplicate}), nil
@@ -81,8 +82,6 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 }
 
 func (s *Service) store(ctx context.Context, deviceID string, content NotificationContent) (uuid.UUID, error) {
-	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
-	defer cancel()
 	digest := fingerprint(deviceID, content)
 	var id uuid.UUID
 	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {

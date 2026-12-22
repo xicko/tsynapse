@@ -195,6 +195,32 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 	}
 }
 
+type timedPush struct {
+	remaining chan time.Duration
+}
+
+func (p timedPush) Send(ctx context.Context, _ core.Message) error {
+	deadline, limited := ctx.Deadline()
+	if !limited {
+		p.remaining <- 0
+		return nil
+	}
+	p.remaining <- time.Until(deadline)
+	return nil
+}
+
+func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	push := timedPush{remaining: make(chan time.Duration, 1)}
+	h.Dependencies.Push = push
+	h.service = h.newService()
+	wantOutcome(t, mirror(t, h.serve(t, phone), phone, nil), outcomeStored)
+	if remaining := <-push.remaining; remaining <= 0 || remaining > finishTimeout {
+		t.Fatalf("the push had %s left", remaining)
+	}
+}
+
 func TestMirrorHandlesOddContent(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
