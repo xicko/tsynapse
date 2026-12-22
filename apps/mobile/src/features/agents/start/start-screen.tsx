@@ -8,7 +8,7 @@ import { QueryView } from '@/queries/query-view';
 
 import { useSession } from '../sessions/session-queries';
 
-import { choicesOf, stillPossible } from './choices';
+import { choicesOf } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { StartForm } from './start-form';
 import { useStartOptions } from './start-queries';
@@ -31,14 +31,7 @@ function Start({ prompt = '', settings }: StartProps) {
             message="Run tsyn node on a computer and it appears here."
           />
         ) : (
-          <StartForm
-            options={options}
-            initial={{
-              prompt,
-              policy: settings.policy,
-              choices: stillPossible(settings.choices, options),
-            }}
-          />
+          <StartForm options={options} initial={{ prompt, ...settings }} />
         )
       }
     </QueryView>

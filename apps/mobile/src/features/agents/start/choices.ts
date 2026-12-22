@@ -43,15 +43,14 @@ export function stillPossible(choices: Choices, options: readonly StartOption[])
   );
 }
 
-export function targetsOf(choices: Choices, options: readonly StartOption[]): AgentTarget[] {
-  return Object.entries(stillPossible(choices, options)).flatMap(
-    ([nodeId, { provider, directories, model }]) =>
-      directories.map((directory) => ({
-        nodeId,
-        provider,
-        directory,
-        ...(model.trim() ? { model: model.trim() } : {}),
-      })),
+export function targetsOf(choices: Choices): AgentTarget[] {
+  return Object.entries(choices).flatMap(([nodeId, { provider, directories, model }]) =>
+    directories.map((directory) => ({
+      nodeId,
+      provider,
+      directory,
+      ...(model.trim() ? { model: model.trim() } : {}),
+    })),
   );
 }
 

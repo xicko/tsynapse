@@ -84,7 +84,8 @@ export function StartForm({ options, initial }: StartFormProps) {
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const targets = targetsOf(draft.choices, options);
+  const choices = stillPossible(draft.choices, options);
+  const targets = targetsOf(choices);
   const promptError = draft.prompt.trim() === '' ? 'Write what the agent should do.' : undefined;
   const targetError = targetProblem(targets.length);
 
@@ -99,12 +100,12 @@ export function StartForm({ options, initial }: StartFormProps) {
   const submit = () => {
     setTried(true);
     if (promptError || targetError || start.isPending) return;
-    const { prompt, policy, choices } = draft;
+    const { prompt, policy } = draft;
     start.mutate(
       { prompt, approvalPolicy: policy, targets },
       {
         onSuccess: ({ items }) => {
-          if (!retrying) remember(hubUrl, { policy, choices: stillPossible(choices, options) });
+          if (!retrying) remember(hubUrl, { policy, choices });
           const [only] = items;
           if (items.length === 1 && only && only.state !== 'failed') {
             router.replace(sessionHref(only.id));
@@ -156,7 +157,7 @@ export function StartForm({ options, initial }: StartFormProps) {
                   key={option.node.id}
                   option={option}
                   recent={recentFolders(sessions, option.node.id)}
-                  choice={draft.choices[option.node.id]}
+                  choice={choices[option.node.id]}
                   onChange={(choice) => choose(option.node.id, choice)}
                 />
               ))}

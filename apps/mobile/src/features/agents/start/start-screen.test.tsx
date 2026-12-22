@@ -294,6 +294,25 @@ describe('the last choices', () => {
   });
 });
 
+test('starting again keeps a computer that connects while the form is open', async () => {
+  const { nodes, providers } = agents.known;
+  const session = agents.session({ nodeId: 'laptop', provider: 'codex', directory: '/code' });
+  agents.known.nodes = [computer('desk'), computer('laptop', { connected: false })];
+  agents.known.providers = {
+    ...providers,
+    items: providers.items.filter(({ nodeId }) => nodeId === 'desk'),
+  };
+  await openStart(`/agents/start?from=${session.id}`);
+  await hub.connect();
+  expect(screen.getByText('Not connected')).toBeOnTheScreen();
+  expect(screen.queryByRole('checkbox', { name: /^laptop/ })).toBeNull();
+  Object.assign(agents.known, { nodes, providers });
+  hub.publish({ type: 'node.updated', data: { nodeId: 'laptop' } });
+  expect(await screen.findByRole('checkbox', { name: /^laptop/ })).toBeChecked();
+  expect(choice('checkbox', '/code')).toBeChecked();
+  expect(choice('checkbox', /^desk/)).not.toBeChecked();
+});
+
 test('starting again takes the settings and the prompt of the session', async () => {
   answerStarts();
   const session = agents.session({
