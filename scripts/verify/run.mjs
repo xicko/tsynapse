@@ -10,6 +10,7 @@ import { checkEnvironment, findMissing } from './tools.mjs';
 import { turnPort } from './turn.mjs';
 
 const shownFiles = 20;
+const showing = 'git update-index --no-skip-worktree --no-assume-unchanged <file>';
 
 function describeFiles(files) {
   const rest = files.length - shownFiles;
@@ -25,14 +26,14 @@ function interruption(signal) {
 }
 
 async function isUnclean(repository, report) {
-  const uncommitted = await repository.uncommitted();
-  const ignored = await repository.ignoredSources();
-  const reasons = [
-    ...(uncommitted.length > 0 ? ['not committed:', ...describeFiles(uncommitted)] : []),
-    ...(ignored.length > 0
-      ? ['ignored by Git, so not in a merge:', ...describeFiles(ignored)]
-      : []),
-  ];
+  const findings = {
+    'not committed:': await repository.uncommitted(),
+    'ignored by Git, so not in a merge:': await repository.ignoredSources(),
+    [`hidden from git status, undo it with ${showing}:`]: await repository.hidden(),
+  };
+  const reasons = Object.entries(findings).flatMap(([reason, files]) =>
+    files.length > 0 ? [reason, ...describeFiles(files)] : [],
+  );
   if (reasons.length > 0) await report.fail('clean', reasons);
   return reasons.length > 0;
 }

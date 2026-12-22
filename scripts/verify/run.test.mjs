@@ -51,6 +51,14 @@ for (const [what, change, reason = /not committed:\n.*(generated|new)\.txt$/m] o
     },
     /ignored by Git, so not in a merge:\n +build\/$/m,
   ],
+  ...['skip-worktree', 'assume-unchanged'].map((mark) => [
+    `a change that the mark ${mark} hides`,
+    (project) => {
+      project.git('update-index', `--${mark}`, 'generated.txt');
+      project.write('generated.txt', 'edited\n');
+    },
+    /hidden from git status, .*:\n +generated\.txt$/m,
+  ]),
   [
     'a new file that Git was told not to list',
     (project) => {

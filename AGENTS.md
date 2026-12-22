@@ -37,7 +37,7 @@ pnpm verify           # everything the workflows run, the gate before a merge
 `pnpm verify` runs the commands of `.github/workflows` side by side on this computer, prints one line for each and ends with `VERIFY PASSED` and the tested tree, or with `VERIFY FAILED` and the reason. The output of each check stays in `.verify/`.
 
 - **It needs** Go, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
-- **It refuses** files that are not committed, source files that Git ignores, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
+- **It refuses** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
 - **The desktop app and the Kotlin tests** run when the change touches the paths in `desktop.yml` or `android.yml`, or with `--all`. They need Rust, and the Android SDK with Java 17.
 - **One run at a time on a computer.** Port 7429 on loopback keeps runs apart, and a second one waits.
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.

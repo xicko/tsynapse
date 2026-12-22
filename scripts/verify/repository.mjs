@@ -40,6 +40,12 @@ export function openRepository(folder, environment) {
         .map((entry) => entry.slice(3))
         .filter((path) => !outputs.some((output) => output.test(path))),
 
+    hidden: async () =>
+      (await git('ls-files', '-v', '-z'))
+        .split('\0')
+        .filter((entry) => /^[a-zS] /.test(entry))
+        .map((entry) => entry.slice(2)),
+
     changedSince: async (base) =>
       (await git('diff', '--name-only', '--no-renames', '-z', base, 'HEAD'))
         .split('\0')
