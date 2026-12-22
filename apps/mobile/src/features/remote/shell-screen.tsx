@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { EmptyState, PlatformIcon } from '@tsynapse/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Button, SizableText, Tabs, Text, View, XStack } from 'tamagui';
@@ -24,10 +24,10 @@ const sections = [
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
-function findSelected(devices: readonly Device[], deviceId: string | null): Device | undefined {
+function findSelected(devices: readonly Device[], chosenId: string | null): Device | undefined {
   const ready = devices.filter((device) => adbAddress(device) !== undefined);
-  const chosen = ready.find(({ id }) => id === deviceId);
-  return chosen ?? (ready.length === 1 ? ready[0] : undefined);
+  if (chosenId !== null) return ready.find(({ id }) => id === chosenId);
+  return ready.length === 1 ? ready[0] : undefined;
 }
 
 function DeviceSelector({ selected }: { readonly selected: Device | undefined }) {
@@ -39,9 +39,7 @@ function DeviceSelector({ selected }: { readonly selected: Device | undefined })
       borderBottomWidth={1}
       borderBottomColor="$borderColor"
       aria-label={selected ? `Device: ${selected.displayName}` : 'Select device'}
-      onPress={() =>
-        void SheetManager.show('remote-device-sheet', { payload: { selectedId: selected?.id } })
-      }
+      onPress={() => void SheetManager.show('remote-device-sheet')}
     >
       <XStack items="center" gap="$2" maxW="90%">
         <PlatformIcon platform="android" size={18} />
@@ -66,7 +64,7 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const [draft, setDraft] = useState('');
   return (
     <>
-      <ConnectionStatus key={device.id} device={device} />
+      <ConnectionStatus key={`${device.id} ${adbAddress(device)}`} device={device} />
       <Tabs
         flex={1}
         flexDirection="column"
@@ -115,10 +113,15 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
 }
 
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
-  const deviceId = useRemoteStore((state) => state.deviceId);
+  const { deviceId: chosenId, selectDevice } = useRemoteStore();
   const [section, setSection] = useState<string>('terminal');
   const phones = devices.filter(isAndroid);
-  const selected = findSelected(phones, deviceId);
+  const selected = findSelected(phones, chosenId);
+  const selectedId = selected?.id;
+
+  useEffect(() => {
+    if (selectedId !== undefined) selectDevice(selectedId);
+  }, [selectedId, selectDevice]);
 
   if (phones.length === 0) {
     return (

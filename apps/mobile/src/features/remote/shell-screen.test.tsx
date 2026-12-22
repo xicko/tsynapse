@@ -1,11 +1,20 @@
 import type { AdbConnection, Node } from '@tsynapse/api';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
-import { adbNode, answerAsConnected, openShellTab, phone, tablet } from '@/testing/open-shell-tab';
+import {
+  adbNode,
+  answerAsConnected,
+  closeSheet,
+  openShellTab,
+  phone,
+  pressTab,
+  selectDevice,
+  tablet,
+} from '@/testing/open-shell-tab';
 
 import { noAdbNode } from './connection-status';
 import { useRemoteStore } from './remote-store';
@@ -45,17 +54,50 @@ describe('which device', () => {
     expect(screen.getByRole('tab', { name: 'Terminal' })).toBeOnTheScreen();
   });
 
-  test('without a port asks for it, and only Android devices are listed', async () => {
+  describe('without a port', () => {
     const spare = createDevice({ id: 'spare', online: false });
-    hub.answer('get', '/devices', {
-      items: [phone, tablet, spare, createDevice({ id: 'desk', os: 'windows' })],
+    const askForPort = async () => {
+      fireEvent.press(await screen.findByRole('button', { name: 'Device: phone' }));
+      expect(await screen.findAllByRole('radio')).toHaveLength(3);
+      fireEvent.press(
+        screen.getByRole('radio', { name: 'spare, Set an ADB port first (offline)' }),
+      );
+      return screen.findByLabelText('ADB port');
+    };
+
+    beforeEach(() => {
+      hub.answer('get', '/devices', {
+        items: [phone, tablet, spare, createDevice({ id: 'desk', os: 'windows' })],
+      });
+      hub.answer('get', '/devices/{deviceId}', spare);
     });
-    hub.answer('get', '/devices/{deviceId}', spare);
-    await openApp(hub, '/shell');
-    fireEvent.press(await screen.findByRole('button', { name: 'Select device' }));
-    expect(await screen.findAllByRole('radio')).toHaveLength(3);
-    fireEvent.press(screen.getByRole('radio', { name: 'spare, Set an ADB port first (offline)' }));
-    expect(await screen.findByLabelText('ADB port')).toBeOnTheScreen();
+
+    test('is asked for one, and only selected once it has it', async () => {
+      const ready = { ...spare, config: { ...spare.config, adbPort: 5555 } };
+      hub.answer('patch', '/devices/{deviceId}/config', () => {
+        hub.answer('get', '/devices', { items: [phone, tablet, ready] });
+        hub.answer('get', '/devices/{deviceId}', ready);
+        return ready.config;
+      });
+      await openShellTab(hub, 'Terminal');
+      fireEvent.changeText(await askForPort(), '5555');
+      expect(screen.getByRole('radio', { name: /^phone/ })).toBeChecked();
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('button', { name: 'Device: spare' })).toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByTestId('remote-device-sheet')).toBeNull());
+      expect(screen.queryByTestId('adb-port-sheet')).toBeNull();
+    });
+
+    test('and without an answer leaves the device that was controlled', async () => {
+      await openShellTab(hub, 'Terminal');
+      fireEvent.changeText(screen.getByLabelText('ADB command'), 'shell id');
+      await askForPort();
+      await closeSheet('adb-port-sheet');
+      expect(screen.getByRole('radio', { name: /^phone/ })).toBeChecked();
+      await closeSheet('remote-device-sheet');
+      expect(screen.getByRole('button', { name: 'Device: phone' })).toBeOnTheScreen();
+      expect(screen.getByLabelText('ADB command').props.value).toBe('shell id');
+    });
   });
 
   test('says so when the tailnet has no Android device', async () => {
@@ -72,6 +114,31 @@ describe('which device', () => {
     hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
     expect(await screen.findByText('No device selected')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Lock' })).toBeNull();
+  });
+
+  test('a chosen device that lost its port is never replaced by another one', async () => {
+    await openShellTab(hub, 'Actions');
+    await selectDevice(phone, tablet);
+    await hub.connect();
+    hub.answer('get', '/devices', {
+      items: [phone, { ...tablet, config: createDevice().config }],
+    });
+    hub.publish({ type: 'device.updated', data: { deviceId: tablet.id } });
+    expect(await screen.findByText('No device selected')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Lock' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Select device' }));
+    expect(await screen.findByRole('radio', { name: /^tablet/ })).not.toBeChecked();
+  });
+
+  test('a device that was selected by itself is not replaced either', async () => {
+    hub.answer('get', '/devices', { items: [phone] });
+    await openApp(hub, '/shell');
+    fireEvent.changeText(await screen.findByLabelText('ADB command'), 'shell reboot');
+    await hub.connect();
+    hub.answer('get', '/devices', { items: [tablet] });
+    hub.publish({ type: 'devices.synced', data: undefined });
+    expect(await screen.findByText('No device selected')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Send command' })).toBeNull();
   });
 });
 
@@ -115,6 +182,76 @@ describe('the connection', () => {
     await openShellTab(hub, 'Terminal');
     fireEvent.press(await connectButton());
     expect(await screen.findByText(/Accept the debugging prompt/)).toBeOnTheScreen();
+    expect(await connectButton()).toBeEnabled();
+  });
+
+  test('that was refused is forgotten once the port is another one', async () => {
+    hub.answer('get', '/adb/connections', { items: [] });
+    hub.fail('post', connectPath, 502, { detail: 'the device refused the connection' });
+    await openShellTab(hub, 'Terminal');
+    fireEvent.press(await connectButton());
+    expect(await screen.findByText('the device refused the connection')).toBeOnTheScreen();
+    await hub.connect();
+    hub.answer('get', '/devices', {
+      items: [{ ...phone, config: { ...phone.config, adbPort: 40_001 } }, tablet],
+    });
+    hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+  });
+
+  test('to the old port does not count after another client changed the port', async () => {
+    await openShellTab(hub, 'Terminal');
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+    await hub.connect();
+    hub.answer('get', '/adb/connections', { items: [{ ...connected, deviceId: undefined }] });
+    hub.answer('get', '/devices', {
+      items: [{ ...phone, config: { ...phone.config, adbPort: 40_001 } }, tablet],
+    });
+    hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+  });
+
+  test('that the hub makes by itself shows up without an event', async () => {
+    hub.answer('get', '/nodes', { items: [{ ...adbNode, connected: false }] });
+    hub.answer('get', '/adb/connections', { items: [] });
+    await openShellTab(hub, 'Terminal');
+    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    await hub.connect();
+    hub.answer('get', '/nodes', { items: [adbNode] });
+    hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    hub.answer('get', '/adb/connections', { items: [connected] });
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
+  });
+
+  test('is only looked for while it is missing and the screen is open', async () => {
+    const reads = () => hub.countOf('get', '/adb/connections');
+    const readsIn = async (milliseconds: number) => {
+      const before = reads();
+      await act(() => jest.advanceTimersByTimeAsync(milliseconds));
+      return reads() - before;
+    };
+    hub.answer('get', '/adb/connections', { items: [] });
+    const app = await openShellTab(hub, 'Terminal');
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await readsIn(20_000)).toBeGreaterThan(2);
+    pressTab('Devices');
+    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+    expect(await readsIn(60_000)).toBe(0);
+    pressTab('Shell');
+    await waitFor(() => expect(app.getPathname()).toBe('/shell'));
+    hub.answer('get', '/adb/connections', { items: [connected] });
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
+    expect(await readsIn(60_000)).toBe(0);
+  });
+
+  test('that could not be read says why', async () => {
+    hub.fail('get', '/adb/connections', 504, { detail: 'the node did not answer in time' });
+    await openShellTab(hub, 'Terminal');
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByText('the node did not answer in time')).toBeOnTheScreen();
     expect(await connectButton()).toBeEnabled();
   });
 
@@ -169,5 +306,44 @@ describe('without a computer that runs ADB', () => {
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
     expect(screen.queryByText(noAdbNode)).toBeNull();
+  });
+
+  const loseNode = () => {
+    hub.answer('get', '/nodes', { items: [{ ...adbNode, connected: false }] });
+    hub.answer('get', '/adb/connections', { items: [] });
+    hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
+  };
+
+  test('a connection made before does not hide that the computer went away', async () => {
+    hub.answer('get', '/adb/connections', { items: [] });
+    hub.answer('post', connectPath, () => {
+      hub.answer('get', '/adb/connections', { items: [connected] });
+      return connected;
+    });
+    await openShellTab(hub, 'Terminal');
+    fireEvent.press(await connectButton());
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+    await hub.connect();
+    loseNode();
+    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(screen.queryByText('Connected through desk')).toBeNull();
+  });
+
+  test('a refusal from before does not hide it either and does not come back', async () => {
+    const detail = 'the device refused the connection';
+    hub.answer('get', '/adb/connections', { items: [] });
+    hub.fail('post', connectPath, 502, { detail });
+    await openShellTab(hub, 'Terminal');
+    fireEvent.press(await connectButton());
+    expect(await screen.findByText(detail)).toBeOnTheScreen();
+    await hub.connect();
+    loseNode();
+    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(screen.queryByText(detail)).toBeNull();
+
+    hub.answer('get', '/nodes', { items: [adbNode] });
+    hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(screen.queryByText(detail)).toBeNull();
   });
 });

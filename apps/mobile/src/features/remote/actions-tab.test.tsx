@@ -97,3 +97,39 @@ test('a device that does not answer does not collect an endless queue', async ()
   expect(screen.queryByText(/^Sending/)).toBeNull();
   expect(inputs()).toHaveLength(1);
 });
+
+describe('the line about the connection', () => {
+  const connections = '/adb/connections';
+  const atOnce = { timeout: 500 };
+
+  test('follows a key that made the hub connect', async () => {
+    hub.answer('get', connections, { items: [] });
+    hub.respond('post', inputPath, () => {
+      answerAsConnected(hub);
+      return accept();
+    });
+    await openShellTab(hub, 'Actions');
+    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    press('Lock');
+    expect(await screen.findByText('Connected through desk', {}, atOnce)).toBeOnTheScreen();
+    const reads = hub.countOf('get', connections);
+    press('Home');
+    await waitFor(() => expect(inputs()).toHaveLength(2));
+    await waitForElementToBeRemoved(() => screen.queryByText(/^Sending/));
+    expect(hub.countOf('get', connections)).toBe(reads);
+  });
+
+  test('is read again after a key that failed', async () => {
+    hub.respond('post', inputPath, () => {
+      hub.answer('get', connections, { items: [] });
+      return Response.json(
+        { detail: 'the device is not ready for ADB yet' },
+        { status: 503, headers: { 'content-type': 'application/problem+json' } },
+      );
+    });
+    await openShellTab(hub, 'Actions');
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+    press('Lock');
+    expect(await screen.findByText('ADB is not connected', {}, atOnce)).toBeOnTheScreen();
+  });
+});

@@ -77,6 +77,19 @@ test('the PIN is hidden, sent once and gone from the app at once', async () => {
   ]);
 });
 
+test('unlocking refreshes the line about the connection that it made', async () => {
+  hub.answer('get', '/adb/connections', { items: [] });
+  hub.respond('post', unlockPath, () => {
+    answerAsConnected(hub);
+    return accept();
+  });
+  await openShellTab(hub, 'Tools');
+  expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+  fireEvent.changeText(field(), pin);
+  unlock();
+  expect(await screen.findByText('Connected through desk', {}, { timeout: 500 })).toBeOnTheScreen();
+});
+
 test('two fast presses send the PIN once', async () => {
   await openShellTab(hub, 'Tools');
   fireEvent.changeText(field(), pin);

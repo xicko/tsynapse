@@ -2,12 +2,7 @@ import type { Device } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
-import {
-  ScrollView,
-  SheetManager,
-  type SheetDefinition,
-  type SheetProps,
-} from 'react-native-actions-sheet';
+import { ScrollView, SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Button, H6, Text, XStack, YGroup, YStack } from 'tamagui';
 
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
@@ -19,25 +14,29 @@ const sheetId = 'remote-device-sheet';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'remote-device-sheet': SheetDefinition<{
-      payload: { readonly selectedId: string | undefined };
-    }>;
+    'remote-device-sheet': SheetDefinition;
   }
 }
 
 type DeviceOptionProps = {
   readonly device: Device;
-  readonly selected: boolean;
+  readonly chosen: boolean;
 };
 
-function choose(deviceId: string, ready: boolean) {
-  useRemoteStore.getState().selectDevice(deviceId);
-  if (ready) void SheetManager.hide(sheetId);
-  else void SheetManager.show('adb-port-sheet', { payload: { deviceId } });
+async function askForPort(deviceId: string): Promise<boolean> {
+  const saved = await SheetManager.show('adb-port-sheet', { payload: { deviceId } });
+  return Boolean(saved?.adbPort);
 }
 
-function DeviceOption({ device, selected }: DeviceOptionProps) {
+async function choose(deviceId: string, ready: boolean) {
+  if (!ready && !(await askForPort(deviceId))) return;
+  useRemoteStore.getState().selectDevice(deviceId);
+  await SheetManager.hide(sheetId);
+}
+
+function DeviceOption({ device, chosen }: DeviceOptionProps) {
   const address = adbAddress(device);
+  const selected = chosen && address !== undefined;
   const hint = address ?? 'Set an ADB port first';
   const status = device.online ? hint : `${hint} (offline)`;
   return (
@@ -49,7 +48,7 @@ function DeviceOption({ device, selected }: DeviceOptionProps) {
       role="radio"
       aria-checked={selected}
       aria-label={`${device.displayName}, ${status}`}
-      onPress={() => choose(device.id, address !== undefined)}
+      onPress={() => void choose(device.id, address !== undefined)}
     >
       <XStack flex={1} items="center" justify="space-between" gap="$2">
         <YStack flex={1} items="flex-start">
@@ -62,7 +61,8 @@ function DeviceOption({ device, selected }: DeviceOptionProps) {
   );
 }
 
-export function RemoteDeviceSheet({ payload }: SheetProps<'remote-device-sheet'>) {
+export function RemoteDeviceSheet() {
+  const chosenId = useRemoteStore((state) => state.deviceId);
   const { height } = useWindowDimensions();
   const devices = useDevices().data?.filter(isAndroid) ?? [];
   return (
@@ -70,11 +70,7 @@ export function RemoteDeviceSheet({ payload }: SheetProps<'remote-device-sheet'>
       <ScrollView style={{ maxHeight: height * 0.6 }}>
         <YGroup role="radiogroup" aria-label="Android devices" gap="$0.5">
           {devices.map((device) => (
-            <DeviceOption
-              key={device.id}
-              device={device}
-              selected={device.id === payload?.selectedId}
-            />
+            <DeviceOption key={device.id} device={device} chosen={device.id === chosenId} />
           ))}
         </YGroup>
       </ScrollView>

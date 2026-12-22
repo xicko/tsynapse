@@ -1,4 +1,6 @@
 import type { AdbConnection, Device, Node } from '@tsynapse/api';
+import { useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
 import { Button, Spinner, Text, XStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -26,6 +28,7 @@ function explainMissingNode(connected: readonly Node[]): string {
 function statusOf(
   connection: AdbConnection | undefined,
   nodes: readonly Node[] | undefined,
+  needsPrompt: boolean,
 ): Status {
   if (connection?.state === 'device') {
     const node = nodes?.find(({ id }) => id === connection.nodeId);
@@ -36,7 +39,7 @@ function statusOf(
   if (connected && !connected.some(({ capabilities }) => capabilities.includes('adb'))) {
     return { text: explainMissingNode(connected), ready: false, canConnect: false };
   }
-  if (connection?.state === 'unauthorized') {
+  if (needsPrompt || connection?.state === 'unauthorized') {
     const text = 'Accept the debugging prompt on its screen, then connect again.';
     return { text, ready: false, canConnect: true };
   }
@@ -44,16 +47,25 @@ function statusOf(
 }
 
 export function ConnectionStatus({ device }: { readonly device: Device }) {
-  const { data: connections, isPending } = useAdbConnections();
+  const focused = useIsFocused();
+  const {
+    data: connections,
+    isPending: checking,
+    error: unread,
+  } = useAdbConnections(focused ? device.id : undefined);
   const { data: nodes } = useNodes();
-  const { connect, connecting, answer, error } = useConnectAdb(device.id);
+  const { connect, connecting, needsPrompt, refusal, forgetAttempt } = useConnectAdb(device.id);
 
   const found = connections?.filter(({ deviceId }) => deviceId === device.id) ?? [];
-  const connection = found.find(({ state }) => state === 'device') ?? found[0] ?? answer;
-  const status = statusOf(connection, nodes);
-  const waiting = connecting || (isPending && !answer);
-  const text = connecting ? 'Connecting ADB…' : isPending ? 'Checking ADB…' : status.text;
-  const problem = error && !connecting && !status.ready ? failureMessage(error) : undefined;
+  const connection = found.find(({ state }) => state === 'device') ?? found[0];
+  const { text, ready, canConnect } = statusOf(connection, nodes, needsPrompt);
+  const waiting = connecting || checking;
+  const failure = refusal ?? (connections ? null : unread);
+  const problem = failure && canConnect && !waiting ? failureMessage(failure) : undefined;
+
+  useEffect(() => {
+    if (!canConnect) forgetAttempt();
+  }, [canConnect, forgetAttempt]);
 
   return (
     <XStack
@@ -72,11 +84,11 @@ export function ConnectionStatus({ device }: { readonly device: Device }) {
         shrink={1}
         select="text"
         fontSize="$2"
-        color={problem ? '$red9' : status.ready ? '$green10' : '$color10'}
+        color={problem ? '$red9' : ready ? '$green10' : '$color10'}
       >
-        {problem ?? text}
+        {connecting ? 'Connecting ADB…' : checking ? 'Checking ADB…' : (problem ?? text)}
       </Text>
-      {status.canConnect && !waiting ? (
+      {canConnect && !waiting ? (
         <Button chromeless height={44} px="$3" onPress={connect}>
           Connect
         </Button>

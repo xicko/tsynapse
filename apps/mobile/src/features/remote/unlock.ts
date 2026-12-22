@@ -5,6 +5,7 @@ import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 
+import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
 import { forgetAfter, remoteLimit } from './limits';
 import { createSecret, type Secret } from './secret';
@@ -20,6 +21,7 @@ export function useUnlock(deviceId: string, deviceName: string) {
   const queryClient = useQueryClient();
   const mutationKey = remoteKeys.unlock(deviceId);
   const unlocking = useIsMutating({ mutationKey }) > 0;
+  const checkConnection = useConnectionCheck(deviceId);
   const { mutate, error, reset } = useMutation({
     mutationKey,
     gcTime: forgetAfter,
@@ -41,6 +43,7 @@ export function useUnlock(deviceId: string, deviceName: string) {
         message: failureMessage(failure),
         tone: 'error',
       }),
+    onSettled: (_unlocked, failure) => checkConnection(failure),
   });
   return {
     unlock: (pin: string) => {
