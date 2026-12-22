@@ -129,6 +129,8 @@ The desktop app holds the hub address, the switches for this computer and the no
 
 Its notifications follow the hub's events, but the events only say when to look. The page then reads the newest entries of each list and shows what was not there before. It also looks after every `ready`, so nothing is missed while the socket was closed.
 
+On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.

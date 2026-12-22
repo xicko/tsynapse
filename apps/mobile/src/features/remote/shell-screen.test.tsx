@@ -84,7 +84,9 @@ describe('which device', () => {
       expect(screen.getByRole('radio', { name: /^phone/ })).toBeChecked();
       fireEvent.press(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByRole('button', { name: 'Device: spare' })).toBeOnTheScreen();
-      await waitFor(() => expect(screen.queryByTestId('remote-device-sheet')).toBeNull());
+      await waitFor(() =>
+        expect(screen.queryByTestId('remote-device-sheet')).not.toBeOnTheScreen(),
+      );
       expect(screen.queryByTestId('adb-port-sheet')).toBeNull();
     });
 

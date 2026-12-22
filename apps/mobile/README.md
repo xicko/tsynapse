@@ -20,7 +20,8 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 | `src/events/` | the events socket and the map from events to queries |
 | `src/desktop/` | the link to the desktop app. `findShell()` is undefined in a browser and on a phone |
 | `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, network and app state |
+| `src/testing/` | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
+| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
 | `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
