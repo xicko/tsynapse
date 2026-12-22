@@ -12,16 +12,16 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 
 ## Where things are
 
-| Path                       | What                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| `src/app/`                 | routes only. Each file re-exports a screen                                                       |
-| `src/features/<name>/`     | screens, queries, query keys and sheets of one feature                                           |
-| `src/hub/`                 | the hub address, the check of it, and the session: API client, query cache and socket            |
-| `src/events/`              | the events socket and the map from events to queries                                             |
-| `src/queries/`             | screens and helpers for loading, empty, error, offline and paged data                            |
-| `src/testing/`             | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
-| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS                      |
-| `packages/ui`              | theme, fonts, shared components and toasts                                                       |
+| Path | What |
+|---|---|
+| `src/app/` | routes only. Each file re-exports a screen |
+| `src/features/<name>/` | screens, queries, query keys and sheets of one feature |
+| `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
+| `src/events/` | the events socket and the map from events to queries |
+| `src/desktop/` | the link to the desktop app. `findShell()` is undefined in a browser and on a phone |
+| `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
+| `src/testing/` | the fake hub, network and app state |
+| `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
 

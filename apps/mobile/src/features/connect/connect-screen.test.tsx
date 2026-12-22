@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
+import type { DesktopShell } from '@/desktop/desktop-shell';
+import * as desktop from '@/desktop/shell';
 import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -42,12 +44,16 @@ test('a page that something else serves asks, and names the setting that lets it
   ).toBeOnTheScreen();
 });
 
-test('the desktop app asks at once', () => {
-  serveFrom('tauri://localhost');
-  renderInApp(<ConnectScreen />);
-  expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
-  expect(hub.requests).toHaveLength(0);
-});
+test.each(['tauri://localhost', 'http://tauri.localhost'])(
+  'the desktop app on %s asks',
+  (origin) => {
+    serveFrom(origin);
+    jest.spyOn(desktop, 'findShell').mockReturnValue({} as DesktopShell);
+    renderInApp(<ConnectScreen />);
+    expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
+    expect(hub.requests).toHaveLength(0);
+  },
+);
 
 test('leaving during the check saves nothing', async () => {
   const slow = createGate();

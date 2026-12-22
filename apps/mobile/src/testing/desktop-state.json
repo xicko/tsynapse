@@ -1,0 +1,14 @@
+{
+  "hub": null,
+  "theme": "dark",
+  "node": true,
+  "terminal": false,
+  "agent": false,
+  "agentFolders": [],
+  "tray": true,
+  "notifications": true,
+  "nodeReport": { "status": { "state": "off" }, "missing": [] },
+  "startAtLogin": false,
+  "updates": false,
+  "version": "1.2.3"
+}

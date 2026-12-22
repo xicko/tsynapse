@@ -211,6 +211,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.2.18)(react@19.2.3)
+      '@tauri-apps/api':
+        specifier: ^2.13.0
+        version: 2.13.0
       '@tsynapse/api':
         specifier: workspace:*
         version: link:../../packages/api
@@ -2167,6 +2170,9 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
+
+  '@tauri-apps/api@2.13.0':
+    resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
 
   '@testing-library/react-native@13.3.3':
     resolution: {integrity: sha512-k6Mjsd9dbZgvY4Bl7P1NIpePQNi+dfYtlJ5voi9KQlynxSyQkfOgJmYGCYmw/aSgH/rUcFvG8u5gd4npzgRDyg==}
@@ -8762,6 +8768,8 @@ snapshots:
       react: 19.2.3
     optionalDependencies:
       '@types/react': 19.2.18
+
+  '@tauri-apps/api@2.13.0': {}
 
   '@testing-library/react-native@13.3.3(jest@29.7.0(@types/node@24.19.5)(supports-color@10.2.2))(react-native@0.86.3(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/jest-preset@0.86.3(@babel/core@7.29.21(supports-color@10.2.2))(react@19.2.3)(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.18)(react@19.2.3)(supports-color@10.2.2))(react-test-renderer@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:

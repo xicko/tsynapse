@@ -17,6 +17,7 @@
   "dependencies": {
     "@tamagui/lucide-icons": "catalog:",
     "@tanstack/react-query": "^5.108.9",
+    "@tauri-apps/api": "^2.13.0",
     "@tsynapse/api": "workspace:*",
     "@tsynapse/ui": "workspace:*",
     "expo": "~57.0.34",

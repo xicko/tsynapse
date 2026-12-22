@@ -1,4 +1,4 @@
-import { createApi, socketUrl, type Api } from '@tsynapse/api';
+import { createApi, socketUrl, type Api, type HubEvent } from '@tsynapse/api';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
@@ -10,11 +10,14 @@ import { hubFetch } from './hub-fetch';
 import { followAppLifecycle } from './lifecycle';
 import { createQueryClient } from './query-client';
 
+type EventListener = (event: HubEvent) => void;
+
 type HubSession = {
   readonly hubUrl: string;
   readonly api: Api;
   readonly events: EventsConnection;
   readonly queryClient: QueryClient;
+  readonly listen: (listener: EventListener) => () => void;
 };
 
 const HubContext = createContext<HubSession | null>(null);
@@ -22,6 +25,7 @@ const HubContext = createContext<HubSession | null>(null);
 function createSession(hubUrl: string): HubSession {
   const queryClient = createQueryClient(hubUrl);
   const refresher = createQueryRefresher(queryClient);
+  const listeners = new Set<EventListener>();
   const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
     onReady: ({ resumed }) => {
       if (resumed) void queryClient.invalidateQueries();
@@ -30,9 +34,19 @@ function createSession(hubUrl: string): HubSession {
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
       refresher.refresh(staleQueries(event));
+      for (const listener of listeners) listener(event);
     },
   });
-  return { hubUrl, api: createApi({ hubUrl, fetch: hubFetch }), events, queryClient };
+  return {
+    hubUrl,
+    api: createApi({ hubUrl, fetch: hubFetch }),
+    events,
+    queryClient,
+    listen: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
 }
 
 type HubSessionProviderProps = {

@@ -8,6 +8,7 @@ import { tsynapseNative } from 'tsynapse-native';
 
 import { useThemeStore } from '@/theme/theme-store';
 
+import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
 import { LockSetting } from './lock-setting';
 
@@ -39,6 +40,7 @@ export function SettingsScreen() {
           </YGroup>
         </Section>
         <HubSettings />
+        <DesktopSettings />
         {Platform.OS === 'web' ? null : <LockSetting />}
       </YStack>
     </ScrollView>

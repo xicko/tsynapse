@@ -1,0 +1,50 @@
+import type { ThemeName } from '@tsynapse/ui';
+
+export type NodeStatus =
+  | { readonly state: 'off' }
+  | { readonly state: 'starting' }
+  | { readonly state: 'linked'; readonly capabilities: readonly string[] }
+  | { readonly state: 'unlinked'; readonly reason: string }
+  | { readonly state: 'stopped'; readonly reason: string; readonly retrySeconds: number };
+
+export type NodeReport = {
+  readonly status: NodeStatus;
+  readonly missing: readonly { readonly capability: string; readonly reason: string }[];
+};
+
+export type DesktopState = {
+  readonly hub: string | null;
+  readonly theme: ThemeName;
+  readonly node: boolean;
+  readonly terminal: boolean;
+  readonly agent: boolean;
+  readonly agentFolders: readonly string[];
+  readonly tray: boolean;
+  readonly notifications: boolean;
+  readonly nodeReport: NodeReport;
+  readonly startAtLogin: boolean;
+  readonly updates: boolean;
+  readonly version: string;
+};
+
+export type DesktopUpdate = {
+  readonly version: string;
+  readonly notes: string | null;
+};
+
+export type DesktopShell = {
+  readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
+  readonly setHub: (address: string | null) => Promise<void>;
+  readonly setTheme: (theme: ThemeName) => Promise<void>;
+  readonly setNode: (on: boolean) => Promise<void>;
+  readonly setTerminal: (on: boolean) => Promise<void>;
+  readonly setAgent: (on: boolean) => Promise<void>;
+  readonly addAgentFolder: () => Promise<void>;
+  readonly removeAgentFolder: (folder: string) => Promise<void>;
+  readonly setStartAtLogin: (on: boolean) => Promise<void>;
+  readonly setTray: (on: boolean) => Promise<void>;
+  readonly setNotifications: (on: boolean) => Promise<void>;
+  readonly notify: (title: string, body: string) => Promise<void>;
+  readonly checkForUpdate: () => Promise<DesktopUpdate | null>;
+  readonly installUpdate: () => Promise<void>;
+};

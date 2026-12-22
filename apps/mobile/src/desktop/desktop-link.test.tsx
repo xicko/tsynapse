@@ -1,0 +1,38 @@
+import { act, screen, waitFor } from '@testing-library/react-native';
+
+import { useHubStore } from '@/hub/hub-store';
+import { installFakeShell } from '@/testing/fake-shell';
+import { renderInApp } from '@/testing/render-in-app';
+import { useThemeStore } from '@/theme/theme-store';
+
+import { DesktopLink } from './desktop-link';
+import { useDesktopStore } from './desktop-store';
+
+jest.mock('./shell', () => jest.requireActual<object>('@/testing/fake-shell'));
+
+const shell = installFakeShell();
+
+test('the desktop app follows the hub and the theme of the page', async () => {
+  act(() => useHubStore.getState().saveHubUrl('http://one.test:7420'));
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(useDesktopStore.getState().state?.hub).toBe('http://one.test:7420'));
+  act(() => useHubStore.getState().saveHubUrl('http://two.test:7420'));
+  await waitFor(() => expect(useDesktopStore.getState().state?.hub).toBe('http://two.test:7420'));
+  act(() => useThemeStore.getState().toggleTheme());
+  const { theme } = useThemeStore.getState();
+  await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe(theme));
+  expect(shell.calls.watch).toHaveBeenCalledTimes(1);
+});
+
+test('the page works in a browser, where there is no desktop app', () => {
+  shell.leave();
+  renderInApp(<DesktopLink />);
+  expect(shell.calls.watch).not.toHaveBeenCalled();
+  expect(useDesktopStore.getState().state).toBeUndefined();
+});
+
+test('a refused hub is said, not swallowed', async () => {
+  shell.refuse('setHub', 'the settings could not be saved: the disk is full');
+  renderInApp(<DesktopLink />);
+  expect(await screen.findByText(/the disk is full/)).toBeOnTheScreen();
+});

@@ -4,14 +4,16 @@ import { Platform } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { H4, Text, View, YStack } from 'tamagui';
 
+import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
 
 import { HubAddressForm } from './hub-address-form';
 
 function servingOrigin(): string | undefined {
-  if (Platform.OS !== 'web' || !window.location.origin.startsWith('http')) return undefined;
-  return window.location.origin;
+  if (Platform.OS !== 'web' || findShell()) return undefined;
+  const { origin } = window.location;
+  return origin.startsWith('http') ? origin : undefined;
 }
 
 function useServingHub(onFound: (hubUrl: string) => void): boolean {

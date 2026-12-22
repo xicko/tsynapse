@@ -1,0 +1,79 @@
+import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
+import { useDesktopStore } from '@/desktop/desktop-store';
+import { findShell } from '@/desktop/shell';
+
+import { AgentFolders } from './agent-folders';
+import { DesktopSwitch } from './desktop-switch';
+import { DesktopVersion } from './desktop-update';
+import { NodeStatusText } from './node-status';
+
+type DesktopProps = {
+  readonly shell: DesktopShell;
+  readonly state: DesktopState;
+};
+
+const terminalNote =
+  'Lets everyone who can use this hub open a shell on this computer and run any command as you, also while nobody sits here. Changing the hub turns it off.';
+const agentNote =
+  'Lets everyone who can use this hub start coding agents here. An agent works as you in the folders below: it can read and change their files and run commands. Changing the hub turns it off.';
+
+function RemoteAccess({ shell, state }: DesktopProps) {
+  return (
+    <>
+      <DesktopSwitch
+        label="Shell on this computer"
+        note={terminalNote}
+        value={state.terminal}
+        change={shell.setTerminal}
+      />
+      <DesktopSwitch
+        label="Agents on this computer"
+        note={agentNote}
+        value={state.agent}
+        change={shell.setAgent}
+      >
+        <AgentFolders shell={shell} folders={state.agentFolders} />
+      </DesktopSwitch>
+    </>
+  );
+}
+
+function ShellSettings({ shell, state }: DesktopProps) {
+  return (
+    <>
+      <DesktopSwitch
+        label="Connect this computer to the hub"
+        value={state.node}
+        change={shell.setNode}
+      >
+        <NodeStatusText report={state.nodeReport} />
+      </DesktopSwitch>
+      {state.node ? <RemoteAccess shell={shell} state={state} /> : null}
+      <DesktopSwitch
+        label="Notifications on this computer"
+        note="Shows messages from your other devices while this window is not in front."
+        value={state.notifications}
+        change={shell.setNotifications}
+      />
+      <DesktopSwitch
+        label="Start at login"
+        note="Starts in the background, without a window."
+        value={state.startAtLogin}
+        change={shell.setStartAtLogin}
+      />
+      <DesktopSwitch
+        label="Tray icon"
+        note="Without the icon, open the app again to bring the window back."
+        value={state.tray}
+        change={shell.setTray}
+      />
+      <DesktopVersion shell={shell} state={state} />
+    </>
+  );
+}
+
+export function DesktopSettings() {
+  const state = useDesktopStore((store) => store.state);
+  const shell = findShell();
+  return shell && state ? <ShellSettings shell={shell} state={state} /> : null;
+}

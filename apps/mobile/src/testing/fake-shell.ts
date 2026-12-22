@@ -1,0 +1,76 @@
+import { act } from '@testing-library/react-native';
+
+import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
+import { useDesktopStore } from '@/desktop/desktop-store';
+
+import initialState from './desktop-state.json';
+
+type Listener = (state: DesktopState) => void;
+type ActionName = Exclude<keyof DesktopShell, 'watch' | 'checkForUpdate'>;
+
+const firstState = initialState as DesktopState;
+let state = firstState;
+let listener: Listener | undefined;
+let shell: DesktopShell | undefined;
+
+function show(change: Partial<DesktopState>): Promise<void> {
+  state = { ...state, ...change };
+  listener?.(state);
+  return Promise.resolve();
+}
+
+function createShell(): jest.Mocked<DesktopShell> {
+  return {
+    watch: jest.fn((onState: Listener) => {
+      listener = onState;
+      return show({});
+    }),
+    setHub: jest.fn((hub: string | null) => show({ hub })),
+    setTheme: jest.fn((theme: DesktopState['theme']) => show({ theme })),
+    setNode: jest.fn((node: boolean) => show({ node })),
+    setTerminal: jest.fn((terminal: boolean) => show({ terminal })),
+    setAgent: jest.fn((agent: boolean) => show({ agent })),
+    addAgentFolder: jest.fn(() => show({ agentFolders: [...state.agentFolders, '/work/new'] })),
+    removeAgentFolder: jest.fn((folder: string) =>
+      show({ agentFolders: state.agentFolders.filter((known) => known !== folder) }),
+    ),
+    setStartAtLogin: jest.fn((startAtLogin: boolean) => show({ startAtLogin })),
+    setTray: jest.fn((tray: boolean) => show({ tray })),
+    setNotifications: jest.fn((notifications: boolean) => show({ notifications })),
+    notify: jest.fn<Promise<void>, [string, string]>(() => Promise.resolve()),
+    checkForUpdate: jest.fn(() => Promise.resolve(null)),
+    installUpdate: jest.fn(() => Promise.resolve()),
+  };
+}
+
+export function findShell(): DesktopShell | undefined {
+  return shell;
+}
+
+export function installFakeShell() {
+  let current = createShell();
+
+  beforeEach(() => {
+    current = createShell();
+    shell = current;
+    state = firstState;
+    listener = undefined;
+    useDesktopStore.setState({ state: undefined });
+  });
+
+  return {
+    get calls() {
+      return current;
+    },
+    leave: () => {
+      shell = undefined;
+    },
+    show: (change: Partial<DesktopState>) =>
+      act(async () => {
+        await show(change);
+        useDesktopStore.setState({ state });
+      }),
+    refuse: (name: ActionName, message: string) =>
+      current[name].mockImplementation(() => Promise.reject(new Error(message))),
+  };
+}

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { SheetProvider } from 'react-native-actions-sheet';
 
+import { DesktopNotifications } from '@/desktop/desktop-notifications';
 import { ConnectionToasts } from '@/events/connection-toasts';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { PhoneServices } from '@/features/services/phone-services';
@@ -31,6 +32,7 @@ export default function HubLayout() {
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <SheetProvider>
           <ConnectionToasts />
+          <DesktopNotifications />
           <Stack screenOptions={pageOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
