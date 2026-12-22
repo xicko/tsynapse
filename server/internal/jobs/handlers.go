@@ -240,7 +240,8 @@ func storeProblem(action string, err error) error {
 	case errors.Is(err, core.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return notFound()
 	case errors.As(err, &refused) && refused.Code == uniqueViolation:
-		return huma.Error409Conflict("a job with this name already exists")
+		return huma.Error409Conflict("a job with this name already exists",
+			&huma.ErrorDetail{Location: "body.name", Message: "another job already has this name"})
 	default:
 		return fmt.Errorf("%s: %w", action, err)
 	}

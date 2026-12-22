@@ -98,8 +98,10 @@ func TestNamesAreUnique(t *testing.T) {
 	onFakeClock(t, "2026-01-05T12:00:10Z", func(hub *harness) {
 		hub.create(reminder("Break", "0 9 * * *"))
 		other := hub.create(reminder("Lunch", "0 9 * * *"))
-		coretest.WantStatus(t, hub.api.Post("/jobs", reminder(" Break", "0 9 * * *")).Code, http.StatusConflict)
-		coretest.WantStatus(t, hub.api.Patch("/jobs/"+other.ID, map[string]any{"name": "Break"}).Code, http.StatusConflict)
+		created := hub.api.Post("/jobs", reminder(" Break", "0 9 * * *"))
+		wantNamed(t, "a taken name, on create", http.StatusConflict, created.Code, created.Body.Bytes(), "body.name")
+		changed := hub.api.Patch("/jobs/"+other.ID, map[string]any{"name": "Break"})
+		wantNamed(t, "a taken name, on change", http.StatusConflict, changed.Code, changed.Body.Bytes(), "body.name")
 		if job := hub.change(other.ID, map[string]any{"name": "Lunch"}); job.Name != "Lunch" {
 			t.Fatalf("unexpected job %+v", job)
 		}
@@ -216,7 +218,12 @@ func TestEveryWrongFieldIsNamedAtOnce(t *testing.T) {
 
 func wantProblem(t *testing.T, name string, status int, body []byte, field string) {
 	t.Helper()
-	if status != http.StatusUnprocessableEntity {
+	wantNamed(t, name, http.StatusUnprocessableEntity, status, body, field)
+}
+
+func wantNamed(t *testing.T, name string, wanted, status int, body []byte, field string) {
+	t.Helper()
+	if status != wanted {
 		t.Errorf("%s: status = %d", name, status)
 		return
 	}
