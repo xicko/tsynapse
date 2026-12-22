@@ -65,6 +65,7 @@ async function perform(options, { report, environment, guard }) {
   await guard.ready;
   if (await isUnclean(repository, report)) return;
 
+  const commit = await repository.commit();
   const tree = await repository.tree();
   report.say(`tree ${tree} against ${base}`);
   const stale = await repository.findStale(base);
@@ -90,7 +91,7 @@ async function perform(options, { report, environment, guard }) {
   for (const stage of chosen) await runStage(stage, { capacity, start });
 
   if (await isUnclean(repository, report)) return;
-  if ((await repository.tree()) !== tree) {
+  if ((await repository.commit()) !== commit) {
     return void (await report.fail('clean', ['HEAD moved while the checks ran']));
   }
   report.pass('clean', 0);

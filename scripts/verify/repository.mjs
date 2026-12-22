@@ -26,6 +26,8 @@ export function openRepository(folder, environment) {
     );
 
   return {
+    commit: async () => (await git('rev-parse', 'HEAD')).trim(),
+
     tree: async () => (await git('rev-parse', 'HEAD^{tree}')).trim(),
 
     uncommitted: async () =>

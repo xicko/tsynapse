@@ -88,18 +88,18 @@ for (const [what, command] of [
   });
 }
 
-test('a commit made while the checks run fails the run', async (t) => {
-  const project = await newProject(t);
-  const commit = 'git -c user.name=Test -c user.email=test@example.com';
-  const mover = {
-    name: 'mover',
-    commands: ['git rm --quiet generated.txt', `${commit} commit --quiet --message=moved`],
-  };
-  const { passes, output, last } = await project.verify([install, [mover]]);
-  assert.equal(passes, false);
-  assert.equal(last, 'VERIFY FAILED: clean');
-  assert.match(output, /HEAD moved while the checks ran/);
-});
+for (const [what, commands] of [
+  ['a commit', ['git rm --quiet generated.txt', 'git commit --quiet --message=moved']],
+  ['another message for the same tree', ['git commit --quiet --amend --message=moved']],
+]) {
+  test(`${what} made while the checks run fails the run`, async (t) => {
+    const project = await newProject(t);
+    const { passes, output, last } = await project.verify([install, [{ name: 'mover', commands }]]);
+    assert.equal(passes, false);
+    assert.equal(last, 'VERIFY FAILED: clean');
+    assert.match(output, /HEAD moved while the checks ran/);
+  });
+}
 
 test('nothing runs after a failed install', async (t) => {
   const project = await newProject(t);
