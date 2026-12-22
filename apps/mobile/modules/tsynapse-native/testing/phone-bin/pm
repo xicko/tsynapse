@@ -1,0 +1,2 @@
+#!/bin/sh
+[ "$1" = path ] && [ -e "$PHONE/apps/$2" ] && echo "package:/data/app/$2/base.apk"

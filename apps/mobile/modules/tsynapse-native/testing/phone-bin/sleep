@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "sleep $1" >>"$PHONE/calls"
+[ ! -x "$PHONE/while-waiting" ] || "$PHONE/while-waiting"

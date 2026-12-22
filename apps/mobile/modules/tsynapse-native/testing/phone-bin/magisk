@@ -1,0 +1,10 @@
+#!/bin/sh
+[ "$1" = --install-module ] && [ $# = 2 ] || exit 2
+echo "magisk $*" >>"$PHONE/calls"
+cp "$2" "$PHONE/installed.zip"
+[ ! -e "$PHONE/magisk-is-broken" ] || exit 1
+module=tsynapse-wireless-adb
+modules="$PHONE/data/adb/modules"
+mkdir -p "$modules/$module" "$PHONE/data/adb/modules_update/$module"
+touch "$modules/$module/module.prop" "$modules/$module/update" "$PHONE/data/adb/modules_update/$module/service.sh"
+rm -f "$modules/$module/remove" "$modules/$module/disable"
