@@ -1,0 +1,38 @@
+#!/bin/sh
+FAKE_PHONE=$(dirname "$0")
+export FAKE_PHONE
+tools=$(dirname "$(readlink "$0")")/device
+printf '%s\n' "$*" >>"$FAKE_PHONE/calls"
+
+if [ "$1" = -s ]; then
+  shift 2
+fi
+
+case "$1" in
+devices)
+  echo "* daemon not running; starting now at tcp:5037" >&2
+  echo "* daemon started successfully" >&2
+  if [ -f "$FAKE_PHONE/devices" ]; then
+    cat "$FAKE_PHONE/devices"
+  else
+    echo "List of devices attached"
+  fi
+  ;;
+connect)
+  cat "$FAKE_PHONE/connect"
+  if [ -f "$FAKE_PHONE/devices-after-connect" ]; then
+    mv "$FAKE_PHONE/devices-after-connect" "$FAKE_PHONE/devices"
+  fi
+  ;;
+disconnect)
+  echo "disconnected $2"
+  ;;
+shell)
+  shift
+  PATH="$tools:$PATH" exec sh -c "$*"
+  ;;
+*)
+  echo "adb: unknown command $1" >&2
+  exit 1
+  ;;
+esac

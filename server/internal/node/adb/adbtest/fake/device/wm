@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "Physical size: 1440x3200"
+echo "Override size: 1080x2400"

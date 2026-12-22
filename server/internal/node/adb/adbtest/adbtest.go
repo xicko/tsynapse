@@ -1,0 +1,94 @@
+package adbtest
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+const header = "List of devices attached\n"
+
+type Phone struct {
+	Path  string
+	state *os.Root
+	t     *testing.T
+}
+
+func New(t *testing.T) *Phone {
+	t.Helper()
+	_, source, _, found := runtime.Caller(0)
+	if !found {
+		t.Fatal("find the fake adb")
+	}
+	directory := t.TempDir()
+	path := filepath.Join(directory, "adb")
+	if err := os.Symlink(filepath.Join(filepath.Dir(source), "fake", "adb.sh"), path); err != nil {
+		t.Fatal(err)
+	}
+	state, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = state.Close() })
+	return &Phone{Path: path, state: state, t: t}
+}
+
+func (p *Phone) List(lines ...string) {
+	p.t.Helper()
+	p.write("devices", header+strings.Join(lines, "\n")+"\n\n")
+}
+
+func (p *Phone) ListAfterConnect(lines ...string) {
+	p.t.Helper()
+	p.write("devices-after-connect", header+strings.Join(lines, "\n")+"\n\n")
+}
+
+func (p *Phone) AnswerConnect(output string) {
+	p.t.Helper()
+	p.write("connect", output+"\n")
+}
+
+func (p *Phone) Keyguard(dump string) {
+	p.t.Helper()
+	p.write("keyguard", dump+"\n")
+}
+
+func (p *Phone) FailInput(output string) {
+	p.t.Helper()
+	p.write("input-failure", output+"\n")
+}
+
+func (p *Phone) Calls() []string {
+	p.t.Helper()
+	return p.lines("calls")
+}
+
+func (p *Phone) Inputs() []string {
+	p.t.Helper()
+	return p.lines("inputs")
+}
+
+func (p *Phone) Read(name string) string {
+	p.t.Helper()
+	content, err := p.state.ReadFile(name)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		p.t.Fatal(err)
+	}
+	return string(content)
+}
+
+func (p *Phone) lines(name string) []string {
+	p.t.Helper()
+	return strings.FieldsFunc(p.Read(name), func(character rune) bool { return character == '\n' })
+}
+
+func (p *Phone) write(name, content string) {
+	p.t.Helper()
+	if err := p.state.WriteFile(name, []byte(content), 0o600); err != nil {
+		p.t.Fatal(err)
+	}
+}

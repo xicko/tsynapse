@@ -1,0 +1,116 @@
+package adb
+
+import (
+	"context"
+	"encoding/json"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	listTimeout    = 10 * time.Second
+	connectTimeout = 20 * time.Second
+
+	listHeader = "List of devices attached"
+	stateReady = "device"
+)
+
+var (
+	deviceLine = regexp.MustCompile(`^(\S+(?: \(\d+\)\S*)?)\s+(no permissions|\S+)(.*)$`)
+	modelField = regexp.MustCompile(`\smodel:(\S+)`)
+)
+
+func (e *Executor) devices(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+	devices, err := e.list(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return nodelink.ADBDevices{Devices: devices}, nil
+}
+
+func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.ADBConnect
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errInvalidRequest
+	}
+	if address, err := netip.ParseAddrPort(request.Serial); err != nil || address.Port() == 0 {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port")
+	}
+	device, found, err := e.find(ctx, request.Serial)
+	if err != nil {
+		return nil, err
+	}
+	if found && device.State == stateReady {
+		return device, nil
+	}
+	if found {
+		if _, err := e.execute(ctx, listTimeout, "", "disconnect", request.Serial); err != nil {
+			return nil, err
+		}
+	}
+	attempt, err := e.execute(ctx, connectTimeout, "", "connect", request.Serial)
+	if err != nil {
+		return nil, err
+	}
+	device, found, err = e.find(ctx, request.Serial)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", reason(attempt.Output))
+	}
+	return device, nil
+}
+
+func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice, bool, error) {
+	devices, err := e.list(ctx)
+	if err != nil {
+		return nodelink.ADBDevice{}, false, err
+	}
+	index := slices.IndexFunc(devices, func(device nodelink.ADBDevice) bool { return device.Serial == serial })
+	if index < 0 {
+		return nodelink.ADBDevice{}, false, nil
+	}
+	return devices[index], true, nil
+}
+
+func (e *Executor) list(ctx context.Context) ([]nodelink.ADBDevice, error) {
+	result, err := e.execute(ctx, listTimeout, "", "devices", "-l")
+	if err != nil {
+		return nil, err
+	}
+	if result.ExitCode != 0 {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not list its devices")
+	}
+	return parseDevices(result.Output), nil
+}
+
+func parseDevices(output string) []nodelink.ADBDevice {
+	devices := []nodelink.ADBDevice{}
+	_, listed, _ := strings.Cut(output, listHeader)
+	for line := range strings.Lines(listed) {
+		fields := deviceLine.FindStringSubmatch(strings.TrimSpace(line))
+		if fields == nil || fields[1] == "*" {
+			continue
+		}
+		device := nodelink.ADBDevice{Serial: fields[1], State: fields[2]}
+		if model := modelField.FindStringSubmatch(fields[3]); model != nil {
+			device.Model = strings.ReplaceAll(model[1], "_", " ")
+		}
+		devices = append(devices, device)
+	}
+	return devices
+}
+
+func reason(output string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
+	if index := strings.LastIndex(line, ": "); index >= 0 {
+		return strings.TrimSpace(line[index+2:])
+	}
+	return "the device did not answer"
+}
