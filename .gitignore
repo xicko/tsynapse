@@ -19,3 +19,6 @@ target/
 .claude/settings.local.json
 .claude/worktrees/
 bin/
+.gradle/
+/apps/mobile/google-services.json
+/apps/mobile/GoogleService-Info.plist
