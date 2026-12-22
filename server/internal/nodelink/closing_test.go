@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"sync"
 	"testing"
+	"time"
 )
 
 func untilCancelled(ctx context.Context, _ json.RawMessage, _ *Stream) (any, error) {
@@ -42,4 +44,31 @@ func TestStreamsCloseWhileTheLinkEnds(t *testing.T) {
 		}
 		group.Wait()
 	}
+}
+
+func TestAClosedStreamIsWaitedFor(t *testing.T) {
+	withoutBuffers(t, nil, func(t *testing.T, client *client) {
+		node := NewPeer(client.connection, "n", nil, slog.New(slog.DiscardHandler))
+		stream, err := node.Open(t.Context(), MethodAgentSync, AgentSync{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		node.turn <- struct{}{}
+		go stream.Close()
+		ended := make(chan struct{})
+		go func() {
+			defer close(ended)
+			time.Sleep(time.Second)
+			node.shutdown()
+			node.group.Wait()
+		}()
+		time.Sleep(2 * time.Second)
+		select {
+		case <-ended:
+			t.Fatal("the link did not wait for the cancellation that it still sends")
+		default:
+		}
+		<-node.turn
+		<-ended
+	})
 }
