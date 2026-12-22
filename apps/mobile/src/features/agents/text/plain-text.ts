@@ -4,6 +4,7 @@ const newline = 0x0a;
 const carriageReturn = 0x0d;
 const joiner = 0x200d;
 const emojiStyle = 0xfe0f;
+const keycap = 0x20e3;
 
 const hiddenRanges: readonly Range[] = [
   [0x00, 0x08],
@@ -40,24 +41,41 @@ const hiddenRanges: readonly Range[] = [
   [0xe0000, 0x10ffff],
 ];
 
-const emojiRanges: readonly Range[] = [
+const keycapRanges: readonly Range[] = [
   [0x23, 0x23],
   [0x2a, 0x2a],
   [0x30, 0x39],
+];
+
+const emojiRanges: readonly Range[] = [
   [0xa9, 0xa9],
   [0xae, 0xae],
   [0x203c, 0x203c],
   [0x2049, 0x2049],
   [0x2122, 0x2122],
   [0x2139, 0x2139],
-  [0x2190, 0x21ff],
-  [0x2300, 0x23ff],
-  [0x2460, 0x24ff],
-  [0x25a0, 0x27bf],
-  [0x2900, 0x297f],
-  [0x2b00, 0x2bff],
-  [0x3030, 0x303d],
-  [0x3297, 0x3299],
+  [0x2194, 0x2199],
+  [0x21a9, 0x21aa],
+  [0x231a, 0x231b],
+  [0x2328, 0x2328],
+  [0x23cf, 0x23cf],
+  [0x23e9, 0x23f3],
+  [0x23f8, 0x23fa],
+  [0x24c2, 0x24c2],
+  [0x25aa, 0x25ab],
+  [0x25b6, 0x25b6],
+  [0x25c0, 0x25c0],
+  [0x25fb, 0x25fe],
+  [0x2600, 0x27bf],
+  [0x2934, 0x2935],
+  [0x2b05, 0x2b07],
+  [0x2b1b, 0x2b1c],
+  [0x2b50, 0x2b50],
+  [0x2b55, 0x2b55],
+  [0x3030, 0x3030],
+  [0x303d, 0x303d],
+  [0x3297, 0x3297],
+  [0x3299, 0x3299],
   [0x1f000, 0x1faff],
 ];
 
@@ -74,11 +92,15 @@ function codePointBefore(text: string, index: number): number {
 }
 
 function belongsToEmoji(text: string, index: number, codePoint: number): boolean {
-  if (index === 0 || (codePoint !== emojiStyle && codePoint !== joiner)) return false;
+  if (index === 0) return false;
   const before = codePointBefore(text, index);
-  if (codePoint === emojiStyle) return isIn(emojiRanges, before);
   const after = text.codePointAt(index + 1) ?? 0;
-  return (before === emojiStyle || isIn(emojiRanges, before)) && isIn(emojiRanges, after);
+  if (codePoint === emojiStyle) {
+    return isIn(emojiRanges, before) || (isIn(keycapRanges, before) && after === keycap);
+  }
+  if (codePoint !== joiner) return false;
+  const joined = before === emojiStyle ? codePointBefore(text, index - 1) : before;
+  return isIn(emojiRanges, joined) && isIn(emojiRanges, after);
 }
 
 export function revealHidden(text: string): string {

@@ -9,6 +9,11 @@ test.each([
   ['hidden messages in tags', 'a\u{E0041}', String.raw`a\u{E0041}`],
   ['a broken character', 'a\ud800b', String.raw`a\u{D800}b`],
   ['a joiner without an emoji', 'a\u200db\ufe0f', String.raw`a\u{200D}b\u{FE0F}`],
+  ['a joiner in an address', '192.0.2.1\u200d1', String.raw`192.0.2.1\u{200D}1`],
+  ['a joiner between signs', '#\u200d* \u2192\u200d\u2192', String.raw`#\u{200D}* →\u{200D}→`],
+  ['a style after a star', 'rm -rf /srv/*\ufe0f', String.raw`rm -rf /srv/*\u{FE0F}`],
+  ['styles in a number', '1\ufe0f2\ufe0f', String.raw`1\u{FE0F}2\u{FE0F}`],
+  ['a joiner after a keycap', '1\ufe0f\u200d🔥', String.raw`1\u{FE0F}\u{200D}🔥`],
 ])('%s becomes visible', (_, text, shown) => {
   expect(revealHidden(text)).toBe(shown);
 });
@@ -16,7 +21,7 @@ test.each([
 test.each([
   ['lines and tabs', 'one\n\ttwo\n\n  three '],
   ['other scripts', 'né 東京 한국 Дом مرحبا'],
-  ['emoji', '⚠\ufe0f 👩\u200d💻 1\ufe0f⃣ ❤\ufe0f\u200d🔥'],
+  ['emoji', '⚠\ufe0f 👩\u200d💻 👩🏽\u200d💻 1\ufe0f⃣ #\ufe0f⃣ ❤\ufe0f\u200d🔥 ↔\ufe0f'],
   ['markup, which is only text', '<img src="http://192.0.2.1/a.png"> [a](http://192.0.2.1)'],
 ])('%s stay as they are', (_, text) => {
   expect(revealHidden(text)).toBe(text);
