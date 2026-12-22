@@ -6,8 +6,9 @@ import { loadMore } from '@/queries/load-more';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 
 import { arrangeSessions, type ArrangedSessions } from './arrange-sessions';
-import { useNewestSessions, useRunningSessions } from './overview-queries';
+import { useRecentSessions, useRunningSessions } from './overview-queries';
 import { useSeenStore } from './seen-store';
+import { useLastingError } from './use-lasting-error';
 
 export type Overview = ArrangedSessions & { readonly approvals: readonly AgentApproval[] };
 
@@ -16,23 +17,27 @@ export function useOverview() {
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   const approvals = useWaitingApprovals();
   const running = useRunningSessions();
-  const newest = useNewestSessions();
+  const recent = useRecentSessions();
+  const approvalsError = useLastingError(approvals);
+  const runningError = useLastingError(running);
+  const recentError = useLastingError(recent);
 
-  const queries = [approvals, running, newest];
-  const settled = queries.every(({ data, error }) => data !== undefined || error !== null);
+  const queries = [approvals, running, recent];
+  const settled = queries.every(
+    ({ data, errorUpdateCount }) => data !== undefined || errorUpdateCount > 0,
+  );
   const anyLoaded = queries.some(({ data }) => data !== undefined);
   const data: Overview | undefined =
     settled && anyLoaded
       ? {
           approvals: approvals.data ?? [],
-          ...arrangeSessions([...(running.data ?? []), ...(newest.data ?? [])], seen),
+          ...arrangeSessions([...(running.data ?? []), ...(recent.data ?? [])], seen),
         }
       : undefined;
   const refetch = () => Promise.all(queries.map((query) => query.refetch()));
-  const query = {
-    data,
-    error: approvals.error ?? running.error ?? (newest.isFetchNextPageError ? null : newest.error),
-    refetch,
-  };
-  return { query, newest, loadNextPage: () => void loadMore(newest) };
+  const lastingError =
+    approvalsError ?? runningError ?? (recent.isFetchNextPageError ? null : recentError);
+  const currentError = approvals.error ?? running.error ?? recent.error;
+  const query = { data, error: anyLoaded ? lastingError : currentError, refetch };
+  return { query, recent, loadNextPage: () => void loadMore(recent) };
 }

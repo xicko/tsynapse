@@ -35,13 +35,15 @@ export function useRunningSessions() {
   });
 }
 
-export function useNewestSessions() {
+export function useRecentSessions() {
   const { api } = useHub();
   return useInfiniteQuery({
     ...pagedQueryOptions({
-      queryKey: agentKeys.newestSessions,
+      queryKey: agentKeys.recentSessions,
       fetchPage: (cursor, signal) =>
-        unwrap(api.GET('/agent-sessions', { params: { query: { cursor } }, signal })),
+        unwrap(
+          api.GET('/agent-sessions', { params: { query: { order: 'updated', cursor } }, signal }),
+        ),
     }),
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });

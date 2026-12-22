@@ -14,7 +14,7 @@ import { BottomBar, readingWidth } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
-import { useNewestSessions } from '../overview/overview-queries';
+import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
 
 import {
@@ -79,7 +79,7 @@ function startLabel(count: number): string {
 export function StartForm({ options, initial }: StartFormProps) {
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
-  const sessions = useNewestSessions().data ?? [];
+  const sessions = useRecentSessions().data ?? [];
   const start = useStart();
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);

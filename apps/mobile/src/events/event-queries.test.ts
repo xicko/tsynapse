@@ -32,7 +32,7 @@ const everyKey = {
   file: fileKeys.detail('a'),
   space: fileKeys.space,
   runningSessions: agentKeys.runningSessions,
-  newestSessions: agentKeys.newestSessions,
+  recentSessions: agentKeys.recentSessions,
   session: agentKeys.session('a'),
   otherSession: agentKeys.session('b'),
   sessionEvents: agentKeys.events('a'),
@@ -53,7 +53,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'settings.updated': ['settings'],
   'file.created': ['files', 'space'],
   'file.deleted': ['files', 'file', 'space'],
-  'agent.session.updated': ['runningSessions', 'newestSessions', 'session'],
+  'agent.session.updated': ['runningSessions', 'recentSessions', 'session'],
   'agent.event.created': ['sessionEvents'],
   'agent.approval.updated': ['approvals', 'approval'],
 };

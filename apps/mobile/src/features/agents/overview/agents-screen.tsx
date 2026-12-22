@@ -86,7 +86,7 @@ export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
   const { width } = useWindowDimensions();
-  const { query, newest, loadNextPage } = useOverview();
+  const { query, recent, loadNextPage } = useOverview();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
 
@@ -103,7 +103,7 @@ export function AgentsScreen() {
             renderItem={({ item }) => <Row row={item} columns={columns} />}
             contentContainerStyle={{ flexGrow: 1, gap, padding: gap }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-            onEndReached={newest.isFetchNextPageError ? undefined : loadNextPage}
+            onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
             ListEmptyComponent={
               <EmptyState
                 title="No agents yet"
@@ -112,8 +112,8 @@ export function AgentsScreen() {
             }
             ListFooterComponent={
               <ListFooter
-                loading={newest.isFetchingNextPage}
-                failed={newest.isFetchNextPageError}
+                loading={recent.isFetchingNextPage}
+                failed={recent.isFetchNextPageError}
                 onRetry={loadNextPage}
               />
             }

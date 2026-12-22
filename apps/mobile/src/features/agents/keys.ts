@@ -1,7 +1,7 @@
 export const agentKeys = {
   sessions: ['agents', 'sessions'],
   runningSessions: ['agents', 'sessions', 'running'],
-  newestSessions: ['agents', 'sessions', 'newest'],
+  recentSessions: ['agents', 'sessions', 'recent'],
   session: (sessionId: string) => ['agents', 'session', sessionId],
   events: (sessionId: string) => ['agents', 'events', sessionId],
   earlierEvents: (sessionId: string, before: number) => [

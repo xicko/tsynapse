@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { storage, storageKeys } from '@/storage/storage';
+import { createGate } from '@/testing/gate';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -78,6 +79,19 @@ test('an agent that has run for weeks stays on top although many newer ones ende
   expect(await screen.findByText('title old and running')).toBeOnTheScreen();
 });
 
+test('an old agent that finishes stays on the first page, as news', async () => {
+  const old = agents.session({ title: 'title old', state: 'working', lastSequence: 4 });
+  looked(old, 4);
+  for (let count = 0; count < 45; count += 1) agents.session({ state: 'idle' });
+  await openList();
+  await screen.findByText('Working now');
+  await hub.connect();
+  agents.change(old, { state: 'idle', lastSequence: 9, updatedAt: new Date().toISOString() });
+  hub.publish({ type: 'agent.session.updated', data: { sessionId: old.id } });
+  await screen.findByText('Since you looked');
+  expect(headingsAndCards().slice(0, 3)).toEqual(['Since you looked', 'title old', 'Earlier']);
+});
+
 test('the tab shows on every screen how many requests wait, and follows changes', async () => {
   const session = agents.session({ state: 'waiting' });
   const first = agents.approval(session);
@@ -105,6 +119,26 @@ test('a failure is explained, and what did load stays usable', async () => {
   await openList();
   expect(await screen.findByText(/the database is away/)).toBeOnTheScreen();
   expect(screen.getByText('title running')).toBeOnTheScreen();
+});
+
+test('a new attempt for what did not load leaves the rest and the message in place', async () => {
+  const session = agents.session({ title: 'title running' });
+  agents.approval(session);
+  hub.fail('get', '/agent-approvals', 422, { detail: 'the database is away' });
+  await openList();
+  await screen.findByText(/the database is away/);
+  const slow = createGate();
+  hub.answer('get', '/agent-approvals', async () => {
+    await slow.pass();
+    return { items: agents.known.approvals };
+  });
+  await agents.wait(16_000);
+  expect(slow.wasReached()).toBe(true);
+  expect(screen.getByText('title running')).toBeOnTheScreen();
+  expect(screen.getByText(/the database is away/)).toBeOnTheScreen();
+  slow.open();
+  expect(await screen.findByText('Needs your answer')).toBeOnTheScreen();
+  expect(screen.queryByText(/the database is away/)).toBeNull();
 });
 
 test('without a hub it says so instead of showing an empty list', async () => {

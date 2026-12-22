@@ -192,12 +192,15 @@ export function installFakeAgents() {
     hub.answer('get', '/devices', { items: [] });
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
-    hub.answer('get', '/agent-sessions', ({ query }) =>
-      pageOf(
-        known.sessions.filter(({ state }) => !query['state'] || state === query['state']),
-        query,
-      ),
-    );
+    hub.answer('get', '/agent-sessions', ({ query }) => {
+      const sessions = known.sessions.filter(
+        ({ state }) => !query['state'] || state === query['state'],
+      );
+      if (query['order'] === 'updated') {
+        sessions.sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
+      }
+      return pageOf(sessions, query);
+    });
     hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
     hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
       const { after = '0', limit = '200' } = request.query;

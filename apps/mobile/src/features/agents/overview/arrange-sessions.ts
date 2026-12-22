@@ -26,7 +26,15 @@ function newestOfEach(sessions: readonly AgentSession[]): readonly AgentSession[
       byId.set(session.id, session);
     }
   }
-  return [...byId.values()].sort((left, right) => (left.id < right.id ? 1 : -1));
+  return [...byId.values()];
+}
+
+function lastStartedFirst(left: AgentSession, right: AgentSession): number {
+  return left.id < right.id ? 1 : -1;
+}
+
+function lastChangedFirst(left: AgentSession, right: AgentSession): number {
+  return Date.parse(right.updatedAt) - Date.parse(left.updatedAt) || lastStartedFirst(left, right);
 }
 
 export function arrangeSessions(
@@ -34,9 +42,9 @@ export function arrangeSessions(
   seen: Seen | undefined,
 ): ArrangedSessions {
   const all = newestOfEach(sessions);
-  const resting = all.filter((session) => !isRunning(session));
+  const resting = all.filter((session) => !isRunning(session)).sort(lastChangedFirst);
   return {
-    running: all.filter(isRunning),
+    running: all.filter(isRunning).sort(lastStartedFirst),
     news: resting.filter((session) => hasNews(session, seen)),
     earlier: resting.filter((session) => !hasNews(session, seen)),
   };
