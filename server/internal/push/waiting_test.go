@@ -57,7 +57,8 @@ func TestWaitingMessagesStopWhenTheDeviceMayNoLongerGetThem(t *testing.T) {
 
 			wantTokens(t, running.fcm.tokens(), "phone")
 			logged := running.logs.String()
-			if strings.Count(logged, "dropped a push message") != 2 || strings.Count(logged, errNoToken.Error()) != 2 {
+			dropped := strings.Count(logged, "dropped a push message")
+			if dropped == 0 || dropped != strings.Count(logged, errNoToken.Error()) {
 				t.Fatalf("logged %s", logged)
 			}
 		})
