@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
+import type { OpenedMessage } from 'tsynapse-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
@@ -23,8 +24,11 @@ beforeEach(() => {
 
 const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));
 
-function openMessage(category: string) {
-  phone.opened = { category };
+const approvalId = '0198c1a2-0000-7000-8000-000000000001';
+const sessionId = '0198c1a2-0000-7000-8000-000000000002';
+
+function openMessage(message: OpenedMessage) {
+  phone.opened = message;
   act(() => phone.openedListeners.forEach((listener) => listener()));
 }
 
@@ -53,7 +57,7 @@ test.each([
 ])('a %s message opened while the app runs leads to %s', async (category, path) => {
   useSavedHub();
   const app = await startApp();
-  openMessage(category);
+  openMessage({ category });
   await waitFor(() => expect(app.getPathname()).toBe(path));
 });
 
@@ -66,4 +70,32 @@ test('a locked app opens the message after it was unlocked', async () => {
   expect(phone.opened).not.toBeNull();
   act(() => useLockStore.setState({ unlocked: true }));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
+});
+
+describe('a message about an agent', () => {
+  test.each<[string, Partial<OpenedMessage>, string]>([
+    ['the request it asks about', { approvalId, sessionId }, `/agents/approvals/${approvalId}`],
+    ['its session', { sessionId }, `/agents/${sessionId}`],
+    ['the agents without an id', {}, '/agents'],
+    ['the agents with an id that is a path', { approvalId: '../../settings' }, '/agents'],
+    ['the agents with an empty id', { approvalId: '', sessionId: '' }, '/agents'],
+  ])('leads to %s and answers nothing', async (_, ids, path) => {
+    useSavedHub();
+    const app = await startApp();
+    openMessage({ category: 'agents', ...ids });
+    await waitFor(() => expect(app.getPathname()).toBe(path));
+    await act(() => jest.advanceTimersByTimeAsync(5_000));
+    expect(hub.requests.filter(({ method }) => method !== 'GET')).toEqual([]);
+  });
+
+  test('waits until the app was unlocked', async () => {
+    useSavedHub();
+    act(() => useLockStore.setState({ lockEnabled: true, unlocked: false }));
+    phone.opened = { category: 'agents', approvalId, sessionId };
+    const app = await startApp();
+    expect(screen.getByRole('button', { name: 'Unlock' })).toBeOnTheScreen();
+    expect(hub.requests.filter(({ path }) => path.includes('agent-approvals/'))).toEqual([]);
+    act(() => useLockStore.setState({ unlocked: true }));
+    await waitFor(() => expect(app.getPathname()).toBe(`/agents/approvals/${approvalId}`));
+  });
 });

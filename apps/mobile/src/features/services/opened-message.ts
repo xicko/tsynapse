@@ -1,6 +1,8 @@
 import type { Href } from 'expo-router';
 import type { OpenedMessage } from 'tsynapse-native';
 
+import { agentPushHref } from '@/features/agents/agent-routes';
+
 const screens: ReadonlyMap<string, Href> = new Map([
   ['devices', '/devices'],
   ['files', '/storage'],
@@ -9,6 +11,6 @@ const screens: ReadonlyMap<string, Href> = new Map([
   ['notification', '/notifications'],
 ]);
 
-export function screenFor({ category }: OpenedMessage): Href | undefined {
-  return screens.get(category);
+export function screenFor(message: OpenedMessage): Href | undefined {
+  return agentPushHref(message) ?? screens.get(message.category);
 }

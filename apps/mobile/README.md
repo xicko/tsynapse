@@ -37,7 +37,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 
 `screenFor` in `src/features/services/opened-message.ts` picks the screen from the category of the message. The route is behind the app lock like every other page.
 
-A message about one item needs a function of its feature that turns the data into a route and checks the ids, because the data comes from outside. `agentPushHref` in `src/features/agents/agent-routes.ts` does that for the agents. `screenFor` does not call it yet, so a tapped message about an agent opens the app on its first screen.
+A message about one item needs a function of its feature that turns the data into a route and checks the ids, because the data comes from outside. `agentPushHref` in `src/features/agents/agent-routes.ts` does that for the agents. A tap only opens the request. Allowing or denying it takes a press on that page.
 
 ## Waiting for the hub
 
