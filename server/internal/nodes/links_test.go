@@ -1,7 +1,9 @@
 package nodes
 
 import (
+	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -67,6 +69,96 @@ func TestStartingForgetsOldLinksButNotNewOnes(t *testing.T) {
 	}
 }
 
+func TestLinkedNodesAreListedFirst(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	attic := identity.Caller{DeviceID: "nATTIC3CNTRL", DeviceName: "attic.example.ts.net"}
+	h.link(attic, nodelink.CapabilityWake).unlink()
+	h.eventually("the attic is disconnected", func() bool { return !h.node(attic).Connected })
+	h.link(server, nodelink.CapabilityWake)
+	h.link(laptop, nodelink.CapabilityWake)
+	names := []string{}
+	for _, listed := range h.list() {
+		names = append(names, listed.Name)
+	}
+	if want := []string{laptop.DeviceName, server.DeviceName, attic.DeviceName}; !slices.Equal(names, want) {
+		t.Fatalf("listed %v, want %v", names, want)
+	}
+}
+
+func TestANodeDoesNotHoldUpAnother(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.link(server, nodelink.CapabilityWake).unlink()
+	h.eventually("the server is disconnected", func() bool { return h.node(server).DisconnectedAt != nil })
+	leaving := h.link(laptop, nodelink.CapabilityWake)
+
+	blocker, err := h.fixture.Dependencies.Database.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = blocker.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := blocker.Exec(t.Context(), "SELECT 1 FROM nodes WHERE id = $1 FOR UPDATE", server.DeviceID); err != nil {
+		t.Fatal(err)
+	}
+	stuck := h.dial(server)
+	answered := make(chan error, 1)
+	go func() { answered <- stuck.greet(nodelink.CapabilityWake) }()
+	h.eventually("the greeting of the server is stuck", func() bool {
+		var waiting int
+		err := h.fixture.Dependencies.Database.QueryRow(t.Context(),
+			"SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").Scan(&waiting)
+		return err == nil && waiting > 0
+	})
+
+	leaving.unlink()
+	h.eventually("the laptop is disconnected", func() bool { return h.node(laptop).DisconnectedAt != nil })
+	h.link(laptop, nodelink.CapabilityWake)
+	select {
+	case err := <-answered:
+		t.Fatalf("the laptop had to wait for the server, which got %v", err)
+	default:
+	}
+	if !h.node(laptop).Connected {
+		t.Error("the laptop is not listed as connected")
+	}
+	if err := blocker.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-answered; err != nil {
+		t.Fatalf("the server could not link after the wait: %v", err)
+	}
+}
+
+func TestAWaitingGreetingEndsWithItsLink(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	release, err := h.service.turns.take(t.Context(), laptop.DeviceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := h.dial(laptop)
+	const greetings = 8
+	results := make(chan error, greetings)
+	for range greetings {
+		go func() { results <- node.greet(nodelink.CapabilityWake) }()
+	}
+	for range greetings - 1 {
+		if err := <-results; !nodelink.HasCode(err, nodelink.CodeInvalid) {
+			t.Fatalf("a greeting beside a waiting one got %v, want invalid", err)
+		}
+	}
+	node.unlink()
+	if err := <-results; err == nil {
+		t.Fatal("the waiting greeting was accepted")
+	}
+	h.eventually("the hub closes the link", func() bool { return strings.Contains(h.logs.String(), "node link closed") })
+	release()
+	if listed := h.list(); len(listed) != 0 {
+		t.Fatalf("a closed link was listed: %+v", listed)
+	}
+}
+
 func TestHelloIsAcceptedOnce(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
@@ -94,9 +186,13 @@ func TestABrokenHelloIsRefused(t *testing.T) {
 	h := newHarness(t)
 	node := h.dial(laptop)
 	for name, hello := range map[string]any{
-		"no object":      "hello",
-		"no list":        map[string]any{"capabilities": "wake"},
-		"a long version": nodelink.Hello{Version: strings.Repeat("1", 1<<20)},
+		"no object":                       "hello",
+		"no list":                         map[string]any{"capabilities": "wake"},
+		"a long version":                  nodelink.Hello{Version: strings.Repeat("1", 1<<20)},
+		"a version that cannot be stored": nodelink.Hello{Version: "1.2\x003"},
+		"an os that cannot be stored":     nodelink.Hello{OS: "\x00"},
+		"an arch that cannot be stored":   nodelink.Hello{Arch: "arm64\x00"},
+		"a long list":                     nodelink.Hello{Capabilities: make([]nodelink.Capability, 1<<20)},
 	} {
 		if err := node.peer.Call(t.Context(), nodelink.MethodHello, hello, nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Errorf("%s: %v, want invalid", name, err)

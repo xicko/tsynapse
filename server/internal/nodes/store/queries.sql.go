@@ -71,16 +71,6 @@ func (q *Queries) DisconnectNode(ctx context.Context, id string) error {
 	return err
 }
 
-const disconnectOtherNodes = `-- name: DisconnectOtherNodes :exec
-UPDATE nodes SET connected = false, disconnected_at = now()
-WHERE connected AND NOT id = ANY($1::text[])
-`
-
-func (q *Queries) DisconnectOtherNodes(ctx context.Context, linked []string) error {
-	_, err := q.db.Exec(ctx, disconnectOtherNodes, linked)
-	return err
-}
-
 const forgetOtherNames = `-- name: ForgetOtherNames :exec
 DELETE FROM trusted_node_names WHERE NOT name = ANY($1::text[])
 `
@@ -112,6 +102,30 @@ func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, 
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listConnectedNodeIDs = `-- name: ListConnectedNodeIDs :many
+SELECT id FROM nodes WHERE connected
+`
+
+func (q *Queries) ListConnectedNodeIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listConnectedNodeIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

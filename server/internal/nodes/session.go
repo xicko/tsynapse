@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -16,30 +17,49 @@ import (
 )
 
 const (
-	storeTimeout     = 5 * time.Second
-	descriptionLimit = 300
+	storeTimeout = 5 * time.Second
+	helloLimit   = 4 << 10
 )
 
 type session struct {
-	service *Service
-	caller  identity.Caller
-	peer    *nodelink.Peer
-	link    atomic.Pointer[nodelink.Link]
+	service  *Service
+	caller   identity.Caller
+	peer     *nodelink.Peer
+	greeting sync.Mutex
+	link     atomic.Pointer[nodelink.Link]
 }
 
 func (s *session) hello(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-	var hello nodelink.Hello
-	if err := json.Unmarshal(body, &hello); err != nil || len(hello.Version)+len(hello.OS)+len(hello.Arch) > descriptionLimit {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the hello message is not valid")
+	if !s.greeting.TryLock() {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "another hello is still being answered")
 	}
-	s.service.linking.Lock()
-	defer s.service.linking.Unlock()
+	defer s.greeting.Unlock()
 	if s.link.Load() != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "hello was already sent")
 	}
+	hello, err := readHello(body)
+	if err != nil {
+		return nil, err
+	}
+	release, err := s.service.turns.take(ctx, s.caller.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
 	defer cancel()
 	return struct{}{}, s.join(ctx, hello)
+}
+
+func readHello(body json.RawMessage) (nodelink.Hello, error) {
+	var hello nodelink.Hello
+	if len(body) > helloLimit {
+		return hello, nodelink.Errorf(nodelink.CodeInvalid, "the hello message is too long")
+	}
+	if err := json.Unmarshal(body, &hello); err != nil || strings.Contains(hello.Version+hello.OS+hello.Arch, "\x00") {
+		return hello, nodelink.Errorf(nodelink.CodeInvalid, "the hello message is not valid")
+	}
+	return hello, nil
 }
 
 func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
@@ -92,15 +112,13 @@ func (s *session) guarded(method string, handle nodelink.Handler) nodelink.Handl
 }
 
 func (s *session) leave() {
-	s.service.linking.Lock()
-	defer s.service.linking.Unlock()
 	link := s.link.Load()
 	if link == nil || !s.service.registry.Remove(link) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), storeTimeout)
 	defer cancel()
-	if err := s.service.queries.DisconnectNode(ctx, s.caller.DeviceID); err != nil {
+	if err := s.service.storeDisconnect(ctx, s.caller.DeviceID); err != nil {
 		s.service.dependencies.Logger.Error("store a node disconnect", "node", s.caller.DeviceID, "error", err)
 	}
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: s.caller.DeviceID})

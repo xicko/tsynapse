@@ -17,9 +17,8 @@ SET name = excluded.name,
 -- name: DisconnectNode :exec
 UPDATE nodes SET connected = false, disconnected_at = now() WHERE id = $1;
 
--- name: DisconnectOtherNodes :exec
-UPDATE nodes SET connected = false, disconnected_at = now()
-WHERE connected AND NOT id = ANY(@linked::text[]);
+-- name: ListConnectedNodeIDs :many
+SELECT id FROM nodes WHERE connected;
 
 -- name: ClaimName :one
 INSERT INTO trusted_node_names (name, node_id) VALUES ($1, $2)

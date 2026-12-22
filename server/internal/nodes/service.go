@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"sync"
+	"slices"
 
 	"github.com/coder/websocket"
 
@@ -20,7 +20,7 @@ type Service struct {
 	registry     *nodelink.Registry
 	modules      []core.LinkModule
 	trust        trust
-	linking      sync.Mutex
+	turns        *turns
 }
 
 func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []core.LinkModule) *Service {
@@ -30,6 +30,7 @@ func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []
 		registry:     registry,
 		modules:      modules,
 		trust:        newTrust(dependencies.Config),
+		turns:        newTurns(),
 	}
 }
 
@@ -40,12 +41,28 @@ func (s *Service) Run(ctx context.Context) error {
 	if err := s.queries.ForgetOtherNames(ctx, s.trust.names()); err != nil {
 		return fmt.Errorf("forget names that are no longer trusted: %w", err)
 	}
-	s.linking.Lock()
-	defer s.linking.Unlock()
-	if err := s.queries.DisconnectOtherNodes(ctx, s.registry.NodeIDs()); err != nil {
-		return fmt.Errorf("reset node connections: %w", err)
+	nodeIDs, err := s.queries.ListConnectedNodeIDs(ctx)
+	if err != nil {
+		return fmt.Errorf("list the nodes of the last run: %w", err)
+	}
+	for _, nodeID := range nodeIDs {
+		if err := s.storeDisconnect(ctx, nodeID); err != nil {
+			return fmt.Errorf("reset a node connection: %w", err)
+		}
 	}
 	return nil
+}
+
+func (s *Service) storeDisconnect(ctx context.Context, nodeID string) error {
+	release, err := s.turns.take(ctx, nodeID)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if slices.Contains(s.registry.NodeIDs(), nodeID) {
+		return nil
+	}
+	return s.queries.DisconnectNode(ctx, nodeID)
 }
 
 func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
