@@ -101,6 +101,14 @@ for (const [what, commands] of [
   });
 }
 
+test('a folder that holds only the output of a tool does not stop the run', async (t) => {
+  const project = await newProject(t);
+  project.commit('.gitignore', '*.log\nnode_modules/\n');
+  project.write('packages/gone/node_modules/dependency/index.js', 'installed\n');
+  const { passes, output } = await project.verify([install, [good]]);
+  assert.equal(passes, true, output);
+});
+
 test('nothing runs after a failed install', async (t) => {
   const project = await newProject(t);
   const broken = [{ name: 'install', commands: ['false'] }];
