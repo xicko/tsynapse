@@ -36,6 +36,12 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast shows above an open sheet but goes away after a few seconds, so inside a sheet the error goes in the sheet. `useSheetForm` does all of this, sends once however often the button is pressed, and uses a toast when the sheet was closed before the answer came. For a change that is not a form, `useLateFailure` shows that toast.
 6. **Sheets** are added to `src/sheets/app-sheets.tsx`. Ask before anything destructive with `confirm()`: `Alert.alert` does nothing on the web.
 
+## Adding a tab
+
+Add it to `src/navigation/tabs.ts` and give it a route in `src/app/(hub)/(tabs)/`. The bar does the rest: `arrange-tabs.ts` keeps as many tabs as fit, with the open one and Agents always among them, and puts the others behind **More**.
+
+It counts with the widest label of all tabs, measured with the text size of the owner, so a page never cuts its own label and the number of tabs stays the same from page to page. Keep a title short: a long one costs every page a tab.
+
 ## Opening a page from a notification
 
 `screenFor` in `src/features/services/opened-message.ts` picks the screen from the category of the message. The route is behind the app lock like every other page.

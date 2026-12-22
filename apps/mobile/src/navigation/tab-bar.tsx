@@ -1,21 +1,37 @@
+import { Ellipsis } from '@tamagui/lucide-icons';
 import type { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
-import { ScrollView } from 'react-native';
+import { useRef, useState, type ComponentProps } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { useWaitingApprovals } from '@/features/agents/approvals/approval-queries';
 
+import { arrangeTabs, roomyGap, tightGap } from './arrange-tabs';
+import { BarButton } from './bar-button';
+import { chooseTab } from './more-tabs-sheet';
 import { TabItem } from './tab-item';
+import { estimateLabelWidth, LabelRuler } from './tab-label';
 import { tabs } from './tabs';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+const sidePadding = 12;
+
 export function TabBar({ state, navigation }: TabBarProps) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const [measuredLabel, setMeasuredLabel] = useState<number>();
+  const choosing = useRef(false);
   const waiting = useWaitingApprovals().data?.length;
   const activeName = state.routes[state.index]?.name;
+  const left = insets.left + sidePadding;
+  const right = insets.right + sidePadding;
+  const { shown, behindMore, roomy } = arrangeTabs(tabs, activeName, {
+    width: width - left - right,
+    labelWidth: measuredLabel ?? estimateLabelWidth(fontScale),
+  });
+  const gap = roomy ? roomyGap : tightGap;
 
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);
@@ -28,27 +44,36 @@ export function TabBar({ state, navigation }: TabBarProps) {
     if (name !== activeName && !event.defaultPrevented) navigation.navigate(name, route.params);
   };
 
+  const openMore = async () => {
+    if (choosing.current) return;
+    choosing.current = true;
+    const chosen = await chooseTab(behindMore);
+    choosing.current = false;
+    if (chosen !== undefined) open(chosen);
+  };
+
   return (
-    <ScrollView
-      horizontal
-      role="tablist"
-      showsHorizontalScrollIndicator={false}
-      style={{
-        flexGrow: 0,
-        borderTopWidth: 1,
-        borderColor: theme.color3.val,
-        backgroundColor: theme.background.val,
-      }}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+    <XStack
+      pl={left}
+      pr={right}
+      pb={insets.bottom > 0 ? insets.bottom : '$4'}
+      gap={gap}
+      items="center"
+      justify="center"
+      bg="$background"
+      borderTopWidth={1}
+      borderColor="$color3"
     >
+      <LabelRuler onMeasure={setMeasuredLabel} />
       <XStack
-        pb={insets.bottom > 0 ? insets.bottom : '$4'}
-        px="$3"
-        gap="$5"
+        testID="tab-list"
+        role="tablist"
+        gap={gap}
         items="center"
-        justify="space-between"
+        grow={roomy ? 0 : shown.length}
+        shrink={1}
       >
-        {tabs.map((tab) => (
+        {shown.map((tab) => (
           <TabItem
             key={tab.name}
             tab={tab}
@@ -58,6 +83,16 @@ export function TabBar({ state, navigation }: TabBarProps) {
           />
         ))}
       </XStack>
-    </ScrollView>
+      {behindMore.length > 0 ? (
+        <BarButton
+          role="button"
+          aria-label="More tabs"
+          aria-haspopup="dialog"
+          onPress={() => void openMore()}
+        >
+          <Ellipsis strokeWidth={1.3} color="$color8" />
+        </BarButton>
+      ) : null}
+    </XStack>
   );
 }

@@ -56,3 +56,4 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | The desktop app needs macOS 14 | Before that, macOS stops a page a few minutes after its window is hidden, and the notifications with it |
 | 2026-12-22 | The desktop app hides its window on close and keeps the page running | Notifications come from the page's events socket. A second client in Rust would need its own copy of the hub's API |
 | 2026-12-22 | An agent's request is answered only on its own page, not from a list or a notification | A yes runs a command on a computer. One place can make sure that the whole request was read |
+| 2026-12-22 | On a narrow screen the app keeps the tabs that fit and puts the rest behind More. The open page and Agents always have a place | A bar that scrolls to the open tab moves Agents and its number of waiting requests out of sight on the last pages. The price is a second tap for the tabs behind More |

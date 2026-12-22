@@ -13,6 +13,7 @@ import { NotificationRulesSheet } from '@/features/notifications/notification-ru
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
+import { MoreTabsSheet } from '@/navigation/more-tabs-sheet';
 
 const sheets = {
   'adb-port-sheet': AdbPortSheet,
@@ -22,6 +23,7 @@ const sheets = {
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,
+  'more-tabs-sheet': MoreTabsSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-rules-sheet': NotificationRulesSheet,
