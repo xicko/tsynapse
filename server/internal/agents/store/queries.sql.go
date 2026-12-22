@@ -66,7 +66,7 @@ INSERT INTO agent_sessions (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, 'starting', $10, $11, $11
 )
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle
 `
 
 type CreateAgentSessionParams struct {
@@ -119,6 +119,7 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.NodeInstance,
 		&i.NodeEvent,
 		&i.LastSequence,
+		&i.AgentIdle,
 	)
 	return i, err
 }
@@ -183,7 +184,7 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 }
 
 const getAgentSession = `-- name: GetAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions WHERE id = $1
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions WHERE id = $1
 `
 
 func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -210,6 +211,7 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.NodeInstance,
 		&i.NodeEvent,
 		&i.LastSequence,
+		&i.AgentIdle,
 	)
 	return i, err
 }
@@ -300,7 +302,7 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 }
 
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions
 WHERE id < $1
     AND ($2::text = '' OR state = $2::text)
     AND ($3::uuid IS NULL OR group_id = $3::uuid)
@@ -350,6 +352,7 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.NodeInstance,
 			&i.NodeEvent,
 			&i.LastSequence,
+			&i.AgentIdle,
 		); err != nil {
 			return nil, err
 		}
@@ -467,7 +470,7 @@ func (q *Queries) ListRunningAgentSessions(ctx context.Context, arg ListRunningA
 }
 
 const lockAgentSession = `-- name: LockAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions WHERE id = $1 FOR UPDATE
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -494,6 +497,7 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 		&i.NodeInstance,
 		&i.NodeEvent,
 		&i.LastSequence,
+		&i.AgentIdle,
 	)
 	return i, err
 }
@@ -508,9 +512,10 @@ SET state = $2,
     node_event = $7,
     last_sequence = $8,
     updated_at = $9,
-    ended_at = $10
+    ended_at = $10,
+    agent_idle = $11
 WHERE id = $1
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle
 `
 
 type SaveAgentSessionParams struct {
@@ -524,6 +529,7 @@ type SaveAgentSessionParams struct {
 	LastSequence int64
 	UpdatedAt    time.Time
 	EndedAt      *time.Time
+	AgentIdle    bool
 }
 
 func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionParams) (AgentSession, error) {
@@ -538,6 +544,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		arg.LastSequence,
 		arg.UpdatedAt,
 		arg.EndedAt,
+		arg.AgentIdle,
 	)
 	var i AgentSession
 	err := row.Scan(
@@ -561,6 +568,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.NodeInstance,
 		&i.NodeEvent,
 		&i.LastSequence,
+		&i.AgentIdle,
 	)
 	return i, err
 }

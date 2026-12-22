@@ -10,29 +10,43 @@ import (
 const (
 	pushCategory = "agents"
 	pushLimit    = 200
+
+	finishedOutcome = "Finished"
+	stoppedOutcome  = "Stopped"
+	failedOutcome   = "Failed"
 )
 
-type notice struct {
-	approval *store.AgentApproval
-	outcome  string
+type outcome struct {
+	text     string
 	deviceID string
 }
 
-func (s *Service) notify(ctx context.Context, session store.AgentSession, notice notice) {
+func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
+	s.sendPush(ctx, session, func(computer string) core.Message {
+		return core.Message{
+			Body:   computer + " waits for your answer: " + asked.Tool,
+			Urgent: true,
+			Data:   map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
+		}
+	})
+}
+
+func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {
+	s.sendPush(ctx, session, func(computer string) core.Message {
+		return core.Message{
+			Body:            ended.text + " on " + computer,
+			Data:            map[string]string{"sessionId": session.ID.String()},
+			ExcludeDeviceID: ended.deviceID,
+		}
+	})
+}
+
+func (s *Service) sendPush(ctx context.Context, session store.AgentSession, compose func(computer string) core.Message) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
-	message := core.Message{
-		Title:           oneLine(session.Title, pushLimit),
-		Body:            notice.outcome + " on " + s.computer(ctx, session.NodeID),
-		Category:        pushCategory,
-		Data:            map[string]string{"sessionId": session.ID.String()},
-		ExcludeDeviceID: notice.deviceID,
-	}
-	if notice.approval != nil {
-		message.Body = s.computer(ctx, session.NodeID) + " waits for your answer: " + notice.approval.Tool
-		message.Urgent = true
-		message.Data["approvalId"] = notice.approval.ID.String()
-	}
+	message := compose(s.computer(ctx, session.NodeID))
+	message.Title = oneLine(session.Title, pushLimit)
+	message.Category = pushCategory
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
 	}

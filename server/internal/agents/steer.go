@@ -260,6 +260,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, text st
 			return err
 		}
 		made.session.Run++
+		made.session.AgentIdle = false
 		made.session.State = stateStarting
 		made.session.NodeInstance = ""
 		made.session.Failure = ""
@@ -283,9 +284,11 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 		if made.session.Run != run || made.session.State != stateStarting {
 			return nil
 		}
+		made.session.Run++
 		if isActive(before.State) && before.State != stateIdle {
 			return made.end(ctx, stateFailed, lostWithResume)
 		}
+		made.session.AgentIdle = before.AgentIdle
 		made.session.State = before.State
 		made.session.Failure = before.Failure
 		made.session.EndedAt = before.EndedAt
@@ -302,8 +305,9 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 			return nil
 		}
 		ended = true
-		made.notices = append(made.notices, notice{outcome: "Stopped", deviceID: caller.DeviceID})
-		return made.end(ctx, stateStopped, "stopped from "+hostName(caller.DeviceName))
+		err := made.end(ctx, stateStopped, "stopped from "+hostName(caller.DeviceName))
+		made.outcome.deviceID = caller.DeviceID
+		return err
 	})
 	if err != nil {
 		return err

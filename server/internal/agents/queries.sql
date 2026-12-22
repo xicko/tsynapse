@@ -38,7 +38,8 @@ SET state = $2,
     node_event = $7,
     last_sequence = $8,
     updated_at = $9,
-    ended_at = $10
+    ended_at = $10,
+    agent_idle = $11
 WHERE id = $1
 RETURNING *;
 

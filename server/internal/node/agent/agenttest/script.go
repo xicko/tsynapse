@@ -5,6 +5,7 @@ package agenttest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -25,6 +26,10 @@ type actor interface {
 	fail(reason string)
 }
 
+type interruptible interface {
+	interrupt(command string)
+}
+
 func perform(actor actor, script string) {
 	for line := range strings.Lines(script) {
 		verb, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
@@ -40,6 +45,13 @@ func perform(actor actor, script string) {
 			perform(actor, actor.await())
 		case "fail":
 			actor.fail(rest)
+			return
+		case "interrupt":
+			stopped, able := actor.(interruptible)
+			if !able {
+				must(errors.New("this agent has no turns to interrupt"))
+			}
+			stopped.interrupt(rest)
 			return
 		case "crash":
 			fmt.Fprintln(os.Stderr, rest)

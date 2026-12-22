@@ -21,7 +21,8 @@ type change struct {
 	now       time.Time
 	entries   []store.CreateAgentEventsParams
 	approvals []store.AgentApproval
-	notices   []notice
+	asked     *store.AgentApproval
+	outcome   outcome
 	touched   bool
 }
 
@@ -73,6 +74,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		LastSequence: c.session.LastSequence,
 		UpdatedAt:    c.now,
 		EndedAt:      c.session.EndedAt,
+		AgentIdle:    c.session.AgentIdle,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -100,8 +102,10 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
 	c.session.Failure = ""
+	c.outcome = outcome{text: stoppedOutcome}
 	if state == stateFailed {
 		c.session.Failure = detail
+		c.outcome.text = failedOutcome
 	}
 	return nil
 }
@@ -146,7 +150,10 @@ func (s *Service) announce(ctx context.Context, made *change) {
 		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})
 		s.waiters.wake(approval.ID)
 	}
-	for _, notice := range made.notices {
-		s.notify(ctx, made.session, notice)
+	if made.asked != nil {
+		s.pushRequest(ctx, made.session, *made.asked)
+	}
+	if made.outcome.text != "" {
+		s.pushOutcome(ctx, made.session, made.outcome)
 	}
 }

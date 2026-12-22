@@ -113,24 +113,22 @@ func (c *change) moment(at time.Time) time.Time {
 func (c *change) follow(ctx context.Context, state, detail string) error {
 	switch state {
 	case stateWorking:
+		c.session.AgentIdle = false
+		c.outcome = outcome{}
 		if c.session.State != stateWaiting && c.session.State != stateWorking {
 			c.note(stateWorking, "", detail)
 		}
 	case stateIdle:
-		if c.session.State == stateWaiting || c.session.State == stateIdle {
+		if c.session.AgentIdle {
 			return nil
 		}
-		c.note(stateIdle, "", detail)
-		c.notices = append(c.notices, notice{outcome: "Finished"})
+		c.session.AgentIdle = true
+		c.outcome = outcome{text: finishedOutcome}
+		if c.session.State != stateWaiting {
+			c.note(stateIdle, "", detail)
+		}
 	case stateStopped, stateFailed:
-		if err := c.end(ctx, state, detail); err != nil {
-			return err
-		}
-		outcome := "Stopped"
-		if state == stateFailed {
-			outcome = "Failed"
-		}
-		c.notices = append(c.notices, notice{outcome: outcome})
+		return c.end(ctx, state, detail)
 	}
 	return nil
 }
@@ -226,7 +224,6 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 		if session.ResumeToken != "" {
 			reason = lostWithResume
 		}
-		made.notices = append(made.notices, notice{outcome: "Failed"})
 		return made.end(ctx, stateFailed, reason)
 	})
 	return err

@@ -118,7 +118,7 @@ func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary st
 	}
 	c.note(stateWaiting, tool, "waiting for an answer")
 	c.approvals = append(c.approvals, approval)
-	c.notices = append(c.notices, notice{approval: &approval})
+	c.asked = &approval
 	return approval, nil
 }
 
@@ -223,8 +223,11 @@ func (c *change) proceed(ctx context.Context, tool, detail string) error {
 		return fmt.Errorf("list pending agent approvals: %w", err)
 	}
 	state := stateWorking
-	if len(pending) > 0 {
+	switch {
+	case len(pending) > 0:
 		state = stateWaiting
+	case c.session.AgentIdle:
+		state = stateIdle
 	}
 	c.note(state, tool, detail)
 	return nil

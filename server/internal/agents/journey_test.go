@@ -138,6 +138,23 @@ func TestANodeRestartEndsTheRunAndAMessageContinuesIt(t *testing.T) {
 	}
 }
 
+func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	id := s.start("interrupt make all", target("workshop", "codex", computer.Folder("app")))[0].ID
+	agenttest.Eventually(t, "the request is withdrawn", func() bool {
+		var page core.Page[agents.AgentApproval]
+		coretest.WantStatus(t, s.get("/agent-approvals?status=denied", &page), http.StatusOK)
+		return len(page.Items) == 1
+	})
+	s.waitForState(id, "idle")
+	sent := s.current.Load().fixture.Push.Sent()
+	if !slices.ContainsFunc(sent, func(message core.Message) bool { return message.Body == "Finished on workshop" }) {
+		t.Fatalf("pushed %+v", sent)
+	}
+}
+
 func TestStoppingFromAPhoneEndsEveryChild(t *testing.T) {
 	s := newSystem(t)
 	computer := agenttest.Install(t)

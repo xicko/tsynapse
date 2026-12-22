@@ -53,4 +53,5 @@ type AgentSession struct {
 	NodeInstance   string
 	NodeEvent      int64
 	LastSequence   int64
+	AgentIdle      bool
 }

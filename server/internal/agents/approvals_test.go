@@ -274,7 +274,8 @@ func TestPushMessagesNameTheSessionButNothingPrivate(t *testing.T) {
 	asked.wait(t)
 	failed := state(3, 1, stateFailed)
 	failed.Detail = "private failure"
-	b.deliver(id, said(1, "private words"), state(2, 1, stateIdle), failed)
+	b.deliver(id, said(1, "private words"), state(2, 1, stateIdle))
+	b.deliver(id, failed)
 	stopped := b.startOne().ID
 	b.phone.Post("/agent-sessions/" + stopped + "/stop")
 

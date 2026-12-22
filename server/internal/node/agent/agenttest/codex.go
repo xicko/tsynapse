@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +44,7 @@ type fakeCodex struct {
 	steered  chan string
 	answers  map[string]chan json.RawMessage
 	failure  string
+	stopped  bool
 	trust    map[string]string
 }
 
@@ -153,7 +155,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 }
 
 func (c *fakeCodex) turn(turnID, script string) {
-	c.failure = ""
+	c.failure, c.stopped = "", false
 	perform(c, script)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -161,6 +163,9 @@ func (c *fakeCodex) turn(turnID, script string) {
 	if c.failure != "" {
 		turn["status"] = "failed"
 		turn["error"] = map[string]any{"message": c.failure}
+	}
+	if c.stopped {
+		turn["status"] = "interrupted"
 	}
 	c.turnID = ""
 	c.emit(map[string]any{"method": "turn/completed", "params": map[string]any{"threadId": c.threadID, "turn": turn}})
@@ -180,6 +185,19 @@ func (c *fakeCodex) await() string {
 
 func (c *fakeCodex) fail(reason string) {
 	c.failure = reason
+}
+
+func (c *fakeCodex) interrupt(command string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.count++
+	id := json.RawMessage(strconv.Itoa(1000 + c.count))
+	c.emit(map[string]any{"id": id, "method": "item/commandExecution/requestApproval", "params": map[string]any{
+		"itemId": "item", "threadId": c.threadID, "turnId": c.turnID, "command": command,
+	}})
+	time.Sleep(100 * time.Millisecond)
+	c.emit(map[string]any{"method": "serverRequest/resolved", "params": map[string]any{"threadId": c.threadID, "requestId": id}})
+	c.stopped = true
 }
 
 func (c *fakeCodex) use(tool string, input json.RawMessage) {
