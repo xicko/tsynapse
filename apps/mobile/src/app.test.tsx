@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { screen } from 'expo-router/testing-library';
 
 import { useHubStore } from '@/hub/hub-store';
 import { tabs } from '@/navigation/tabs';
@@ -7,6 +7,7 @@ import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
 import { createGate } from '@/testing/gate';
+import { startApp } from '@/testing/open-app';
 
 const hub = installFakeHub();
 const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
@@ -23,12 +24,6 @@ const node = {
 
 beforeEach(() => hub.answer('get', '/settings', settings));
 
-async function openApp(initialUrl = '/') {
-  const app = renderRouter('./src/app', { initialUrl });
-  await act(() => jest.advanceTimersByTimeAsync(100));
-  return app;
-}
-
 const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));
 const enterAddress = (address: string) => {
   fireEvent.changeText(screen.getByLabelText('Hub address'), address);
@@ -37,7 +32,7 @@ const enterAddress = (address: string) => {
 
 describe('the first run', () => {
   test('asks for the hub, then opens the devices', async () => {
-    const app = await openApp();
+    const app = await startApp();
     enterAddress('hub.test');
     expect(await screen.findByText('Devices: not here yet')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/devices');
@@ -50,7 +45,7 @@ describe('the first run', () => {
     ['/storage', 'Storage: not here yet'],
   ])('%s waits for a hub and then opens', async (path, content) => {
     hub.answer('get', '/nodes', { items: [] });
-    const app = await openApp(path);
+    const app = await startApp(path);
     expect(screen.getByText('Connect to your hub')).toBeOnTheScreen();
     expect(FakeSocket.opened).toHaveLength(0);
     enterAddress('hub.test');
@@ -59,7 +54,7 @@ describe('the first run', () => {
   });
 
   test('keeps the address and explains a mistake, then accepts the next try', async () => {
-    await openApp();
+    await startApp();
     enterAddress('');
     expect(screen.getByText('Enter the address of your hub.')).toBeOnTheScreen();
     expect(hub.requests).toHaveLength(0);
@@ -81,7 +76,7 @@ describe('the first run', () => {
       await slow.pass();
       return settings;
     });
-    await openApp();
+    await startApp();
     enterAddress('first.test');
     await waitFor(() => expect(slow.wasReached()).toBe(true));
     expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled();
@@ -98,13 +93,13 @@ describe('with a hub', () => {
   beforeEach(useSavedHub);
 
   test('the first screen does not open again', async () => {
-    const app = await openApp();
+    const app = await startApp();
     expect(app.getPathname()).toBe('/devices');
     expect(screen.queryByText('Connect to your hub')).toBeNull();
   });
 
   test('every tab opens from the bar and says which one is open', async () => {
-    const app = await openApp();
+    const app = await startApp();
     for (const { name, title } of tabs) {
       fireEvent.press(screen.getByRole('tab', { name: title }));
       await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
@@ -114,7 +109,7 @@ describe('with a hub', () => {
   });
 
   test('settings go back to where they were opened, also from a direct link', async () => {
-    const app = await openApp('/settings');
+    const app = await startApp('/settings');
     fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
     fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
@@ -126,14 +121,14 @@ describe('with a hub', () => {
   });
 
   test('an unknown link offers a way out', async () => {
-    const app = await openApp('/nothing/here');
+    const app = await startApp('/nothing/here');
     fireEvent.press(await screen.findByRole('button', { name: 'Go to devices' }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   });
 
   test('changing the hub drops the old socket and everything the old hub said', async () => {
     hub.answer('get', '/nodes', { items: [{ ...node, name: 'old computer' }] });
-    await openApp('/nodes');
+    await startApp('/nodes');
     expect(await screen.findByText('old computer')).toBeOnTheScreen();
     const oldSocket = FakeSocket.opened.at(-1);
     hub.answer('get', '/nodes', () => new Promise<never>(() => undefined));

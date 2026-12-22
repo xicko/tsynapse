@@ -11,6 +11,9 @@ jest.mock('expo-network', () => jest.requireActual<object>('./fake-network'));
 jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual<object>('react-native-keyboard-controller/jest'),
 );
+jest.mock('react-native-reanimated/mock', () =>
+  jest.requireActual<object>('react-native-reanimated'),
+);
 
 configure({ asyncUtilTimeout: 4_000 });
 notifyManager.setNotifyFunction((notify) => act(notify));
