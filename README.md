@@ -1,0 +1,5 @@
+# tsynapse
+
+**your devices, one nervous system.** a self-hosted hub, mobile app and desktop app for every machine on your tailnet.
+
+under construction. the plan lives in the [milestones](https://github.com/xicko/tsynapse/milestones).
