@@ -1,0 +1,100 @@
+package devices
+
+import (
+	"context"
+	"fmt"
+	"net"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+)
+
+func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInput) (DeviceConfig, error) {
+	macAddress, err := parseMACAddress(input.Body.MACAddress)
+	if err != nil {
+		return DeviceConfig{}, err
+	}
+	var previous, updated DeviceConfig
+	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
+		queries := s.queries.WithTx(transaction)
+		locked, err := queries.LockDevice(ctx, input.DeviceID)
+		if err != nil {
+			return fmt.Errorf("lock a device: %w", err)
+		}
+		if locked == 0 {
+			return core.ErrNotFound
+		}
+		row, err := queries.GetDevice(ctx, input.DeviceID)
+		if err != nil {
+			return fmt.Errorf("read a device: %w", err)
+		}
+		previous = toConfig(row)
+		applyConfig(&row, input, macAddress)
+		updated = toConfig(row)
+		if updated == previous {
+			return nil
+		}
+		return queries.StoreDeviceConfig(ctx, store.StoreDeviceConfigParams{
+			DeviceID:           input.DeviceID,
+			BatterySyncEnabled: row.BatterySyncEnabled,
+			AlertsEnabled:      row.AlertsEnabled,
+			MacAddress:         row.MacAddress,
+			AdbPort:            row.AdbPort,
+		})
+	})
+	if err != nil {
+		return DeviceConfig{}, fmt.Errorf("change a device config: %w", err)
+	}
+	if updated != previous {
+		s.publishUpdate(input.DeviceID)
+	}
+	return updated, nil
+}
+
+func parseMACAddress(text *string) (net.HardwareAddr, error) {
+	if text == nil || *text == "" {
+		return nil, nil
+	}
+	address, err := net.ParseMAC(*text)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("macAddress must use one separator, like 00:00:5e:00:53:01")
+	}
+	return address, nil
+}
+
+func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAddress net.HardwareAddr) {
+	if enabled := input.Body.BatterySyncEnabled; enabled != nil {
+		row.BatterySyncEnabled = *enabled
+	}
+	if enabled := input.Body.AlertsEnabled; enabled != nil {
+		row.AlertsEnabled = *enabled
+	}
+	if input.Body.MACAddress != nil {
+		row.MacAddress = macAddress
+	}
+	if input.Body.ADBPort != nil {
+		row.AdbPort = storedPort(*input.Body.ADBPort)
+	}
+}
+
+func storedPort(port int) *int32 {
+	if port <= 0 || port > 65535 {
+		return nil
+	}
+	return new(int32(port))
+}
+
+func toConfig(row store.GetDeviceRow) DeviceConfig {
+	config := DeviceConfig{
+		BatterySyncEnabled: row.BatterySyncEnabled,
+		AlertsEnabled:      row.AlertsEnabled,
+		MACAddress:         row.MacAddress.String(),
+	}
+	if row.AdbPort != nil {
+		config.ADBPort = int(*row.AdbPort)
+	}
+	return config
+}

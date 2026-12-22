@@ -7,14 +7,139 @@ package store
 
 import (
 	"context"
+	"net"
+	"net/netip"
+	"time"
 )
 
-const listDevices = `-- name: ListDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at FROM devices WHERE removed_at IS NULL ORDER BY name
+const getDevice = `-- name: GetDevice :one
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
+    coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
+    coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
+    device_configs.mac_address,
+    device_configs.adb_port,
+    device_batteries.level AS battery_level,
+    device_batteries.charging AS battery_charging,
+    device_batteries.measured_at AS battery_measured_at
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+WHERE devices.id = $1 AND devices.removed_at IS NULL
 `
 
-func (q *Queries) ListDevices(ctx context.Context) ([]Device, error) {
+type GetDeviceRow struct {
+	Device             Device
+	BatterySyncEnabled bool
+	AlertsEnabled      bool
+	MacAddress         net.HardwareAddr
+	AdbPort            *int32
+	BatteryLevel       *int32
+	BatteryCharging    *bool
+	BatteryMeasuredAt  *time.Time
+}
+
+func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error) {
+	row := q.db.QueryRow(ctx, getDevice, id)
+	var i GetDeviceRow
+	err := row.Scan(
+		&i.Device.ID,
+		&i.Device.Name,
+		&i.Device.Hostname,
+		&i.Device.Os,
+		&i.Device.OwnerLogin,
+		&i.Device.Addresses,
+		&i.Device.Tags,
+		&i.Device.Online,
+		&i.Device.LastSeenAt,
+		&i.Device.KeyExpiresAt,
+		&i.Device.FirstSyncedAt,
+		&i.Device.SyncedAt,
+		&i.Device.RemovedAt,
+		&i.BatterySyncEnabled,
+		&i.AlertsEnabled,
+		&i.MacAddress,
+		&i.AdbPort,
+		&i.BatteryLevel,
+		&i.BatteryCharging,
+		&i.BatteryMeasuredAt,
+	)
+	return i, err
+}
+
+const listDevices = `-- name: ListDevices :many
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
+    coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
+    coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
+    device_configs.mac_address,
+    device_configs.adb_port,
+    device_batteries.level AS battery_level,
+    device_batteries.charging AS battery_charging,
+    device_batteries.measured_at AS battery_measured_at
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+WHERE devices.removed_at IS NULL
+ORDER BY devices.name, devices.id
+`
+
+type ListDevicesRow struct {
+	Device             Device
+	BatterySyncEnabled bool
+	AlertsEnabled      bool
+	MacAddress         net.HardwareAddr
+	AdbPort            *int32
+	BatteryLevel       *int32
+	BatteryCharging    *bool
+	BatteryMeasuredAt  *time.Time
+}
+
+func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 	rows, err := q.db.Query(ctx, listDevices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDevicesRow{}
+	for rows.Next() {
+		var i ListDevicesRow
+		if err := rows.Scan(
+			&i.Device.ID,
+			&i.Device.Name,
+			&i.Device.Hostname,
+			&i.Device.Os,
+			&i.Device.OwnerLogin,
+			&i.Device.Addresses,
+			&i.Device.Tags,
+			&i.Device.Online,
+			&i.Device.LastSeenAt,
+			&i.Device.KeyExpiresAt,
+			&i.Device.FirstSyncedAt,
+			&i.Device.SyncedAt,
+			&i.Device.RemovedAt,
+			&i.BatterySyncEnabled,
+			&i.AlertsEnabled,
+			&i.MacAddress,
+			&i.AdbPort,
+			&i.BatteryLevel,
+			&i.BatteryCharging,
+			&i.BatteryMeasuredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSyncedDevices = `-- name: ListSyncedDevices :many
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at FROM devices WHERE removed_at IS NULL
+`
+
+func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
+	rows, err := q.db.Query(ctx, listSyncedDevices)
 	if err != nil {
 		return nil, err
 	}
@@ -45,4 +170,121 @@ func (q *Queries) ListDevices(ctx context.Context) ([]Device, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockDevice = `-- name: LockDevice :execrows
+SELECT id FROM devices WHERE id = $1 AND removed_at IS NULL FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockDevice(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, lockDevice, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markDevicesSynced = `-- name: MarkDevicesSynced :exec
+UPDATE devices
+SET synced_at = $1,
+    last_seen_at = CASE WHEN online THEN $1 ELSE last_seen_at END
+WHERE removed_at IS NULL
+`
+
+func (q *Queries) MarkDevicesSynced(ctx context.Context, syncedAt time.Time) error {
+	_, err := q.db.Exec(ctx, markDevicesSynced, syncedAt)
+	return err
+}
+
+const removeDevices = `-- name: RemoveDevices :exec
+UPDATE devices SET online = false, removed_at = $1::timestamptz
+WHERE id = ANY($2::text[]) AND removed_at IS NULL
+`
+
+type RemoveDevicesParams struct {
+	RemovedAt time.Time
+	Ids       []string
+}
+
+func (q *Queries) RemoveDevices(ctx context.Context, arg RemoveDevicesParams) error {
+	_, err := q.db.Exec(ctx, removeDevices, arg.RemovedAt, arg.Ids)
+	return err
+}
+
+const storeDevice = `-- name: StoreDevice :exec
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
+ON CONFLICT (id) DO UPDATE
+SET name = excluded.name,
+    hostname = excluded.hostname,
+    os = excluded.os,
+    owner_login = excluded.owner_login,
+    addresses = excluded.addresses,
+    tags = excluded.tags,
+    online = excluded.online,
+    last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
+    key_expires_at = excluded.key_expires_at,
+    synced_at = excluded.synced_at,
+    removed_at = NULL
+`
+
+type StoreDeviceParams struct {
+	ID           string
+	Name         string
+	Hostname     string
+	Os           string
+	OwnerLogin   string
+	Addresses    []netip.Addr
+	Tags         []string
+	Online       bool
+	LastSeenAt   *time.Time
+	KeyExpiresAt *time.Time
+	SyncedAt     time.Time
+}
+
+func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error {
+	_, err := q.db.Exec(ctx, storeDevice,
+		arg.ID,
+		arg.Name,
+		arg.Hostname,
+		arg.Os,
+		arg.OwnerLogin,
+		arg.Addresses,
+		arg.Tags,
+		arg.Online,
+		arg.LastSeenAt,
+		arg.KeyExpiresAt,
+		arg.SyncedAt,
+	)
+	return err
+}
+
+const storeDeviceConfig = `-- name: StoreDeviceConfig :exec
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (device_id) DO UPDATE
+SET battery_sync_enabled = excluded.battery_sync_enabled,
+    alerts_enabled = excluded.alerts_enabled,
+    mac_address = excluded.mac_address,
+    adb_port = excluded.adb_port,
+    updated_at = now()
+`
+
+type StoreDeviceConfigParams struct {
+	DeviceID           string
+	BatterySyncEnabled bool
+	AlertsEnabled      bool
+	MacAddress         net.HardwareAddr
+	AdbPort            *int32
+}
+
+func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigParams) error {
+	_, err := q.db.Exec(ctx, storeDeviceConfig,
+		arg.DeviceID,
+		arg.BatterySyncEnabled,
+		arg.AlertsEnabled,
+		arg.MacAddress,
+		arg.AdbPort,
+	)
+	return err
 }

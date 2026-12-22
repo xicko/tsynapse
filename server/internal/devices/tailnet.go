@@ -1,0 +1,101 @@
+package devices
+
+import (
+	"errors"
+	"fmt"
+	"net/netip"
+	"slices"
+	"strings"
+	"time"
+
+	"tailscale.com/ipn/ipnstate"
+
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+)
+
+const (
+	runningState  = "Running"
+	mullvadSuffix = ".mullvad.ts.net"
+)
+
+func readTailnet(status *ipnstate.Status, now time.Time) ([]store.Device, error) {
+	if status.BackendState != runningState {
+		return nil, fmt.Errorf("tailscale is not running, its state is %q", status.BackendState)
+	}
+	if status.Self == nil || status.Self.ID == "" {
+		return nil, errors.New("tailscale does not know this computer yet")
+	}
+	if !status.Self.Online {
+		return nil, errors.New("tailscale is not connected to its control server")
+	}
+	devices := []store.Device{toStored(status, status.Self, now)}
+	seen := map[string]bool{devices[0].ID: true}
+	for _, key := range status.Peers() {
+		device := toStored(status, status.Peer[key], now)
+		if seen[device.ID] || !isDevice(status.Peer[key], device) {
+			continue
+		}
+		seen[device.ID] = true
+		devices = append(devices, device)
+	}
+	return devices, nil
+}
+
+func isDevice(peer *ipnstate.PeerStatus, device store.Device) bool {
+	return device.ID != "" && !peer.ShareeNode && !strings.HasSuffix(device.Name, mullvadSuffix)
+}
+
+func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time) store.Device {
+	device := store.Device{
+		ID:         string(peer.ID),
+		Name:       strings.TrimSuffix(peer.DNSName, "."),
+		Hostname:   peer.HostName,
+		Os:         peer.OS,
+		Addresses:  append([]netip.Addr{}, peer.TailscaleIPs...),
+		Tags:       []string{},
+		Online:     peer.Online,
+		LastSeenAt: storedTime(peer.LastSeen),
+	}
+	if device.Name == "" {
+		device.Name = peer.HostName
+	}
+	if peer.IsTagged() {
+		device.Tags = peer.Tags.AsSlice()
+	} else {
+		device.OwnerLogin = status.User[peer.UserID].LoginName
+	}
+	if peer.Online {
+		device.LastSeenAt = storedTime(now)
+	}
+	if peer.KeyExpiry != nil {
+		device.KeyExpiresAt = storedTime(*peer.KeyExpiry)
+	}
+	return device
+}
+
+func storedTime(value time.Time) *time.Time {
+	if value.IsZero() {
+		return nil
+	}
+	value = value.UTC().Truncate(time.Microsecond)
+	return &value
+}
+
+func sameDevice(stored, observed store.Device) bool {
+	return stored.Name == observed.Name &&
+		stored.Hostname == observed.Hostname &&
+		stored.Os == observed.Os &&
+		stored.OwnerLogin == observed.OwnerLogin &&
+		stored.Online == observed.Online &&
+		slices.Equal(stored.Addresses, observed.Addresses) &&
+		slices.Equal(stored.Tags, observed.Tags) &&
+		sameTime(stored.KeyExpiresAt, observed.KeyExpiresAt) &&
+		(observed.Online || observed.LastSeenAt == nil || sameTime(stored.LastSeenAt, observed.LastSeenAt))
+}
+
+func sameTime(first, second *time.Time) bool {
+	if first == nil || second == nil {
+		return first == second
+	}
+	return first.Equal(*second)
+}

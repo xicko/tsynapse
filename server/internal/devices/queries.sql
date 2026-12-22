@@ -1,2 +1,70 @@
 -- name: ListDevices :many
-SELECT * FROM devices WHERE removed_at IS NULL ORDER BY name;
+SELECT sqlc.embed(devices),
+    coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
+    coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
+    device_configs.mac_address,
+    device_configs.adb_port,
+    device_batteries.level AS battery_level,
+    device_batteries.charging AS battery_charging,
+    device_batteries.measured_at AS battery_measured_at
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+WHERE devices.removed_at IS NULL
+ORDER BY devices.name, devices.id;
+
+-- name: GetDevice :one
+SELECT sqlc.embed(devices),
+    coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
+    coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
+    device_configs.mac_address,
+    device_configs.adb_port,
+    device_batteries.level AS battery_level,
+    device_batteries.charging AS battery_charging,
+    device_batteries.measured_at AS battery_measured_at
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+WHERE devices.id = @id AND devices.removed_at IS NULL;
+
+-- name: ListSyncedDevices :many
+SELECT * FROM devices WHERE removed_at IS NULL;
+
+-- name: StoreDevice :exec
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at)
+VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @synced_at, @synced_at)
+ON CONFLICT (id) DO UPDATE
+SET name = excluded.name,
+    hostname = excluded.hostname,
+    os = excluded.os,
+    owner_login = excluded.owner_login,
+    addresses = excluded.addresses,
+    tags = excluded.tags,
+    online = excluded.online,
+    last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
+    key_expires_at = excluded.key_expires_at,
+    synced_at = excluded.synced_at,
+    removed_at = NULL;
+
+-- name: RemoveDevices :exec
+UPDATE devices SET online = false, removed_at = @removed_at::timestamptz
+WHERE id = ANY(@ids::text[]) AND removed_at IS NULL;
+
+-- name: MarkDevicesSynced :exec
+UPDATE devices
+SET synced_at = @synced_at,
+    last_seen_at = CASE WHEN online THEN @synced_at ELSE last_seen_at END
+WHERE removed_at IS NULL;
+
+-- name: LockDevice :execrows
+SELECT id FROM devices WHERE id = @id AND removed_at IS NULL FOR NO KEY UPDATE;
+
+-- name: StoreDeviceConfig :exec
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port)
+VALUES (@device_id, @battery_sync_enabled, @alerts_enabled, @mac_address, @adb_port)
+ON CONFLICT (device_id) DO UPDATE
+SET battery_sync_enabled = excluded.battery_sync_enabled,
+    alerts_enabled = excluded.alerts_enabled,
+    mac_address = excluded.mac_address,
+    adb_port = excluded.adb_port,
+    updated_at = now();

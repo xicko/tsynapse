@@ -1,0 +1,108 @@
+package devices
+
+import (
+	"net/http"
+	"sync"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+)
+
+func TestChangeConfig(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone(), server())
+	steps := []struct {
+		change map[string]any
+		want   DeviceConfig
+		silent bool
+	}{
+		{map[string]any{"alertsEnabled": false}, DeviceConfig{BatterySyncEnabled: true}, false},
+		{map[string]any{"macAddress": "00-00-5E-00-53-0A"}, DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:0a"}, false},
+		{map[string]any{"macAddress": "00:00:5e:00:53:0a"}, DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:0a"}, true},
+		{map[string]any{"adbPort": 5555, "batterySyncEnabled": false}, DeviceConfig{MACAddress: "00:00:5e:00:53:0a", ADBPort: 5555}, false},
+		{map[string]any{}, DeviceConfig{MACAddress: "00:00:5e:00:53:0a", ADBPort: 5555}, true},
+		{map[string]any{"macAddress": "", "adbPort": 0}, DeviceConfig{}, false},
+		{map[string]any{"macAddress": "", "adbPort": 0}, DeviceConfig{}, true},
+	}
+	for _, step := range steps {
+		response := bench.api.Patch("/devices/"+phoneID+"/config", step.change)
+		coretest.WantStatus(t, response.Code, http.StatusOK)
+		if got := coretest.Decode[DeviceConfig](t, response.Body.Bytes()); got != step.want {
+			t.Fatalf("%v answered %+v, want %+v", step.change, got, step.want)
+		}
+		if got := bench.device(phoneID).Config; got != step.want {
+			t.Fatalf("%v stored %+v, want %+v", step.change, got, step.want)
+		}
+		if step.silent {
+			bench.wantEvents()
+		} else {
+			bench.wantEvents(updated(phoneID))
+		}
+	}
+	if got := bench.device(serverID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true}) {
+		t.Fatalf("another device changed to %+v", got)
+	}
+}
+
+func TestRefusedConfig(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	for _, change := range []map[string]any{
+		{"macAddress": "00:00:5e:00:53"},
+		{"macAddress": "00:00:5e-00:53-01"},
+		{"macAddress": "00:00:5e:00:53:01:02:03"},
+		{"macAddress": "00:00:5e:00:53:zz"},
+		{"adbPort": 65536},
+		{"adbPort": -1},
+		{"batterySyncEnabled": "yes"},
+		{"unknown": true},
+	} {
+		if response := bench.api.Patch("/devices/"+phoneID+"/config", change); response.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%v answered %d", change, response.Code)
+		}
+	}
+	bench.wantEvents()
+	if got := bench.device(phoneID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true}) {
+		t.Fatalf("a refused change stored %+v", got)
+	}
+}
+
+func TestRacingConfigChangesKeepEachOther(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	for range 10 {
+		var group sync.WaitGroup
+		for _, change := range []map[string]any{{"adbPort": 5555}, {"macAddress": "00:00:5e:00:53:01"}, {"alertsEnabled": false}} {
+			group.Go(func() { bench.api.Patch("/devices/"+phoneID+"/config", change) })
+		}
+		group.Wait()
+		want := DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:01", ADBPort: 5555}
+		if got := bench.device(phoneID).Config; got != want {
+			t.Fatalf("config = %+v, want %+v", got, want)
+		}
+		bench.change(phoneID, map[string]any{"adbPort": 0, "macAddress": "", "alertsEnabled": true})
+	}
+}
+
+func TestCoreDevice(t *testing.T) {
+	t.Parallel()
+	mobile := phone()
+	mobile.TailscaleIPs[0], mobile.TailscaleIPs[1] = mobile.TailscaleIPs[1], mobile.TailscaleIPs[0]
+	bench := newBench(t, mobile)
+	bench.change(phoneID, map[string]any{"adbPort": 5555, "macAddress": "00:00:5e:00:53:01", "alertsEnabled": false})
+
+	got, err := bench.service.Find(t.Context(), phoneID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Address.String() != "100.64.0.2" || got.ADBPort != 5555 || got.MACAddress != "00:00:5e:00:53:01" {
+		t.Errorf("device = %+v", got)
+	}
+	if got.AlertsEnabled || !got.BatterySync || !got.Online || got.OS != "android" || got.Hostname != "phone-host" || got.Name != "phone.example.ts.net" {
+		t.Errorf("device = %+v", got)
+	}
+	listed, err := bench.service.List(t.Context())
+	if err != nil || len(listed) != 2 || listed[1] != got {
+		t.Errorf("List() = %+v, %v", listed, err)
+	}
+}

@@ -1,0 +1,151 @@
+package devices
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+const (
+	syncInterval  = 30 * time.Second
+	statusTimeout = 10 * time.Second
+)
+
+type changes struct {
+	added   []store.Device
+	updated []store.Device
+	removed []string
+}
+
+func (s *Service) Run(ctx context.Context) error {
+	problem := ""
+	for ctx.Err() == nil {
+		problem = s.logProblem(ctx, problem, s.sync(ctx))
+		select {
+		case <-ctx.Done():
+		case <-time.After(s.interval):
+		}
+	}
+	return nil
+}
+
+func (s *Service) logProblem(ctx context.Context, previous string, err error) string {
+	switch {
+	case ctx.Err() != nil:
+		return previous
+	case err == nil && previous != "":
+		s.dependencies.Logger.Info("the device sync works again")
+	case err != nil && previous != err.Error():
+		s.dependencies.Logger.Warn("sync the tailnet devices", "error", err)
+	}
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func (s *Service) sync(ctx context.Context) error {
+	observed, err := s.observe(ctx)
+	if err != nil {
+		return err
+	}
+	found, err := s.storeTailnet(ctx, observed)
+	if err != nil {
+		return err
+	}
+	if len(found.added) > 0 || len(found.removed) > 0 {
+		s.dependencies.Events.Publish(events.DevicesSynced, nil)
+	}
+	for _, device := range found.updated {
+		s.publishUpdate(device.ID)
+	}
+	return nil
+}
+
+func (s *Service) observe(ctx context.Context) ([]store.Device, error) {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	status, err := s.dependencies.Tailnet.Status(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("ask tailscale for the devices: %w", err)
+	}
+	return readTailnet(status, s.dependencies.Now())
+}
+
+func (s *Service) storeTailnet(ctx context.Context, observed []store.Device) (changes, error) {
+	var found changes
+	now := s.dependencies.Now()
+	err := pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
+		queries := s.queries.WithTx(transaction)
+		stored, err := queries.ListSyncedDevices(ctx)
+		if err != nil {
+			return fmt.Errorf("read the known devices: %w", err)
+		}
+		found = compare(stored, observed)
+		for _, devices := range [][]store.Device{found.added, found.updated} {
+			for _, device := range devices {
+				if err := queries.StoreDevice(ctx, storeParameters(device, now)); err != nil {
+					return fmt.Errorf("store a device: %w", err)
+				}
+			}
+		}
+		if err := queries.RemoveDevices(ctx, store.RemoveDevicesParams{RemovedAt: now, Ids: found.removed}); err != nil {
+			return fmt.Errorf("mark removed devices: %w", err)
+		}
+		if err := queries.MarkDevicesSynced(ctx, now); err != nil {
+			return fmt.Errorf("mark synced devices: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return changes{}, fmt.Errorf("store the tailnet: %w", err)
+	}
+	return found, nil
+}
+
+func (s *Service) publishUpdate(deviceID string) {
+	s.dependencies.Events.Publish(events.DeviceUpdated, events.DeviceData{DeviceID: deviceID})
+}
+
+func compare(stored, observed []store.Device) changes {
+	missing := make(map[string]store.Device, len(stored))
+	for _, device := range stored {
+		missing[device.ID] = device
+	}
+	found := changes{removed: []string{}}
+	for _, device := range observed {
+		previous, known := missing[device.ID]
+		delete(missing, device.ID)
+		switch {
+		case !known:
+			found.added = append(found.added, device)
+		case !sameDevice(previous, device):
+			found.updated = append(found.updated, device)
+		}
+	}
+	for deviceID := range missing {
+		found.removed = append(found.removed, deviceID)
+	}
+	return found
+}
+
+func storeParameters(device store.Device, now time.Time) store.StoreDeviceParams {
+	return store.StoreDeviceParams{
+		ID:           device.ID,
+		Name:         device.Name,
+		Hostname:     device.Hostname,
+		Os:           device.Os,
+		OwnerLogin:   device.OwnerLogin,
+		Addresses:    device.Addresses,
+		Tags:         device.Tags,
+		Online:       device.Online,
+		LastSeenAt:   device.LastSeenAt,
+		KeyExpiresAt: device.KeyExpiresAt,
+		SyncedAt:     now,
+	}
+}

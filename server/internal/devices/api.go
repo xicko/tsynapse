@@ -1,6 +1,8 @@
 package devices
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -8,6 +10,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 const tag = "devices"
@@ -73,10 +77,89 @@ type Me struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("get-me", http.MethodGet, "/me", tag, "Read who the caller is", http.StatusOK), core.NotImplemented[core.Empty, core.Output[Me]])
-	huma.Register(api, core.Operation("list-devices", http.MethodGet, "/devices", tag, "List the tailnet devices", http.StatusOK), core.NotImplemented[core.Empty, core.Output[DeviceList]])
-	huma.Register(api, core.Operation("get-device", http.MethodGet, "/devices/{deviceId}", tag, "Read a device", http.StatusOK), core.NotImplemented[PathInput, core.Output[Device]])
-	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), core.NotImplemented[UpdateDeviceConfigInput, core.Output[DeviceConfig]])
+	huma.Register(api, core.Operation("get-me", http.MethodGet, "/me", tag, "Read who the caller is", http.StatusOK), s.getMe)
+	huma.Register(api, core.Operation("list-devices", http.MethodGet, "/devices", tag, "List the tailnet devices", http.StatusOK), s.listDevices)
+	huma.Register(api, core.Operation("get-device", http.MethodGet, "/devices/{deviceId}", tag, "Read a device", http.StatusOK), s.getDevice)
+	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), s.updateConfig)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), core.NotImplemented[ReportBatteryInput, core.Empty])
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send a wake-on-LAN packet from every capable node", http.StatusAccepted), core.NotImplemented[PathInput, core.Empty])
+}
+
+func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], error) {
+	caller, found := identity.FromContext(ctx)
+	if !found {
+		return nil, huma.Error401Unauthorized("the caller is unknown")
+	}
+	return &core.Output[Me]{Body: Me{
+		Login:       caller.Login,
+		DisplayName: caller.DisplayName,
+		DeviceID:    caller.DeviceID,
+		DeviceName:  caller.DeviceName,
+	}}, nil
+}
+
+func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[DeviceList], error) {
+	rows, err := s.queries.ListDevices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	caller, _ := identity.FromContext(ctx)
+	body := DeviceList{Items: make([]Device, 0, len(rows))}
+	for _, row := range rows {
+		body.Items = append(body.Items, toDevice(store.GetDeviceRow(row), caller))
+	}
+	return &core.Output[DeviceList]{Body: body}, nil
+}
+
+func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output[Device], error) {
+	row, err := s.find(ctx, input.DeviceID)
+	if err != nil {
+		return nil, toProblem(err)
+	}
+	caller, _ := identity.FromContext(ctx)
+	return &core.Output[Device]{Body: toDevice(row, caller)}, nil
+}
+
+func (s *Service) updateConfig(ctx context.Context, input *UpdateDeviceConfigInput) (*core.Output[DeviceConfig], error) {
+	config, err := s.changeConfig(ctx, input)
+	if err != nil {
+		return nil, toProblem(err)
+	}
+	return &core.Output[DeviceConfig]{Body: config}, nil
+}
+
+func toProblem(err error) error {
+	if errors.Is(err, core.ErrNotFound) {
+		return huma.Error404NotFound("this device is not on the tailnet")
+	}
+	return err
+}
+
+func toDevice(row store.GetDeviceRow, caller identity.Caller) Device {
+	device := Device{
+		ID:           row.Device.ID,
+		Name:         row.Device.Name,
+		DisplayName:  displayName(row.Device.Name),
+		Hostname:     row.Device.Hostname,
+		OS:           row.Device.Os,
+		OwnerLogin:   row.Device.OwnerLogin,
+		Addresses:    make([]string, 0, len(row.Device.Addresses)),
+		Tags:         row.Device.Tags,
+		Online:       row.Device.Online,
+		Current:      row.Device.ID == caller.DeviceID,
+		LastSeenAt:   row.Device.LastSeenAt,
+		KeyExpiresAt: row.Device.KeyExpiresAt,
+		Config:       toConfig(row),
+	}
+	for _, address := range row.Device.Addresses {
+		device.Addresses = append(device.Addresses, address.String())
+	}
+	if row.BatteryLevel != nil && row.BatteryCharging != nil && row.BatteryMeasuredAt != nil {
+		device.Battery = &Battery{
+			Level:      int(*row.BatteryLevel),
+			Charging:   *row.BatteryCharging,
+			MeasuredAt: *row.BatteryMeasuredAt,
+		}
+	}
+	return device
 }
