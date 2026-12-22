@@ -162,7 +162,7 @@ func refuseURL(value string) string {
 		}
 	}
 	if isRefusedHost(parsed.Hostname()) {
-		return "loopback, link-local and cloud metadata addresses are not allowed"
+		return "loopback, link-local, multicast, cloud metadata and Tailscale service addresses are not allowed"
 	}
 	return ""
 }

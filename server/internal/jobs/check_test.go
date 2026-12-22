@@ -216,6 +216,22 @@ func TestRefusedAddresses(t *testing.T) {
 		"::ffff:8.8.8.8":         false,
 		"2606:4700:4700::1111":   false,
 		"fd7a:115c:a1e0::9":      false,
+
+		"100.100.100.100":                  true,
+		"100.100.100.101":                  false,
+		"fd7a:115c:a1e0::53":               true,
+		"::ffff:0:169.254.169.254":         true,
+		"::ffff:0:10.0.0.5":                false,
+		"64:ff9b:1::a9fe:a9fe":             true,
+		"64:ff9b:1:a9fe:a9:fe00::":         true,
+		"64:ff9b:1:7f00:0:100:808:808":     true,
+		"2002:a9fe:a9fe::":                 true,
+		"2002:7f00:1::1":                   true,
+		"2002:808:808::7f00:1":             false,
+		"fd7a:115c:a1e0:b1a:0:7:a9fe:a9fe": true,
+		"fd7a:115c:a1e0:b1a:0:7:7f00:1":    true,
+		"fd7a:115c:a1e0:b1a:0:7:6464:6464": true,
+		"fd7a:115c:a1e0:b1a:0:7:a00:5":     false,
 	}
 	for text, want := range cases {
 		if got := isRefusedAddress(netip.MustParseAddr(text)); got != want {

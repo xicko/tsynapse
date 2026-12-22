@@ -18,10 +18,26 @@ var (
 		"fd00:ec2::/32",
 		"fd20:ce::254/128",
 	)
-	refusedAddresses = slices.Concat(
+	tailscaleServiceAddresses = prefixes("100.100.100.100/32", "fd7a:115c:a1e0::53/128")
+	localTranslationAddresses = prefixes("64:ff9b:1::/48")
+	refusedAddresses          = slices.Concat(
 		unspecifiedAddresses, loopbackAddresses, linkLocalAddresses, groupAddresses, metadataAddresses,
+		tailscaleServiceAddresses, localTranslationAddresses,
 	)
-	translatedAddresses = prefixes("64:ff9b::/96", "::/96")
+)
+
+type wrapping struct {
+	prefix   netip.Prefix
+	position int
+}
+
+var (
+	compatible = wrapping{prefix: netip.MustParsePrefix("::/96"), position: 12}
+	stateless  = wrapping{prefix: netip.MustParsePrefix("::ffff:0:0:0/96"), position: 12}
+	nat64      = wrapping{prefix: netip.MustParsePrefix("64:ff9b::/96"), position: 12}
+	sixToFour  = wrapping{prefix: netip.MustParsePrefix("2002::/16"), position: 2}
+	fourViaSix = wrapping{prefix: netip.MustParsePrefix("fd7a:115c:a1e0:b1a::/64"), position: 12}
+	wrappings  = []wrapping{compatible, stateless, nat64, sixToFour, fourViaSix}
 )
 
 func prefixes(texts ...string) []netip.Prefix {
@@ -38,14 +54,17 @@ func contains(list []netip.Prefix, address netip.Addr) bool {
 
 func isRefusedAddress(address netip.Addr) bool {
 	address = address.WithZone("").Unmap()
-	if contains(refusedAddresses, address) {
-		return true
+	return contains(refusedAddresses, address) || contains(refusedAddresses, unwrap(address))
+}
+
+func unwrap(address netip.Addr) netip.Addr {
+	for _, form := range wrappings {
+		if form.prefix.Contains(address) {
+			bytes := address.As16()
+			return netip.AddrFrom4([4]byte(bytes[form.position:]))
+		}
 	}
-	if !contains(translatedAddresses, address) {
-		return false
-	}
-	bytes := address.As16()
-	return contains(refusedAddresses, netip.AddrFrom4([4]byte(bytes[12:])))
+	return address
 }
 
 func isRefusedHost(host string) bool {
