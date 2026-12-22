@@ -27,3 +27,8 @@ test('a stale notice keeps its retry', () => {
   fireEvent.press(screen.getByText('Retry'));
   expect(onRetry).toHaveBeenCalledTimes(1);
 });
+
+test('a screen reader can reach a button by its label', () => {
+  renderThemed(<ErrorState title="No nodes" onRetry={jest.fn()} />);
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeOnTheScreen();
+});

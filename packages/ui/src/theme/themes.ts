@@ -47,5 +47,18 @@ const dark = {
   ...textScale({ inverted: true }),
 };
 
-export const themes = { ...defaultConfig.themes, light, dark };
+const defaultThemes: Readonly<Record<string, typeof defaultConfig.themes.light>> =
+  defaultConfig.themes;
+
+function inputTheme(name: 'light_Input' | 'dark_Input', placeholderColor: string) {
+  return { ...(defaultThemes[name] ?? defaultConfig.themes.light), placeholderColor };
+}
+
+export const themes = {
+  ...defaultConfig.themes,
+  light,
+  dark,
+  light_Input: inputTheme('light_Input', gray[9]),
+  dark_Input: inputTheme('dark_Input', gray[7]),
+};
 export type ThemeName = 'light' | 'dark';
