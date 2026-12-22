@@ -4,20 +4,14 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 func TestTheConfiguredTailscaleSocketIsTheOneAsked(t *testing.T) {
-	folder, err := os.MkdirTemp("/tmp", "tsyn")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(folder) })
-	socket := filepath.Join(folder, "tailscaled.sock")
+	t.Chdir(t.TempDir())
+	const socket = "tailscaled.sock"
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
 	if err != nil {
 		t.Fatal(err)
