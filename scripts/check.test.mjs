@@ -22,6 +22,18 @@ test('ignores comment markers inside literals', () => {
   assert.deepEqual(texts('val u = """http://x"""', 'x.kt'), []);
 });
 
+test('reads Rust as Rust', () => {
+  const comments = '//! about\n/// what\nfn f() {} // why\n/* a /* b */ */';
+  assert.deepEqual(texts(comments, 'x.rs'), ['//! about', '/// what', '// why', '/* a /* b */']);
+  const literals = [
+    'let a = b\'"\'; let b = \'"\'; let c = "//";',
+    'let d = "\\"//"; let e = \'\\\'\'; let f = "/*";',
+    'let g = br#"a"//"#; let h = cr#"b"/*"#; let r#type = "//";',
+    '\'outer: loop { break \'outer; } let i = "//";',
+  ];
+  for (const literal of literals) assert.deepEqual(texts(literal, 'x.rs'), [], literal);
+});
+
 const title = (text) =>
   spawnSync('node', ['scripts/check-commit.mjs', '--title', text], { encoding: 'utf8' }).status;
 

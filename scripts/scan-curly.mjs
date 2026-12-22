@@ -9,7 +9,7 @@ function skipQuoted(source, start, quote, escapes) {
 }
 
 function skipRustRaw(source, start) {
-  const opening = /^b?r(#*)"/.exec(source.slice(start, start + 20));
+  const opening = /^[bc]?r(#*)"/.exec(source.slice(start, start + 20));
   if (!opening) return start;
   const closing = `"${opening[1]}`;
   const end = source.indexOf(closing, start + opening[0].length);
@@ -20,7 +20,7 @@ function skipLiteral(source, index, path) {
   const character = source[index];
   if (path.endsWith('.rs')) {
     const previous = source[index - 1] ?? ' ';
-    if (/[br]/.test(character) && !/\w/.test(previous)) {
+    if (/[bcr]/.test(character) && !/\w/.test(previous)) {
       const end = skipRustRaw(source, index);
       if (end !== index) return end;
     }
