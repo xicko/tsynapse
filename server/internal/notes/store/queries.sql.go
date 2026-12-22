@@ -7,17 +7,64 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const createNote = `-- name: CreateNote :one
+INSERT INTO notes (device_id, device_name, body, created_at)
+VALUES ($1, $2, $3, $4)
+RETURNING id, device_id, device_name, body, created_at
+`
+
+type CreateNoteParams struct {
+	DeviceID   string
+	DeviceName string
+	Body       string
+	CreatedAt  time.Time
+}
+
+func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, error) {
+	row := q.db.QueryRow(ctx, createNote,
+		arg.DeviceID,
+		arg.DeviceName,
+		arg.Body,
+		arg.CreatedAt,
+	)
+	var i Note
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.Body,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const deleteNote = `-- name: DeleteNote :execrows
+DELETE FROM notes WHERE id = $1
+`
+
+func (q *Queries) DeleteNote(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNote, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listNotes = `-- name: ListNotes :many
-SELECT id, device_id, device_name, body, created_at FROM notes WHERE id < $1 ORDER BY id DESC LIMIT $2
+SELECT id, device_id, device_name, body, created_at FROM notes
+WHERE id < $1
+ORDER BY id DESC
+LIMIT $2::bigint
 `
 
 type ListNotesParams struct {
 	Before   uuid.UUID
-	RowLimit int32
+	RowLimit int64
 }
 
 func (q *Queries) ListNotes(ctx context.Context, arg ListNotesParams) ([]Note, error) {

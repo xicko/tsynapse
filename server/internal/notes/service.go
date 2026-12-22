@@ -2,18 +2,100 @@ package notes
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/notes/store"
+)
+
+const (
+	finishTimeout = 10 * time.Second
+	pushTextLimit = 200
+	pushCategory  = "note"
 )
 
 type Service struct {
-	dependencies core.Dependencies
+	queries *store.Queries
+	events  events.Publisher
+	push    core.Push
+	logger  *slog.Logger
+	now     func() time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{
+		queries: store.New(dependencies.Database),
+		events:  dependencies.Events,
+		push:    dependencies.Push,
+		logger:  dependencies.Logger,
+		now:     dependencies.Now,
+	}
 }
 
 func (s *Service) Run(context.Context) error {
 	return nil
+}
+
+func (s *Service) send(ctx context.Context, caller identity.Caller, body string) (store.Note, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
+	note, err := s.queries.CreateNote(ctx, store.CreateNoteParams{
+		DeviceID:   caller.DeviceID,
+		DeviceName: caller.DeviceName,
+		Body:       body,
+		CreatedAt:  s.now(),
+	})
+	if err != nil {
+		return store.Note{}, fmt.Errorf("store a note: %w", err)
+	}
+	s.events.Publish(events.NoteCreated, events.NoteData{NoteID: note.ID.String(), DeviceID: note.DeviceID})
+	if err := s.push.Send(ctx, pushMessage(note)); err != nil {
+		s.logger.Error("a note was not pushed", "note", note.ID)
+	}
+	return note, nil
+}
+
+func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
+	deleted, err := s.queries.DeleteNote(ctx, id)
+	if err != nil {
+		return false, fmt.Errorf("delete a note: %w", err)
+	}
+	if deleted == 0 {
+		return false, nil
+	}
+	s.events.Publish(events.NoteDeleted, events.NoteData{NoteID: id.String()})
+	return true, nil
+}
+
+func pushMessage(note store.Note) core.Message {
+	deviceName, _, _ := strings.Cut(note.DeviceName, ".")
+	return core.Message{
+		Title:           deviceName,
+		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
+		Category:        pushCategory,
+		Urgent:          true,
+		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},
+		ExcludeDeviceID: note.DeviceID,
+	}
+}
+
+func storable(text string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(text, "\uFFFD"), "\x00", "")
+}
+
+func shortened(text string, limit int) string {
+	characters := []rune(text)
+	if len(characters) <= limit {
+		return text
+	}
+	return string(characters[:limit-1]) + "…"
 }
