@@ -1,5 +1,10 @@
 import type { Device, Node } from '@tsynapse/api';
-import { fireEvent, screen, waitForElementToBeRemoved } from '@testing-library/react-native';
+import {
+  fireEvent,
+  screen,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react-native';
 
 import { useRemoteStore } from '@/features/remote/remote-store';
 
@@ -49,6 +54,11 @@ export async function openShellTab(hub: FakeHub, section: 'Terminal' | 'Actions'
   await screen.findByRole('tab', { name: 'Terminal' });
   pressTab(section);
   return app;
+}
+
+export async function closeSheet(id: string) {
+  fireEvent.press(within(screen.getByTestId(id)).getByRole('button', { name: 'Close' }));
+  await waitForElementToBeRemoved(() => screen.queryByTestId(id));
 }
 
 export async function selectDevice(from: Device, to: Device) {

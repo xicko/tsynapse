@@ -1,11 +1,11 @@
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
-import { ConfigForm } from './config-form';
+import { ConfigForm, type ConfigSheet } from './config-form';
 import { parseMacAddress } from './mac-address';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'mac-address-sheet': SheetDefinition<{ payload: { readonly deviceId: string } }>;
+    'mac-address-sheet': SheetDefinition<ConfigSheet>;
   }
 }
 

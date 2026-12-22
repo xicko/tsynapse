@@ -1,8 +1,8 @@
 import { BottomSheet, showToast, TextField } from '@tsynapse/ui';
-import { Check, Trash2 } from '@tamagui/lucide-icons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { SheetManager, type Sheets } from 'react-native-actions-sheet';
-import { Button, Spinner, XStack } from 'tamagui';
+import { Check, Trash2, Wifi } from '@tamagui/lucide-icons';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { SheetManager } from 'react-native-actions-sheet';
+import { Button, Spinner, XStack, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
@@ -13,8 +13,18 @@ const half = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type Field = 'macAddress' | 'adbPort';
 
+export type ConfigSheet = {
+  readonly payload: { readonly deviceId: string };
+  readonly returnValue: ConfigChange | undefined;
+};
+
+type Suggestion = {
+  readonly title: string;
+  readonly values: ConfigChange;
+};
+
 type ConfigFormProps = {
-  readonly sheetId: keyof Sheets;
+  readonly sheetId: 'adb-port-sheet' | 'mac-address-sheet';
   readonly deviceId: string;
   readonly title: string;
   readonly label: string;
@@ -26,7 +36,7 @@ type ConfigFormProps = {
     ComponentProps<typeof TextField>,
     'hint' | 'placeholder' | 'inputMode' | 'maxLength'
   >;
-  readonly children?: (choose: (change: ConfigChange) => void) => ReactNode;
+  readonly suggestions?: readonly Suggestion[];
 };
 
 export function ConfigForm({
@@ -39,24 +49,32 @@ export function ConfigForm({
   removal,
   parse,
   input,
-  children,
+  suggestions = [],
 }: ConfigFormProps) {
   const { data: device } = useDevice(deviceId);
   const { change, saving, error } = useChangeConfig(deviceId);
   const [typed, setTyped] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const current = device?.config[name];
+  const open = useRef(false);
   const refusal = error ? (fieldErrors(error)[name] ?? failureMessage(error)) : undefined;
 
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+
   const save = async (values: ConfigChange, message: string) => {
+    if (saving) return;
     setProblem(undefined);
     if (!(await change(values))) return;
-    await SheetManager.hide(sheetId);
+    if (open.current) await SheetManager.hide(sheetId, { payload: values });
     showToast({ title: message, message: device?.displayName });
   };
 
   const submit = () => {
-    if (saving) return;
     const parsed = parse(typed ?? String(current ?? ''));
     if ('problem' in parsed) setProblem(parsed.problem);
     else void save(parsed, savedMessage);
@@ -79,7 +97,20 @@ export function ConfigForm({
         autoComplete="off"
         autoCapitalize="none"
       />
-      {children?.((values) => void save(values, savedMessage))}
+      {suggestions.length > 0 ? (
+        <YStack gap="$2">
+          {suggestions.map(({ title: suggested, values }) => (
+            <Button
+              key={suggested}
+              justify="flex-start"
+              icon={Wifi}
+              onPress={() => void save(values, savedMessage)}
+            >
+              {suggested}
+            </Button>
+          ))}
+        </YStack>
+      ) : null}
       <XStack gap="$3">
         {current === undefined ? null : (
           <Button

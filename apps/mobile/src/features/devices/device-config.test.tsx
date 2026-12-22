@@ -5,6 +5,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
+import { closeSheet } from '@/testing/open-shell-tab';
 
 const hub = installFakeHub();
 let phone: Device;
@@ -195,6 +196,32 @@ describe('the ADB port', () => {
     save();
     expect(await screen.findByText('expected number <= 65535')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('5555')).toBeOnTheScreen();
+  });
+
+  test('saved after its sheet was closed leaves the sheet of another device alone', async () => {
+    const tablet = createDevice({ id: 'tablet' });
+    hub.answer('get', '/devices', () => ({ items: [phone, tablet] }));
+    const field = await openPort();
+    const saving = createGate();
+    hub.answer('patch', '/devices/{deviceId}/config', async (request) => {
+      await saving.pass();
+      return store(request);
+    });
+    fireEvent.changeText(field, '5555');
+    save();
+    await waitFor(() => expect(saving.wasReached()).toBe(true));
+    await closeSheet('adb-port-sheet');
+    await closeSheet('device-control-sheet');
+
+    hub.answer('get', '/devices/{deviceId}', () => tablet);
+    fireEvent.press(screen.getByRole('button', { name: 'Control tablet' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Set ADB port' }));
+    fireEvent.changeText(await screen.findByLabelText('ADB port'), '41');
+    saving.open();
+    expect(await screen.findByText('ADB port saved')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByLabelText('ADB port').props.value).toBe('41');
+    expect(changes()).toEqual([{ adbPort: 5555 }]);
   });
 
   test('offers the ports that a computer already uses for this device', async () => {

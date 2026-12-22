@@ -1,16 +1,14 @@
 import type { AdbConnection, Device } from '@tsynapse/api';
-import { Wifi } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Button, YStack } from 'tamagui';
 
 import { useAdbConnections } from '@/features/remote/adb-connections';
 
-import { ConfigForm } from './config-form';
+import { ConfigForm, type ConfigSheet } from './config-form';
 import { useDevice } from './devices-queries';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'adb-port-sheet': SheetDefinition<{ payload: { readonly deviceId: string } }>;
+    'adb-port-sheet': SheetDefinition<ConfigSheet>;
   }
 }
 
@@ -54,24 +52,11 @@ function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
         maxLength: 5,
         hint: 'The port under Wireless debugging on the device, or 5555 after adb tcpip 5555.',
       }}
-    >
-      {(choose) =>
-        ports.length > 0 ? (
-          <YStack gap="$2">
-            {ports.map((port) => (
-              <Button
-                key={port}
-                justify="flex-start"
-                icon={Wifi}
-                onPress={() => choose({ adbPort: port })}
-              >
-                {`Use ${port}, which a computer is connected to`}
-              </Button>
-            ))}
-          </YStack>
-        ) : null
-      }
-    </ConfigForm>
+      suggestions={ports.map((port) => ({
+        title: `Use ${port}, which a computer is connected to`,
+        values: { adbPort: port },
+      }))}
+    />
   );
 }
 
