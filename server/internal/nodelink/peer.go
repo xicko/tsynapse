@@ -225,11 +225,14 @@ func (p *Peer) shutdown() {
 }
 
 func (p *Peer) write(ctx context.Context, message frame) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	encoded, err := json.Marshal(message)
 	if err != nil {
 		return fmt.Errorf("encode a link frame: %w", err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
 	defer cancel()
 	if err := p.connection.Write(ctx, websocket.MessageText, encoded); err != nil {
 		return fmt.Errorf("write to the link: %w", err)

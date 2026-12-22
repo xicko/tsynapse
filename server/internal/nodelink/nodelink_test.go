@@ -165,3 +165,22 @@ func TestRegistryFindsCapableNodes(t *testing.T) {
 		t.Fatalf("error = %v, want ErrDisconnected", err)
 	}
 }
+
+func TestACallerWhoLeftDoesNotCloseTheLink(t *testing.T) {
+	echo := func(_ context.Context, body json.RawMessage, _ *Stream) (any, error) { return body, nil }
+	hub, _ := connect(t, nil, map[string]Handler{"echo": echo})
+
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	if err := hub.Call(gone, "echo", "a", nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled", err)
+	}
+	for range 200 {
+		leaving, leave := context.WithCancel(t.Context())
+		go leave()
+		_ = hub.Call(leaving, "echo", strings.Repeat("a", 64<<10), nil)
+	}
+	if err := hub.Call(t.Context(), "echo", "b", nil); err != nil {
+		t.Fatalf("the link closed: %v", err)
+	}
+}
