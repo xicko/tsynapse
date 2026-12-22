@@ -4,13 +4,14 @@ import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
 import { Button, Spinner, Text, View, YStack } from 'tamagui';
 
 import { QueryView, type QueryState } from './query-view';
-import { loadMore, type Paging } from './load-more';
+import { loadMore, type LoadableQuery } from './load-more';
 import { useManualRefresh } from './use-manual-refresh';
 
 const gap = 13;
 
 type QueryListProps<Item> = {
-  readonly query: QueryState<readonly Item[]> & Paging;
+  readonly query: QueryState<readonly Item[]> &
+    LoadableQuery & { readonly isFetchNextPageError?: boolean };
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
@@ -47,9 +48,11 @@ export function QueryList<Item>({
 }: QueryListProps<Item>) {
   const { width } = useWindowDimensions();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const { data, error, fetchStatus, refetch, isFetchingNextPage, isFetchNextPageError } = query;
+  const { data, error, refetch, isFetchNextPageError } = query;
+  const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
-  const loadNextPage = () => void loadMore(query);
+  const loadNextPage = () =>
+    void loadMore({ fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage, refetch });
   const listError = isFetchNextPageError ? null : error;
 
   return (

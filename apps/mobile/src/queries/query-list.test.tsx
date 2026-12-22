@@ -62,6 +62,27 @@ test('loads the next page at the end of the list and then stops', async () => {
   expect(hub.requests.map(({ query }) => query['cursor'])).toEqual([undefined, 'next']);
 });
 
+test('one trip to the end loads one page, however often the end is reported', async () => {
+  const pages = Array.from({ length: 5 }, createGate);
+  hub.answer('get', '/notes', async ({ query }) => {
+    const page = Number(query['cursor'] ?? 0);
+    await pages[page]?.pass();
+    return { items: [note(String(page))], nextCursor: String(page + 1) };
+  });
+  pages[0]?.open();
+  renderWithHub(hub, <NotesList />);
+  await screen.findByText('note 0');
+  fireEvent(list(), 'endReached');
+  await waitFor(() => expect(pages[1]?.wasReached()).toBe(true));
+  fireEvent(list(), 'endReached');
+  pages[1]?.open();
+  await screen.findByText('note 1');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(hub.countOf('get', '/notes')).toBe(2);
+  fireEvent(list(), 'endReached');
+  await waitFor(() => expect(pages[2]?.wasReached()).toBe(true));
+});
+
 test('a next page that fails keeps the list and waits for the button', async () => {
   hub.answer('get', '/notes', twoPages);
   renderWithHub(hub, <NotesList />);
