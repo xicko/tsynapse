@@ -1,8 +1,8 @@
 import { ArrowLeft } from '@tamagui/lucide-icons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Button } from 'tamagui';
 
-export function BackButton() {
+export function BackOrTo({ fallback }: { readonly fallback: Href }) {
   return (
     <Button
       chromeless
@@ -13,8 +13,12 @@ export function BackButton() {
       icon={<ArrowLeft size={22} />}
       onPress={() => {
         if (router.canGoBack()) router.back();
-        else router.replace('/devices');
+        else router.replace(fallback);
       }}
     />
   );
+}
+
+export function BackButton() {
+  return <BackOrTo fallback="/devices" />;
 }

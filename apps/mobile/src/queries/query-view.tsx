@@ -7,7 +7,9 @@ import { useOffline } from '@/hub/use-offline';
 
 import { useProblem } from './use-problem';
 
-export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error' | 'refetch'>;
+export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
+  readonly refetch: () => Promise<unknown>;
+};
 
 type QueryViewProps<Data> = {
   readonly query: QueryState<Data>;

@@ -27,7 +27,7 @@ type FooterProps = {
   readonly onRetry: () => void;
 };
 
-function Footer({ loading, failed, onRetry }: FooterProps) {
+export function ListFooter({ loading, failed, onRetry }: FooterProps) {
   if (loading) return <Spinner p="$4" color="$color" />;
   if (!failed) return null;
   return (
@@ -76,7 +76,7 @@ export function QueryList<Item>({
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
           ListFooterComponent={
-            <Footer
+            <ListFooter
               loading={isFetchingNextPage}
               failed={isFetchNextPageError}
               onRetry={loadNextPage}
