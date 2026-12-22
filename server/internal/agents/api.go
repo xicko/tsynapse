@@ -72,6 +72,7 @@ type ListInput struct {
 	core.PageInput
 	State   string `query:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	GroupID string `query:"groupId" format:"uuid"`
+	Order   string `query:"order" enum:"started,updated" default:"started" doc:"What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both"`
 }
 
 type PathInput struct {
@@ -136,7 +137,7 @@ type DecideApprovalInput struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), s.listProviders)
-	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first", http.StatusOK), s.listSessions)
+	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first unless another order is asked for", http.StatusOK), s.listSessions)
 	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)

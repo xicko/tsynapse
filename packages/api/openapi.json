@@ -2124,6 +2124,21 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both",
+            "explode": false,
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "default": "started",
+              "description": "What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both",
+              "enum": [
+                "started",
+                "updated"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2148,7 +2163,7 @@
             "description": "Error"
           }
         },
-        "summary": "List agent sessions, newest first",
+        "summary": "List agent sessions, newest first unless another order is asked for",
         "tags": [
           "agents"
         ]

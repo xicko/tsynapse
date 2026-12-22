@@ -6,6 +6,16 @@ WHERE id < sqlc.arg('before')
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ListRecentAgentSessions :many
+SELECT * FROM agent_sessions
+WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
+        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
+    ))
+    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
+    AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
+ORDER BY updated_at DESC, id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: GetAgentSession :one
 SELECT * FROM agent_sessions WHERE id = $1;
 

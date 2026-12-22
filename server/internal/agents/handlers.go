@@ -15,7 +15,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const defaultPolicy = "ask"
+const (
+	defaultPolicy = "ask"
+	orderUpdated  = "updated"
+)
 
 func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Output[core.Page[AgentSession]], error) {
 	before, err := core.DecodeCursor(input.Cursor)
@@ -30,12 +33,20 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 		}
 		query.GroupID = &groupID
 	}
-	rows, err := s.queries.ListAgentSessions(ctx, query)
+	list := s.queries.ListAgentSessions
+	if input.Order == orderUpdated {
+		list = s.recentSessions
+	}
+	rows, err := list(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("list agent sessions: %w", err)
 	}
 	page := core.NewPage(rows, input.Limit, toSession, func(row store.AgentSession) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AgentSession]]{Body: page}, nil
+}
+
+func (s *Service) recentSessions(ctx context.Context, query store.ListAgentSessionsParams) ([]store.AgentSession, error) {
+	return s.queries.ListRecentAgentSessions(ctx, store.ListRecentAgentSessionsParams(query))
 }
 
 func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*core.Output[AgentSessionList], error) {

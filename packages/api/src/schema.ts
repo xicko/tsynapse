@@ -96,7 +96,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List agent sessions, newest first */
+    /** List agent sessions, newest first unless another order is asked for */
     readonly get: operations['list-agent-sessions'];
     readonly put?: never;
     /** Start one session on each target */
@@ -1567,6 +1567,8 @@ export interface operations {
         readonly cursor?: string;
         readonly state?: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
         readonly groupId?: string;
+        /** @description What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both */
+        readonly order?: 'started' | 'updated';
       };
       readonly header?: never;
       readonly path?: never;

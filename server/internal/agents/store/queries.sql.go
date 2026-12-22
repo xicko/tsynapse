@@ -438,6 +438,71 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 	return items, nil
 }
 
+const listRecentAgentSessions = `-- name: ListRecentAgentSessions :many
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions
+WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
+        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $1::uuid
+    ))
+    AND ($2::text = '' OR state = $2::text)
+    AND ($3::uuid IS NULL OR group_id = $3::uuid)
+ORDER BY updated_at DESC, id DESC
+LIMIT $4::bigint
+`
+
+type ListRecentAgentSessionsParams struct {
+	Before   uuid.UUID
+	State    string
+	GroupID  *uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAgentSessionsParams) ([]AgentSession, error) {
+	rows, err := q.db.Query(ctx, listRecentAgentSessions,
+		arg.Before,
+		arg.State,
+		arg.GroupID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentSession{}
+	for rows.Next() {
+		var i AgentSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.NodeID,
+			&i.Provider,
+			&i.Directory,
+			&i.Title,
+			&i.Prompt,
+			&i.Model,
+			&i.ApprovalPolicy,
+			&i.State,
+			&i.ResumeToken,
+			&i.Failure,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
+			&i.AgentIdle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRunningAgentSessions = `-- name: ListRunningAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = $1

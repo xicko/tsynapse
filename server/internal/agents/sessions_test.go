@@ -420,6 +420,7 @@ func TestBadRequestsAreRefused(t *testing.T) {
 		"/agent-sessions/" + missing + "/events": http.StatusNotFound,
 		"/agent-sessions?cursor=!!":              http.StatusBadRequest,
 		"/agent-sessions?state=gone":             http.StatusUnprocessableEntity,
+		"/agent-sessions?order=alphabet":         http.StatusUnprocessableEntity,
 		"/agent-approvals?cursor=!!":             http.StatusBadRequest,
 	}
 	for path, want := range paths {
