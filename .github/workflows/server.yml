@@ -1,0 +1,59 @@
+name: Server
+
+on:
+  pull_request:
+    paths: ['server/**', 'packages/api/openapi.json', '.github/workflows/server.yml']
+  push:
+    branches: [main]
+    paths: ['server/**', 'packages/api/openapi.json', '.github/workflows/server.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: server
+
+jobs:
+  check:
+    name: Lint, test and build
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: tsynapse
+          POSTGRES_USER: tsynapse
+          POSTGRES_PASSWORD: tsynapse
+        ports: ['54820:5432']
+        options: >-
+          --health-cmd "pg_isready -U tsynapse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Module files are tidy
+        run: go mod tidy -diff
+      - run: make lint
+      - run: make test
+      - name: Every platform builds
+        run: |
+          for platform in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
+            GOOS=${platform%/*} GOARCH=${platform#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/tsyn
+          done
+      - name: Generated files are current
+        run: |
+          mkdir -p ../packages/api
+          make generate
+          git diff --exit-code -- . ../packages/api/openapi.json
+      - run: make vuln
