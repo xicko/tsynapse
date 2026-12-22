@@ -1,5 +1,6 @@
-import type { AgentEvent } from '@tsynapse/api';
+import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { confirm } from '@tsynapse/ui';
 
@@ -10,7 +11,7 @@ import { sessionHref } from '../agent-routes';
 import { useSeenStore } from '../overview/seen-store';
 import { installFakeAgents } from '../testing/fake-agents';
 
-import { catchUpSize, earlierSize, openingSize } from './timeline';
+import { catchUpSize, earlierSize, keptEvents, mostEvents, openingSize } from './timeline';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -229,6 +230,68 @@ describe('following a session', () => {
   });
 });
 
+describe('a session that never ends', () => {
+  async function openAndFollow() {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    return session;
+  }
+
+  async function goOn(session: AgentSession, bursts: number) {
+    for (let burst = 0; burst < bursts; burst += 1) {
+      agents.writeMany(session, 400);
+      agents.announceEvents(session);
+      await agents.wait(1_000);
+    }
+  }
+
+  test('keeps a limited number of events, without gaps up to the newest', async () => {
+    const session = await openAndFollow();
+    await goOn(session, 12);
+    const [first = 0, last = 0] = [sequences()[0], sequences().at(-1)].map(Number);
+    expect(last).toBe(60 + 12 * 400);
+    expect(sequences()).toEqual(range(first, last));
+    expect(sequences().length).toBeLessThan(mostEvents);
+    expect(sequences().length).toBeGreaterThanOrEqual(keptEvents);
+    fireEvent.press(screen.getByRole('button', { name: 'Show earlier' }));
+    await waitFor(() => expect(sequences()).toEqual(range(first - earlierSize, last)));
+  });
+
+  test('waits with new events while the reader is far above, and then goes to the end', async () => {
+    const session = await openAndFollow();
+    scrollTo(4_400);
+    scrollTo(2_000);
+    await goOn(session, 6);
+    const held = sequences();
+    expect(held).toEqual(range(11, 10 + held.length));
+    expect(held.length).toBeLessThan(mostEvents + catchUpSize);
+    const asked = askedRanges().length;
+    await goOn(session, 6);
+    expect(sequences()).toEqual(held);
+    expect(askedRanges()).toHaveLength(asked);
+    fireEvent.press(screen.getByRole('button', { name: `${held.length - openingSize}+ new` }));
+    await waitFor(() => expect(sequences().at(-1)).toBe(60 + 12 * 400));
+    const first = Number(sequences()[0]);
+    expect(sequences()).toEqual(range(first, 60 + 12 * 400));
+    expect(sequences().length).toBeLessThan(mostEvents);
+    expect(screen.queryByRole('button', { name: /new|Latest/ })).toBeNull();
+  });
+
+  test('opens at the end again after much was missed, instead of reading it all', async () => {
+    const session = await openAndFollow();
+    hub.disconnect();
+    agents.writeMany(session, 30_000);
+    const asked = askedRanges().length;
+    await agents.wait(5_000);
+    await hub.connect();
+    await waitFor(() => expect(sequences()).toEqual(range(30_060 - openingSize + 1, 30_060)));
+    expect(askedRanges().length - asked).toBeLessThan(5);
+  });
+});
+
 describe('what the owner has seen', () => {
   const seen = (id: string) => useSeenStore.getState().byHub[hub.url]?.sequences[id];
 
@@ -256,6 +319,40 @@ describe('what the owner has seen', () => {
     await openSession(session.id);
     expect(await screen.findByText('Since you looked')).toBeOnTheScreen();
     expect(sequences()).toEqual([...range(11, 57), 'news', ...range(58, 60)]);
+  });
+
+  test.each([
+    ['the hub announced the news', true],
+    ['nothing announced the news', false],
+  ])('shows it also for a session that was open a moment ago, when %s', async (_, announced) => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    if (announced) await hub.connect();
+    act(() => router.navigate('/agents'));
+    await agents.wait(10_000);
+    agents.writeMany(session, 5);
+    if (announced) agents.announceEvents(session);
+    act(() => router.navigate(sessionHref(session.id)));
+    await waitFor(() => expect(sequences()).toEqual([...range(11, 60), 'news', ...range(61, 65)]));
+    agents.writeMany(session, 1);
+    if (announced) agents.announceEvents(session);
+    await agents.wait(6_000);
+    await waitFor(() => expect(sequences().at(-1)).toBe(66));
+    expect(sequences().indexOf('news')).toBe(50);
+  });
+
+  test('draws no line when nothing happened in between', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    act(() => useSeenStore.getState().look(hub.url, session.id, 60));
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    agents.writeMany(session, 1);
+    agents.announceEvents(session);
+    await waitFor(() => expect(sequences()).toEqual(range(11, 61)));
   });
 });
 

@@ -17,7 +17,6 @@ import { Composer } from './composer';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
-import { useTimeline } from './timeline';
 
 function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
   const { data } = useWaitingApprovals();
@@ -27,7 +26,6 @@ function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
 
 function LoadedSession({ session }: { readonly session: AgentSession }) {
   const computers = useComputers();
-  const { newest, events, earlier } = useTimeline(session.id);
   const name = computers.nameOf(session.nodeId);
   const away = computers.get(session.nodeId)?.connected === false && !hasEnded(session);
   return (
@@ -35,9 +33,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
       <Stack.Screen options={{ title: revealHidden(session.title) }} />
       <SessionSummary session={session} computer={name} />
       <View flex={1}>
-        <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
-          {() => <SessionTimeline session={session} events={events} earlier={earlier} />}
-        </QueryView>
+        <SessionTimeline session={session} />
       </View>
       <BottomBar>
         {away ? (

@@ -5,21 +5,23 @@ import { useEffect, useState } from 'react';
 import { Button, Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
+import { QueryView } from '@/queries/query-view';
 
 import { useSeenStore } from '../overview/seen-store';
 
 import { EventRow } from './event-row';
-import type { EarlierEvents } from './timeline';
+import { useTimeline, type EarlierEvents, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 
 type TimelineRow = AgentEvent | 'news';
 
-type SessionTimelineProps = {
-  readonly session: AgentSession;
-  readonly events: readonly AgentEvent[];
-  readonly earlier: EarlierEvents;
+type SessionTimelineProps = { readonly session: AgentSession };
+
+type OutputProps = SessionTimelineProps & {
+  readonly timeline: LoadedTimeline;
+  readonly end: ReturnType<typeof useFollowEnd>;
 };
 
 function keyOf(row: TimelineRow): string {
@@ -65,13 +67,12 @@ function withNewsLine(events: readonly AgentEvent[], after: number | undefined) 
   return [...events.slice(0, index), 'news' as const, ...events.slice(index)];
 }
 
-function useNewsLine(sessionId: string, newest: number) {
+function useNewsLine(sessionId: string, newest: number, caughtUp: boolean) {
   const { hubUrl } = useHub();
-  const [news] = useState(() => {
-    const looked = useSeenStore.getState().byHub[hubUrl]?.sequences[sessionId];
-    return looked !== undefined && looked < newest ? looked : undefined;
-  });
-  return news;
+  const [looked] = useState(() => useSeenStore.getState().byHub[hubUrl]?.sequences[sessionId]);
+  const [newestAtOpening, setNewestAtOpening] = useState<number>();
+  if (caughtUp && newestAtOpening === undefined) setNewestAtOpening(newest);
+  return looked !== undefined && looked < (newestAtOpening ?? newest) ? looked : undefined;
 }
 
 function useLooking(sessionId: string, newest: number, looking: boolean) {
@@ -83,10 +84,16 @@ function useLooking(sessionId: string, newest: number, looking: boolean) {
   return useSeenStore((state) => state.byHub[hubUrl]?.sequences[sessionId]) ?? newest;
 }
 
-export function SessionTimeline({ session, events, earlier }: SessionTimelineProps) {
-  const { list, following, moved, resized, jumpToEnd } = useFollowEnd();
+function latestLabel(unseen: number, full: boolean): string {
+  if (unseen === 0) return 'Latest';
+  return full ? `${unseen}+ new` : `${unseen} new`;
+}
+
+function Output({ session, timeline, end }: OutputProps) {
+  const { events, earlier, caughtUp, full } = timeline;
+  const { list, following, moved, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
-  const newsAfter = useNewsLine(session.id, newest);
+  const newsAfter = useNewsLine(session.id, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
   const looked = useLooking(session.id, newest, visible && focused && following);
@@ -126,9 +133,27 @@ export function SessionTimeline({ session, events, earlier }: SessionTimelinePro
           icon={ArrowDown}
           onPress={jumpToEnd}
         >
-          {unseen > 0 ? `${unseen} new` : 'Latest'}
+          {latestLabel(unseen, full)}
         </Button>
       )}
     </View>
+  );
+}
+
+export function SessionTimeline({ session }: SessionTimelineProps) {
+  const end = useFollowEnd();
+  const timeline = useTimeline(session.id, end.isFollowing);
+  const { newest, full } = timeline;
+  const { refetch } = newest;
+  const mayGoOn = end.following && full;
+
+  useEffect(() => {
+    if (mayGoOn) void refetch();
+  }, [mayGoOn, refetch]);
+
+  return (
+    <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
+      {() => <Output session={session} timeline={timeline} end={end} />}
+    </QueryView>
   );
 }

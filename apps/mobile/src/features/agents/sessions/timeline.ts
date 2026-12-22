@@ -15,6 +15,8 @@ import { usePollingWithoutEvents } from '../polling';
 export const openingSize = 50;
 export const earlierSize = 200;
 export const catchUpSize = 500;
+export const mostEvents = 2_000;
+export const keptEvents = 1_000;
 const checkInterval = 5_000;
 
 type Timeline = {
@@ -38,32 +40,63 @@ async function readEvents({ api, sessionId, signal }: Reader, after: number, lim
   return items;
 }
 
-async function openAtTheEnd({ api, sessionId, signal }: Reader): Promise<Timeline> {
+async function lastSequenceOf({ api, sessionId, signal }: Reader): Promise<number> {
   const { lastSequence } = await unwrap(
     api.GET('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, signal }),
   );
-  return { before: Math.max(0, lastSequence - openingSize), events: [] };
+  return lastSequence;
 }
 
-async function catchUp(queryClient: QueryClient, reader: Reader): Promise<Timeline> {
+async function openAtTheEnd(reader: Reader): Promise<Timeline> {
+  const before = Math.max(0, (await lastSequenceOf(reader)) - openingSize);
+  return { before, events: await readEvents(reader, before, catchUpSize) };
+}
+
+function endOf({ before, events }: Timeline): number {
+  return events.at(-1)?.sequence ?? before;
+}
+
+function isFull({ events }: Timeline): boolean {
+  return events.length >= mostEvents;
+}
+
+function newestOf({ before, events }: Timeline): Timeline {
+  const kept = events.slice(-keptEvents);
+  return { before: before + events.length - kept.length, events: kept };
+}
+
+async function catchUp(
+  queryClient: QueryClient,
+  reader: Reader,
+  isFollowing: () => boolean,
+): Promise<Timeline> {
   const queryKey = agentKeys.events(reader.sessionId);
-  let timeline = queryClient.getQueryData<Timeline>(queryKey) ?? (await openAtTheEnd(reader));
-  for (;;) {
-    const after = timeline.events.at(-1)?.sequence ?? timeline.before;
-    const news = await readEvents(reader, after, catchUpSize);
+  let timeline = queryClient.getQueryData<Timeline>(queryKey);
+  if (!timeline) {
+    timeline = await openAtTheEnd(reader);
+    if (timeline.events.length < catchUpSize) return timeline;
+  }
+  while (isFollowing() || !isFull(timeline)) {
+    const news = await readEvents(reader, endOf(timeline), catchUpSize);
     if (news.length > 0) timeline = { ...timeline, events: [...timeline.events, ...news] };
+    if (isFollowing() && isFull(timeline)) timeline = newestOf(timeline);
     if (news.length < catchUpSize) return timeline;
+    if (isFollowing() && (await lastSequenceOf(reader)) - endOf(timeline) > mostEvents) {
+      timeline = await openAtTheEnd(reader);
+    }
     queryClient.setQueryData(queryKey, timeline);
   }
+  return timeline;
 }
 
-function useNewestEvents(sessionId: string) {
+function useNewestEvents(sessionId: string, isFollowing: () => boolean) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: agentKeys.events(sessionId),
-    queryFn: ({ signal }) => catchUp(queryClient, { api, sessionId, signal }),
+    queryFn: ({ signal }) => catchUp(queryClient, { api, sessionId, signal }, isFollowing),
     structuralSharing: false,
+    refetchOnMount: 'always',
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }
@@ -85,13 +118,15 @@ function useEarlierEvents(sessionId: string, before: number) {
   });
 }
 
-export function useTimeline(sessionId: string) {
-  const newest = useNewestEvents(sessionId);
+export function useTimeline(sessionId: string, isFollowing: () => boolean) {
+  const newest = useNewestEvents(sessionId, isFollowing);
   const before = newest.data?.before ?? 0;
   const earlier = useEarlierEvents(sessionId, before);
   const pages = [...(earlier.data?.pages ?? [])].reverse();
   return {
     newest,
+    caughtUp: newest.isFetchedAfterMount && newest.error === null,
+    full: newest.data !== undefined && isFull(newest.data),
     events: [...pages.flatMap((page) => page.events), ...(newest.data?.events ?? [])],
     earlier: {
       available: earlier.data ? earlier.hasNextPage : before > 0,
@@ -102,4 +137,5 @@ export function useTimeline(sessionId: string) {
   };
 }
 
-export type EarlierEvents = ReturnType<typeof useTimeline>['earlier'];
+export type LoadedTimeline = ReturnType<typeof useTimeline>;
+export type EarlierEvents = LoadedTimeline['earlier'];

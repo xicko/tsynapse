@@ -44,6 +44,7 @@ export function useFollowEnd() {
   return {
     list,
     following,
+    isFollowing: () => known.current.following,
     moved: ({ offset, viewport, content }: ScrollPlace): boolean => {
       const left = content - viewport - offset;
       const movedUp = offset < known.current.offset - 1;
