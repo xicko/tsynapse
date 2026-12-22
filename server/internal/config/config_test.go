@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"maps"
+	"strings"
+	"testing"
+)
 
 func TestLoadHub(t *testing.T) {
 	cases := map[string]struct {
@@ -31,4 +35,56 @@ func TestLoadHub(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLoadHubReadsAppAliases(t *testing.T) {
+	for name, test := range map[string]struct {
+		setting string
+		want    AppAliases
+	}{
+		"nothing":             {"", nil},
+		"two copies":          {"org.sample.torch:com.example.chat,net.invented.ruler:com.example.chat", AppAliases{"org.sample.torch": "com.example.chat", "net.invented.ruler": "com.example.chat"}},
+		"two apps":            {"org.sample.torch:com.example.chat,net.invented.ruler:com.example.mail", AppAliases{"org.sample.torch": "com.example.chat", "net.invented.ruler": "com.example.mail"}},
+		"spaces and case":     {" Org.Sample.Torch : com.example.Chat ,\n net.invented.ruler:COM.example.chat ", AppAliases{"org.sample.torch": "com.example.Chat", "net.invented.ruler": "com.example.Chat"}},
+		"the same pair twice": {"org.sample.torch:com.example.chat,ORG.sample.torch:com.example.CHAT", AppAliases{"org.sample.torch": "com.example.chat"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			hub, err := loadWithAliases(t, test.setting)
+			if err != nil || !maps.Equal(hub.AppAliases, test.want) {
+				t.Fatalf("LoadHub() read %v, %v, want %v", hub.AppAliases, err, test.want)
+			}
+		})
+	}
+}
+
+func TestLoadHubRefusesBrokenAppAliases(t *testing.T) {
+	for name, test := range map[string]struct{ setting, problem string }{
+		"no app":             {"org.sample.torch:", "is not an alias:app pair"},
+		"blank app":          {"org.sample.torch: ", "is not an alias:app pair"},
+		"no alias":           {":com.example.chat", "is not an alias:app pair"},
+		"no separator":       {"org.sample.torch", "is not an alias:app pair"},
+		"three names":        {"org.sample.torch:com.example.chat:com.example.mail", "is not an alias:app pair"},
+		"trailing comma":     {"org.sample.torch:com.example.chat,", "is not an alias:app pair"},
+		"itself":             {"com.example.chat:com.example.chat", "is an alias of itself"},
+		"itself in capitals": {"com.example.chat: COM.Example.Chat", "is an alias of itself"},
+		"chain":              {"org.sample.torch:net.invented.ruler,net.invented.ruler:com.example.chat", "is itself an alias"},
+		"chain backwards":    {"net.invented.ruler:com.example.chat,org.sample.torch:Net.Invented.Ruler", "is itself an alias"},
+		"circle":             {"org.sample.torch:com.example.chat,com.example.chat:org.sample.torch", "is itself an alias"},
+		"two apps":           {"org.sample.torch:com.example.chat,Org.sample.torch:com.example.mail", "is an alias of both"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := loadWithAliases(t, test.setting)
+			if err == nil || !strings.Contains(err.Error(), "TSYN_APP_ALIASES") || !strings.Contains(err.Error(), test.problem) {
+				t.Fatalf("LoadHub() = %v, want TSYN_APP_ALIASES and %q", err, test.problem)
+			}
+		})
+	}
+}
+
+func loadWithAliases(t *testing.T, setting string) (Hub, error) {
+	t.Helper()
+	t.Setenv("TSYN_ENV", "development")
+	t.Setenv("TSYN_DATABASE_URL", "postgres://localhost/tsynapse")
+	t.Setenv("TSYN_APP_ALIASES", setting)
+	return LoadHub()
 }
