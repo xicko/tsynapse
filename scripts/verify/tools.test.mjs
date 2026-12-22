@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { freePort, newFolder } from './testing/project.mjs';
+import { checkEnvironment, findMissing } from './tools.mjs';
+
+function program(folder, name, source = 'exit 0') {
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, name), `#!/bin/sh\n${source}\n`);
+  chmodSync(join(folder, name), 0o755);
+}
+
+test('settings of the hub and of a cache do not reach the checks', () => {
+  const environment = checkEnvironment({
+    PATH: '/usr/bin',
+    HOME: '/home/someone',
+    GIT_DIR: '/elsewhere/.git',
+    TSYN_ENV: 'development',
+    TSYN_TEST_DATABASE_URL: 'postgres://db.example.com/test',
+    TURBO_CACHE: 'remote:rw',
+    TURBO_FORCE: 'false',
+    GOFLAGS: '-run=None',
+    CI: 'false',
+  });
+  assert.equal(environment.GIT_DIR, undefined);
+  assert.equal(environment.TSYN_ENV, undefined);
+  assert.equal(environment.TURBO_CACHE, undefined);
+  assert.equal(environment.TURBO_FORCE, 'true');
+  assert.equal(environment.GOFLAGS, '-count=1');
+  assert.equal(environment.CI, 'true');
+  assert.equal(environment.HOME, '/home/someone');
+  assert.equal(environment.TSYN_TEST_DATABASE_URL, 'postgres://db.example.com/test');
+});
+
+test('cargo is found in its own folder when it is not on the PATH', async (t) => {
+  const home = newFolder(t);
+  assert.deepEqual(await findMissing(['cargo'], checkEnvironment({ PATH: '/nowhere' }, home)), [
+    'cargo is not installed, or not on the PATH',
+  ]);
+  program(join(home, '.cargo/bin'), 'cargo');
+  assert.deepEqual(await findMissing(['cargo'], checkEnvironment({ PATH: '/nowhere' }, home)), []);
+  program(join(home, 'elsewhere/bin'), 'other-cargo');
+  const moved = checkEnvironment({ PATH: '/nowhere', CARGO_HOME: join(home, 'elsewhere') }, home);
+  assert.deepEqual(await findMissing(['other-cargo'], moved), []);
+});
+
+test('a file that cannot be started is not a program', async (t) => {
+  const folder = newFolder(t);
+  writeFileSync(join(folder, 'make'), 'text');
+  assert.equal((await findMissing(['make'], { PATH: folder })).length, 1);
+});
+
+test('Java has to be there, to answer and to be new enough', async (t) => {
+  const home = newFolder(t);
+  const missing = (environment) => findMissing(['java'], { PATH: '', ...environment });
+  const java = (name, source) => {
+    program(join(home, name, 'bin'), 'java', source);
+    return { JAVA_HOME: join(home, name) };
+  };
+  assert.match((await missing({}))[0], /Java 17 is not installed/);
+  assert.match((await missing({ JAVA_HOME: '/nowhere' }))[0], /Java 17 is not installed/);
+  const old = java('old', `echo 'openjdk version "11.0.2" 2019-01-15' >&2`);
+  assert.match((await missing(old))[0], /Java 17 or newer is needed, .* is 11$/);
+  const broken = java('broken', 'exit 1');
+  assert.match((await missing(broken))[0], /is not usable$/);
+  const recent = java('recent', `echo 'openjdk version "17.0.17" 2025-10-21' >&2`);
+  assert.deepEqual(await missing(recent), []);
+  assert.deepEqual(await missing({ PATH: join(home, 'recent/bin') }), []);
+});
+
+test('the Android SDK is found in its usual place or in ANDROID_HOME', async (t) => {
+  const home = newFolder(t);
+  const missing = (given) => findMissing(['android'], checkEnvironment(given, home));
+  assert.match((await missing({}))[0], /ANDROID_HOME is not set/);
+  assert.match((await missing({ ANDROID_HOME: '/nowhere' }))[0], /\/nowhere, which does not exist/);
+  mkdirSync(join(home, 'Library/Android/sdk'), { recursive: true });
+  assert.deepEqual(await missing({}), []);
+});
+
+test('Postgres has to answer', async (t) => {
+  const port = await freePort();
+  const environment = {
+    PATH: '',
+    TSYN_TEST_DATABASE_URL: `postgres://me:secret@127.0.0.1:${port}/x`,
+  };
+  const [problem] = await findMissing(['postgres'], environment);
+  assert.match(problem, new RegExp(`127\\.0\\.0\\.1:${port}, start it with pnpm server:db`));
+  assert.doesNotMatch(problem, /secret/);
+  const server = createServer().listen(port, '127.0.0.1');
+  t.after(() => server.close());
+  assert.deepEqual(await findMissing(['postgres'], environment), []);
+});

@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { eventually, isRunning, newProject } from './testing/project.mjs';
+
+const parentSource = `
+  import { spawn } from 'node:child_process';
+  spawn(process.execPath, process.argv.slice(2), { stdio: 'inherit' });`;
+const install = [{ name: 'install', commands: ['true'] }];
+
+function sleeper(project) {
+  const command = project.script(
+    'sleeper',
+    `import { spawn } from 'node:child_process';
+     import { renameSync, writeFileSync } from 'node:fs';
+     const child = spawn('sleep', ['600'], { stdio: 'ignore' });
+     const list = '${project.outside}/processes';
+     writeFileSync(list + '.new', process.pid + ' ' + child.pid);
+     renameSync(list + '.new', list);`,
+  );
+  const list = join(project.outside, 'processes');
+  return {
+    check: { name: 'sleeper', commands: [command, `touch ${project.outside}/second`] },
+    processes: async () => {
+      await eventually('the check runs', () => existsSync(list));
+      return readFileSync(list, 'utf8').split(' ').map(Number);
+    },
+  };
+}
+
+function findGuard(parent) {
+  const list = execFileSync('ps', ['-axo', 'pid=,ppid=,command='], { encoding: 'utf8' });
+  const guard = list
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .find(([, owner, ...command]) => Number(owner) === parent && /guard\.mjs/.test(command));
+  return Number(guard[0]);
+}
+
+for (const [name, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+]) {
+  test(`${name} stops the run and everything it started`, async (t) => {
+    const project = await newProject(t);
+    const { check, processes } = sleeper(project);
+    const later = { name: 'later', commands: [`touch ${project.outside}/later`] };
+    const run = project.start([install, [check], [later]]);
+    const started = await processes();
+    run.child.kill(name);
+    const ended = await run.ended;
+    assert.equal(ended.code, code);
+    assert.equal(ended.last, `VERIFY FAILED: stopped by ${name}; without a result: sleeper, later`);
+    assert.deepEqual(started.filter(isRunning), []);
+    for (const file of ['second', 'later']) {
+      assert.equal(existsSync(join(project.outside, file)), false, file);
+    }
+  });
+}
+
+test('a killed run leaves no process and the next one can start', async (t) => {
+  const project = await newProject(t);
+  const { check, processes } = sleeper(project);
+  const killed = project.start([install, [check]]);
+  const started = await processes();
+  killed.child.kill('SIGKILL');
+  const { passes, output } = await project.verify([install]);
+  assert.equal(passes, true, output);
+  assert.deepEqual(started.filter(isRunning), []);
+});
+
+test('a run whose parent is gone stops', async (t) => {
+  const project = await newProject(t);
+  const { check, processes } = sleeper(project);
+  const run = project.start([install, [check]], [], project.script('parent', parentSource));
+  const started = await processes();
+  run.child.kill('SIGKILL');
+  const { last } = await run.ended;
+  assert.match(last, /^VERIFY FAILED: the program that started it ended/);
+  assert.deepEqual(started.filter(isRunning), []);
+});
+
+test('a run whose guard was killed fails', async (t) => {
+  const project = await newProject(t);
+  const { check, processes } = sleeper(project);
+  const run = project.start([install, [check]]);
+  const started = await processes();
+  process.kill(findGuard(run.child.pid), 'SIGKILL');
+  const { code, last } = await run.ended;
+  assert.equal(code, 1);
+  assert.match(last, /^VERIFY FAILED: the guard of this run ended/);
+  assert.deepEqual(started.filter(isRunning), []);
+});
+
+test('a run whose reader left stops', async (t) => {
+  const project = await newProject(t);
+  const { check, processes } = sleeper(project);
+  const run = project.start([install, [check, { name: 'short', commands: ['sleep 1'] }]]);
+  const started = await processes();
+  run.child.stdout.destroy();
+  assert.equal((await run.ended).code, 1);
+  assert.deepEqual(started.filter(isRunning), []);
+});
+
+test('two runs never work at the same time', async (t) => {
+  const project = await newProject(t);
+  const alone = project.script(
+    'alone',
+    `import { mkdirSync, rmdirSync } from 'node:fs';
+     mkdirSync('${project.outside}/busy');
+     await new Promise((resolve) => setTimeout(resolve, 400));
+     rmdirSync('${project.outside}/busy');`,
+  );
+  const stages = [install, [{ name: 'alone', commands: [alone] }]];
+  const runs = await Promise.all([1, 2, 3].map(() => project.start(stages).ended));
+  for (const { code, output } of runs) assert.equal(code, 0, output);
+  const waited = runs.filter(({ output }) =>
+    output.includes(`waiting for the run in ${project.folder}, process `),
+  );
+  assert.equal(waited.length, 2);
+});
+
+test('a file that changes while a run waits for its turn stops it', async (t) => {
+  const project = await newProject(t);
+  const { check, processes } = sleeper(project);
+  const first = project.start([install, [check]]);
+  await processes();
+  const second = project.start([install]);
+  await eventually('the second run waits', () => second.output.includes('waiting for the run'));
+  project.write('generated.txt', 'edited\n');
+  first.child.kill('SIGTERM');
+  const { code, last } = await second.ended;
+  assert.equal(code, 1);
+  assert.equal(last, 'VERIFY FAILED: clean; without a result: install');
+});
+
+test('another program on the port fails the run', async (t) => {
+  const project = await newProject(t);
+  const other = createServer((visitor) => visitor.end('something else\n'));
+  await new Promise((resolve) => other.listen(project.port, '127.0.0.1', resolve));
+  t.after(() => other.close());
+  const { passes, last } = await project.verify([install]);
+  assert.equal(passes, false);
+  assert.match(last, /^VERIFY FAILED: another program uses port \d+/);
+});
+
+test('an unknown option is refused', async (t) => {
+  const project = await newProject(t);
+  const { code, output } = await project.start([install], ['--skip']).ended;
+  assert.equal(code, 2);
+  assert.match(output, /usage: pnpm verify/);
+});

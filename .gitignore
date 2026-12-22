@@ -7,6 +7,8 @@ node_modules/
 dist/
 build/
 .turbo/
+.verify/
+.worktrees/
 .expo/
 coverage/
 *.log

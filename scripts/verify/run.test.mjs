@@ -1,0 +1,237 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { isRunning, newProject } from './testing/project.mjs';
+
+const install = [{ name: 'install', commands: ['true'] }];
+const good = { name: 'good', commands: ['true'] };
+
+test('a clean tree on which every check passes is named in the last line', async (t) => {
+  const project = await newProject(t);
+  project.commit('notes.txt', 'new\n');
+  const { passes, output, last } = await project.verify([install, [good]]);
+  assert.equal(passes, true, output);
+  assert.equal(last, `VERIFY PASSED for tree ${project.git('rev-parse', 'HEAD^{tree}')}: 3 checks`);
+  for (const name of ['install', 'good', 'clean']) {
+    assert.match(output, new RegExp(`^PASS +${name} `, 'm'));
+  }
+  assert.equal(project.git('status', '--porcelain'), '');
+});
+
+test('a check that fails is shown with its output, and the others still run', async (t) => {
+  const project = await newProject(t);
+  const speak = project.script('speak', 'console.log("the reason"); process.exit(3);');
+  const bad = { name: 'bad', commands: [speak, 'touch never'] };
+  const { passes, output, last } = await project.verify([install, [bad, good], [good]]);
+  assert.equal(passes, false);
+  assert.equal(last, 'VERIFY FAILED: bad');
+  assert.match(output, /^FAIL +bad .*exit code 3$/m);
+  assert.match(output, /\| the reason$/m);
+  assert.equal(output.match(/^PASS +good/gm).length, 2);
+  assert.equal(existsSync(join(project.folder, 'never')), false);
+});
+
+for (const [what, change, reason = /not committed:\n.*(generated|new)\.txt$/m] of [
+  ['a changed file', (project) => project.write('generated.txt', 'edited\n')],
+  ['a new file', (project) => project.write('new.txt', 'forgotten\n')],
+  [
+    'a staged file',
+    (project) => {
+      project.write('new.txt', 'staged\n');
+      project.git('add', 'new.txt');
+    },
+  ],
+  [
+    'a source file that Git ignores',
+    (project) => {
+      project.commit('.gitignore', '*.log\nbuild/\n');
+      project.write('build/new.txt', 'unseen\n');
+    },
+    /ignored by Git, so not in a merge:\n +build\/$/m,
+  ],
+  [
+    'a new file that Git was told not to list',
+    (project) => {
+      project.git('config', 'status.showUntrackedFiles', 'no');
+      project.write('new.txt', 'hidden\n');
+    },
+  ],
+]) {
+  test(`${what} stops the run before it starts`, async (t) => {
+    const project = await newProject(t);
+    change(project);
+    const { passes, output, last } = await project.verify([install, [good]]);
+    assert.equal(passes, false);
+    assert.match(output, /^FAIL +clean /m);
+    assert.match(output, reason);
+    assert.equal(last, 'VERIFY FAILED: clean; without a result: install, good');
+  });
+}
+
+for (const [what, command] of [
+  ['rewrites a committed file', `console.log(); writeFileSync('generated.txt', 'newer');`],
+  ['writes a file that is missing from the commit', `writeFileSync('generated-too.txt', 'new');`],
+]) {
+  test(`a generator that ${what} fails the run`, async (t) => {
+    const project = await newProject(t);
+    const generate = project.script(
+      'generate',
+      `import { writeFileSync } from 'node:fs'; ${command}`,
+    );
+    const stages = [install, [{ name: 'generated', commands: [generate] }]];
+    const { passes, output, last } = await project.verify(stages);
+    assert.equal(passes, false);
+    assert.equal(last, 'VERIFY FAILED: clean');
+    assert.match(output, /generated(-too)?\.txt/);
+  });
+}
+
+test('a commit made while the checks run fails the run', async (t) => {
+  const project = await newProject(t);
+  const commit = 'git -c user.name=Test -c user.email=test@example.com';
+  const mover = {
+    name: 'mover',
+    commands: ['git rm --quiet generated.txt', `${commit} commit --quiet --message=moved`],
+  };
+  const { passes, output, last } = await project.verify([install, [mover]]);
+  assert.equal(passes, false);
+  assert.equal(last, 'VERIFY FAILED: clean');
+  assert.match(output, /HEAD moved while the checks ran/);
+});
+
+test('nothing runs after a failed install', async (t) => {
+  const project = await newProject(t);
+  const broken = [{ name: 'install', commands: ['false'] }];
+  const { passes, last } = await project.verify([broken, [good]]);
+  assert.equal(passes, false);
+  assert.equal(last, 'VERIFY FAILED: install; without a result: good');
+});
+
+test('a check that cannot run is a failure that says what is missing', async (t) => {
+  const project = await newProject(t);
+  const stages = [
+    install,
+    [
+      { name: 'tool', commands: ['true'], needs: ['no-such-tool'] },
+      { name: 'command', commands: ['no-such-command'] },
+      good,
+    ],
+  ];
+  const { passes, output, last } = await project.verify(stages);
+  assert.equal(passes, false);
+  assert.equal(last, 'VERIFY FAILED: tool, command');
+  assert.match(output, /did not run: no-such-tool is not installed, or not on the PATH/);
+  assert.match(output, /no-such-command: did not start/);
+  assert.match(output, /^PASS +good/m);
+});
+
+test('a check that a signal ended is a failure', async (t) => {
+  const project = await newProject(t);
+  const killed = project.script('killed', `process.kill(process.pid, 'SIGKILL');`);
+  const { passes, output } = await project.verify([
+    install,
+    [{ name: 'killed', commands: [killed] }],
+  ]);
+  assert.equal(passes, false);
+  assert.match(output, /^FAIL +killed .*ended by SIGKILL$/m);
+});
+
+test('a check that hangs is stopped with everything it started', async (t) => {
+  const project = await newProject(t);
+  const parent = project.script(
+    'hang',
+    `import { spawn } from 'node:child_process';
+     import { writeFileSync } from 'node:fs';
+     process.on('SIGTERM', () => {});
+     setInterval(() => {}, 1000);
+     const child = spawn('sleep', ['600'], { stdio: 'ignore' });
+     writeFileSync('${project.outside}/processes', process.pid + ' ' + child.pid);`,
+  );
+  const hanging = { name: 'hanging', commands: [parent], minutes: 0.02 };
+  const { passes, output } = await project.verify([install, [hanging]]);
+  assert.equal(passes, false);
+  assert.match(output, /did not finish within 0\.02 minutes/);
+  const processes = readFileSync(join(project.outside, 'processes'), 'utf8').split(' ');
+  assert.deepEqual(processes.map(Number).filter(isRunning), []);
+});
+
+test('a process that a check leaves behind neither holds up the run nor stays', async (t) => {
+  const project = await newProject(t);
+  const parent = project.script(
+    'leave',
+    `import { spawn } from 'node:child_process';
+     import { writeFileSync } from 'node:fs';
+     const child = spawn('sleep', ['600'], { stdio: 'inherit' });
+     writeFileSync('${project.outside}/left', String(child.pid));
+     process.exit(0);`,
+  );
+  const { passes } = await project.verify([install, [{ name: 'leaving', commands: [parent] }]]);
+  assert.equal(passes, true);
+  assert.equal(isRunning(Number(readFileSync(join(project.outside, 'left'), 'utf8'))), false);
+});
+
+test('a check bound to a workflow runs only for a change in its paths', async (t) => {
+  const project = await newProject(t);
+  const stages = [install, [{ name: 'tools', commands: ['true'], workflow: 'tools.yml' }]];
+  const untouched = await project.verify(stages);
+  assert.equal(untouched.passes, true);
+  assert.match(untouched.output, /^SKIP +tools +no change in the paths of tools\.yml/m);
+  assert.match(untouched.last, /not needed: tools$/);
+
+  const asked = await project.verify(stages, { all: true });
+  assert.match(asked.output, /^PASS +tools/m);
+
+  project.git('switch', '--quiet', '--create', 'change');
+  project.git('mv', 'tools/saw.txt', 'saw.txt');
+  project.commit('later.txt', 'more\n');
+  const touched = await project.verify(stages);
+  assert.match(touched.output, /^PASS +tools/m);
+});
+
+test('a workflow that cannot be read fails the run', async (t) => {
+  const project = await newProject(t);
+  const stages = [install, [{ name: 'lost', commands: ['true'], workflow: 'lost.yml' }]];
+  const { passes, last } = await project.verify(stages);
+  assert.equal(passes, false);
+  assert.match(last, /^VERIFY FAILED: .*lost\.yml.*without a result: lost$/);
+});
+
+test('a branch without the newest commits of its base is not verified', async (t) => {
+  const project = await newProject(t);
+  project.git('switch', '--quiet', '--create', 'change');
+  project.git('switch', '--quiet', 'main');
+  project.commit('later.txt', 'more\n');
+  const newest = project.git('rev-parse', 'HEAD');
+  project.git('push', '--quiet', 'origin', 'main');
+  project.git('switch', '--quiet', 'change');
+  const behind = await project.verify([install, [good]]);
+  assert.equal(behind.passes, false);
+  assert.match(behind.output, /origin\/main has commits that are not in HEAD/);
+  assert.match(behind.last, /^VERIFY FAILED: up-to-date; without a result: install, good$/);
+
+  project.git('update-ref', 'refs/remotes/origin/main', `${newest}~1`);
+  const unaware = await project.verify([install, [good]]);
+  assert.equal(unaware.passes, false);
+  assert.match(unaware.output, /origin\/main has moved\. Run git fetch origin/);
+
+  project.git('fetch', '--quiet', 'origin');
+  project.git('merge', '--quiet', 'origin/main');
+  assert.equal((await project.verify([install, [good]])).passes, true);
+});
+
+test('a base that cannot be compared fails the run', async (t) => {
+  const project = await newProject(t);
+  const other = await project.verify([install, [good]], { base: 'origin/other' });
+  assert.match(other.output, /origin\/other is not known here/);
+  const local = await project.verify([install, [good]], { base: 'main' });
+  assert.match(local.output, /main is not a branch of a remote/);
+  project.git('remote', 'set-url', 'origin', join(project.outside, 'gone.git'));
+  const unreachable = await project.verify([install, [good]]);
+  assert.match(unreachable.last, /^VERIFY FAILED: .*gone\.git/);
+  assert.deepEqual(
+    [other, local, unreachable].filter(({ passes }) => passes),
+    [],
+  );
+});

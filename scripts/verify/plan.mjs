@@ -1,0 +1,85 @@
+const gitleaks = 'github.com/zricethezav/gitleaks/v8@v8.30.0';
+const bundles = { darwin: 'app', linux: 'deb' };
+
+export function plan({ base, platform }) {
+  return [
+    [{ name: 'install', commands: ['pnpm install --frozen-lockfile'] }],
+    [
+      {
+        name: 'commit-messages',
+        commands: [`node scripts/check-commit.mjs --range ${base}..HEAD`],
+      },
+      { name: 'comments', commands: ['pnpm check:comments'] },
+      { name: 'file-size', commands: ['pnpm check:size'] },
+      { name: 'server-tidy', commands: ['make -C server tidy'], needs: ['make', 'go'] },
+      {
+        name: 'server-test',
+        commands: ['make -C server test'],
+        needs: ['make', 'go', 'postgres'],
+        cost: 5,
+      },
+      {
+        name: 'apps-lint',
+        commands: ['pnpm turbo run lint typecheck'],
+        environment: { TURBO_CONCURRENCY: '4' },
+        cost: 4,
+      },
+      { name: 'format', commands: ['pnpm format:check'] },
+      {
+        name: 'apps-test',
+        commands: ['pnpm turbo run test'],
+        environment: { TURBO_CONCURRENCY: '1' },
+        cost: 7,
+      },
+      { name: 'server-lint', commands: ['make -C server lint'], needs: ['make', 'go'], cost: 5 },
+      { name: 'apps-build', commands: ['pnpm turbo run build'], cost: 3 },
+      { name: 'server-cross', commands: ['make -C server cross'], needs: ['make', 'go'], cost: 3 },
+      {
+        name: 'server-vulnerabilities',
+        commands: ['make -C server vuln'],
+        needs: ['make', 'go'],
+        cost: 2,
+      },
+      { name: 'scripts', commands: ['pnpm check:scripts'], cost: 2 },
+      {
+        name: 'secrets',
+        commands: [`go run ${gitleaks} git --redact --no-banner .`],
+        needs: ['go'],
+      },
+    ],
+    [
+      {
+        name: 'desktop',
+        commands: [
+          `pnpm --filter @tsynapse/desktop app:debug --bundles ${bundles[platform]}`,
+          'pnpm --filter @tsynapse/desktop rust:check',
+        ],
+        needs: ['go', 'cargo'],
+        workflow: 'desktop.yml',
+        minutes: 45,
+      },
+    ],
+    [
+      {
+        name: 'android',
+        commands: ['pnpm --filter @tsynapse/mobile test:android'],
+        needs: ['android', 'java'],
+        workflow: 'android.yml',
+        minutes: 30,
+      },
+    ],
+    [
+      {
+        name: 'server-generated',
+        commands: ['make -C server current'],
+        needs: ['make', 'go'],
+      },
+    ],
+    [
+      {
+        name: 'client-generated',
+        commands: ['pnpm --filter @tsynapse/api generate', 'git diff --exit-code -- packages/api'],
+      },
+    ],
+  ];
+}
