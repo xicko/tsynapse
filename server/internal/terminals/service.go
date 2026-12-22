@@ -3,6 +3,7 @@ package terminals
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -19,6 +20,8 @@ const (
 	closeAction  = "terminal.close"
 	openTimeout  = 15 * time.Second
 	auditTimeout = 5 * time.Second
+
+	terminalsPerLogin = 32
 )
 
 type Service struct {
@@ -28,11 +31,17 @@ type Service struct {
 	mutex    sync.Mutex
 	stopping bool
 	sessions map[string]*session
+	held     map[string]int
 	active   sync.WaitGroup
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies, limits: defaultLimits, sessions: map[string]*session{}}
+	return &Service{
+		dependencies: dependencies,
+		limits:       defaultLimits,
+		sessions:     map[string]*session{},
+		held:         map[string]int{},
+	}
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -54,8 +63,13 @@ func (s *Service) open(ctx context.Context, owner, nodeID string, request nodeli
 		s.record(ctx, openAction, nodeID, core.Refused)
 		return Terminal{}, huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
 	}
+	if !s.reserve(owner) {
+		s.record(ctx, openAction, nodeID, core.Refused)
+		return Terminal{}, huma.Error409Conflict(fmt.Sprintf("you have %d terminals, close one first", terminalsPerLogin))
+	}
 	opened, err := s.start(ctx, owner, nodeID, request)
 	if err != nil {
+		s.release(owner)
 		s.record(ctx, openAction, nodeID, core.Failed)
 		return Terminal{}, err
 	}
@@ -90,6 +104,29 @@ func (s *Service) start(ctx context.Context, owner, nodeID string, request nodel
 		return nil, huma.Error503ServiceUnavailable("the hub is stopping")
 	}
 	return opened, nil
+}
+
+func (s *Service) reserve(owner string) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.held[owner] >= terminalsPerLogin {
+		return false
+	}
+	s.held[owner]++
+	return true
+}
+
+func (s *Service) release(owner string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.letGo(owner)
+}
+
+func (s *Service) letGo(owner string) {
+	s.held[owner]--
+	if s.held[owner] == 0 {
+		delete(s.held, owner)
+	}
 }
 
 func (s *Service) add(opened *session) bool {
@@ -165,7 +202,10 @@ func (s *Service) close(ctx context.Context, owner string, id string) error {
 func (s *Service) forget(ended *session) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	delete(s.sessions, ended.terminal.ID)
+	if _, listed := s.sessions[ended.terminal.ID]; listed {
+		delete(s.sessions, ended.terminal.ID)
+		s.letGo(ended.owner)
+	}
 }
 
 func (s *Service) wait(unattended *session, last *viewer) {
