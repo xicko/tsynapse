@@ -22,8 +22,12 @@
   },
   "devDependencies": {
     "@babel/parser": "^7.28.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~57.0.2",
     "husky": "^9.1.7",
     "prettier": "^3.6.0",
-    "turbo": "^2.11.17"
+    "turbo": "^2.11.17",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.76.0"
   }
 }
