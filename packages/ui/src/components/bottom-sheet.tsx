@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
 import { Button, H6, Text, useTheme, XStack, YStack } from 'tamagui';
 
+const maxWidth = 640;
+
 type BottomSheetProps = {
   readonly id: string;
   readonly title: string;
@@ -16,7 +18,7 @@ export function BottomSheet({ id, title, subtitle, children }: BottomSheetProps)
     <ActionSheet
       id={id}
       gestureEnabled
-      containerStyle={{ backgroundColor: theme.background.val }}
+      containerStyle={{ backgroundColor: theme.background.val, maxWidth }}
       testIDs={{ sheet: id, backdrop: `${id}-backdrop` }}
     >
       <YStack p="$5" gap="$4">
