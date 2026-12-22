@@ -18,6 +18,7 @@ const reasonLimit = 1_000;
 type DecisionBarProps = {
   readonly approval: AgentApproval;
   readonly decide: ReturnType<typeof useDecide>;
+  readonly ready: boolean;
   readonly blocked: string | undefined;
   readonly suggestedReason: string;
 };
@@ -34,18 +35,25 @@ function FailedAnswer({ error }: { readonly error: unknown }) {
   );
 }
 
-export function DecisionBar({ approval, decide, blocked, suggestedReason }: DecisionBarProps) {
+export function DecisionBar({
+  approval,
+  decide,
+  ready,
+  blocked,
+  suggestedReason,
+}: DecisionBarProps) {
   const [reason, setReason] = useState(suggestedReason);
   const [explaining, setExplaining] = useState(suggestedReason !== '');
   const { mutate, isPending, variables, error } = decide;
   const sending = isPending ? variables.decision : undefined;
 
   const deny = () => {
+    if (!ready) return;
     const trimmed = reason.trim();
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
   const allow = () => {
-    if (blocked === undefined) mutate({ decision: 'allow' });
+    if (ready && blocked === undefined) mutate({ decision: 'allow' });
   };
 
   return (
@@ -70,10 +78,11 @@ export function DecisionBar({ approval, decide, blocked, suggestedReason }: Deci
       ) : null}
       <XStack items="center" justify="space-between" gap="$3">
         <Button
+          key={ready ? 'deny' : 'deny later'}
           width={buttonWidth}
           icon={sending === 'deny' ? <Spinner color="$color" /> : X}
-          disabled={isPending}
-          aria-disabled={isPending}
+          disabled={isPending || !ready}
+          aria-disabled={isPending || !ready}
           aria-busy={sending === 'deny'}
           onPress={deny}
         >
@@ -81,6 +90,7 @@ export function DecisionBar({ approval, decide, blocked, suggestedReason }: Deci
         </Button>
         <TimeLeft until={approval.expiresAt} flex={1} text="center" />
         <Button
+          key={blocked === undefined ? 'allow' : 'allow later'}
           themeInverse
           width={buttonWidth}
           icon={sending === 'allow' ? <Spinner color="$color" /> : Check}

@@ -14,10 +14,11 @@ export type Computers = {
   readonly loading: boolean;
   readonly get: (nodeId: string) => Node | undefined;
   readonly nameOf: (nodeId: string) => string;
+  readonly refetch: () => void;
 };
 
 export function useComputers(): Computers {
-  const { data, isPending } = useNodes();
+  const { data, isPending, refetch } = useNodes();
   const get = (nodeId: string) => data?.find(({ id }) => id === nodeId);
   return {
     loading: isPending,
@@ -27,6 +28,7 @@ export function useComputers(): Computers {
       if (node) return computerName(node);
       return isPending ? '…' : 'Unknown computer';
     },
+    refetch: () => void refetch(),
   };
 }
 

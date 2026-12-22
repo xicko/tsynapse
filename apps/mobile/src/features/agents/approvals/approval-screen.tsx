@@ -15,6 +15,7 @@ import { Notice } from '../notice';
 import { useSession } from '../sessions/session-queries';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
+import { useOpenFor } from '../use-open-for';
 
 import { useApproval, useDecide, wasAnsweredBefore } from './approval-queries';
 import { DecisionBar } from './decision-bar';
@@ -23,6 +24,7 @@ import { inParts, isCut, requestSize } from './request';
 import { useReadToEnd } from './use-read-to-end';
 
 const splitRequest = 'This is too long for me to read before I allow it. Do it in smaller steps.';
+const doubleTap = 1_000;
 const focusable = Platform.OS === 'web' ? { tabIndex: 0 as const } : {};
 
 type RequestProps = { readonly approval: AgentApproval; readonly session: AgentSession };
@@ -52,17 +54,21 @@ function Request({ summary }: { readonly summary: string }) {
 function ApprovalRequest({ approval, session }: RequestProps) {
   const computers = useComputers();
   const { reachedEnd, scroller, endMarker } = useReadToEnd();
+  const ready = useOpenFor(doubleTap);
   const decide = useDecide(approval.id);
   const pending = approval.status === 'pending';
   const cut = isCut(approval.summary);
-  const away = computers.get(session.nodeId)?.connected === false;
+  const computer = computers.get(session.nodeId);
+  const unknown = !computer && !computers.loading;
+  const away = computer?.connected === false;
   const name = computers.nameOf(session.nodeId);
 
   const blocked = () => {
     if (cut) return 'It is too long to show here in full, so it can only be denied.';
     if (computers.loading) return 'Looking up which computer asks…';
+    if (unknown) return 'Without the computer it can only be denied.';
     if (away) return `${name} is not connected and cannot hear a yes. A no waits for it.`;
-    if (!reachedEnd) return 'Read the request to its end to allow it.';
+    if (!reachedEnd || !ready) return 'Read the request to its end to allow it.';
     return undefined;
   };
 
@@ -96,6 +102,17 @@ function ApprovalRequest({ approval, session }: RequestProps) {
               message="The agent waits for it to be back."
             />
           ) : null}
+          {pending && unknown ? (
+            <YStack gap="$2">
+              <Notice
+                title="It is not known which computer asks"
+                message="The list of computers did not load, or this one is not in it."
+              />
+              <Button self="flex-start" onPress={computers.refetch}>
+                Look again
+              </Button>
+            </YStack>
+          ) : null}
           <Request summary={approval.summary} />
         </YStack>
         <View {...endMarker} />
@@ -107,6 +124,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
         <DecisionBar
           approval={approval}
           decide={decide}
+          ready={ready}
           blocked={blocked()}
           suggestedReason={cut ? splitRequest : ''}
         />

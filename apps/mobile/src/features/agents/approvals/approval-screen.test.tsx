@@ -5,7 +5,7 @@ import { useLockStore } from '@/lock/lock-store';
 import { createGate } from '@/testing/gate';
 
 import { agentPushHref } from '../agent-routes';
-import { idOf, installFakeAgents } from '../testing/fake-agents';
+import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 
 jest.mock('expo-local-authentication', () => ({
   SecurityLevel: { NONE: 0, SECRET: 1 },
@@ -17,6 +17,7 @@ const agents = installFakeAgents();
 const { hub } = agents;
 const decisionPath = '/agent-approvals/{approvalId}/decision';
 const viewport = 500;
+const doubleTap = 1_000;
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const answers = () =>
@@ -30,6 +31,7 @@ function ask(fields: Partial<AgentApproval> = {}) {
 async function openApproval({ id }: AgentApproval) {
   const app = await agents.open(`/agents/approvals/${id}`);
   await screen.findByTestId('approval-request');
+  await agents.wait(doubleTap);
   return app;
 }
 
@@ -101,7 +103,7 @@ describe('allowing', () => {
     expect(answers()).toEqual([{ decision: 'allow' }]);
   });
 
-  test('works at once when the whole request fits, and counts two taps as one', async () => {
+  test('needs no scrolling when the whole request fits, and counts two taps as one', async () => {
     const slow = createGate();
     const { approval } = ask();
     hub.answer('post', decisionPath, async () => {
@@ -120,6 +122,44 @@ describe('allowing', () => {
     slow.open();
     expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
     expect(answers()).toEqual([{ decision: 'allow' }]);
+  });
+
+  test('ignores the second tap of a double tap that opened the request', async () => {
+    const { session } = ask();
+    const app = await agents.open(`/agents/${session.id}`);
+    fireEvent.press(await screen.findByRole('button', { name: /^Review the request/ }));
+    await screen.findByTestId('approval-request');
+    layOut(300);
+    const [allow, deny] = [button('Allow'), button('Deny')];
+    for (const early of [allow, deny]) {
+      expect(early).toBeDisabled();
+      fireEvent.press(early);
+      fireEvent(early, 'pressIn');
+    }
+    await agents.wait(doubleTap);
+    expect(button('Allow')).toBeEnabled();
+    expect(button('Deny')).toBeEnabled();
+    fireEvent.press(allow);
+    fireEvent.press(deny);
+    await agents.wait(500);
+    expect(answers()).toEqual([]);
+    expect(app.getPathname()).toMatch(/^\/agents\/approvals\//);
+    fireEvent.press(button('Allow'));
+    expect(await screen.findByText(/^Allowed from/)).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow' }]);
+  });
+
+  test('starts to wait again for the next request', async () => {
+    const [first, second] = [ask().approval, ask({ tool: 'Write' }).approval];
+    await openApproval(second);
+    fireEvent.press(button('Deny'));
+    fireEvent.press(await screen.findByRole('button', { name: 'Next request' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Deny' }));
+    await agents.wait(doubleTap);
+    expect(answers()).toHaveLength(1);
+    fireEvent.press(button('Deny'));
+    await waitFor(() => expect(answers()).toHaveLength(2));
+    expect(first.tool).toBe('Bash');
   });
 
   test('is not possible for a request the computer had to cut', async () => {
@@ -148,6 +188,23 @@ describe('allowing', () => {
     expect(screen.getByText('Looking up which computer asks…')).toBeOnTheScreen();
     expect(button('Allow')).toBeDisabled();
     slow.open();
+    expect(await screen.findByText('desk')).toBeOnTheScreen();
+    expect(button('Allow')).toBeEnabled();
+  });
+
+  test.each([
+    ['the list of computers does not load', () => hub.fail('get', '/nodes', 422, {})],
+    ['the computer is not in the list', () => (agents.known.nodes = [computer('laptop')])],
+  ])('is not possible while %s, until it does', async (_, hide) => {
+    const { nodes } = agents.known;
+    hide();
+    await openApproval(ask().approval);
+    layOut(300);
+    expect(await screen.findByText('It is not known which computer asks')).toBeOnTheScreen();
+    expect(button('Allow')).toBeDisabled();
+    expect(button('Deny')).toBeEnabled();
+    hub.answer('get', '/nodes', { items: nodes });
+    fireEvent.press(button('Look again'));
     expect(await screen.findByText('desk')).toBeOnTheScreen();
     expect(button('Allow')).toBeEnabled();
   });
@@ -198,6 +255,7 @@ describe('denying', () => {
 
     fireEvent.press(await screen.findByRole('button', { name: 'Next request' }));
     fireEvent.press(await screen.findByRole('button', { name: 'Deny with a reason…' }));
+    await agents.wait(doubleTap);
     expect(screen.getByLabelText('Reason for a no').props['value']).toBe('');
     fireEvent.changeText(screen.getByLabelText('Reason for a no'), '  ');
     fireEvent.press(button('Deny'));
