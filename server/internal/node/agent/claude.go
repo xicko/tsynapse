@@ -20,8 +20,9 @@ const (
 var (
 	claudeModes = map[string]string{policyAsk: "default", policyEdit: "acceptEdits", policyReadOnly: "plan"}
 
-	claudeAlwaysOff   = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
-	claudeReadOnlyOff = []string{"Edit", "Write", "NotebookEdit"}
+	claudeAlwaysOff     = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
+	claudeReadOnlyOff   = []string{"Bash", "PowerShell", "Monitor", "Edit", "Write", "NotebookEdit", "mcp__*"}
+	claudeReadOnlyTools = []string{"Read", "Glob", "Grep", "WebFetch", "WebSearch"}
 )
 
 type claude struct{}
@@ -68,6 +69,9 @@ func (claude) launch(run run) (launch, error) {
 		"--permission-mode", mode,
 		"--disallowedTools", strings.Join(disallowed, ","),
 		"--append-system-prompt", claudeInstructions,
+	}
+	if run.policy == policyReadOnly {
+		arguments = append(arguments, "--tools", strings.Join(claudeReadOnlyTools, ","))
 	}
 	if run.model != "" {
 		arguments = append(arguments, "--model", run.model)

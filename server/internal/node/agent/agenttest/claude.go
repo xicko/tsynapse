@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,6 +23,8 @@ import (
 type fakeClaude struct {
 	mode       string
 	disallowed []string
+	tools      []string
+	allowed    []string
 	settings   claudeSettings
 	sessionID  string
 
@@ -75,6 +78,7 @@ func runClaude(arguments []string) int {
 	settings := flags.String("settings", "{}", "")
 	mode := flags.String("permission-mode", "default", "")
 	disallowed := flags.String("disallowedTools", "", "")
+	tools := flags.String("tools", "default", "")
 	flags.String("append-system-prompt", "", "")
 	flags.String("model", "", "")
 	fresh := flags.String("session-id", "", "")
@@ -88,6 +92,10 @@ func runClaude(arguments []string) int {
 		return 1
 	}
 	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100)}
+	if *tools != "default" {
+		agent.tools = strings.Split(*tools, ",")
+	}
+	agent.allowed = userRules()
 	must(json.Unmarshal([]byte(*settings), &agent.settings))
 	if !agent.remember(*fresh, *resumed) {
 		fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+*resumed)
@@ -98,6 +106,30 @@ func runClaude(arguments []string) int {
 		agent.turn(message)
 	}
 	return 0
+}
+
+func userRules() []string {
+	home, err := os.UserHomeDir()
+	must(err)
+	content, err := fs.ReadFile(os.DirFS(home), ".claude/settings.json")
+	if err != nil {
+		return nil
+	}
+	var settings struct {
+		Permissions struct {
+			Allow []string `json:"allow"`
+		} `json:"permissions"`
+	}
+	must(json.Unmarshal(content, &settings))
+	return settings.Permissions.Allow
+}
+
+func (c *fakeClaude) offers(tool string) bool {
+	external := strings.HasPrefix(tool, "mcp__")
+	if slices.Contains(c.disallowed, tool) || (external && slices.Contains(c.disallowed, "mcp__*")) {
+		return false
+	}
+	return external || c.tools == nil || slices.Contains(c.tools, tool)
 }
 
 func (c *fakeClaude) remember(fresh, resumed string) bool {
@@ -186,7 +218,7 @@ func (c *fakeClaude) fail(reason string) {
 }
 
 func (c *fakeClaude) use(tool string, input json.RawMessage) {
-	if slices.Contains(c.disallowed, tool) {
+	if !c.offers(tool) {
 		c.say(tool + " does not exist")
 		return
 	}
@@ -208,7 +240,7 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 
 func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {
 	switch {
-	case c.mode == "bypassPermissions", tool == "Read", c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write"):
+	case c.mode == "bypassPermissions", tool == "Read", slices.Contains(c.allowed, tool), c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write"):
 		return true, ""
 	case c.mode == "plan":
 		return false, "plan mode does not allow " + tool

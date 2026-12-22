@@ -43,6 +43,7 @@ type fakeCodex struct {
 	steered  chan string
 	answers  map[string]chan json.RawMessage
 	failure  string
+	trust    map[string]string
 }
 
 func runCodex(arguments []string) int {
@@ -50,11 +51,11 @@ func runCodex(arguments []string) int {
 	case len(arguments) == 1 && arguments[0] == "--version":
 		fmt.Println("codex-cli " + CodexVersion)
 		return 0
-	case len(arguments) != 1 || arguments[0] != "app-server":
+	case len(arguments) != 3 || arguments[0] != "app-server" || arguments[1] != "--config":
 		fmt.Fprintln(os.Stderr, "error: unexpected argument")
 		return 2
 	}
-	agent := &fakeCodex{steered: make(chan string, 100), answers: map[string]chan json.RawMessage{}}
+	agent := &fakeCodex{trust: trustFrom(arguments[2]), steered: make(chan string, 100), answers: map[string]chan json.RawMessage{}}
 	reader := bufio.NewReader(os.Stdin)
 	for {
 		line, err := reader.ReadBytes('\n')
@@ -136,6 +137,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	must(err)
 	directory := filepath.Join(home, ".codex")
 	must(os.MkdirAll(directory, 0o700))
+	c.trustProject(directory, params)
 	c.limits = params
 	c.threadID = params.ThreadID
 	if frame.Method == "thread/resume" {
