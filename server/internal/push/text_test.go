@@ -1,0 +1,66 @@
+package push
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+func TestLongTextIsCutBetweenCharacters(t *testing.T) {
+	for text, want := range map[string]string{
+		"":                "",
+		"ten bytes!":      "ten bytes!",
+		"eleven byte":     "eleven …",
+		"ééééé":           "ééééé",
+		"éééééé":          "ééé…",
+		"a\xffb":          "ab",
+		`"""""`:           `"""""`,
+		`""""""`:          `"""…`,
+		"\x01\x01\x01":    "\x01…",
+		"four \U0001F600": "four \U0001F600",
+	} {
+		if got := shortened(text, 10); got != want {
+			t.Errorf("shortened(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
+
+func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
+	t.Parallel()
+	for _, character := range []string{"a", "é", "漢", "\U0001F600", `"`, "\n", "\x01"} {
+		service := New(core.Dependencies{Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
+		err := service.Send(t.Context(), core.Message{
+			Title:    strings.Repeat(character, 200),
+			Body:     strings.Repeat(character, 4000),
+			Category: "notification",
+			Data: map[string]string{
+				"notificationId": "0197a0b1-0000-7000-8000-000000000000",
+				"deviceId":       strings.Repeat("n", 64),
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		queued := <-service.queue
+		made := newFCMMessage("", queued)
+		var encoded strings.Builder
+		encoder := json.NewEncoder(&encoded)
+		encoder.SetEscapeHTML(false)
+		if err := encoder.Encode([]any{made.Notification, made.Data}); err != nil {
+			t.Fatal(err)
+		}
+		if encoded.Len() > 4000 || encoded.Len() < 3000 {
+			t.Errorf("a message of %q takes %d bytes", character, encoded.Len())
+		}
+		if character != "\x01" && queued.Title != strings.Repeat(character, 200) {
+			t.Errorf("a title of 200 %q is cut", character)
+		}
+		if !utf8.ValidString(queued.Body) || !strings.HasSuffix(queued.Body, ellipsis) {
+			t.Errorf("a body of %q is cut badly", character)
+		}
+	}
+}

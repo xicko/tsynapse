@@ -1,0 +1,62 @@
+package push
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+)
+
+const (
+	providerNtfy       = "ntfy"
+	ntfyNormalPriority = 3
+	ntfyUrgentPriority = 5
+	ntfyUrgentTag      = "loudspeaker"
+)
+
+type ntfySender struct {
+	client  *http.Client
+	address string
+	topic   string
+	token   string
+}
+
+type ntfyMessage struct {
+	Topic    string   `json:"topic"`
+	Title    string   `json:"title"`
+	Message  string   `json:"message"`
+	Priority int      `json:"priority"`
+	Tags     []string `json:"tags,omitempty"`
+}
+
+func openNtfy(client *http.Client, address, topic, token string) (*ntfySender, error) {
+	if address == "" || topic == "" {
+		return nil, errors.New("set both TSYN_NTFY_URL and TSYN_NTFY_TOPIC, or neither")
+	}
+	parsed, err := url.Parse(address)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, errors.New("TSYN_NTFY_URL must be an http or https address")
+	}
+	return &ntfySender{client: client, address: address, topic: topic, token: token}, nil
+}
+
+func (n *ntfySender) send(ctx context.Context, outgoing message) error {
+	payload := ntfyMessage{
+		Topic:    n.topic,
+		Title:    outgoing.Title,
+		Message:  outgoing.Body,
+		Priority: ntfyNormalPriority,
+	}
+	if outgoing.Urgent {
+		payload.Priority = ntfyUrgentPriority
+		payload.Tags = []string{ntfyUrgentTag}
+	}
+	received, err := post(ctx, n.client, n.address, n.token, payload)
+	if err != nil {
+		return &failure{provider: providerNtfy, cause: err}
+	}
+	if received.accepted() {
+		return nil
+	}
+	return &failure{provider: providerNtfy, status: received.status, retryAfter: received.retryAfter}
+}

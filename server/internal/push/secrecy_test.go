@@ -1,0 +1,88 @@
+package push
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+)
+
+func TestSecretsAndMessagesNeverReachTheLog(t *testing.T) {
+	t.Parallel()
+	const token, title, body = "token-secret", "title-secret", "body-secret"
+	echo := token + " " + title + " " + body + " " + fakeAccess
+	for name, prepare := range map[string]func(*harness){
+		"expired": func(running *harness) {
+			running.fcm.answer = func(fcmMessage, int) reply { return refusal(http.StatusNotFound, fcmUnregistered) }
+		},
+		"an answer that repeats the request": func(running *harness) {
+			answer := reply{status: http.StatusBadRequest, body: `{"error":{"message":"` + echo + `"}}`}
+			running.fcm.answer = func(fcmMessage, int) reply { return answer }
+			running.ntfy.answer = func(int) reply { return answer }
+		},
+		"always failing": func(running *harness) {
+			answer := reply{status: http.StatusInternalServerError, body: echo}
+			running.fcm.answer = func(fcmMessage, int) reply { return answer }
+			running.ntfy.answer = func(int) reply { return answer }
+		},
+		"refused sign-in": func(running *harness) {
+			running.fcm.signIn = func(int) reply { return reply{status: http.StatusBadRequest, body: echo} }
+		},
+		"unreachable": func(running *harness) {
+			running.fcm.server.Close()
+			running.ntfy.server.Close()
+			address, _ := url.Parse(running.ntfy.server.URL)
+			address.User = url.UserPassword("me", "password-secret")
+			address.RawQuery = "auth=query-secret"
+			running.dependencies.Config.NtfyURL = address.String()
+		},
+		"redirected": func(running *harness) {
+			running.ntfy.answer = func(int) reply { return reply{status: http.StatusMovedPermanently} }
+			running.fcm.answer = func(fcmMessage, int) reply { return refusal(http.StatusNotFound, fcmUnregistered) }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			running := newHarness(t)
+			running.useNtfy()
+			prepare(running)
+			api := coretest.Serve(t, running.Service, coretest.Caller)
+			coretest.WantStatus(t, api.Put("/devices/n1/push-tokens/fcm", map[string]any{"token": token}).Code, http.StatusNoContent)
+			running.push(t, core.Message{
+				Title: title, Body: body, Category: "notification", Data: map[string]string{"text": "data-secret"},
+			})
+			running.start(t)
+			running.finish(t)
+
+			logged := running.logs.String()
+			if !strings.Contains(logged, `"device":"n1"`) {
+				t.Fatalf("the failure is not logged: %s", logged)
+			}
+			if strings.Contains(logged, "secret") {
+				t.Fatalf("logged a secret: %s", logged)
+			}
+		})
+	}
+}
+
+func TestNtfyRedirectsAreNotFollowed(t *testing.T) {
+	t.Parallel()
+	elsewhere := newFakeNtfy(t)
+	running := newHarness(t)
+	running.dependencies.Config.FCMCredentialsFile = ""
+	running.useNtfy()
+	redirect := http.RedirectHandler(elsewhere.server.URL, http.StatusMovedPermanently)
+	running.ntfy.server.Config.Handler = redirect
+	running.push(t, core.Message{Title: "Hello"})
+	running.start(t)
+	running.finish(t)
+	if len(elsewhere.sent()) != 0 {
+		t.Fatal("the redirect was followed")
+	}
+	if logged := running.logs.String(); !strings.Contains(logged, "ntfy answered 301") {
+		t.Fatalf("a lost message is not logged: %s", logged)
+	}
+}

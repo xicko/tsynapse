@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -13,7 +14,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
-const tag = "push"
+const (
+	tag               = "push"
+	broadcastCategory = "broadcast"
+)
 
 type PushTokenInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
@@ -39,7 +43,7 @@ type BroadcastInput struct {
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
-	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), core.NotImplemented[BroadcastInput, core.Empty])
+	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
 }
 
 func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Empty, error) {
@@ -64,6 +68,22 @@ func (s *Service) deleteToken(ctx context.Context, input *DeletePushTokenInput) 
 		return nil, fmt.Errorf("delete a push token: %w", err)
 	}
 	return nil, nil
+}
+
+func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.Empty, error) {
+	if !s.configured() {
+		return nil, huma.Error503ServiceUnavailable("push messages are not set up on this hub")
+	}
+	err := s.Send(ctx, core.Message{
+		Title:    input.Body.Title,
+		Body:     input.Body.Body,
+		Category: broadcastCategory,
+		Urgent:   input.Body.Urgent,
+	})
+	if errors.Is(err, errQueueFull) || errors.Is(err, errStopped) {
+		return nil, huma.Error503ServiceUnavailable(err.Error())
+	}
+	return nil, err
 }
 
 func notInToken(character rune) bool {

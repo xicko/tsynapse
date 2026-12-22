@@ -1,0 +1,295 @@
+package push
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "phone"})
+	data := map[string]string{"fileId": "f1", categoryKey: "forged"}
+	running.push(t, core.Message{Title: "New file", Body: "a.txt", Category: "files", Data: data})
+	data["fileId"] = "changed"
+	running.push(t, core.Message{Title: "Offline", Category: "devices", Urgent: true})
+	running.start(t)
+	running.finish(t)
+
+	sent := running.fcm.sent()
+	if len(sent) != 2 {
+		t.Fatalf("sent %d messages", len(sent))
+	}
+	calm, urgent := sent[0], sent[1]
+	if calm.Data["fileId"] != "f1" || calm.Data[categoryKey] != "files" || len(calm.Data) != 2 {
+		t.Errorf("data = %v", calm.Data)
+	}
+	if calm.Notification != (fcmNotification{Title: "New file", Body: "a.txt"}) {
+		t.Errorf("notification = %+v", calm.Notification)
+	}
+	if calm.Android.Priority != "NORMAL" || calm.Android.Notification.ChannelID != channelDefault || calm.Apple.Headers["apns-priority"] != "5" {
+		t.Errorf("a calm message is sent as %+v %+v", calm.Android, calm.Apple)
+	}
+	if urgent.Android.Priority != "HIGH" || urgent.Android.Notification.ChannelID != channelUrgent || urgent.Apple.Headers["apns-priority"] != "10" {
+		t.Errorf("an urgent message is sent as %+v %+v", urgent.Android, urgent.Apple)
+	}
+	if calm.Android.Notification.Tag == "" || calm.Android.Notification.Tag == urgent.Android.Notification.Tag {
+		t.Error("two messages replace each other")
+	}
+	if !slices.Equal(running.fcm.bearers, []string{"Bearer " + fakeAccess, "Bearer " + fakeAccess}) {
+		t.Errorf("authorized with %v", running.fcm.bearers)
+	}
+	if scopes := running.fcm.scopes(t); !slices.Equal(scopes, []string{fcmScope}) {
+		t.Errorf("signed in for %v, want once for messaging", scopes)
+	}
+	if len(running.fcm.unknownPath) != 0 {
+		t.Errorf("asked for %v", running.fcm.unknownPath)
+	}
+}
+
+func TestNtfyMessage(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.dependencies.Config.FCMCredentialsFile = ""
+	running.useNtfy()
+	running.push(t, core.Message{Title: "Zoë\nlaptop", Body: "is \"offline\"", Urgent: true})
+	running.push(t, core.Message{Title: "File", Body: "a.txt"})
+	running.start(t)
+	running.finish(t)
+
+	sent := running.ntfy.sent()
+	if len(sent) != 2 {
+		t.Fatalf("sent %d messages", len(sent))
+	}
+	if sent[0].Topic != fakeTopic || sent[0].Title != "Zoë\nlaptop" || sent[0].Message != "is \"offline\"" || sent[0].Priority != 5 {
+		t.Errorf("urgent message %+v", sent[0])
+	}
+	if sent[1].Priority != 3 || len(sent[1].Tags) != 0 {
+		t.Errorf("calm message %+v", sent[1])
+	}
+	request := running.ntfy.requests[0]
+	if request.Header.Get("Authorization") != "Bearer ntfy-secret" || strings.Contains(request.URL.String(), fakeTopic) {
+		t.Errorf("sent to %s with %v", request.URL, request.Header)
+	}
+	if len(running.fcm.sent()) != 0 {
+		t.Error("FCM was used without credentials")
+	}
+}
+
+func TestTheSendingDeviceAndRemovedDevicesAreLeftOut(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "sender", "n2": "phone", "n3": "lost", "n4": "tablet"})
+	for deviceID, removedAt := range map[string]any{"n3": time.Now(), "n4": nil} {
+		_, err := running.dependencies.Database.Exec(t.Context(),
+			"INSERT INTO devices (id, name, hostname, os, addresses, online, removed_at) VALUES ($1, 'd', 'd', 'android', '{}', false, $2)",
+			deviceID, removedAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	running.push(t, core.Message{Title: "Hello", ExcludeDeviceID: "n1"})
+	running.start(t)
+	running.finish(t)
+	wantTokens(t, running.fcm.tokens(), "phone", "tablet")
+}
+
+func TestATemporaryFailureIsRetried(t *testing.T) {
+	t.Parallel()
+	for name, failed := range map[string]reply{
+		"unavailable": {status: http.StatusServiceUnavailable},
+		"internal":    {status: http.StatusInternalServerError, body: "<html>"},
+		"quota":       {status: http.StatusTooManyRequests, retryAfter: "0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			running := newHarness(t)
+			running.useNtfy()
+			running.register(t, map[string]string{"n1": "phone"})
+			delivered := reply{status: http.StatusOK}
+			running.fcm.answer = func(_ fcmMessage, attempt int) reply {
+				if attempt < 3 {
+					return failed
+				}
+				return delivered
+			}
+			running.ntfy.answer = func(attempt int) reply {
+				if attempt < 2 {
+					return failed
+				}
+				return delivered
+			}
+			running.start(t)
+			running.push(t, core.Message{Title: "Hello"})
+			eventually(t, "the third attempt", func() bool { return len(running.fcm.sent()) == 3 })
+			running.finish(t)
+
+			sent := running.fcm.sent()
+			if len(sent) != 3 || len(running.ntfy.sent()) != 2 {
+				t.Fatalf("FCM was tried %d times and ntfy %d times", len(sent), len(running.ntfy.sent()))
+			}
+			if sent[0].Android.Notification.Tag != sent[2].Android.Notification.Tag {
+				t.Error("a retry would show a second notification")
+			}
+			if logged := running.logs.String(); logged != "" {
+				t.Errorf("logged %s", logged)
+			}
+		})
+	}
+}
+
+func TestRetryAfterIsHonoured(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "phone"})
+	times := make(chan time.Time, 2)
+	running.fcm.answer = func(_ fcmMessage, attempt int) reply {
+		times <- time.Now()
+		if attempt == 1 {
+			return reply{status: http.StatusTooManyRequests, retryAfter: "1"}
+		}
+		return reply{status: http.StatusOK}
+	}
+	running.start(t)
+	running.push(t, core.Message{Title: "Hello"})
+	first, second := <-times, <-times
+	if waited := second.Sub(first); waited < time.Second {
+		t.Fatalf("tried again after %v", waited)
+	}
+	running.finish(t)
+}
+
+func TestAMessageIsDroppedAfterAFewAttempts(t *testing.T) {
+	t.Parallel()
+	for name, testCase := range map[string]struct {
+		answer   reply
+		attempts int
+	}{
+		"always failing": {reply{status: http.StatusInternalServerError}, quickPace.attempts},
+		"never accepted": {refusal(http.StatusBadRequest, "INVALID_ARGUMENT"), 1},
+		"wrong sender":   {refusal(http.StatusForbidden, "SENDER_ID_MISMATCH"), 1},
+		"long wait":      {reply{status: http.StatusServiceUnavailable, retryAfter: "86400"}, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			running := newHarness(t)
+			running.register(t, map[string]string{"n1": "phone"})
+			running.fcm.answer = func(sent fcmMessage, _ int) reply {
+				if sent.Data[categoryKey] == "bad" {
+					return testCase.answer
+				}
+				return reply{status: http.StatusOK}
+			}
+			running.push(t, core.Message{Title: "Bad", Category: "bad"})
+			running.push(t, core.Message{Title: "Good", Category: "good"})
+			running.start(t)
+			running.finish(t)
+
+			sent := running.fcm.sent()
+			if len(sent) != testCase.attempts+1 || sent[len(sent)-1].Data[categoryKey] != "good" {
+				t.Fatalf("%d requests, want %d for the bad message and then the good one", len(sent), testCase.attempts)
+			}
+			if logged := running.logs.String(); strings.Count(logged, "dropped a push message") != 1 || !strings.Contains(logged, `"category":"bad"`) {
+				t.Fatalf("logged %s", logged)
+			}
+			if got := registered(t, running.Service); got["n1"] != "phone" {
+				t.Fatal("the token was removed")
+			}
+		})
+	}
+}
+
+func TestAnUnregisteredTokenIsDeleted(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "expired", "n2": "phone", "n3": "replaced", "n4": "misrouted"})
+	running.fcm.answer = func(sent fcmMessage, _ int) reply {
+		switch sent.Token {
+		case "replaced":
+			if err := running.saveToken(context.Background(), "n3", providerFCM, "renewed"); err != nil {
+				t.Error(err)
+			}
+			return refusal(http.StatusNotFound, fcmUnregistered)
+		case "expired":
+			return refusal(http.StatusNotFound, fcmUnregistered)
+		case "misrouted":
+			return refusal(http.StatusNotFound, "")
+		default:
+			return reply{status: http.StatusOK}
+		}
+	}
+	running.push(t, core.Message{Title: "Hello"})
+	running.start(t)
+	running.finish(t)
+
+	wantTokens(t, running.fcm.tokens(), "expired", "misrouted", "phone", "replaced")
+	stored := registered(t, running.Service)
+	if _, found := stored["n1"]; found || stored["n2"] != "phone" || stored["n3"] != "renewed" || stored["n4"] != "misrouted" {
+		t.Fatalf("stored %v", stored)
+	}
+}
+
+func TestOneSlowTargetHoldsUpNobodyElse(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.useNtfy()
+	running.register(t, map[string]string{"n1": "stuck", "n2": "phone"})
+	release := make(chan struct{})
+	running.ntfy.answer = func(int) reply { <-release; return reply{status: http.StatusOK} }
+	running.fcm.answer = func(sent fcmMessage, _ int) reply {
+		if sent.Token == "stuck" {
+			<-release
+		}
+		return reply{status: http.StatusOK}
+	}
+	running.start(t)
+	for number := range 20 {
+		running.push(t, core.Message{Title: strconv.Itoa(number)})
+	}
+	reached := func(token string) int {
+		count := 0
+		for _, sent := range running.fcm.tokens() {
+			if sent == token {
+				count++
+			}
+		}
+		return count
+	}
+	eventually(t, "delivery to the free device", func() bool { return reached("phone") == 20 })
+	close(release)
+	running.finish(t)
+	if reached("stuck") != 20 || len(running.ntfy.sent()) != 20 {
+		t.Fatalf("the slow targets got %d and %d messages", reached("stuck"), len(running.ntfy.sent()))
+	}
+}
+
+func TestMessagesKeepTheirOrderThroughARetry(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "phone"})
+	delivered := make(chan string, 10)
+	running.fcm.answer = func(sent fcmMessage, attempt int) reply {
+		if attempt == 1 {
+			return reply{status: http.StatusServiceUnavailable}
+		}
+		delivered <- sent.Notification.Title
+		return reply{status: http.StatusOK}
+	}
+	running.start(t)
+	for number := range cap(delivered) {
+		running.push(t, core.Message{Title: strconv.Itoa(number)})
+	}
+	running.finish(t)
+	for number := range cap(delivered) {
+		if title := <-delivered; title != strconv.Itoa(number) {
+			t.Fatalf("message %s arrived in place %d", title, number)
+		}
+	}
+}
