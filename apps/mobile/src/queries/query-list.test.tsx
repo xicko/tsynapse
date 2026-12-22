@@ -124,11 +124,22 @@ test('a device without a network says so and loads once it is back', async () =>
   expect(await screen.findByText('note a')).toBeOnTheScreen();
 });
 
+test('a list on screen says at once that the device went offline', async () => {
+  hub.answer('get', '/notes', { items: [note('a')] });
+  renderWithHub(hub, <NotesList />);
+  await screen.findByText('note a');
+  changeNetwork('NONE');
+  expect(screen.getByText('This device is offline. Showing saved data.')).toBeOnTheScreen();
+  expect(screen.getByText('note a')).toBeOnTheScreen();
+  changeNetwork('WIFI');
+  await waitFor(() => expect(screen.queryByText(/offline/)).toBeNull());
+});
+
 test('pulling down shows the spinner until the answer comes, an event does not', async () => {
   hub.answer('get', '/notes', { items: [note('a')] });
   renderWithHub(hub, <NotesList />);
   await screen.findByText('note a');
-  hub.connect();
+  await hub.connect();
   const control = () => screen.UNSAFE_getByType(RefreshControl);
 
   const event = createGate();
@@ -158,7 +169,7 @@ test('an event while the next page loads costs neither the update nor the page',
   hub.answer('get', '/notes', twoPages);
   renderWithHub(hub, <NotesList />);
   await screen.findByText('note a');
-  hub.connect();
+  await hub.connect();
   const nextPage = createGate();
   hub.answer('get', '/notes', async (request) => {
     if (request.query['cursor']) await nextPage.pass();
@@ -179,7 +190,7 @@ test('reaching the end during a refresh loads the next page after it', async () 
   hub.answer('get', '/notes', twoPages);
   renderWithHub(hub, <NotesList />);
   await screen.findByText('note a');
-  hub.connect();
+  await hub.connect();
   const refresh = createGate();
   hub.answer('get', '/notes', async (request) => {
     if (!request.query['cursor']) await refresh.pass();
@@ -196,7 +207,7 @@ test('a deleted note leaves the list before the refetch answers', async () => {
   hub.answer('get', '/notes', { items: [note('a'), note('b')] });
   renderWithHub(hub, <NotesList />);
   await screen.findByText('note a');
-  hub.connect();
+  await hub.connect();
   hub.answer('get', '/notes', () => new Promise<never>(() => undefined));
   hub.publish({ type: 'note.deleted', data: { noteId: 'a' } });
   await waitFor(() => expect(screen.queryByText('note a')).toBeNull());

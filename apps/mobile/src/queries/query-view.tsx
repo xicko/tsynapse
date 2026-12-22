@@ -2,12 +2,12 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, LoadingState, OfflineState, StaleNotice } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
+import { isUnreachable } from '@/hub/failure';
+import { useOffline } from '@/hub/use-offline';
 
-export type QueryState<Data> = Pick<
-  UseQueryResult<Data>,
-  'data' | 'error' | 'fetchStatus' | 'refetch'
->;
+import { useProblem } from './use-problem';
+
+export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error' | 'refetch'>;
 
 type QueryViewProps<Data> = {
   readonly query: QueryState<Data>;
@@ -16,15 +16,13 @@ type QueryViewProps<Data> = {
   readonly children: (data: Data) => ReactNode;
 };
 
-const offlineMessage = 'This device is offline.';
-
 export function QueryView<Data>({ query, loading, failed, children }: QueryViewProps<Data>) {
-  const { data, error, fetchStatus, refetch } = query;
-  const offline = fetchStatus === 'paused';
+  const { data, error, refetch } = query;
+  const offline = useOffline();
+  const problem = useProblem(error);
   const retry = () => void refetch();
 
   if (data !== undefined) {
-    const problem = offline ? offlineMessage : error ? failureMessage(error) : undefined;
     return (
       <>
         {problem ? (
@@ -43,6 +41,6 @@ export function QueryView<Data>({ query, loading, failed, children }: QueryViewP
       />
     );
   }
-  if (error) return <ErrorState title={failed} message={failureMessage(error)} onRetry={retry} />;
+  if (problem) return <ErrorState title={failed} message={problem} onRetry={retry} />;
   return <LoadingState message={loading} />;
 }

@@ -88,8 +88,47 @@ test('an open socket is not cut off by the ready timeout', () => {
   const connection = connect();
   connection.start();
   lastSocket().receiveEvent('ready');
+  jest.advanceTimersByTime(59_000);
+  expect(connection.getStatus()).toBe('open');
+  expect(FakeSocket.opened).toHaveLength(1);
+});
+
+test('a socket that was quiet for a minute is replaced without looking lost', () => {
+  const connection = connect();
+  const heard = jest.fn();
+  connection.start();
+  lastSocket().receiveEvent('ready');
+  connection.subscribe(heard);
+  jest.advanceTimersByTime(59_000);
+  lastSocket().receive('{"type":"future.event"}');
+  jest.advanceTimersByTime(59_000);
+  expect(FakeSocket.opened).toHaveLength(1);
+  jest.advanceTimersByTime(1_000);
+  expect(FakeSocket.opened).toHaveLength(2);
+  expect(socketAt(0).closed).toBe(true);
+  lastSocket().receiveEvent('ready');
+  expect(heard).not.toHaveBeenCalled();
+  expect(connection.getStatus()).toBe('open');
+  expect(handlers.onReady).toHaveBeenCalledTimes(2);
+  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: false });
+  jest.advanceTimersByTime(60_000);
+  expect(FakeSocket.opened).toHaveLength(3);
+});
+
+test('a quiet socket that cannot be replaced is lost', () => {
+  const connection = connect();
+  connection.start();
+  lastSocket().receiveEvent('ready');
   jest.advanceTimersByTime(60_000);
   expect(connection.getStatus()).toBe('open');
+  jest.advanceTimersByTime(10_000);
+  expect(connection.getStatus()).toBe('waiting');
+  jest.advanceTimersByTime(1_000);
+  lastSocket().receiveEvent('ready');
+  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: true });
+  jest.advanceTimersByTime(60_000);
+  lastSocket().receiveEvent('ready');
+  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: false });
 });
 
 test('a socket that cannot be made is tried again', () => {
@@ -132,8 +171,11 @@ test('stopping while connecting or waiting leaves nothing running', () => {
   lastSocket().drop();
   connection.stop();
   expect(jest.getTimerCount()).toBe(0);
-  connection.retryNow();
+  connection.checkNow();
+  connection.interrupt();
   connection.reconnect();
+  expect(connection.getStatus()).toBe('stopped');
+  expect(jest.getTimerCount()).toBe(0);
   expect(FakeSocket.opened).toHaveLength(2);
 });
 
@@ -144,17 +186,57 @@ test('starting twice opens one socket', () => {
   expect(FakeSocket.opened).toHaveLength(1);
 });
 
-test('retrying now skips the wait but leaves a live socket alone', () => {
+test('checking now skips the wait but leaves a socket alone that was heard from', () => {
   const connection = connect();
   connection.start();
   lastSocket().drop();
-  connection.retryNow();
+  connection.checkNow();
   expect(FakeSocket.opened).toHaveLength(2);
   lastSocket().receiveEvent('ready');
-  connection.retryNow();
-  jest.advanceTimersByTime(60_000);
+  jest.advanceTimersByTime(50_000);
+  connection.checkNow();
   expect(FakeSocket.opened).toHaveLength(2);
 });
+
+test('checking now replaces a socket that was quiet while the computer slept', () => {
+  const connection = connect();
+  connection.start();
+  lastSocket().receiveEvent('ready');
+  jest.setSystemTime(Date.now() + 3_600_000);
+  connection.checkNow();
+  expect(FakeSocket.opened).toHaveLength(2);
+  expect(connection.getStatus()).toBe('open');
+});
+
+test.each(['connecting', 'open'])('a lost network ends a socket that is %s', (status) => {
+  const connection = connect();
+  connection.start();
+  if (status === 'open') lastSocket().receiveEvent('ready');
+  expect(connection.getStatus()).toBe(status);
+  connection.interrupt();
+  expect(lastSocket().closed).toBe(true);
+  expect(connection.getStatus()).toBe('waiting');
+  connection.interrupt();
+  jest.advanceTimersByTime(1_000);
+  lastSocket().receiveEvent('ready');
+  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: true });
+});
+
+test.each(['stopped and started', 'moved to another network'])(
+  'ready after it was %s is a resume',
+  (reason) => {
+    const connection = connect();
+    connection.start();
+    lastSocket().receiveEvent('ready');
+    if (reason === 'moved to another network') connection.reconnect();
+    else {
+      connection.stop();
+      connection.start();
+    }
+    lastSocket().receiveEvent('ready');
+    expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: true });
+  },
+);
 
 test('messages it does not understand are ignored', () => {
   const connection = connect();

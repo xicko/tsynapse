@@ -48,7 +48,7 @@ test('refetches when a computer changes', async () => {
   hub.answer('get', '/nodes', { items: [desktop] });
   renderWithHub(hub, <NodesScreen />);
   await screen.findByText('Connected');
-  hub.connect();
+  await hub.connect();
   hub.answer('get', '/nodes', { items: [{ ...desktop, connected: false }] });
   hub.publish({ type: 'node.updated', data: { nodeId: 'node-1' } });
   expect(await screen.findByText('Not connected')).toBeOnTheScreen();
@@ -58,10 +58,11 @@ test('keeps the list when a refetch fails', async () => {
   hub.answer('get', '/nodes', { items: [desktop] });
   renderWithHub(hub, <NodesScreen />);
   await screen.findByText('desk');
-  hub.connect();
+  await hub.connect();
+  const before = hub.countOf('get', '/nodes');
   hub.fail('get', '/nodes', 500, { detail: 'the database is away' });
   hub.publish({ type: 'node.updated', data: { nodeId: 'node-1' } });
   expect(await screen.findByText(/the database is away/)).toBeOnTheScreen();
   expect(screen.getByText('desk')).toBeOnTheScreen();
-  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(2));
+  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(before + 1));
 });

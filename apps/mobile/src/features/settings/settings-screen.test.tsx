@@ -106,7 +106,7 @@ test('a hub that stops answering leaves no change that only looks saved', async 
 
 test('a change made on another device arrives through its event', async () => {
   await open();
-  hub.connect();
+  await hub.connect();
   saved = { ...saved, wakeEnabled: false };
   hub.publish({ type: 'settings.updated', data: undefined });
   await waitFor(() => expect(wake()).not.toBeChecked());

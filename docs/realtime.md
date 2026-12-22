@@ -22,7 +22,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 
 | Type | Data | Published when | Client does |
 |---|---|---|---|
-| `ready` | none | the socket opens | refetches active queries after a reconnect |
+| `ready` | none | the socket opens | refetches active queries, since events before it were not delivered |
 | `device.updated` | `deviceId` | a device's config, battery or online state changes | refetches that device and the list |
 | `devices.synced` | none | the tailnet sync adds or removes a device | refetches the list |
 | `node.updated` | `nodeId` | a node connects, disconnects or changes capabilities | refetches nodes |

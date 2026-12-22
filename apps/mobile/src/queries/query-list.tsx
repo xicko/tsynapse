@@ -56,11 +56,7 @@ export function QueryList<Item>({
   const listError = isFetchNextPageError ? null : error;
 
   return (
-    <QueryView
-      query={{ data, error: listError, fetchStatus, refetch }}
-      loading={loading}
-      failed={failed}
-    >
+    <QueryView query={{ data, error: listError, refetch }} loading={loading} failed={failed}>
       {(items) => (
         <FlatList
           key={columns}

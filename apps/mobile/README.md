@@ -46,11 +46,11 @@ test('refetches when a computer changes', async () => {
   hub.answer('get', '/nodes', { items: [desktop] });
   renderWithHub(hub, <NodesScreen />);
   await screen.findByText('Connected');
-  hub.connect();
+  await hub.connect();
   hub.answer('get', '/nodes', { items: [{ ...desktop, connected: false }] });
   hub.publish({ type: 'node.updated', data: { nodeId: 'node-1' } });
   expect(await screen.findByText('Not connected')).toBeOnTheScreen();
 });
 ```
 
-Answers are typed from the API contract. `hub.fail` sends a problem, `hub.reachable = false` cuts the connection, `hub.requests` lists what was sent, and a route without an answer replies 501 as the hub does.
+Answers are typed from the API contract. `hub.connect()` also waits for the refetch that follows a new socket. `hub.fail` sends a problem, `hub.reachable = false` cuts the connection, `hub.requests` lists what was sent, and a route without an answer replies 501 as the hub does.

@@ -1,6 +1,7 @@
 import { parseHubEvent, type HubEvent } from '@tsynapse/api';
 
 const readyTimeout = 10_000;
+const quietLimit = 60_000;
 const firstDelay = 1_000;
 const longestDelay = 30_000;
 
@@ -14,7 +15,8 @@ type Handlers = {
 export type EventsConnection = {
   readonly start: () => void;
   readonly stop: () => void;
-  readonly retryNow: () => void;
+  readonly checkNow: () => void;
+  readonly interrupt: () => void;
   readonly reconnect: () => void;
   readonly getStatus: () => EventsStatus;
   readonly subscribe: (listener: () => void) => () => void;
@@ -30,8 +32,9 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
   let status: EventsStatus = 'stopped';
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let attempts = 0;
   let failures = 0;
+  let resumed = false;
+  let heardAt = 0;
 
   function setStatus(next: EventsStatus) {
     if (status === next) return;
@@ -49,14 +52,24 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
   function lose() {
     release();
     failures += 1;
+    resumed = true;
     setStatus('waiting');
     timer = setTimeout(open, retryDelay(failures));
   }
 
   function open() {
-    release();
-    attempts += 1;
     setStatus('connecting');
+    connect();
+  }
+
+  function replaceWhenQuiet() {
+    heardAt = Date.now();
+    clearTimeout(timer);
+    timer = setTimeout(connect, quietLimit);
+  }
+
+  function connect() {
+    release();
     let opened: WebSocket;
     try {
       opened = new WebSocket(url);
@@ -72,13 +85,15 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
     opened.onclose = loseThis;
     opened.onerror = loseThis;
     opened.onmessage = ({ data }: MessageEvent<unknown>) => {
-      if (socket !== opened || typeof data !== 'string') return;
-      const event = parseHubEvent(data);
+      if (socket !== opened) return;
+      replaceWhenQuiet();
+      const event = typeof data === 'string' ? parseHubEvent(data) : undefined;
       if (event?.type === 'ready') {
-        clearTimeout(timer);
+        const ready = { resumed };
         failures = 0;
+        resumed = false;
         setStatus('open');
-        handlers.onReady({ resumed: attempts > 1 });
+        handlers.onReady(ready);
       } else if (event) {
         handlers.onEvent(event);
       }
@@ -91,13 +106,20 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
     },
     stop: () => {
       release();
+      resumed = true;
       setStatus('stopped');
     },
-    retryNow: () => {
+    checkNow: () => {
       if (status === 'waiting') open();
+      if (status === 'open' && Date.now() - heardAt >= quietLimit) connect();
+    },
+    interrupt: () => {
+      if (status === 'connecting' || status === 'open') lose();
     },
     reconnect: () => {
-      if (status !== 'stopped') open();
+      if (status === 'stopped') return;
+      resumed = true;
+      open();
     },
     getStatus: () => status,
     subscribe: (listener) => {

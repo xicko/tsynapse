@@ -1,5 +1,5 @@
 import type { ErrorModel, HubEvent, paths } from '@tsynapse/api';
-import { act } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
 
 import { FakeSocket, lastSocket } from './fake-socket';
 
@@ -66,6 +66,7 @@ export class FakeHub {
   readonly requests: FakeRequest[] = [];
   reachable = true;
   private routes: Route[] = [];
+  private unanswered = new Set<Request>();
 
   answer<P extends Path, M extends MethodOf<P>>(
     method: M,
@@ -102,6 +103,16 @@ export class FakeHub {
   }
 
   readonly fetch = async (request: Request, init?: RequestInit): Promise<Response> => {
+    const { unanswered } = this;
+    unanswered.add(request);
+    try {
+      return await this.handle(request, init);
+    } finally {
+      unanswered.delete(request);
+    }
+  };
+
+  private async handle(request: Request, init?: RequestInit): Promise<Response> {
     const received = await read(request);
     this.requests.push(received);
     if (!this.reachable) throw new TypeError('Network request failed');
@@ -110,16 +121,21 @@ export class FakeHub {
     );
     if (!route) return problem(501, { title: 'Not Implemented' });
     return Promise.race([route.respond(received), untilAborted(init?.signal)]);
-  };
+  }
 
   reset() {
     this.routes = [];
     this.requests.length = 0;
+    this.unanswered = new Set();
     this.reachable = true;
   }
 
-  connect() {
-    act(() => lastSocket().receiveEvent('ready'));
+  async connect() {
+    await act(async () => {
+      lastSocket().receiveEvent('ready');
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(this.unanswered.size).toBe(0));
   }
 
   publish({ type, data }: PublishedEvent) {

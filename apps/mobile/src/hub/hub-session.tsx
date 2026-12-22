@@ -25,6 +25,7 @@ function createSession(hubUrl: string): HubSession {
   const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
     onReady: ({ resumed }) => {
       if (resumed) void queryClient.invalidateQueries();
+      else refresher.refreshAll();
     },
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
@@ -44,7 +45,7 @@ export function HubSessionProvider({ hubUrl, children }: HubSessionProviderProps
 
   useEffect(() => {
     session.events.start();
-    const unfollow = followAppLifecycle(session.events);
+    const unfollow = followAppLifecycle(session);
     return () => {
       unfollow();
       session.events.stop();

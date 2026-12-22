@@ -17,4 +17,5 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | No code comments anywhere | They go stale and harm later work. Reasons live in commits, pull requests and `docs/` |
 | 2026-12-22 | The app has one query cache per hub address and drops it when the address changes | Data of one hub can never show up under another |
 | 2026-12-22 | The app reads the network state with `expo-network`, not NetInfo | NetInfo asks a public server whether the internet works. A tailnet needs no such request |
+| 2026-12-22 | The app replaces an events socket that was quiet for a minute, then refetches what is on screen | A socket whose hub lost power looks open for ever, and the hub's pings never reach JavaScript. A heartbeat event from the hub would make this cheaper |
 | 2026-12-22 | The web export is a single page, not static files for each route | The hub answers every path with it, and the saved theme and hub are only known in the browser |

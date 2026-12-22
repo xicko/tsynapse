@@ -2,7 +2,7 @@ import { Check, Minus, X } from '@tamagui/lucide-icons';
 import { Section, StaleNotice } from '@tsynapse/ui';
 import { Button, Spinner, View } from 'tamagui';
 
-import { failureMessage } from '@/hub/failure';
+import { useProblem } from '@/queries/use-problem';
 
 import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
 
@@ -42,11 +42,10 @@ function SwitchRow({ label, value, saving, onChange }: SwitchRowProps) {
 }
 
 export function HubSettings() {
-  const { settings, unsaved, error, fetchStatus, refetch } = useSettings();
+  const { settings, unsaved, error, refetch } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
-  const problem =
-    fetchStatus === 'paused' ? 'This device is offline.' : error ? failureMessage(error) : null;
+  const problem = useProblem(error);
 
   return (
     <>

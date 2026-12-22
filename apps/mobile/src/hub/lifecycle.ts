@@ -3,12 +3,18 @@ import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import type { EventsConnection } from '@/events/events-connection';
 
+import { isLoopback } from './address';
 import { watchNetwork } from './network';
 
-export function followAppLifecycle(events: EventsConnection): () => void {
+type FollowedSession = {
+  readonly hubUrl: string;
+  readonly events: EventsConnection;
+};
+
+export function followAppLifecycle({ hubUrl, events }: FollowedSession): () => void {
   const onAppState = (state: AppStateStatus) => {
     if (Platform.OS === 'web') {
-      if (state === 'active') events.retryNow();
+      if (state === 'active') events.checkNow();
       return;
     }
     focusManager.setFocused(state === 'active');
@@ -16,7 +22,12 @@ export function followAppLifecycle(events: EventsConnection): () => void {
     if (state === 'background') events.stop();
   };
   const appState = AppState.addEventListener('change', onAppState);
-  const stopWatching = watchNetwork(events.reconnect);
+  const stopWatching = watchNetwork({
+    onLost: () => {
+      if (!isLoopback(hubUrl)) events.interrupt();
+    },
+    onChanged: events.reconnect,
+  });
   return () => {
     appState.remove();
     stopWatching();
