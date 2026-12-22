@@ -49,11 +49,11 @@ func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelin
 		return device, nil
 	}
 	if found {
-		if _, err := e.execute(ctx, listTimeout, "", "disconnect", request.Serial); err != nil {
+		if _, err := e.control(ctx, listTimeout, "disconnect", request.Serial); err != nil {
 			return nil, err
 		}
 	}
-	attempt, err := e.execute(ctx, connectTimeout, "", "connect", request.Serial)
+	attempt, err := e.control(ctx, connectTimeout, "connect", request.Serial)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice,
 }
 
 func (e *Executor) list(ctx context.Context) ([]nodelink.ADBDevice, error) {
-	result, err := e.execute(ctx, listTimeout, "", "devices", "-l")
+	result, err := e.control(ctx, listTimeout, "devices", "-l")
 	if err != nil {
 		return nil, err
 	}

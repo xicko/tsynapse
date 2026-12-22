@@ -67,6 +67,18 @@ func (p *Phone) FailKeyguard() {
 	p.write("keyguard-failure", "")
 }
 
+func (p *Phone) HoldLists() {
+	p.t.Helper()
+	p.write("held-lists", "")
+}
+
+func (p *Phone) ReleaseLists() {
+	p.t.Helper()
+	if err := p.state.Remove("held-lists"); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
 func (p *Phone) FailInput(output string) {
 	p.t.Helper()
 	p.write("input-failure", output+"\n")

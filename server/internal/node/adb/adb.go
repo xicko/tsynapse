@@ -23,10 +23,17 @@ const (
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
+	commands slots
+	controls slots
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{settings: settings, logger: logger}
+	return &Executor{
+		settings: settings,
+		logger:   logger,
+		commands: make(slots, commandLimit),
+		controls: make(slots, controlLimit),
+	}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -67,7 +74,7 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.St
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the timeout is negative")
 	}
 	arguments := append([]string{"-s", request.Serial}, request.Arguments...)
-	return e.execute(ctx, timeoutFor(request.TimeoutMS), request.Input, arguments...)
+	return e.command(ctx, timeoutFor(request.TimeoutMS), request.Input, arguments...)
 }
 
 func timeoutFor(milliseconds int64) time.Duration {

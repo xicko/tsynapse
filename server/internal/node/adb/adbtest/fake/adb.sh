@@ -12,6 +12,9 @@ case "$1" in
 devices)
   echo "* daemon not running; starting now at tcp:5037" >&2
   echo "* daemon started successfully" >&2
+  while [ -f "$FAKE_PHONE/held-lists" ]; do
+    sleep 0.05
+  done
   if [ -f "$FAKE_PHONE/devices" ]; then
     cat "$FAKE_PHONE/devices"
   else
