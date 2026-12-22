@@ -1,4 +1,4 @@
-import type { Node } from '@tsynapse/api';
+import type { Node, WithheldCapability } from '@tsynapse/api';
 import { Card, PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -6,6 +6,31 @@ function presence({ connected, disconnectedAt }: Node): string {
   if (connected) return 'Connected';
   if (!disconnectedAt) return 'Not connected';
   return `Last seen ${new Date(disconnectedAt).toLocaleString()}`;
+}
+
+const uses: Readonly<Record<WithheldCapability['capability'], string>> = {
+  adb: 'control phones',
+  terminal: 'open a terminal',
+  agent: 'run coding agents',
+};
+
+type WithheldProps = WithheldCapability & { readonly nodeId: string };
+
+export function howToTrust(nodeId: string, capability: WithheldCapability['capability']): string {
+  return `Add ${capability}:${nodeId} to TSYN_TRUSTED_NODES on the hub and start the hub again.`;
+}
+
+function Withheld({ nodeId, capability, reason }: WithheldProps) {
+  return (
+    <YStack gap="$1">
+      <Text fontSize="$2" fontWeight="500" color="$orange9">
+        {`Not allowed to ${uses[capability]} yet`}
+      </Text>
+      <Text fontSize="$2" color="$color10" select="text">
+        {`${howToTrust(nodeId, capability)} The hub says: ${reason}.`}
+      </Text>
+    </YStack>
+  );
 }
 
 export function NodeCard({ node }: { readonly node: Node }) {
@@ -28,6 +53,9 @@ export function NodeCard({ node }: { readonly node: Node }) {
       <Text fontSize="$2" color="$color10">
         {node.capabilities.length > 0 ? node.capabilities.join(', ') : 'Nothing available here'}
       </Text>
+      {node.withheldCapabilities.map((withheld) => (
+        <Withheld key={withheld.capability} nodeId={node.id} {...withheld} />
+      ))}
     </Card>
   );
 }

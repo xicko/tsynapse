@@ -67,3 +67,28 @@ test('keeps the list when a refetch fails', async () => {
   expect(screen.getByText('desk')).toBeOnTheScreen();
   await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(before + 1));
 });
+
+test('says what the hub does not trust a computer with and how to change it', async () => {
+  const reason = 'TSYN_TRUSTED_NODES has neither agent:node-1 nor agent:desk';
+  hub.answer('get', '/nodes', {
+    items: [
+      {
+        ...desktop,
+        withheldCapabilities: [
+          { capability: 'agent', reason },
+          { capability: 'terminal', reason: 'no list of trusted computers' },
+        ],
+      },
+      { ...desktop, id: 'node-2', name: 'laptop' },
+    ],
+  });
+  renderWithHub(hub, <NodesScreen />);
+  expect(await screen.findByText('Not allowed to run coding agents yet')).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      `Add agent:node-1 to TSYN_TRUSTED_NODES on the hub and start the hub again. The hub says: ${reason}.`,
+    ),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Not allowed to open a terminal yet')).toBeOnTheScreen();
+  expect(screen.getAllByText(/^Not allowed to/)).toHaveLength(2);
+});
