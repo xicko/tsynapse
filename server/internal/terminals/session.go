@@ -93,7 +93,7 @@ func (s *session) receive() (nodelink.TerminalExit, error) {
 }
 
 func (s *session) accept(received nodelink.TerminalOutput) bool {
-	if !s.window.Release(received.Acknowledged) {
+	if len(received.Data) > nodelink.TerminalFrameSize || !s.window.Release(received.Acknowledged) {
 		return false
 	}
 	if len(received.Data) == 0 {

@@ -2,7 +2,10 @@ package nodelink
 
 import "context"
 
-const TerminalWindow = 64
+const (
+	TerminalWindow    = 64
+	TerminalFrameSize = 8 << 10
+)
 
 type Window struct {
 	unanswered chan struct{}

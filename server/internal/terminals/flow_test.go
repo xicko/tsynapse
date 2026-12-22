@@ -17,7 +17,7 @@ func TestASlowReaderHoldsTheShellBack(t *testing.T) {
 	rig := newRig(t)
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
-	printed := shell.printUntilBlocked(t, numbered(16<<10))
+	printed := shell.printUntilBlocked(t, numbered(nodelink.TerminalFrameSize))
 	if got := client.waitForBytes(len(printed)); got != printed {
 		t.Fatalf("the client received %d bytes, want all %d in order", len(got), len(printed))
 	}
@@ -115,9 +115,12 @@ func TestANodeThatIgnoresTheWindowLosesTheTerminal(t *testing.T) {
 	t.Parallel()
 	cases := map[string]func(*shell){
 		"too much output": func(shell *shell) {
-			for range 2*replaySize/(16<<10) + 2*nodelink.TerminalWindow {
-				_ = shell.stream.Send(t.Context(), nodelink.TerminalOutput{Data: make([]byte, 16<<10)})
+			for range 2*replaySize/nodelink.TerminalFrameSize + 2*nodelink.TerminalWindow {
+				_ = shell.stream.Send(t.Context(), nodelink.TerminalOutput{Data: make([]byte, nodelink.TerminalFrameSize)})
 			}
+		},
+		"a frame that is too large": func(shell *shell) {
+			_ = shell.stream.Send(t.Context(), nodelink.TerminalOutput{Data: make([]byte, nodelink.TerminalFrameSize+1)})
 		},
 		"too many acknowledgements": func(shell *shell) {
 			_ = shell.stream.Send(t.Context(), nodelink.TerminalOutput{Acknowledged: 1})

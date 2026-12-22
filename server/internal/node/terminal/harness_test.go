@@ -117,6 +117,9 @@ func (o *terminal) receive() nodelink.TerminalOutput {
 	if err := o.stream.Receive(ctx, &output); err != nil {
 		o.t.Fatalf("receive output: %v, shown so far %q", err, tail(o.shown.String()))
 	}
+	if len(output.Data) > nodelink.TerminalFrameSize {
+		o.t.Fatalf("a frame carries %d bytes, want at most %d", len(output.Data), nodelink.TerminalFrameSize)
+	}
 	return output
 }
 

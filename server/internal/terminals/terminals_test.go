@@ -182,8 +182,8 @@ func TestNothingIsLostWhileNobodyLooks(t *testing.T) {
 	rig.join(opened.ID).drop()
 	rig.waitUntilAlone(opened.ID)
 
-	printed := shell.printUntilBlocked(t, numbered(16<<10))
-	if len(printed) < replaySize || len(printed) > replaySize+2*nodelink.TerminalWindow*16<<10 {
+	printed := shell.printUntilBlocked(t, numbered(nodelink.TerminalFrameSize))
+	if len(printed) < replaySize || len(printed) > replaySize+nodelink.TerminalWindow*nodelink.TerminalFrameSize {
 		t.Fatalf("the shell printed %d bytes before it was held back", len(printed))
 	}
 	client := rig.join(opened.ID)

@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	readSize         = 4 << 10
-	frameSize        = 4 << 10
+	readSize         = nodelink.TerminalFrameSize / 2
+	enoughToSend     = nodelink.TerminalFrameSize - readSize
 	pendingReads     = 16
 	acknowledgeAfter = nodelink.TerminalWindow / 4
 )
@@ -108,7 +108,7 @@ func (s *session) forward(ctx context.Context) {
 }
 
 func (s *session) gather(output []byte) []byte {
-	for len(output) < frameSize {
+	for len(output) <= enoughToSend {
 		select {
 		case more, open := <-s.reads:
 			if !open {
