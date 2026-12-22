@@ -1,0 +1,59 @@
+import type { Device, Node } from '@tsynapse/api';
+import { fireEvent, screen, waitForElementToBeRemoved } from '@testing-library/react-native';
+
+import { useRemoteStore } from '@/features/remote/remote-store';
+
+import { createDevice } from './device-fixture';
+import type { FakeHub } from './fake-hub';
+import { openApp } from './open-app';
+
+export const phone = createDevice({ config: { adbPort: 5555 } });
+export const tablet = createDevice({
+  id: 'tablet',
+  addresses: ['192.0.2.20'],
+  config: { adbPort: 40_123 },
+});
+
+export const adbNode: Node = {
+  id: 'desk',
+  name: 'desk',
+  os: 'linux',
+  arch: 'amd64',
+  version: '0.1.0',
+  capabilities: ['adb'],
+  withheldCapabilities: [],
+  connected: true,
+  connectedAt: '2026-01-02T03:04:05Z',
+};
+
+export function answerAsConnected(hub: FakeHub, devices: readonly Device[] = [phone, tablet]) {
+  hub.answer('get', '/devices', { items: devices });
+  hub.answer('get', '/nodes', { items: [adbNode] });
+  hub.answer('get', '/adb/connections', {
+    items: devices.map(({ id }) => ({
+      deviceId: id,
+      nodeId: adbNode.id,
+      serial: `${id}:5555`,
+      state: 'device',
+    })),
+  });
+}
+
+export function pressTab(name: string) {
+  fireEvent.press(screen.getByRole('tab', { name }), { preventDefault: () => undefined });
+}
+
+export async function openShellTab(hub: FakeHub, section: 'Terminal' | 'Actions' | 'Tools') {
+  useRemoteStore.setState({ deviceId: phone.id });
+  const app = await openApp(hub, '/shell');
+  await screen.findByRole('tab', { name: 'Terminal' });
+  pressTab(section);
+  return app;
+}
+
+export async function selectDevice(from: Device, to: Device) {
+  fireEvent.press(screen.getByRole('button', { name: `Device: ${from.displayName}` }));
+  fireEvent.press(await screen.findByRole('radio', { name: new RegExp(`^${to.displayName}`) }));
+  await waitForElementToBeRemoved(() => screen.queryByTestId('remote-device-sheet'));
+  expect(screen.getByRole('button', { name: `Device: ${to.displayName}` })).toBeOnTheScreen();
+}

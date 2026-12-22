@@ -4,6 +4,7 @@ import { SheetRegister } from 'react-native-actions-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
+import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 
 const sheets = {
@@ -12,6 +13,7 @@ const sheets = {
   'device-control-sheet': DeviceControlSheet,
   'hub-address-sheet': HubAddressSheet,
   'mac-address-sheet': MacAddressSheet,
+  'remote-device-sheet': RemoteDeviceSheet,
 };
 
 export function AppSheets() {

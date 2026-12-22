@@ -1,0 +1,74 @@
+import type { DeviceInputInputBody } from '@tsynapse/api';
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+  type MutationKey,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { showToast } from '@tsynapse/ui';
+
+import { failureMessage, isUnreachable } from '@/hub/failure';
+import { hubFetchWithin } from '@/hub/hub-fetch';
+import { useHub } from '@/hub/hub-session';
+
+import { remoteKeys } from './keys';
+import { forgetAfter, remoteLimit } from './limits';
+
+const maxQueued = 20;
+
+export type DeviceInput = DeviceInputInputBody;
+
+type InputRequest = {
+  readonly take: () => DeviceInput;
+};
+
+function dropQueued(queryClient: QueryClient, mutationKey: MutationKey): number {
+  const cache = queryClient.getMutationCache();
+  const queued = cache.findAll({ mutationKey, predicate: ({ state }) => state.isPaused });
+  for (const mutation of queued) cache.remove(mutation);
+  return queued.length;
+}
+
+function explain(error: unknown, dropped: number): string {
+  const message = failureMessage(error);
+  if (dropped === 0) return message;
+  return `${message} (${dropped} more ${dropped === 1 ? 'was' : 'were'} not sent)`;
+}
+
+export function useDeviceInput(deviceId: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const mutationKey = remoteKeys.inputs(deviceId);
+
+  const { mutate } = useMutation({
+    mutationKey,
+    scope: { id: `adb-inputs-${deviceId}` },
+    gcTime: forgetAfter,
+    mutationFn: async ({ take }: InputRequest) => {
+      await api.POST('/devices/{deviceId}/adb/input', {
+        params: { path: { deviceId } },
+        body: take(),
+        fetch: hubFetchWithin(remoteLimit),
+      });
+    },
+    onError: (error) =>
+      showToast({
+        title: isUnreachable(error) ? 'Not confirmed' : 'Not sent',
+        message: explain(error, dropQueued(queryClient, mutationKey)),
+        tone: 'error',
+      }),
+  });
+
+  const sending = useMutationState({
+    filters: { mutationKey, status: 'pending' },
+    select: ({ mutationId }) => mutationId,
+  }).length;
+
+  const send = (take: () => DeviceInput, onSent?: () => void) => {
+    if (queryClient.isMutating({ mutationKey }) >= maxQueued) return;
+    mutate({ take }, { onSuccess: onSent });
+  };
+
+  return { send, sending };
+}
