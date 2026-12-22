@@ -103,18 +103,19 @@ const forgetRecentNotifications = `-- name: ForgetRecentNotifications :exec
 DELETE FROM recent_notifications WHERE stored_at <= $1
 `
 
-func (q *Queries) ForgetRecentNotifications(ctx context.Context, repeatsUntil time.Time) error {
-	_, err := q.db.Exec(ctx, forgetRecentNotifications, repeatsUntil)
+func (q *Queries) ForgetRecentNotifications(ctx context.Context, storedBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetRecentNotifications, storedBefore)
 	return err
 }
 
 const insertNotification = `-- name: InsertNotification :one
 WITH claimed AS (
-    INSERT INTO recent_notifications (fingerprint, stored_at)
-    VALUES ($10::bytea, $9::timestamptz)
+    INSERT INTO recent_notifications (fingerprint, posted_at, stored_at)
+    VALUES ($10::bytea, $8::timestamptz, $9::timestamptz)
     ON CONFLICT (fingerprint) DO UPDATE
-    SET stored_at = excluded.stored_at
-    WHERE recent_notifications.stored_at <= $11::timestamptz
+    SET posted_at = excluded.posted_at, stored_at = excluded.stored_at
+    WHERE recent_notifications.posted_at <= $11::timestamptz
+       OR recent_notifications.posted_at >= $12::timestamptz
     RETURNING fingerprint
 )
 INSERT INTO notifications (
@@ -135,17 +136,18 @@ RETURNING id
 `
 
 type InsertNotificationParams struct {
-	DeviceID     string
-	Platform     string
-	AppID        string
-	AppName      string
-	Title        string
-	Body         string
-	Conversation string
-	PostedAt     time.Time
-	CreatedAt    time.Time
-	Fingerprint  []byte
-	RepeatsUntil time.Time
+	DeviceID      string
+	Platform      string
+	AppID         string
+	AppName       string
+	Title         string
+	Body          string
+	Conversation  string
+	PostedAt      time.Time
+	CreatedAt     time.Time
+	Fingerprint   []byte
+	RepeatsAfter  time.Time
+	RepeatsBefore time.Time
 }
 
 func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (uuid.UUID, error) {
@@ -160,7 +162,8 @@ func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotification
 		arg.PostedAt,
 		arg.CreatedAt,
 		arg.Fingerprint,
-		arg.RepeatsUntil,
+		arg.RepeatsAfter,
+		arg.RepeatsBefore,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)

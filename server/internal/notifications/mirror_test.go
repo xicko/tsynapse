@@ -81,8 +81,36 @@ func TestMirrorDropsRepeats(t *testing.T) {
 		wantOutcome(t, mirror(t, fromPhone, phone, change), outcomeStored)
 	}
 
-	h.clock.advance(time.Second)
-	wantOutcome(t, mirror(t, fromPhone, phone, nil), outcomeStored)
+	wantOutcome(t, mirror(t, fromPhone, phone, map[string]any{"postedAt": "2030-05-01T12:00:28Z"}), outcomeStored)
+}
+
+func TestMirrorStoresEqualNotificationsThatArriveTogether(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	for _, postedAt := range []string{"2030-05-01T08:00:00Z", "2030-05-01T11:00:00Z", "2030-05-01T09:30:00Z"} {
+		wantOutcome(t, mirror(t, api, phone, map[string]any{"postedAt": postedAt}), outcomeStored)
+	}
+	if h.count(t) != 3 || len(h.Events.Published()) != 3 || len(h.Push.Sent()) != 3 {
+		t.Fatal("a notification that waited on the phone was lost")
+	}
+}
+
+func TestMirrorStoresANotificationSentAgainOnlyOnce(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeStored)
+	for range 3 {
+		h.clock.advance(8 * time.Hour)
+		if err := h.service.expire(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
+	}
+	if h.count(t) != 1 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
+		t.Fatal("a notification was stored or pushed again after its answer was lost")
+	}
 }
 
 func TestMirrorDropsRepeatsAfterARestart(t *testing.T) {
@@ -105,11 +133,12 @@ func TestMirrorDropsRepeatsOfADeletedNotification(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
+	h.clock.advance(time.Second)
+	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
 	if h.count(t) != 0 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
 		t.Fatal("a deleted notification came back")
 	}
-	h.clock.advance(time.Second)
-	wantOutcome(t, mirror(t, api, phone, nil), outcomeStored)
+	wantOutcome(t, mirror(t, api, phone, map[string]any{"postedAt": "2030-05-01T12:00:28Z"}), outcomeStored)
 }
 
 func TestMirrorAcceptsARetryAfterAFailure(t *testing.T) {
@@ -176,7 +205,7 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = holder.Rollback(context.Background()) })
-	if _, err := holder.Exec(t.Context(), "INSERT INTO recent_notifications (fingerprint, stored_at) VALUES ($1, $2)",
+	if _, err := holder.Exec(t.Context(), "INSERT INTO recent_notifications (fingerprint, posted_at, stored_at) VALUES ($1, $2, $2)",
 		fingerprint(phone.DeviceID, content.AppID, content), h.clock.now()); err != nil {
 		t.Fatal(err)
 	}

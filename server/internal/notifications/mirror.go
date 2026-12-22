@@ -24,6 +24,7 @@ const (
 	outcomeBlocked   = "blocked"
 
 	repeatWindow  = 30 * time.Second
+	resendWindow  = 25 * time.Hour
 	finishTimeout = 10 * time.Second
 	pushTextLimit = 500
 	pushCategory  = "notification"
@@ -81,19 +82,19 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 }
 
 func (s *Service) store(ctx context.Context, deviceID string, content NotificationContent) (uuid.UUID, error) {
-	now := s.now()
 	return s.queries.InsertNotification(ctx, store.InsertNotificationParams{
-		Fingerprint:  fingerprint(deviceID, s.aliases.appOf(content.Platform, content.AppID), content),
-		RepeatsUntil: now.Add(-repeatWindow),
-		DeviceID:     deviceID,
-		Platform:     content.Platform,
-		AppID:        content.AppID,
-		AppName:      content.AppName,
-		Title:        content.Title,
-		Body:         content.Body,
-		Conversation: content.Conversation,
-		PostedAt:     content.PostedAt,
-		CreatedAt:    now,
+		Fingerprint:   fingerprint(deviceID, s.aliases.appOf(content.Platform, content.AppID), content),
+		RepeatsAfter:  content.PostedAt.Add(-repeatWindow),
+		RepeatsBefore: content.PostedAt.Add(repeatWindow),
+		DeviceID:      deviceID,
+		Platform:      content.Platform,
+		AppID:         content.AppID,
+		AppName:       content.AppName,
+		Title:         content.Title,
+		Body:          content.Body,
+		Conversation:  content.Conversation,
+		PostedAt:      content.PostedAt,
+		CreatedAt:     s.now(),
 	})
 }
 

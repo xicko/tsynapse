@@ -24,8 +24,8 @@ func TestMirrorCountsCopiesAsOneApp(t *testing.T) {
 	}
 	wantOutcome(t, mirror(t, fromTablet, tablet, from("net.invented.ruler")), outcomeStored)
 
-	h.clock.advance(repeatWindow)
-	wantOutcome(t, mirror(t, fromPhone, phone, from("Net.Invented.Ruler")), outcomeStored)
+	later := map[string]any{"appId": "Net.Invented.Ruler", "postedAt": "2030-05-01T12:00:28Z"}
+	wantOutcome(t, mirror(t, fromPhone, phone, later), outcomeStored)
 	if got := appIDs(list(t, fromPhone, nil).Items); !slices.Equal(got, []string{"Net.Invented.Ruler", "net.invented.ruler", "org.sample.torch"}) {
 		t.Fatalf("listed the apps %q", got)
 	}

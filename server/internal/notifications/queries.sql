@@ -1,10 +1,11 @@
 -- name: InsertNotification :one
 WITH claimed AS (
-    INSERT INTO recent_notifications (fingerprint, stored_at)
-    VALUES (sqlc.arg('fingerprint')::bytea, sqlc.arg('created_at')::timestamptz)
+    INSERT INTO recent_notifications (fingerprint, posted_at, stored_at)
+    VALUES (sqlc.arg('fingerprint')::bytea, sqlc.arg('posted_at')::timestamptz, sqlc.arg('created_at')::timestamptz)
     ON CONFLICT (fingerprint) DO UPDATE
-    SET stored_at = excluded.stored_at
-    WHERE recent_notifications.stored_at <= sqlc.arg('repeats_until')::timestamptz
+    SET posted_at = excluded.posted_at, stored_at = excluded.stored_at
+    WHERE recent_notifications.posted_at <= sqlc.arg('repeats_after')::timestamptz
+       OR recent_notifications.posted_at >= sqlc.arg('repeats_before')::timestamptz
     RETURNING fingerprint
 )
 INSERT INTO notifications (
@@ -70,7 +71,7 @@ DELETE FROM notifications WHERE id = $1;
 DELETE FROM notifications WHERE created_at < sqlc.arg('stored_before');
 
 -- name: ForgetRecentNotifications :exec
-DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('repeats_until');
+DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('stored_before');
 
 -- name: ListNotificationRules :many
 SELECT * FROM notification_rules

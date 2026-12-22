@@ -90,8 +90,8 @@ func (s *Service) expire(ctx context.Context) error {
 	if deleted > 0 {
 		s.logger.Info("deleted old notifications", "count", deleted)
 	}
-	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-repeatWindow)); err != nil {
-		return fmt.Errorf("forget notifications that may repeat: %w", err)
+	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-resendWindow)); err != nil {
+		return fmt.Errorf("forget notifications that may be sent again: %w", err)
 	}
 	return nil
 }
