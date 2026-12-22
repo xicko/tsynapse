@@ -32,6 +32,7 @@ type Hub struct {
 	FilesDir              string        `env:"FILES_DIR" envDefault:"/var/lib/tsynapse/files"`
 	NotificationRetention time.Duration `env:"NOTIFICATION_RETENTION" envDefault:"720h"`
 	AppAliases            AppAliases    `env:"APP_ALIASES"`
+	TrustedNodes          TrustedNodes  `env:"TRUSTED_NODES"`
 	NtfyURL               string        `env:"NTFY_URL"`
 	NtfyTopic             string        `env:"NTFY_TOPIC"`
 	NtfyToken             string        `env:"NTFY_TOKEN,unset"`

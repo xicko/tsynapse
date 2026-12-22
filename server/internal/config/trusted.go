@@ -1,0 +1,72 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/netip"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+var (
+	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
+	deviceID    = regexp.MustCompile(`^[0-9A-Za-z]+$`)
+	magicDNS    = regexp.MustCompile(`^[0-9a-z-]+(\.[0-9a-z-]+)+$`)
+	errNoDevice = errors.New("is neither a device id nor a full MagicDNS name such as laptop.example.ts.net")
+	errAddress  = errors.New("is an address, use the device id or the full MagicDNS name")
+)
+
+type TrustedNodes map[nodelink.Capability]Trusted
+
+type Trusted struct {
+	IDs   []string
+	Names []string
+}
+
+func (n *TrustedNodes) UnmarshalText(text []byte) error {
+	trusted, err := parseTrustedNodes(string(text))
+	if err != nil {
+		return fmt.Errorf("TSYN_TRUSTED_NODES: %w", err)
+	}
+	*n = trusted
+	return nil
+}
+
+func parseTrustedNodes(list string) (TrustedNodes, error) {
+	trusted := TrustedNodes{}
+	for pair := range strings.SplitSeq(list, ",") {
+		kind, device, _ := strings.Cut(pair, ":")
+		capability, device := nodelink.Capability(strings.ToLower(strings.TrimSpace(kind))), strings.TrimSpace(device)
+		if capability == "" || device == "" {
+			return nil, fmt.Errorf("%q is not a capability:node pair", pair)
+		}
+		if !slices.Contains(restricted, capability) {
+			return nil, fmt.Errorf("%q is not one of %v", kind, restricted)
+		}
+		if err := trusted.add(capability, device); err != nil {
+			return nil, fmt.Errorf("%q %w", device, err)
+		}
+	}
+	return trusted, nil
+}
+
+func (n TrustedNodes) add(capability nodelink.Capability, device string) error {
+	if _, err := netip.ParseAddr(device); err == nil {
+		return errAddress
+	}
+	nodes := n[capability]
+	name := strings.ToLower(strings.TrimSuffix(device, "."))
+	switch {
+	case deviceID.MatchString(device):
+		nodes.IDs = append(nodes.IDs, device)
+	case magicDNS.MatchString(name):
+		nodes.Names = append(nodes.Names, name)
+	default:
+		return errNoDevice
+	}
+	n[capability] = nodes
+	return nil
+}
