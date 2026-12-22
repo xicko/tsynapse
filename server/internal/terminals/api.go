@@ -1,6 +1,7 @@
 package terminals
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -8,7 +9,9 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/httperror"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const tag = "terminals"
@@ -38,12 +41,51 @@ type PathInput struct {
 }
 
 func (s *Service) Register(api huma.API, sockets chi.Router) {
-	huma.Register(api, core.Operation("list-terminals", http.MethodGet, "/terminals", tag, "List the caller's open terminals", http.StatusOK), core.NotImplemented[core.Empty, core.Output[TerminalList]])
-	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node", http.StatusCreated), core.NotImplemented[OpenTerminalInput, core.Created[Terminal]])
-	huma.Register(api, core.Operation("close-terminal", http.MethodDelete, "/terminals/{terminalId}", tag, "Close a terminal", http.StatusNoContent), core.NotImplemented[PathInput, core.Empty])
+	huma.Register(api, core.Operation("list-terminals", http.MethodGet, "/terminals", tag, "List the caller's open terminals", http.StatusOK), s.listTerminals)
+	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node", http.StatusCreated), s.openTerminal)
+	huma.Register(api, core.Operation("close-terminal", http.MethodDelete, "/terminals/{terminalId}", tag, "Close a terminal", http.StatusNoContent), s.closeTerminal)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)
 }
 
-func (s *Service) stream(response http.ResponseWriter, _ *http.Request) {
-	httperror.Write(response, http.StatusNotImplemented, "terminals are not implemented yet")
+func (s *Service) listTerminals(ctx context.Context, _ *core.Empty) (*core.Output[TerminalList], error) {
+	owner, err := ownerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[TerminalList]{Body: TerminalList{Items: s.list(owner)}}, nil
+}
+
+func (s *Service) openTerminal(ctx context.Context, input *OpenTerminalInput) (*core.Created[Terminal], error) {
+	owner, err := ownerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := s.open(ctx, owner, input.Body.NodeID, nodelink.TerminalOpen{
+		Directory: input.Body.Directory,
+		Columns:   input.Body.Columns,
+		Rows:      input.Body.Rows,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &core.Created[Terminal]{Location: httpx.BasePath + "/terminals/" + opened.ID, Body: opened}, nil
+}
+
+func (s *Service) closeTerminal(ctx context.Context, input *PathInput) (*core.Empty, error) {
+	owner, err := ownerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.close(ctx, owner, input.TerminalID)
+}
+
+func ownerOf(ctx context.Context) (string, error) {
+	caller, found := identity.FromContext(ctx)
+	if !found {
+		return "", huma.Error401Unauthorized("the caller is unknown")
+	}
+	if caller.Login == "" {
+		return "", huma.Error403Forbidden("a terminal belongs to a person, and this device has no login")
+	}
+	return caller.Login, nil
 }

@@ -1,0 +1,208 @@
+package terminals
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const acknowledgeAfter = nodelink.TerminalWindow / 4
+
+var errProtocol = errors.New("the node broke the terminal protocol")
+
+type ending struct {
+	exitCode int
+	lost     bool
+}
+
+type session struct {
+	terminal Terminal
+	owner    string
+	stream   *nodelink.Stream
+	window   *nodelink.Window
+	running  context.Context
+	stop     context.CancelFunc
+	recorded chan struct{}
+
+	mutex          sync.Mutex
+	output         history
+	unacknowledged int
+	ending         *ending
+	viewer         *viewer
+	removed        bool
+	visits         int
+	expiry         *time.Timer
+}
+
+func newSession(terminal Terminal, owner string, stream *nodelink.Stream) *session {
+	running, stop := context.WithCancel(context.Background())
+	return &session{
+		terminal: terminal,
+		owner:    owner,
+		stream:   stream,
+		window:   nodelink.NewWindow(nodelink.TerminalWindow),
+		running:  running,
+		stop:     stop,
+		recorded: make(chan struct{}),
+	}
+}
+
+func (s *session) follow() error {
+	defer s.stop()
+	exit, err := s.receive()
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.removed {
+		return nil
+	}
+	s.ending = &ending{exitCode: exit.ExitCode, lost: err != nil}
+	s.tell()
+	return err
+}
+
+func (s *session) receive() (nodelink.TerminalExit, error) {
+	defer s.stream.Close()
+	for {
+		var received nodelink.TerminalOutput
+		err := s.stream.Receive(context.Background(), &received)
+		if errors.Is(err, nodelink.ErrStreamEnded) {
+			break
+		}
+		if err != nil {
+			return nodelink.TerminalExit{}, err
+		}
+		if !s.accept(received) {
+			return nodelink.TerminalExit{}, errProtocol
+		}
+	}
+	var exit nodelink.TerminalExit
+	err := s.stream.Result(context.Background(), &exit)
+	return exit, err
+}
+
+func (s *session) accept(received nodelink.TerminalOutput) bool {
+	if !s.window.Release(received.Acknowledged) {
+		return false
+	}
+	if len(received.Data) == 0 {
+		return true
+	}
+	s.mutex.Lock()
+	s.output.append(received.Data)
+	s.unacknowledged++
+	withinWindow := s.unacknowledged <= nodelink.TerminalWindow
+	due := s.takeAcknowledgements()
+	s.tell()
+	s.mutex.Unlock()
+	s.acknowledge(due)
+	return withinWindow
+}
+
+func (s *session) takeAcknowledgements() int {
+	if s.unacknowledged < acknowledgeAfter || s.output.unseen() > replaySize {
+		return 0
+	}
+	due := s.unacknowledged
+	s.unacknowledged = 0
+	return due
+}
+
+func (s *session) acknowledge(count int) {
+	if count > 0 {
+		_ = s.stream.Send(context.Background(), nodelink.TerminalInput{Acknowledged: count})
+	}
+}
+
+func (s *session) tell() {
+	if s.viewer != nil {
+		s.viewer.tell()
+	}
+}
+
+func (s *session) enter(ctx context.Context, input nodelink.TerminalInput) error {
+	if err := s.window.Acquire(ctx); err != nil {
+		return err
+	}
+	return s.stream.Send(context.Background(), input)
+}
+
+func (s *session) next(reader *viewer, buffer []byte) (int, *ending) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.viewer != reader {
+		return 0, nil
+	}
+	if count := s.output.peek(buffer); count > 0 {
+		return count, nil
+	}
+	return 0, s.ending
+}
+
+func (s *session) delivered(reader *viewer, count int) {
+	s.mutex.Lock()
+	due := 0
+	if s.viewer == reader {
+		s.output.advance(count)
+		due = s.takeAcknowledgements()
+	}
+	s.mutex.Unlock()
+	s.acknowledge(due)
+}
+
+func (s *session) attach(arriving *viewer) (replaced *viewer, attached bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.removed {
+		return nil, false
+	}
+	if s.expiry != nil {
+		s.expiry.Stop()
+	}
+	replaced = s.viewer
+	s.viewer = arriving
+	s.visits++
+	s.output.rewind()
+	return replaced, true
+}
+
+func (s *session) detach(leaving *viewer, grace time.Duration, expire func()) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.viewer != leaving || s.removed {
+		return
+	}
+	s.viewer = nil
+	visits := s.visits
+	s.expiry = time.AfterFunc(grace, func() {
+		if s.abandon(visits) {
+			expire()
+		}
+	})
+}
+
+func (s *session) abandon(visits int) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.viewer != nil || s.visits != visits || s.removed {
+		return false
+	}
+	s.removed = true
+	return true
+}
+
+func (s *session) end(reason string) {
+	s.mutex.Lock()
+	s.removed = true
+	if s.expiry != nil {
+		s.expiry.Stop()
+	}
+	viewer := s.viewer
+	s.mutex.Unlock()
+	if viewer != nil {
+		viewer.dismiss(statusGone, reason)
+	}
+	s.stream.Close()
+}
