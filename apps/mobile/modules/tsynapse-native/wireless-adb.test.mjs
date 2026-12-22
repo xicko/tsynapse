@@ -88,6 +88,7 @@ describe('opening the port', () => {
       assert.equal(phone.isListening(), false);
       assert.equal(phone.has('firewall-when-opened'), false, 'the port was never open');
       assert.equal(phone.calls().includes('setprop service.adb.tcp.port 5555'), false);
+      assert.deepEqual(phone.rules('iptables').read('INPUT'), [], 'no half of a limit is left');
       await rm(phone.path(`${tables}-is-broken`));
       phone.ask('open', address);
       assertOnlyTailnet('firewall-when-opened');
