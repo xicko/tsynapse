@@ -19,6 +19,7 @@ const longName = `${'a-very-long-name-'.repeat(10)}.mp4`;
 let files: FakeFiles;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   resetFileSystem();
   jest.mocked(shareAsync).mockClear();
   files = new FakeFiles(hub);
@@ -26,6 +27,8 @@ beforeEach(() => {
     items: [createDevice({ id: 'device-1', displayName: 'tablet' })],
   });
 });
+
+afterEach(() => jest.useRealTimers());
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 

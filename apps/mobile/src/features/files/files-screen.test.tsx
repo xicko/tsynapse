@@ -18,6 +18,7 @@ const hub = installFakeHub();
 let files: FakeFiles;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   resetFileSystem();
   files = new FakeFiles(hub);
 });
