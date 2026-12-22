@@ -409,11 +409,18 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 
 const sumPendingBytes = `-- name: SumPendingBytes :one
 SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
-WHERE completed_at IS NULL AND created_at > $1::timestamptz
+WHERE completed_at IS NULL
+  AND created_at > $1::timestamptz
+  AND updated_at > $2::timestamptz
 `
 
-func (q *Queries) SumPendingBytes(ctx context.Context, createdAfter time.Time) (int64, error) {
-	row := q.db.QueryRow(ctx, sumPendingBytes, createdAfter)
+type SumPendingBytesParams struct {
+	CreatedAfter time.Time
+	ActiveAfter  time.Time
+}
+
+func (q *Queries) SumPendingBytes(ctx context.Context, arg SumPendingBytesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sumPendingBytes, arg.CreatedAfter, arg.ActiveAfter)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err

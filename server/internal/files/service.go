@@ -16,12 +16,13 @@ import (
 )
 
 const (
-	uploadLifetime    = 24 * time.Hour
-	idleTimeout       = 30 * time.Second
-	saveTimeout       = 15 * time.Second
-	expiryInterval    = time.Minute
-	reconcileInterval = time.Hour
-	reservedBytes     = 1 << 30
+	uploadLifetime      = 24 * time.Hour
+	reservationLifetime = time.Hour
+	idleTimeout         = 30 * time.Second
+	saveTimeout         = 15 * time.Second
+	expiryInterval      = time.Minute
+	reconcileInterval   = time.Hour
+	reservedBytes       = 1 << 30
 )
 
 type Service struct {

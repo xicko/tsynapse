@@ -64,7 +64,9 @@ SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT
 
 -- name: SumPendingBytes :one
 SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
-WHERE completed_at IS NULL AND created_at > sqlc.arg('created_after')::timestamptz;
+WHERE completed_at IS NULL
+  AND created_at > sqlc.arg('created_after')::timestamptz
+  AND updated_at > sqlc.arg('active_after')::timestamptz;
 
 -- name: ListFileIDs :many
 SELECT id FROM files WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;

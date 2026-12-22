@@ -156,6 +156,22 @@ func TestUploadsMustFit(t *testing.T) {
 	}
 }
 
+func TestAnIdleUploadHoldsNoSpace(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.setFree(reservedBytes + 1000)
+	abandoned := h.create(map[string]any{"name": "abandoned", "sizeBytes": 600})
+	active := h.create(map[string]any{"name": "active", "sizeBytes": 400})
+	h.clock.advance(reservationLifetime - time.Second)
+	h.wantAppended(h.append(active.ID, 0, pattern(100, 1)), 100, "incomplete")
+	h.want(h.propose(map[string]any{"name": "early", "sizeBytes": 600}), http.StatusInsufficientStorage)
+
+	h.clock.advance(time.Second)
+	h.want(h.propose(map[string]any{"name": "too big", "sizeBytes": 701}), http.StatusInsufficientStorage)
+	h.create(map[string]any{"name": "late", "sizeBytes": 700})
+	h.wantAppended(h.append(abandoned.ID, 0, pattern(600, 1)), 600, "complete")
+}
+
 func TestSimultaneousUploadsCannotShareTheSameSpace(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

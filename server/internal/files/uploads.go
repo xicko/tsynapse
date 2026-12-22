@@ -64,7 +64,10 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
 	s.admission.Lock()
 	defer s.admission.Unlock()
-	pending, err := s.queries.SumPendingBytes(ctx, parameters.Now.Add(-uploadLifetime))
+	pending, err := s.queries.SumPendingBytes(ctx, store.SumPendingBytesParams{
+		CreatedAfter: parameters.Now.Add(-uploadLifetime),
+		ActiveAfter:  parameters.Now.Add(-reservationLifetime),
+	})
 	if err != nil {
 		return store.File{}, fmt.Errorf("add up the unfinished uploads: %w", err)
 	}
