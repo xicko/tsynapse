@@ -138,6 +138,8 @@ Its notifications follow the hub's events, but the events only say when to look.
 
 On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
+On a rooted phone the same module can open ADB for the tailnet. The app then writes the port into the config of its device, where the ADB feature reads it. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.

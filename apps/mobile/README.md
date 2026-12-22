@@ -99,6 +99,7 @@ In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `b
 | `mirror/`                          | reads notifications, filters them, stores them and sends them in order                                             |
 | `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages                                    |
 | `schedule/`                        | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
+| `wireless/`                        | ADB for the tailnet on a rooted phone: the root shell, the check of the Magisk module and a look at the port       |
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 
@@ -111,6 +112,20 @@ pnpm --filter @tsynapse/mobile test:android
 ### What the owner has to allow
 
 Notification access, notifications and unrestricted battery use are chosen on that screen. Android 13 and newer refuse notification access to an app that came from a file: open App Info, then the menu at the top right, and choose **Allow restricted settings**.
+
+### Wireless ADB on a rooted phone
+
+The section **Wireless ADB** is only there when the phone has `su`. What it opens, and why that way, is in [docs/security.md](../../docs/security.md#wireless-adb-on-a-rooted-phone).
+
+`android/src/main/magisk/wireless-adb.sh` does all the work as root, for the app and for the Magisk module. Gradle packs that folder into `wireless-adb.zip`, always with the same bytes, and `BootModule.SHA256` names its hash. The app takes the script from the same file, so nothing runs as root that does not match.
+
+After a change in that folder:
+
+1. Raise `versionCode` in `module.prop`.
+2. Run `test:android`. `BootModuleTest` fails and shows the new SHA-256. Put it into `BootModule.kt`.
+3. A phone that has the module says that it is outdated until the owner turns the switch off and on.
+
+`wireless-adb.test.mjs` runs the script against a fake phone in `testing/`, with a firewall that is asked who gets through. It needs no Android SDK and runs with `test`.
 
 ### Push messages
 

@@ -39,6 +39,31 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
 - A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses.
 
+## Wireless ADB on a rooted phone
+
+ADB gives full control of a phone. The Android app can open it for the hub under **Settings > Background Services**, with root.
+
+| | Port 5555 through root (used) | Wireless debugging of Android 11 and newer (not used) |
+| --- | --- | --- |
+| Who gets in | A computer whose key was allowed on the screen of the phone. Keys that were allowed over USB count | A computer that was paired with a code on the screen |
+| Encryption | None by ADB. WireGuard encrypts it on the tailnet | TLS |
+| Port | 5555 | A new one each time it is turned on |
+| Network it can be limited to | The tailnet. The firewall rule is there before the port opens | None by Android. A rule could only follow after Android chose the port |
+| Without Wi-Fi | Works | Android turns it off |
+| After a restart | Closed, unless the owner installs the module | Usually off, because Android looks for a known Wi-Fi before there is one |
+
+ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for port 5555 is dropped unless it comes in through the VPN interface, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone and every other VPN.
+
+- **Only a press opens it.** The app first says what it opens and for whom, and then asks for root. Reading the state needs no root. No event, push message or notification leads to a root command, and the hub has no call for one.
+- **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the address of the phone, and for the module the path and SHA-256. Each is quoted for the shell, and the script checks the address again.
+- **The limit comes first.** If a rule cannot be set, the port stays closed. When the port is open, the app tries to reach it from the phone itself, which the firewall must refuse, and closes the port if that works. The rules are only removed once ADB has stopped listening.
+- **A phone whose ADB asks nobody is refused.** On some systems `ro.adb.secure` is off, and then every computer gets in without a key.
+- **An open port that is not limited** is shown as a warning, whoever opened it. Android drops the rules if its network service restarts, so the app looks each time the screen is open.
+- **After a restart the port is closed.** To open it again, the owner can install a Magisk module that is part of the app. It opens the port after every start, also before the phone is unlocked. The app checks the SHA-256 of the module, copies it to a folder that only root can write to, and checks it there again before Magisk gets it.
+- **Closing the port also takes the module away.** The module does nothing once the app is uninstalled.
+- An update of the app does not change an installed module. The app then says that it is outdated.
+- Every device on the tailnet can reach the port, as far as the access rules of the tailnet allow. The key of ADB decides who gets in. Old keys can be removed in the developer options with **Revoke USB debugging authorizations**.
+
 ## Desktop app
 
 - The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command.
