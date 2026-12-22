@@ -40,7 +40,8 @@ type BroadcastInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := discreetAPI{Group: huma.NewGroup(parent)}
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)

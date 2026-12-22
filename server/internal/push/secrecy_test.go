@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
@@ -65,6 +67,33 @@ func TestSecretsAndMessagesNeverReachTheLog(t *testing.T) {
 				t.Fatalf("logged a secret: %s", logged)
 			}
 		})
+	}
+}
+
+func TestARefusedTokenIsNotRepeatedToTheCaller(t *testing.T) {
+	t.Parallel()
+	api := coretest.Serve(t, newTokenService(t), coretest.Caller)
+	const token = "token-secret"
+	for name, body := range map[string]string{
+		"too long":       `{"token":"` + strings.Repeat(token, 400) + `"}`,
+		"unknown field":  `{"token":"` + token + `","deviceId":"n2"}`,
+		"wrong name":     `{"tokn":"` + token + `"}`,
+		"wrong type":     `{"token":["` + token + `"]}`,
+		"not an object":  `"` + token + `"`,
+		"broken JSON":    `{"token":"` + token + `"`,
+		"a space inside": `{"token":"` + token + ` "}`,
+	} {
+		response := api.Put("/devices/n1/push-tokens/fcm", strings.NewReader(body))
+		if response.Code != http.StatusUnprocessableEntity && response.Code != http.StatusBadRequest {
+			t.Errorf("%s: status = %d", name, response.Code)
+		}
+		problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes())
+		if problem.Detail == "" || (name != "a space inside" && (len(problem.Errors) == 0 || problem.Errors[0].Message == "" || problem.Errors[0].Location == "")) {
+			t.Errorf("%s: the answer does not say what is wrong: %s", name, response.Body)
+		}
+		if strings.Contains(response.Body.String(), "secret") {
+			t.Errorf("%s: the answer repeats the token: %s", name, response.Body)
+		}
 	}
 }
 
