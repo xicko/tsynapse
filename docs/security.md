@@ -36,6 +36,17 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
 - Development mode only listens on loopback and trusts its own node while the setting is empty.
 
+## Desktop app
+
+- The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command.
+- The page can call the commands in `capabilities/main.json` and nothing of Tauri's own, except to ask if notifications are allowed: no files, no processes, no shell. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
+- `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. The answer holds for one hub: another address switches both off. The hub must also trust this computer for them, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
+- Folders for agents are only added through the folder picker of the system.
+- The node gets its settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on.
+- A notification names the tool that an agent wants to use, not what it wants to run.
+- macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic.
+- Updates stay off until the owner adds a signing key. See `apps/desktop/README.md`.
+
 ## Requests the hub makes
 
 - A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.

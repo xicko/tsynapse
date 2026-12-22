@@ -123,7 +123,9 @@ A push message is sent when a request waits, when a turn ends, and when a sessio
 
 `apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
 
-On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
+The desktop app holds the hub address, the switches for this computer and the node process in Rust. The page gets that state over one channel and changes it with a fixed list of commands. `src/desktop/shell.web.ts` in `apps/mobile` finds those commands only inside the desktop app; in a browser and on a phone everything built on it is absent, so no control is left that does nothing.
+
+`TSYN_NODE_STOP_WITH_INPUT` ties a node to the program that started it: the node ends when its standard input closes. The desktop app sets it, so no node is left behind when the app is killed.
 
 ## Push
 
