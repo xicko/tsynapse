@@ -38,6 +38,7 @@ type Executor struct {
 	locate         func(name string) (string, error)
 	timing         timing
 	hub            *hubLink
+	versions       *versions
 	news           chan struct{}
 	roots          []string
 
@@ -56,6 +57,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		locate:    findProgram,
 		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit},
 		hub:       newHubLink(),
+		versions:  newVersions(),
 		news:      make(chan struct{}, 1),
 		sessions:  map[string]*session{},
 		boxes:     map[string]*outbox{},
@@ -143,7 +145,7 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 			if err != nil {
 				return
 			}
-			version, err := programVersion(ctx, program)
+			version, err := e.versions.of(ctx, program)
 			if err != nil {
 				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 				return

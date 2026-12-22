@@ -1,22 +1,14 @@
 package agent
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
-	"time"
 )
-
-const versionTimeout = 5 * time.Second
-
-var versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+[0-9A-Za-z.+-]*`)
 
 func findProgram(name string) (string, error) {
 	if runtime.GOOS == "windows" {
@@ -42,23 +34,6 @@ func programDirectories() []string {
 		directories = append([]string{filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin")}, directories...)
 	}
 	return directories
-}
-
-func programVersion(ctx context.Context, program string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
-	defer cancel()
-	command := exec.CommandContext(ctx, program, "--version")
-	command.Env = environment(os.Environ(), program)
-	command.WaitDelay = time.Second
-	output, err := command.Output()
-	if err != nil {
-		return "", errors.New("the program did not tell its version")
-	}
-	version := versionPattern.FindString(string(output))
-	if version == "" {
-		return "", errors.New("the program did not tell its version")
-	}
-	return version, nil
 }
 
 var passedVariables = []string{
