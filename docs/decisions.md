@@ -15,4 +15,5 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | Push goes through FCM and ntfy. OneSignal is dropped | One service less that sees notification contents. ntfy covers self-hosting |
 | 2026-12-22 | Push messages wait in memory, not in Postgres | A crash loses a few notifications but no data, because the app reads everything over REST. A stored queue would keep more notification text |
 | 2026-12-22 | No code comments anywhere | They go stale and harm later work. Reasons live in commits, pull requests and `docs/` |
-| 2026-12-22 | ADB subcommands are allowed by name, not refused by name | adb has many subcommands and options that act on the node, and some run another command after them. A list of refused names would miss the next one |
+| 2026-12-22 | The hub reads cron schedules with its own parser. A job with a fixed hour runs exactly once on a day the clock changes; one with `*` in the hour field follows real time | The common Go library skips the times in the missing hour and runs those in the repeated hour twice |
+| 2026-12-22 | A health check may reach private and tailnet addresses, but never loopback, link-local or cloud metadata addresses | Services at home are what it is for. The refused ones belong to the hub's own computer |

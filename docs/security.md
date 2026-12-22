@@ -25,6 +25,11 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - The hub believes a node about which phones it reaches. Any computer that may link can announce `adb`, so it can receive a PIN or typed text meant for a phone. Allow only logins and tags you trust with that.
 - The audit log names the ADB subcommand, never its arguments.
 
+## Requests the hub makes
+
+- A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.
+- The address is checked when it is dialled, after the name is resolved and again for every redirect. Loopback, link-local and cloud metadata addresses are refused, also when they are wrapped in an IPv6 address.
+
 ## Data
 
 - Secrets come from the environment. `gitleaks` runs in CI.
