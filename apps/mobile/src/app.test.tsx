@@ -7,9 +7,12 @@ import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
 import { createGate } from '@/testing/gate';
-import { startApp } from '@/testing/open-app';
+import { loadAppBeforeTests } from '@/testing/load-app';
 
 const hub = installFakeHub();
+
+loadAppBeforeTests();
+
 const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
 const node = {
   id: 'node-1',

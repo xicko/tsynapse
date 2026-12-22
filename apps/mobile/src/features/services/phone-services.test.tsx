@@ -5,6 +5,7 @@ import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
+import { loadAppBeforeTests } from '@/testing/load-app';
 
 jest.mock('expo-local-authentication', () => ({
   SecurityLevel: { NONE: 0 },
@@ -14,6 +15,8 @@ jest.mock('expo-local-authentication', () => ({
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
+
+loadAppBeforeTests();
 
 beforeEach(() => {
   resetPhone();
