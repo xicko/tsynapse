@@ -56,6 +56,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - The bodies of the requests that run take at most 8 MiB per method, or 32 MiB for `agent.approval`, `agent.start` and `agent.send`.
 - A side always goes on reading, also while its own frames wait, so two busy sides cannot block each other. A side that keeps sending requests without reading the answers loses the link.
 - A frame waits for its turn as long as the link moves, and then has 10 seconds. If it cannot be written, the link ends, so an answer is never lost on a link that stays open.
+- A side tests the link with a ping only when nothing arrived for 20 seconds. The answer to a ping is written by the side that reads, and on a busy link both sides could wait for each other that way.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
 The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery` and `wake` are open to every node, the others need [trust](security.md#nodes).

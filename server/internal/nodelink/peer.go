@@ -38,6 +38,7 @@ type Peer struct {
 	rooms    map[string]*room
 	refusals *refusals
 	turn     chan struct{}
+	heard    atomic.Bool
 
 	mutex   sync.Mutex
 	closed  bool
@@ -78,6 +79,7 @@ func (p *Peer) Run(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("read from the link: %w", err)
 		}
+		p.heard.Store(true)
 		var received frame
 		if err := json.Unmarshal(message, &received); err != nil {
 			return fmt.Errorf("decode a link frame: %w", err)
@@ -241,6 +243,9 @@ func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			if p.heard.Swap(false) {
+				continue
+			}
 			ping, cancel := context.WithTimeout(ctx, writeTimeout)
 			err := p.connection.Ping(ping)
 			cancel()
