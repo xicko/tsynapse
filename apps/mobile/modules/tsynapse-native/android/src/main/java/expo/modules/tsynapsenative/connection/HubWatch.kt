@@ -8,13 +8,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+internal interface Notice {
+  val isAllowed: Boolean
+
+  fun show(connection: Connection)
+}
+
 private val reconnectPauses = listOf(3_000L, 7_000L)
 
 internal class HubWatch(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val reconnect: () -> Unit,
-  private val announce: (Connection) -> Unit,
+  private val notice: Notice,
 ) {
   private val turn = Mutex()
 
@@ -32,11 +38,15 @@ internal class HubWatch(
       found = look(hubUrl)
     }
     if (settings.hubUrl != hubUrl || !settings.connectionServiceEnabled) return null
-    if (found != settings.connection) {
-      settings.connection = found
-      if (found == Connection.OK || settings.connectionNoticesEnabled) announce(found)
-    }
+    announce(found)
     return found
+  }
+
+  private fun announce(found: Connection) {
+    val news = if (settings.connectionNoticesEnabled && notice.isAllowed) found else Connection.OK
+    if (news == settings.announcedConnection) return
+    notice.show(news)
+    settings.announcedConnection = news
   }
 
   private suspend fun look(hubUrl: String): Connection = when (val answer = hub.identify(hubUrl)) {

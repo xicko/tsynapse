@@ -28,11 +28,11 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     get() = isOn(CONNECTION_NOTICES, default = true)
     set(enabled) = write(CONNECTION_NOTICES, enabled.toString())
 
-  var connection: Connection
-    get() = database.readableDatabase.read(CONNECTION).let { saved ->
+  var announcedConnection: Connection
+    get() = database.readableDatabase.read(ANNOUNCED_CONNECTION).let { saved ->
       Connection.entries.find { it.value == saved } ?: Connection.OK
     }
-    set(connection) = write(CONNECTION, connection.value)
+    set(connection) = write(ANNOUNCED_CONNECTION, connection.value)
 
   val pushTokenIsOutdated: Boolean
     get() = isOn(PUSH_OUTDATED, default = false)
@@ -101,7 +101,7 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     const val HUB_URL = "hub-url"
     const val DEVICE_ID = "device-id"
     const val ON_TAILNET = "hub-on-tailnet"
-    const val CONNECTION = "connection"
+    const val ANNOUNCED_CONNECTION = "announced-connection"
     const val CONNECTION_SERVICE = "connection-service"
     const val CONNECTION_NOTICES = "connection-notices"
     const val PUSH_SENT = "push-token-sent"

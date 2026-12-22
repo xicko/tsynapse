@@ -20,10 +20,17 @@ internal fun mayNotify(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
     PackageManager.PERMISSION_GRANTED
 
-internal class ConnectionNotice(private val context: Context) {
+internal class ConnectionNotice(private val context: Context) : Notice {
   private val notifications = NotificationManagerCompat.from(context)
 
-  fun show(connection: Connection) {
+  override val isAllowed: Boolean
+    get() = mayNotify(context) && notifications.areNotificationsEnabled() && !isChannelOff
+
+  private val isChannelOff: Boolean
+    get() = notifications.getNotificationChannelCompat(Channels.CONNECTION)?.importance ==
+      NotificationManagerCompat.IMPORTANCE_NONE
+
+  override fun show(connection: Connection) {
     when (connection) {
       Connection.OK -> hide()
       Connection.LOST -> post(R.string.tsynapse_connection_lost_title, R.string.tsynapse_connection_lost_text)
@@ -41,7 +48,7 @@ internal class ConnectionNotice(private val context: Context) {
       .setContentTitle(context.getString(title))
       .setContentText(context.getString(text))
       .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(text)))
-      .setContentIntent(openAppIntent(context, TAG, emptyMap()))
+      .setContentIntent(openAppIntent(context, TAG))
       .setAutoCancel(true)
       .setLocalOnly(true)
       .build()

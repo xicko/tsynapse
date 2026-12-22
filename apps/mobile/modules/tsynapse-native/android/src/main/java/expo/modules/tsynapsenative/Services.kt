@@ -48,7 +48,7 @@ internal class Services(
 
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
-  val watch = HubWatch(settings, hub, tailscale::connect, notice::show)
+  val watch = HubWatch(settings, hub, tailscale::connect, notice)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
@@ -71,15 +71,20 @@ internal class Services(
     schedule.start(settings.connectionServiceEnabled)
   }
 
+  fun startAfterRestart() {
+    forgetAnnouncement()
+    start()
+  }
+
   fun useConnectionService(enabled: Boolean) {
     settings.connectionServiceEnabled = enabled
-    if (!enabled) forgetConnection()
+    if (!enabled) forgetAnnouncement()
     start()
   }
 
   fun useConnectionNotices(enabled: Boolean) {
     settings.connectionNoticesEnabled = enabled
-    if (!enabled) notice.hide()
+    if (!enabled) forgetAnnouncement()
   }
 
   suspend fun deliver(): Boolean {
@@ -87,8 +92,8 @@ internal class Services(
     return push.register() && delivered
   }
 
-  private fun forgetConnection() {
-    settings.connection = Connection.OK
+  private fun forgetAnnouncement() {
+    settings.announcedConnection = Connection.OK
     notice.hide()
   }
 

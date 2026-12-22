@@ -27,7 +27,7 @@ class ServiceSettingsTest {
     assertNull(settings.deviceId)
     assertTrue(settings.connectionServiceEnabled)
     assertTrue(settings.connectionNoticesEnabled)
-    assertEquals(Connection.OK, settings.connection)
+    assertEquals(Connection.OK, settings.announcedConnection)
   }
 
   @Test
@@ -50,12 +50,12 @@ class ServiceSettingsTest {
     settings.useHub(HUB)
     settings.rememberDevice(HUB, "phone-1", onTailnet = true)
     settings.rememberPushToken(HUB, "phone-1", "abc")
-    settings.connection = Connection.LOST
+    settings.announcedConnection = Connection.LOST
     settings.useHub(OTHER)
     assertNull(settings.deviceId)
     assertFalse(settings.hubIsOnTailnet)
     assertFalse(settings.hasSentPushToken(HUB, "phone-1", "abc"))
-    assertEquals(Connection.OK, settings.connection)
+    assertEquals(Connection.OK, settings.announcedConnection)
   }
 
   @Test

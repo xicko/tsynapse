@@ -7,6 +7,7 @@ import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.testing.context
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,8 +38,21 @@ class ConnectionNoticeTest {
   }
 
   @Test
+  fun `knows when Android would not show it`() {
+    assertTrue(notice.isAllowed)
+    shadowOf(notifications).setNotificationsEnabled(false)
+    assertFalse(notice.isAllowed)
+    shadowOf(notifications).setNotificationsEnabled(true)
+    val channel = notifications.getNotificationChannel(Channels.CONNECTION)
+    channel.importance = NotificationManager.IMPORTANCE_NONE
+    notifications.createNotificationChannel(channel)
+    assertFalse(notice.isAllowed)
+  }
+
+  @Test
   fun `shows nothing without the permission`() {
     shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    assertFalse(notice.isAllowed)
     notice.show(Connection.LOST)
     assertTrue(notifications.activeNotifications.isEmpty())
   }

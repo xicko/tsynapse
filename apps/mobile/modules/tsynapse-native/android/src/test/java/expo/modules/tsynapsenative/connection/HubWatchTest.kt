@@ -15,14 +15,24 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private class FakeNotice : Notice {
+  override var isAllowed = true
+  val shown = mutableListOf<Connection>()
+
+  override fun show(connection: Connection) {
+    shown += connection
+  }
+}
+
 @RunWith(RobolectricTestRunner::class)
 class HubWatchTest {
   private val fixture = Fixture()
   private val hub = fixture.hub
   private val settings = fixture.settings
   private var reconnects = 0
-  private val announced = mutableListOf<Connection>()
-  private val watch = HubWatch(settings, fixture.link, { reconnects++ }, { announced += it })
+  private val notice = FakeNotice()
+  private val announced = notice.shown
+  private val watch = HubWatch(settings, fixture.link, { reconnects++ }, notice)
 
   @After
   fun close() = fixture.close()
@@ -46,7 +56,7 @@ class HubWatchTest {
   @Test
   fun `connects Tailscale and looks again`() = runTest {
     away()
-    val watch = HubWatch(settings, fixture.link, { back() }, { announced += it })
+    val watch = HubWatch(settings, fixture.link, { back() }, notice)
     assertEquals(Connection.OK, watch.check())
     assertEquals(2, hub.requests.size)
     assertTrue(announced.isEmpty())
@@ -88,6 +98,27 @@ class HubWatchTest {
   }
 
   @Test
+  fun `says that the hub is lost as soon as notices are switched on`() = runTest {
+    settings.connectionNoticesEnabled = false
+    away()
+    watch.check()
+    settings.connectionNoticesEnabled = true
+    repeat(2) { watch.check() }
+    assertEquals(listOf(Connection.LOST), announced)
+  }
+
+  @Test
+  fun `says that the hub is lost as soon as Android allows notifications`() = runTest {
+    notice.isAllowed = false
+    away()
+    watch.check()
+    assertTrue(announced.isEmpty())
+    notice.isAllowed = true
+    repeat(2) { watch.check() }
+    assertEquals(listOf(Connection.LOST), announced)
+  }
+
+  @Test
   fun `does nothing when it is off or there is no hub`() = runTest {
     settings.connectionServiceEnabled = false
     assertNull(watch.check())
@@ -100,16 +131,16 @@ class HubWatchTest {
   @Test
   fun `says nothing about a hub that is not used any more`() = runTest {
     away()
-    val watch = HubWatch(settings, fixture.link, { settings.useHub("http://other.test:7420") }, { announced += it })
+    val watch = HubWatch(settings, fixture.link, { settings.useHub("http://other.test:7420") }, notice)
     assertNull(watch.check())
     assertTrue(announced.isEmpty())
-    assertEquals(Connection.OK, settings.connection)
+    assertEquals(Connection.OK, settings.announcedConnection)
   }
 
   @Test
   fun `says nothing when it was switched off during the check`() = runTest {
     away()
-    val watch = HubWatch(settings, fixture.link, { settings.connectionServiceEnabled = false }, { announced += it })
+    val watch = HubWatch(settings, fixture.link, { settings.connectionServiceEnabled = false }, notice)
     assertNull(watch.check())
     assertTrue(announced.isEmpty())
   }
@@ -121,7 +152,7 @@ class HubWatchTest {
       reconnects++
       back()
     }
-    val watch = HubWatch(settings, fixture.link, reconnect, { announced += it })
+    val watch = HubWatch(settings, fixture.link, reconnect, notice)
     assertEquals(List(2) { Connection.OK }, List(2) { async { watch.check() } }.awaitAll())
     assertEquals(1, reconnects)
     assertTrue(announced.isEmpty())
