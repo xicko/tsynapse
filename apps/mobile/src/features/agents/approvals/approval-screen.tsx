@@ -1,0 +1,149 @@
+import type { AgentApproval, AgentSession } from '@tsynapse/api';
+import { useLocalSearchParams, router } from 'expo-router';
+import { Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { Button, Text, View, YStack } from 'tamagui';
+
+import { failureMessage } from '@/hub/failure';
+import { QueryView } from '@/queries/query-view';
+
+import { sessionHref } from '../agent-routes';
+import { readingWidth } from '../bottom-bar';
+import { Fact, Facts } from '../facts';
+import { providerName } from '../names';
+import { Notice } from '../notice';
+import { useSession } from '../sessions/session-queries';
+import { PlainText } from '../text/plain-text-view';
+import { useComputers } from '../use-computers';
+
+import { useApproval, useDecide, wasAnsweredBefore } from './approval-queries';
+import { DecisionBar } from './decision-bar';
+import { OutcomeBar } from './outcome-bar';
+import { inParts, isCut, requestSize } from './request';
+import { useReadToEnd } from './use-read-to-end';
+
+const splitRequest = 'This is too long for me to read before I allow it. Do it in smaller steps.';
+const focusable = Platform.OS === 'web' ? { tabIndex: 0 as const } : {};
+
+type RequestProps = { readonly approval: AgentApproval; readonly session: AgentSession };
+
+function Request({ summary }: { readonly summary: string }) {
+  const size = requestSize(summary);
+  return (
+    <YStack gap="$2">
+      <Text role="heading" fontSize="$3" color="$color9">
+        {size ? `The whole request, ${size}` : 'The whole request'}
+      </Text>
+      <YStack p="$3" rounded="$4" bg="$color2" borderWidth={1} borderColor="$borderColor">
+        {summary === '' ? (
+          <Text color="$color10">The request has no arguments.</Text>
+        ) : (
+          inParts(summary).map((part, index) => (
+            <PlainText key={index} code fontSize="$2">
+              {part}
+            </PlainText>
+          ))
+        )}
+      </YStack>
+    </YStack>
+  );
+}
+
+function ApprovalRequest({ approval, session }: RequestProps) {
+  const computers = useComputers();
+  const { reachedEnd, scroller, endMarker } = useReadToEnd();
+  const decide = useDecide(approval.id);
+  const pending = approval.status === 'pending';
+  const cut = isCut(approval.summary);
+  const away = computers.get(session.nodeId)?.connected === false;
+  const name = computers.nameOf(session.nodeId);
+
+  const blocked = () => {
+    if (cut) return 'It is too long to show here in full, so it can only be denied.';
+    if (computers.loading) return 'Looking up which computer asks…';
+    if (away) return `${name} is not connected and cannot hear a yes. A no waits for it.`;
+    if (!reachedEnd) return 'Read the request to its end to allow it.';
+    return undefined;
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+      <ScrollView
+        {...scroller}
+        {...focusable}
+        testID="approval-request"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          padding: 16,
+          width: '100%',
+          maxWidth: readingWidth,
+          alignSelf: 'center',
+        }}
+      >
+        <YStack gap="$4" pb="$4">
+          <Facts>
+            <Fact label="Computer">{name}</Fact>
+            <Fact label="Folder" code>
+              {session.directory}
+            </Fact>
+            <Fact label="Agent">{providerName(session.provider)}</Fact>
+            <Fact label="Session">{session.title}</Fact>
+            <Fact label="Tool">{approval.tool}</Fact>
+          </Facts>
+          {pending && away ? (
+            <Notice
+              title={`${name} is not connected`}
+              message="The agent waits for it to be back."
+            />
+          ) : null}
+          <Request summary={approval.summary} />
+        </YStack>
+        <View {...endMarker} />
+        <Button self="flex-start" onPress={() => router.dismissTo(sessionHref(session.id))}>
+          Open the session
+        </Button>
+      </ScrollView>
+      {pending ? (
+        <DecisionBar
+          approval={approval}
+          decide={decide}
+          blocked={blocked()}
+          suggestedReason={cut ? splitRequest : ''}
+        />
+      ) : (
+        <OutcomeBar
+          approval={approval}
+          tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
+        />
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+function LoadedApproval({ approval }: { readonly approval: AgentApproval }) {
+  return (
+    <QueryView
+      query={useSession(approval.sessionId)}
+      loading="Loading where it asks…"
+      failed="Could not load the session"
+    >
+      {(session) => <ApprovalRequest approval={approval} session={session} />}
+    </QueryView>
+  );
+}
+
+export function ApprovalScreen() {
+  const { approvalId } = useLocalSearchParams<{ approvalId: string }>();
+  return (
+    <View flex={1} bg="$background">
+      <QueryView
+        key={approvalId}
+        query={useApproval(approvalId)}
+        loading="Loading the request…"
+        failed="Could not load the request"
+      >
+        {(approval) => <LoadedApproval approval={approval} />}
+      </QueryView>
+    </View>
+  );
+}

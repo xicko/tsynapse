@@ -1,0 +1,385 @@
+import type { AgentEvent } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { confirm } from '@tsynapse/ui';
+
+import { installFakeAppState } from '@/testing/fake-app-state';
+import { createGate } from '@/testing/gate';
+
+import { sessionHref } from '../agent-routes';
+import { useSeenStore } from '../overview/seen-store';
+import { installFakeAgents } from '../testing/fake-agents';
+
+import { catchUpSize, earlierSize, openingSize } from './timeline';
+
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(),
+}));
+
+const sure = jest.mocked(confirm);
+const agents = installFakeAgents();
+const appState = installFakeAppState();
+const { hub } = agents;
+
+const eventsPath = '/agent-sessions/{sessionId}/events';
+const openSession = (id: string) => agents.open(`/agents/${id}`);
+const timeline = () => screen.getByTestId('timeline');
+
+function sequences(): readonly (number | 'news')[] {
+  const { data } = timeline().props as { data: readonly (AgentEvent | 'news')[] };
+  return data.map((row) => (row === 'news' ? row : row.sequence));
+}
+
+function range(first: number, last: number): readonly number[] {
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+}
+
+function scrollTo(offset: number, content = 5_000) {
+  const contentOffset = { x: 0, y: offset };
+  const layoutMeasurement = { width: 390, height: 600 };
+  const contentSize = { width: 390, height: content };
+  fireEvent.scroll(timeline(), { nativeEvent: { contentOffset, layoutMeasurement, contentSize } });
+}
+
+function askedRanges(): readonly string[] {
+  return hub.requests
+    .filter(({ path }) => path.endsWith('/events'))
+    .map(({ query }) => `${query['after']}+${query['limit']}`);
+}
+
+describe('a long session', () => {
+  test('opens at its end without reading the thousands of events before', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 6_000);
+    await openSession(session.id);
+    expect(await screen.findByText('event 6000')).toBeOnTheScreen();
+    expect(sequences()).toEqual(range(6_000 - openingSize + 1, 6_000));
+    expect(askedRanges()).toEqual([`${6_000 - openingSize}+${catchUpSize}`]);
+  });
+
+  test('loads what happened before on the way up, once, without gaps or doubles', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 1_000);
+    await openSession(session.id);
+    await screen.findByText('event 1000');
+    const asked = askedRanges().length;
+    scrollTo(4_400);
+    scrollTo(300);
+    scrollTo(200);
+    scrollTo(100);
+    await waitFor(() => expect(sequences()).toHaveLength(openingSize + earlierSize));
+    expect(sequences()).toEqual(range(1_000 - openingSize - earlierSize + 1, 1_000));
+    expect(askedRanges()).toHaveLength(asked + 1);
+    scrollTo(3_000);
+    scrollTo(100);
+    await waitFor(() => expect(sequences()).toHaveLength(openingSize + 2 * earlierSize));
+    expect(sequences()).toEqual(range(1_000 - openingSize - 2 * earlierSize + 1, 1_000));
+  });
+
+  test('reaches its start and then offers nothing more', async () => {
+    const session = agents.session();
+    agents.writeMany(session, openingSize + 30);
+    await openSession(session.id);
+    fireEvent.press(await screen.findByRole('button', { name: 'Show earlier' }));
+    expect(await screen.findByText('The start of the session')).toBeOnTheScreen();
+    expect(sequences()).toEqual(range(1, openingSize + 30));
+    expect(askedRanges().at(-1)).toBe('0+30');
+    expect(screen.queryByRole('button', { name: 'Show earlier' })).toBeNull();
+  });
+
+  test('says when the earlier events do not load and tries again on request', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 300);
+    await openSession(session.id);
+    await screen.findByText('event 300');
+    hub.fail('get', eventsPath, 422, { detail: 'no' });
+    fireEvent.press(screen.getByRole('button', { name: 'Show earlier' }));
+    expect(await screen.findByText('Could not load what happened before.')).toBeOnTheScreen();
+    expect(screen.getByText('event 300')).toBeOnTheScreen();
+    const asked = askedRanges().length;
+    scrollTo(300);
+    scrollTo(100);
+    await agents.wait(1_000);
+    expect(askedRanges()).toHaveLength(asked);
+  });
+
+  test('a session without events says so', async () => {
+    const session = agents.session({ state: 'starting' });
+    await openSession(session.id);
+    expect(await screen.findByText('The start of the session')).toBeOnTheScreen();
+    expect(sequences()).toEqual([]);
+  });
+});
+
+describe('following a session', () => {
+  test('new events appear as they happen and are asked for from the last known one', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 6);
+    await openSession(session.id);
+    await screen.findByText('event 6');
+    await hub.connect();
+    agents.write(session, { text: 'the tests pass now' });
+    agents.announceEvents(session);
+    expect(await screen.findByText('the tests pass now')).toBeOnTheScreen();
+    expect(askedRanges().at(-1)).toBe(`6+${catchUpSize}`);
+    expect(sequences()).toEqual(range(1, 7));
+  });
+
+  test('a burst of events while one read is on its way ends complete and in order', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    const slow = createGate();
+    hub.answer('get', eventsPath, async ({ query }) => {
+      const after = Number(query['after']);
+      const items = (agents.known.events.get(session.id) ?? []).slice(after, after + 500);
+      await slow.pass();
+      return { items };
+    });
+    for (let burst = 0; burst < 20; burst += 1) {
+      agents.writeMany(session, 3);
+      agents.announceEvents(session);
+    }
+    await waitFor(() => expect(slow.wasReached()).toBe(true));
+    slow.open();
+    await waitFor(() => expect(sequences()).toEqual(range(11, 120)));
+    expect(askedRanges().length).toBeLessThan(8);
+  });
+
+  test('reconnecting in the middle of a session catches up over several pages', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    hub.disconnect();
+    agents.writeMany(session, 2 * catchUpSize + 40);
+    await agents.wait(5_000);
+    await hub.connect();
+    await waitFor(() => expect(sequences()).toEqual(range(11, 60 + 2 * catchUpSize + 40)));
+  });
+
+  test('a page that fails in the middle of catching up leaves no gap', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    const asked = askedRanges().length;
+    agents.writeMany(session, 2 * catchUpSize);
+    let failures = 0;
+    hub.answer('get', eventsPath, ({ query }) => {
+      const after = Number(query['after']);
+      if (after === 60 + catchUpSize && failures === 0) {
+        failures += 1;
+        throw new TypeError('Network request failed');
+      }
+      const events = agents.known.events.get(session.id) ?? [];
+      return { items: events.slice(after, after + Number(query['limit'])) };
+    });
+    agents.announceEvents(session);
+    await waitFor(() => expect(sequences()).toEqual(range(11, 60 + 2 * catchUpSize)));
+    expect(failures).toBe(1);
+    const twice = `${60 + catchUpSize}+${catchUpSize}`;
+    expect(askedRanges().slice(asked, asked + 3)).toEqual([`60+${catchUpSize}`, twice, twice]);
+  });
+
+  test('coming back from the background catches up', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    appState.change('background');
+    agents.writeMany(session, 75);
+    await agents.wait(600_000);
+    expect(sequences()).toEqual(range(11, 60));
+    appState.change('active');
+    await hub.connect();
+    await waitFor(() => expect(sequences()).toEqual(range(11, 135)));
+  });
+
+  test('still follows, more slowly, while the events do not arrive', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 5);
+    await openSession(session.id);
+    await screen.findByText('event 5');
+    agents.write(session, { text: 'found without an event' });
+    await agents.wait(6_000);
+    expect(await screen.findByText('found without an event')).toBeOnTheScreen();
+  });
+
+  test('keeps the place of a reader who scrolled up and counts what is new', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    expect(screen.queryByRole('button', { name: 'Latest' })).toBeNull();
+    scrollTo(4_400);
+    scrollTo(2_000);
+    expect(screen.getByRole('button', { name: 'Latest' })).toBeOnTheScreen();
+    agents.writeMany(session, 3);
+    agents.announceEvents(session);
+    fireEvent.press(await screen.findByRole('button', { name: '3 new' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /new|Latest/ })).toBeNull());
+  });
+});
+
+describe('what the owner has seen', () => {
+  const seen = (id: string) => useSeenStore.getState().byHub[hub.url]?.sequences[id];
+
+  test('marks the end as seen only while it is on the screen', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    await openSession(session.id);
+    await screen.findByText('event 60');
+    await hub.connect();
+    expect(seen(session.id)).toBe(60);
+    scrollTo(4_400);
+    scrollTo(2_000);
+    agents.writeMany(session, 1);
+    agents.announceEvents(session);
+    await screen.findByRole('button', { name: '1 new' });
+    expect(seen(session.id)).toBe(60);
+    scrollTo(4_400);
+    expect(seen(session.id)).toBe(61);
+  });
+
+  test('shows where the news start after a while away', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 60);
+    act(() => useSeenStore.getState().look(hub.url, session.id, 57));
+    await openSession(session.id);
+    expect(await screen.findByText('Since you looked')).toBeOnTheScreen();
+    expect(sequences()).toEqual([...range(11, 57), 'news', ...range(58, 60)]);
+  });
+});
+
+describe('what programs wrote', () => {
+  test('is plain text with hidden characters made visible and long output folded', async () => {
+    const session = agents.session();
+    const output = range(1, 200)
+      .map((line) => `line ${line}`)
+      .join('\n');
+    agents.write(
+      session,
+      { kind: 'prompt', text: 'look at this' },
+      {
+        kind: 'message',
+        text: '<b>bold</b> [link](https://example.com) pay\u200Bpal \u202Egnp.sh',
+      },
+      { kind: 'tool', tool: 'Bash', detail: 'command: ls' },
+      { kind: 'result', tool: 'Bash', text: output, detail: 'failed' },
+    );
+    await openSession(session.id);
+    expect(
+      await screen.findByText(
+        '<b>bold</b> [link](https://example.com) pay\\u{200B}pal \\u{202E}gnp.sh',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByText('Bash failed')).toBeOnTheScreen();
+    expect(screen.queryByText(/line 200/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Show 194 more lines' }));
+    expect(screen.getByText(/line 200$/)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.queryByText(/line 200/)).toBeNull();
+  });
+});
+
+describe('talking to a session', () => {
+  const messagePath = '/agent-sessions/{sessionId}/messages';
+  const field = () => screen.getByLabelText('Message to the agent');
+  const sendButton = () => screen.getByRole('button', { name: 'Send the message' });
+
+  test('sends a message once and clears the field', async () => {
+    const session = agents.session({ state: 'idle' });
+    await openSession(session.id);
+    const slow = createGate();
+    hub.answer('post', messagePath, async () => {
+      await slow.pass();
+      return undefined;
+    });
+    await screen.findByLabelText('Message to the agent');
+    expect(sendButton()).toBeDisabled();
+    fireEvent.changeText(field(), '   ');
+    expect(sendButton()).toBeDisabled();
+    fireEvent.changeText(field(), 'Go on\nwith the rest');
+    fireEvent.press(sendButton());
+    fireEvent.press(sendButton());
+    await waitFor(() => expect(slow.wasReached()).toBe(true));
+    slow.open();
+    await waitFor(() => expect(field().props['value']).toBe(''));
+    const sent = hub.requests.filter(({ method }) => method === 'POST');
+    expect(sent.map(({ body }) => body)).toEqual([{ text: 'Go on\nwith the rest' }]);
+  });
+
+  test('keeps the message and says why it did not arrive', async () => {
+    const session = agents.session({ state: 'stopped' });
+    hub.fail('post', messagePath, 409, { detail: 'this session cannot continue, start a new one' });
+    await openSession(session.id);
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    fireEvent.press(sendButton());
+    expect(await screen.findByText('Message: failed')).toBeOnTheScreen();
+    expect(screen.getByText('this session cannot continue, start a new one')).toBeOnTheScreen();
+    expect(field().props['value']).toBe('Go on');
+  });
+
+  test('does not claim a failure when the hub did not answer', async () => {
+    const session = agents.session();
+    await openSession(session.id);
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    hub.reachable = false;
+    fireEvent.press(sendButton());
+    expect(await screen.findByText('Message: not confirmed')).toBeOnTheScreen();
+  });
+
+  test('stops only after a second look', async () => {
+    const session = agents.session();
+    const stopPath = '/agent-sessions/{sessionId}/stop';
+    hub.answer('post', stopPath, () => {
+      agents.change(session, { state: 'stopped' });
+      return undefined;
+    });
+    await openSession(session.id);
+    const stop = await screen.findByRole('button', { name: 'Stop the agent' });
+    sure.mockResolvedValueOnce(false);
+    fireEvent.press(stop);
+    await agents.wait(1_000);
+    expect(sure).toHaveBeenCalledWith(expect.objectContaining({ title: 'Stop this agent?' }));
+    expect(hub.countOf('post', stopPath)).toBe(0);
+    sure.mockResolvedValueOnce(true);
+    fireEvent.press(stop);
+    expect(
+      await screen.findByRole('button', { name: 'Start again with the same settings' }),
+    ).toBeOnTheScreen();
+    expect(hub.countOf('post', stopPath)).toBe(1);
+  });
+
+  test('says when the computer of a running session is away', async () => {
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    await openSession(agents.session().id);
+    expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
+  });
+
+  test('a session that does not exist can be left', async () => {
+    hub.fail('get', '/agent-sessions/{sessionId}', 404, {
+      detail: 'the agent session does not exist',
+    });
+    const app = await openSession(agents.session().id);
+    expect(await screen.findByText('the agent session does not exist')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/agents'));
+  });
+});
+
+test('the way to a session is safe for any id', () => {
+  expect(sessionHref('a/b')).toEqual({
+    pathname: '/agents/[sessionId]',
+    params: { sessionId: 'a/b' },
+  });
+});

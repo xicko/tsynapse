@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+
+import { useUnfoldedStore } from '../text/unfolded-store';
+
+const endZone = 40;
+const slack = 4;
+
+export type ListHandle = { readonly scrollToEnd: () => void };
+
+export type ScrollPlace = {
+  readonly offset: number;
+  readonly viewport: number;
+  readonly content: number;
+};
+
+export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>): ScrollPlace {
+  return {
+    offset: nativeEvent.contentOffset.y,
+    viewport: nativeEvent.layoutMeasurement.height,
+    content: nativeEvent.contentSize.height,
+  };
+}
+
+export function useFollowEnd() {
+  const list = useRef<ListHandle>(null);
+  const known = useRef({ offset: 0, following: true });
+  const [following, setFollowing] = useState(true);
+
+  const follow = (next: boolean) => {
+    known.current.following = next;
+    setFollowing(next);
+  };
+
+  useEffect(
+    () =>
+      useUnfoldedStore.subscribe(() => {
+        known.current.following = false;
+        setFollowing(false);
+      }),
+    [],
+  );
+
+  return {
+    list,
+    following,
+    moved: ({ offset, viewport, content }: ScrollPlace): boolean => {
+      const left = content - viewport - offset;
+      const movedUp = offset < known.current.offset - 1;
+      known.current.offset = offset;
+      if (movedUp) follow(left <= slack);
+      else if (left <= endZone) follow(true);
+      return movedUp;
+    },
+    resized: () => {
+      if (known.current.following) list.current?.scrollToEnd();
+    },
+    jumpToEnd: () => {
+      follow(true);
+      list.current?.scrollToEnd();
+    },
+  };
+}

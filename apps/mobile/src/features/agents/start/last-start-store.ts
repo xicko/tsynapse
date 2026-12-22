@@ -1,0 +1,60 @@
+import { create } from 'zustand';
+
+import { storage, storageKeys } from '@/storage/storage';
+
+import { policies, type ApprovalPolicy } from '../names';
+
+import type { Choices, ComputerChoice } from './choices';
+
+export type LastStart = { readonly policy: ApprovalPolicy; readonly choices: Choices };
+
+type StartsByHub = Readonly<Record<string, LastStart>>;
+
+type LastStartState = {
+  readonly byHub: StartsByHub;
+  readonly remember: (hubUrl: string, start: LastStart) => void;
+};
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isChoice(value: unknown): value is ComputerChoice {
+  return (
+    isRecord(value) &&
+    typeof value['provider'] === 'string' &&
+    typeof value['model'] === 'string' &&
+    Array.isArray(value['directories']) &&
+    value['directories'].every((directory) => typeof directory === 'string')
+  );
+}
+
+function isStart(value: unknown): value is LastStart {
+  return (
+    isRecord(value) &&
+    policies.some((policy) => policy.value === value['policy']) &&
+    isRecord(value['choices']) &&
+    Object.values(value['choices']).every(isChoice)
+  );
+}
+
+export function savedStarts(): StartsByHub {
+  try {
+    const saved: unknown = JSON.parse(storage.getString(storageKeys.agentsLastStart) ?? '{}');
+    if (!isRecord(saved)) return {};
+    return Object.fromEntries(
+      Object.entries(saved).filter((entry): entry is [string, LastStart] => isStart(entry[1])),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export const useLastStartStore = create<LastStartState>((set, get) => ({
+  byHub: savedStarts(),
+  remember: (hubUrl, start) => {
+    const byHub = { ...get().byHub, [hubUrl]: start };
+    storage.set(storageKeys.agentsLastStart, JSON.stringify(byHub));
+    set({ byHub });
+  },
+}));

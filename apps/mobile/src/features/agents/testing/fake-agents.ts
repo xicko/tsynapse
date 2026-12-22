@@ -1,0 +1,228 @@
+import type {
+  AgentApproval,
+  AgentEvent,
+  AgentProviderList,
+  AgentSession,
+  Node,
+} from '@tsynapse/api';
+import { act } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import '@/app/_layout';
+import '@/app/(hub)/_layout';
+import '@/app/(hub)/(tabs)/_layout';
+import { useHubStore } from '@/hub/hub-store';
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+
+import '../approvals/approval-screen';
+import '../overview/agents-screen';
+import '../sessions/session-screen';
+import '../start/start-screen';
+import { savedSeen, useSeenStore } from '../overview/seen-store';
+import { savedStarts, useLastStartStore } from '../start/last-start-store';
+import { useUnfoldedStore } from '../text/unfolded-store';
+
+type Query = FakeRequest['query'];
+
+const start = Date.parse('2026-01-02T03:04:05Z');
+
+export function idOf(number: number): string {
+  return `0197a000-0000-7000-8000-${String(number).padStart(12, '0')}`;
+}
+
+export function computer(id: string, fields: Partial<Node> = {}): Node {
+  return {
+    id,
+    name: `${id}.example.ts.net`,
+    os: 'linux',
+    arch: 'amd64',
+    version: '0.1.0',
+    capabilities: ['agent'],
+    withheldCapabilities: [],
+    connected: true,
+    connectedAt: '2026-01-02T03:04:05Z',
+    ...fields,
+  };
+}
+
+function pageOf<Item>(items: readonly Item[], { limit = '30', cursor = '0' }: Query) {
+  const from = Number(cursor);
+  const to = from + Number(limit);
+  return { items: items.slice(from, to), ...(to < items.length ? { nextCursor: String(to) } : {}) };
+}
+
+export function installFakeAgents() {
+  const hub = installFakeHub();
+  let count = 0;
+  const known = {
+    nodes: [] as Node[],
+    providers: { items: [], problems: [] } as AgentProviderList,
+    sessions: [] as AgentSession[],
+    approvals: [] as AgentApproval[],
+    events: new Map<string, AgentEvent[]>(),
+  };
+
+  const sessionIn = ({ path }: FakeRequest) => {
+    const session = known.sessions.find(({ id }) => id === path.split('/')[2]);
+    if (!session) throw new Error(`No session for ${path}`);
+    return session;
+  };
+  const approvalIn = ({ path }: FakeRequest) => {
+    const approval = known.approvals.find(({ id }) => id === path.split('/')[2]);
+    if (!approval) throw new Error(`No approval for ${path}`);
+    return approval;
+  };
+
+  const agents = {
+    hub,
+    known,
+
+    session(fields: Partial<AgentSession> = {}): AgentSession {
+      count += 1;
+      const session: AgentSession = {
+        id: idOf(count),
+        nodeId: 'desk',
+        provider: 'claude',
+        directory: '/home/me/projects/shop',
+        title: 'claude in shop',
+        prompt: 'Fix the checkout test',
+        approvalPolicy: 'ask',
+        state: 'working',
+        lastSequence: 0,
+        createdBy: 'phone',
+        createdAt: new Date(start + count * 1_000).toISOString(),
+        updatedAt: new Date(start + count * 1_000).toISOString(),
+        ...fields,
+      };
+      known.sessions.unshift(session);
+      known.events.set(session.id, []);
+      return session;
+    },
+
+    approval(session: AgentSession, fields: Partial<AgentApproval> = {}): AgentApproval {
+      count += 1;
+      const approval: AgentApproval = {
+        id: idOf(count),
+        sessionId: session.id,
+        tool: 'Bash',
+        summary: 'command: pnpm test',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        ...fields,
+      };
+      known.approvals.unshift(approval);
+      return approval;
+    },
+
+    write(session: AgentSession, ...added: readonly Partial<AgentEvent>[]) {
+      const events = known.events.get(session.id) ?? [];
+      for (const event of added) {
+        const sequence = events.length + 1;
+        events.push({
+          sequence,
+          kind: 'message',
+          text: `event ${sequence}`,
+          at: new Date(start + sequence * 1_000).toISOString(),
+          ...event,
+        });
+      }
+      agents.change(session, { lastSequence: events.length, updatedAt: new Date().toISOString() });
+    },
+
+    writeMany(session: AgentSession, added: number) {
+      agents.write(session, ...Array.from({ length: added }, () => ({})));
+    },
+
+    change(session: AgentSession, fields: Partial<AgentSession>) {
+      known.sessions = known.sessions.map((other) =>
+        other.id === session.id ? { ...other, ...fields } : other,
+      );
+    },
+
+    settle(approval: AgentApproval, fields: Partial<AgentApproval>) {
+      known.approvals = known.approvals.map((other) =>
+        other.id === approval.id ? { ...other, ...fields } : other,
+      );
+    },
+
+    announceEvents(session: AgentSession) {
+      const sequence = known.events.get(session.id)?.length ?? 0;
+      hub.publish({ type: 'agent.event.created', data: { sessionId: session.id, sequence } });
+    },
+
+    announceApproval({ id, sessionId }: AgentApproval) {
+      hub.publish({ type: 'agent.approval.updated', data: { approvalId: id, sessionId } });
+    },
+
+    async open(initialUrl: string) {
+      act(() => useHubStore.getState().saveHubUrl(hub.url));
+      const app = renderRouter('./src/app', { initialUrl });
+      await agents.wait(100);
+      return app;
+    },
+
+    wait: (duration: number) => act(() => jest.advanceTimersByTimeAsync(duration)),
+  };
+
+  beforeEach(() => {
+    count = 0;
+    Object.assign(known, {
+      nodes: [computer('desk'), computer('laptop')],
+      providers: {
+        items: [
+          { nodeId: 'desk', name: 'claude', version: '2.1.0', directories: ['/home/me/projects'] },
+          { nodeId: 'laptop', name: 'codex', version: '0.99.1', directories: ['/code', '/sites'] },
+        ],
+        problems: [],
+      },
+      sessions: [],
+      approvals: [],
+      events: new Map(),
+    });
+    useSeenStore.setState({ byHub: savedSeen() });
+    useLastStartStore.setState({ byHub: savedStarts() });
+    useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
+
+    hub.answer('get', '/settings', {
+      alertsEnabled: true,
+      wakeEnabled: true,
+      updatedAt: '2026-01-02T03:04:05Z',
+    });
+    hub.answer('get', '/devices', { items: [] });
+    hub.answer('get', '/nodes', () => ({ items: known.nodes }));
+    hub.answer('get', '/agent-providers', () => known.providers);
+    hub.answer('get', '/agent-sessions', ({ query }) =>
+      pageOf(
+        known.sessions.filter(({ state }) => !query['state'] || state === query['state']),
+        query,
+      ),
+    );
+    hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
+    hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
+      const { after = '0', limit = '200' } = request.query;
+      const events = known.events.get(sessionIn(request).id) ?? [];
+      return { items: events.slice(Number(after), Number(after) + Number(limit)) };
+    });
+    hub.answer('get', '/agent-approvals', ({ query }) =>
+      pageOf(
+        known.approvals.filter(({ status }) => !query['status'] || status === query['status']),
+        query,
+      ),
+    );
+    hub.answer('get', '/agent-approvals/{approvalId}', approvalIn);
+    hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
+      const { decision, reason } = request.body as { decision: string; reason?: string };
+      const approval = approvalIn(request);
+      agents.settle(approval, {
+        status: decision === 'allow' ? 'allowed' : 'denied',
+        decidedBy: 'phone',
+        decidedAt: new Date().toISOString(),
+        ...(reason ? { reason } : {}),
+      });
+      return approvalIn(request);
+    });
+  });
+
+  return agents;
+}

@@ -4,6 +4,8 @@ import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, XStack } from 'tamagui';
 
+import { useWaitingApprovals } from '@/features/agents/approvals/approval-queries';
+
 import { TabItem } from './tab-item';
 import { tabs } from './tabs';
 
@@ -12,6 +14,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 export function TabBar({ state, navigation }: TabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const waiting = useWaitingApprovals().data?.length;
   const activeName = state.routes[state.index]?.name;
 
   const open = (name: string) => {
@@ -50,6 +53,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
             key={tab.name}
             tab={tab}
             active={tab.name === activeName}
+            waiting={tab.name === 'agents' ? waiting : undefined}
             onPress={() => open(tab.name)}
           />
         ))}

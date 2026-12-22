@@ -1,0 +1,164 @@
+import type { AgentSession } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+
+import { storage, storageKeys } from '@/storage/storage';
+
+import { installFakeAgents } from '../testing/fake-agents';
+
+import { arrangeSessions } from './arrange-sessions';
+import { savedSeen, useSeenStore } from './seen-store';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+
+const openList = () => agents.open('/agents');
+const agentsTab = () => screen.getByRole('tab', { name: /^Agents/ });
+
+function headingsAndCards(): readonly string[] {
+  return within(screen.getByTestId('agents-list'))
+    .getAllByText(/^(Needs your answer|Working now|Since you looked|Earlier|title .*)$/)
+    .map(({ props }) => String(props['children']));
+}
+
+const looked = (session: AgentSession, sequence: number) =>
+  act(() => useSeenStore.getState().look(hub.url, session.id, sequence));
+
+test('puts what needs an answer first, then what runs, then news, then the rest', async () => {
+  const old = agents.session({ title: 'title old', state: 'idle', lastSequence: 4 });
+  const news = agents.session({ title: 'title news', state: 'failed', lastSequence: 9 });
+  const running = agents.session({ title: 'title running', state: 'working' });
+  agents.approval(running);
+  looked(old, 4);
+  looked(news, 5);
+  await openList();
+  await screen.findByText('Needs your answer');
+  expect(headingsAndCards()).toEqual([
+    'Needs your answer',
+    'Working now',
+    'title running',
+    'Since you looked',
+    'title news',
+    'Earlier',
+    'title old',
+  ]);
+});
+
+test('an approval on the list leads to its own page and is never answered from the list', async () => {
+  const session = agents.session({ state: 'waiting' });
+  const approval = agents.approval(session, { summary: 'command: rm -rf build' });
+  const app = await openList();
+  expect(await screen.findByText('command: rm -rf build')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^(Allow|Deny)/ })).toBeNull();
+  fireEvent.press(
+    await screen.findByRole('button', {
+      name: 'Review the request for Bash, desk · shop · Claude Code',
+    }),
+  );
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/approvals/${approval.id}`));
+});
+
+test('the request that expires first comes first', async () => {
+  const session = agents.session({ state: 'waiting' });
+  const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  agents.approval(session, { tool: 'Second', expiresAt: inMinutes(6) });
+  agents.approval(session, { tool: 'First', expiresAt: inMinutes(2) });
+  agents.approval(session, { tool: 'Third', expiresAt: inMinutes(9) });
+  await openList();
+  await screen.findByText('First');
+  const tools = screen
+    .getAllByText(/^(First|Second|Third)$/)
+    .map(({ props }) => String(props['children']));
+  expect(tools).toEqual(['First', 'Second', 'Third']);
+});
+
+test('an agent that has run for weeks stays on top although many newer ones ended', async () => {
+  agents.session({ title: 'title old and running', state: 'working' });
+  for (let count = 0; count < 45; count += 1) agents.session({ state: 'idle' });
+  await openList();
+  expect(await screen.findByText('title old and running')).toBeOnTheScreen();
+});
+
+test('the tab shows on every screen how many requests wait, and follows changes', async () => {
+  const session = agents.session({ state: 'waiting' });
+  const first = agents.approval(session);
+  await agents.open('/devices');
+  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 1 request waits'));
+  await hub.connect();
+  agents.announceApproval(agents.approval(session));
+  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 2 requests wait'));
+  for (const approval of agents.known.approvals) agents.settle(approval, { status: 'denied' });
+  agents.announceApproval(first);
+  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents'));
+});
+
+test('an empty list says what to do and leads to the start', async () => {
+  const app = await openList();
+  expect(await screen.findByText('No agents yet')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Start an agent' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/agents/start'));
+});
+
+test('a failure is explained, and what did load stays usable', async () => {
+  const session = agents.session({ title: 'title running' });
+  agents.approval(session);
+  hub.fail('get', '/agent-approvals', 500, { detail: 'the database is away' });
+  await openList();
+  expect(await screen.findByText(/the database is away/)).toBeOnTheScreen();
+  expect(screen.getByText('title running')).toBeOnTheScreen();
+});
+
+test('without a hub it says so instead of showing an empty list', async () => {
+  hub.reachable = false;
+  await openList();
+  expect(await screen.findByText('The hub cannot be reached')).toBeOnTheScreen();
+  expect(screen.queryByText('No agents yet')).toBeNull();
+});
+
+describe('what is new', () => {
+  const session = (fields: Partial<AgentSession>) => agents.session({ state: 'idle', ...fields });
+  const names = (sessions: readonly AgentSession[]) => sessions.map(({ title }) => title);
+
+  test('nothing is new the first time the list is opened', async () => {
+    session({ title: 'title before' });
+    await openList();
+    await screen.findByText('title before');
+    expect(headingsAndCards()).toEqual(['Earlier', 'title before']);
+  });
+
+  test('a session is new when it went on after the owner looked', () => {
+    const seen = { since: Date.parse('2026-01-02T03:04:10.5Z'), sequences: {} };
+    const before = session({ title: 'before', updatedAt: '2026-01-02T03:04:10.49Z' });
+    const after = session({ title: 'after', updatedAt: '2026-01-02T03:04:11Z' });
+    const known = session({ title: 'known', lastSequence: 7, updatedAt: '2027-01-02T03:04:05Z' });
+    const { news, earlier } = arrangeSessions([before, after, known], {
+      ...seen,
+      sequences: { [known.id]: 7 },
+    });
+    expect(names(news)).toEqual(['after']);
+    expect(names(earlier)).toEqual(['known', 'before']);
+  });
+
+  test('two lists that overlap show a session once, in its newer form', () => {
+    const older = session({ title: 'older', updatedAt: '2026-01-02T03:04:05Z' });
+    const newer = {
+      ...older,
+      title: 'newer',
+      state: 'working',
+      updatedAt: '2026-01-02T03:04:05.5Z',
+    };
+    const { running, earlier } = arrangeSessions([older, newer as AgentSession, older], undefined);
+    expect(names(running)).toEqual(['newer']);
+    expect(earlier).toEqual([]);
+  });
+
+  test('is remembered over a restart, and damaged data is ignored', () => {
+    const one = session({});
+    looked(one, 3);
+    looked(one, 2);
+    expect(savedSeen()[hub.url]?.sequences).toEqual({ [one.id]: 3 });
+    for (const damaged of ['', '{', 'null', '7', '[1]', `{"${hub.url}":{"since":"x"}}`]) {
+      storage.set(storageKeys.agentsSeen, damaged);
+      expect(savedSeen()).toEqual({});
+    }
+  });
+});

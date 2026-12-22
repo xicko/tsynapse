@@ -1,5 +1,6 @@
 import {
   Bell,
+  Bot,
   Box,
   Clock,
   Layers2,
@@ -12,6 +13,7 @@ export const tabs = [
   { name: 'devices', title: 'Devices', icon: MonitorSmartphone },
   { name: 'notifications', title: 'Notifications', icon: Bell },
   { name: 'app-control', title: 'App Control', icon: Layers2 },
+  { name: 'agents', title: 'Agents', icon: Bot },
   { name: 'shell', title: 'Shell', icon: TerminalSquare },
   { name: 'message', title: 'Message', icon: MessageCircle },
   { name: 'storage', title: 'Storage', icon: Box },

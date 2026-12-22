@@ -1,0 +1,106 @@
+import type { AgentEvent } from '@tsynapse/api';
+import { memo, type ReactElement } from 'react';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { FoldableText } from '../text/foldable-text';
+import { PlainText } from '../text/plain-text-view';
+import { clockTime } from '../time';
+
+type EventProps = { readonly id: string; readonly event: AgentEvent };
+
+const stateTexts: Readonly<Record<string, string>> = {
+  starting: 'Starting',
+  working: 'Working',
+  waiting: 'Waits for your answer',
+  idle: 'Finished, your turn',
+  stopped: 'Stopped',
+  failed: 'Failed',
+};
+
+function Prompt({ id, event }: EventProps) {
+  return (
+    <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$color3">
+      <Text fontSize="$1" color="$color9">
+        {`You, ${clockTime(event.at)}`}
+      </Text>
+      <FoldableText id={id} kind="prose">
+        {event.text ?? ''}
+      </FoldableText>
+    </YStack>
+  );
+}
+
+function Message({ id, event }: EventProps) {
+  return (
+    <FoldableText id={id} kind="prose">
+      {event.text ?? ''}
+    </FoldableText>
+  );
+}
+
+function ToolCall({ id, event }: EventProps) {
+  return (
+    <YStack pl="$3" borderLeftWidth={2} borderColor="$blue8" gap="$1">
+      <PlainText fontSize="$2" fontWeight="600">
+        {event.tool || 'Tool'}
+      </PlainText>
+      {event.detail ? (
+        <FoldableText id={id} kind="code" fontSize="$1" color="$color10">
+          {event.detail}
+        </FoldableText>
+      ) : null}
+    </YStack>
+  );
+}
+
+function ToolResult({ id, event }: EventProps) {
+  const failed = event.detail === 'failed';
+  return (
+    <YStack pl="$3" borderLeftWidth={2} borderColor={failed ? '$red8' : '$color5'} gap="$1">
+      <PlainText fontSize="$1" color={failed ? '$red10' : '$color9'}>
+        {`${event.tool || 'Tool'} ${failed ? 'failed' : 'answered'}`}
+      </PlainText>
+      {event.text ? (
+        <FoldableText id={id} kind="code" fontSize="$1" color="$color10">
+          {event.text}
+        </FoldableText>
+      ) : null}
+    </YStack>
+  );
+}
+
+function StateChange({ event }: EventProps) {
+  const { text = '', tool, detail, at } = event;
+  const change = [tool, detail || (stateTexts[text] ?? text)].filter(Boolean).join(': ');
+  return (
+    <XStack justify="center" py="$1">
+      <PlainText fontSize="$1" color="$color9" text="center">
+        {`${change} · ${clockTime(at)}`}
+      </PlainText>
+    </XStack>
+  );
+}
+
+function Problem({ id, event }: EventProps) {
+  return (
+    <YStack pl="$3" borderLeftWidth={2} borderColor="$red8">
+      <FoldableText id={id} kind="prose" color="$red10">
+        {event.text ?? ''}
+      </FoldableText>
+    </YStack>
+  );
+}
+
+const views = {
+  prompt: Prompt,
+  message: Message,
+  tool: ToolCall,
+  result: ToolResult,
+  state: StateChange,
+  error: Problem,
+} as const satisfies Record<AgentEvent['kind'], (props: EventProps) => ReactElement>;
+
+export const EventRow = memo(function EventRow({ id, event }: EventProps) {
+  const View = views[event.kind];
+  return <View id={id} event={event} />;
+});

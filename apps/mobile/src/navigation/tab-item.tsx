@@ -1,3 +1,4 @@
+import { palette } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import Animated, {
   LinearTransition,
@@ -5,7 +6,7 @@ import Animated, {
   type EntryAnimationsValues,
   type ExitAnimationsValues,
 } from 'react-native-reanimated';
-import { Text, YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
 import type { Tab } from './tabs';
 
@@ -33,18 +34,52 @@ const reachable = Platform.OS === 'web' ? { tabIndex: 0 as const } : { accessibl
 
 const AnimatedYStack = Animated.createAnimatedComponent(YStack);
 
+const mostShown = 9;
+
+function waitingText(count: number): string {
+  return count === 1 ? '1 request waits' : `${count} requests wait`;
+}
+
+function WaitingBadge({ count }: { readonly count: number }) {
+  if (count === 0) return null;
+  return (
+    <View
+      position="absolute"
+      t={-6}
+      l={14}
+      minW={18}
+      height={18}
+      px={4}
+      rounded={9}
+      items="center"
+      justify="center"
+      bg={palette.red[9]}
+    >
+      <Text fontSize={11} lineHeight={18} fontWeight="700" color={palette.gray[1]}>
+        {count > mostShown ? `${mostShown}+` : count}
+      </Text>
+    </View>
+  );
+}
+
 type TabItemProps = {
   readonly tab: Tab;
   readonly active: boolean;
+  readonly waiting?: number;
   readonly onPress: () => void;
 };
 
-export function TabItem({ tab: { title, icon: Icon }, active, onPress }: TabItemProps) {
+export function TabItem({
+  tab: { title, icon: Icon },
+  active,
+  waiting = 0,
+  onPress,
+}: TabItemProps) {
   return (
     <AnimatedYStack
       layout={LinearTransition.duration(duration)}
       role="tab"
-      aria-label={title}
+      aria-label={waiting > 0 ? `${title}, ${waitingText(waiting)}` : title}
       aria-selected={active}
       {...reachable}
       flex={1}
@@ -57,7 +92,10 @@ export function TabItem({ tab: { title, icon: Icon }, active, onPress }: TabItem
       pressStyle={{ opacity: 0.7 }}
       onPress={onPress}
     >
-      {active ? <Icon /> : <Icon strokeWidth={1.3} color="$color8" />}
+      <View>
+        {active ? <Icon /> : <Icon strokeWidth={1.3} color="$color8" />}
+        <WaitingBadge count={waiting} />
+      </View>
       {active ? (
         <Animated.View {...labelMotion} style={{ overflow: 'hidden' }}>
           <Text fontSize={11} numberOfLines={1} text="center">

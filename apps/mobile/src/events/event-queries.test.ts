@@ -31,18 +31,21 @@ const everyKey = {
   files: fileKeys.list('photo'),
   file: fileKeys.detail('a'),
   space: fileKeys.space,
-  sessions: agentKeys.sessions,
+  runningSessions: agentKeys.runningSessions,
+  newestSessions: agentKeys.newestSessions,
   session: agentKeys.session('a'),
   otherSession: agentKeys.session('b'),
   sessionEvents: agentKeys.events('a'),
-  approvals: agentKeys.approvals,
+  approvals: agentKeys.waitingApprovals,
+  approval: agentKeys.approval('a'),
+  providers: agentKeys.providers,
 } satisfies Record<string, QueryKey>;
 
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
   'device.updated': ['devices', 'device'],
-  'devices.synced': ['devices', 'device', 'otherDevice'],
-  'node.updated': ['nodes', 'connections'],
+  'devices.synced': ['devices'],
+  'node.updated': ['nodes', 'providers'],
   'notification.created': ['notifications'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
@@ -50,9 +53,9 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'settings.updated': ['settings'],
   'file.created': ['files', 'space'],
   'file.deleted': ['files', 'file', 'space'],
-  'agent.session.updated': ['sessions', 'session'],
+  'agent.session.updated': ['runningSessions', 'newestSessions', 'session'],
   'agent.event.created': ['sessionEvents'],
-  'agent.approval.updated': ['approvals'],
+  'agent.approval.updated': ['approvals', 'approval'],
 };
 
 function eventOf(type: HubEvent['type']): HubEvent {

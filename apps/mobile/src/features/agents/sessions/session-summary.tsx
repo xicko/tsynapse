@@ -1,0 +1,66 @@
+import type { AgentSession } from '@tsynapse/api';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { useState } from 'react';
+import { Button, Text, XStack, YStack } from 'tamagui';
+
+import { readingWidth } from '../bottom-bar';
+import { Fact, Facts } from '../facts';
+import { folderName, policyInShort, providerName } from '../names';
+import { SessionState, stateLabel } from '../session-state';
+import { useDeviceName } from '../use-computers';
+
+type SessionSummaryProps = {
+  readonly session: AgentSession;
+  readonly computer: string;
+};
+
+function Details({ session, computer }: SessionSummaryProps) {
+  const device = useDeviceName(session.createdBy);
+  const agent = [providerName(session.provider), session.model].filter(Boolean).join(', ');
+  return (
+    <YStack px="$4" pb="$3">
+      <Facts>
+        <Fact label="Computer">{computer}</Fact>
+        <Fact label="Folder" code>
+          {session.directory}
+        </Fact>
+        <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
+        <Fact label="Started">
+          {`${new Date(session.createdAt).toLocaleString()} from ${device}`}
+        </Fact>
+      </Facts>
+    </YStack>
+  );
+}
+
+export function SessionSummary({ session, computer }: SessionSummaryProps) {
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const place = `${computer} · ${folderName(session.directory)}`;
+  const action = open ? 'Hide the details' : 'Show the details';
+  return (
+    <YStack borderBottomWidth={1} borderColor="$color3">
+      <YStack width="100%" maxW={readingWidth + 32} self="center">
+        <Button
+          chromeless
+          height="auto"
+          minH={44}
+          px="$4"
+          justify="flex-start"
+          aria-label={`${action}. ${stateLabel(session.state)}, ${place}`}
+          aria-expanded={open}
+          onPress={() => setOpen(!open)}
+        >
+          <XStack flex={1} minW={0} items="center" gap="$3">
+            <SessionState state={session.state} />
+            <Text flex={1} minW={0} text="left" fontSize="$2" color="$color9" numberOfLines={1}>
+              {place}
+            </Text>
+            <Chevron size={18} />
+          </XStack>
+        </Button>
+        {open ? <Details session={session} computer={computer} /> : null}
+      </YStack>
+    </YStack>
+  );
+}
