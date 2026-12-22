@@ -87,15 +87,15 @@ type ContentInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-files", http.MethodGet, "/files", tag, "List files, newest first", http.StatusOK), s.listFiles)
-	huma.Register(api, core.Operation("get-file", http.MethodGet, "/files/{fileId}", tag, "Read a file's details", http.StatusOK), s.getFile)
-	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
-	huma.Register(api, contentOperation(), s.getFileContent)
-	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
-	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), s.createUpload)
-	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), s.getUpload)
-	huma.Register(api, appendOperation(), s.appendUpload)
-	huma.Register(api, core.Operation("cancel-upload", http.MethodDelete, "/uploads/{uploadId}", tag, "Discard an unfinished upload", http.StatusNoContent), s.cancelUpload)
+	huma.Register(api, core.Operation("list-files", http.MethodGet, "/files", tag, "List files, newest first", http.StatusOK), concealed(s, s.listFiles))
+	huma.Register(api, core.Operation("get-file", http.MethodGet, "/files/{fileId}", tag, "Read a file's details", http.StatusOK), concealed(s, s.getFile))
+	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), concealed(s, s.deleteFile))
+	huma.Register(api, contentOperation(), concealed(s, s.getFileContent))
+	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), concealed(s, s.getFileSpace))
+	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), concealed(s, s.createUpload))
+	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), concealed(s, s.getUpload))
+	huma.Register(api, appendOperation(), concealed(s, s.appendUpload))
+	huma.Register(api, core.Operation("cancel-upload", http.MethodDelete, "/uploads/{uploadId}", tag, "Discard an unfinished upload", http.StatusNoContent), concealed(s, s.cancelUpload))
 }
 
 func contentOperation() huma.Operation {

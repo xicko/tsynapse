@@ -22,6 +22,7 @@ var (
 	errStalled     = huma.NewError(http.StatusRequestTimeout, "the chunk stopped arriving")
 	errCutShort    = huma.Error400BadRequest("the chunk ended early")
 	errStopping    = huma.Error503ServiceUnavailable("the hub is stopping, resume the upload when it is back")
+	errInternal    = huma.Error500InternalServerError("something went wrong")
 	errUnknown     = huma.Error401Unauthorized("the caller is unknown")
 )
 
@@ -30,7 +31,7 @@ func atOffset(problem error, offset int64) error {
 }
 
 func explain(ctx context.Context, err error) error {
-	if _, isProblem := errors.AsType[huma.StatusError](err); isProblem {
+	if isProblem(err) {
 		return err
 	}
 	if cause := interruptedBy(ctx); cause != nil {
