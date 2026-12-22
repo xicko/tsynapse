@@ -20,6 +20,8 @@ function store({ body }: FakeRequest) {
   return saved;
 }
 
+afterEach(() => jest.useRealTimers());
+
 beforeEach(() => {
   saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
   hub.answer('get', '/settings', () => saved);
@@ -49,9 +51,12 @@ test('a change shows at once and sends only that field', async () => {
   fireEvent.press(alerts());
   await waitFor(() => expect(saving.wasReached()).toBe(true));
   expect(alerts()).not.toBeChecked();
+  expect(alerts()).toBeBusy();
+  expect(wake()).not.toBeBusy();
   saving.open();
   await waitFor(() => expect(hub.countOf('get', '/settings')).toBe(2));
   expect(alerts()).not.toBeChecked();
+  expect(alerts()).not.toBeBusy();
   expect(hub.requests.find(({ method }) => method === 'PATCH')?.body).toEqual({
     alertsEnabled: false,
   });
@@ -74,6 +79,29 @@ test('a refused change goes back and says why, without undoing the other switch'
   await waitFor(() => expect(alerts()).toBeChecked());
   await waitFor(() => expect(saved.wakeEnabled).toBe(false));
   await waitFor(() => expect(wake()).not.toBeChecked());
+});
+
+test('a hub that stops answering leaves no change that only looks saved', async () => {
+  jest.useFakeTimers();
+  await open();
+  const silent = () => new Promise<never>(() => undefined);
+  hub.answer('patch', '/settings', silent);
+  fireEvent.press(alerts());
+  fireEvent.press(wake());
+  await act(() => jest.advanceTimersByTimeAsync(19_000));
+  expect(alerts()).toBeBusy();
+  expect(wake()).toBeBusy();
+  expect(hub.countOf('patch', '/settings')).toBe(1);
+
+  hub.answer('patch', '/settings', store);
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(screen.getByText('Change not confirmed')).toBeOnTheScreen();
+  expect(screen.getByText(/may or may not have been made/)).toBeOnTheScreen();
+  expect(alerts()).toBeChecked();
+  expect(alerts()).not.toBeBusy();
+  expect(wake()).not.toBeChecked();
+  expect(wake()).not.toBeBusy();
+  expect(saved).toMatchObject({ alertsEnabled: true, wakeEnabled: false });
 });
 
 test('a change made on another device arrives through its event', async () => {

@@ -29,7 +29,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 1. **Keys** go in `keys.ts`. Every query and `src/events/event-queries.ts` use them, so an event finds the query it refreshes. The compiler and `event-queries.test.ts` fail when an event has no entry.
 2. **Queries** take `api` from `useHub()` and go through `unwrap`, with the `signal` passed on. Lists with a cursor use `pagedQueryOptions`.
 3. **Lists** use `QueryList`, anything else `QueryView`. They show loading, empty, error, offline and stale data.
-4. **Changes** use a mutation. Show the pending value from the mutation instead of writing it into the cache, as `settings-queries.ts` does, so a failure needs no undo.
+4. **Changes** use a mutation. Show the pending value from the mutation instead of writing it into the cache, as `settings-queries.ts` does, so a failure needs no undo. Mark it as busy until the hub answers.
 5. **Forms** keep what was typed after a failure and show `fieldErrors(error)` under each `TextField`. A toast is hidden behind an open sheet, so inside a sheet the error goes in the sheet.
 6. **Sheets** are added to `src/sheets/app-sheets.tsx`. Ask before anything destructive with `confirm()`: `Alert.alert` does nothing on the web.
 

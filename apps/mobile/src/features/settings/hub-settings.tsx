@@ -1,6 +1,6 @@
 import { Check, Minus, X } from '@tamagui/lucide-icons';
 import { Section, StaleNotice } from '@tsynapse/ui';
-import { Button } from 'tamagui';
+import { Button, Spinner, View } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 
@@ -9,11 +9,21 @@ import { useChangeSettings, useSettings, type SettingsChange } from './settings-
 type SwitchRowProps = {
   readonly label: string;
   readonly value: boolean | undefined;
+  readonly saving: boolean;
   readonly onChange: (value: boolean) => void;
 };
 
-function SwitchRow({ label, value, onChange }: SwitchRowProps) {
+function SavingIcon() {
+  return (
+    <View width={16} height={16} items="center" justify="center">
+      <Spinner size="small" color="$color" />
+    </View>
+  );
+}
+
+function SwitchRow({ label, value, saving, onChange }: SwitchRowProps) {
   const known = value !== undefined;
+  const icon = known ? (value ? Check : X) : Minus;
   return (
     <Button
       justify="flex-start"
@@ -21,8 +31,9 @@ function SwitchRow({ label, value, onChange }: SwitchRowProps) {
       aria-label={label}
       aria-checked={value ?? false}
       aria-disabled={!known}
+      aria-busy={saving}
       disabled={!known}
-      icon={known ? (value ? Check : X) : Minus}
+      icon={saving ? SavingIcon : icon}
       onPress={() => onChange(!value)}
     >
       {known ? (value ? 'Enabled' : 'Disabled') : 'No data'}
@@ -31,7 +42,7 @@ function SwitchRow({ label, value, onChange }: SwitchRowProps) {
 }
 
 export function HubSettings() {
-  const { settings, error, fetchStatus, refetch } = useSettings();
+  const { settings, unsaved, error, fetchStatus, refetch } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
   const problem =
@@ -44,6 +55,7 @@ export function HubSettings() {
         <SwitchRow
           label="Device alerts"
           value={settings?.alertsEnabled}
+          saving={unsaved.alertsEnabled !== undefined}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
       </Section>
@@ -51,6 +63,7 @@ export function HubSettings() {
         <SwitchRow
           label="Wake-on-LAN"
           value={settings?.wakeEnabled}
+          saving={unsaved.wakeEnabled !== undefined}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
         />
       </Section>
