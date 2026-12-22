@@ -1,8 +1,11 @@
 package jobs
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
 func TestAScheduledJobRuns(t *testing.T) {
@@ -158,6 +161,18 @@ func TestASmallStepBackDoesNotRepeatARun(t *testing.T) {
 			t.Fatalf("the job ran %d times", len(runs))
 		}
 	})
+}
+
+func TestTheScheduleFollowsTheSystemClock(t *testing.T) {
+	t.Parallel()
+	const monotonicReading = "m="
+	dependencies := coretest.New(nil).Dependencies
+	if now := dependencies.Now(); !strings.Contains(now.String(), monotonicReading) {
+		t.Fatalf("%s has no monotonic reading to leave out", now)
+	}
+	if now := New(dependencies).dependencies.Now(); strings.Contains(now.String(), monotonicReading) {
+		t.Fatalf("%s hides a change of the system clock", now)
+	}
 }
 
 func TestAJobThatCannotBeScheduledDoesNotStopTheOthers(t *testing.T) {

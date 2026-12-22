@@ -33,6 +33,7 @@ type Service struct {
 }
 
 func New(dependencies core.Dependencies) *Service {
+	dependencies.Now = wallClock(dependencies.Now)
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
@@ -42,6 +43,10 @@ func New(dependencies core.Dependencies) *Service {
 		requests:     make(chan startRequest),
 		stopped:      make(chan struct{}),
 	}
+}
+
+func wallClock(now func() time.Time) func() time.Time {
+	return func() time.Time { return now().Round(0) }
 }
 
 func (s *Service) Run(ctx context.Context) error {
