@@ -19,6 +19,9 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - Commands are argument arrays. Nothing is joined into a shell string.
 - A node runs only the capabilities enabled in its own config. `terminal` and `agent` are off by default.
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
+- ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
+- A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.
+- The audit log names the ADB subcommand, never its arguments.
 
 ## Data
 
