@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.hub
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
+import java.net.InetAddress
 
 internal class RouteTaken {
   var onTailnet = false
@@ -11,10 +12,12 @@ internal class RouteTaken {
 internal class TailnetGuard(
   private val tunnel: Tunnel,
   private val hubIsOnTailnet: () -> Boolean,
+  private val isTailnetAddress: (InetAddress) -> Boolean = { it.isOnTailnet },
 ) : Interceptor {
   override fun intercept(chain: Interceptor.Chain): Response {
-    val onTailnet = chain.connection()?.route()?.socketAddress?.address?.isOnTailnet == true
-    if ((onTailnet || hubIsOnTailnet()) && !tunnel.isUp()) throw IOException("the tailnet is not connected")
+    val onTailnet = chain.connection()?.route()?.socketAddress?.address?.let(isTailnetAddress) == true
+    if (hubIsOnTailnet() && !onTailnet) throw IOException("the hub is on the tailnet, but this address is not")
+    if (onTailnet && !tunnel.isUp()) throw IOException("the tailnet is not connected")
     chain.request().tag(RouteTaken::class.java)?.onTailnet = onTailnet
     return chain.proceed(chain.request())
   }

@@ -30,7 +30,7 @@ class HubApiTest {
   @Test
   fun `asks the hub who this device is`() = runBlocking {
     val answer = api.me(hub.url) as HubAnswer.Accepted
-    assertEquals("phone-1", answer.body?.getString("deviceId"))
+    assertEquals("phone-1", answer.deviceId)
     assertEquals("GET /api/v1/me", hub.requests.single().let { "${it.method} ${it.path}" })
   }
 
@@ -91,6 +91,41 @@ class HubApiTest {
       assertEquals(HubAnswer.Unreachable, api.mirror(hub.url, "phone-1", "{}"))
     }
     assertEquals(strangers.size, hub.requests.size)
+  }
+
+  @Test
+  fun `reads the device id and nothing else`() = runBlocking {
+    val answers = mapOf(
+      """{"tags":["a"],"device":{"deviceId":"nested"},"deviceId":"phone-1","login":null}""" to "phone-1",
+      """{"deviceId":""}""" to null,
+      """{"deviceId":null}""" to null,
+      """{"deviceId":{"deviceId":"phone-1"}}""" to null,
+      "{}" to null,
+    )
+    for ((body, deviceId) in answers) {
+      hub.respond = { TestHub.json(body) }
+      assertEquals(body, HubAnswer.Accepted(deviceId, onTailnet = false), api.me(hub.url))
+    }
+  }
+
+  @Test
+  fun `an answer that is not one whole object is no answer`() = runBlocking {
+    val answers = listOf("", "[]", "\"phone-1\"", """{"deviceId":"phone-1"""", """{"deviceId":"phone-1"} {}""")
+    for (body in answers) {
+      hub.respond = { TestHub.json(body) }
+      assertEquals(body, HubAnswer.Unreachable, api.me(hub.url))
+    }
+  }
+
+  @Test
+  fun `a deeply nested answer does not end the app`() = runBlocking {
+    for (depth in listOf(5_000, 30_000, 65_000)) {
+      hub.respond = { TestHub.json("""{"a":""" + "[".repeat(depth)) }
+      withTimeout(5_000) { assertEquals(HubAnswer.Unreachable, api.me(hub.url)) }
+      hub.respond = { TestHub.json("""{"a":""" + "[".repeat(depth) + "]".repeat(depth) + "}") }
+      val answer = withTimeout(5_000) { api.me(hub.url) }
+      assertEquals(depth < 32_000, answer is HubAnswer.Accepted)
+    }
   }
 
   @Test

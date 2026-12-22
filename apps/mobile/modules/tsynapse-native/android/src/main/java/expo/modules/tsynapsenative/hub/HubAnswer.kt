@@ -1,9 +1,7 @@
 package expo.modules.tsynapsenative.hub
 
-import org.json.JSONObject
-
 internal sealed interface HubAnswer {
-  data class Accepted(val body: JSONObject?, val onTailnet: Boolean) : HubAnswer
+  data class Accepted(val deviceId: String?, val onTailnet: Boolean) : HubAnswer
 
   data class Refused(val status: Int) : HubAnswer {
     val isFinal: Boolean

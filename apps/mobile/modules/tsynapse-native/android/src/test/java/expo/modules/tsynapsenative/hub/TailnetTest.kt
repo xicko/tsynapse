@@ -58,18 +58,52 @@ class TailnetTest {
     assertTrue(tunnel.isUp())
   }
 
+  private class TailnetHub : AutoCloseable {
+    private val fixture = Fixture()
+    var tunnelIsUp = true
+    var addressIsOnTailnet = true
+    val hub = fixture.hub
+    val settings = fixture.settings
+    val api = HubApi(TailnetGuard({ tunnelIsUp }, settings::hubIsOnTailnet, { addressIsOnTailnet }), 2_000)
+    val link = HubLink(api, settings)
+
+    suspend fun send(): HubAnswer = link.asDevice(hub.url) { url, deviceId -> mirror(url, deviceId, "{}") }
+
+    override fun close() = fixture.close()
+  }
+
   @Test
-  fun `sends nothing outside the tailnet to a hub that lives on it`() = runBlocking {
-    Fixture().use { fixture ->
-      var tunnelIsUp = false
-      val api = HubApi(TailnetGuard({ tunnelIsUp }, fixture.settings::hubIsOnTailnet), 2_000)
-      fixture.settings.rememberDevice(fixture.hub.url, "phone-1", onTailnet = true)
+  fun `remembers that the hub lives on the tailnet`() = runBlocking {
+    TailnetHub().use { tailnet ->
+      assertTrue(tailnet.send() is HubAnswer.Accepted)
+      assertTrue(tailnet.settings.hubIsOnTailnet)
+    }
+  }
 
-      assertEquals(HubAnswer.Unreachable, api.mirror(fixture.hub.url, "phone-1", "{}"))
-      assertTrue(fixture.hub.requests.isEmpty())
+  @Test
+  fun `sends nothing to a tailnet address while the tunnel is down`() = runBlocking {
+    TailnetHub().use { tailnet ->
+      tailnet.tunnelIsUp = false
+      assertEquals(HubAnswer.Unreachable, tailnet.send())
+      assertFalse(tailnet.settings.hubIsOnTailnet)
+      assertTrue(tailnet.hub.requests.isEmpty())
+      tailnet.tunnelIsUp = true
+      assertTrue(tailnet.send() is HubAnswer.Accepted)
+    }
+  }
 
-      tunnelIsUp = true
-      assertTrue(api.mirror(fixture.hub.url, "phone-1", "{}") is HubAnswer.Accepted)
+  @Test
+  fun `a stranger that answers for the name of a tailnet hub gets nothing`() = runBlocking {
+    TailnetHub().use { tailnet ->
+      tailnet.send()
+      tailnet.hub.requests.clear()
+      tailnet.addressIsOnTailnet = false
+      for (tunnelIsUp in listOf(true, false)) {
+        tailnet.tunnelIsUp = tunnelIsUp
+        assertEquals(HubAnswer.Unreachable, tailnet.send())
+        assertEquals(HubAnswer.Unreachable, tailnet.link.identify(tailnet.hub.url))
+      }
+      assertTrue(tailnet.hub.requests.isEmpty())
     }
   }
 

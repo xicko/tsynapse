@@ -25,7 +25,4 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     val deviceId = (identity as? HubAnswer.Accepted)?.deviceId ?: return identity
     return if (deviceId == refusedId) HubAnswer.Refused(403) else api.call(hubUrl, deviceId)
   }
-
-  private val HubAnswer.Accepted.deviceId: String?
-    get() = body?.optString("deviceId")?.takeIf { it.isNotBlank() }
 }

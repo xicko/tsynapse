@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.hub
 
+import android.util.JsonReader
+import android.util.JsonToken
 import expo.modules.tsynapsenative.battery.Battery
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -11,9 +13,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.io.Reader
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -79,11 +81,23 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   }
 
   private fun readBody(response: Response, route: RouteTaken): HubAnswer = try {
-    HubAnswer.Accepted(JSONObject(response.peekBody(LONGEST_ANSWER).string()), route.onTailnet)
+    HubAnswer.Accepted(readDeviceId(response.peekBody(LONGEST_ANSWER).charStream()), route.onTailnet)
   } catch (_: IOException) {
     HubAnswer.Unreachable
-  } catch (_: JSONException) {
+  } catch (_: IllegalStateException) {
     HubAnswer.Unreachable
+  }
+
+  private fun readDeviceId(answer: Reader): String? = JsonReader(answer).use { json ->
+    var deviceId: String? = null
+    json.beginObject()
+    while (json.hasNext()) {
+      val isDeviceId = json.nextName() == "deviceId" && json.peek() == JsonToken.STRING
+      if (isDeviceId) deviceId = json.nextString() else json.skipValue()
+    }
+    json.endObject()
+    if (json.peek() != JsonToken.END_DOCUMENT) throw IOException("the answer goes on after its end")
+    deviceId?.takeIf { it.isNotBlank() }
   }
 
   private companion object {
