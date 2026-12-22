@@ -20,6 +20,16 @@ updates:
       tooling:
         patterns: ['*']
         update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(desktop)
+    groups:
+      rust:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
