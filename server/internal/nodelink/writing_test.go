@@ -10,16 +10,16 @@ import (
 )
 
 func TestASlowReaderGetsEveryAnswer(t *testing.T) {
+	const requests, pace = 12, writeTimeout - time.Second
 	quick := func(context.Context, json.RawMessage, *Stream) (any, error) { return struct{}{}, nil }
 	withoutBuffers(t, map[string]Handler{MethodADBRun: quick}, func(t *testing.T, client *client) {
-		const requests = 5
 		for number := range requests {
 			client.request(number, MethodADBRun, nil)
 		}
-		for range requests {
-			time.Sleep(3 * time.Second)
+		for number := range requests {
+			time.Sleep(pace)
 			if answer := client.answer(); answer.Error != nil {
-				t.Fatalf("answer = %+v", answer)
+				t.Fatalf("answer %d = %+v", number, answer)
 			}
 		}
 	})

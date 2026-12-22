@@ -3,32 +3,76 @@ package nodelink
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 )
 
 const smallBuffer = 2
 
-func TestOnlyAQuietLinkIsPinged(t *testing.T) {
+func TestOnlyAQuietLinkIsTested(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
-		go func() {
-			for {
-				if _, err := client.read(); err != nil {
-					return
-				}
-			}
-		}()
-		time.Sleep(pingInterval / 4)
+		tests := client.answerTests(0)
+		time.Sleep(testInterval / 4)
 		for range 10 {
-			time.Sleep(pingInterval / 2)
+			time.Sleep(testInterval / 2)
 			client.send(frame{Kind: kindCancel, ID: "n1"})
 		}
-		if pings := client.pings.Load(); pings != 0 {
-			t.Fatalf("a link that is in use was pinged %d times", pings)
+		if count := tests.Load(); count != 0 {
+			t.Fatalf("a link that is in use was tested %d times", count)
 		}
-		time.Sleep(3 * pingInterval)
-		if pings := client.pings.Load(); pings != 2 {
-			t.Fatalf("a quiet link was pinged %d times in three intervals, want 2", pings)
+		time.Sleep(3 * testInterval)
+		if count := tests.Load(); count != 2 {
+			t.Fatalf("a quiet link was tested %d times in three intervals, want 2", count)
+		}
+	})
+}
+
+func TestASlowLinkStaysOpen(t *testing.T) {
+	withoutBuffers(t, nil, func(t *testing.T, client *client) {
+		tests := client.answerTests(testTimeout - time.Second)
+		time.Sleep(time.Hour)
+		select {
+		case err := <-client.ended:
+			t.Fatalf("the link ended with %v after %d tests", err, tests.Load())
+		default:
+		}
+		if tests.Load() == 0 {
+			t.Fatal("a quiet link was never tested")
+		}
+	})
+}
+
+func TestALargeFrameThatIsStillArrivingKeepsTheLink(t *testing.T) {
+	received := make(chan int, 1)
+	take := func(_ context.Context, body json.RawMessage, _ *Stream) (any, error) {
+		received <- len(body)
+		return struct{}{}, nil
+	}
+	withoutBuffers(t, map[string]Handler{MethodAgentEvents: take}, func(t *testing.T, client *client) {
+		const parts, size = 40, 8 << 10
+		message, err := client.connection.Writer(t.Context(), websocket.MessageText)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pieces := []string{`{"kind":"request","id":"n1","method":"` + MethodAgentEvents + `","body":"`}
+		for range parts {
+			pieces = append(pieces, strings.Repeat("a", size))
+		}
+		for _, piece := range append(pieces, `"}`) {
+			time.Sleep(testInterval / 4)
+			if _, err := io.WriteString(message, piece); err != nil {
+				t.Fatalf("the link ended while a frame arrived: %v", err)
+			}
+		}
+		if err := message.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if arrived := <-received; arrived != parts*size+len(`""`) {
+			t.Fatalf("received %d bytes", arrived)
 		}
 	})
 }
@@ -48,11 +92,11 @@ func TestAQuietLinkStaysOpen(t *testing.T) {
 
 func TestASilentLinkEnds(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
-		time.Sleep(pingInterval / 2)
+		time.Sleep(testInterval / 2)
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		started := time.Now()
 		client.wantEnd(nil)
-		if waited := time.Since(started); waited < pingInterval || waited > 2*pingInterval+writeTimeout {
+		if waited := time.Since(started); waited < testInterval || waited > 2*testInterval+testTimeout {
 			t.Fatalf("the link ended after %v of silence", waited)
 		}
 	})

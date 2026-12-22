@@ -17,7 +17,6 @@ import (
 const (
 	readLimit    = 4 << 20
 	writeTimeout = 10 * time.Second
-	pingInterval = 20 * time.Second
 )
 
 var (
@@ -75,11 +74,10 @@ func (p *Peer) Run(ctx context.Context) error {
 	p.group.Go(func() { p.keepAlive(ctx, cancel) })
 	p.group.Go(func() { p.sendRefusals(ctx) })
 	for {
-		_, message, err := p.connection.Read(ctx)
+		message, err := p.listen(ctx)
 		if err != nil {
 			return fmt.Errorf("read from the link: %w", err)
 		}
-		p.heard.Store(true)
 		var received frame
 		if err := json.Unmarshal(message, &received); err != nil {
 			return fmt.Errorf("decode a link frame: %w", err)
@@ -236,28 +234,6 @@ func (p *Peer) takeTurn(ctx context.Context) error {
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
-	}
-}
-
-func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {
-	ticker := time.NewTicker(pingInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			if p.heard.Swap(false) {
-				continue
-			}
-			ping, cancel := context.WithTimeout(ctx, writeTimeout)
-			err := p.connection.Ping(ping)
-			cancel()
-			if err != nil {
-				stop()
-				return
-			}
-		}
 	}
 }
 

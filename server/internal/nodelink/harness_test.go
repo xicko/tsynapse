@@ -26,7 +26,6 @@ type client struct {
 	t          *testing.T
 	connection *websocket.Conn
 	wire       *wire
-	pings      *atomic.Int64
 	peer       *Peer
 	ended      chan error
 }
@@ -160,12 +159,7 @@ func withBuffers(t *testing.T, buffered int, handlers map[string]Handler, use fu
 			_ = server.Close()
 			<-served
 		}()
-		var pings atomic.Int64
 		connection, _, err := websocket.Dial(t.Context(), "ws://hub/", &websocket.DialOptions{
-			OnPingReceived: func(context.Context, []byte) bool {
-				pings.Add(1)
-				return true
-			},
 			HTTPClient: &http.Client{Transport: &http.Transport{DialContext: listener.dial}},
 		})
 		if err != nil {
@@ -173,7 +167,7 @@ func withBuffers(t *testing.T, buffered int, handlers map[string]Handler, use fu
 		}
 		defer func() { _ = connection.CloseNow() }()
 		connection.SetReadLimit(readLimit)
-		use(t, &client{t: t, connection: connection, wire: <-listener.wires, pings: &pings, peer: <-peers, ended: ended})
+		use(t, &client{t: t, connection: connection, wire: <-listener.wires, peer: <-peers, ended: ended})
 	})
 }
 
@@ -242,6 +236,31 @@ func (c *client) answer() frame {
 		c.t.Fatalf("received a %s, want a response", received.Kind)
 	}
 	return received
+}
+
+func (c *client) answerTests(pace time.Duration) *atomic.Int64 {
+	var tests atomic.Int64
+	go func() {
+		for {
+			select {
+			case <-c.t.Context().Done():
+				return
+			case <-time.After(pace):
+			}
+			received, err := c.read()
+			if err != nil {
+				return
+			}
+			if received.Kind != kindRequest || received.Method != methodTest {
+				continue
+			}
+			tests.Add(1)
+			if c.write(frame{Kind: kindResponse, ID: received.ID, Error: Errorf(CodeUnknownMethod, "not here")}) != nil {
+				return
+			}
+		}
+	}()
+	return &tests
 }
 
 func (c *client) wantEnd(want error) {
