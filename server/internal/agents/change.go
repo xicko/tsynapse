@@ -148,7 +148,7 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	for _, approval := range made.approvals {
 		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})
-		s.waiters.wake(approval.ID)
+		s.waiters.wake(waiting{nodeID: made.session.NodeID, approvalID: approval.ID})
 	}
 	if made.asked != nil {
 		s.pushRequest(ctx, made.session, *made.asked)

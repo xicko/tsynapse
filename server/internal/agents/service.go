@@ -37,8 +37,9 @@ const (
 	statusDenied  = "denied"
 	statusExpired = "expired"
 
-	kindState = "state"
-	kindError = "error"
+	kindPrompt = "prompt"
+	kindState  = "state"
+	kindError  = "error"
 )
 
 type Service struct {
@@ -53,6 +54,7 @@ type Service struct {
 	now          func() time.Time
 	locks        *locks
 	waiters      *waiters
+	pushes       *allowances
 	answerWindow time.Duration
 }
 
@@ -69,6 +71,7 @@ func New(dependencies core.Dependencies) *Service {
 		now:          dependencies.Now,
 		locks:        newLocks(),
 		waiters:      newWaiters(),
+		pushes:       newAllowances(),
 		answerWindow: defaultAnswerWindow,
 	}
 }

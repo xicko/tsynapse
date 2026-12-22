@@ -1,8 +1,10 @@
 package agents
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 func storable(text string) string {
@@ -15,6 +17,16 @@ func shortened(text string, limit int) string {
 		return text
 	}
 	return string(characters[:limit-1]) + "…"
+}
+
+func clipped(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	for limit > 0 && !utf8.RuneStart(text[limit]) {
+		limit--
+	}
+	return fmt.Sprintf("%s\n… %d more characters", text[:limit], utf8.RuneCountInString(text[limit:]))
 }
 
 func oneLine(text string, limit int) string {

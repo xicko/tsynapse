@@ -166,7 +166,9 @@ func TestARestartedHubStillTakesTheAnswer(t *testing.T) {
 		t.Fatalf("a yes that nobody could receive changed the request: %+v", pending)
 	}
 	again := b.askAgain(id, asked.id)
-	b.eventually("the computer asks again", func() bool { return b.service.waiters.present(uuid.MustParse(asked.id)) })
+	b.eventually("the computer asks again", func() bool {
+		return b.service.waiters.present(waiting{nodeID: workshop, approvalID: uuid.MustParse(asked.id)})
+	})
 	coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusOK)
 	if !again.wait(t).Allowed {
 		t.Fatal("the answer after the restart did not arrive")

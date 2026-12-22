@@ -29,6 +29,8 @@ var (
 	errUnknownApproval = errors.New("the approval does not exist")
 	errDecided         = errors.New("the request already has another answer")
 	errTooLate         = errors.New("the request expired before this answer")
+	errAskedAgain      = nodelink.Errorf(nodelink.CodeUnavailable, "the computer asked again")
+	errTooMany         = nodelink.Errorf(nodelink.CodeUnavailable, "too many requests of this computer wait for an answer")
 	errNotAsking       = errors.New("the computer is not connected, so it cannot receive the answer")
 )
 
@@ -37,8 +39,11 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 	if err != nil {
 		return nodelink.AgentDecision{}, nodelink.Errorf(nodelink.CodeInvalid, "the approval id is not valid")
 	}
-	woken, leave := s.waiters.join(approvalID)
-	defer leave()
+	waiter, err := s.waiters.join(waiting{nodeID: nodeID, approvalID: approvalID})
+	if err != nil {
+		return nodelink.AgentDecision{}, err
+	}
+	defer s.waiters.leave(waiter)
 
 	approval, err := s.ask(ctx, nodeID, approvalID, asked)
 	if err != nil {
@@ -50,7 +55,9 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 		select {
 		case <-ctx.Done():
 			return nodelink.AgentDecision{}, ctx.Err()
-		case <-woken:
+		case <-waiter.replaced:
+			return nodelink.AgentDecision{}, errAskedAgain
+		case <-waiter.woken:
 			approval, err = s.queries.GetAgentApproval(ctx, approvalID)
 		case <-deadline.C:
 			approval, err = s.expire(ctx, approval)
@@ -197,7 +204,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errTooLate
 			approval, err = made.expire(ctx, current)
 			return err
-		case given.allow && !s.waiters.present(current.ID):
+		case given.allow && !s.waiters.present(waiting{nodeID: made.session.NodeID, approvalID: current.ID}):
 			refusal = errNotAsking
 			return nil
 		}

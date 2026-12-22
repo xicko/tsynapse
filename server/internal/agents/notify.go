@@ -45,6 +45,13 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
 	message := compose(s.computer(ctx, session.NodeID))
+	allowed, firstRefusal := s.pushes.take(pushSource{nodeID: session.NodeID, urgent: message.Urgent}, s.now())
+	if firstRefusal {
+		s.logger.Warn("a computer causes too many push messages, some are left out", "node", session.NodeID, "urgent", message.Urgent)
+	}
+	if !allowed {
+		return
+	}
 	message.Title = oneLine(session.Title, pushLimit)
 	message.Category = pushCategory
 	if err := s.push.Send(ctx, message); err != nil {

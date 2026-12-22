@@ -19,11 +19,16 @@ const (
 	tokenLimit  = 200
 	detailLimit = 1000
 
+	promptLimit     = 400_000
+	eventTextLimit  = 65 << 10
+	eventToolDetail = 17 << 10
+	askingBodyLimit = 128 << 10
+
 	lostReason     = "the agent stopped because its node restarted"
 	lostWithResume = lostReason + ", send a message to continue"
 )
 
-var eventKinds = []string{"prompt", "message", "tool", "result", kindState, kindError}
+var eventKinds = []string{kindPrompt, "message", "tool", "result", kindState, kindError}
 
 type nodeHandlers struct {
 	service *Service
@@ -32,7 +37,7 @@ type nodeHandlers struct {
 
 func (n *nodeHandlers) approval(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var asked nodelink.AgentApproval
-	if err := json.Unmarshal(body, &asked); err != nil {
+	if len(body) > askingBodyLimit || json.Unmarshal(body, &asked) != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the approval request is not valid")
 	}
 	return n.service.await(ctx, n.nodeID, asked)
@@ -93,11 +98,15 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	if !slices.Contains(eventKinds, event.Kind) {
 		return nil
 	}
+	limit := eventTextLimit
+	if event.Kind == kindPrompt {
+		limit = promptLimit
+	}
 	c.add(store.CreateAgentEventsParams{
 		Kind:   event.Kind,
-		Body:   storable(event.Text),
+		Body:   clipped(storable(event.Text), limit),
 		Tool:   oneLine(event.Tool, toolLimit),
-		Detail: storable(event.Detail),
+		Detail: clipped(storable(event.Detail), eventToolDetail),
 		At:     c.moment(event.At),
 	})
 	return nil
