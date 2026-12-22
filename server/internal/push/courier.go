@@ -10,9 +10,15 @@ import (
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
-const storeTimeout = 5 * time.Second
+const (
+	providerStore = "the database"
+	storeTimeout  = 5 * time.Second
+)
 
-var errLaneFull = errors.New("too many messages are waiting for this target")
+var (
+	errLaneFull = errors.New("too many messages are waiting for this target")
+	errNoToken  = errors.New("the device no longer takes push messages")
+)
 
 type courier struct {
 	fcm      *fcmSender
@@ -34,46 +40,62 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) {
 	if c.fcm == nil {
 		return
 	}
-	tokens, err := c.listTokens(ctx, outgoing.ExcludeDeviceID)
+	registered, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceID: outgoing.ExcludeDeviceID})
 	if err != nil {
 		c.drop(target{provider: providerFCM}, outgoing, 0, err)
 		return
 	}
-	for _, row := range tokens {
+	for _, row := range registered {
 		device := target{provider: providerFCM, deviceID: row.DeviceID}
 		c.enqueue(ctx, device, outgoing, func() error {
-			return c.sendToDevice(ctx, row, outgoing)
+			return c.sendToDevice(ctx, device.deviceID, outgoing)
 		})
 	}
 }
 
-func (c *courier) listTokens(ctx context.Context, excludedDeviceID string) ([]store.ListPushTokensRow, error) {
+func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
 	defer cancel()
-	tokens, err := c.queries.ListPushTokens(ctx, store.ListPushTokensParams{
-		Provider:         providerFCM,
-		ExcludedDeviceID: excludedDeviceID,
-	})
+	tokens, err := c.queries.ListPushTokens(ctx, wanted)
 	if err != nil {
 		return nil, fmt.Errorf("list push tokens: %w", err)
 	}
 	return tokens, nil
 }
 
-func (c *courier) sendToDevice(ctx context.Context, row store.ListPushTokensRow, outgoing message) error {
-	err := c.fcm.send(ctx, row.Token, outgoing)
-	var failed *failure
-	if !errors.As(err, &failed) || failed.code != fcmUnregistered {
+func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing message) error {
+	current, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM, OnlyDeviceID: deviceID})
+	if err != nil {
+		return &failure{provider: providerStore, cause: err}
+	}
+	if len(current) == 0 {
+		return errNoToken
+	}
+	token := current[0].Token
+	err = c.fcm.send(ctx, token, outgoing)
+	var refused *failure
+	if !errors.As(err, &refused) || refused.code != fcmUnregistered {
 		return err
 	}
+	forgotten, err := c.forgetToken(ctx, token)
+	if err != nil {
+		return err
+	}
+	if forgotten {
+		c.logger.Info("forgot an expired push token", "provider", providerFCM, "device", deviceID)
+	}
+	refused.outdated = !forgotten
+	return refused
+}
+
+func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
 	defer cancel()
-	err = c.queries.ForgetPushToken(ctx, store.ForgetPushTokenParams{Provider: providerFCM, Token: row.Token})
+	deleted, err := c.queries.ForgetPushToken(ctx, store.ForgetPushTokenParams{Provider: providerFCM, Token: token})
 	if err != nil {
-		return fmt.Errorf("forget an expired push token: %w", err)
+		return false, fmt.Errorf("forget an expired push token: %w", err)
 	}
-	c.logger.Info("forgot an expired push token", "provider", providerFCM, "device", row.DeviceID)
-	return nil
+	return deleted > 0, nil
 }
 
 func (c *courier) enqueue(ctx context.Context, key target, outgoing message, send func() error) {

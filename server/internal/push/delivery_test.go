@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -229,10 +230,15 @@ func TestAnUnregisteredTokenIsDeleted(t *testing.T) {
 	running.start(t)
 	running.finish(t)
 
-	wantTokens(t, running.fcm.tokens(), "expired", "misrouted", "phone", "replaced")
+	wantTokens(t, running.fcm.tokens(), "expired", "misrouted", "phone", "renewed", "replaced")
 	stored := registered(t, running.Service)
 	if _, found := stored["n1"]; found || stored["n2"] != "phone" || stored["n3"] != "renewed" || stored["n4"] != "misrouted" {
 		t.Fatalf("stored %v", stored)
+	}
+	logged := running.logs.String()
+	if strings.Count(logged, "forgot an expired push token") != 1 || strings.Count(logged, "dropped a push message") != 2 ||
+		strings.Count(logged, "fcm answered 404 UNREGISTERED") != 1 {
+		t.Fatalf("logged %s", logged)
 	}
 }
 
@@ -241,11 +247,13 @@ func TestOneSlowTargetHoldsUpNobodyElse(t *testing.T) {
 	running := newHarness(t)
 	running.useNtfy()
 	running.register(t, map[string]string{"n1": "stuck", "n2": "phone"})
-	release := make(chan struct{})
-	running.ntfy.answer = func(int) reply { <-release; return reply{status: http.StatusOK} }
+	blocked := make(chan struct{})
+	release := sync.OnceFunc(func() { close(blocked) })
+	t.Cleanup(release)
+	running.ntfy.answer = func(int) reply { <-blocked; return reply{status: http.StatusOK} }
 	running.fcm.answer = func(sent fcmMessage, _ int) reply {
 		if sent.Token == "stuck" {
-			<-release
+			<-blocked
 		}
 		return reply{status: http.StatusOK}
 	}
@@ -263,7 +271,7 @@ func TestOneSlowTargetHoldsUpNobodyElse(t *testing.T) {
 		return count
 	}
 	eventually(t, "delivery to the free device", func() bool { return reached("phone") == 20 })
-	close(release)
+	release()
 	running.finish(t)
 	if reached("stuck") != 20 || len(running.ntfy.sent()) != 20 {
 		t.Fatalf("the slow targets got %d and %d messages", reached("stuck"), len(running.ntfy.sent()))

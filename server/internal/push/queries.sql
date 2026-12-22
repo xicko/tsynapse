@@ -2,6 +2,7 @@
 SELECT device_id, token FROM push_tokens
 WHERE provider = @provider
     AND device_id <> @excluded_device_id
+    AND (@only_device_id::text = '' OR device_id = @only_device_id)
     AND NOT EXISTS (
         SELECT 1 FROM devices
         WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
@@ -25,5 +26,5 @@ SET token = excluded.token,
 -- name: DeletePushToken :exec
 DELETE FROM push_tokens WHERE device_id = @device_id AND provider = @provider;
 
--- name: ForgetPushToken :exec
+-- name: ForgetPushToken :execrows
 DELETE FROM push_tokens WHERE provider = @provider AND token = @token;

@@ -79,6 +79,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **What the app gets from FCM:** a notification with a title and a body, and data with `category` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category.
 - **Android channels:** `urgent` for urgent messages, `default` for the rest. The app creates both. Android uses the default channel from the app's manifest when a channel is missing.
 - **Each target has its own line.** A device keeps its messages in order, and a slow device or server does not hold up another.
+- **The token is read again before every attempt.** A renewed token gets the messages that were waiting for the old one. A device that deleted its token or left the tailnet gets none of them. When FCM answers `UNREGISTERED`, the hub deletes the token.
 - **Retries:** a 429, a 5xx or a broken connection is tried again up to 3 times, after 10, 20 and 40 seconds or the longer `Retry-After`. FCM gets a minute after a 429 without one. Then the message is dropped and logged without its text. More than 256 waiting messages are refused.
 - **On shutdown** the hub sends what is queued, for at most 10 seconds.
 - **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens.

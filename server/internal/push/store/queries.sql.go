@@ -23,7 +23,7 @@ func (q *Queries) DeletePushToken(ctx context.Context, arg DeletePushTokenParams
 	return err
 }
 
-const forgetPushToken = `-- name: ForgetPushToken :exec
+const forgetPushToken = `-- name: ForgetPushToken :execrows
 DELETE FROM push_tokens WHERE provider = $1 AND token = $2
 `
 
@@ -32,15 +32,19 @@ type ForgetPushTokenParams struct {
 	Token    string
 }
 
-func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams) error {
-	_, err := q.db.Exec(ctx, forgetPushToken, arg.Provider, arg.Token)
-	return err
+func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetPushToken, arg.Provider, arg.Token)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
 SELECT device_id, token FROM push_tokens
 WHERE provider = $1
     AND device_id <> $2
+    AND ($3::text = '' OR device_id = $3)
     AND NOT EXISTS (
         SELECT 1 FROM devices
         WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
@@ -51,6 +55,7 @@ ORDER BY device_id
 type ListPushTokensParams struct {
 	Provider         string
 	ExcludedDeviceID string
+	OnlyDeviceID     string
 }
 
 type ListPushTokensRow struct {
@@ -59,7 +64,7 @@ type ListPushTokensRow struct {
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
-	rows, err := q.db.Query(ctx, listPushTokens, arg.Provider, arg.ExcludedDeviceID)
+	rows, err := q.db.Query(ctx, listPushTokens, arg.Provider, arg.ExcludedDeviceID, arg.OnlyDeviceID)
 	if err != nil {
 		return nil, err
 	}

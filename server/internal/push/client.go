@@ -20,6 +20,7 @@ type failure struct {
 	status     int
 	code       string
 	cause      error
+	outdated   bool
 	retryAfter string
 	leastDelay time.Duration
 }
@@ -32,7 +33,7 @@ func (f *failure) Error() string {
 }
 
 func (f *failure) temporary() bool {
-	return f.cause != nil || f.status == http.StatusTooManyRequests || f.status >= http.StatusInternalServerError
+	return f.cause != nil || f.outdated || f.status == http.StatusTooManyRequests || f.status >= http.StatusInternalServerError
 }
 
 type answer struct {

@@ -32,7 +32,8 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
-- A push token is never returned by the API or logged. A device that left the tailnet gets no push messages.
+- A push token is never returned by the API or logged.
+- A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
 - Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
