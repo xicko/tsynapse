@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"runtime"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -37,6 +38,10 @@ type Executor interface {
 	Run(ctx context.Context, hub Caller) error
 }
 
+type closer interface {
+	Close()
+}
+
 type Node struct {
 	address   string
 	executors []Executor
@@ -63,6 +68,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 }
 
 func (n *Node) Run(ctx context.Context) error {
+	defer n.close()
 	delay := firstDelay
 	for ctx.Err() == nil {
 		started := time.Now()
@@ -74,6 +80,16 @@ func (n *Node) Run(ctx context.Context) error {
 		delay = min(delay*2, longestDelay)
 	}
 	return nil
+}
+
+func (n *Node) close() {
+	var group sync.WaitGroup
+	for _, executor := range n.executors {
+		if running, holds := executor.(closer); holds {
+			group.Go(running.Close)
+		}
+	}
+	group.Wait()
 }
 
 func (n *Node) pause(ctx context.Context, delay time.Duration, reason error) {
