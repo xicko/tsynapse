@@ -3,8 +3,10 @@ package devices
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -141,8 +143,13 @@ func TestRacingWakesSendOnce(t *testing.T) {
 func TestWakeSucceedsWhenOneNodeDoes(t *testing.T) {
 	t.Parallel()
 	bench, _ := newWakeBench(t, map[string]error{laptopID: nodelink.ErrDisconnected})
+	var log strings.Builder
+	bench.service.dependencies.Logger = slog.New(slog.NewTextHandler(&log, nil))
 	bench.wake(http.StatusAccepted)
 	bench.wantAudit(core.Succeeded)
+	if got := log.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "node="+laptopID) {
+		t.Fatalf("log = %q, want the node that failed", got)
+	}
 }
 
 func TestWakeFailsWhenEveryNodeDoes(t *testing.T) {
@@ -160,7 +167,12 @@ func TestWakeFailsWhenEveryNodeDoes(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			bench, _ := newWakeBench(t, map[string]error{laptopID: test.err, phoneID: test.err})
+			var log strings.Builder
+			bench.service.dependencies.Logger = slog.New(slog.NewTextHandler(&log, nil))
 			bench.wake(test.want)
+			if log.Len() != 0 {
+				t.Errorf("a returned error was also logged: %s", log.String())
+			}
 			bench.wake(http.StatusTooManyRequests)
 			bench.wantAudit(core.Failed, core.Refused)
 		})

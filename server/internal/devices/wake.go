@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -77,16 +78,13 @@ func (s *Service) wakeFrom(ctx context.Context, nodeIDs []string, device core.De
 		})
 	}
 	group.Wait()
-	sent := false
+	if !slices.Contains(failures, nil) {
+		return errors.Join(failures...)
+	}
 	for index, err := range failures {
-		if err == nil {
-			sent = true
-			continue
+		if err != nil {
+			s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", nodeIDs[index], "device", device.ID, "error", err)
 		}
-		s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", nodeIDs[index], "device", device.ID, "error", err)
 	}
-	if sent {
-		return nil
-	}
-	return errors.Join(failures...)
+	return nil
 }
