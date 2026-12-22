@@ -2,7 +2,7 @@ import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { EmptyState, PlatformIcon } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Button, SizableText, Tabs, Text, View, XStack } from 'tamagui';
 
@@ -119,6 +119,11 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const selected = findSelected(phones, chosenId);
   const selectedId = selected?.id;
 
+  const openSection = (next: string) => {
+    Keyboard.dismiss();
+    setSection(next);
+  };
+
   useEffect(() => {
     if (selectedId !== undefined) selectDevice(selectedId);
   }, [selectedId, selectDevice]);
@@ -135,7 +140,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
     <>
       <DeviceSelector selected={selected} />
       {selected ? (
-        <RemotePanel device={selected} section={section} onSection={setSection} />
+        <RemotePanel device={selected} section={section} onSection={openSection} />
       ) : (
         <EmptyState
           title="No device selected"

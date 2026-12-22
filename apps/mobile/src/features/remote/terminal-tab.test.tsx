@@ -6,6 +6,7 @@ import {
   waitFor,
   waitForElementToBeRemoved,
 } from '@testing-library/react-native';
+import { Keyboard, Platform } from 'react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -13,6 +14,7 @@ import {
   answerAsConnected,
   openShellTab,
   phone,
+  pressTab,
   selectDevice,
   tablet,
 } from '@/testing/open-shell-tab';
@@ -21,6 +23,7 @@ const hub = installFakeHub();
 const commandsPath = '/devices/{deviceId}/adb/commands';
 const result: AdbResult = { nodeId: 'desk', exitCode: 0, output: 'Test Phone\n', truncated: false };
 
+const commandKeyboard = Platform.OS === 'android' ? 'visible-password' : 'ascii-capable';
 const field = () => screen.getByLabelText('ADB command');
 const sent = () => hub.requests.filter(({ path }) => path.endsWith('/adb/commands'));
 
@@ -37,6 +40,17 @@ const echo = ({ body }: FakeRequest): AdbResult => ({
 beforeEach(() => {
   answerAsConnected(hub);
   hub.answer('post', commandsPath, result);
+});
+
+test('the keyboard corrects nothing in a command and closes with the terminal', async () => {
+  const dismiss = jest.spyOn(Keyboard, 'dismiss');
+  await openShellTab(hub, 'Terminal');
+  expect(field()).toHaveProp('autoCorrect', false);
+  expect(field()).toHaveProp('keyboardType', commandKeyboard);
+  dismiss.mockClear();
+  pressTab('Tools');
+  expect(await screen.findByLabelText('Text to type')).toBeOnTheScreen();
+  expect(dismiss).toHaveBeenCalledTimes(1);
 });
 
 test('a command is sent as separate words and its output stays on the screen', async () => {

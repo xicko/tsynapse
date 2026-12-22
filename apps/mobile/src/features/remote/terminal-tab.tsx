@@ -22,6 +22,8 @@ type TerminalTabProps = {
   readonly onDraft: (text: string) => void;
 };
 
+const commandKeyboard = Platform.OS === 'android' ? 'visible-password' : 'ascii-capable';
+
 export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
   const { runs, run, clear } = useCommands(deviceId);
   const [problem, setProblem] = useState<string>();
@@ -104,6 +106,7 @@ export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            keyboardType={commandKeyboard}
           />
           <Button
             width={44}
