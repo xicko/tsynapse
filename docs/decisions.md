@@ -27,4 +27,7 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-22 | A scheduled job that is due while the database is away starts when it is back, up to 5 minutes late. After that the time is skipped | A short restart should not swallow a daily reminder, and a reminder that is hours late misleads |
 | 2026-12-22 | At most 100 jobs, and 20 health checks at the same time | Even if every check times out, all of them fit into one minute, and the hub stays responsive |
 | 2026-12-22 | ADB subcommands are allowed by name, not refused by name | adb has many subcommands and options that act on the node, and some run another command after them. A list of refused names would miss the next one |
-| 2026-12-22 | A trusted node is listed by device id, or by a name that is tied to the first device that links under it | A computer picks its own name and can take one that is free again. Ids alone would be safe but are hard to read in a setting |
+| 2026-12-22 | Agents run through their own programs, `claude` and `codex`, not through a vendor SDK | The programs keep their login, settings and permission checks. The SDKs start the same programs and exist for other languages than Go |
+| 2026-12-22 | Claude Code asks through a `PermissionRequest` HTTP hook | It is the documented way to answer a permission prompt from outside. The input of a `--permission-prompt-tool` is not documented |
+| 2026-12-22 | A node writes agent events to disk and holds the agent back when the file is full | A dropped event would leave a gap that nobody can see. A waiting agent is visible and harmless |
+| 2026-12-22 | Project settings of Claude Code are not loaded | They can allow tools and run hooks, so a cloned repository could approve its own commands |

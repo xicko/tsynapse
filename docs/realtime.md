@@ -34,7 +34,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `file.created` | `fileId` | an upload completes and its hash matches | refetches files |
 | `file.deleted` | `fileId` | a file is deleted or expires | removes it from the cache |
 | `agent.session.updated` | `sessionId` | an agent session changes state | refetches that session |
-| `agent.event.created` | `sessionId`, `sequence` | an agent session records output | fetches events after its last sequence |
+| `agent.event.created` | `sessionId`, `sequence` | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence |
 | `agent.approval.updated` | `approvalId`, `sessionId` | an approval is requested or decided | refetches approvals |
 
 ## Adding an event

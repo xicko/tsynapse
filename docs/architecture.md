@@ -93,6 +93,21 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
 - **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
 
+## Coding agents
+
+A session is one conversation with a coding agent in one folder of one computer. The hub keeps the session, its events and its approvals in Postgres. The node runs the agent's own program and translates.
+
+- **A provider is one file** in `node/agent`: `claude.go` drives `claude --print` with JSON on standard input and output, `codex.go` drives `codex app-server`. To add an agent, implement `provider` and add it to `providers()`.
+- **A run** is one process of a session. A message to a session whose process has ended starts the next run with the agent's own resume id. Both sides send the run number, so a late answer from an old run changes nothing.
+- **Events are numbered on the node** and written to a file before they are sent. The hub stores them in one transaction with the session's state, answers with the last number it has, and ignores repeats. After a gap it answers with the older number and the node sends again. The hub gives every event its own sequence without gaps, because it adds some itself.
+- **The file has a limit.** It holds 10,000 events or 16 MiB per session. When it is full the node stops reading from the agent, which waits. Nothing is dropped.
+- **An approval** is stored, pushed and answered within 10 minutes. The request stays open between node and hub while it waits. After a lost link the node asks again with the same id and gets the same request, so an answer given in between counts.
+- **After a reconnect** the node says which runs it still has. The hub ends sessions that were lost with a node process, and names the runs that were stopped in the meantime. An idle session stays idle, because a message can resume it.
+- **Stopping** ends the whole process tree: the process group, its descendants, and on macOS and Linux also processes that left both but still carry the session's marker in their environment. They get 5 seconds before they are killed. A node that starts again first stops what a crashed one left behind. Windows uses a job object.
+- **A computer that cannot start** its session does not fail the request. That session comes back as `failed` with the reason, next to the ones that started.
+
+A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message.
+
 ## Apps
 
 `apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.

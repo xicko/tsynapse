@@ -45,6 +45,27 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - A redirect target is not told which address the check started from.
 - At most 20 checks run at the same time.
 
+## Coding agents
+
+An agent runs with the rights of the user who runs the node. `agent` works only when it is in `TSYN_NODE_CAPABILITIES` and `TSYN_AGENT_ROOTS` names at least one folder.
+
+- An agent starts only inside those folders. The path is checked after its symlinks are resolved. This limits where an agent starts, not what an allowed command can reach.
+- Nothing turns permission checks off. An unknown policy is refused, and no request can choose a mode that skips them.
+
+| Policy | Claude Code | Codex |
+| --- | --- | --- |
+| `ask` | mode `default` | read-only sandbox, asks on request |
+| `edit` | mode `acceptEdits` | sandbox that may write in the folder, asks on request |
+| `read_only` | mode `plan`, without the editing tools, and what would ask is refused | read-only sandbox, never asks |
+
+- No answer is a no. That covers silence for 10 minutes, a lost link, a stopped session and a request the node cannot read. A yes counts only while the node waits for it.
+- The request shows every argument, the command first. Invisible and direction-changing characters are written out. When a request is too long to show, its first line says how much is missing.
+- Rules in the user's own Claude Code settings still apply, so a tool that is allowed there does not ask. Settings, hooks and MCP servers from the project folder are not loaded, because a repository could use them to allow itself.
+- Any device that may call the hub can answer, also the computer the agent runs on. A command that somebody allowed can therefore reach the hub as that computer. Allow commands with that in mind.
+- The agent gets a short list of environment variables: the user, paths, locale and where the agent keeps its settings. It gets no `TSYN_` variable and no other secret from the node's environment, also no API key. The agent has to be logged in by itself.
+- Claude Code asks through an endpoint on loopback that exists while the session runs. It needs a random token, refuses browsers, and can only ask.
+- Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. They are never logged and never part of an event or a push message. A push message names the session, the computer and the tool. Nothing deletes old sessions yet.
+
 ## Data
 
 - Secrets come from the environment. `gitleaks` runs in CI.
