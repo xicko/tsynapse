@@ -189,15 +189,24 @@ func (p *Peer) deliver(received frame) {
 }
 
 func (p *Peer) cancel(stream *Stream) {
-	if p.forget(stream.id) == nil {
-		return
+	if p.withdraw(stream.id) {
+		stream.finish(nil, ErrStreamEnded)
 	}
-	stream.finish(nil, ErrStreamEnded)
+}
+
+func (p *Peer) withdraw(id string) bool {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	if p.calls[id] == nil {
+		return false
+	}
+	delete(p.calls, id)
 	p.group.Go(func() {
-		if err := p.write(context.Background(), frame{Kind: kindCancel, ID: stream.id}); err != nil {
+		if err := p.write(context.Background(), frame{Kind: kindCancel, ID: id}); err != nil {
 			p.logger.Debug("cancel a link request", "error", err)
 		}
 	})
+	return true
 }
 
 func (p *Peer) forget(id string) *Stream {
