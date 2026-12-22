@@ -1,0 +1,152 @@
+package agents
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+var errUnknownSession = errors.New("the agent session does not exist")
+
+type change struct {
+	queries   *store.Queries
+	session   store.AgentSession
+	now       time.Time
+	entries   []store.CreateAgentEventsParams
+	approvals []store.AgentApproval
+	notices   []notice
+	touched   bool
+}
+
+func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
+	made := &change{now: s.now()}
+	saving, cancel := context.WithTimeout(ctx, finishTimeout)
+	defer cancel()
+	err := pgx.BeginFunc(saving, s.database, func(tx pgx.Tx) error {
+		ctx := saving
+		made.queries = s.queries.WithTx(tx)
+		session, err := made.queries.LockAgentSession(ctx, sessionID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errUnknownSession
+		}
+		if err != nil {
+			return fmt.Errorf("lock an agent session: %w", err)
+		}
+		made.session = session
+		if err := apply(ctx, made); err != nil {
+			return err
+		}
+		return made.save(ctx, session)
+	})
+	if err != nil {
+		return store.AgentSession{}, err
+	}
+	s.announce(ctx, made)
+	return made.session, nil
+}
+
+func (c *change) save(ctx context.Context, before store.AgentSession) error {
+	if len(c.entries) > 0 {
+		if _, err := c.queries.CreateAgentEvents(ctx, c.entries); err != nil {
+			return fmt.Errorf("store agent events: %w", err)
+		}
+	}
+	if c.session == before {
+		return nil
+	}
+	c.touched = c.session.State != before.State || c.session.Failure != before.Failure
+	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
+		ID:           c.session.ID,
+		State:        c.session.State,
+		Failure:      c.session.Failure,
+		ResumeToken:  c.session.ResumeToken,
+		Run:          c.session.Run,
+		NodeInstance: c.session.NodeInstance,
+		NodeEvent:    c.session.NodeEvent,
+		LastSequence: c.session.LastSequence,
+		UpdatedAt:    c.now,
+		EndedAt:      c.session.EndedAt,
+	})
+	if err != nil {
+		return fmt.Errorf("save an agent session: %w", err)
+	}
+	c.session = saved
+	return nil
+}
+
+func (c *change) add(entry store.CreateAgentEventsParams) {
+	c.session.LastSequence++
+	entry.SessionID = c.session.ID
+	entry.Sequence = c.session.LastSequence
+	c.entries = append(c.entries, entry)
+}
+
+func (c *change) note(state, tool, detail string) {
+	c.session.State = state
+	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: tool, Detail: detail, At: c.now})
+}
+
+func (c *change) end(ctx context.Context, state, detail string) error {
+	if err := c.closeApprovals(ctx, "the session ended before anybody answered"); err != nil {
+		return err
+	}
+	c.note(state, "", detail)
+	c.session.EndedAt = &c.now
+	c.session.Failure = ""
+	if state == stateFailed {
+		c.session.Failure = detail
+	}
+	return nil
+}
+
+func (c *change) closeApprovals(ctx context.Context, reason string) error {
+	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
+	if err != nil {
+		return fmt.Errorf("list pending agent approvals: %w", err)
+	}
+	for _, approval := range pending {
+		if _, err := c.settle(ctx, approval.ID, statusDenied, reason, ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *change) settle(ctx context.Context, approvalID uuid.UUID, status, reason, deviceID string) (store.AgentApproval, error) {
+	approval, err := c.queries.DecideAgentApproval(ctx, store.DecideAgentApprovalParams{
+		ID:        approvalID,
+		Status:    status,
+		Reason:    reason,
+		DecidedBy: deviceID,
+		DecidedAt: &c.now,
+	})
+	if err != nil {
+		return store.AgentApproval{}, fmt.Errorf("decide an agent approval: %w", err)
+	}
+	c.approvals = append(c.approvals, approval)
+	return approval, nil
+}
+
+func (s *Service) announce(ctx context.Context, made *change) {
+	sessionID := made.session.ID.String()
+	if made.touched {
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
+	}
+	if len(made.entries) > 0 {
+		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})
+	}
+	for _, approval := range made.approvals {
+		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})
+		s.waiters.wake(approval.ID)
+	}
+	for _, notice := range made.notices {
+		s.notify(ctx, made.session, notice)
+	}
+}

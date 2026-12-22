@@ -1,0 +1,233 @@
+package agents
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	tokenLimit  = 200
+	detailLimit = 1000
+
+	lostReason     = "the agent stopped because its node restarted"
+	lostWithResume = lostReason + ", send a message to continue"
+)
+
+var eventKinds = []string{"prompt", "message", "tool", "result", kindState, kindError}
+
+type nodeHandlers struct {
+	service *Service
+	nodeID  string
+}
+
+func (n *nodeHandlers) approval(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var asked nodelink.AgentApproval
+	if err := json.Unmarshal(body, &asked); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the approval request is not valid")
+	}
+	return n.service.await(ctx, n.nodeID, asked)
+}
+
+func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var batch nodelink.AgentEvents
+	if err := json.Unmarshal(body, &batch); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the events are not valid")
+	}
+	sessionID, err := uuid.Parse(batch.SessionID)
+	if err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
+	}
+	session, err := n.service.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		if made.session.NodeID != n.nodeID {
+			return errUnknownSession
+		}
+		for _, event := range batch.Events {
+			if event.Number <= made.session.NodeEvent {
+				continue
+			}
+			if event.Number != made.session.NodeEvent+1 {
+				break
+			}
+			made.session.NodeEvent = event.Number
+			if err := made.take(ctx, event); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if errors.Is(err, errUnknownSession) {
+		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the session does not exist")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store the events of session %s: %w", sessionID, err)
+	}
+	return nodelink.AgentReceipt{LastEvent: session.NodeEvent}, nil
+}
+
+func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
+	current := event.Run == c.session.Run && isActive(c.session.State)
+	if current && event.ResumeToken != "" && len(event.ResumeToken) <= tokenLimit {
+		c.session.ResumeToken = storable(event.ResumeToken)
+	}
+	if approvalID, err := uuid.Parse(event.ApprovalID); err == nil {
+		if err := c.withdraw(ctx, approvalID); err != nil {
+			return err
+		}
+	}
+	if event.Kind == kindState {
+		if !current {
+			return nil
+		}
+		return c.follow(ctx, event.State, oneLine(event.Detail, detailLimit))
+	}
+	if !slices.Contains(eventKinds, event.Kind) {
+		return nil
+	}
+	c.add(store.CreateAgentEventsParams{
+		Kind:   event.Kind,
+		Body:   storable(event.Text),
+		Tool:   oneLine(event.Tool, toolLimit),
+		Detail: storable(event.Detail),
+		At:     c.moment(event.At),
+	})
+	return nil
+}
+
+func (c *change) moment(at time.Time) time.Time {
+	if at.IsZero() || at.After(c.now) {
+		return c.now
+	}
+	return at
+}
+
+func (c *change) follow(ctx context.Context, state, detail string) error {
+	switch state {
+	case stateWorking:
+		if c.session.State != stateWaiting && c.session.State != stateWorking {
+			c.note(stateWorking, "", detail)
+		}
+	case stateIdle:
+		if c.session.State == stateWaiting || c.session.State == stateIdle {
+			return nil
+		}
+		c.note(stateIdle, "", detail)
+		c.notices = append(c.notices, notice{outcome: "Finished"})
+	case stateStopped, stateFailed:
+		if err := c.end(ctx, state, detail); err != nil {
+			return err
+		}
+		outcome := "Stopped"
+		if state == stateFailed {
+			outcome = "Failed"
+		}
+		c.notices = append(c.notices, notice{outcome: outcome})
+	}
+	return nil
+}
+
+func (c *change) withdraw(ctx context.Context, approvalID uuid.UUID) error {
+	approval, err := c.queries.GetAgentApproval(ctx, approvalID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read an agent approval: %w", err)
+	}
+	if approval.SessionID != c.session.ID || approval.Status != statusPending {
+		return nil
+	}
+	if _, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", ""); err != nil {
+		return err
+	}
+	return c.proceed(ctx, approval.Tool, "the agent no longer waits for this answer")
+}
+
+func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var report nodelink.AgentSync
+	if err := json.Unmarshal(body, &report); err != nil || report.Instance == "" {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the report is not valid")
+	}
+	result := nodelink.AgentSyncResult{Stop: []nodelink.AgentRun{}}
+	running := map[uuid.UUID]int64{}
+	for _, run := range report.Running {
+		sessionID, err := uuid.Parse(run.SessionID)
+		if err != nil {
+			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
+		}
+		wanted, err := n.service.keepRun(ctx, n.nodeID, report.Instance, sessionID, run.Run)
+		if err != nil {
+			return nil, err
+		}
+		if !wanted {
+			result.Stop = append(result.Stop, run)
+			continue
+		}
+		running[sessionID] = run.Run
+	}
+	if err := n.service.failLost(ctx, n.nodeID, report.Instance, running); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *Service) keepRun(ctx context.Context, nodeID, instance string, sessionID uuid.UUID, run int64) (bool, error) {
+	wanted := false
+	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
+		wanted = made.session.NodeID == nodeID && made.session.Run == run && isActive(made.session.State)
+		if wanted {
+			made.session.NodeInstance = instance
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, errUnknownSession) {
+		return false, fmt.Errorf("compare a running session: %w", err)
+	}
+	return wanted, nil
+}
+
+func (s *Service) failLost(ctx context.Context, nodeID, instance string, running map[uuid.UUID]int64) error {
+	candidates, err := s.queries.ListRunningAgentSessions(ctx, store.ListRunningAgentSessionsParams{NodeID: nodeID, NodeInstance: instance})
+	if err != nil {
+		return fmt.Errorf("list running agent sessions: %w", err)
+	}
+	for _, sessionID := range candidates {
+		if err := s.failLostSession(ctx, instance, sessionID, running[sessionID]); err != nil {
+			return fmt.Errorf("end a lost agent session: %w", err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) failLostSession(ctx context.Context, instance string, sessionID uuid.UUID, run int64) error {
+	release, err := s.locks.acquire(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	defer release()
+	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		session := &made.session
+		if !isActive(session.State) || session.NodeInstance == instance || session.Run == run {
+			return nil
+		}
+		if session.State == stateIdle && session.ResumeToken != "" {
+			return nil
+		}
+		reason := lostReason
+		if session.ResumeToken != "" {
+			reason = lostWithResume
+		}
+		made.notices = append(made.notices, notice{outcome: "Failed"})
+		return made.end(ctx, stateFailed, reason)
+	})
+	return err
+}

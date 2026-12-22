@@ -7,21 +7,321 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const createAgentApproval = `-- name: CreateAgentApproval :one
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at
+`
+
+type CreateAgentApprovalParams struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Tool      string
+	Summary   string
+	CreatedAt time.Time
+}
+
+func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprovalParams) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, createAgentApproval,
+		arg.ID,
+		arg.SessionID,
+		arg.Tool,
+		arg.Summary,
+		arg.CreatedAt,
+	)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Tool,
+		&i.Summary,
+		&i.Status,
+		&i.Reason,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}
+
+type CreateAgentEventsParams struct {
+	SessionID uuid.UUID
+	Sequence  int64
+	Kind      string
+	Body      string
+	Tool      string
+	Detail    string
+	At        time.Time
+}
+
+const createAgentSession = `-- name: CreateAgentSession :one
+INSERT INTO agent_sessions (
+    id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at
+) VALUES (
+    $1, $2, $3, $4, $5, $6,
+    $7, $8, $9, 'starting', $10, $11, $11
+)
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence
+`
+
+type CreateAgentSessionParams struct {
+	ID             uuid.UUID
+	GroupID        *uuid.UUID
+	NodeID         string
+	Provider       string
+	Directory      string
+	Title          string
+	Prompt         string
+	Model          string
+	ApprovalPolicy string
+	CreatedBy      string
+	Now            time.Time
+}
+
+func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSessionParams) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, createAgentSession,
+		arg.ID,
+		arg.GroupID,
+		arg.NodeID,
+		arg.Provider,
+		arg.Directory,
+		arg.Title,
+		arg.Prompt,
+		arg.Model,
+		arg.ApprovalPolicy,
+		arg.CreatedBy,
+		arg.Now,
+	)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+	)
+	return i, err
+}
+
+const decideAgentApproval = `-- name: DecideAgentApproval :one
+UPDATE agent_approvals
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5
+WHERE id = $1 AND status = 'pending'
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at
+`
+
+type DecideAgentApprovalParams struct {
+	ID        uuid.UUID
+	Status    string
+	Reason    string
+	DecidedBy string
+	DecidedAt *time.Time
+}
+
+func (q *Queries) DecideAgentApproval(ctx context.Context, arg DecideAgentApprovalParams) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, decideAgentApproval,
+		arg.ID,
+		arg.Status,
+		arg.Reason,
+		arg.DecidedBy,
+		arg.DecidedAt,
+	)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Tool,
+		&i.Summary,
+		&i.Status,
+		&i.Reason,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}
+
+const getAgentApproval = `-- name: GetAgentApproval :one
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals WHERE id = $1
+`
+
+func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, getAgentApproval, id)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Tool,
+		&i.Summary,
+		&i.Status,
+		&i.Reason,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}
+
+const getAgentSession = `-- name: GetAgentSession :one
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions WHERE id = $1
+`
+
+func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, getAgentSession, id)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+	)
+	return i, err
+}
+
+const listAgentApprovals = `-- name: ListAgentApprovals :many
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
+WHERE id < $1
+    AND ($2::text = '' OR status = $2::text)
+ORDER BY id DESC
+LIMIT $3::bigint
+`
+
+type ListAgentApprovalsParams struct {
+	Before   uuid.UUID
+	Status   string
+	RowLimit int64
+}
+
+func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovalsParams) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listAgentApprovals, arg.Before, arg.Status, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentApproval{}
+	for rows.Next() {
+		var i AgentApproval
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Tool,
+			&i.Summary,
+			&i.Status,
+			&i.Reason,
+			&i.DecidedBy,
+			&i.CreatedAt,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentEvents = `-- name: ListAgentEvents :many
+SELECT session_id, sequence, kind, body, tool, detail, at FROM agent_events
+WHERE session_id = $1 AND sequence > $2
+ORDER BY sequence
+LIMIT $3::bigint
+`
+
+type ListAgentEventsParams struct {
+	SessionID uuid.UUID
+	After     int64
+	RowLimit  int64
+}
+
+func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams) ([]AgentEvent, error) {
+	rows, err := q.db.Query(ctx, listAgentEvents, arg.SessionID, arg.After, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentEvent{}
+	for rows.Next() {
+		var i AgentEvent
+		if err := rows.Scan(
+			&i.SessionID,
+			&i.Sequence,
+			&i.Kind,
+			&i.Body,
+			&i.Tool,
+			&i.Detail,
+			&i.At,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at FROM agent_sessions WHERE id < $1 ORDER BY id DESC LIMIT $2
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions
+WHERE id < $1
+    AND ($2::text = '' OR state = $2::text)
+    AND ($3::uuid IS NULL OR group_id = $3::uuid)
+ORDER BY id DESC
+LIMIT $4::bigint
 `
 
 type ListAgentSessionsParams struct {
 	Before   uuid.UUID
-	RowLimit int32
+	State    string
+	GroupID  *uuid.UUID
+	RowLimit int64
 }
 
 func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsParams) ([]AgentSession, error) {
-	rows, err := q.db.Query(ctx, listAgentSessions, arg.Before, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listAgentSessions,
+		arg.Before,
+		arg.State,
+		arg.GroupID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -46,6 +346,10 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
 		); err != nil {
 			return nil, err
 		}
@@ -55,4 +359,208 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const listOverdueAgentApprovals = `-- name: ListOverdueAgentApprovals :many
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
+WHERE status = 'pending' AND created_at <= $1
+ORDER BY id
+`
+
+func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, askedBefore time.Time) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listOverdueAgentApprovals, askedBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentApproval{}
+	for rows.Next() {
+		var i AgentApproval
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Tool,
+			&i.Summary,
+			&i.Status,
+			&i.Reason,
+			&i.DecidedBy,
+			&i.CreatedAt,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingAgentApprovals = `-- name: ListPendingAgentApprovals :many
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
+WHERE session_id = $1 AND status = 'pending'
+ORDER BY id
+`
+
+func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.UUID) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listPendingAgentApprovals, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentApproval{}
+	for rows.Next() {
+		var i AgentApproval
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Tool,
+			&i.Summary,
+			&i.Status,
+			&i.Reason,
+			&i.DecidedBy,
+			&i.CreatedAt,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRunningAgentSessions = `-- name: ListRunningAgentSessions :many
+SELECT id FROM agent_sessions
+WHERE node_id = $1
+    AND state IN ('starting', 'working', 'waiting', 'idle')
+    AND node_instance <> $2
+ORDER BY id
+`
+
+type ListRunningAgentSessionsParams struct {
+	NodeID       string
+	NodeInstance string
+}
+
+func (q *Queries) ListRunningAgentSessions(ctx context.Context, arg ListRunningAgentSessionsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listRunningAgentSessions, arg.NodeID, arg.NodeInstance)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAgentSession = `-- name: LockAgentSession :one
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence FROM agent_sessions WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, lockAgentSession, id)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+	)
+	return i, err
+}
+
+const saveAgentSession = `-- name: SaveAgentSession :one
+UPDATE agent_sessions
+SET state = $2,
+    failure = $3,
+    resume_token = $4,
+    run = $5,
+    node_instance = $6,
+    node_event = $7,
+    last_sequence = $8,
+    updated_at = $9,
+    ended_at = $10
+WHERE id = $1
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence
+`
+
+type SaveAgentSessionParams struct {
+	ID           uuid.UUID
+	State        string
+	Failure      string
+	ResumeToken  string
+	Run          int64
+	NodeInstance string
+	NodeEvent    int64
+	LastSequence int64
+	UpdatedAt    time.Time
+	EndedAt      *time.Time
+}
+
+func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionParams) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, saveAgentSession,
+		arg.ID,
+		arg.State,
+		arg.Failure,
+		arg.ResumeToken,
+		arg.Run,
+		arg.NodeInstance,
+		arg.NodeEvent,
+		arg.LastSequence,
+		arg.UpdatedAt,
+		arg.EndedAt,
+	)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+	)
+	return i, err
 }

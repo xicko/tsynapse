@@ -1,0 +1,270 @@
+package agents
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	allowAction = "agent.allow"
+	denyAction  = "agent.deny"
+
+	unansweredReason = "nobody answered in time"
+	pendingLimit     = 20
+	summaryLimit     = 64 << 10
+	toolLimit        = 100
+)
+
+var (
+	errUnknownApproval = errors.New("the approval does not exist")
+	errDecided         = errors.New("the request already has another answer")
+	errTooLate         = errors.New("the request expired before this answer")
+	errNotAsking       = errors.New("the computer is not connected, so it cannot receive the answer")
+)
+
+func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.AgentApproval) (nodelink.AgentDecision, error) {
+	approvalID, err := uuid.Parse(asked.ID)
+	if err != nil {
+		return nodelink.AgentDecision{}, nodelink.Errorf(nodelink.CodeInvalid, "the approval id is not valid")
+	}
+	woken, leave := s.waiters.join(approvalID)
+	defer leave()
+
+	approval, err := s.ask(ctx, nodeID, approvalID, asked)
+	if err != nil {
+		return nodelink.AgentDecision{}, err
+	}
+	deadline := time.NewTimer(approval.CreatedAt.Add(s.answerWindow).Sub(s.now()))
+	defer deadline.Stop()
+	for approval.Status == statusPending {
+		select {
+		case <-ctx.Done():
+			return nodelink.AgentDecision{}, ctx.Err()
+		case <-woken:
+			approval, err = s.queries.GetAgentApproval(ctx, approvalID)
+		case <-deadline.C:
+			approval, err = s.expire(ctx, approval)
+		}
+		if err != nil {
+			return nodelink.AgentDecision{}, fmt.Errorf("wait for an answer: %w", err)
+		}
+	}
+	return nodelink.AgentDecision{Allowed: approval.Status == statusAllowed, Reason: approval.Reason}, nil
+}
+
+func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, asked nodelink.AgentApproval) (store.AgentApproval, error) {
+	sessionID, err := uuid.Parse(asked.SessionID)
+	if err != nil {
+		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
+	}
+	tool, summary := oneLine(asked.Tool, toolLimit), storable(asked.Summary)
+	if tool == "" || len(summary) > summaryLimit {
+		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the request needs a tool and a summary of at most %d bytes", summaryLimit)
+	}
+	var approval store.AgentApproval
+	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		if made.session.NodeID != nodeID {
+			return errUnknownSession
+		}
+		if made.session.Run != asked.Run || !isActive(made.session.State) {
+			return nodelink.Errorf(nodelink.CodeForbidden, "the session is not running")
+		}
+		existing, err := made.queries.GetAgentApproval(ctx, approvalID)
+		switch {
+		case err == nil && existing.SessionID == sessionID:
+			approval = existing
+			return nil
+		case err == nil:
+			return nodelink.Errorf(nodelink.CodeForbidden, "the approval belongs to another session")
+		case !errors.Is(err, pgx.ErrNoRows):
+			return fmt.Errorf("read an agent approval: %w", err)
+		}
+		approval, err = made.ask(ctx, approvalID, tool, summary)
+		return err
+	})
+	if errors.Is(err, errUnknownSession) {
+		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeNotFound, "the session does not exist")
+	}
+	return approval, err
+}
+
+func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary string) (store.AgentApproval, error) {
+	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
+	if err != nil {
+		return store.AgentApproval{}, fmt.Errorf("list pending agent approvals: %w", err)
+	}
+	if len(pending) >= pendingLimit {
+		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeForbidden, "%d requests already wait for an answer", pendingLimit)
+	}
+	approval, err := c.queries.CreateAgentApproval(ctx, store.CreateAgentApprovalParams{
+		ID:        approvalID,
+		SessionID: c.session.ID,
+		Tool:      tool,
+		Summary:   summary,
+		CreatedAt: c.now,
+	})
+	if err != nil {
+		return store.AgentApproval{}, fmt.Errorf("store an agent approval: %w", err)
+	}
+	c.note(stateWaiting, tool, "waiting for an answer")
+	c.approvals = append(c.approvals, approval)
+	c.notices = append(c.notices, notice{approval: &approval})
+	return approval, nil
+}
+
+func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID uuid.UUID, allow bool, reason string) (store.AgentApproval, error) {
+	approval, err := s.queries.GetAgentApproval(ctx, approvalID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.AgentApproval{}, errUnknownApproval
+	}
+	if err != nil {
+		return store.AgentApproval{}, fmt.Errorf("read an agent approval: %w", err)
+	}
+	ctx = context.WithoutCancel(ctx)
+	action := denyAction
+	if allow {
+		action = allowAction
+	}
+	approval, err = s.answer(ctx, approval, answer{allow: allow, reason: reason, caller: caller})
+	s.record(ctx, action, approvalID.String(), outcomeOf(err))
+	return approval, err
+}
+
+func outcomeOf(err error) core.Outcome {
+	switch {
+	case err == nil:
+		return core.Succeeded
+	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking):
+		return core.Refused
+	default:
+		return core.Failed
+	}
+}
+
+type answer struct {
+	allow  bool
+	reason string
+	caller identity.Caller
+}
+
+func (a answer) status() string {
+	if a.allow {
+		return statusAllowed
+	}
+	return statusDenied
+}
+
+func (a answer) detail() string {
+	by := hostName(a.caller.DeviceName)
+	if a.allow {
+		return "allowed from " + by
+	}
+	if a.reason == "" {
+		return "denied from " + by
+	}
+	return "denied from " + by + ": " + a.reason
+}
+
+func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
+	var refusal error
+	approval := asked
+	_, err := s.change(ctx, asked.SessionID, func(ctx context.Context, made *change) error {
+		current, err := made.queries.GetAgentApproval(ctx, asked.ID)
+		if err != nil {
+			return fmt.Errorf("read an agent approval: %w", err)
+		}
+		approval = current
+		switch {
+		case current.Status == given.status():
+			return nil
+		case current.Status == statusExpired:
+			refusal = errTooLate
+			return nil
+		case current.Status != statusPending:
+			refusal = errDecided
+			return nil
+		case s.isOverdue(current, made.now):
+			refusal = errTooLate
+			approval, err = made.expire(ctx, current)
+			return err
+		case given.allow && !s.waiters.present(current.ID):
+			refusal = errNotAsking
+			return nil
+		}
+		approval, err = made.settle(ctx, current.ID, given.status(), given.reason, given.caller.DeviceID)
+		if err != nil {
+			return err
+		}
+		return made.proceed(ctx, current.Tool, given.detail())
+	})
+	return approval, errors.Join(err, refusal)
+}
+
+func (s *Service) isOverdue(approval store.AgentApproval, now time.Time) bool {
+	return !now.Before(approval.CreatedAt.Add(s.answerWindow))
+}
+
+func (c *change) proceed(ctx context.Context, tool, detail string) error {
+	if c.session.State != stateWaiting {
+		return nil
+	}
+	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
+	if err != nil {
+		return fmt.Errorf("list pending agent approvals: %w", err)
+	}
+	state := stateWorking
+	if len(pending) > 0 {
+		state = stateWaiting
+	}
+	c.note(state, tool, detail)
+	return nil
+}
+
+func (c *change) expire(ctx context.Context, approval store.AgentApproval) (store.AgentApproval, error) {
+	expired, err := c.settle(ctx, approval.ID, statusExpired, unansweredReason, "")
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
+	return expired, c.proceed(ctx, approval.Tool, unansweredReason)
+}
+
+func (s *Service) expire(ctx context.Context, asked store.AgentApproval) (store.AgentApproval, error) {
+	approval := asked
+	_, err := s.change(ctx, asked.SessionID, func(ctx context.Context, made *change) error {
+		current, err := made.queries.GetAgentApproval(ctx, asked.ID)
+		if err != nil {
+			return fmt.Errorf("read an agent approval: %w", err)
+		}
+		approval = current
+		if current.Status != statusPending {
+			return nil
+		}
+		approval, err = made.expire(ctx, current)
+		return err
+	})
+	return approval, err
+}
+
+func (s *Service) expireOverdue(ctx context.Context) error {
+	overdue, err := s.queries.ListOverdueAgentApprovals(ctx, s.now().Add(-s.answerWindow))
+	if err != nil {
+		return fmt.Errorf("list overdue agent approvals: %w", err)
+	}
+	var failures []error
+	for _, approval := range overdue {
+		if _, err := s.expire(ctx, approval); err != nil {
+			failures = append(failures, fmt.Errorf("expire approval %s: %w", approval.ID, err))
+		}
+	}
+	return errors.Join(failures...)
+}

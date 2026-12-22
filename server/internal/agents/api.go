@@ -19,8 +19,14 @@ type AgentProvider struct {
 	Directories []string `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 }
 
+type AgentProviderProblem struct {
+	NodeID  string `json:"nodeId"`
+	Message string `json:"message"`
+}
+
 type AgentProviderList struct {
-	Items []AgentProvider `json:"items" nullable:"false"`
+	Items    []AgentProvider        `json:"items" nullable:"false"`
+	Problems []AgentProviderProblem `json:"problems" nullable:"false" doc:"The connected nodes that run agents but did not answer"`
 }
 
 type AgentSession struct {
@@ -34,7 +40,7 @@ type AgentSession struct {
 	Model          string     `json:"model,omitempty"`
 	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
-	Failure        string     `json:"failure,omitempty"`
+	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
@@ -123,13 +129,13 @@ type DecideApprovalInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), core.NotImplemented[core.Empty, core.Output[AgentProviderList]])
-	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first", http.StatusOK), core.NotImplemented[ListInput, core.Output[core.Page[AgentSession]]])
-	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), core.NotImplemented[StartAgentsInput, core.Output[AgentSessionList]])
-	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), core.NotImplemented[PathInput, core.Output[AgentSession]])
-	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), core.NotImplemented[PathInput, core.Empty])
-	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), core.NotImplemented[AgentMessageInput, core.Empty])
-	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), core.NotImplemented[EventsInput, core.Output[AgentEventList]])
-	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), core.NotImplemented[ApprovalsInput, core.Output[core.Page[AgentApproval]]])
-	huma.Register(api, core.Operation("decide-agent-approval", http.MethodPost, "/agent-approvals/{approvalId}/decision", tag, "Allow or deny a request", http.StatusOK), core.NotImplemented[DecideApprovalInput, core.Output[AgentApproval]])
+	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), s.listProviders)
+	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first", http.StatusOK), s.listSessions)
+	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
+	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)
+	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
+	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
+	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
+	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)
+	huma.Register(api, core.Operation("decide-agent-approval", http.MethodPost, "/agent-approvals/{approvalId}/decision", tag, "Allow or deny a request", http.StatusOK), s.decideApproval)
 }

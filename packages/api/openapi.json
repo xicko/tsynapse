@@ -231,10 +231,34 @@
               "$ref": "#/components/schemas/AgentProvider"
             },
             "type": "array"
+          },
+          "problems": {
+            "description": "The connected nodes that run agents but did not answer",
+            "items": {
+              "$ref": "#/components/schemas/AgentProviderProblem"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "items"
+          "items",
+          "problems"
+        ],
+        "type": "object"
+      },
+      "AgentProviderProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "message"
         ],
         "type": "object"
       },
@@ -264,6 +288,7 @@
             "type": "string"
           },
           "failure": {
+            "description": "Why the session failed, or why it never started",
             "type": "string"
           },
           "groupId": {

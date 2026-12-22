@@ -798,6 +798,12 @@ export interface components {
     };
     readonly AgentProviderList: {
       readonly items: readonly components['schemas']['AgentProvider'][];
+      /** @description The connected nodes that run agents but did not answer */
+      readonly problems: readonly components['schemas']['AgentProviderProblem'][];
+    };
+    readonly AgentProviderProblem: {
+      readonly message: string;
+      readonly nodeId: string;
     };
     readonly AgentSession: {
       /** @enum {string} */
@@ -808,6 +814,7 @@ export interface components {
       readonly directory: string;
       /** Format: date-time */
       readonly endedAt?: string;
+      /** @description Why the session failed, or why it never started */
       readonly failure?: string;
       /**
        * Format: uuid
@@ -1309,6 +1316,7 @@ export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
+export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];

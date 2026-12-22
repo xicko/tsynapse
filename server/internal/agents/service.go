@@ -2,23 +2,109 @@ package agents
 
 import (
 	"context"
+	"errors"
+	"log/slog"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const (
+	defaultAnswerWindow = 10 * time.Minute
+	sweepInterval       = 5 * time.Second
+	finishTimeout       = 10 * time.Second
+	startTimeout        = 20 * time.Second
+	sendTimeout         = 15 * time.Second
+	stopTimeout         = 20 * time.Second
+	listTimeout         = 10 * time.Second
+)
+
+const (
+	stateStarting = "starting"
+	stateWorking  = "working"
+	stateWaiting  = "waiting"
+	stateIdle     = "idle"
+	stateStopped  = "stopped"
+	stateFailed   = "failed"
+
+	statusPending = "pending"
+	statusAllowed = "allowed"
+	statusDenied  = "denied"
+	statusExpired = "expired"
+
+	kindState = "state"
+	kindError = "error"
+)
+
 type Service struct {
-	dependencies core.Dependencies
+	database     *pgxpool.Pool
+	queries      *store.Queries
+	events       events.Publisher
+	nodes        core.Nodes
+	devices      core.Devices
+	push         core.Push
+	audit        core.Audit
+	logger       *slog.Logger
+	now          func() time.Time
+	locks        *locks
+	waiters      *waiters
+	answerWindow time.Duration
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies}
+	return &Service{
+		database:     dependencies.Database,
+		queries:      store.New(dependencies.Database),
+		events:       dependencies.Events,
+		nodes:        dependencies.Nodes,
+		devices:      dependencies.Devices,
+		push:         dependencies.Push,
+		audit:        dependencies.Audit,
+		logger:       dependencies.Logger,
+		now:          dependencies.Now,
+		locks:        newLocks(),
+		waiters:      newWaiters(),
+		answerWindow: defaultAnswerWindow,
+	}
 }
 
-func (s *Service) Run(context.Context) error {
-	return nil
+func (s *Service) Run(ctx context.Context) error {
+	ticker := time.NewTicker(sweepInterval)
+	defer ticker.Stop()
+	for {
+		if err := s.expireOverdue(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("expire agent approvals", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
 }
 
-func (s *Service) LinkHandlers(string) map[string]nodelink.Handler {
-	return nil
+func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
+	link := &nodeHandlers{service: s, nodeID: nodeID}
+	return map[string]nodelink.Handler{
+		nodelink.MethodAgentEvents:   link.events,
+		nodelink.MethodAgentApproval: link.approval,
+		nodelink.MethodAgentSync:     link.sync,
+	}
+}
+
+func (s *Service) record(ctx context.Context, action, target string, outcome core.Outcome) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
+	if err := s.audit.Record(ctx, action, target, outcome); err != nil {
+		s.logger.Error("record an agent action", "action", action, "target", target, "error", err)
+	}
+}
+
+func isActive(state string) bool {
+	return state != stateStopped && state != stateFailed
 }

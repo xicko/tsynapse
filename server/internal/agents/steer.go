@@ -1,0 +1,327 @@
+package agents
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	startAction   = "agent.start"
+	messageAction = "agent.message"
+	stopAction    = "agent.stop"
+
+	titleLimit = 200
+)
+
+var (
+	errCannotContinue = errors.New("this session cannot continue, start a new one")
+	errChanged        = errors.New("the session changed in the meantime, try again")
+)
+
+type order struct {
+	caller  identity.Caller
+	prompt  string
+	title   string
+	policy  string
+	targets []AgentTarget
+}
+
+func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
+	ctx = context.WithoutCancel(ctx)
+	sessions, err := s.create(ctx, order)
+	if err != nil {
+		return nil, err
+	}
+	group := errgroup.Group{}
+	for index, session := range sessions {
+		group.Go(func() error {
+			started, err := s.open(ctx, session)
+			sessions[index] = started
+			return err
+		})
+	}
+	return sessions, group.Wait()
+}
+
+func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession, error) {
+	ctx, cancel := context.WithTimeout(ctx, finishTimeout)
+	defer cancel()
+	var groupID *uuid.UUID
+	if len(order.targets) > 1 {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return nil, fmt.Errorf("create a group id: %w", err)
+		}
+		groupID = &id
+	}
+	sessions := make([]store.AgentSession, 0, len(order.targets))
+	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
+		queries := s.queries.WithTx(tx)
+		for _, target := range order.targets {
+			id, err := uuid.NewV7()
+			if err != nil {
+				return fmt.Errorf("create a session id: %w", err)
+			}
+			session, err := queries.CreateAgentSession(ctx, store.CreateAgentSessionParams{
+				ID:             id,
+				GroupID:        groupID,
+				NodeID:         storable(target.NodeID),
+				Provider:       storable(target.Provider),
+				Directory:      storable(target.Directory),
+				Title:          titleFor(order.title, target),
+				Prompt:         order.prompt,
+				Model:          storable(target.Model),
+				ApprovalPolicy: order.policy,
+				CreatedBy:      order.caller.DeviceID,
+				Now:            s.now(),
+			})
+			if err != nil {
+				return fmt.Errorf("store an agent session: %w", err)
+			}
+			sessions = append(sessions, session)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, session := range sessions {
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: session.ID.String()})
+	}
+	return sessions, nil
+}
+
+func titleFor(chosen string, target AgentTarget) string {
+	if title := oneLine(chosen, titleLimit); title != "" {
+		return title
+	}
+	folder := path.Base(strings.ReplaceAll(target.Directory, `\`, "/"))
+	return oneLine(target.Provider+" in "+folder, titleLimit)
+}
+
+func (s *Service) open(ctx context.Context, session store.AgentSession) (store.AgentSession, error) {
+	release, err := s.locks.acquire(ctx, session.ID)
+	if err != nil {
+		return session, err
+	}
+	defer release()
+	launched, problem := s.launch(ctx, session, session.Prompt)
+	outcome := core.Succeeded
+	if problem != nil {
+		outcome = core.Failed
+		launched, err = s.failStart(ctx, session, problem)
+	}
+	s.record(ctx, startAction, session.ID.String(), outcome)
+	return launched, err
+}
+
+func (s *Service) failStart(ctx context.Context, session store.AgentSession, problem error) (store.AgentSession, error) {
+	failed, err := s.change(ctx, session.ID, func(ctx context.Context, made *change) error {
+		if made.session.Run != session.Run || !isActive(made.session.State) {
+			return nil
+		}
+		return made.end(ctx, stateFailed, explain(problem))
+	})
+	if err != nil {
+		return session, fmt.Errorf("record a failed start: %w", err)
+	}
+	return failed, nil
+}
+
+func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt string) (store.AgentSession, error) {
+	var started nodelink.AgentStarted
+	err := s.call(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, nodelink.AgentStart{
+		SessionID:      session.ID.String(),
+		Run:            session.Run,
+		Provider:       session.Provider,
+		Directory:      session.Directory,
+		Prompt:         prompt,
+		Model:          session.Model,
+		ApprovalPolicy: session.ApprovalPolicy,
+		ResumeToken:    session.ResumeToken,
+		LastEvent:      session.NodeEvent,
+	}, &started)
+	if err != nil {
+		if mayHaveStarted(err) {
+			s.stopRun(ctx, session)
+		}
+		return session, err
+	}
+	current, err := s.change(ctx, session.ID, func(_ context.Context, made *change) error {
+		if made.session.Run == session.Run {
+			made.session.NodeInstance = started.Instance
+		}
+		return nil
+	})
+	if err != nil {
+		s.stopRun(ctx, session)
+		return session, err
+	}
+	if !isActive(current.State) || current.Run != session.Run {
+		s.stopRun(ctx, session)
+	}
+	return current, nil
+}
+
+func (s *Service) call(ctx context.Context, timeout time.Duration, nodeID, method string, parameters, result any) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	return s.nodes.Call(ctx, nodeID, method, parameters, result)
+}
+
+func (s *Service) stopRun(ctx context.Context, session store.AgentSession) bool {
+	err := s.call(context.WithoutCancel(ctx), stopTimeout, session.NodeID, nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: session.ID.String(), Run: session.Run}, nil)
+	if err != nil {
+		s.logger.Warn("a node did not confirm that an agent stopped", "session", session.ID, "node", session.NodeID, "error", err)
+	}
+	return err == nil
+}
+
+func mayHaveStarted(err error) bool {
+	var refused *nodelink.Error
+	return !errors.As(err, &refused) || refused.Code == nodelink.CodeInternal || refused.Code == nodelink.CodeUnavailable
+}
+
+func explain(err error) string {
+	var refused *nodelink.Error
+	switch {
+	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
+		return "this computer does not run coding agents"
+	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
+		return oneLine(refused.Message, detailLimit)
+	case errors.Is(err, nodelink.ErrDisconnected):
+		return "the computer is not connected"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "the computer did not answer in time"
+	default:
+		return "something went wrong on the computer"
+	}
+}
+
+func (s *Service) send(ctx context.Context, sessionID uuid.UUID, text string) error {
+	release, err := s.locks.acquire(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	defer release()
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	ctx = context.WithoutCancel(ctx)
+	if isActive(session.State) {
+		err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, nodelink.AgentSend{
+			SessionID: session.ID.String(),
+			Run:       session.Run,
+			Text:      text,
+		}, nil)
+		var refused *nodelink.Error
+		if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {
+			return core.NodeError(err)
+		}
+	}
+	return s.resume(ctx, session, text)
+}
+
+func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {
+	session, err := s.queries.GetAgentSession(ctx, sessionID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.AgentSession{}, errUnknownSession
+	}
+	if err != nil {
+		return store.AgentSession{}, fmt.Errorf("read an agent session: %w", err)
+	}
+	return session, nil
+}
+
+func (s *Service) resume(ctx context.Context, before store.AgentSession, text string) error {
+	if before.ResumeToken == "" {
+		return errCannotContinue
+	}
+	restarted, err := s.change(ctx, before.ID, func(ctx context.Context, made *change) error {
+		if made.session.Run != before.Run || isActive(made.session.State) != isActive(before.State) {
+			return errChanged
+		}
+		if err := made.closeApprovals(ctx, "the agent started again"); err != nil {
+			return err
+		}
+		made.session.Run++
+		made.session.State = stateStarting
+		made.session.NodeInstance = ""
+		made.session.Failure = ""
+		made.session.EndedAt = nil
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := s.launch(ctx, restarted, text); err != nil {
+		if restoreErr := s.restore(ctx, before, restarted.Run); restoreErr != nil {
+			s.logger.Error("restore an agent session", "session", before.ID, "error", restoreErr)
+		}
+		return core.NodeError(err)
+	}
+	return nil
+}
+
+func (s *Service) restore(ctx context.Context, before store.AgentSession, run int64) error {
+	_, err := s.change(ctx, before.ID, func(ctx context.Context, made *change) error {
+		if made.session.Run != run || made.session.State != stateStarting {
+			return nil
+		}
+		if isActive(before.State) && before.State != stateIdle {
+			return made.end(ctx, stateFailed, lostWithResume)
+		}
+		made.session.State = before.State
+		made.session.Failure = before.Failure
+		made.session.EndedAt = before.EndedAt
+		return nil
+	})
+	return err
+}
+
+func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
+	ctx = context.WithoutCancel(ctx)
+	ended := false
+	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		if !isActive(made.session.State) {
+			return nil
+		}
+		ended = true
+		made.notices = append(made.notices, notice{outcome: "Stopped", deviceID: caller.DeviceID})
+		return made.end(ctx, stateStopped, "stopped from "+hostName(caller.DeviceName))
+	})
+	if err != nil {
+		return err
+	}
+	if ended && !s.stopRun(ctx, session) {
+		return s.warnUnconfirmed(ctx, sessionID)
+	}
+	return nil
+}
+
+func (s *Service) warnUnconfirmed(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
+		made.add(store.CreateAgentEventsParams{
+			Kind: kindError,
+			Body: "the computer did not confirm the stop, so the agent may still run there. It is stopped when the computer connects again",
+			At:   made.now,
+		})
+		return nil
+	})
+	return err
+}

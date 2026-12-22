@@ -10,6 +10,28 @@ import (
 	"github.com/google/uuid"
 )
 
+type AgentApproval struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Tool      string
+	Summary   string
+	Status    string
+	Reason    string
+	DecidedBy string
+	CreatedAt time.Time
+	DecidedAt *time.Time
+}
+
+type AgentEvent struct {
+	SessionID uuid.UUID
+	Sequence  int64
+	Kind      string
+	Body      string
+	Tool      string
+	Detail    string
+	At        time.Time
+}
+
 type AgentSession struct {
 	ID             uuid.UUID
 	GroupID        *uuid.UUID
@@ -27,4 +49,8 @@ type AgentSession struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	EndedAt        *time.Time
+	Run            int64
+	NodeInstance   string
+	NodeEvent      int64
+	LastSequence   int64
 }

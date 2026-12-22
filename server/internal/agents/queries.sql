@@ -1,2 +1,84 @@
 -- name: ListAgentSessions :many
-SELECT * FROM agent_sessions WHERE id < sqlc.arg('before') ORDER BY id DESC LIMIT sqlc.arg('row_limit');
+SELECT * FROM agent_sessions
+WHERE id < sqlc.arg('before')
+    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
+    AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: GetAgentSession :one
+SELECT * FROM agent_sessions WHERE id = $1;
+
+-- name: LockAgentSession :one
+SELECT * FROM agent_sessions WHERE id = $1 FOR UPDATE;
+
+-- name: ListRunningAgentSessions :many
+SELECT id FROM agent_sessions
+WHERE node_id = sqlc.arg('node_id')
+    AND state IN ('starting', 'working', 'waiting', 'idle')
+    AND node_instance <> sqlc.arg('node_instance')
+ORDER BY id;
+
+-- name: CreateAgentSession :one
+INSERT INTO agent_sessions (
+    id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at
+) VALUES (
+    sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
+    sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now')
+)
+RETURNING *;
+
+-- name: SaveAgentSession :one
+UPDATE agent_sessions
+SET state = $2,
+    failure = $3,
+    resume_token = $4,
+    run = $5,
+    node_instance = $6,
+    node_event = $7,
+    last_sequence = $8,
+    updated_at = $9,
+    ended_at = $10
+WHERE id = $1
+RETURNING *;
+
+-- name: CreateAgentEvents :copyfrom
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: ListAgentEvents :many
+SELECT * FROM agent_events
+WHERE session_id = $1 AND sequence > sqlc.arg('after')
+ORDER BY sequence
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListAgentApprovals :many
+SELECT * FROM agent_approvals
+WHERE id < sqlc.arg('before')
+    AND (sqlc.arg('status')::text = '' OR status = sqlc.arg('status')::text)
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: GetAgentApproval :one
+SELECT * FROM agent_approvals WHERE id = $1;
+
+-- name: CreateAgentApproval :one
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING *;
+
+-- name: DecideAgentApproval :one
+UPDATE agent_approvals
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5
+WHERE id = $1 AND status = 'pending'
+RETURNING *;
+
+-- name: ListPendingAgentApprovals :many
+SELECT * FROM agent_approvals
+WHERE session_id = $1 AND status = 'pending'
+ORDER BY id;
+
+-- name: ListOverdueAgentApprovals :many
+SELECT * FROM agent_approvals
+WHERE status = 'pending' AND created_at <= sqlc.arg('asked_before')
+ORDER BY id;
