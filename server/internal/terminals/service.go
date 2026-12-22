@@ -43,7 +43,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.sessions = map[string]*session{}
 	s.mutex.Unlock()
 	for _, left := range remaining {
-		left.end("the hub is stopping")
+		left.end(context.Background(), "the hub is stopping")
 	}
 	s.active.Wait()
 	return nil
@@ -60,7 +60,7 @@ func (s *Service) open(ctx context.Context, owner, nodeID string, request nodeli
 		return Terminal{}, err
 	}
 	s.record(ctx, openAction, nodeID, core.Succeeded)
-	go s.follow(context.WithoutCancel(ctx), opened)
+	go s.follow(opened)
 	return opened.terminal, nil
 }
 
@@ -104,15 +104,16 @@ func (s *Service) add(opened *session) bool {
 	return true
 }
 
-func (s *Service) follow(ctx context.Context, opened *session) {
+func (s *Service) follow(opened *session) {
 	defer s.active.Done()
 	defer close(opened.recorded)
 	outcome := core.Succeeded
-	if err := opened.follow(); err != nil {
+	closedBy, err := opened.follow()
+	if err != nil {
 		outcome = core.Failed
 		s.dependencies.Logger.Warn("a terminal was lost", "node", opened.terminal.NodeID, "error", err)
 	}
-	s.record(ctx, closeAction, opened.terminal.NodeID, outcome)
+	s.record(closedBy, closeAction, opened.terminal.NodeID, outcome)
 }
 
 func (s *Service) record(ctx context.Context, action, nodeID string, outcome core.Outcome) {
@@ -152,7 +153,7 @@ func (s *Service) close(ctx context.Context, owner string, id string) error {
 		return err
 	}
 	s.forget(closing)
-	closing.end("the terminal was closed")
+	closing.end(ctx, "the terminal was closed")
 	select {
 	case <-closing.recorded:
 		return nil
@@ -170,7 +171,7 @@ func (s *Service) forget(ended *session) {
 func (s *Service) wait(unattended *session, last *viewer) {
 	unattended.detach(last, s.limits.grace, func() {
 		s.forget(unattended)
-		unattended.end("the terminal was left alone")
+		unattended.end(context.Background(), "the terminal was left alone")
 	})
 }
 

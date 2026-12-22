@@ -38,6 +38,7 @@ type session struct {
 	removed        bool
 	visits         int
 	expiry         *time.Timer
+	closedBy       context.Context
 }
 
 func newSession(terminal Terminal, owner string, stream *nodelink.Stream) *session {
@@ -51,10 +52,11 @@ func newSession(terminal Terminal, owner string, stream *nodelink.Stream) *sessi
 		stop:     stop,
 		recorded: make(chan struct{}),
 		input:    make(chan struct{}, 1),
+		closedBy: context.Background(),
 	}
 }
 
-func (s *session) follow() error {
+func (s *session) follow() (closedBy context.Context, err error) {
 	var forwarding sync.WaitGroup
 	defer forwarding.Wait()
 	defer s.stop()
@@ -63,11 +65,11 @@ func (s *session) follow() error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.removed {
-		return nil
+		return s.closedBy, nil
 	}
 	s.ending = &ending{exitCode: exit.ExitCode, lost: err != nil}
 	s.tell()
-	return err
+	return s.closedBy, err
 }
 
 func (s *session) receive() (nodelink.TerminalExit, error) {
@@ -193,8 +195,9 @@ func (s *session) abandon(visits int) bool {
 	return true
 }
 
-func (s *session) end(reason string) {
+func (s *session) end(closedBy context.Context, reason string) {
 	s.mutex.Lock()
+	s.closedBy = closedBy
 	s.removed = true
 	if s.expiry != nil {
 		s.expiry.Stop()
