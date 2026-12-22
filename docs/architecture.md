@@ -111,6 +111,10 @@ A session is one conversation with a coding agent in one folder of one computer.
 
 The app opens a session at its end: it reads `lastSequence` and asks for the 50 events before it, then only for what comes after the last event it has. Every event, a new socket and the return from the background lead to the same request, so nothing is missing and nothing comes twice. What is older loads when the owner scrolls up. While the socket is away the app asks every few seconds.
 
+A page that stays open must not fill the memory of the device that would stop the agent. While the page follows the end it keeps 1,000 to 2,000 events and drops the oldest, which load again on the way up. While the owner reads further up, nothing is dropped, and from 2,000 events on the new ones wait. A page that is more than 2,000 events behind opens at the end again.
+
+The list of agents asks for `order=updated`, so an old session that just finished is on the first page.
+
 A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message. The versions of the installed agents are read again after a minute, not for every request.
 
 A push message is sent when a request waits, when a turn ends, and when a session stops or fails, also when it never started. Events that arrive together cause one message. A computer can cause 30 messages at once and one more every 2 seconds, counted separately for requests and for the rest. What is left out is still in the app.
