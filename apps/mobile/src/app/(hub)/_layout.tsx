@@ -1,7 +1,8 @@
-import { Redirect, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { SheetProvider } from 'react-native-actions-sheet';
 
 import { ConnectionToasts } from '@/events/connection-toasts';
+import { ConnectScreen } from '@/features/connect/connect-screen';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
@@ -15,7 +16,7 @@ const pageOptions = { ...headerOptions, headerLeft: BackButton, animation: 'fade
 
 export default function HubLayout() {
   const hubUrl = useHubStore((state) => state.hubUrl);
-  if (hubUrl === null) return <Redirect href="/connect" />;
+  if (hubUrl === null) return <ConnectScreen />;
   return (
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>

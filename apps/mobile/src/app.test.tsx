@@ -37,17 +37,24 @@ const enterAddress = (address: string) => {
 describe('the first run', () => {
   test('asks for the hub, then opens the devices', async () => {
     const app = await openApp();
-    expect(app.getPathname()).toBe('/connect');
     enterAddress('hub.test');
     expect(await screen.findByText('Devices: not here yet')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/devices');
     expect(storage.getString(storageKeys.hubUrl)).toBe(hub.url);
   });
 
-  test.each(['/', '/settings', '/nodes', '/storage'])('%s waits for a hub', async (path) => {
+  test.each([
+    ['/settings', 'Wake-on-LAN'],
+    ['/nodes', 'No computers yet'],
+    ['/storage', 'Storage: not here yet'],
+  ])('%s waits for a hub and then opens', async (path, content) => {
+    hub.answer('get', '/nodes', { items: [] });
     const app = await openApp(path);
-    expect(app.getPathname()).toBe('/connect');
+    expect(screen.getByText('Connect to your hub')).toBeOnTheScreen();
     expect(FakeSocket.opened).toHaveLength(0);
+    enterAddress('hub.test');
+    expect((await screen.findAllByText(content)).length).toBeGreaterThan(0);
+    expect(app.getPathname()).toBe(path);
   });
 
   test('keeps the address and explains a mistake, then accepts the next try', async () => {
@@ -90,8 +97,9 @@ describe('with a hub', () => {
   beforeEach(useSavedHub);
 
   test('the first screen does not open again', async () => {
-    const app = await openApp('/connect');
+    const app = await openApp();
     expect(app.getPathname()).toBe('/devices');
+    expect(screen.queryByText('Connect to your hub')).toBeNull();
   });
 
   test('every tab opens from the bar and says which one is open', async () => {
