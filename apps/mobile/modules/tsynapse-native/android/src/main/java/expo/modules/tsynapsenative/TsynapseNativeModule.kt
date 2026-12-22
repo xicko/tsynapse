@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
@@ -35,7 +36,7 @@ class TsynapseNativeModule : Module() {
     Events(MESSAGE_OPENED)
 
     OnNewIntent { intent ->
-      takeOpenedMessage(intent)?.let {
+      takeOpened(intent)?.let {
         openedMessage = it
         sendEvent(MESSAGE_OPENED)
       }
@@ -60,11 +61,14 @@ class TsynapseNativeModule : Module() {
     Function("disconnectTailscale") { services.tailscale.disconnect() }
 
     Function("takeOpenedMessage") {
-      val message = openedMessage ?: takeOpenedMessage(appContext.currentActivity?.intent)
+      val message = openedMessage ?: takeOpened(appContext.currentActivity?.intent)
       openedMessage = null
       message
     }
   }
+
+  private fun takeOpened(intent: Intent?): Map<String, String>? =
+    takeOpenedMessage(intent, services.settings::rememberOpenedMessage)
 
   private fun state(): Map<String, Any> = mapOf(
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),

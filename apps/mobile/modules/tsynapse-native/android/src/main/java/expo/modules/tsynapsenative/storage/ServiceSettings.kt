@@ -68,6 +68,13 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     database.writableDatabase.forget(PUSH_OUTDATED)
   }
 
+  fun rememberOpenedMessage(messageId: String): Boolean = database.writableDatabase.transaction {
+    val opened = read(OPENED_MESSAGES)?.lines().orEmpty()
+    val isNew = messageId !in opened
+    if (isNew) save(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
+    isNew
+  }
+
   private fun sentTo(hubUrl: String, deviceId: String, fingerprint: String) = "$hubUrl $deviceId $fingerprint"
 
   private fun isOn(name: String, default: Boolean): Boolean =
@@ -106,6 +113,8 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     const val CONNECTION_NOTICES = "connection-notices"
     const val PUSH_SENT = "push-token-sent"
     const val PUSH_OUTDATED = "push-token-outdated"
-    val perHub = listOf(DEVICE_ID, ON_TAILNET, CONNECTION, PUSH_SENT)
+    const val OPENED_MESSAGES = "opened-messages"
+    const val MOST_OPENED_MESSAGES = 100
+    val perHub = listOf(DEVICE_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT)
   }
 }

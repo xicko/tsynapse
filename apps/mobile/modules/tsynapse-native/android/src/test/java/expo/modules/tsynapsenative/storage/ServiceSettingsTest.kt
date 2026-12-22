@@ -80,4 +80,16 @@ class ServiceSettingsTest {
     settings.pushTokenWasRenewed()
     assertFalse(settings.pushTokenIsOutdated)
   }
+
+  @Test
+  fun `remembers the messages that were opened last`() {
+    val messages = (1..101).map { "message-$it" }
+    for (message in messages) assertTrue(settings.rememberOpenedMessage(message))
+    database.close()
+    ServiceDatabase(context).use { reopened ->
+      val restarted = ServiceSettings(reopened)
+      for (message in messages.drop(1)) assertFalse(message, restarted.rememberOpenedMessage(message))
+      assertTrue(restarted.rememberOpenedMessage(messages.first()))
+    }
+  }
 }

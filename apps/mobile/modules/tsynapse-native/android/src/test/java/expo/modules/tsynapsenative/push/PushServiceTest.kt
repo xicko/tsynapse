@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.testing.context
@@ -32,6 +35,7 @@ class PushServiceTest {
   )
 
   private fun shown(tag: String, body: String, channel: String = "urgent") = message(
+    "google.message_id" to "id-of-$tag",
     "gcm.n.e" to "1",
     "gcm.n.title" to "desk",
     "gcm.n.body" to body,
@@ -57,6 +61,22 @@ class PushServiceTest {
     service.onMessageReceived(shown("message-1", "one"))
     service.onMessageReceived(shown("message-2", "two", channel = "default"))
     assertEquals(setOf("message-1", "message-2"), notifications.activeNotifications.map { it.tag }.toSet())
+  }
+
+  @Test
+  fun `a shown message opens the app once with what it is about`() {
+    val packages = shadowOf(context.packageManager)
+    val screen = ComponentName(context, "Screen")
+    packages.addActivityIfNotPresent(screen)
+    packages.addIntentFilterForActivity(
+      screen,
+      IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+    )
+    service.onMessageReceived(shown("message-1", "sent you a file"))
+    val intent = shadowOf(notifications.activeNotifications.single().notification.contentIntent).savedIntent
+    val opened = mutableListOf<String>()
+    assertEquals(mapOf("category" to "files", "fileId" to "file-1"), takeOpenedMessage(intent, opened::add))
+    assertEquals(listOf("id-of-message-1"), opened)
   }
 
   @Test

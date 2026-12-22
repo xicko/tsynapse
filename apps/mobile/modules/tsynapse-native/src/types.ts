@@ -16,11 +16,13 @@ export type ServiceState = {
 
 export type OpenedMessage = {
   readonly category: string;
+  readonly approvalId?: string;
   readonly deviceId?: string;
   readonly fileId?: string;
   readonly jobId?: string;
   readonly noteId?: string;
   readonly notificationId?: string;
+  readonly sessionId?: string;
 };
 
 export type BackgroundServices = {

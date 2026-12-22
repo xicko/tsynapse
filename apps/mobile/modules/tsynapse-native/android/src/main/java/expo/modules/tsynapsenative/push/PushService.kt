@@ -25,7 +25,7 @@ internal class PushService : FirebaseMessagingService() {
         if (channel == Channels.URGENT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
       )
       .setDefaults(NotificationCompat.DEFAULT_ALL)
-      .setContentIntent(openAppIntent(this, tag, message.data))
+      .setContentIntent(openAppIntent(this, tag, message.data, message.messageId))
       .setAutoCancel(true)
       .build()
     NotificationManagerCompat.from(this).notify(tag, 0, notification)
