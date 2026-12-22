@@ -50,10 +50,14 @@ type Hub struct {
 }
 
 func New(settings config.Hub, pool *pgxpool.Pool, logger *slog.Logger) *Hub {
-	tailnet := &local.Client{Socket: settings.TailscaleSocket}
+	tailnet := tailnetClient(settings)
 	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(logger), logger: logger}
 	hub.modules = hub.buildModules()
 	return hub
+}
+
+func tailnetClient(settings config.Hub) *local.Client {
+	return &local.Client{Socket: settings.TailscaleSocket, UseSocketOnly: settings.TailscaleSocket != ""}
 }
 
 func (h *Hub) buildModules() []core.Module {
