@@ -1,0 +1,58 @@
+type EventPayloads = {
+  ready: undefined;
+  'device.updated': { readonly deviceId: string };
+  'devices.synced': undefined;
+  'node.updated': { readonly nodeId: string };
+  'notification.created': { readonly notificationId: string; readonly deviceId: string };
+  'note.created': { readonly noteId: string; readonly deviceId?: string };
+  'note.deleted': { readonly noteId: string; readonly deviceId?: string };
+  'job.updated': { readonly jobId: string };
+  'settings.updated': undefined;
+  'file.created': { readonly fileId: string };
+  'file.deleted': { readonly fileId: string };
+  'agent.session.updated': { readonly sessionId: string };
+  'agent.event.created': { readonly sessionId: string; readonly sequence: number };
+  'agent.approval.updated': { readonly approvalId: string; readonly sessionId: string };
+};
+
+export type HubEventType = keyof EventPayloads;
+
+export type HubEvent = {
+  [Type in HubEventType]: {
+    readonly id: string;
+    readonly type: Type;
+    readonly at: string;
+    readonly data: EventPayloads[Type];
+  };
+}[HubEventType];
+
+const eventTypes: Record<HubEventType, true> = {
+  ready: true,
+  'device.updated': true,
+  'devices.synced': true,
+  'node.updated': true,
+  'notification.created': true,
+  'note.created': true,
+  'note.deleted': true,
+  'job.updated': true,
+  'settings.updated': true,
+  'file.created': true,
+  'file.deleted': true,
+  'agent.session.updated': true,
+  'agent.event.created': true,
+  'agent.approval.updated': true,
+};
+
+export const hubEventTypes = Object.keys(eventTypes) as readonly HubEventType[];
+
+export function parseHubEvent(message: string): HubEvent | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(message);
+  } catch {
+    return undefined;
+  }
+  if (typeof value !== 'object' || value === null || !('type' in value)) return undefined;
+  if (typeof value.type !== 'string' || !Object.hasOwn(eventTypes, value.type)) return undefined;
+  return value as HubEvent;
+}
