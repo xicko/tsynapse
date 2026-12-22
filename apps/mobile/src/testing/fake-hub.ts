@@ -23,7 +23,12 @@ export type FakeRequest = {
   readonly body: unknown;
 };
 
-type Respond = (request: FakeRequest) => Promise<Response> | Response;
+export type ReceivedRequest = FakeRequest & {
+  readonly headers: Headers;
+  readonly bytes: Uint8Array<ArrayBuffer>;
+};
+
+type Respond = (request: ReceivedRequest) => Promise<Response> | Response;
 type Route = { readonly method: string; readonly pattern: RegExp; readonly respond: Respond };
 type PublishedEvent = { [E in HubEvent as E['type']]: Pick<E, 'type' | 'data'> }[HubEvent['type']];
 
@@ -33,23 +38,40 @@ function patternOf(path: string): RegExp {
   return new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`);
 }
 
-function json(status: number, body: unknown, type = 'application/json'): Response {
+export function json(status: number, body: unknown, type = 'application/json'): Response {
   if (body === undefined) return new Response(null, { status: 204 });
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
 }
 
-function problem(status: number, details: Partial<ErrorModel>): Response {
-  return json(status, { status, title: 'Failed', ...details }, 'application/problem+json');
+export function problem(
+  status: number,
+  details: Partial<ErrorModel> = {},
+  headers: Readonly<Record<string, string>> = {},
+): Response {
+  const response = json(
+    status,
+    { status, title: 'Failed', ...details },
+    'application/problem+json',
+  );
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+  return response;
 }
 
-async function read(request: Request): Promise<FakeRequest> {
+function parse(bytes: Uint8Array): unknown {
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function read(request: Request): Promise<ReceivedRequest> {
   const url = new URL(request.url);
-  const text = await request.clone().text();
+  const bytes = new Uint8Array(await request.clone().arrayBuffer());
+  const isJson = request.headers.get('content-type')?.includes('json') ?? false;
   return {
     method: request.method,
     path: url.pathname.slice(prefix.length),
     query: Object.fromEntries(url.searchParams),
-    body: text ? (JSON.parse(text) as unknown) : undefined,
+    headers: request.headers,
+    bytes,
+    body: isJson && bytes.length > 0 ? parse(bytes) : undefined,
   };
 }
 
