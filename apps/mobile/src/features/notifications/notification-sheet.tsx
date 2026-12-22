@@ -64,7 +64,7 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
         </YStack>
       </SheetScroll>
       {remove.error ? (
-        <Text role="alert" fontSize="$2" color="$red9">
+        <Text role="alert" fontSize="$2" color="$red10">
           {failureMessage(remove.error)}
         </Text>
       ) : null}
@@ -80,8 +80,8 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
           Block this app
         </Button>
         <Button
-          color="$red9"
-          icon={remove.isPending ? <Spinner size="small" color="$red9" /> : Trash2}
+          color="$red10"
+          icon={remove.isPending ? <Spinner size="small" color="$red10" /> : Trash2}
           disabled={remove.isPending}
           aria-disabled={remove.isPending}
           aria-busy={remove.isPending}

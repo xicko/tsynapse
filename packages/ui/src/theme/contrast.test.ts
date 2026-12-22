@@ -13,6 +13,7 @@ describe.each(['light', 'dark'] as const)('text on the %s theme', (name) => {
     ['state messages', theme.color10, theme.background],
     ['error text', theme.red10, theme.background],
     ['field errors', theme.red9, theme.background],
+    ['errors in a row', theme.red10, theme.color3],
     ['placeholders', input.placeholderColor, input.background],
     ['the stale notice', theme.color11, theme.color3],
   ])('%s is readable', (_, foreground, background) => {

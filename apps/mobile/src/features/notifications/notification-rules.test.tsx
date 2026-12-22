@@ -1,11 +1,14 @@
 import type { NotificationRule } from '@tsynapse/api';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';
+import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
+import { useThemeStore } from '@/theme/theme-store';
 
 import { NotificationsScreen } from './notifications-screen';
 
@@ -171,6 +174,19 @@ test('says at the rule why it was not deleted and lets it be tried again', async
   await confirmDelete();
   await waitFor(() => expect(screen.queryByText('pattern 1')).toBeNull());
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test.each(['light', 'dark'] as const)('every rule is readable on the %s theme', async (theme) => {
+  act(() => useThemeStore.setState({ theme }));
+  hub.fail('delete', '/notification-rules/{ruleId}', 500, { detail: away });
+  await openRules();
+  await confirmDelete();
+  await rulesSheet().findByRole('alert');
+  const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'notification-rules-sheet');
+  expect(texts.map(({ text }) => text)).toEqual(
+    expect.arrayContaining(['pattern 1', 'Text · Every device', `Not deleted: ${away}`]),
+  );
+  expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });
 
 test('says that a rule was not deleted after the rules were closed', async () => {

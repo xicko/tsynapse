@@ -257,4 +257,10 @@ test.each(['light', 'dark'] as const)('every text is readable on the %s theme', 
   );
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
   expect(within(row('Title 2')).getByText('Body 2')).toBeOnTheScreen();
+  await openRow('Title 2');
+  const inSheet = paintedText(tamaguiConfig.themes[theme].background.val, 'notification-sheet');
+  expect(inSheet.map(({ text }) => text)).toEqual(
+    expect.arrayContaining(['Copy text', 'Block this app', 'Delete']),
+  );
+  expect(inSheet.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });

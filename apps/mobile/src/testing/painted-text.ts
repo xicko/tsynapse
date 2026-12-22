@@ -47,8 +47,17 @@ function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
   ];
 }
 
-export function paintedText(page: string): readonly PaintedText[] {
+function findHosts(host: Host, testID: string): readonly Host[] {
+  if (host.props['testID'] === testID) return [host];
+  return (host.children ?? []).flatMap((child) =>
+    typeof child === 'string' ? [] : findHosts(child, testID),
+  );
+}
+
+export function paintedText(page: string, insideTestID?: string): readonly PaintedText[] {
   const tree = screen.toJSON();
   const roots = tree === null ? [] : Array.isArray(tree) ? tree : [tree];
-  return roots.flatMap((root) => readHost(root, toRgb(page), (color) => color));
+  const hosts =
+    insideTestID === undefined ? roots : roots.flatMap((root) => findHosts(root, insideTestID));
+  return hosts.flatMap((host) => readHost(host, toRgb(page), (color) => color));
 }
