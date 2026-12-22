@@ -2,7 +2,13 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "../mobile/src/desktop/shell.web.ts"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../mobile/src/desktop/shell.web.ts",
+        "../../.github/workflows/desktop.yml",
+        "../../server/cmd/tsyn/executors.go",
+        "../../server/internal/node/**/*.go"
+      ]
     }
   }
 }

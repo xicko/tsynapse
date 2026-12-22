@@ -4,14 +4,26 @@ on:
   pull_request:
     paths: &paths
       - 'apps/desktop/**'
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/package.json'
       - 'apps/mobile/src/desktop/**'
       - 'apps/mobile/src/testing/desktop-state.json'
+      - 'pnpm-lock.yaml'
       - 'server/cmd/tsyn/**'
+      - 'server/go.mod'
+      - 'server/go.sum'
+      - 'server/internal/adb/policy/**'
+      - 'server/internal/config/**'
+      - 'server/internal/identity/**'
       - 'server/internal/node/**'
+      - 'server/internal/nodelink/**'
+      - 'server/internal/version/**'
+      - '.github/actions/setup-node/**'
       - '.github/workflows/desktop.yml'
   push:
     branches: [main]
     paths: *paths
+  workflow_dispatch:
 
 permissions:
   contents: read
