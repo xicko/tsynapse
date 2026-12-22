@@ -12,31 +12,40 @@ export class UnreachableError extends Error {
   }
 }
 
+function isFileContents({ headers }: Response): boolean {
+  return headers.get('content-type')?.startsWith(fileContents) ?? false;
+}
+
 async function withBody(response: Response): Promise<Response> {
+  if (isFileContents(response)) return response;
   const { status, statusText, headers } = response;
-  if (headers.get('content-type')?.startsWith(fileContents)) return response;
   const text = await response.text();
   return new Response(text || null, { status, statusText, headers });
 }
 
 async function send(request: Request, limit: number): Promise<Response> {
+  const { signal } = request;
   const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let end: (reason: string) => void = () => undefined;
   const ended = new Promise<never>((_, reject) => {
-    const end = (reason: string) => {
+    end = (reason) => {
       controller.abort();
       reject(new DOMException(reason, 'AbortError'));
     };
-    const cancel = () => end('The request was cancelled.');
-    timer = setTimeout(() => end(`No answer within ${limit} ms.`), limit);
-    request.signal.addEventListener('abort', cancel);
-    if (request.signal.aborted) cancel();
   });
+  const cancel = () => end('The request was cancelled.');
+  const release = () => signal.removeEventListener('abort', cancel);
+  const timer = setTimeout(() => end(`No answer within ${limit} ms.`), limit);
+  signal.addEventListener('abort', cancel);
+  if (signal.aborted) cancel();
   try {
     const answer = fetch(request, { signal: controller.signal }).then(withBody);
-    return await Promise.race([answer, ended]);
+    const response = await Promise.race([answer, ended]);
+    if (!isFileContents(response)) release();
+    return response;
   } catch (cause) {
-    if (request.signal.aborted) throw cause;
+    release();
+    if (signal.aborted) throw cause;
     throw new UnreachableError(request.method, cause);
   } finally {
     clearTimeout(timer);

@@ -94,6 +94,26 @@ test.each([
   expect(signal?.aborted).toBe(true);
 });
 
+test.each([
+  ['an answer', () => Promise.resolve(new Response(null, { status: 204 }))],
+  ['a failure', () => Promise.reject(new TypeError('Network request failed'))],
+])('%s leaves nothing behind on a signal that outlives the request', async (_, answer) => {
+  useFetch(answer);
+  const { signal } = new AbortController();
+  const listening = new Set<unknown>();
+  const added = jest.spyOn(signal, 'addEventListener').mockImplementation((_type, listener) => {
+    listening.add(listener);
+  });
+  jest.spyOn(signal, 'removeEventListener').mockImplementation((_type, listener) => {
+    listening.delete(listener);
+  });
+  const request = new Request(url, { method: 'PATCH', body: 'a piece' });
+  Object.defineProperty(request, 'signal', { value: signal });
+  await failureOf(hubFetch(request));
+  expect(added).toHaveBeenCalledTimes(1);
+  expect(listening.size).toBe(0);
+});
+
 test('the answer arrives whole, and no timer outlives it', async () => {
   useFetch(() =>
     Promise.resolve(
@@ -120,4 +140,18 @@ test('the contents of a file are handed on without reading or limiting them', as
   useFetch(() => Promise.resolve(sent));
   expect(await hubFetch(new Request(url))).toBe(sent);
   expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a cancellation still ends the contents of a file that are being read', async () => {
+  const contents = answerWithoutEnd('application/octet-stream');
+  let given: AbortSignal | undefined;
+  useFetch((signal) => {
+    given = signal;
+    return contents();
+  });
+  const controller = new AbortController();
+  await hubFetch(new Request(url, { signal: controller.signal }));
+  expect(given?.aborted).toBe(false);
+  controller.abort();
+  expect(given?.aborted).toBe(true);
 });
