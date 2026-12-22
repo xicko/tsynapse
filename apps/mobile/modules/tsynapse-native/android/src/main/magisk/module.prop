@@ -3,4 +3,4 @@ name=tsynapse wireless ADB
 version=1
 versionCode=1
 author=tsynapse
-description=Opens ADB port 5555 to your tailnet after every restart. Turn it off in the tsynapse app.
+description=Opens ADB to your tailnet after every restart. Turn it off in the tsynapse app.

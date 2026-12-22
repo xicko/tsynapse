@@ -36,7 +36,7 @@ internal class BootModule(
   private fun verified(): ByteArray? = read().takeIf { sha256Of(it) == SHA256 }
 
   companion object {
-    const val SHA256 = "23bbc971738092e1ca56006154fd67a5adae3adbb89a94c6c96aa44644d44af8"
+    const val SHA256 = "32c6cf760f4739b38c154b1c463054eaa315bd513215651b1970e4108713386a"
     private const val NAME = "wireless-adb.zip"
     private const val SCRIPT = "wireless-adb.sh"
 
