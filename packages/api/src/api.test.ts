@@ -24,12 +24,16 @@ test('a problem becomes an error with its status', async () => {
     fetch: async () =>
       Response.json(
         { status: 503, detail: 'the node is not connected' },
-        { status: 503, headers: { 'content-type': 'application/problem+json' } },
+        {
+          status: 503,
+          headers: { 'content-type': 'application/problem+json', 'upload-offset': '7' },
+        },
       ),
   });
   await assert.rejects(api.GET('/devices'), (error) => {
     assert.ok(error instanceof ApiError);
     assert.equal(error.status, 503);
+    assert.equal(error.headers.get('upload-offset'), '7');
     assert.equal(error.message, 'the node is not connected');
     return true;
   });

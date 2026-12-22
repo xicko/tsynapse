@@ -5,11 +5,13 @@ import type { ErrorModel, paths } from './schema.ts';
 export class ApiError extends Error {
   readonly status: number;
   readonly problem: ErrorModel | undefined;
+  readonly headers: Headers;
 
-  constructor(status: number, problem: ErrorModel | undefined) {
+  constructor(status: number, problem: ErrorModel | undefined, headers = new Headers()) {
     super(problem?.detail ?? problem?.title ?? `The hub answered ${status}`);
     this.name = 'ApiError';
     this.status = status;
+    this.headers = headers;
     this.problem = problem;
   }
 }
@@ -17,7 +19,7 @@ export class ApiError extends Error {
 const rejectProblems: Middleware = {
   async onResponse({ response }) {
     if (response.ok) return undefined;
-    throw new ApiError(response.status, await readProblem(response));
+    throw new ApiError(response.status, await readProblem(response), response.headers);
   },
 };
 
