@@ -28,7 +28,7 @@ func (p *Peer) serve(ctx context.Context, received frame) error {
 		return errRepeatedID
 	}
 	room := p.rooms[received.Method]
-	if !room.enter(len(received.Body)) {
+	if !room.enter(heldBy(received.Body)) {
 		if room.firstOverrun() {
 			p.logger.Warn("a link sends more requests than it may", "method", received.Method)
 		}
@@ -56,7 +56,7 @@ func (p *Peer) serve(ctx context.Context, received frame) error {
 
 func (p *Peer) handle(ctx context.Context, request *serving, handle Handler, room *room) frame {
 	body := request.body
-	size := len(body)
+	size := heldBy(body)
 	request.body = nil
 	result, err := handle(ctx, body, request.stream)
 	p.mutex.Lock()

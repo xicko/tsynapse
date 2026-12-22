@@ -1,6 +1,9 @@
 package nodelink
 
-import "sync"
+import (
+	"encoding/json"
+	"sync"
+)
 
 const (
 	nameLimit    = 100
@@ -25,6 +28,10 @@ func limitsOf(method string) limits {
 	default:
 		return limits{requests: 32, bodies: 8 << 20, backlog: 64 << 10}
 	}
+}
+
+func heldBy(body json.RawMessage) int {
+	return cap(body)
 }
 
 type room struct {

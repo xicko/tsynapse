@@ -45,6 +45,18 @@ func TestAFloodOfLargeRequestsUsesLittleMemory(t *testing.T) {
 	runtime.KeepAlive(body)
 }
 
+func TestARequestWithARepeatedBodyIsCountedInFull(t *testing.T) {
+	const size = 1 << 20
+	client := connectClient(t, map[string]Handler{MethodAgentEvents: holdBody})
+	allowed := limitsOf(MethodAgentEvents).bodies / size
+	for number := range allowed + 1 {
+		client.sendRepeated(`{"kind":"request","id":"n`+strconv.Itoa(number)+`","method":"`+MethodAgentEvents+`"`, text(size))
+	}
+	if answer := client.answer(); answer.ID != "n"+strconv.Itoa(allowed) || answer.Error == nil || answer.Error.Code != CodeUnavailable {
+		t.Fatalf("answer = %+v, want a refusal of the last request", answer)
+	}
+}
+
 func TestAFloodOfSmallRequestsStartsFewHandlers(t *testing.T) {
 	const requests = 2000
 	client := connectClient(t, map[string]Handler{MethodAgentEvents: holdBody})

@@ -88,7 +88,7 @@ func (s *Stream) push(body json.RawMessage) bool {
 		return false
 	default:
 	}
-	if s.waiting.Add(int64(len(body))) > s.backlog {
+	if s.waiting.Add(int64(heldBy(body))) > s.backlog {
 		return false
 	}
 	select {
@@ -100,7 +100,7 @@ func (s *Stream) push(body json.RawMessage) bool {
 }
 
 func (s *Stream) read(body json.RawMessage, value any) error {
-	s.waiting.Add(-int64(len(body)))
+	s.waiting.Add(-int64(heldBy(body)))
 	return decode(body, value)
 }
 

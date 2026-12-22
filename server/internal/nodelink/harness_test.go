@@ -209,9 +209,21 @@ func (c *client) request(number int, method string, body json.RawMessage) {
 	}
 }
 
+func (c *client) sendRepeated(start string, large json.RawMessage) {
+	c.t.Helper()
+	message := start + `,"body":` + string(large) + `,"body":1}`
+	if err := c.connection.Write(c.t.Context(), websocket.MessageText, []byte(message)); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
 func (c *client) read() (frame, error) {
+	return c.readUntil(c.t.Context())
+}
+
+func (c *client) readUntil(ctx context.Context) (frame, error) {
 	var received frame
-	_, message, err := c.connection.Read(c.t.Context())
+	_, message, err := c.connection.Read(ctx)
 	if err != nil {
 		return received, err
 	}
@@ -220,7 +232,9 @@ func (c *client) read() (frame, error) {
 
 func (c *client) answer() frame {
 	c.t.Helper()
-	received, err := c.read()
+	ctx, cancel := context.WithTimeout(c.t.Context(), patience)
+	defer cancel()
+	received, err := c.readUntil(ctx)
 	if err != nil {
 		c.t.Fatal(err)
 	}

@@ -139,3 +139,12 @@ func TestAStreamEndsWithItsHandler(t *testing.T) {
 		t.Fatalf("%d frames are kept for a handler that ended", left)
 	}
 }
+
+func TestDataSentUnderARepeatedKeyIsCountedInFull(t *testing.T) {
+	client := connectClient(t, map[string]Handler{MethodAgentApproval: untilCancelled})
+	client.request(1, MethodAgentApproval, nil)
+	client.sendRepeated(`{"kind":"data","id":"n1"`, text(limitsOf(MethodAgentApproval).backlog+1))
+	if answer := client.answer(); answer.ID != "n1" || answer.Error == nil {
+		t.Fatalf("answer = %+v, want an error", answer)
+	}
+}
