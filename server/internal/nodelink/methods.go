@@ -1,0 +1,146 @@
+package nodelink
+
+import "time"
+
+type Capability string
+
+const (
+	CapabilityBattery  Capability = "battery"
+	CapabilityWake     Capability = "wake"
+	CapabilityADB      Capability = "adb"
+	CapabilityTerminal Capability = "terminal"
+	CapabilityAgent    Capability = "agent"
+)
+
+const (
+	MethodHello         = "node.hello"
+	MethodBatteryReport = "battery.report"
+	MethodAgentEvent    = "agent.event"
+	MethodAgentApproval = "agent.approval"
+
+	MethodWakeSend     = "wake.send"
+	MethodADBDevices   = "adb.devices"
+	MethodADBConnect   = "adb.connect"
+	MethodADBRun       = "adb.run"
+	MethodTerminalOpen = "terminal.open"
+	MethodAgentStart   = "agent.start"
+	MethodAgentSend    = "agent.send"
+	MethodAgentStop    = "agent.stop"
+	MethodAgentList    = "agent.providers"
+)
+
+type Hello struct {
+	Version      string       `json:"version"`
+	OS           string       `json:"os"`
+	Arch         string       `json:"arch"`
+	Capabilities []Capability `json:"capabilities"`
+}
+
+type BatteryReport struct {
+	Level      int       `json:"level"`
+	Charging   bool      `json:"charging"`
+	MeasuredAt time.Time `json:"measuredAt"`
+}
+
+type WakeSend struct {
+	MACAddress string `json:"macAddress"`
+}
+
+type ADBDevice struct {
+	Serial string `json:"serial"`
+	State  string `json:"state"`
+	Model  string `json:"model,omitempty"`
+}
+
+type ADBDevices struct {
+	Devices []ADBDevice `json:"devices"`
+}
+
+type ADBConnect struct {
+	Serial string `json:"serial"`
+}
+
+type ADBRun struct {
+	Serial    string   `json:"serial"`
+	Arguments []string `json:"arguments"`
+	Input     string   `json:"input,omitempty"`
+	TimeoutMS int64    `json:"timeoutMs,omitempty"`
+}
+
+type ADBResult struct {
+	ExitCode  int    `json:"exitCode"`
+	Output    string `json:"output"`
+	Truncated bool   `json:"truncated"`
+}
+
+type TerminalOpen struct {
+	Command   []string `json:"command,omitempty"`
+	Directory string   `json:"directory,omitempty"`
+	Columns   uint16   `json:"columns"`
+	Rows      uint16   `json:"rows"`
+}
+
+type TerminalInput struct {
+	Data    []byte `json:"data,omitempty"`
+	Columns uint16 `json:"columns,omitempty"`
+	Rows    uint16 `json:"rows,omitempty"`
+}
+
+type TerminalOutput struct {
+	Data []byte `json:"data"`
+}
+
+type TerminalExit struct {
+	ExitCode int `json:"exitCode"`
+}
+
+type AgentProvider struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+type AgentProviders struct {
+	Providers []AgentProvider `json:"providers"`
+	Roots     []string        `json:"roots"`
+}
+
+type AgentStart struct {
+	SessionID      string `json:"sessionId"`
+	Provider       string `json:"provider"`
+	Directory      string `json:"directory"`
+	Prompt         string `json:"prompt"`
+	Model          string `json:"model,omitempty"`
+	ApprovalPolicy string `json:"approvalPolicy"`
+	ResumeToken    string `json:"resumeToken,omitempty"`
+}
+
+type AgentSend struct {
+	SessionID string `json:"sessionId"`
+	Text      string `json:"text"`
+}
+
+type AgentStop struct {
+	SessionID string `json:"sessionId"`
+}
+
+type AgentEvent struct {
+	SessionID   string    `json:"sessionId"`
+	Kind        string    `json:"kind"`
+	Text        string    `json:"text,omitempty"`
+	Tool        string    `json:"tool,omitempty"`
+	Detail      string    `json:"detail,omitempty"`
+	State       string    `json:"state,omitempty"`
+	ResumeToken string    `json:"resumeToken,omitempty"`
+	At          time.Time `json:"at"`
+}
+
+type AgentApproval struct {
+	SessionID string `json:"sessionId"`
+	Tool      string `json:"tool"`
+	Summary   string `json:"summary"`
+}
+
+type AgentDecision struct {
+	Allowed bool   `json:"allowed"`
+	Reason  string `json:"reason,omitempty"`
+}
