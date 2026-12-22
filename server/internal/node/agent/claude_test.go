@@ -1,0 +1,212 @@
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func TestNoPolicySkipsPermissionChecks(t *testing.T) {
+	t.Parallel()
+	forbidden := []string{"bypassPermissions", "dontAsk", "dangerously", "auto\"", "danger-full-access", "auto_review", "acceptForSession"}
+	for _, policy := range []string{policyAsk, policyEdit, policyReadOnly} {
+		launched, err := claude{}.launch(run{sessionID: "id", program: "/bin/claude", policy: policy})
+		if err != nil {
+			t.Fatal(err)
+		}
+		launched.close()
+		arguments := strings.Join(launched.arguments, " ")
+		for _, word := range forbidden {
+			if strings.Contains(arguments, word) {
+				t.Errorf("%s passes %s", policy, word)
+			}
+		}
+		if hasHook := strings.Contains(arguments, permissionEvent); hasHook == (policy == policyReadOnly) {
+			t.Errorf("%s: a request can reach a person = %v", policy, hasHook)
+		}
+		limits, err := json.Marshal(codexPolicies[policy])
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range forbidden {
+			if strings.Contains(string(limits), word) {
+				t.Errorf("%s passes %s to codex", policy, word)
+			}
+		}
+	}
+	for _, provider := range providers() {
+		for _, policy := range []string{"", "bypassPermissions", "never"} {
+			if launched, err := provider.launch(run{policy: policy, program: "/bin/agent"}); err == nil {
+				launched.close()
+				t.Errorf("%s started with the policy %q", provider.name(), policy)
+			}
+		}
+	}
+}
+
+func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
+	t.Parallel()
+	asked := 0
+	opened, err := openDesk(run{decide: func(context.Context, string, string) nodelink.AgentDecision {
+		asked++
+		return nodelink.AgentDecision{Allowed: true}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.close()
+	valid := `{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"ls"}}`
+	tests := map[string]struct {
+		method string
+		path   string
+		body   string
+		change func(*http.Request)
+		status int
+	}{
+		"valid":         {http.MethodPost, deskPath, valid, nil, http.StatusOK},
+		"no token":      {http.MethodPost, deskPath, valid, func(r *http.Request) { r.Header.Del("Authorization") }, http.StatusForbidden},
+		"wrong token":   {http.MethodPost, deskPath, valid, func(r *http.Request) { r.Header.Set("Authorization", "Bearer nope") }, http.StatusForbidden},
+		"a website":     {http.MethodPost, deskPath, valid, func(r *http.Request) { r.Header.Set("Origin", "https://example.com") }, http.StatusForbidden},
+		"another host":  {http.MethodPost, deskPath, valid, func(r *http.Request) { r.Host = "example.com" }, http.StatusForbidden},
+		"another path":  {http.MethodPost, "/", valid, nil, http.StatusNotFound},
+		"a read":        {http.MethodGet, deskPath, "", nil, http.StatusNotFound},
+		"broken body":   {http.MethodPost, deskPath, "{", nil, http.StatusBadRequest},
+		"another event": {http.MethodPost, deskPath, strings.Replace(valid, "PermissionRequest", "PreToolUse", 1), nil, http.StatusBadRequest},
+		"no tool":       {http.MethodPost, deskPath, `{"hook_event_name":"PermissionRequest"}`, nil, http.StatusBadRequest},
+		"a huge body":   {http.MethodPost, deskPath, valid + strings.Repeat(" ", deskBodyLimit), nil, http.StatusBadRequest},
+	}
+	for name, test := range tests {
+		request, err := http.NewRequestWithContext(t.Context(), test.method, "http://"+opened.host+test.path, strings.NewReader(test.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Authorization", "Bearer "+opened.token)
+		if test.change != nil {
+			test.change(request)
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		_ = response.Body.Close()
+		if response.StatusCode != test.status {
+			t.Errorf("%s: status = %d, want %d", name, response.StatusCode, test.status)
+		}
+	}
+	if asked != 1 {
+		t.Fatalf("%d requests reached a person, want 1", asked)
+	}
+}
+
+type notedReport struct {
+	noted []string
+}
+
+func (n *notedReport) message(text string) { n.noted = append(n.noted, "message "+text) }
+func (n *notedReport) tool(name, arguments string) {
+	n.noted = append(n.noted, "tool "+name+" "+arguments)
+}
+func (n *notedReport) result(tool, output string, failed bool) {
+	line := "result " + tool + " " + output
+	if failed {
+		line += " failed"
+	}
+	n.noted = append(n.noted, line)
+}
+func (n *notedReport) problem(text string)     { n.noted = append(n.noted, "problem "+text) }
+func (n *notedReport) resumeWith(token string) { n.noted = append(n.noted, "resume "+token) }
+func (n *notedReport) working()                { n.noted = append(n.noted, "working") }
+func (n *notedReport) idle()                   { n.noted = append(n.noted, "idle") }
+func (n *notedReport) fail(reason string)      { n.noted = append(n.noted, "fail "+reason) }
+
+func wantNoted(t *testing.T, report *notedReport, want ...string) {
+	t.Helper()
+	if !slices.Equal(report.noted, want) {
+		t.Fatalf("noted %q, want %q", report.noted, want)
+	}
+	report.noted = nil
+}
+
+func converseWithClaude(t *testing.T) (*notedReport, *claudeConversation, func() string) {
+	t.Helper()
+	report := &notedReport{}
+	var written bytes.Buffer
+	talk, matches := claude{}.converse(run{report: report}, func(message any) error { return json.NewEncoder(&written).Encode(message) }).(*claudeConversation)
+	if !matches {
+		t.Fatal("claude has another conversation")
+	}
+	return report, talk, func() string {
+		var sent claudeInput
+		if err := json.NewDecoder(&written).Decode(&sent); err != nil {
+			t.Fatal(err)
+		}
+		return sent.UUID
+	}
+}
+
+func TestClaudeOutputBecomesEvents(t *testing.T) {
+	t.Parallel()
+	report, talk, _ := converseWithClaude(t)
+	for _, line := range []string{
+		`not json`,
+		`{"type":"system","subtype":"init","session_id":"abc"}`,
+		`{"type":"system","subtype":"api_retry","message":"text instead of an object"}`,
+		`{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"hm"},{"type":"text","text":"Hello"},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}`,
+		`{"type":"assistant","parent_tool_use_id":"t1","message":{"content":[{"type":"text","text":"from a helper"},{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"a"}}]}}`,
+		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":[{"type":"text","text":"one"},{"type":"image"}]}]}}`,
+		`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"no such file","is_error":true}]}}`,
+		`{"type":"user","message":{"content":"plain text"}}`,
+	} {
+		talk.receive([]byte(line))
+	}
+	wantNoted(t, report, "resume abc", "message Hello", "tool Bash command: ls", "tool Read file_path: a", "result Read one\n[image]", "result Bash no such file failed")
+}
+
+func TestClaudeIsIdleOnlyWhenEveryMessageIsAnswered(t *testing.T) {
+	t.Parallel()
+	report, talk, sent := converseWithClaude(t)
+	if err := talk.send("one"); err != nil {
+		t.Fatal(err)
+	}
+	first := sent()
+	if err := talk.send("two"); err != nil {
+		t.Fatal(err)
+	}
+	second := sent()
+	wantNoted(t, report, "working", "working")
+	talk.receive([]byte(`{"type":"result","subtype":"success","result":"first answer","user_message_uuid":"` + first + `"}`))
+	wantNoted(t, report, "message first answer")
+	talk.receive([]byte(`{"type":"result","subtype":"success","result":"","origin":{"kind":"task-notification"}}`))
+	wantNoted(t, report, "message ")
+	talk.receive([]byte(`{"type":"result","subtype":"success","user_message_uuids":["` + first + `","` + second + `"]}`))
+	wantNoted(t, report, "message ", "idle")
+
+	if err := talk.send("blocked by a hook"); err != nil {
+		t.Fatal(err)
+	}
+	talk.receive([]byte(`{"type":"system","subtype":"session_state_changed","state":"idle"}`))
+	wantNoted(t, report, "working")
+	talk.receive([]byte(`{"type":"result","subtype":"success","user_message_uuid":"other"}`))
+	wantNoted(t, report, "message ", "idle")
+	talk.receive([]byte(`{"type":"system","subtype":"session_state_changed","state":"running"}`))
+	wantNoted(t, report, "working")
+}
+
+func TestClaudeFailuresKeepTheirReason(t *testing.T) {
+	t.Parallel()
+	for line, want := range map[string]string{
+		`{"type":"result","subtype":"success","is_error":true,"result":"Invalid API key"}`: "fail Invalid API key",
+		`{"type":"result","subtype":"error_during_execution","errors":["first","second"]}`: "fail first\nsecond",
+		`{"type":"result","subtype":"error_max_turns","is_error":true}`:                    "fail claude ended the turn with error max turns",
+	} {
+		report, talk, _ := converseWithClaude(t)
+		talk.receive([]byte(line))
+		wantNoted(t, report, want)
+	}
+}

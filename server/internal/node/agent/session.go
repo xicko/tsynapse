@@ -1,0 +1,315 @@
+package agent
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	stateWorking = "working"
+	stateIdle    = "idle"
+	stateStopped = "stopped"
+	stateFailed  = "failed"
+
+	messageLimit = 64 << 10
+	outputLimit  = 16 << 10
+	reasonLimit  = 500
+
+	endedReason    = "the agent ended unexpectedly"
+	shutdownReason = "the node on this computer was shut down, send a message to continue"
+)
+
+type session struct {
+	id      string
+	run     int64
+	box     *outbox
+	hub     *hubLink
+	logger  *slog.Logger
+	timing  timing
+	context context.Context
+	cancel  context.CancelFunc
+	asking  chan struct{}
+	done    chan struct{}
+
+	mutex        sync.Mutex
+	state        string
+	ending       string
+	reason       string
+	process      *process
+	conversation conversation
+	idleTimer    *time.Timer
+}
+
+type timing struct {
+	answer time.Duration
+	idle   time.Duration
+}
+
+func newSession(id string, number int64, box *outbox, hub *hubLink, timing timing, logger *slog.Logger) *session {
+	ctx, cancel := context.WithCancel(context.Background())
+	return &session{
+		id:      id,
+		run:     number,
+		box:     box,
+		hub:     hub,
+		logger:  logger,
+		timing:  timing,
+		context: ctx,
+		cancel:  cancel,
+		asking:  make(chan struct{}, askingLimit),
+		done:    make(chan struct{}),
+	}
+}
+
+func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string) error {
+	settings := run{
+		sessionID:   s.id,
+		program:     program,
+		directory:   directory,
+		model:       request.Model,
+		policy:      request.ApprovalPolicy,
+		resumeToken: request.ResumeToken,
+		report:      s,
+		decide:      s.decide,
+	}
+	launched, err := provider.launch(settings)
+	if err != nil {
+		s.cancel()
+		close(s.done)
+		return fmt.Errorf("prepare the agent: %w", err)
+	}
+	relay := &relay{ready: make(chan struct{})}
+	process, err := startProcess(s.context, processOptions{
+		program:     program,
+		arguments:   launched.arguments,
+		directory:   directory,
+		environment: launched.environment,
+		sessionID:   s.id,
+		receive:     relay.receive,
+		skipped:     func() { s.problem("a message from the agent was too long to read") },
+	})
+	if err != nil {
+		launched.close()
+		s.cancel()
+		close(s.done)
+		return err
+	}
+	talk := provider.converse(settings, process.write)
+	s.mutex.Lock()
+	s.process, s.conversation = process, talk
+	s.mutex.Unlock()
+	err = s.send(request.Prompt)
+	relay.connect(talk)
+	go s.follow(process, launched.close)
+	if err != nil {
+		s.end(stateFailed, "the agent did not take the prompt")
+	}
+	return err
+}
+
+type relay struct {
+	ready chan struct{}
+	talk  conversation
+}
+
+func (r *relay) connect(talk conversation) {
+	r.talk = talk
+	close(r.ready)
+}
+
+func (r *relay) receive(line []byte) {
+	<-r.ready
+	r.talk.receive(line)
+}
+
+func (s *session) follow(process *process, release func()) {
+	<-process.exited
+	process.stop()
+	s.cancel()
+	release()
+	s.conclude(process)
+	close(s.done)
+}
+
+func (s *session) conclude(process *process) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.idleTimer != nil {
+		s.idleTimer.Stop()
+	}
+	ending, reason := s.ending, s.reason
+	if ending == "" && s.state != stateIdle {
+		ending, reason = stateFailed, endedReason
+		if status := exitStatus(process.failure); status != "" {
+			reason += ", " + status
+		}
+		if output := strings.TrimSpace(process.errors.text()); output != "" {
+			s.add(nodelink.AgentEvent{Kind: "error", Text: clipped(output, outputLimit)}, true)
+		}
+	}
+	if ending == stateStopped || ending == stateFailed {
+		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason}, true)
+	}
+	s.logger.Info("an agent ended", "session", s.id, "run", s.run, "state", ending)
+}
+
+func exitStatus(err error) string {
+	var exited *exec.ExitError
+	if errors.As(err, &exited) {
+		return exited.Error()
+	}
+	return ""
+}
+
+func (s *session) send(text string) error {
+	s.mutex.Lock()
+	if s.ending != "" || s.conversation == nil {
+		s.mutex.Unlock()
+		return nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+	}
+	talk := s.conversation
+	s.add(nodelink.AgentEvent{Kind: "prompt", Text: text}, true)
+	s.enter(stateWorking)
+	s.mutex.Unlock()
+	return talk.send(text)
+}
+
+func (s *session) end(state, reason string) {
+	s.mutex.Lock()
+	if s.ending == "" {
+		s.ending, s.reason = state, reason
+	}
+	process := s.process
+	s.mutex.Unlock()
+	s.cancel()
+	if process != nil {
+		process.stop()
+	}
+}
+
+func (s *session) add(event nodelink.AgentEvent, always bool) {
+	event.Run = s.run
+	event.At = time.Now().UTC()
+	s.box.add(s.context, event, always)
+}
+
+func (s *session) message(text string) {
+	if strings.TrimSpace(text) != "" {
+		s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false)
+	}
+}
+
+func (s *session) tool(name, arguments string) {
+	s.add(nodelink.AgentEvent{Kind: "tool", Tool: name, Detail: arguments}, false)
+}
+
+func (s *session) result(tool, output string, failed bool) {
+	event := nodelink.AgentEvent{Kind: "result", Tool: tool, Text: clipped(output, outputLimit)}
+	if failed {
+		event.Detail = "failed"
+	}
+	s.add(event, false)
+}
+
+func (s *session) problem(text string) {
+	s.add(nodelink.AgentEvent{Kind: "error", Text: clipped(text, outputLimit)}, true)
+}
+
+func (s *session) resumeWith(token string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.add(nodelink.AgentEvent{Kind: "state", ResumeToken: token}, true)
+}
+
+func (s *session) working() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.enter(stateWorking)
+}
+
+func (s *session) idle() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.enter(stateIdle)
+}
+
+func (s *session) enter(state string) {
+	if s.ending != "" || s.state == state {
+		return
+	}
+	s.state = state
+	s.add(nodelink.AgentEvent{Kind: "state", State: state}, true)
+	if s.idleTimer != nil {
+		s.idleTimer.Stop()
+	}
+	if state == stateIdle {
+		s.idleTimer = time.AfterFunc(s.timing.idle, s.closeIdle)
+	}
+}
+
+func (s *session) closeIdle() {
+	s.mutex.Lock()
+	stillIdle := s.state == stateIdle && s.ending == ""
+	if stillIdle && len(s.asking) > 0 {
+		stillIdle = false
+		s.idleTimer.Reset(s.timing.idle)
+	}
+	if stillIdle {
+		s.ending = stateIdle
+	}
+	s.mutex.Unlock()
+	if stillIdle {
+		s.end(stateIdle, "")
+	}
+}
+
+func (s *session) fail(reason string) {
+	s.mutex.Lock()
+	if s.ending == "" {
+		s.ending, s.reason = stateFailed, clipped(reason, reasonLimit)
+	}
+	s.mutex.Unlock()
+	go s.end(stateFailed, reason)
+}
+
+func (s *session) shutDown() {
+	s.mutex.Lock()
+	idle := s.state == stateIdle
+	s.mutex.Unlock()
+	if idle {
+		s.end(stateIdle, "")
+		return
+	}
+	s.end(stateFailed, shutdownReason)
+}
+
+func (s *session) decide(ctx context.Context, tool, summary string) nodelink.AgentDecision {
+	select {
+	case s.asking <- struct{}{}:
+		defer func() { <-s.asking }()
+	default:
+		return nodelink.AgentDecision{Reason: "too many requests already wait for an answer"}
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.timing.answer)
+	defer cancel()
+	defer context.AfterFunc(s.context, cancel)()
+	approvalID, err := newApprovalID()
+	if err != nil {
+		return nodelink.AgentDecision{Reason: "the request could not be sent"}
+	}
+	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: summary})
+	if err == nil {
+		return decision
+	}
+	s.logger.Warn("a request of an agent was denied without an answer", "session", s.id, "error", err)
+	s.add(nodelink.AgentEvent{Kind: "state", ApprovalID: approvalID}, true)
+	return nodelink.AgentDecision{Reason: "no answer reached this computer"}
+}

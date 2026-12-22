@@ -1,0 +1,132 @@
+//go:build darwin || linux
+
+package agenttest
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	ClaudeVersion = "9.8.7"
+	CodexVersion  = "0.99.1"
+
+	childrenFile = "children"
+	patience     = 15 * time.Second
+	pause        = 10 * time.Millisecond
+)
+
+func Intercept() {
+	switch filepath.Base(os.Args[0]) {
+	case "claude":
+		os.Exit(runClaude(os.Args[1:]))
+	case "codex":
+		os.Exit(runCodex(os.Args[1:]))
+	}
+}
+
+type Computer struct {
+	Home     string
+	Root     string
+	Programs string
+	t        *testing.T
+}
+
+func Install(t *testing.T) *Computer {
+	t.Helper()
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	computer := &Computer{
+		Home:     filepath.Join(base, "home"),
+		Root:     filepath.Join(base, "projects"),
+		Programs: filepath.Join(base, "programs"),
+		t:        t,
+	}
+	for _, directory := range []string{computer.Home, computer.Root, computer.Programs} {
+		if err := os.MkdirAll(directory, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"claude", "codex"} {
+		if err := os.Symlink(program, filepath.Join(computer.Programs, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return computer
+}
+
+func (c *Computer) Use() {
+	c.t.Helper()
+	c.t.Setenv("HOME", c.Home)
+	c.t.Setenv("XDG_CONFIG_HOME", filepath.Join(c.Home, ".config"))
+	c.t.Setenv("PATH", c.Programs+string(os.PathListSeparator)+"/usr/bin"+string(os.PathListSeparator)+"/bin")
+}
+
+func (c *Computer) Folder(name string) string {
+	c.t.Helper()
+	path := filepath.Join(c.Root, name)
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		c.t.Fatal(err)
+	}
+	return path
+}
+
+func (c *Computer) Link(name, destination string) {
+	c.t.Helper()
+	if err := os.Symlink(destination, filepath.Join(c.Root, name)); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+func Used(t *testing.T, folder, tool string) bool {
+	t.Helper()
+	_, err := os.Stat(filepath.Join(folder, tool+".used"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Fatal(err)
+	}
+	return err == nil
+}
+
+func Children(t *testing.T, folder string) []int {
+	t.Helper()
+	var children []int
+	Eventually(t, "the agent starts its child processes", func() bool {
+		recorded, err := fs.ReadFile(os.DirFS(folder), childrenFile)
+		if err != nil {
+			return false
+		}
+		children = nil
+		for _, entry := range strings.Fields(string(recorded)) {
+			id, err := strconv.Atoi(entry)
+			if err != nil {
+				t.Fatal(err)
+			}
+			children = append(children, id)
+		}
+		return true
+	})
+	return children
+}
+
+func Eventually(t *testing.T, what string, holds func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(patience)
+	for !holds() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting: %s", what)
+		}
+		time.Sleep(pause)
+	}
+}

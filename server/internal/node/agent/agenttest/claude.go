@@ -1,0 +1,268 @@
+//go:build darwin || linux
+
+package agenttest
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+type fakeClaude struct {
+	mode       string
+	disallowed []string
+	settings   claudeSettings
+	sessionID  string
+
+	input chan claudeUserMessage
+	mutex sync.Mutex
+	used  int
+
+	answered []string
+	ended    bool
+}
+
+type claudeSettings struct {
+	DisableAutoMode string `json:"disableAutoMode"`
+	Permissions     struct {
+		DisableBypass string `json:"disableBypassPermissionsMode"`
+	} `json:"permissions"`
+	Hooks map[string][]struct {
+		Hooks []claudeHook `json:"hooks"`
+	} `json:"hooks"`
+}
+
+type claudeHook struct {
+	Type      string            `json:"type"`
+	URL       string            `json:"url"`
+	Timeout   int               `json:"timeout"`
+	Headers   map[string]string `json:"headers"`
+	Variables []string          `json:"allowedEnvVars"`
+	OnFailure string            `json:"onFailure"`
+}
+
+type claudeUserMessage struct {
+	Type    string `json:"type"`
+	UUID    string `json:"uuid"`
+	Message struct {
+		Role    string `json:"role"`
+		Content string `json:"content"`
+	} `json:"message"`
+}
+
+func runClaude(arguments []string) int {
+	if len(arguments) == 1 && arguments[0] == "--version" {
+		fmt.Println(ClaudeVersion + " (Claude Code)")
+		return 0
+	}
+	flags := flag.NewFlagSet("claude", flag.ContinueOnError)
+	print := flags.Bool("print", false, "")
+	verbose := flags.Bool("verbose", false, "")
+	inputFormat := flags.String("input-format", "text", "")
+	outputFormat := flags.String("output-format", "text", "")
+	sources := flags.String("setting-sources", "user,project,local", "")
+	settings := flags.String("settings", "{}", "")
+	mode := flags.String("permission-mode", "default", "")
+	disallowed := flags.String("disallowedTools", "", "")
+	flags.String("append-system-prompt", "", "")
+	flags.String("model", "", "")
+	fresh := flags.String("session-id", "", "")
+	resumed := flags.String("resume", "", "")
+	if err := flags.Parse(arguments); err != nil || flags.NArg() > 0 {
+		fmt.Fprintln(os.Stderr, "error: unknown option")
+		return 1
+	}
+	if !*print || !*verbose || *inputFormat != "stream-json" || *outputFormat != "stream-json" || *sources != "user" {
+		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
+		return 1
+	}
+	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100)}
+	must(json.Unmarshal([]byte(*settings), &agent.settings))
+	if !agent.remember(*fresh, *resumed) {
+		fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+*resumed)
+		return 1
+	}
+	go agent.listen()
+	for message := range agent.input {
+		agent.turn(message)
+	}
+	return 0
+}
+
+func (c *fakeClaude) remember(fresh, resumed string) bool {
+	home, err := os.UserHomeDir()
+	must(err)
+	directory := filepath.Join(home, ".claude")
+	must(os.MkdirAll(directory, 0o700))
+	if resumed != "" {
+		c.sessionID = resumed
+		_, err := os.Stat(filepath.Join(directory, resumed))
+		return err == nil
+	}
+	c.sessionID = fresh
+	must(os.WriteFile(filepath.Join(directory, fresh), nil, 0o600))
+	return true
+}
+
+func (c *fakeClaude) listen() {
+	defer close(c.input)
+	reader := bufio.NewReader(os.Stdin)
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			return
+		}
+		var message claudeUserMessage
+		must(json.Unmarshal(line, &message))
+		if message.Type != "user" || message.Message.Role != "user" || message.UUID == "" {
+			must(fmt.Errorf("unexpected input of type %q", message.Type))
+		}
+		c.input <- message
+	}
+}
+
+func (c *fakeClaude) emit(message map[string]any) {
+	message["session_id"] = c.sessionID
+	encoded, err := json.Marshal(message)
+	must(err)
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	_, err = os.Stdout.Write(append(encoded, '\n'))
+	must(err)
+}
+
+func (c *fakeClaude) turn(message claudeUserMessage) {
+	c.answered = []string{message.UUID}
+	c.ended = false
+	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
+	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
+	perform(c, message.Message.Content)
+	if !c.ended {
+		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
+	}
+	if len(c.input) == 0 {
+		c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "idle"})
+	}
+}
+
+func (c *fakeClaude) result(details map[string]any) {
+	c.ended = true
+	details["type"] = "result"
+	details["user_message_uuid"] = c.answered[len(c.answered)-1]
+	details["user_message_uuids"] = c.answered
+	c.emit(details)
+}
+
+func (c *fakeClaude) say(text string) {
+	c.assistant(map[string]any{"type": "text", "text": text})
+}
+
+func (c *fakeClaude) assistant(block map[string]any) {
+	c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": map[string]any{"role": "assistant", "content": []any{block}}})
+}
+
+func (c *fakeClaude) await() string {
+	message, open := <-c.input
+	if !open {
+		os.Exit(0)
+	}
+	c.answered = append(c.answered, message.UUID)
+	return message.Message.Content
+}
+
+func (c *fakeClaude) fail(reason string) {
+	c.result(map[string]any{"subtype": "success", "is_error": true, "result": reason})
+}
+
+func (c *fakeClaude) use(tool string, input json.RawMessage) {
+	if slices.Contains(c.disallowed, tool) {
+		c.say(tool + " does not exist")
+		return
+	}
+	c.mutex.Lock()
+	c.used++
+	id := fmt.Sprintf("toolu_%d", c.used)
+	c.mutex.Unlock()
+	c.assistant(map[string]any{"type": "tool_use", "id": id, "name": tool, "input": input})
+	allowed, reason := c.permitted(tool, input)
+	result := map[string]any{"type": "tool_result", "tool_use_id": id, "content": tool + " finished"}
+	if allowed {
+		recordUse(tool)
+	} else {
+		result["content"] = []any{map[string]any{"type": "text", "text": reason}}
+		result["is_error"] = true
+	}
+	c.emit(map[string]any{"type": "user", "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []any{result}}})
+}
+
+func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {
+	switch {
+	case c.mode == "bypassPermissions", tool == "Read", c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write"):
+		return true, ""
+	case c.mode == "plan":
+		return false, "plan mode does not allow " + tool
+	}
+	for _, group := range c.settings.Hooks["PermissionRequest"] {
+		for _, hook := range group.Hooks {
+			return askHook(hook, c.sessionID, tool, input)
+		}
+	}
+	return false, "nobody can answer"
+}
+
+func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (bool, string) {
+	folder, err := os.Getwd()
+	must(err)
+	body, err := json.Marshal(map[string]any{
+		"session_id":      sessionID,
+		"cwd":             folder,
+		"permission_mode": "default",
+		"hook_event_name": "PermissionRequest",
+		"tool_name":       tool,
+		"tool_input":      input,
+	})
+	must(err)
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodPost, hook.URL, bytes.NewReader(body))
+	must(err)
+	request.Header.Set("Content-Type", "application/json")
+	for name, value := range hook.Headers {
+		for _, variable := range hook.Variables {
+			value = strings.ReplaceAll(value, "$"+variable, os.Getenv(variable))
+		}
+		request.Header.Set(name, value)
+	}
+	client := http.Client{Timeout: time.Duration(hook.Timeout) * time.Second}
+	response, err := client.Do(request)
+	if err != nil {
+		return false, "the hook failed"
+	}
+	defer func() { _ = response.Body.Close() }()
+	content, err := io.ReadAll(response.Body)
+	if err != nil || response.StatusCode != http.StatusOK {
+		return false, "the hook failed"
+	}
+	var answer struct {
+		Output struct {
+			Event    string `json:"hookEventName"`
+			Decision struct {
+				Behavior string `json:"behavior"`
+				Message  string `json:"message"`
+			} `json:"decision"`
+		} `json:"hookSpecificOutput"`
+	}
+	if json.Unmarshal(content, &answer) != nil || answer.Output.Event != "PermissionRequest" {
+		return false, "the hook answered with something else"
+	}
+	return answer.Output.Decision.Behavior == "allow", answer.Output.Decision.Message
+}

@@ -1,0 +1,56 @@
+package agent
+
+import (
+	"context"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	policyAsk      = "ask"
+	policyReadOnly = "read_only"
+	policyEdit     = "edit"
+)
+
+type provider interface {
+	name() string
+	launch(run run) (launch, error)
+	converse(run run, write func(message any) error) conversation
+}
+
+type conversation interface {
+	send(text string) error
+	receive(line []byte)
+}
+
+type launch struct {
+	arguments   []string
+	environment []string
+	close       func()
+}
+
+type run struct {
+	sessionID   string
+	program     string
+	directory   string
+	model       string
+	policy      string
+	resumeToken string
+	report      reporter
+	decide      func(ctx context.Context, tool, summary string) nodelink.AgentDecision
+}
+
+type reporter interface {
+	message(text string)
+	tool(name, arguments string)
+	result(tool, output string, failed bool)
+	problem(text string)
+	resumeWith(token string)
+	working()
+	idle()
+	fail(reason string)
+}
+
+func providers() []provider {
+	return []provider{claude{}, codex{}}
+}

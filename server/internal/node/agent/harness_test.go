@@ -1,0 +1,280 @@
+//go:build darwin || linux
+
+package agent
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func TestMain(m *testing.M) {
+	agenttest.Intercept()
+	os.Exit(m.Run())
+}
+
+type standInHub struct {
+	mutex     sync.Mutex
+	events    map[string][]nodelink.AgentEvent
+	asked     []nodelink.AgentApproval
+	reports   []nodelink.AgentSync
+	unwanted  []nodelink.AgentRun
+	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
+	failing   error
+	forgetful bool
+}
+
+func newStandInHub() *standInHub {
+	return &standInHub{events: map[string][]nodelink.AgentEvent{}}
+}
+
+func (h *standInHub) Call(ctx context.Context, method string, parameters, result any) error {
+	switch request := parameters.(type) {
+	case nodelink.AgentEvents:
+		return h.store(request, result)
+	case nodelink.AgentApproval:
+		h.mutex.Lock()
+		h.asked = append(h.asked, request)
+		answer := h.answer
+		h.mutex.Unlock()
+		if answer == nil {
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		decision, err := answer(request)
+		if err != nil {
+			return err
+		}
+		return convert(decision, result)
+	case nodelink.AgentSync:
+		h.mutex.Lock()
+		defer h.mutex.Unlock()
+		h.reports = append(h.reports, request)
+		return convert(nodelink.AgentSyncResult{Stop: h.unwanted}, result)
+	}
+	return nodelink.Errorf(nodelink.CodeUnknownMethod, "%s is not supported here", method)
+}
+
+type hubConnection struct {
+	hub  *standInHub
+	open context.Context
+}
+
+func (c *hubConnection) Call(ctx context.Context, method string, parameters, result any) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(c.open, cancel)()
+	err := c.hub.Call(ctx, method, parameters, result)
+	if c.open.Err() != nil {
+		return nodelink.ErrDisconnected
+	}
+	return err
+}
+
+func convert(value, result any) error {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(encoded, result)
+}
+
+func (h *standInHub) store(batch nodelink.AgentEvents, result any) error {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	if h.failing != nil {
+		return h.failing
+	}
+	stored := h.events[batch.SessionID]
+	for _, event := range batch.Events {
+		if event.Number == int64(len(stored))+1 {
+			stored = append(stored, event)
+		}
+	}
+	h.events[batch.SessionID] = stored
+	if h.forgetful {
+		h.forgetful = false
+		return nodelink.Errorf(nodelink.CodeInternal, "the answer was lost")
+	}
+	return convert(nodelink.AgentReceipt{LastEvent: int64(len(stored))}, result)
+}
+
+func (h *standInHub) set(change func()) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	change()
+}
+
+func (h *standInHub) received(sessionID string) []nodelink.AgentEvent {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return slices.Clone(h.events[sessionID])
+}
+
+func (h *standInHub) requests() []nodelink.AgentApproval {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return slices.Clone(h.asked)
+}
+
+func (h *standInHub) lastReport() (nodelink.AgentSync, bool) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	if len(h.reports) == 0 {
+		return nodelink.AgentSync{}, false
+	}
+	return h.reports[len(h.reports)-1], true
+}
+
+type bench struct {
+	t        *testing.T
+	computer *agenttest.Computer
+	executor *Executor
+	hub      *standInHub
+	log      *syncBuffer
+	unlink   func()
+}
+
+func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)) *bench {
+	t.Helper()
+	log := &syncBuffer{}
+	logger := slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	executor := New(config.Node{AgentRoots: []string{computer.Root}}, logger)
+	executor.locate = func(name string) (string, error) { return filepath.Join(computer.Programs, name), nil }
+	executor.stateDirectory = filepath.Join(computer.Home, "state")
+	if change != nil {
+		change(executor)
+	}
+	if err := executor.Available(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b := &bench{t: t, computer: computer, executor: executor, hub: newStandInHub(), log: log, unlink: func() {}}
+	t.Cleanup(func() {
+		b.unlink()
+		executor.Close()
+	})
+	return b
+}
+
+func startBench(t *testing.T, change func(*Executor)) *bench {
+	t.Helper()
+	b := newBench(t, agenttest.Install(t), change)
+	b.link()
+	return b
+}
+
+func (b *bench) link() {
+	ctx, cancel := context.WithCancel(context.Background())
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		_ = b.executor.Run(ctx, &hubConnection{hub: b.hub, open: ctx})
+	}()
+	b.unlink = func() {
+		cancel()
+		<-finished
+	}
+}
+
+func (b *bench) call(method string, parameters, result any) error {
+	b.t.Helper()
+	body, err := json.Marshal(parameters)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	answer, err := b.executor.Handlers(nil)[method](b.t.Context(), body, nil)
+	if err != nil || result == nil {
+		return err
+	}
+	return convert(answer, result)
+}
+
+func (b *bench) request(provider, folder, prompt string) nodelink.AgentStart {
+	return nodelink.AgentStart{
+		SessionID:      uuid.NewString(),
+		Run:            1,
+		Provider:       provider,
+		Directory:      folder,
+		Prompt:         prompt,
+		ApprovalPolicy: policyAsk,
+	}
+}
+
+func (b *bench) start(request nodelink.AgentStart) string {
+	b.t.Helper()
+	if err := b.call(nodelink.MethodAgentStart, request, nil); err != nil {
+		b.t.Fatal(err)
+	}
+	return request.SessionID
+}
+
+func (b *bench) waitFor(sessionID, what string, holds func(event nodelink.AgentEvent) bool) []nodelink.AgentEvent {
+	b.t.Helper()
+	var events []nodelink.AgentEvent
+	agenttest.Eventually(b.t, what, func() bool {
+		events = b.hub.received(sessionID)
+		return slices.ContainsFunc(events, holds)
+	})
+	return events
+}
+
+func (b *bench) waitForState(sessionID, state string) []nodelink.AgentEvent {
+	b.t.Helper()
+	return b.waitFor(sessionID, "state "+state, func(event nodelink.AgentEvent) bool { return event.State == state })
+}
+
+func wantInOrder(t *testing.T, events []nodelink.AgentEvent) {
+	t.Helper()
+	for index, event := range events {
+		if event.Number != int64(index)+1 {
+			t.Fatalf("event %d has number %d", index, event.Number)
+		}
+	}
+}
+
+func outline(events []nodelink.AgentEvent) []string {
+	var lines []string
+	for _, event := range events {
+		switch {
+		case event.State != "":
+			lines = append(lines, "state "+event.State)
+		case event.Kind != "state":
+			lines = append(lines, event.Kind+" "+event.Tool+event.Text)
+		}
+	}
+	return lines
+}
+
+type syncBuffer struct {
+	mutex   sync.Mutex
+	written bytes.Buffer
+}
+
+func (b *syncBuffer) Write(received []byte) (int, error) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.written.Write(received)
+}
+
+func (b *syncBuffer) String() string {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.written.String()
+}
+
+func soon(limit time.Duration) func(*Executor) {
+	return func(executor *Executor) { executor.timing.answer = limit }
+}

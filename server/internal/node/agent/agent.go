@@ -2,21 +2,64 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const (
+	sessionLimit     = 20
+	defaultIdleLimit = 30 * time.Minute
+)
+
+var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)
+
 type Executor struct {
-	settings config.Node
-	logger   *slog.Logger
+	settings       config.Node
+	logger         *slog.Logger
+	instance       string
+	stateDirectory string
+	state          *os.Root
+	providers      []provider
+	locate         func(name string) (string, error)
+	timing         timing
+	hub            *hubLink
+	news           chan struct{}
+	roots          []string
+
+	mutex    sync.Mutex
+	closed   bool
+	sessions map[string]*session
+	boxes    map[string]*outbox
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{settings: settings, logger: logger}
+	return &Executor{
+		settings:  settings,
+		logger:    logger,
+		instance:  uuid.NewString(),
+		providers: providers(),
+		locate:    findProgram,
+		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit},
+		hub:       newHubLink(),
+		news:      make(chan struct{}, 1),
+		sessions:  map[string]*session{},
+		boxes:     map[string]*outbox{},
+	}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -24,13 +67,274 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(context.Context) error {
-	return errors.New("not implemented yet")
+	roots, err := openRoots(e.settings.AgentRoots)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(e.providers, func(provider provider) bool {
+		_, err := e.locate(provider.name())
+		return err == nil
+	}) {
+		return errors.New("no coding agent is installed")
+	}
+	e.roots = roots
+	return e.recover()
+}
+
+func (e *Executor) recover() error {
+	if e.stateDirectory == "" {
+		base, err := os.UserConfigDir()
+		if err != nil {
+			return fmt.Errorf("find the settings folder: %w", err)
+		}
+		e.stateDirectory = filepath.Join(base, "tsynapse", "agents")
+	}
+	if err := os.MkdirAll(e.stateDirectory, 0o700); err != nil {
+		return fmt.Errorf("create the folder for agent events: %w", err)
+	}
+	state, err := os.OpenRoot(e.stateDirectory)
+	if err != nil {
+		return fmt.Errorf("open the folder for agent events: %w", err)
+	}
+	e.state = state
+	left, err := leftSessions(e.state)
+	if err != nil {
+		return err
+	}
+	for _, sessionID := range left {
+		killLeftovers(sessionID)
+		box, err := openOutbox(e.state, sessionID, e.tell, e.logger)
+		if err != nil {
+			return err
+		}
+		if box.isEmpty() {
+			box.remove()
+			continue
+		}
+		e.boxes[sessionID] = box
+	}
+	return nil
+}
+
+func (e *Executor) tell() {
+	select {
+	case e.news <- struct{}{}:
+	default:
+	}
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodAgentList:  e.list,
+		nodelink.MethodAgentStart: e.start,
+		nodelink.MethodAgentSend:  e.send,
+		nodelink.MethodAgentStop:  e.stop,
+	}
+}
+
+func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+	found := make([]*nodelink.AgentProvider, len(e.providers))
+	var group sync.WaitGroup
+	for index, provider := range e.providers {
+		group.Go(func() {
+			program, err := e.locate(provider.name())
+			if err != nil {
+				return
+			}
+			version, err := programVersion(ctx, program)
+			if err != nil {
+				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
+				return
+			}
+			found[index] = &nodelink.AgentProvider{Name: provider.name(), Version: version}
+		})
+	}
+	group.Wait()
+	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.roots}
+	for _, provider := range found {
+		if provider != nil {
+			answer.Providers = append(answer.Providers, *provider)
+		}
+	}
+	return answer, nil
+}
+
+func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentStart
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the start request is not valid")
+	}
+	if err := checkStart(request); err != nil {
+		return nil, err
+	}
+	index := slices.IndexFunc(e.providers, func(provider provider) bool { return provider.name() == request.Provider })
+	if index < 0 {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", request.Provider)
+	}
+	program, err := e.locate(request.Provider)
+	if err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", request.Provider)
+	}
+	directory, err := allowedDirectory(e.roots, request.Directory)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := e.reserve(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	if opened != nil {
+		if err := opened.open(e.providers[index], program, request, directory); err != nil {
+			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
+			e.release(opened)
+			return nil, nodelink.Errorf(nodelink.CodeInternal, "the agent did not start")
+		}
+		e.logger.Info("an agent started", "session", request.SessionID, "run", request.Run, "provider", request.Provider)
+		go func() {
+			<-opened.done
+			e.release(opened)
+		}()
+	}
+	return nodelink.AgentStarted{Instance: e.instance}, nil
+}
+
+func checkStart(request nodelink.AgentStart) error {
+	switch {
+	case uuid.Validate(request.SessionID) != nil || request.Run < 1 || request.LastEvent < 0:
+		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
+	case strings.TrimSpace(request.Prompt) == "":
+		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
+	case request.Model != "" && !modelPattern.MatchString(request.Model):
+		return nodelink.Errorf(nodelink.CodeInvalid, "the model name is not valid")
+	case !slices.Contains([]string{policyAsk, policyReadOnly, policyEdit}, request.ApprovalPolicy):
+		return nodelink.Errorf(nodelink.CodeInvalid, "the approval policy is not known")
+	}
 	return nil
 }
 
-func (e *Executor) Run(context.Context, node.Caller) error {
-	return nil
+func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart) (*session, error) {
+	for {
+		e.mutex.Lock()
+		existing := e.sessions[request.SessionID]
+		if existing == nil {
+			opened, err := e.register(request)
+			e.mutex.Unlock()
+			return opened, err
+		}
+		e.mutex.Unlock()
+		if existing.run == request.Run {
+			return nil, nil
+		}
+		if existing.run > request.Run {
+			return nil, nodelink.Errorf(nodelink.CodeForbidden, "a later run of this session already started")
+		}
+		go existing.end(stateStopped, "")
+		select {
+		case <-existing.done:
+			e.release(existing)
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+func (e *Executor) register(request nodelink.AgentStart) (*session, error) {
+	if e.closed {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node is shutting down")
+	}
+	if len(e.sessions) >= sessionLimit {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%d agents already run on this computer, stop one first", sessionLimit)
+	}
+	box := e.boxes[request.SessionID]
+	if box == nil {
+		opened, err := openOutbox(e.state, request.SessionID, e.tell, e.logger)
+		if err != nil {
+			return nil, err
+		}
+		box = opened
+		e.boxes[request.SessionID] = box
+	}
+	box.startAfter(request.LastEvent)
+	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing, e.logger)
+	e.sessions[request.SessionID] = opened
+	return opened, nil
+}
+
+func (e *Executor) release(ended *session) {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	if e.sessions[ended.id] == ended {
+		delete(e.sessions, ended.id)
+	}
+	e.discard(ended.id)
+}
+
+func (e *Executor) discard(sessionID string) {
+	box := e.boxes[sessionID]
+	if box != nil && e.sessions[sessionID] == nil && !e.closed && box.isEmpty() {
+		delete(e.boxes, sessionID)
+		box.remove()
+	}
+}
+
+func (e *Executor) find(sessionID string) *session {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	return e.sessions[sessionID]
+}
+
+func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentSend
+	if err := json.Unmarshal(body, &request); err != nil || strings.TrimSpace(request.Text) == "" {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the message is not valid")
+	}
+	running := e.find(request.SessionID)
+	if running == nil || running.run != request.Run {
+		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+	}
+	return nil, running.send(request.Text)
+}
+
+func (e *Executor) stop(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentStop
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the stop request is not valid")
+	}
+	running := e.find(request.SessionID)
+	if running == nil || running.run > request.Run {
+		return nil, nil
+	}
+	go running.end(stateStopped, "")
+	select {
+	case <-running.done:
+		return nil, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (e *Executor) Close() {
+	e.mutex.Lock()
+	e.closed = true
+	running := make([]*session, 0, len(e.sessions))
+	for _, session := range e.sessions {
+		running = append(running, session)
+	}
+	e.mutex.Unlock()
+	var group sync.WaitGroup
+	for _, session := range running {
+		group.Go(func() {
+			session.shutDown()
+			<-session.done
+		})
+	}
+	group.Wait()
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	for _, box := range e.boxes {
+		box.close()
+	}
+	if e.state != nil {
+		_ = e.state.Close()
+	}
 }

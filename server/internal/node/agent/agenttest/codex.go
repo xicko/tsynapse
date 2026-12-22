@@ -1,0 +1,241 @@
+//go:build darwin || linux
+
+package agenttest
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type codexFrame struct {
+	ID     json.RawMessage `json:"id,omitempty"`
+	Method string          `json:"method,omitempty"`
+	Params json.RawMessage `json:"params,omitempty"`
+	Result json.RawMessage `json:"result,omitempty"`
+	Error  json.RawMessage `json:"error,omitempty"`
+}
+
+type codexParams struct {
+	ThreadID     string `json:"threadId"`
+	Folder       string `json:"cwd"`
+	Approval     string `json:"approvalPolicy"`
+	Reviewer     string `json:"approvalsReviewer"`
+	Sandbox      string `json:"sandbox"`
+	ExpectedTurn string `json:"expectedTurnId"`
+	Input        []struct {
+		Type string `json:"type"`
+		Text string `json:"text"`
+	} `json:"input"`
+}
+
+type fakeCodex struct {
+	mutex    sync.Mutex
+	count    int
+	threadID string
+	turnID   string
+	limits   codexParams
+	steered  chan string
+	answers  map[string]chan json.RawMessage
+	failure  string
+}
+
+func runCodex(arguments []string) int {
+	switch {
+	case len(arguments) == 1 && arguments[0] == "--version":
+		fmt.Println("codex-cli " + CodexVersion)
+		return 0
+	case len(arguments) != 1 || arguments[0] != "app-server":
+		fmt.Fprintln(os.Stderr, "error: unexpected argument")
+		return 2
+	}
+	agent := &fakeCodex{steered: make(chan string, 100), answers: map[string]chan json.RawMessage{}}
+	reader := bufio.NewReader(os.Stdin)
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			if agent.isWorking() {
+				time.Sleep(time.Hour)
+			}
+			return 0
+		}
+		var frame codexFrame
+		must(json.Unmarshal(line, &frame))
+		agent.take(frame)
+	}
+}
+
+func (c *fakeCodex) isWorking() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.turnID != ""
+}
+
+func (c *fakeCodex) emit(message map[string]any) {
+	encoded, err := json.Marshal(message)
+	must(err)
+	_, err = os.Stdout.Write(append(encoded, '\n'))
+	must(err)
+}
+
+func (c *fakeCodex) send(message map[string]any) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.emit(message)
+}
+
+func (c *fakeCodex) take(frame codexFrame) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	var params codexParams
+	if len(frame.Params) > 0 {
+		must(json.Unmarshal(frame.Params, &params))
+	}
+	switch frame.Method {
+	case "":
+		if waiting := c.answers[string(frame.ID)]; waiting != nil {
+			delete(c.answers, string(frame.ID))
+			waiting <- frame.Result
+		}
+	case "initialize":
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
+	case "initialized":
+	case "thread/start", "thread/resume":
+		c.open(frame, params)
+	case "turn/start":
+		c.count++
+		c.turnID = fmt.Sprintf("turn_%d", c.count)
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		go c.turn(c.turnID, params.Input[0].Text)
+	case "turn/steer":
+		if c.turnID == "" || params.ExpectedTurn != c.turnID {
+			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": "no active turn to steer"}})
+			return
+		}
+		c.steered <- params.Input[0].Text
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turnId": c.turnID}})
+	default:
+		c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32601, "message": "unknown method"}})
+	}
+}
+
+func (c *fakeCodex) open(frame codexFrame, params codexParams) {
+	folder, err := os.Getwd()
+	must(err)
+	if params.Reviewer != "user" || params.Folder != folder {
+		c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32602, "message": "unexpected thread settings"}})
+		return
+	}
+	home, err := os.UserHomeDir()
+	must(err)
+	directory := filepath.Join(home, ".codex")
+	must(os.MkdirAll(directory, 0o700))
+	c.limits = params
+	c.threadID = params.ThreadID
+	if frame.Method == "thread/resume" {
+		if _, err := os.Stat(filepath.Join(directory, c.threadID)); err != nil {
+			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": "thread not found"}})
+			return
+		}
+	} else {
+		c.threadID = fmt.Sprintf("thr_%d", os.Getpid())
+		must(os.WriteFile(filepath.Join(directory, c.threadID), nil, 0o600))
+	}
+	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"thread": map[string]any{"id": c.threadID}}})
+}
+
+func (c *fakeCodex) turn(turnID, script string) {
+	c.failure = ""
+	perform(c, script)
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	turn := map[string]any{"id": turnID, "status": "completed"}
+	if c.failure != "" {
+		turn["status"] = "failed"
+		turn["error"] = map[string]any{"message": c.failure}
+	}
+	c.turnID = ""
+	c.emit(map[string]any{"method": "turn/completed", "params": map[string]any{"threadId": c.threadID, "turn": turn}})
+}
+
+func (c *fakeCodex) item(method string, item map[string]any) {
+	c.send(map[string]any{"method": method, "params": map[string]any{"threadId": c.threadID, "item": item}})
+}
+
+func (c *fakeCodex) say(text string) {
+	c.item("item/completed", map[string]any{"type": "agentMessage", "id": "msg", "text": text})
+}
+
+func (c *fakeCodex) await() string {
+	return <-c.steered
+}
+
+func (c *fakeCodex) fail(reason string) {
+	c.failure = reason
+}
+
+func (c *fakeCodex) use(tool string, input json.RawMessage) {
+	c.mutex.Lock()
+	c.count++
+	id := fmt.Sprintf("item_%d", c.count)
+	c.mutex.Unlock()
+	var fields struct {
+		Command string `json:"command"`
+		Path    string `json:"file_path"`
+		Diff    string `json:"diff"`
+	}
+	must(json.Unmarshal(input, &fields))
+	edits := tool == "Edit" || tool == "Write"
+	item := map[string]any{"type": "commandExecution", "id": id, "command": fields.Command, "cwd": c.limits.Folder, "status": "inProgress"}
+	if edits {
+		item = map[string]any{"type": "fileChange", "id": id, "status": "inProgress", "changes": []any{
+			map[string]any{"path": fields.Path, "kind": map[string]any{"type": "update"}, "diff": fields.Diff},
+		}}
+	}
+	c.item("item/started", item)
+	item["status"] = "declined"
+	if c.permitted(tool, id, edits, fields.Command) {
+		recordUse(tool)
+		item["status"] = "completed"
+		item["aggregatedOutput"] = tool + " finished"
+	}
+	c.item("item/completed", item)
+}
+
+func (c *fakeCodex) permitted(tool, itemID string, edits bool, command string) bool {
+	switch {
+	case c.limits.Sandbox == "danger-full-access", tool == "Read", edits && c.limits.Sandbox == "workspace-write":
+		return true
+	case c.limits.Approval != "on-request":
+		return false
+	}
+	params := map[string]any{"itemId": itemID, "threadId": c.threadID, "turnId": c.turnID, "reason": "needs to leave the sandbox"}
+	method := "item/fileChange/requestApproval"
+	if !edits {
+		method = "item/commandExecution/requestApproval"
+		params["command"] = command
+		params["cwd"] = c.limits.Folder
+	}
+	var answer struct {
+		Decision string `json:"decision"`
+	}
+	must(json.Unmarshal(c.ask(method, params), &answer))
+	return strings.HasPrefix(answer.Decision, "accept")
+}
+
+func (c *fakeCodex) ask(method string, params map[string]any) json.RawMessage {
+	answer := make(chan json.RawMessage, 1)
+	c.mutex.Lock()
+	c.count++
+	id := fmt.Sprintf("%d", 1000+c.count)
+	c.answers[id] = answer
+	c.emit(map[string]any{"id": json.RawMessage(id), "method": method, "params": params})
+	c.mutex.Unlock()
+	return <-answer
+}

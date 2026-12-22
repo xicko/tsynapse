@@ -1,0 +1,125 @@
+//go:build darwin || linux
+
+package agent
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func TestStoppingEndsEveryChildProcess(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		for _, manner := range []string{"polite", "stubborn"} {
+			t.Run(name+" "+manner, func(t *testing.T) {
+				t.Parallel()
+				b := startBench(t, nil)
+				folder := b.computer.Folder("app")
+				id := b.start(b.request(name, folder, manner+"\nchildren\nhang"))
+				children := agenttest.Children(t, folder)
+				if len(children) != 3 {
+					t.Fatalf("children = %v", children)
+				}
+				if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
+					t.Fatal(err)
+				}
+				wantGone(t, children)
+				b.waitForState(id, stateStopped)
+			})
+		}
+	}
+}
+
+func wantGone(t *testing.T, processes []int) {
+	t.Helper()
+	agenttest.Eventually(t, "every child process ends", func() bool { return !slices.ContainsFunc(processes, agenttest.IsRunning) })
+}
+
+func TestClosingTheNodeStopsItsAgents(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	id := b.start(b.request(claudeName, folder, "children\nhang"))
+	children := agenttest.Children(t, folder)
+	b.unlink()
+	b.executor.Close()
+	if slices.ContainsFunc(children, agenttest.IsRunning) {
+		t.Fatal("a child process outlived the node")
+	}
+	if err := b.call(nodelink.MethodAgentStart, b.request(claudeName, folder, "say late"), nil); err == nil {
+		t.Fatal("a closed node started an agent")
+	}
+
+	again := newBench(t, b.computer, nil)
+	again.hub = b.hub
+	again.link()
+	events := again.waitForState(id, stateFailed)
+	wantInOrder(t, events)
+	if last := events[len(events)-1]; last.Detail != shutdownReason {
+		t.Fatalf("the last event is %+v", last)
+	}
+}
+
+func TestANewNodeStopsWhatACrashedNodeLeft(t *testing.T) {
+	t.Parallel()
+	crashed := startBench(t, nil)
+	folder := crashed.computer.Folder("app")
+	id := crashed.start(crashed.request(claudeName, folder, "children\nhang"))
+	children := agenttest.Children(t, folder)
+	crashed.waitForState(id, stateWorking)
+	crashed.unlink()
+
+	again := newBench(t, crashed.computer, nil)
+	if slices.ContainsFunc(children, agenttest.IsRunning) {
+		t.Fatal("a child process of the crashed node still runs")
+	}
+	again.link()
+	var report nodelink.AgentSync
+	agenttest.Eventually(t, "the node tells the hub what runs", func() bool {
+		sent, found := again.hub.lastReport()
+		report = sent
+		return found
+	})
+	if len(report.Running) != 0 || report.Instance == crashed.executor.instance {
+		t.Fatalf("unexpected report %+v", report)
+	}
+}
+
+func TestTheHubCanDropARun(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	id := b.start(b.request(claudeName, folder, "children\nhang"))
+	children := agenttest.Children(t, folder)
+	b.unlink()
+	b.hub.set(func() { b.hub.unwanted = []nodelink.AgentRun{{SessionID: id, Run: 1}} })
+	b.link()
+	wantGone(t, children)
+	report, _ := b.hub.lastReport()
+	if running := report.Running; len(running) != 1 || running[0].SessionID != id {
+		t.Fatalf("the node reported %+v", running)
+	}
+}
+
+func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	id := b.start(b.request(claudeName, folder, "children\nhang"))
+	children := agenttest.Children(t, folder)
+	b.hub.set(func() { b.hub.failing = nodelink.Errorf(nodelink.CodeNotFound, "gone") })
+	if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	wantGone(t, children)
+	agenttest.Eventually(t, "the events are dropped", func() bool {
+		_, err := os.Stat(filepath.Join(b.executor.stateDirectory, id+spoolSuffix))
+		return errors.Is(err, os.ErrNotExist)
+	})
+}

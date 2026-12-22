@@ -1,0 +1,116 @@
+//go:build darwin || linux
+
+package agenttest
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+type actor interface {
+	say(text string)
+	use(tool string, input json.RawMessage)
+	await() string
+	fail(reason string)
+}
+
+func perform(actor actor, script string) {
+	for line := range strings.Lines(script) {
+		verb, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		switch verb {
+		case "say":
+			actor.say(rest)
+		case "use":
+			tool, input, _ := strings.Cut(rest, " ")
+			actor.use(tool, json.RawMessage(input))
+		case "together":
+			together(actor, rest)
+		case "await":
+			perform(actor, actor.await())
+		case "fail":
+			actor.fail(rest)
+			return
+		case "crash":
+			fmt.Fprintln(os.Stderr, rest)
+			os.Exit(3)
+		case "children":
+			startChildren()
+		case "stubborn":
+			signal.Ignore(syscall.SIGTERM)
+		case "hang":
+			for {
+				time.Sleep(time.Hour)
+			}
+		case "flood":
+			count, err := strconv.Atoi(rest)
+			must(err)
+			for number := range count {
+				actor.say("message " + strconv.Itoa(number+1))
+			}
+		case "variables":
+			actor.say(strings.Join(variableNames(), " "))
+		case "arguments":
+			actor.say(strings.Join(os.Args[1:], "\n"))
+		case "folder":
+			folder, err := os.Getwd()
+			must(err)
+			actor.say(folder)
+		}
+	}
+}
+
+func together(actor actor, tools string) {
+	var group sync.WaitGroup
+	for tool := range strings.FieldsSeq(tools) {
+		group.Go(func() { actor.use(tool, json.RawMessage(`{"command":"run `+tool+`"}`)) })
+	}
+	group.Wait()
+}
+
+func variableNames() []string {
+	var names []string
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+func startChildren() {
+	ctx := context.Background()
+	near := exec.CommandContext(ctx, "/bin/sleep", "600")
+	must(near.Start())
+	ownGroup := exec.CommandContext(ctx, "/bin/sleep", "601")
+	ownGroup.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	must(ownGroup.Start())
+	orphanMaker := exec.CommandContext(ctx, "/bin/sh", "-c", "/bin/sleep 602 >/dev/null 2>&1 & echo $!")
+	orphanMaker.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	orphan, err := orphanMaker.Output()
+	must(err)
+	recorded := fmt.Sprintf("%d %d %s", near.Process.Pid, ownGroup.Process.Pid, orphan)
+	must(os.WriteFile(childrenFile+".new", []byte(recorded), 0o600))
+	must(os.Rename(childrenFile+".new", childrenFile))
+}
+
+func recordUse(tool string) {
+	must(os.WriteFile(filepath.Base(tool)+".used", nil, 0o600))
+}
+
+func must(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "fake agent:", err)
+		os.Exit(4)
+	}
+}

@@ -1,0 +1,343 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/version"
+)
+
+const (
+	codexName = "codex"
+
+	codexCommand  = "command"
+	codexInput    = "terminal input"
+	codexChange   = "file change"
+	codexNetwork  = "network access"
+	codexSearch   = "web search"
+	codexReviewer = "user"
+
+	codexUnsupported = -32601
+)
+
+type codexLimits struct {
+	Approval string
+	Sandbox  string
+}
+
+var codexPolicies = map[string]codexLimits{
+	policyAsk:      {Approval: "on-request", Sandbox: "read-only"},
+	policyEdit:     {Approval: "on-request", Sandbox: "workspace-write"},
+	policyReadOnly: {Approval: "never", Sandbox: "read-only"},
+}
+
+type codex struct{}
+
+func (codex) name() string {
+	return codexName
+}
+
+func (codex) launch(run run) (launch, error) {
+	if _, known := codexPolicies[run.policy]; !known {
+		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
+	}
+	return launch{arguments: []string{"app-server"}, environment: environment(os.Environ(), run.program), close: func() {}}, nil
+}
+
+func (codex) converse(run run, write func(message any) error) conversation {
+	talk := &codexConversation{
+		run:      run,
+		write:    write,
+		replies:  map[int]codexReply{},
+		asked:    map[string]context.CancelFunc{},
+		changes:  map[string]string{},
+		steering: true,
+	}
+	talk.mutex.Lock()
+	defer talk.mutex.Unlock()
+	talk.call("initialize", map[string]any{
+		"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()},
+	}, talk.initialized)
+	return talk
+}
+
+type codexReply func(result json.RawMessage, failure error)
+
+type codexConversation struct {
+	run   run
+	write func(message any) error
+
+	mutex    sync.Mutex
+	last     int
+	replies  map[int]codexReply
+	asked    map[string]context.CancelFunc
+	changes  map[string]string
+	threadID string
+	turnID   string
+	finished string
+	busy     bool
+	steering bool
+	queue    []string
+}
+
+type codexMessage struct {
+	ID     json.RawMessage `json:"id,omitempty"`
+	Method string          `json:"method,omitempty"`
+	Params json.RawMessage `json:"params,omitempty"`
+	Result json.RawMessage `json:"result,omitempty"`
+	Error  *codexError     `json:"error,omitempty"`
+}
+
+type codexError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type codexTurn struct {
+	ID     string      `json:"id"`
+	Status string      `json:"status"`
+	Error  *codexError `json:"error"`
+}
+
+func (c *codexConversation) call(method string, params any, reply codexReply) {
+	c.last++
+	c.replies[c.last] = reply
+	if err := c.write(map[string]any{"id": c.last, "method": method, "params": params}); err != nil {
+		delete(c.replies, c.last)
+		reply(nil, err)
+	}
+}
+
+func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
+	if failure != nil {
+		c.run.report.fail("codex did not start: " + failure.Error())
+		return
+	}
+	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
+		return
+	}
+	limits := codexPolicies[c.run.policy]
+	params := map[string]any{
+		"cwd":               c.run.directory,
+		"approvalPolicy":    limits.Approval,
+		"approvalsReviewer": codexReviewer,
+		"sandbox":           limits.Sandbox,
+	}
+	if c.run.model != "" {
+		params["model"] = c.run.model
+	}
+	method := "thread/start"
+	if c.run.resumeToken != "" {
+		method = "thread/resume"
+		params["threadId"] = c.run.resumeToken
+		params["excludeTurns"] = true
+	}
+	c.call(method, params, c.opened)
+}
+
+func (c *codexConversation) opened(result json.RawMessage, failure error) {
+	var answer struct {
+		Thread struct {
+			ID string `json:"id"`
+		} `json:"thread"`
+	}
+	if failure == nil {
+		failure = json.Unmarshal(result, &answer)
+	}
+	if failure == nil && answer.Thread.ID == "" {
+		failure = errors.New("the answer has no thread")
+	}
+	if failure != nil {
+		c.run.report.fail("codex did not open the conversation: " + failure.Error())
+		return
+	}
+	c.threadID = answer.Thread.ID
+	c.run.report.resumeWith(c.threadID)
+	c.advance()
+}
+
+func (c *codexConversation) send(text string) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.queue = append(c.queue, text)
+	c.run.report.working()
+	c.advance()
+	return nil
+}
+
+func (c *codexConversation) advance() {
+	if c.threadID == "" || c.busy || len(c.queue) == 0 || (c.turnID != "" && !c.steering) {
+		return
+	}
+	text := c.queue[0]
+	c.queue = c.queue[1:]
+	c.busy = true
+	params := map[string]any{"threadId": c.threadID, "input": []any{map[string]string{"type": "text", "text": text}}}
+	if c.turnID == "" {
+		c.call("turn/start", params, c.started)
+		return
+	}
+	params["expectedTurnId"] = c.turnID
+	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(text, failure) })
+}
+
+func (c *codexConversation) started(result json.RawMessage, failure error) {
+	c.busy = false
+	var answer struct {
+		Turn codexTurn `json:"turn"`
+	}
+	if failure == nil {
+		failure = json.Unmarshal(result, &answer)
+	}
+	if failure != nil {
+		c.run.report.fail("codex did not start the turn: " + failure.Error())
+		return
+	}
+	c.follow(answer.Turn.ID)
+}
+
+func (c *codexConversation) steered(text string, failure error) {
+	c.busy = false
+	if failure != nil {
+		c.queue = append([]string{text}, c.queue...)
+		c.steering = false
+	}
+	c.advance()
+	c.rest()
+}
+
+func (c *codexConversation) follow(turnID string) {
+	if turnID == "" || turnID == c.finished {
+		return
+	}
+	if c.turnID != turnID {
+		c.steering = true
+	}
+	c.turnID = turnID
+	c.run.report.working()
+	c.advance()
+}
+
+func (c *codexConversation) complete(turn codexTurn) {
+	c.finished = turn.ID
+	c.turnID = ""
+	c.steering = true
+	if turn.Status == "failed" {
+		reason := "codex ended the turn with an error"
+		if turn.Error != nil && turn.Error.Message != "" {
+			reason = turn.Error.Message
+		}
+		c.run.report.fail(reason)
+		return
+	}
+	if turn.Status == "interrupted" {
+		c.run.report.problem("the turn was interrupted")
+	}
+	c.advance()
+	c.rest()
+}
+
+func (c *codexConversation) rest() {
+	if c.turnID == "" && !c.busy && len(c.queue) == 0 {
+		c.run.report.idle()
+	}
+}
+
+func (c *codexConversation) receive(line []byte) {
+	var message codexMessage
+	if json.Unmarshal(line, &message) != nil {
+		return
+	}
+	switch {
+	case message.Method != "" && len(message.ID) > 0:
+		c.request(message)
+	case message.Method != "":
+		c.notice(message)
+	default:
+		c.answered(message)
+	}
+}
+
+func (c *codexConversation) answered(message codexMessage) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	var id int
+	if json.Unmarshal(message.ID, &id) != nil {
+		return
+	}
+	reply, found := c.replies[id]
+	if !found {
+		return
+	}
+	delete(c.replies, id)
+	if message.Error != nil {
+		reply(nil, errors.New(message.Error.Message))
+		return
+	}
+	reply(message.Result, nil)
+}
+
+func (c *codexConversation) notice(message codexMessage) {
+	var params struct {
+		ThreadID  string          `json:"threadId"`
+		Turn      codexTurn       `json:"turn"`
+		Item      json.RawMessage `json:"item"`
+		RequestID json.RawMessage `json:"requestId"`
+		Error     codexError      `json:"error"`
+		WillRetry bool            `json:"willRetry"`
+	}
+	if json.Unmarshal(message.Params, &params) != nil {
+		return
+	}
+	switch message.Method {
+	case "item/started":
+		c.itemStarted(params.Item)
+		return
+	case "item/completed":
+		c.itemCompleted(params.Item)
+		return
+	case "error":
+		if !params.WillRetry && params.Error.Message != "" {
+			c.run.report.problem(params.Error.Message)
+		}
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	own := params.ThreadID == "" || params.ThreadID == c.threadID
+	switch {
+	case message.Method == "turn/started" && own:
+		c.follow(params.Turn.ID)
+	case message.Method == "turn/completed" && own:
+		c.complete(params.Turn)
+	case message.Method == "serverRequest/resolved":
+		if withdraw := c.asked[string(params.RequestID)]; withdraw != nil {
+			withdraw()
+		}
+	}
+}
+
+func (c *codexConversation) respond(id json.RawMessage, result any) {
+	_ = c.write(map[string]any{"id": id, "result": result})
+}
+
+func (c *codexConversation) refuse(id json.RawMessage) {
+	_ = c.write(map[string]any{"id": id, "error": codexError{Code: codexUnsupported, Message: "this client does not support the request"}})
+}
+
+func (c *codexConversation) steerAfter(decision nodelink.AgentDecision) {
+	if decision.Allowed || decision.Reason == "" {
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.turnID != "" {
+		c.queue = append(c.queue, denial(decision.Reason))
+		c.advance()
+	}
+}
