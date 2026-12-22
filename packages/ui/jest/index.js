@@ -4,6 +4,7 @@ const compiledPackages = [
   '@react-native',
   'expo',
   '@expo',
+  '@noble',
   'moti',
   'standard-navigation',
 ];

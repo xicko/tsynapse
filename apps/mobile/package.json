@@ -15,6 +15,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "@tamagui/lucide-icons": "catalog:",
     "@tanstack/react-query": "^5.108.9",
     "@tauri-apps/api": "^2.13.0",
@@ -26,11 +27,14 @@
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.25",
     "expo-dev-client": "~57.0.22",
+    "expo-document-picker": "~57.0.3",
+    "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
     "expo-linking": "~57.0.14",
     "expo-local-authentication": "~57.0.3",
     "expo-network": "~57.0.3",
     "expo-router": "~57.0.32",
+    "expo-sharing": "~57.0.27",
     "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
