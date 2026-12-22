@@ -44,7 +44,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			authenticate(options.Resolver, options.Policy, options.Logger),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {
-			api = humachi.New(versioned, apiConfig(options.Version))
+			api = humachi.New(versioned, apiConfig(options.Version, options.Logger))
 			if options.Events != nil {
 				versioned.Method(http.MethodGet, "/events", options.Events)
 			}
@@ -61,11 +61,12 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 	return router, api
 }
 
-func apiConfig(version string) huma.Config {
+func apiConfig(version string, logger *slog.Logger) huma.Config {
 	config := huma.DefaultConfig("tsynapse", version)
 	config.Info.Description = "The tsynapse hub. The caller is identified by Tailscale, so requests carry no token."
 	config.Servers = []*huma.Server{{URL: BasePath}}
 	config.CreateHooks = nil
+	config.Transformers = []huma.Transformer{concealCauses(logger)}
 	config.RejectUnknownQueryParameters = true
 	return config
 }

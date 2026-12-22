@@ -94,10 +94,10 @@ func checkOrigin(allowed []string) handlerFunc {
 			}
 			header := response.Header()
 			header.Set("Access-Control-Allow-Origin", origin)
-			header.Set("Access-Control-Expose-Headers", "Location, Upload-Offset, Content-Range, Content-Disposition")
+			header.Set("Access-Control-Expose-Headers", "Location, ETag, Upload-Offset, Upload-Status, Content-Range, Content-Disposition")
 			if request.Method == http.MethodOptions && request.Header.Get("Access-Control-Request-Method") != "" {
 				header.Set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, PATCH, DELETE")
-				header.Set("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key, Range, Upload-Offset")
+				header.Set("Access-Control-Allow-Headers", "Content-Type, Idempotency-Key, Range, If-Range, Upload-Offset")
 				header.Set("Access-Control-Max-Age", "600")
 				response.WriteHeader(http.StatusNoContent)
 				return

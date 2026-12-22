@@ -1,10 +1,14 @@
 package httpx
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -22,6 +26,68 @@ func (probe) Register(api huma.API, _ chi.Router) {
 			caller, _ := identity.FromContext(ctx)
 			return &core.Output[string]{Body: caller.Login}, nil
 		})
+}
+
+type failing struct{ probe }
+
+func (failing) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("fail", http.MethodGet, "/fail", "test", "Fail", http.StatusOK),
+		func(context.Context, *core.Empty) (*core.Output[string], error) {
+			return nil, errors.New("open /private/secret-path: no space left")
+		})
+}
+
+func TestUnexpectedErrorsAreLoggedAndConcealed(t *testing.T) {
+	var logs bytes.Buffer
+	handler, _ := NewRouter(Options{
+		Version:      "test",
+		Logger:       slog.New(slog.NewTextHandler(&logs, nil)),
+		Resolver:     identity.Fixed{Caller: identity.Caller{Login: "me@example.com"}},
+		Policy:       identity.Policy{Logins: []string{"me@example.com"}},
+		AllowedHosts: []string{"hub"},
+		Modules:      []core.Module{failing{}},
+	})
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/fail", nil)
+	request.Host = "hub"
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
+	}
+	if strings.Contains(recorder.Body.String(), "secret-path") {
+		t.Fatalf("the caller saw the cause: %s", recorder.Body)
+	}
+	if !strings.Contains(logs.String(), "secret-path") {
+		t.Fatalf("the cause was not logged: %s", logs.String())
+	}
+}
+
+func TestTheDesktopAppCanResumeTransfers(t *testing.T) {
+	handler, _ := NewRouter(Options{
+		Version:        "test",
+		Logger:         slog.New(slog.DiscardHandler),
+		Resolver:       unknownPeer{},
+		AllowedOrigins: []string{"tauri://localhost"},
+		AllowedHosts:   []string{"hub"},
+	})
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodOptions, "/api/v1/files/1/content", nil)
+	request.Host = "hub"
+	request.Header.Set("Origin", "tauri://localhost")
+	request.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	for header, names := range map[string][]string{
+		"Access-Control-Allow-Headers":  {"Range", "If-Range", "Upload-Offset"},
+		"Access-Control-Expose-Headers": {"ETag", "Upload-Offset", "Upload-Status", "Content-Range"},
+	} {
+		listed := strings.Split(recorder.Header().Get(header), ", ")
+		for _, name := range names {
+			if !slices.Contains(listed, name) {
+				t.Errorf("%s = %v, want %s", header, listed, name)
+			}
+		}
+	}
 }
 
 func (probe) Run(context.Context) error { return nil }
