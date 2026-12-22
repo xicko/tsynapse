@@ -9,6 +9,7 @@ import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
@@ -17,31 +18,52 @@ internal class WorkSchedule(context: Context) {
   private val whenConnected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
   fun start(connectionService: Boolean) {
-    repeat(BATTERY, BatteryWorker::class.java)
-    if (connectionService) repeat(CONNECTION, ConnectionWorker::class.java) else work.cancelUniqueWork(CONNECTION)
+    repeat(CLEANUP, PeriodicWorkRequest.Builder(CleanupWorker::class.java, 1, TimeUnit.HOURS))
+    repeat(BATTERY, askingTheHub(BatteryWorker::class.java))
+    if (connectionService) {
+      repeat(CONNECTION, askingTheHub(ConnectionWorker::class.java))
+    } else {
+      work.cancelUniqueWork(CONNECTION)
+    }
     once("$BATTERY-now", BatteryWorker::class.java)
     once("$CONNECTION-now", ConnectionWorker::class.java)
     deliver()
   }
 
-  fun deliver() = once(DELIVERY, DeliveryWorker::class.java)
-
-  private fun repeat(name: String, worker: Class<out ListenableWorker>) {
-    val request = PeriodicWorkRequest.Builder(worker, 15, TimeUnit.MINUTES).setConstraints(whenConnected).build()
-    work.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, request)
+  fun deliver() {
+    val planned = work.getWorkInfosForUniqueWork(DELIVERY)
+    val planUnlessWaiting = Runnable {
+      val states = planned.get().map { it.state }
+      val policy = if (WorkInfo.State.RUNNING in states) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
+      if (states.none { it in notStarted }) once(DELIVERY, DeliveryWorker::class.java, policy)
+    }
+    planned.addListener(planUnlessWaiting, Runnable::run)
   }
 
-  private fun once(name: String, worker: Class<out ListenableWorker>) {
+  private fun askingTheHub(worker: Class<out ListenableWorker>) =
+    PeriodicWorkRequest.Builder(worker, 15, TimeUnit.MINUTES).setConstraints(whenConnected)
+
+  private fun repeat(name: String, request: PeriodicWorkRequest.Builder) {
+    work.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.UPDATE, request.build())
+  }
+
+  private fun once(
+    name: String,
+    worker: Class<out ListenableWorker>,
+    policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
+  ) {
     val request = OneTimeWorkRequest.Builder(worker)
       .setConstraints(whenConnected)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
       .build()
-    work.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, request)
+    work.enqueueUniqueWork(name, policy, request)
   }
 
   companion object {
     const val BATTERY = "battery"
     const val CONNECTION = "connection"
     const val DELIVERY = "delivery"
+    const val CLEANUP = "cleanup"
+    val notStarted = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)
   }
 }

@@ -52,6 +52,8 @@ internal class Outbox(
     }
   }
 
+  fun dropExpired() = database.writableDatabase.dropExpired()
+
   fun remove(id: Long) {
     database.writableDatabase.delete("waiting", "id = ?", arrayOf(id.toString()))
   }

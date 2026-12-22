@@ -4,6 +4,7 @@ import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
+import expo.modules.tsynapsenative.testing.waitUntil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,8 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 import java.util.concurrent.atomic.AtomicInteger
-
-private const val PATIENCE = 5_000L
 
 @RunWith(RobolectricTestRunner::class)
 class NotificationMirrorTest {
@@ -43,14 +42,6 @@ class NotificationMirrorTest {
   }
 
   private fun bodies() = hub.mirrored.map { it.json.optString("body") }
-
-  private fun waitUntil(description: String, isTrue: () -> Boolean) {
-    val end = System.currentTimeMillis() + PATIENCE
-    while (!isTrue()) {
-      check(System.currentTimeMillis() < end) { "waited too long until $description" }
-      Thread.sleep(10)
-    }
-  }
 
   @Test
   fun `sends a notification to the hub`() {

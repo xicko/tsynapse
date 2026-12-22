@@ -10,7 +10,7 @@ import kotlinx.coroutines.CancellationException
 
 private const val MOST_ATTEMPTS = 6
 
-internal abstract class HubWorker(context: Context, parameters: WorkerParameters) :
+internal abstract class ServiceWorker(context: Context, parameters: WorkerParameters) :
   CoroutineWorker(context, parameters) {
 
   protected abstract suspend fun run(services: Services): Boolean
@@ -28,7 +28,7 @@ internal abstract class HubWorker(context: Context, parameters: WorkerParameters
   }
 }
 
-internal class BatteryWorker(context: Context, parameters: WorkerParameters) : HubWorker(context, parameters) {
+internal class BatteryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     val reached = services.battery.report()
     if (reached) services.deliver()
@@ -36,13 +36,20 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : H
   }
 }
 
-internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : HubWorker(context, parameters) {
+internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     if (services.watch.check() == Connection.OK) services.deliver()
     return true
   }
 }
 
-internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : HubWorker(context, parameters) {
+internal class CleanupWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.outbox.dropExpired()
+    return true
+  }
+}
+
+internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean = services.deliver()
 }

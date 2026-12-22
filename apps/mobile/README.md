@@ -66,7 +66,7 @@ Answers are typed from the API contract. `hub.connect()` also waits for the refe
 | `hub/` | the calls to the hub, the id of this device and the check that nothing for a tailnet hub leaves the tailnet |
 | `mirror/` | reads notifications, filters them, stores them and sends them in order |
 | `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages |
-| `schedule/` | the workers, and the receiver that starts them again after a restart or an update |
+| `schedule/` | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 
@@ -81,6 +81,8 @@ pnpm --filter @tsynapse/mobile test:android
 Notification access, notifications and unrestricted battery use are chosen on that screen. Android 13 and newer refuse notification access to an app that came from a file: open App Info, then the menu at the top right, and choose **Allow restricted settings**.
 
 ### Push messages
+
+A tap on a message opens the screen that `src/features/services/opened-message.ts` names for its category. A category without a screen only opens the app.
 
 The app builds and runs without Firebase, and then push messages are off. To turn them on:
 

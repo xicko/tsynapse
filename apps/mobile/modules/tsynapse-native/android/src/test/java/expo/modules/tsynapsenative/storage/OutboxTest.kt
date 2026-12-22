@@ -58,6 +58,14 @@ class OutboxTest {
   }
 
   @Test
+  fun `deletes the text of what waited too long without being asked for the next one`() {
+    outbox.add("old")
+    now += TimeUnit.HOURS.toMillis(24) + 1
+    outbox.dropExpired()
+    database.readableDatabase.rawQuery("SELECT body FROM waiting", null).use { assertEquals(0, it.count) }
+  }
+
+  @Test
   fun `survives a restart`() {
     outbox.add("a")
     outbox.add("b")

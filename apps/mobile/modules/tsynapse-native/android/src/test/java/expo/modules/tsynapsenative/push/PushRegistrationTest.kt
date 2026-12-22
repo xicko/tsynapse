@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.push
 
+import expo.modules.tsynapsenative.testing.FakePushTokens
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.TestHub
 import kotlinx.coroutines.async
@@ -14,27 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 import java.io.IOException
-
-private class FakePushTokens : PushTokens {
-  override var isSetUp = true
-  var token = "push-token-1"
-  var failure: IOException? = null
-  var replaced = 0
-
-  var beforeAnswer: () -> Unit = {}
-
-  override suspend fun current(): String {
-    beforeAnswer()
-    failure?.let { throw it }
-    return token
-  }
-
-  override suspend fun replace() {
-    failure?.let { throw it }
-    replaced++
-    token = "replacement-$replaced"
-  }
-}
 
 @RunWith(RobolectricTestRunner::class)
 class PushRegistrationTest {
