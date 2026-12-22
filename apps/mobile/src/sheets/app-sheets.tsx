@@ -6,6 +6,11 @@ import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
+import { JobSheet } from '@/features/jobs/job-sheet';
+import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
+import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
+import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
+import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 

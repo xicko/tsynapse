@@ -3,6 +3,7 @@
 package agenttest
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -123,12 +124,22 @@ func recordChildren(recorded string) {
 }
 
 func startEscaped() {
-	shell := exec.CommandContext(context.Background(), "/bin/sh", "-c", "/bin/sleep 603 >/dev/null 2>&1 & echo $!; /bin/sleep 0.2")
+	shell := exec.CommandContext(context.Background(), "/bin/sh", "-c", "/bin/sleep 603 >/dev/null 2>&1 & echo $!; read -r line")
 	shell.Env = []string{}
 	shell.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	escaped, err := shell.Output()
+	input, err := shell.StdinPipe()
 	must(err)
-	recordChildren(string(escaped))
+	output, err := shell.StdoutPipe()
+	must(err)
+	must(shell.Start())
+	escaped, err := bufio.NewReader(output).ReadString('\n')
+	must(err)
+	recordChildren(escaped)
+	awaitSignal(abandonFile)
+	_, err = input.Write([]byte("\n"))
+	must(err)
+	must(shell.Wait())
+	must(os.WriteFile(abandonedFile, nil, 0o600))
 }
 
 func awaitSignal(signal string) {

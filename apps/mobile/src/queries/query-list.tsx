@@ -19,7 +19,7 @@ type QueryListProps<Item> = {
   readonly renderItem: (item: Item) => ReactElement;
   readonly keyOf: (item: Item) => string;
   readonly minColumnWidth?: number;
-  readonly bottomSpace?: number;
+  readonly spareEnd?: number;
 };
 
 type FooterProps = {
@@ -47,7 +47,7 @@ export function QueryList<Item>({
   renderItem,
   keyOf,
   minColumnWidth = 360,
-  bottomSpace = 0,
+  spareEnd = 0,
 }: QueryListProps<Item>) {
   const { width } = useWindowDimensions();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
@@ -73,12 +73,7 @@ export function QueryList<Item>({
             </View>
           )}
           columnWrapperStyle={columns > 1 ? { gap } : undefined}
-          contentContainerStyle={{
-            flexGrow: 1,
-            gap,
-            padding: gap,
-            paddingBottom: gap + bottomSpace,
-          }}
+          contentContainerStyle={{ flexGrow: 1, gap, padding: gap, paddingBottom: gap + spareEnd }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}

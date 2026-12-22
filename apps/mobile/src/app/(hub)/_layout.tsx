@@ -34,6 +34,7 @@ export default function HubLayout() {
         <SheetProvider>
           <ConnectionToasts />
           <TransferRunner />
+          <DesktopNotifications />
           <Stack screenOptions={pageOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

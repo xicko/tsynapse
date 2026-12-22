@@ -73,7 +73,7 @@ export function FilesScreen() {
           keyOf={({ id }) => id}
           renderItem={(file) => <FileCard file={file} now={now} />}
           minColumnWidth={(width < wideWindow ? 180 : 240) * Math.max(1, fontScale)}
-          bottomSpace={buttonSpace}
+          spareEnd={buttonSpace}
         />
       </DropZone>
     </View>

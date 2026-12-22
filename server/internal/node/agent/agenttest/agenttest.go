@@ -17,6 +17,8 @@ const (
 	ClaudeVersion = "9.8.7"
 	CodexVersion  = "0.99.1"
 
+	abandonFile     = "abandon"
+	abandonedFile   = "abandoned"
 	childrenFile    = "children"
 	interruptedFile = "interrupted"
 	patience        = 15 * time.Second
@@ -103,6 +105,15 @@ func Used(t *testing.T, folder, tool string) bool {
 func Interrupt(t *testing.T, folder string) {
 	t.Helper()
 	give(t, folder, interruptedFile)
+}
+
+func Abandon(t *testing.T, folder string) {
+	t.Helper()
+	give(t, folder, abandonFile)
+	Eventually(t, "the parent of the escaped process ends", func() bool {
+		_, err := os.Stat(filepath.Join(folder, abandonedFile))
+		return err == nil
+	})
 }
 
 func give(t *testing.T, folder, signal string) {
