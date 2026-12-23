@@ -257,17 +257,6 @@ test('what the hub does not use says why, until the hub trusts this computer', a
   ).toBeOnTheScreen();
 });
 
-test('updates are only offered by a build that can update itself', async () => {
-  await open();
-  expect(screen.queryByText('Look for an update')).toBeNull();
-  await shell.show({ updates: true });
-  shell.calls.checkForUpdate.mockResolvedValueOnce({ version: '2.0.0', notes: null });
-  fireEvent.press(screen.getByText('Look for an update'));
-  fireEvent.press(await screen.findByText('Install and start again'));
-  await waitFor(() => expect(shell.calls.installUpdate).toHaveBeenCalledTimes(1));
-  expect(screen.getByText('Version 2.0.0 is ready. This is version 1.2.3.')).toBeOnTheScreen();
-});
-
 test('the node that was installed here has the link, so its switches are not shown', async () => {
   const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
   await open({ system: 'linux', nodeReport: { status, missing: [] } });

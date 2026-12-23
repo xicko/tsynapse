@@ -8,16 +8,19 @@ use std::{
 
 use tauri::async_runtime::{self, JoinHandle};
 use tokio::{
-    sync::watch,
-    time::{Instant, sleep},
+    sync::{Mutex as Turn, mpsc, oneshot, watch},
+    time::{Instant, sleep, timeout},
 };
 
 use super::{
-    Event, Launch, News, Report, Status,
+    Event, Launch, News, Obstacle, Report, Status,
     child::{Output, Process},
     log::Reader,
 };
 use crate::mirror;
+
+const REST: &str = r#"{"rest":true}"#;
+const NO_ANSWER: &str = "the node does not answer";
 
 #[derive(Clone, Copy)]
 struct Pace {
@@ -25,6 +28,7 @@ struct Pace {
     longest_delay: Duration,
     stable_after: Duration,
     patience: Duration,
+    answer: Duration,
 }
 
 const PACE: Pace = Pace {
@@ -32,6 +36,7 @@ const PACE: Pace = Pace {
     longest_delay: Duration::from_secs(60),
     stable_after: Duration::from_secs(60),
     patience: Duration::from_secs(20),
+    answer: Duration::from_secs(10),
 };
 
 struct Backoff {
@@ -66,8 +71,10 @@ enum Order {
 }
 
 type Task = Option<JoinHandle<()>>;
+type Question = oneshot::Sender<Obstacle>;
 
 pub struct Supervisor {
+    questions: mpsc::UnboundedSender<Question>,
     order: watch::Sender<Order>,
     keeper: Arc<Keeper>,
     task: Mutex<Task>,
@@ -84,12 +91,15 @@ impl Supervisor {
         tell: impl Fn(Event) + Send + Sync + 'static,
     ) -> Self {
         let (order, orders) = watch::channel(Order::Rest);
+        let (questions, asked) = mpsc::unbounded_channel();
         let keeper = Arc::new(Keeper {
             binary,
             pace,
             tell: Box::new(tell),
+            asked: Turn::new(asked),
         });
         Self {
+            questions,
             order,
             task: Mutex::new(Some(follow(&keeper, orders))),
             keeper,
@@ -98,6 +108,15 @@ impl Supervisor {
 
     pub fn want(&self, launch: Option<Launch>) {
         self.give(launch.map_or(Order::Rest, Order::Run));
+    }
+
+    pub async fn rest(&self) -> Obstacle {
+        let (question, answer) = oneshot::channel();
+        let asked = self.questions.send(question).is_ok();
+        match timeout(self.keeper.pace.answer, answer).await {
+            Ok(Ok(obstacle)) if asked => obstacle,
+            _ => Some(NO_ANSWER.into()),
+        }
     }
 
     pub async fn end(&self) {
@@ -136,6 +155,23 @@ struct Keeper {
     binary: PathBuf,
     pace: Pace,
     tell: Box<dyn Fn(Event) + Send + Sync>,
+    asked: Turn<mpsc::UnboundedReceiver<Question>>,
+}
+
+struct Wishes<'a> {
+    orders: watch::Receiver<Order>,
+    questions: &'a mut mpsc::UnboundedReceiver<Question>,
+}
+
+impl Wishes<'_> {
+    async fn changed_while_nothing_runs(&mut self) -> Result<(), watch::error::RecvError> {
+        loop {
+            tokio::select! {
+                changed = self.orders.changed() => return changed,
+                Some(question) = self.questions.recv() => drop(question.send(None)),
+            }
+        }
+    }
 }
 
 fn follow(keeper: &Arc<Keeper>, orders: watch::Receiver<Order>) -> JoinHandle<()> {
@@ -151,20 +187,25 @@ impl Keeper {
         }));
     }
 
-    async fn follow(&self, mut orders: watch::Receiver<Order>) {
+    async fn follow(&self, orders: watch::Receiver<Order>) {
+        let mut asked = self.asked.lock().await;
+        let mut wishes = Wishes {
+            orders,
+            questions: &mut asked,
+        };
         loop {
-            let order = orders.borrow_and_update().clone();
+            let order = wishes.orders.borrow_and_update().clone();
             match order {
                 Order::End => return,
                 Order::Run(launch) => {
-                    self.keep_running(launch, &mut orders).await;
-                    if orders.has_changed().is_err() {
+                    self.keep_running(launch, &mut wishes).await;
+                    if wishes.orders.has_changed().is_err() {
                         return;
                     }
                 }
                 Order::Rest => {
                     self.report(Status::Off);
-                    if orders.changed().await.is_err() {
+                    if wishes.changed_while_nothing_runs().await.is_err() {
                         return;
                     }
                 }
@@ -172,11 +213,11 @@ impl Keeper {
         }
     }
 
-    async fn keep_running(&self, mut launch: Launch, orders: &mut watch::Receiver<Order>) {
+    async fn keep_running(&self, mut launch: Launch, wishes: &mut Wishes<'_>) {
         let mut backoff = Backoff::new(self.pace);
         loop {
             let started = Instant::now();
-            let ControlFlow::Continue(reason) = self.run_once(&mut launch, orders).await else {
+            let ControlFlow::Continue(reason) = self.run_once(&mut launch, wishes).await else {
                 return;
             };
             let delay = backoff.after(started.elapsed());
@@ -188,7 +229,7 @@ impl Keeper {
             });
             tokio::select! {
                 () = sleep(delay) => {}
-                _ = orders.changed() => return,
+                _ = wishes.changed_while_nothing_runs() => return,
             }
         }
     }
@@ -196,7 +237,7 @@ impl Keeper {
     async fn run_once(
         &self,
         launch: &mut Launch,
-        orders: &mut watch::Receiver<Order>,
+        wishes: &mut Wishes<'_>,
     ) -> ControlFlow<(), String> {
         self.report(Status::Starting);
         let app = mirror::program();
@@ -206,12 +247,18 @@ impl Keeper {
             Err(error) => return ControlFlow::Continue(error.to_string()),
         };
         let mut reader = Reader::new(launch.command());
+        let mut waits_for_rest: Option<Question> = None;
         loop {
             tokio::select! {
                 output = process.next() => match output {
                     Output::Log(line) => {
                         if reader.read(&line) {
                             (self.tell)(Event::Report(reader.report.clone()));
+                        }
+                        if let Some(obstacle) = reader.rest.take()
+                            && let Some(question) = waits_for_rest.take()
+                        {
+                            drop(question.send(obstacle));
                         }
                     }
                     Output::News(line) => match serde_json::from_str::<News>(&line) {
@@ -222,8 +269,12 @@ impl Keeper {
                         return ControlFlow::Continue(reader.last_words().unwrap_or(status));
                     }
                 },
-                changed = orders.changed() => {
-                    let order = changed.ok().map(|()| orders.borrow_and_update().clone());
+                Some(question) = wishes.questions.recv() => {
+                    let is_told = process.tell(REST).await;
+                    waits_for_rest = is_told.then_some(question);
+                }
+                changed = wishes.orders.changed() => {
+                    let order = changed.ok().map(|()| wishes.orders.borrow_and_update().clone());
                     if let Some(Order::Run(next)) = order
                         && let Some(change) = launch.change_to(&next, app.as_deref())
                         && process.tell(&change).await

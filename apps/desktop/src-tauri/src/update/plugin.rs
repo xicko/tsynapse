@@ -1,0 +1,196 @@
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+
+use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_updater::{Error as UpdaterError, Update, UpdaterExt};
+use tokio::{sync::Notify, time::timeout};
+
+use super::{
+    follower::{Source, Step},
+    place::{at_hub, is_safe, question},
+    system,
+};
+use crate::{
+    comeback::Comeback,
+    desktop::Desktop,
+    error::{Error, Result},
+    stage, tray,
+};
+
+const LONGEST_LOOK: Duration = Duration::from_secs(30);
+const LONGEST_DOWNLOAD: Duration = Duration::from_secs(3_600);
+const LARGEST_FILE: usize = 500 << 20;
+
+async fn look<R: Runtime>(
+    app: &AppHandle<R>,
+    hub: &str,
+    package: &str,
+    before_exit: impl Fn() + Send + Sync + 'static,
+) -> Result<Option<Update>> {
+    let question = question(hub, package)?;
+    if !is_safe(&question).await {
+        return Err(Error::HubOutside);
+    }
+    let updater = app
+        .updater_builder()
+        .endpoints(vec![question])?
+        .no_proxy()
+        .timeout(LONGEST_DOWNLOAD)
+        .on_before_exit(before_exit)
+        .build()?;
+    let found = match timeout(LONGEST_LOOK, updater.check()).await {
+        Ok(Err(UpdaterError::ReleaseNotFound)) => None,
+        Ok(found) => found.map_err(told)?,
+        Err(_) => return Err(Error::HubSilent),
+    };
+    if let Some(mut update) = found {
+        update.download_url = at_hub(hub, update.download_url.path())?;
+        return Ok(Some(update));
+    }
+    Ok(None)
+}
+
+async fn download(
+    update: &Update,
+    largest: usize,
+    progress: impl Fn(usize, Option<u64>) + Send,
+) -> Result<Vec<u8>> {
+    let too_large = Notify::new();
+    let mut received = 0;
+    let content = update.download(
+        |length, total| {
+            received += length;
+            if received > largest {
+                too_large.notify_one();
+            }
+            progress(received, total);
+        },
+        || {},
+    );
+    tokio::select! {
+        biased;
+        () = too_large.notified() => Err(Error::TooLarge),
+        content = content => match content.map_err(told)? {
+            content if content.len() > largest => Err(Error::TooLarge),
+            content => Ok(content),
+        },
+    }
+}
+
+fn told(error: UpdaterError) -> Error {
+    log::warn!("the update did not arrive: {error}");
+    match error {
+        UpdaterError::Reqwest(_) | UpdaterError::Network(_) => Error::HubSilent,
+        UpdaterError::Minisign(_)
+        | UpdaterError::Base64(_)
+        | UpdaterError::SignatureUtf8(_)
+        | UpdaterError::MissingSignedVersion
+        | UpdaterError::SignedVersionMismatch { .. } => Error::Untrusted,
+        other => Error::Update(other),
+    }
+}
+
+fn name(update: &Update) -> String {
+    let release = update.body.clone().filter(|release| !release.is_empty());
+    release.unwrap_or_else(|| update.version.clone())
+}
+
+pub struct Shop {
+    pub app: AppHandle,
+    pub desktop: Arc<Desktop>,
+    pub package: &'static str,
+    pub rests: AtomicBool,
+}
+
+impl Shop {
+    async fn stay(&self) {
+        if self.rests.swap(false, Ordering::SeqCst) {
+            self.desktop.end_programs().await;
+        }
+        self.desktop.start_programs_again();
+        tray::show_or_log(&self.app, self.desktop.settings().tray);
+    }
+}
+
+impl Source for Shop {
+    type Update = Update;
+
+    async fn look(&self) -> Result<Option<Update>> {
+        let Some(hub) = self.desktop.settings().hub else {
+            return Ok(None);
+        };
+        let leaving = (self.app.clone(), Arc::clone(&self.desktop));
+        let before_exit = move || super::make_room(&leaving.0, &leaving.1);
+        let found = look(&self.app, &hub, self.package, before_exit).await?;
+        system::reached_the_hub(&self.app);
+        Ok(found)
+    }
+
+    fn name(update: &Update) -> String {
+        name(update)
+    }
+
+    async fn download(&self, update: &Update) -> Result<Vec<u8>> {
+        let release = name(update);
+        let shown = std::sync::atomic::AtomicU8::new(0);
+        self.tell(Step::Downloading {
+            release: release.clone(),
+            percent: 0,
+        });
+        download(update, LARGEST_FILE, |received, total| {
+            let percent = percent_of(received, total);
+            if percent >= shown.load(Ordering::Relaxed).saturating_add(5) {
+                shown.store(percent, Ordering::Relaxed);
+                let release = release.clone();
+                self.tell(Step::Downloading { release, percent });
+            }
+        })
+        .await
+    }
+
+    fn installs_by_itself(&self) -> bool {
+        self.desktop.settings().update_by_itself && system::works_by_itself()
+    }
+
+    async fn obstacle(&self) -> Option<String> {
+        if let Some(reason) = stage::in_use(&self.app).await {
+            return Some(reason.into());
+        }
+        let obstacle = self.desktop.rest().await;
+        self.rests.store(obstacle.is_none(), Ordering::SeqCst);
+        obstacle
+    }
+
+    async fn install(&self, update: &Update, content: Vec<u8>, is_pressed: bool) -> Result<()> {
+        let comeback = self.app.state::<Comeback>();
+        if is_pressed {
+            comeback.plan()?;
+        }
+        if let Err(error) = system::replace(&self.app, update, name(update), content).await {
+            comeback.take();
+            self.stay().await;
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    fn tell(&self, step: Step) {
+        self.desktop.set_update(step);
+    }
+}
+
+fn percent_of(received: usize, total: Option<u64>) -> u8 {
+    let received = u64::try_from(received).unwrap_or(u64::MAX);
+    let total = total.unwrap_or_default().max(1);
+    u8::try_from(received.saturating_mul(100) / total)
+        .unwrap_or(100)
+        .min(100)
+}
+
+#[cfg(test)]
+mod tests;

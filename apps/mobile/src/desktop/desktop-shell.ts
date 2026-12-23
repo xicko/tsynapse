@@ -21,6 +21,13 @@ export type NodeReport = {
   readonly missing: readonly { readonly capability: string; readonly reason: string }[];
 };
 
+export type DesktopUpdate =
+  | { readonly step: 'unknown' | 'nothing-newer' }
+  | { readonly step: 'hub-away'; readonly reason: string }
+  | { readonly step: 'on-hub' | 'installing'; readonly release: string }
+  | { readonly step: 'downloading'; readonly release: string; readonly percent: number }
+  | { readonly step: 'ready' | 'failed'; readonly release: string; readonly reason: string };
+
 export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
@@ -40,11 +47,9 @@ export type DesktopState = {
   readonly updates: boolean;
   readonly system: string;
   readonly version: string;
-};
-
-export type DesktopUpdate = {
-  readonly version: string;
-  readonly notes: string | null;
+  readonly release: string | null;
+  readonly updateByItself: boolean;
+  readonly update: DesktopUpdate;
 };
 
 export type FoundHub = {
@@ -70,6 +75,7 @@ export type DesktopShell = {
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;
-  readonly checkForUpdate: () => Promise<DesktopUpdate | null>;
+  readonly setUpdateByItself: (on: boolean) => Promise<void>;
+  readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;
 };

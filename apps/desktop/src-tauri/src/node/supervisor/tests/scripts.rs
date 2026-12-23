@@ -63,6 +63,40 @@ fn a_node_keeps_its_input_until_it_must_stop() {
 }
 
 #[test]
+fn a_node_says_what_it_holds_and_stays_as_it_is() {
+    let holds =
+        r#"echo '{"level":"INFO","msg":"the node cannot rest","reason":"an agent works"}' >&2"#;
+    let (bench, folder) = script(
+        &format!("{LINKED}\nread wish\necho \"$wish\" > \"$0.wish\"\n{holds}\ncat"),
+        QUICK,
+    );
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    let obstacle = block_on(bench.supervisor.rest());
+    assert_eq!(obstacle.as_deref(), Some("an agent works"));
+    let wish = fs::read_to_string(folder.path().join("tsyn.wish")).unwrap();
+    assert_eq!(wish.trim(), REST);
+    assert_eq!(starts(&folder), 1);
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn a_node_that_says_nothing_is_not_taken_for_resting() {
+    let pace = Pace {
+        answer: Duration::from_millis(200),
+        ..QUICK
+    };
+    let (bench, _folder) = script(&format!("{LINKED}\ncat > /dev/null"), pace);
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    assert_eq!(
+        block_on(bench.supervisor.rest()).as_deref(),
+        Some(NO_ANSWER)
+    );
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn a_node_that_does_not_listen_is_ended() {
     let pace = Pace {
         patience: Duration::from_millis(100),

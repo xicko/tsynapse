@@ -4,11 +4,14 @@ on:
   pull_request:
     paths: &paths
       - 'apps/desktop/**'
+      - 'apps/mobile/app.config.js'
       - 'apps/mobile/app.json'
       - 'apps/mobile/package.json'
+      - 'apps/mobile/plugins/**'
       - 'apps/mobile/src/desktop/**'
       - 'apps/mobile/src/testing/desktop-state.json'
       - 'pnpm-lock.yaml'
+      - 'scripts/commit-name.cjs'
       - 'server/cmd/macos-minimum/**'
       - 'server/cmd/tsyn/**'
       - 'server/go.mod'

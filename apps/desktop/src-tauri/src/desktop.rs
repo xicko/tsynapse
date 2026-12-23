@@ -10,9 +10,11 @@ use tauri::ipc::Channel;
 use crate::{
     error::{Error, Result},
     node::{
-        Event, FoundHub, Launch, Message, News, Report, Status, Supervisor, find_hubs, inherited,
+        Event, FoundHub, Launch, Message, News, Obstacle, Report, Status, Supervisor, find_hubs,
+        inherited,
     },
     settings::{Settings, SettingsFile},
+    update::Step,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -26,6 +28,8 @@ pub struct View {
     updates: bool,
     system: &'static str,
     version: String,
+    release: Option<&'static str>,
+    update: Step,
 }
 
 struct State {
@@ -40,6 +44,7 @@ pub struct Desktop {
     show_message: Box<dyn Fn(Message) + Send + Sync>,
     show_requests: Box<dyn Fn(usize) + Send + Sync>,
     start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
+    linked: Box<dyn Fn() + Send + Sync>,
     node: Supervisor,
     news: Supervisor,
 }
@@ -57,9 +62,11 @@ pub struct Setup {
     pub updates: bool,
     pub system: &'static str,
     pub version: String,
+    pub release: Option<&'static str>,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
     pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
     pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
+    pub linked: Box<dyn Fn() + Send + Sync>,
 }
 
 impl Desktop {
@@ -79,12 +86,15 @@ impl Desktop {
                         updates: setup.updates,
                         system: setup.system,
                         version: setup.version,
+                        release: setup.release,
+                        update: Step::default(),
                     },
                     watcher: None,
                 }),
                 show_message: setup.show_message,
                 show_requests: setup.show_requests,
                 start_by_itself: setup.start_by_itself,
+                linked: setup.linked,
                 node: Supervisor::new(setup.tsyn.clone(), move |event| {
                     if let Some(desktop) = node_owner.upgrade() {
                         desktop.follow(event, |view, report| view.node_report = report);
@@ -154,6 +164,14 @@ impl Desktop {
         self.show(|view| view.start_at_login = on);
     }
 
+    pub fn set_update(&self, step: Step) {
+        self.show(|view| view.update = step);
+    }
+
+    pub async fn rest(&self) -> Obstacle {
+        self.node.rest().await
+    }
+
     pub fn forget_page(&self) {
         self.lock().watcher = None;
     }
@@ -179,8 +197,11 @@ impl Desktop {
             Event::Report(report) => {
                 let is_linked = matches!(report.status, Status::Linked { .. });
                 self.show(|view| note(view, report));
-                if is_linked && (self.start_by_itself)() {
-                    self.set_start_at_login(true);
+                if is_linked {
+                    (self.linked)();
+                    if (self.start_by_itself)() {
+                        self.set_start_at_login(true);
+                    }
                 }
             }
             Event::News(News::Requests { waiting }) => (self.show_requests)(waiting),

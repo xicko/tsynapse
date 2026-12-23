@@ -1,10 +1,12 @@
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
 import { Button, Section } from '@tsynapse/ui';
-import { useState } from 'react';
 import { Text } from 'tamagui';
 
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
+import { useHubStatus } from '@/features/hub-status/hub-status-queries';
+import { ageText, compareReleases } from '@/releases/compare-releases';
 
+import { DesktopSwitch } from './desktop-switch';
 import { useDesktopAction } from './use-desktop-action';
 
 type DesktopVersionProps = {
@@ -12,52 +14,91 @@ type DesktopVersionProps = {
   readonly state: DesktopState;
 };
 
-type Found = DesktopUpdate | null | undefined;
+const howToGet =
+  'The hub has no newer app for this computer. Its release needs one for this system: run “pnpm release --desktop” on such a computer, or install the new app as you installed this one.';
+const cannotFollow =
+  'This copy was built without the key for updates, so it cannot take the app of the hub. Install an app that “pnpm release --desktop” built once, and it follows from then on.';
 
-function describe(version: string, found: Found): string {
-  if (found) return `Version ${found.version} is ready. This is version ${version}.`;
-  return found === null ? `Version ${version} is the newest.` : `Version ${version}`;
+function progress(update: DesktopUpdate): string | undefined {
+  switch (update.step) {
+    case 'unknown':
+    case 'nothing-newer':
+      return undefined;
+    case 'hub-away':
+      return `No look for a new version: ${update.reason}.`;
+    case 'on-hub':
+      return `Version ${update.release} is on the hub.`;
+    case 'downloading':
+      return `Version ${update.release} is downloading, ${update.percent}%.`;
+    case 'ready':
+      return `Version ${update.release} is ready and waits: ${update.reason}.`;
+    case 'installing':
+      return `Version ${update.release} is being installed. The app starts again.`;
+    case 'failed':
+      return `Version ${update.release} was not installed: ${update.reason}.`;
+  }
 }
 
-function UpdateButton({
-  shell,
-  onFound,
-}: {
-  readonly shell: DesktopShell;
-  readonly onFound: (found: Found) => void;
-}) {
+const canBeInstalled = ({ step }: DesktopUpdate) =>
+  step === 'on-hub' || step === 'ready' || step === 'failed';
+
+const isBusy = ({ step }: DesktopUpdate) => step === 'downloading' || step === 'installing';
+
+function UpdateButton({ shell, state }: DesktopVersionProps) {
   const { busy, run } = useDesktopAction('Updates');
-  const look = async () => onFound(await shell.checkForUpdate());
+  if (isBusy(state.update)) return null;
+  const installs = canBeInstalled(state.update);
   return (
-    <Button justify="flex-start" icon={RefreshCw} disabled={busy} onPress={() => run(look)}>
-      {busy ? 'Looking for an update…' : 'Look for an update'}
+    <Button
+      justify="flex-start"
+      icon={installs ? Download : RefreshCw}
+      disabled={busy}
+      onPress={() => run(installs ? shell.installUpdate : shell.checkForUpdate)}
+    >
+      {installs ? 'Install and start again' : 'Look for an update'}
     </Button>
   );
 }
 
-function InstallButton({ shell }: { readonly shell: DesktopShell }) {
-  const { busy, run } = useDesktopAction('Updates');
+function Line({
+  children,
+  warns = false,
+}: {
+  readonly children: string;
+  readonly warns?: boolean;
+}) {
   return (
-    <Button
-      justify="flex-start"
-      icon={Download}
-      disabled={busy}
-      onPress={() => run(shell.installUpdate)}
-    >
-      {busy ? 'Installing…' : 'Install and start again'}
-    </Button>
+    <Text fontSize="$2" color={warns ? '$warningText' : '$textMuted'} select="text">
+      {children}
+    </Text>
   );
 }
 
 export function DesktopVersion({ shell, state }: DesktopVersionProps) {
-  const [found, setFound] = useState<Found>();
+  const hub = useHubStatus().data?.version;
+  const age = compareReleases(state.release ?? undefined, hub);
+  const different = ageText(age);
+  const told = progress(state.update);
+  const followsByItself = state.updates && state.system === 'macos';
   return (
     <Section label="Desktop app">
-      {state.updates && !found ? <UpdateButton shell={shell} onFound={setFound} /> : null}
-      {found ? <InstallButton shell={shell} /> : null}
-      <Text fontSize="$2" color="$textMuted">
-        {describe(state.version, found)}
-      </Text>
+      {followsByItself ? (
+        <DesktopSwitch
+          label="Update by itself"
+          note="Takes the app of the hub while the window is closed and nothing runs here."
+          value={state.updateByItself}
+          change={shell.setUpdateByItself}
+        />
+      ) : null}
+      {state.updates ? <UpdateButton shell={shell} state={state} /> : null}
+      <Line>{`This app: ${state.release ?? state.version}`}</Line>
+      {hub ? <Line>{`Hub: ${hub}`}</Line> : null}
+      {different ? <Line warns>{different}</Line> : null}
+      {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
+      {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}
+      {age === 'older' && state.updates && state.update.step === 'nothing-newer' ? (
+        <Line>{howToGet}</Line>
+      ) : null}
     </Section>
   );
 }

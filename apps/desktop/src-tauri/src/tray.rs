@@ -108,6 +108,12 @@ fn sentence(waiting: usize) -> String {
     }
 }
 
+pub fn show_or_log(app: &AppHandle, visible: bool) {
+    if let Err(error) = set_visible(app, visible) {
+        log::error!("the tray icon could not be changed for the update: {error}");
+    }
+}
+
 pub fn set_visible(app: &AppHandle, visible: bool) -> Result<()> {
     if let Some(icon) = app.tray_by_id(ICON) {
         icon.set_visible(visible)?;

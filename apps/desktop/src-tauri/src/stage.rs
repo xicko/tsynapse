@@ -90,12 +90,7 @@ impl Stage for MainWindow {
     }
 
     async fn would_lose_something(&self) -> bool {
-        let Some(window) = self.window() else {
-            return false;
-        };
-        window.is_visible().unwrap_or(true)
-            || self.app.state::<Downloads>().are_running()
-            || !may_leave(&window).await
+        in_use(&self.app).await.is_some()
     }
 
     async fn close(&self) {
@@ -116,6 +111,15 @@ impl Stage for MainWindow {
             log::info!("nobody looked at the page, so it was closed until the window opens again");
         }
     }
+}
+
+pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
+    let window = app.get_webview_window(LABEL)?;
+    if window.is_visible().unwrap_or(true) {
+        return Some("the window is open");
+    }
+    let is_needed = app.state::<Downloads>().are_running() || !may_leave(&window).await;
+    is_needed.then_some("the page holds something unfinished")
 }
 
 async fn may_leave(window: &WebviewWindow) -> bool {

@@ -45,6 +45,7 @@ use crate::{
     settings::SettingsFile,
     stage::MainWindow,
     tray::Requests,
+    update::Updates,
 };
 
 const LARGEST_LOG: u128 = 1_000_000;
@@ -52,6 +53,10 @@ const LARGEST_LOG: u128 = 1_000_000;
 pub fn start() -> ExitCode {
     if mirror::is_asked_for(env::args_os()) {
         return mirror::read_aloud();
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(folder) = update::folder_to_watch(env::args_os()) {
+        return update::watch(&folder);
     }
     match run() {
         Ok(()) => ExitCode::SUCCESS,
@@ -123,6 +128,7 @@ fn run() -> tauri::Result<()> {
             commands::set_stay_awake,
             commands::set_tray,
             commands::set_notifications,
+            commands::set_update_by_itself,
             commands::check_for_update,
             commands::install_update,
         ])
@@ -145,13 +151,16 @@ fn set_up(app: &App) -> error::Result<()> {
         updates: update::is_configured(app.config()),
         system: env::consts::OS,
         version: app.package_info().version.to_string(),
+        release: option_env!("TSYN_RELEASE").filter(|release| !release.is_empty()),
         show_message: Box::new(notify::about(app.clone())),
         show_requests: Box::new(tray::about_requests(app.clone())),
         start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
+        linked: Box::new(update::about(app.clone())),
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();
     app.manage(Arc::clone(&desktop));
+    app.manage(Updates::start(app, &folder, &desktop));
     app.manage(comeback);
     app.manage(choice);
     app.manage(Questions::default());
@@ -179,6 +188,7 @@ fn handle(app: &AppHandle, event: RunEvent) {
     };
     if matches!(event, RunEvent::Exit) {
         block_on(desktop.end_programs());
+        update::leave(app);
     }
     window::handle(app, &event, || desktop.settings().tray);
 }

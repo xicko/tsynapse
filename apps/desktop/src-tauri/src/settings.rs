@@ -30,6 +30,7 @@ pub struct Settings {
     pub stay_awake: bool,
     pub tray: bool,
     pub notifications: bool,
+    pub update_by_itself: bool,
 }
 
 impl Default for Settings {
@@ -47,6 +48,7 @@ impl Default for Settings {
             stay_awake: true,
             tray: true,
             notifications: true,
+            update_by_itself: true,
         }
     }
 }
@@ -175,6 +177,7 @@ mod tests {
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
         assert!(settings.node && settings.tray && settings.stay_awake && !settings.mirror);
+        assert!(settings.update_by_itself);
     }
 
     #[test]

@@ -6,7 +6,6 @@ use tauri_plugin_autostart::ManagerExt;
 use crate::{
     address::hub_address,
     click,
-    comeback::Comeback,
     desktop::{Desktop, View},
     errand::{Errand, Errands},
     error::{Error, Result},
@@ -16,7 +15,7 @@ use crate::{
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
-    update::{self, Available},
+    update::Updates,
     window,
 };
 
@@ -236,15 +235,21 @@ pub fn set_notifications(desktop: App<'_>, on: bool) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn check_for_update(app: AppHandle) -> Result<Option<Available>> {
-    update::check(&app).await
+pub fn set_update_by_itself(desktop: App<'_>, updates: State<'_, Updates>, on: bool) -> Result<()> {
+    desktop.change(|settings| {
+        settings.update_by_itself = on;
+        Ok(())
+    })?;
+    updates.look();
+    Ok(())
 }
 
 #[tauri::command]
-pub async fn install_update(
-    app: AppHandle,
-    desktop: App<'_>,
-    comeback: State<'_, Comeback>,
-) -> Result<()> {
-    update::install(&app, &desktop, &comeback).await
+pub fn check_for_update(updates: State<'_, Updates>) {
+    updates.look();
+}
+
+#[tauri::command]
+pub fn install_update(updates: State<'_, Updates>) {
+    updates.install();
 }

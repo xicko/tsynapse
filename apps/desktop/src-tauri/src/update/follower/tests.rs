@@ -1,0 +1,275 @@
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},
+    mpsc::{Receiver, RecvTimeoutError, Sender, channel},
+};
+
+use super::*;
+use crate::error::Error;
+
+const SOON: Duration = Duration::from_secs(20);
+const A_WHILE: Duration = Duration::from_millis(300);
+const LATER: Duration = Duration::from_secs(3_600);
+const QUICK: Pace = Pace {
+    first_look: LATER,
+    next_look: LATER,
+    next_try: Duration::from_millis(20),
+    between_looks: Duration::ZERO,
+};
+
+#[derive(Default)]
+struct Hub {
+    is_away: AtomicBool,
+    release: Mutex<Option<&'static str>>,
+    refuses_the_file: AtomicBool,
+    refuses_the_install: AtomicBool,
+    is_switched_off: AtomicBool,
+    obstacle: Mutex<Option<&'static str>>,
+    downloads: AtomicUsize,
+    installs: Mutex<Vec<(String, bool)>>,
+}
+
+struct Shop {
+    hub: Arc<Hub>,
+    steps: Sender<Step>,
+}
+
+impl Source for Shop {
+    type Update = &'static str;
+
+    async fn look(&self) -> Result<Option<Self::Update>> {
+        if self.hub.is_away.load(SeqCst) {
+            return Err(Error::HubSilent);
+        }
+        Ok(*self.hub.release.lock().unwrap())
+    }
+
+    fn name(update: &Self::Update) -> String {
+        (*update).into()
+    }
+
+    async fn download(&self, update: &Self::Update) -> Result<Vec<u8>> {
+        self.hub.downloads.fetch_add(1, SeqCst);
+        if self.hub.refuses_the_file.load(SeqCst) {
+            return Err(Error::Untrusted);
+        }
+        Ok(update.as_bytes().to_vec())
+    }
+
+    fn installs_by_itself(&self) -> bool {
+        !self.hub.is_switched_off.load(SeqCst)
+    }
+
+    async fn obstacle(&self) -> Option<String> {
+        self.hub.obstacle.lock().unwrap().map(Into::into)
+    }
+
+    async fn install(&self, _: &Self::Update, content: Vec<u8>, is_pressed: bool) -> Result<()> {
+        if self.hub.refuses_the_install.load(SeqCst) {
+            return Err(Error::NoUpdates);
+        }
+        let content = String::from_utf8(content).unwrap();
+        self.hub
+            .installs
+            .lock()
+            .unwrap()
+            .push((content, is_pressed));
+        Ok(())
+    }
+
+    fn tell(&self, step: Step) {
+        let _ = self.steps.send(step);
+    }
+}
+
+struct Bench {
+    hub: Arc<Hub>,
+    follower: Follower,
+    steps: Receiver<Step>,
+}
+
+impl Bench {
+    fn new(release: Option<&'static str>, came_back: Option<Failure>, pace: Pace) -> Self {
+        let hub = Arc::new(Hub {
+            release: Mutex::new(release),
+            ..Hub::default()
+        });
+        let (sender, steps) = channel();
+        let shop = Shop {
+            hub: Arc::clone(&hub),
+            steps: sender,
+        };
+        Self {
+            hub,
+            follower: Follower::new(shop, came_back, pace),
+            steps,
+        }
+    }
+
+    fn next(&self) -> Step {
+        self.steps.recv_timeout(SOON).unwrap()
+    }
+
+    fn until(&self, wanted: &Step) {
+        while self.next() != *wanted {}
+    }
+
+    fn nothing_more(&self) {
+        assert_eq!(
+            self.steps.recv_timeout(A_WHILE),
+            Err(RecvTimeoutError::Timeout)
+        );
+    }
+
+    fn installs(&self) -> Vec<(String, bool)> {
+        self.hub.installs.lock().unwrap().clone()
+    }
+}
+
+fn installing(release: &str) -> Step {
+    Step::Installing {
+        release: release.into(),
+    }
+}
+
+fn failed(release: &str, reason: &Error) -> Step {
+    Step::Failed {
+        release: release.into(),
+        reason: reason.to_string(),
+    }
+}
+
+#[test]
+fn a_new_version_is_installed_once_nothing_is_in_the_way() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    *bench.hub.obstacle.lock().unwrap() = Some("the window is open");
+    bench.follower.look();
+    let waits = Step::Ready {
+        release: "two".into(),
+        reason: "the window is open".into(),
+    };
+    for _ in 0..3 {
+        assert_eq!(bench.next(), waits);
+    }
+    assert!(bench.installs().is_empty());
+    *bench.hub.obstacle.lock().unwrap() = None;
+    bench.until(&installing("two"));
+    bench.nothing_more();
+    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+    assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+}
+
+#[test]
+fn a_press_does_not_wait() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    *bench.hub.obstacle.lock().unwrap() = Some("an agent works");
+    bench.follower.install();
+    assert_eq!(bench.next(), installing("two"));
+    bench.nothing_more();
+    assert_eq!(bench.installs(), [("two".to_owned(), true)]);
+}
+
+#[test]
+fn nothing_is_downloaded_with_the_switch_off() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.is_switched_off.store(true, SeqCst);
+    bench.follower.look();
+    let there = Step::OnHub {
+        release: "two".into(),
+    };
+    assert_eq!(bench.next(), there);
+    assert_eq!(bench.hub.downloads.load(SeqCst), 0);
+    bench.follower.install();
+    bench.until(&installing("two"));
+}
+
+#[test]
+fn a_hub_with_nothing_newer_or_without_an_answer_changes_nothing() {
+    let bench = Bench::new(None, None, QUICK);
+    bench.follower.look();
+    assert_eq!(bench.next(), Step::NothingNewer);
+    bench.hub.is_away.store(true, SeqCst);
+    bench.follower.install();
+    let away = Step::HubAway {
+        reason: Error::HubSilent.to_string(),
+    };
+    assert_eq!(bench.next(), away);
+    bench.nothing_more();
+    assert!(bench.installs().is_empty());
+}
+
+#[test]
+fn a_file_with_a_wrong_signature_is_not_fetched_again_before_a_press_or_another_release() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.refuses_the_file.store(true, SeqCst);
+    for _ in 0..3 {
+        bench.follower.look();
+        assert_eq!(bench.next(), failed("two", &Error::Untrusted));
+    }
+    assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+    bench.follower.install();
+    assert_eq!(bench.next(), failed("two", &Error::Untrusted));
+    assert_eq!(bench.hub.downloads.load(SeqCst), 2);
+    bench.hub.refuses_the_file.store(false, SeqCst);
+    *bench.hub.release.lock().unwrap() = Some("three");
+    bench.follower.look();
+    assert_eq!(bench.next(), installing("three"));
+}
+
+#[test]
+fn an_install_that_fails_is_told() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.refuses_the_install.store(true, SeqCst);
+    bench.follower.look();
+    assert_eq!(bench.next(), installing("two"));
+    assert_eq!(bench.next(), failed("two", &Error::NoUpdates));
+    bench.nothing_more();
+}
+
+#[test]
+fn a_version_that_did_not_start_is_only_tried_again_by_a_press() {
+    let came_back = Failure {
+        release: "two".into(),
+        reason: "it did not start".into(),
+    };
+    let told = Step::Failed {
+        release: "two".into(),
+        reason: "it did not start".into(),
+    };
+    let bench = Bench::new(Some("two"), Some(came_back), QUICK);
+    assert_eq!(bench.next(), told);
+    bench.follower.look();
+    assert_eq!(bench.next(), told);
+    assert_eq!(bench.hub.downloads.load(SeqCst), 0);
+    bench.follower.install();
+    assert_eq!(bench.next(), installing("two"));
+}
+
+#[test]
+fn many_links_in_a_row_ask_once() {
+    let pace = Pace {
+        between_looks: LATER,
+        ..QUICK
+    };
+    let bench = Bench::new(None, None, pace);
+    for _ in 0..5 {
+        bench.follower.linked();
+    }
+    assert_eq!(bench.next(), Step::NothingNewer);
+    bench.nothing_more();
+    bench.follower.look();
+    assert_eq!(bench.next(), Step::NothingNewer);
+}
+
+#[test]
+fn the_hub_is_asked_without_any_link() {
+    let pace = Pace {
+        first_look: Duration::from_millis(20),
+        next_look: Duration::from_millis(20),
+        ..QUICK
+    };
+    let bench = Bench::new(None, None, pace);
+    for _ in 0..3 {
+        assert_eq!(bench.next(), Step::NothingNewer);
+    }
+}

@@ -79,6 +79,8 @@ pub enum News {
     Requests { waiting: usize },
 }
 
+pub type Obstacle = Option<String>;
+
 pub enum Event {
     Report(Report),
     News(News),

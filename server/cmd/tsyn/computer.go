@@ -14,7 +14,17 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/battery"
 )
 
-const longestChange = 1 << 20
+const (
+	longestChange = 1 << 20
+
+	messageRests = "the node rests, so the app can change to a new version"
+	messageHolds = "the node cannot rest"
+)
+
+type order struct {
+	config.Live
+	Rest bool `json:"rest"`
+}
 
 type computer struct {
 	output io.Writer
@@ -30,14 +40,31 @@ func (c *computer) follow(input io.Reader) {
 	lines := bufio.NewScanner(input)
 	lines.Buffer(nil, longestChange)
 	for lines.Scan() {
-		var live config.Live
-		if err := json.Unmarshal(lines.Bytes(), &live); err != nil {
+		var given order
+		if err := json.Unmarshal(lines.Bytes(), &given); err != nil {
 			c.logger.Error("a change of the settings cannot be read", "error", err)
 			continue
 		}
-		c.adapt(live)
+		if given.Rest {
+			c.rest()
+			continue
+		}
+		c.adapt(given.Live)
 	}
 	_, _ = io.Copy(io.Discard, input)
+}
+
+func (c *computer) rest() {
+	c.mutex.Lock()
+	running := c.running
+	c.mutex.Unlock()
+	if running != nil {
+		if obstacle := running.Rest(); obstacle != "" {
+			c.logger.Info(messageHolds, "reason", obstacle)
+			return
+		}
+	}
+	c.logger.Info(messageRests)
 }
 
 func (c *computer) adapt(live config.Live) {

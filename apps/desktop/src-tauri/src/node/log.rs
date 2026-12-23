@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use super::{Missing, Report, Status};
+use super::{Missing, Obstacle, Report, Status};
 use crate::text::shorten;
 
 const LINKED: &str = "linked to the hub";
@@ -10,6 +10,8 @@ const CAPABILITY_ON: &str = "a capability is on again";
 const CAPABILITY_GONE: &str = "a capability was turned off";
 const ELSEWHERE: &str = "another node of this computer is running";
 const HERE: &str = "this is the node of this computer now";
+const RESTS: &str = "the node rests, so the app can change to a new version";
+const CANNOT_REST: &str = "the node cannot rest";
 const LONGEST_REASON: usize = 300;
 const LONGEST_LINE: usize = 1000;
 
@@ -29,6 +31,7 @@ struct Entry {
 pub struct Reader {
     program: &'static str,
     pub report: Report,
+    pub rest: Option<Obstacle>,
     last_words: Option<String>,
     in_plain_text: bool,
 }
@@ -41,6 +44,7 @@ impl Reader {
                 status: Status::Starting,
                 missing: Vec::new(),
             },
+            rest: None,
             last_words: None,
             in_plain_text: false,
         }
@@ -94,6 +98,14 @@ impl Reader {
             CAPABILITY_GONE => {
                 self.found(&entry.capability);
                 self.withdraws(&entry.capability);
+            }
+            RESTS => {
+                self.rest = Some(None);
+                return false;
+            }
+            CANNOT_REST => {
+                self.rest = Some(Some(shorten(&entry.reason, LONGEST_REASON)));
+                return false;
             }
             _ => return false,
         }
@@ -154,6 +166,7 @@ mod tests {
     const ADAPT: &str = include_str!("../../../../../server/internal/node/adapt.go");
     const SEAT: &str = include_str!("../../../../../server/internal/node/seat/seat.go");
     const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
+    const COMPUTER: &str = include_str!("../../../../../server/cmd/tsyn/computer.go");
     const NOTIFICATIONS: &str =
         include_str!("../../../../../server/internal/node/notifications/notifications.go");
 
@@ -177,6 +190,9 @@ mod tests {
                 format!("\"{ELSEWHERE}\", \"holder\", holder.Kind, \"hub\", "),
             ),
             (SEAT, format!("\"{HERE}\"")),
+            (COMPUTER, format!("messageRests = \"{RESTS}\"")),
+            (COMPUTER, format!("messageHolds = \"{CANNOT_REST}\"")),
+            (COMPUTER, "messageHolds, \"reason\", obstacle".into()),
             (
                 OFFER,
                 format!("\"{CAPABILITY_ON}\", \"capability\", o.capability())"),

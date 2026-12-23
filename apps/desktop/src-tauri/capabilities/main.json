@@ -22,6 +22,7 @@
     "allow-set-stay-awake",
     "allow-set-tray",
     "allow-set-notifications",
+    "allow-set-update-by-itself",
     "allow-check-for-update",
     "allow-install-update",
     "notification:allow-is-permission-granted"

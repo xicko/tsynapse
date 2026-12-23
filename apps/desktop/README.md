@@ -29,7 +29,8 @@ To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](h
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or mirroring are allowed |
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
-| `src-tauri/src/update.rs`, `comeback.rs` | the updater, and showing the window again after it |
+| `src-tauri/src/update/` | following the hub to a newer app, and the way back |
+| `src-tauri/src/comeback.rs` | showing the window again after an update by a press |
 | `src-tauri/src/window.rs`, `tray.rs` | the window, its links and the tray icon |
 | `src-tauri/capabilities/main.json` | the commands that the page may call |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |
@@ -67,27 +68,15 @@ For the computers where it stays empty, this is missing:
 
 The code should not need a change for that.
 
-## Turning the updater on
+## Updates
 
-The updater is built in and off, because it needs a signing key that only the owner may have. Without it the settings screen shows the version and no update button.
+The app follows its hub when it was built with `pnpm release --desktop`. That command makes the key once, builds the app with the public half of it and puts the signed bundle into the release, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm app` has no key. It says when it is older than the hub and offers no update.
 
-1. Make the key once, on your own computer: `pnpm --filter @tsynapse/desktop tauri signer generate -w ~/.tauri/tsynapse.key`. Keep the private key and its password in a password manager. Whoever has them can put code on every desktop, and without them no installed app can be updated. Never commit them.
-2. Create `src-tauri/tauri.updater.json` with the public key and an https address that every computer can read without a login. The release files of a private repository cannot be read without a token, so use a server of your own, for example one on the tailnet with a certificate from `tailscale cert`.
-
-   ```json
-   {
-     "bundle": { "createUpdaterArtifacts": true },
-     "plugins": {
-       "updater": {
-         "pubkey": "the contents of tsynapse.key.pub",
-         "endpoints": ["https://updates.example.com/latest.json"]
-       }
-     }
-   }
-   ```
-
-3. Build with `TAURI_SIGNING_PRIVATE_KEY`, the path of the private key, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` set: `pnpm --filter @tsynapse/desktop app --config src-tauri/tauri.updater.json`.
-4. Put the archive and a [`latest.json`](https://v2.tauri.app/plugin/updater/#static-json-file) with its signature on that server. The app checks the signature before it installs anything.
+- **It asks its own hub** a minute after the start, after each link and once a day. Over plain http it asks only inside the tailnet or on this computer.
+- **On macOS it installs by itself** while the window is closed, the page holds nothing unfinished and the node agrees to rest. The switch **Update by itself** turns that off. It needs a place where it may replace itself without a password, such as Applications for an administrator. Otherwise it waits for a press.
+- **On Linux it only offers the press.** A new version that does not start could not be taken back there. A package from `.deb` asks for the password. There is no build for Windows yet.
+- **The way back.** The old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds or stops before that, the old one is put back, opens again and says so. It does not try the same version again without a press. Quitting the new one yourself does not count, and neither does a hub that is away.
+- `scripts/build-node.mjs` writes the name of the release into `src-tauri/binaries/release`, and `build.rs` puts it into the app.
 
 **The app has no certificate, for macOS or for Windows.** On macOS it is signed ad hoc, which only shows that nobody changed it after the build. macOS refuses a copy that came from another computer until you allow it by hand under Privacy & Security, or until the app is [signed and notarised](https://v2.tauri.app/distribute/sign/macos/). Notarising needs the hardened runtime, so take `hardenedRuntime` out of `src-tauri/tauri.conf.json` then.
 

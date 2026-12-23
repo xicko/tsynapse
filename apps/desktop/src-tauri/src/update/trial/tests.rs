@@ -1,0 +1,184 @@
+use std::{cell::RefCell, thread};
+
+use tempfile::TempDir;
+
+use super::*;
+
+const QUICK: Pace = Pace {
+    start: Duration::from_millis(300),
+    proof: Duration::from_secs(20),
+    look: Duration::from_millis(10),
+};
+
+struct Bench {
+    folder: TempDir,
+    bundle: PathBuf,
+}
+
+impl Bench {
+    fn new() -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let bundle = folder.path().join("Applications/tsynapse.app");
+        let bench = Self { folder, bundle };
+        bench.put("old");
+        bench
+    }
+
+    fn put(&self, version: &str) {
+        fs::create_dir_all(self.bundle.join("Contents")).unwrap();
+        fs::write(self.bundle.join("Contents/version"), version).unwrap();
+    }
+
+    fn installed(&self) -> String {
+        fs::read_to_string(self.bundle.join("Contents/version")).unwrap()
+    }
+
+    fn app(&self) -> Trial {
+        Trial::new(self.folder.path())
+    }
+
+    fn update(&self) {
+        self.app().begin(&self.bundle, "2.0.0", "two").unwrap();
+        self.put("new");
+    }
+
+    fn accompany(&self, open: impl Fn(&Path) -> io::Result<()>) -> Vec<String> {
+        let opened = RefCell::new(Vec::new());
+        let trial = self.app();
+        accompany(
+            trial.folder(),
+            io::empty(),
+            |bundle| {
+                assert_eq!(bundle, self.bundle);
+                opened.borrow_mut().push(self.installed());
+                open(bundle)
+            },
+            QUICK,
+        )
+        .unwrap();
+        opened.into_inner()
+    }
+
+    fn nothing_is_left(&self) {
+        let left = fs::read_dir(self.bundle.parent().unwrap()).unwrap().count();
+        assert_eq!(left, 1);
+        assert!(!self.app().folder().join("previous").exists());
+        assert!(!self.app().folder().join("trial.json").exists());
+    }
+
+    fn came_back(&self, reason: &str) {
+        assert_eq!(self.installed(), "old");
+        self.nothing_is_left();
+        let told = Failure {
+            release: "two".into(),
+            reason: reason.into(),
+        };
+        assert_eq!(self.app().arrive("1.0.0"), Some(told));
+    }
+}
+
+#[test]
+fn a_new_version_that_reaches_the_hub_stays() {
+    let bench = Bench::new();
+    bench.update();
+    let opened = bench.accompany(|_| {
+        let app = bench.app();
+        assert_eq!(app.arrive("2.0.0"), None);
+        app.reached_the_hub();
+        Ok(())
+    });
+    assert_eq!(opened, ["new"]);
+    assert_eq!(bench.installed(), "new");
+    bench.nothing_is_left();
+}
+
+#[test]
+fn a_new_version_that_never_starts_gives_way_to_the_old_one() {
+    let bench = Bench::new();
+    bench.update();
+    assert_eq!(bench.accompany(|_| Ok(())), ["new", "old"]);
+    bench.came_back(DID_NOT_START);
+}
+
+#[test]
+fn a_new_version_that_macos_does_not_open_gives_way_at_once() {
+    let bench = Bench::new();
+    bench.update();
+    let opened = bench.accompany(|_| match bench.installed().as_str() {
+        "new" => Err(io::Error::other("it needs a newer macOS")),
+        _ => Ok(()),
+    });
+    assert_eq!(opened, ["new", "old"]);
+    bench.came_back(DID_NOT_OPEN);
+}
+
+#[test]
+fn a_new_version_that_crashes_before_it_reaches_the_hub_gives_way() {
+    let bench = Bench::new();
+    bench.update();
+    let opened = bench.accompany(|_| {
+        if bench.installed() == "new" {
+            drop(bench.app().arrive("2.0.0"));
+        }
+        Ok(())
+    });
+    assert_eq!(opened, ["new", "old"]);
+    bench.came_back(STOPPED);
+}
+
+#[test]
+fn a_new_version_without_a_hub_runs_on_and_keeps_the_old_one() {
+    let bench = Bench::new();
+    bench.update();
+    let app = bench.app();
+    let trial = bench.app();
+    thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            let pace = Pace {
+                proof: Duration::from_millis(200),
+                ..QUICK
+            };
+            accompany(trial.folder(), io::empty(), |_| Ok(()), pace).unwrap();
+        });
+        assert_eq!(app.arrive("2.0.0"), None);
+        watcher.join().unwrap();
+    });
+    assert_eq!(bench.installed(), "new");
+    assert!(app.folder().join("previous/tsynapse.app").exists());
+    app.reached_the_hub();
+    bench.nothing_is_left();
+}
+
+#[test]
+fn a_new_version_that_is_quit_is_not_a_failure() {
+    let bench = Bench::new();
+    bench.update();
+    let opened = bench.accompany(|_| {
+        let app = bench.app();
+        app.arrive("2.0.0");
+        app.leave();
+        Ok(())
+    });
+    assert_eq!(opened, ["new"]);
+    assert_eq!(bench.installed(), "new");
+}
+
+#[test]
+fn an_update_that_did_not_happen_is_forgotten_at_the_next_start() {
+    let bench = Bench::new();
+    bench.app().begin(&bench.bundle, "2.0.0", "two").unwrap();
+    assert_eq!(bench.app().arrive("1.0.0"), None);
+    bench.nothing_is_left();
+}
+
+#[test]
+fn a_version_that_works_ends_the_story_of_the_one_that_did_not() {
+    let bench = Bench::new();
+    bench.update();
+    bench.accompany(|_| Ok(()));
+    bench.app().begin(&bench.bundle, "3.0.0", "three").unwrap();
+    let app = bench.app();
+    app.arrive("3.0.0");
+    app.reached_the_hub();
+    assert_eq!(bench.app().arrive("3.0.0"), None);
+}

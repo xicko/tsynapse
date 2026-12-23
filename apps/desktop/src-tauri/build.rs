@@ -1,4 +1,8 @@
+use std::fs;
+
 use tauri_build::{AppManifest, Attributes, try_build};
+
+const RELEASE: &str = "binaries/release";
 
 const COMMANDS: &[&str] = &[
     "watch",
@@ -18,11 +22,15 @@ const COMMANDS: &[&str] = &[
     "set_stay_awake",
     "set_tray",
     "set_notifications",
+    "set_update_by_itself",
     "check_for_update",
     "install_update",
 ];
 
 fn main() {
+    println!("cargo::rerun-if-changed={RELEASE}");
+    let release = fs::read_to_string(RELEASE).unwrap_or_default();
+    println!("cargo::rustc-env=TSYN_RELEASE={}", release.trim());
     let manifest = AppManifest::new().commands(COMMANDS);
     if let Err(error) = try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("{error:#}");

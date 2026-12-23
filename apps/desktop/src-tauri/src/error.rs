@@ -41,6 +41,19 @@ pub enum Error {
     Search(String),
     #[error("this version cannot update itself")]
     NoUpdates,
+    #[error(
+        "the hub is not in the tailnet and has no https address, so no update is taken from it"
+    )]
+    HubOutside,
+    #[cfg(target_os = "macos")]
+    #[error("this copy runs from a disk image or a passing folder. Put it into Applications first")]
+    NotInstalled,
+    #[error("the hub did not answer")]
+    HubSilent,
+    #[error("the hub sent a file that was not signed for this app")]
+    Untrusted,
+    #[error("the file of the hub is too large")]
+    TooLarge,
     #[error(transparent)]
     App(#[from] tauri::Error),
 }

@@ -28,9 +28,11 @@ fn start_with(
         updates: false,
         system: "linux",
         version: "1.2.3".into(),
+        release: Some("2026-12-22-0123456789ab"),
         show_message: Box::new(show_message),
         show_requests: Box::new(show_requests),
         start_by_itself: Box::new(|| true),
+        linked: Box::new(|| {}),
     })
 }
 

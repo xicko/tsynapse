@@ -17,6 +17,7 @@ const QUICK: Pace = Pace {
     longest_delay: Duration::from_millis(80),
     stable_after: Duration::from_secs(60),
     patience: Duration::from_secs(10),
+    answer: SOON,
 };
 
 struct Bench {
@@ -127,6 +128,24 @@ fn a_real_node_takes_a_change_while_it_runs() {
             break;
         }
     }
+    block_on(bench.supervisor.end());
+}
+
+#[test]
+fn a_real_node_with_nothing_to_do_rests() {
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let settings = Settings {
+        hub: Some(format!("http://{}", closed.local_addr().unwrap())),
+        ..Settings::default()
+    };
+    drop(closed);
+    let folder = tempfile::tempdir().unwrap();
+    let bench = Bench::new(sidecar(), QUICK);
+    assert_eq!(block_on(bench.supervisor.rest()), None, "nothing runs yet");
+    let launch = Launch::node(&settings).map(|launch| launch.at_home_in(folder.path()));
+    bench.supervisor.want(launch);
+    bench.until(|status| matches!(status, Status::Unlinked { .. }));
+    assert_eq!(block_on(bench.supervisor.rest()), None);
     block_on(bench.supervisor.end());
 }
 

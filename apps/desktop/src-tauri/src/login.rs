@@ -58,7 +58,7 @@ pub fn by_itself(app: AppHandle, choice: Arc<Choice>) -> impl Fn() -> bool + Sen
     }
 }
 
-fn stays_there(program: &Path) -> bool {
+pub fn stays_there(program: &Path) -> bool {
     let program = program.to_string_lossy();
     !PASSING_PLACES.iter().any(|place| program.contains(place))
 }
