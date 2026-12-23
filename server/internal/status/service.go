@@ -65,12 +65,10 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[HubStatu
 	if current.Database, err = s.database(ctx); err != nil {
 		return nil, err
 	}
-	if s.sources.Backups != nil {
-		last, err := s.sources.Backups.LastBackup(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read when the last backup was made: %w", err)
-		}
+	if last, err := s.sources.Backups.LastBackup(ctx); err == nil {
 		current.LastBackupAt = known(last)
+	} else {
+		s.dependencies.Logger.WarnContext(ctx, "read when the last backup was made", "error", err)
 	}
 	if current.Computers, err = s.computers(ctx); err != nil {
 		return nil, err

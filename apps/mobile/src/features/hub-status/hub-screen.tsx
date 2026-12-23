@@ -56,7 +56,7 @@ function Report({ status }: { readonly status: HubStatus }) {
           />
           <FactRow
             label="Last backup"
-            value={lastBackupAt ? fullTime(lastBackupAt, now) : 'Not known here'}
+            value={lastBackupAt ? fullTime(lastBackupAt, now) : 'None yet'}
           />
           {push.map((way) => (
             <FactRow key={way.name} label={`Push over ${way.name}`} value={wayText(way)} />

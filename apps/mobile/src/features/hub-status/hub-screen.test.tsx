@@ -47,7 +47,7 @@ test('the page leads from the settings and says how the hub is doing', async () 
   fireEvent.press(await screen.findByRole('button', { name: 'Hub' }));
   await waitFor(() => expect(app.getPathname()).toBe('/hub'));
   expect(await screen.findByText('1.4.0')).toBeOnTheScreen();
-  expect(screen.getByText('Not known here')).toBeOnTheScreen();
+  expect(screen.getByText('None yet')).toBeOnTheScreen();
   expect(screen.getByText('Refuses the key of the hub')).toBeOnTheScreen();
   expect(screen.getByText('1.3.0 · not linked')).toBeOnTheScreen();
   expect(screen.getByText('phone · 1.4.0')).toBeOnTheScreen();

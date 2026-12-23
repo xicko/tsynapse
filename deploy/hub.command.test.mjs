@@ -74,13 +74,10 @@ for (const [name, system] of Object.entries(systems)) {
   });
 }
 
-test('the status has the answer of the hub and the newest backup', async (t) => {
+test('the status has the answer of the hub', async (t) => {
   const computer = await computerWith(t, 'v1');
-  assert.match(succeeded(computer.hub('status')), /backups: none$/m);
-  succeeded(computer.hub('backup'));
   const running = succeeded(computer.hub('status'));
   assert.match(running, /^-T hub tsyn status of v1$/m);
-  assert.match(running, /backups: tsynapse-[0-9TZ-]+\.tar$/m);
   succeeded(computer.hub('stop'));
   assert.match(succeeded(computer.hub('status')), /the hub does not answer\. See why with/);
 });

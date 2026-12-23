@@ -83,7 +83,7 @@ func TestTheStatusOfAHub(t *testing.T) {
 		reports:   map[string]time.Time{"n4": now.Add(-time.Hour)},
 		ways:      []core.PushWay{{Name: "ntfy", State: core.WayUnknown}},
 	}
-	service.sources = Sources{Computers: source, Notifications: source, Push: source}
+	service.sources = Sources{Computers: source, Notifications: source, Push: source, Backups: source}
 	service.measure = func(string) (diskspace.Space, error) { return diskspace.Space{}, errors.New("no disk") }
 	api := coretest.Serve(t, service, coretest.Caller)
 
