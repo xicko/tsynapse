@@ -1,0 +1,224 @@
+package install
+
+import (
+	"encoding/binary"
+	"encoding/xml"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"unicode/utf16"
+)
+
+func TestTheSystemdUnit(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	unit := read(t, filepath.Join(laptop.configs, "systemd", "user", unitName))
+	wantText(t, unit,
+		`ExecStart="`+laptop.program()+`" "node" "--settings" "`+laptop.settingsFile()+`"`,
+		"Restart=always", "StartLimitIntervalSec=0", "TimeoutStopSec=30", "WantedBy=default.target")
+	want := []string{
+		"systemctl --user daemon-reload",
+		"systemctl --user enable " + unitName,
+		"loginctl show-user me --property=Linger",
+		"loginctl enable-linger me",
+		"systemctl --user restart " + unitName,
+	}
+	if !slices.Equal(laptop.commands, want) {
+		t.Fatalf("commands = %q, want %q", laptop.commands, want)
+	}
+}
+
+func TestSystemdReadsPathsAsTheyAre(t *testing.T) {
+	if quoted := quoteForSystemd(`/home/a "b"/100%/$HOME\x`); quoted != `"/home/a \"b\"/100%%/$$HOME\\x"` {
+		t.Fatalf("quoted = %s", quoted)
+	}
+}
+
+func TestStartingWithoutALoginIsUndoneOnlyByWhoAskedForIt(t *testing.T) {
+	for state, ours := range map[string]bool{"Linger=no": true, "Linger=yes": false} {
+		t.Run(state, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.answers["loginctl show-user"] = func() (string, error) { return state, nil }
+			laptop.mustInstall(t, ourHub)
+			if laptop.ran("enable-linger") != ours {
+				t.Errorf("commands %q", laptop.commands)
+			}
+			laptop.answers["loginctl show-user"] = func() (string, error) { return "Linger=yes", nil }
+			laptop.mustInstall(t, ourHub)
+			laptop.mustUninstall(t)
+			if laptop.ran("disable-linger") != ours {
+				t.Errorf("commands %q", laptop.commands)
+			}
+		})
+	}
+}
+
+func TestALinuxThatAsksForAnAdministratorStillGetsANode(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.answers["loginctl enable-linger"] = func() (string, error) { return "", errors.New("access denied") }
+	wantText(t, laptop.mustInstall(t, ourHub), "sudo loginctl enable-linger me", "linked to")
+	laptop.mustUninstall(t)
+	if laptop.ran("disable-linger") {
+		t.Error("undid what it had not done")
+	}
+}
+
+func TestALinuxWithoutSystemdIsToldWhatToStart(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	missing := func() (string, error) { return "", &exec.Error{Name: "systemctl", Err: exec.ErrNotFound} }
+	laptop.answers["systemctl"], laptop.answers["loginctl"] = missing, missing
+	_, err := laptop.install(t, ourHub)
+	if err == nil {
+		t.Fatal("nothing starts the node")
+	}
+	wantText(t, err.Error(), "no systemd", laptop.program()+" node --settings "+laptop.settingsFile())
+	laptop.mustUninstall(t)
+	if files := laptop.files(t); len(files) > 0 {
+		t.Errorf("left behind: %q", files)
+	}
+}
+
+func TestALinuxFilesAreGoneBeforeTheNodeStops(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	stopped := false
+	laptop.answers["systemctl --user stop"] = func() (string, error) {
+		stopped = true
+		if files := laptop.files(t); len(files) > 0 {
+			t.Errorf("a terminal of this node would end here and leave %q", files)
+		}
+		return "", nil
+	}
+	laptop.mustUninstall(t)
+	if !stopped {
+		t.Fatalf("the node still runs: %q", laptop.commands)
+	}
+}
+
+func TestTheLaunchAgent(t *testing.T) {
+	laptop := newMachine(t, "darwin")
+	laptop.home += " & <co>"
+	laptop.configs, laptop.programs = filepath.Join(laptop.home, "configs"), filepath.Join(laptop.home, "programs")
+	laptop.mustInstall(t, ourHub)
+	path := filepath.Join(laptop.home, "Library", "LaunchAgents", launchdLabel+".plist")
+	var agent struct {
+		Keys    []string `xml:"dict>key"`
+		Strings []string `xml:"dict>array>string"`
+	}
+	if err := xml.Unmarshal([]byte(read(t, path)), &agent); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{laptop.program(), "node", "--settings", laptop.settingsFile()}; !slices.Equal(agent.Strings, want) {
+		t.Errorf("arguments = %q, want %q", agent.Strings, want)
+	}
+	if !slices.Contains(agent.Keys, "RunAtLoad") || !slices.Contains(agent.Keys, "KeepAlive") {
+		t.Errorf("keys = %q", agent.Keys)
+	}
+	if runtime.GOOS == "darwin" {
+		if output, err := exec.CommandContext(t.Context(), "plutil", "-lint", path).CombinedOutput(); err != nil {
+			t.Errorf("%v: %s", err, output)
+		}
+	}
+	want := []string{
+		"launchctl print gui/501",
+		"launchctl print gui/501/" + launchdLabel,
+		"launchctl enable gui/501/" + launchdLabel,
+		"launchctl bootstrap gui/501 " + path,
+	}
+	if !slices.Equal(laptop.commands, want) {
+		t.Fatalf("commands = %q, want %q", laptop.commands, want)
+	}
+}
+
+func TestALaunchAgentThatChangedIsLoadedAgainOnceTheOldOneIsGone(t *testing.T) {
+	laptop := newMachine(t, "darwin")
+	laptop.mustInstall(t, ourHub)
+	path := filepath.Join(laptop.home, "Library", "LaunchAgents", launchdLabel+".plist")
+	if err := os.WriteFile(path, []byte("an older form"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stopping := -1
+	laptop.answers["launchctl bootout"] = func() (string, error) { stopping = 3; return "", nil }
+	laptop.answers["launchctl print gui/501/"+launchdLabel] = func() (string, error) {
+		if stopping == 0 {
+			return notFound()
+		}
+		stopping--
+		return "", nil
+	}
+	laptop.answers["launchctl bootstrap"] = func() (string, error) {
+		if stopping != 0 {
+			t.Error("loaded while the old one still stops")
+		}
+		return "", nil
+	}
+	laptop.mustInstall(t, ourHub)
+	if laptop.ran("kickstart") || !laptop.ran("bootstrap") {
+		t.Fatalf("commands %q", laptop.commands)
+	}
+}
+
+func TestAMacWithoutALoginStartsTheNodeLater(t *testing.T) {
+	laptop := newMachine(t, "darwin")
+	laptop.answers["launchctl print gui/501"] = notFound
+	wantText(t, laptop.mustInstall(t, ourHub), "starts at the next login")
+	if laptop.ran("bootstrap") {
+		t.Errorf("commands %q", laptop.commands)
+	}
+}
+
+func TestTheWindowsTask(t *testing.T) {
+	laptop := newMachine(t, "windows")
+	laptop.account.ID = "S-1-5-21-1-2-3-1001"
+	var task struct {
+		User       string   `xml:"Principals>Principal>UserId"`
+		Logon      string   `xml:"Principals>Principal>LogonType"`
+		Rights     string   `xml:"Principals>Principal>RunLevel"`
+		Boot       []string `xml:"Triggers>BootTrigger>Enabled"`
+		Repeat     string   `xml:"Triggers>TimeTrigger>Repetition>Interval"`
+		Instances  string   `xml:"Settings>MultipleInstancesPolicy"`
+		OnBattery  string   `xml:"Settings>DisallowStartIfOnBatteries"`
+		StopsAfter string   `xml:"Settings>ExecutionTimeLimit"`
+		Command    string   `xml:"Actions>Exec>Command"`
+		Arguments  string   `xml:"Actions>Exec>Arguments"`
+	}
+	laptop.answers["schtasks /Create"] = func() (string, error) {
+		decoder := xml.NewDecoder(strings.NewReader(decodeUTF16(t, read(t, filepath.Join(laptop.folder(), taskFileName)))))
+		decoder.CharsetReader = func(_ string, input io.Reader) (io.Reader, error) { return input, nil }
+		return "", decoder.Decode(&task)
+	}
+	laptop.mustInstall(t, ourHub)
+	if task.User != laptop.account.ID || task.Logon != "S4U" || task.Rights != "LeastPrivilege" {
+		t.Errorf("the task runs as %+v", task)
+	}
+	if len(task.Boot) != 1 || task.Repeat != "PT1M" || task.Instances != "IgnoreNew" || task.OnBattery != "false" || task.StopsAfter != "PT0S" {
+		t.Errorf("the task starts and stops as %+v", task)
+	}
+	if task.Command != laptop.program() || task.Arguments != `"node" "--settings" "`+laptop.settingsFile()+`"` {
+		t.Errorf("the task runs %s %s", task.Command, task.Arguments)
+	}
+	if !strings.HasPrefix(laptop.commands[0], "icacls "+laptop.folder()+" /inheritance:r /grant:r *"+laptop.account.ID+":") {
+		t.Errorf("the settings were written before the folder was closed: %q", laptop.commands)
+	}
+	if slices.Contains(laptop.files(t), filepath.Join("configs", folderName, taskFileName)) {
+		t.Error("the description of the task was left behind")
+	}
+}
+
+func decodeUTF16(t *testing.T, content string) string {
+	t.Helper()
+	if !strings.HasPrefix(content, "\xff\xfe") {
+		t.Fatal("the task is not UTF-16 with a mark")
+	}
+	var units []uint16
+	for index := 2; index+1 < len(content); index += 2 {
+		units = append(units, binary.LittleEndian.Uint16([]byte(content[index:])))
+	}
+	return string(utf16.Decode(units))
+}

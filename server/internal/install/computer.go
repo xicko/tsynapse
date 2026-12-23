@@ -1,0 +1,146 @@
+package install
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"tailscale.com/client/local"
+)
+
+const (
+	folderName        = "tsynapse"
+	settingsName      = "node.env"
+	logName           = "node.log"
+	agentsName        = "agents"
+	desktopFolderName = "com.xicko.tsynapse.desktop"
+
+	folderMode   = 0o700
+	settingsMode = 0o600
+	programMode  = 0o755
+)
+
+type runner func(ctx context.Context, name string, arguments ...string) (string, error)
+
+type account struct {
+	ID         string
+	Name       string
+	Privileged bool
+}
+
+type Computer struct {
+	system     string
+	account    account
+	home       string
+	configs    string
+	programs   string
+	searchPath string
+	executable string
+	run        runner
+	device     func(ctx context.Context) (string, error)
+	discard    func(path string) error
+	patience   time.Duration
+}
+
+func This() (Computer, error) {
+	user, err := currentAccount()
+	if err != nil {
+		return Computer{}, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return Computer{}, fmt.Errorf("find the home folder: %w", err)
+	}
+	configs, err := os.UserConfigDir()
+	if err != nil {
+		return Computer{}, fmt.Errorf("find the settings folder: %w", err)
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return Computer{}, fmt.Errorf("find this program: %w", err)
+	}
+	computer := Computer{
+		system:     runtime.GOOS,
+		account:    user,
+		home:       home,
+		configs:    configs,
+		programs:   filepath.Join(home, ".local", "bin"),
+		searchPath: os.Getenv("PATH"),
+		executable: executable,
+		run:        runProgram,
+		device:     ownDevice,
+		discard:    discardProgram,
+		patience:   30 * time.Second,
+	}
+	if runtime.GOOS == "windows" {
+		cache, err := os.UserCacheDir()
+		if err != nil {
+			return Computer{}, fmt.Errorf("find the program folder: %w", err)
+		}
+		computer.programs = filepath.Join(cache, "Programs", folderName)
+		computer.patience = 90 * time.Second
+	}
+	return computer, nil
+}
+
+func (c Computer) folder() string {
+	return filepath.Join(c.configs, folderName)
+}
+
+func (c Computer) settingsFile() string {
+	return filepath.Join(c.folder(), settingsName)
+}
+
+func (c Computer) logFile() string {
+	return filepath.Join(c.folder(), logName)
+}
+
+func (c Computer) program() string {
+	if c.system == "windows" {
+		return filepath.Join(c.programs, "tsyn.exe")
+	}
+	return filepath.Join(c.programs, "tsyn")
+}
+
+func (c Computer) hasDesktopApp() bool {
+	_, err := os.Stat(filepath.Join(c.configs, desktopFolderName))
+	return err == nil
+}
+
+func runProgram(ctx context.Context, name string, arguments ...string) (string, error) {
+	path, err := exec.LookPath(name)
+	if err != nil {
+		return "", err
+	}
+	command := newCommand(ctx, path, arguments)
+	output, err := command.CombinedOutput()
+	text := strings.TrimSpace(string(output))
+	if err != nil {
+		return text, fmt.Errorf("%s %s: %w: %s", name, strings.Join(arguments, " "), err, text)
+	}
+	return text, nil
+}
+
+func newCommand(ctx context.Context, path string, arguments []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, path)
+	command.Args = append(command.Args, arguments...)
+	command.Env = serviceEnvironment(os.Environ())
+	return command
+}
+
+func ownDevice(ctx context.Context) (string, error) {
+	status, err := (&local.Client{}).StatusWithoutPeers(ctx)
+	if err != nil {
+		return "", fmt.Errorf("ask tailscale about this computer: %w", err)
+	}
+	if status.Self == nil {
+		return "", errors.New("tailscale is not signed in")
+	}
+	return string(status.Self.ID), nil
+}

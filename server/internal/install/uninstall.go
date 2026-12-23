@@ -1,0 +1,85 @@
+package install
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+const closingTimeout = 5 * time.Second
+
+func (c Computer) Uninstall(ctx context.Context, output io.Writer) error {
+	say := reporterTo(output)
+	if err := c.checkAccount(); err != nil {
+		return err
+	}
+	services, err := c.manager()
+	if err != nil {
+		return err
+	}
+	if err := services.forget(ctx, say); err != nil {
+		return fmt.Errorf("remove the service: %w", err)
+	}
+	if err := c.removeProgram(); err != nil {
+		return err
+	}
+	if err := c.removeFolder(say); err != nil {
+		return err
+	}
+	if err := services.stop(ctx); err != nil {
+		return fmt.Errorf("stop the node: %w", err)
+	}
+	if err := c.removeFolder(func(string, ...any) {}); err != nil {
+		return err
+	}
+	say("the node, its settings and its log are gone from this computer")
+	return nil
+}
+
+func (c Computer) removeProgram() error {
+	var problems []error
+	for _, path := range append(c.replacedPrograms(), c.program()+unfinishedSuffix, c.program()) {
+		if _, err := os.Lstat(path); err == nil {
+			problems = append(problems, c.discard(path))
+		}
+	}
+	return errors.Join(problems...)
+}
+
+func (c Computer) removeFolder(say reporter) error {
+	if !c.hasDesktopApp() {
+		return removeOnceClosed(c.folder())
+	}
+	entries, err := os.ReadDir(c.folder())
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("list the settings folder: %w", err)
+	}
+	for _, entry := range entries {
+		if entry.Name() == agentsName {
+			say("kept %s, because the desktop app uses it too", filepath.Join(c.folder(), agentsName))
+			continue
+		}
+		if err := removeOnceClosed(filepath.Join(c.folder(), entry.Name())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func removeOnceClosed(path string) error {
+	deadline := time.Now().Add(closingTimeout)
+	for {
+		err := os.RemoveAll(path)
+		if err == nil || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(progressPause)
+	}
+}

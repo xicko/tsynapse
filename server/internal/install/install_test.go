@@ -1,0 +1,228 @@
+package install
+
+import (
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+var ourHub = Options{Hub: hubAddress, HubDevice: hubDevice}
+
+func TestANewComputerBecomesANode(t *testing.T) {
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			output := laptop.mustInstall(t, ourHub)
+			wantText(t, output, "linked to "+hubAddress, "TSYN_TRUSTED_NODES contains adb:"+laptopDevice)
+			if read(t, laptop.program()) != "the first version" {
+				t.Error("the program is another one")
+			}
+			wantMode(t, laptop.program(), 0o755)
+			wantMode(t, laptop.settingsFile(), 0o600)
+			wantMode(t, laptop.folder(), 0o700)
+			want := map[string]string{hubSetting: hubAddress, deviceSetting: hubDevice, logSetting: laptop.logFile(), pathSetting: laptop.searchPath}
+			if system == "windows" {
+				delete(want, pathSetting)
+			}
+			if values := laptop.values(t); !maps.Equal(values, want) {
+				t.Errorf("settings = %v, want %v", values, want)
+			}
+			if !laptop.ran(starting[system]) {
+				t.Errorf("nothing was started: %q", laptop.commands)
+			}
+		})
+	}
+}
+
+func TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings(t *testing.T) {
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "battery,Terminal, wake,battery"})
+			if err := appendTo(laptop.settingsFile(), "TSYN_LOG_LEVEL=debug\n"); err != nil {
+				t.Fatal(err)
+			}
+			before, files := laptop.values(t), laptop.files(t)
+			laptop.answers["launchctl print gui/501/"+launchdLabel] = func() (string, error) { return "", nil }
+			laptop.answers["loginctl show-user"] = func() (string, error) { return "Linger=yes", nil }
+			for _, content := range []string{"the second version", "the third version"} {
+				laptop.download(t, content)
+				laptop.mustInstall(t, ourHub)
+				if read(t, laptop.program()) != content {
+					t.Errorf("%s was not put in place", content)
+				}
+			}
+			if after := laptop.values(t); !maps.Equal(after, before) || after[capabilitiesSetting] != "battery,terminal,wake" {
+				t.Errorf("settings = %v, want %v", after, before)
+			}
+			if system != "windows" {
+				if after := laptop.files(t); !slices.Equal(after, files) {
+					t.Errorf("files = %q, want %q", after, files)
+				}
+			}
+			if system == "darwin" && (laptop.ran("bootout") || !laptop.ran("kickstart -k gui/501/"+launchdLabel)) {
+				t.Errorf("a node that did not change is not restarted in one step: %q", laptop.commands)
+			}
+			if system == "windows" && len(laptop.replacedPrograms()) != 1 {
+				t.Errorf("old programs pile up: %q", laptop.replacedPrograms())
+			}
+		})
+	}
+}
+
+func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	laptop.executable = laptop.program()
+	laptop.mustInstall(t, Options{})
+	if read(t, laptop.program()) != "the first version" || !laptop.ran("restart") {
+		t.Fatalf("commands %q", laptop.commands)
+	}
+}
+
+func TestAnotherHubGetsNoShell(t *testing.T) {
+	for name, test := range map[string]struct {
+		next Options
+		want string
+	}{
+		"another device":              {Options{Hub: "http://hub.example.ts.net:7420", HubDevice: "nOTHER9CNTRL"}, "wake"},
+		"another address, no device":  {Options{Hub: "http://other.example.ts.net:7420"}, "wake"},
+		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent"},
+		"another device, asked again": {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", Capabilities: "terminal"}, "terminal"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent", AgentRoots: "~/code,/srv/code"})
+			output := laptop.mustInstall(t, test.next)
+			values := laptop.values(t)
+			if values[capabilitiesSetting] != test.want || values[hubSetting] != test.next.Hub || values[deviceSetting] != test.next.HubDevice {
+				t.Fatalf("settings = %v", values)
+			}
+			if told := strings.Contains(output, "terminal and agent are off"); told != (test.want == "wake") {
+				t.Errorf("told = %v in:\n%s", told, output)
+			}
+		})
+	}
+}
+
+func TestBadOptionsChangeNothing(t *testing.T) {
+	for name, test := range map[string]struct {
+		options Options
+		problem string
+	}{
+		"no hub":                   {Options{}, "name the hub"},
+		"an unknown capability":    {Options{Hub: hubAddress, Capabilities: "battery,shell"}, `"shell" is not a capability`},
+		"agent without folders":    {Options{Hub: hubAddress, Capabilities: "agent"}, "--agent-roots"},
+		"agent in a relative path": {Options{Hub: hubAddress, Capabilities: "agent", AgentRoots: "code"}, `"code" is not a full path`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			if _, err := laptop.install(t, test.options); err == nil || !strings.Contains(err.Error(), test.problem) {
+				t.Fatalf("Install() = %v, want %q", err, test.problem)
+			}
+			if files := laptop.files(t); len(files) > 0 || len(laptop.commands) > 0 {
+				t.Fatalf("files %q, commands %q", files, laptop.commands)
+			}
+		})
+	}
+}
+
+func TestOnlyTheRightAccountInstalls(t *testing.T) {
+	for _, system := range everySystem {
+		laptop := newMachine(t, system)
+		laptop.account.Privileged = system != "windows"
+		if _, err := laptop.install(t, ourHub); err == nil {
+			t.Errorf("%s accepts the account", system)
+		}
+		if files := laptop.files(t); len(files) > 0 || len(laptop.commands) > 0 {
+			t.Errorf("%s: files %q, commands %q", system, files, laptop.commands)
+		}
+	}
+}
+
+func TestANodeThatDoesNotLinkSaysWhy(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.patience = 500 * time.Millisecond
+	if err := os.MkdirAll(laptop.folder(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	old := `{"time":"2026-12-01T00:00:00Z","msg":"linked to the hub"}` + "\nnot JSON\n"
+	if err := appendTo(laptop.logFile(), old); err != nil {
+		t.Fatal(err)
+	}
+	laptop.log = `{"time":%q,"msg":"the hub link is down","reason":"100.64.0.1 is not reached through Tailscale, is it connected?"}`
+	_, err := laptop.install(t, ourHub)
+	if err == nil {
+		t.Fatal("an old entry of the log counts as a link")
+	}
+	wantText(t, err.Error(), "is it connected?", "keeps trying", laptop.logFile())
+
+	laptop.log = `{"time":%q,"msg":"nothing useful"}`
+	if _, err = laptop.install(t, ourHub); err == nil || !strings.Contains(err.Error(), silentNode) {
+		t.Fatalf("Install() = %v", err)
+	}
+}
+
+func TestWhatIsMissingIsNamedAndNotTrusted(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.log = `{"time":%[1]q,"msg":"a capability is off","capability":"adb","reason":"adb was not found"}` + "\n" + `{"time":%[1]q,"msg":"linked to the hub"}`
+	output := laptop.mustInstall(t, Options{Hub: hubAddress, Capabilities: "adb,terminal,wake"})
+	wantText(t, output, "adb is off: adb was not found", "contains terminal:"+laptopDevice)
+	if strings.Contains(output, "adb:"+laptopDevice) {
+		t.Errorf("a capability that is off should be trusted:\n%s", output)
+	}
+}
+
+func TestTwoNodesOnOneComputerAreNoticed(t *testing.T) {
+	laptop := newMachine(t, "darwin")
+	if err := os.MkdirAll(filepath.Join(laptop.configs, desktopFolderName), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, laptop.mustInstall(t, ourHub), "use only one of them")
+}
+
+func TestUninstallingRemovesEverything(t *testing.T) {
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			laptop.mustInstall(t, ourHub)
+			laptop.download(t, "the second version")
+			laptop.mustInstall(t, ourHub)
+			kept := filepath.Join(laptop.programs, "another-program")
+			if err := os.WriteFile(kept, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				laptop.mustUninstall(t)
+				if files := laptop.files(t); !slices.Equal(files, []string{filepath.Join("programs", "another-program")}) {
+					t.Fatalf("left behind: %q", files)
+				}
+			}
+		})
+	}
+}
+
+func TestUninstallingKeepsWhatTheDesktopAppUses(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	for _, folder := range []string{filepath.Join(laptop.configs, desktopFolderName), filepath.Join(laptop.folder(), agentsName)} {
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events := filepath.Join(laptop.folder(), agentsName, "events")
+	if err := os.WriteFile(events, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	output := laptop.mustUninstall(t)
+	if files := laptop.files(t); !slices.Equal(files, []string{strings.TrimPrefix(events, laptop.home+string(filepath.Separator))}) {
+		t.Fatalf("left behind: %q", files)
+	}
+	if strings.Count(output, "the desktop app uses it too") != 1 {
+		t.Errorf("output:\n%s", output)
+	}
+}
