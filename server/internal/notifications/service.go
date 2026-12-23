@@ -32,7 +32,8 @@ type Service struct {
 	aliases   appAliases
 	echoes    *echoes
 	announcer *announcer
-	turns     turns
+	singles   *turns
+	batched   *turns
 	retention time.Duration
 	logger    *slog.Logger
 	now       func() time.Time
@@ -52,6 +53,8 @@ func New(dependencies core.Dependencies) *Service {
 		aliases:   aliases,
 		echoes:    echoes,
 		announcer: newAnnouncer(dependencies.Push, aliases, echoes, dependencies.Logger, dependencies.Now),
+		singles:   newTurns(betweenTurns, mostAtOnce),
+		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,

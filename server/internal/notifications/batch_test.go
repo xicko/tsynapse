@@ -76,7 +76,34 @@ func TestABatchIsStoredWithOneEvent(t *testing.T) {
 			t.Fatalf("answered %+v", one)
 		}
 	}
-	h.wantTotals(t, mostInBatch, 1, mostInBatch)
+	h.wantTotals(t, mostInBatch, 1, mostLiveAtOnce)
+}
+
+func TestWhatDoesNotRingOfABatchBecomesOneQuietMessage(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	var items []map[string]any
+	for sequence := 1; sequence <= mostInBatch; sequence++ {
+		items = append(items, item(sequence, nil))
+	}
+	h.mirrorBatch(t, api, phone, h.batch(nil, items...))
+	h.service.announcer.end()
+
+	sent := h.Push.Sent()
+	if len(sent) != mostLiveAtOnce+1 {
+		t.Fatalf("sent %d messages", len(sent))
+	}
+	for _, alone := range sent[:mostLiveAtOnce] {
+		if !alone.Urgent || alone.Quiet {
+			t.Fatalf("a live notification is announced as %+v", alone)
+		}
+	}
+	summary := sent[mostLiveAtOnce]
+	left := fmt.Sprintf(": %d more notifications", mostInBatch-mostLiveAtOnce)
+	if summary.Key != "catch-up:"+phone.DeviceID || !summary.Quiet || summary.Urgent || !strings.HasSuffix(summary.Title, left) {
+		t.Fatalf("the rest is announced as %+v", summary)
+	}
 }
 
 func TestABatchSentAgainStoresAndPushesNothing(t *testing.T) {
@@ -142,7 +169,7 @@ func TestRacingBatchesStoreEverythingOnce(t *testing.T) {
 		})
 	}
 	racing.Wait()
-	h.wantTotals(t, 40, 1, 40)
+	h.wantTotals(t, 40, 1, mostLiveAtOnce)
 }
 
 func TestOneBadItemDoesNotHoldUpTheOthers(t *testing.T) {

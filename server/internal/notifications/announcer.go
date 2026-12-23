@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -20,7 +19,7 @@ const (
 	pushCategory  = "notification"
 	pushTextLimit = 500
 
-	lateAfter       = 10 * time.Minute
+	tooLateToRing   = 10 * time.Minute
 	mostAlone       = 3
 	mostLiveAtOnce  = 5
 	betweenLive     = 3 * time.Second
@@ -33,19 +32,6 @@ const (
 )
 
 var catchUpPace = gathering.Pace{Longest: time.Minute, Keep: 10 * time.Minute}
-
-type arrival struct {
-	id        uuid.UUID
-	content   NotificationContent
-	dismissed bool
-}
-
-type arrivals struct {
-	sender    identity.Caller
-	sentAt    time.Time
-	remaining int
-	items     []arrival
-}
 
 type heldMessage struct {
 	message core.Message
@@ -89,7 +75,7 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 		if isCopy {
 			continue
 		}
-		if sentAt.Sub(item.content.PostedAt) <= lateAfter && a.hasTurn(arrived.sender.DeviceID) {
+		if sentAt.Sub(item.content.PostedAt) <= tooLateToRing && a.hasTurn(arrived.sender.DeviceID) {
 			alone := a.aloneMessage(arrived.sender, item)
 			alone.Urgent = true
 			if a.events.isOftenOnSeveralDevices(appID) {

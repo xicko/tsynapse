@@ -84,38 +84,3 @@ func normalized(content NotificationContent) (NotificationContent, error) {
 	content.Conversation = storable(content.Conversation)
 	return content, nil
 }
-
-func (s *Service) store(ctx context.Context, deviceID string, content NotificationContent) (uuid.UUID, error) {
-	return s.queries.InsertNotification(ctx, store.InsertNotificationParams{
-		Fingerprint:   fingerprint(deviceID, s.aliases.appOf(content.Platform, content.AppID), content),
-		RepeatsAfter:  content.PostedAt.Add(-repeatWindow),
-		RepeatsBefore: content.PostedAt.Add(repeatWindow),
-		DeviceID:      deviceID,
-		Platform:      content.Platform,
-		AppID:         content.AppID,
-		AppName:       content.AppName,
-		Title:         content.Title,
-		Body:          content.Body,
-		Conversation:  content.Conversation,
-		PostedAt:      content.PostedAt,
-		CreatedAt:     s.now(),
-	})
-}
-
-func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.UUID, content NotificationContent) {
-	s.events.Publish(events.NotificationCreated, events.NotificationData{NotificationID: id.String(), DeviceID: caller.DeviceID})
-	s.announcer.announce(ctx, arrivals{sender: caller, items: []arrival{{id: id, content: content}}})
-	s.apps.refresh(content.Platform, s.aliases.appOf(content.Platform, content.AppID))
-}
-
-func fingerprint(deviceID, appID string, content NotificationContent) []byte {
-	digest := sha256.Sum256(fmt.Appendf(nil, "%q", []string{
-		deviceID,
-		content.Platform,
-		appID,
-		strings.TrimSpace(content.Title),
-		strings.TrimSpace(content.Body),
-		strings.TrimSpace(content.Conversation),
-	}))
-	return digest[:]
-}

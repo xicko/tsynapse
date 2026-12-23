@@ -17,7 +17,7 @@ func shownOn(number int) identity.Caller {
 }
 
 func mail(title string, age time.Duration) arrival {
-	made := item("Mail", age)
+	made := arrived("Mail", age)
 	made.content.Title = title
 	return made
 }
@@ -47,7 +47,7 @@ func TestOneEventOnFourPhonesRingsOnce(t *testing.T) {
 		if !slices.Equal(second.AlreadyShownOn, []string{"phone1", "phone2", "phone3", "phone4"}) || !second.Urgent {
 			t.Fatalf("phones that show the mail get it again: %+v", second)
 		}
-		a.arrive(t, 0, item("Chat", 0))
+		a.arrive(t, 0, arrived("Chat", 0))
 		a.after(t, 0, 3)
 	})
 }
@@ -74,7 +74,7 @@ func TestTheSameWordsAgainAreAnotherEvent(t *testing.T) {
 func TestWhatHasNoWordsIsNeverACopy(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		for number := range 2 {
-			silent := item("Mail", 0)
+			silent := arrived("Mail", 0)
 			silent.content.Title, silent.content.Body = "", ""
 			a.announce(t.Context(), arrivals{sender: shownOn(number), items: []arrival{silent}})
 		}
@@ -92,7 +92,7 @@ func TestACatchUpDoesNotCountWhatWasPushedFromAnotherPhone(t *testing.T) {
 			return found
 		}
 		a.announce(t.Context(), arrivals{sender: shownOn(1), items: missed()})
-		a.announce(t.Context(), arrivals{sender: shownOn(2), items: append(missed(), items("Chat", 4, time.Hour)...)})
+		a.announce(t.Context(), arrivals{sender: shownOn(2), items: append(missed(), arrivedOften("Chat", 4, time.Hour)...)})
 		sent := a.after(t, settleAfterLast, 2)
 		titles := []string{sent[0].Title, sent[1].Title}
 		slices.Sort(titles)

@@ -35,7 +35,7 @@ type catchUp struct {
 
 func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 	c.total++
-	c.late = c.late || sentAt.Sub(item.content.PostedAt) > lateAfter
+	c.late = c.late || sentAt.Sub(item.content.PostedAt) > tooLateToRing
 	if c.first.IsZero() || item.content.PostedAt.Before(c.first) {
 		c.first = item.content.PostedAt
 	}

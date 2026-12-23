@@ -27,16 +27,16 @@ func inBubble(t *testing.T, check func(t *testing.T, a announced)) {
 	})
 }
 
-func item(app string, age time.Duration) arrival {
+func arrived(app string, age time.Duration) arrival {
 	content := NotificationContent{Platform: "android", AppID: "com.example." + strings.ToLower(app), AppName: app, Title: "Ann", Body: "See you at six"}
 	content.PostedAt = time.Now().Add(-age)
 	return arrival{id: uuid.New(), content: content}
 }
 
-func items(app string, count int, age time.Duration) []arrival {
+func arrivedOften(app string, count int, age time.Duration) []arrival {
 	made := make([]arrival, 0, count)
 	for range count {
-		made = append(made, item(app, age))
+		made = append(made, arrived(app, age))
 	}
 	return made
 }
@@ -59,14 +59,14 @@ func (a announced) after(t *testing.T, pause time.Duration, want int) []core.Mes
 
 func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		newest := item("Slack", time.Hour)
-		oldest := item("Chat", 9*time.Hour)
-		a.arrive(t, 63, append(items("Chat", 79, 8*time.Hour), oldest)...)
+		newest := arrived("Slack", time.Hour)
+		oldest := arrived("Chat", 9*time.Hour)
+		a.arrive(t, 63, append(arrivedOften("Chat", 79, 8*time.Hour), oldest)...)
 		time.Sleep(20 * time.Second)
-		a.arrive(t, 5, append(items("Mail", 21, 5*time.Hour), items("Slack", 11, 2*time.Hour)...)...)
+		a.arrive(t, 5, append(arrivedOften("Mail", 21, 5*time.Hour), arrivedOften("Slack", 11, 2*time.Hour)...)...)
 		time.Sleep(20 * time.Second)
 		for _, app := range []string{"Bank", "Post", "Maps", "News", "Clock"} {
-			a.arrive(t, 0, item(app, 3*time.Hour))
+			a.arrive(t, 0, arrived(app, 3*time.Hour))
 		}
 		a.arrive(t, 0, newest)
 		a.after(t, settleAfterLast-time.Millisecond, 0)
@@ -83,14 +83,14 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 			t.Fatalf("pushed %s, want %+v", got, want)
 		}
 
-		a.arrive(t, 0, items("Mail", 2, time.Hour)...)
+		a.arrive(t, 0, arrivedOften("Mail", 2, time.Hour)...)
 		sent = a.after(t, settleAfterLast, 2)
 		if sent[1].Title != "phone: 120 earlier notifications" || sent[1].Key != sent[0].Key {
 			t.Fatalf("the next part is announced as %+v", sent[1])
 		}
 
 		time.Sleep(catchUpPace.Keep + time.Millisecond)
-		a.arrive(t, 0, items("Mail", 4, time.Hour)...)
+		a.arrive(t, 0, arrivedOften("Mail", 4, time.Hour)...)
 		if sent = a.after(t, settleAfterLast, 3); sent[2].Title != "phone: 4 earlier notifications" || sent[2].Body != "Mail 4" {
 			t.Fatalf("another catch-up is announced as %+v", sent[2])
 		}
@@ -99,7 +99,7 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 
 func TestAFewLateOnesComeOneByOneAndQuietly(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		late := items("Chat", 3, 9*time.Hour)
+		late := arrivedOften("Chat", 3, 9*time.Hour)
 		a.arrive(t, 0, late...)
 		sent := a.after(t, settleAfterLast, 3)
 		for index, message := range sent {
@@ -107,7 +107,7 @@ func TestAFewLateOnesComeOneByOneAndQuietly(t *testing.T) {
 				t.Errorf("pushed %+v", message)
 			}
 		}
-		a.arrive(t, 0, item("Chat", time.Hour))
+		a.arrive(t, 0, arrived("Chat", time.Hour))
 		if sent = a.after(t, settleAfterLast, 4); sent[3].Title != "phone: 1 earlier notification" || sent[3].Body != "Chat 1" {
 			t.Fatalf("one more is announced as %+v", sent[3])
 		}
@@ -116,9 +116,9 @@ func TestAFewLateOnesComeOneByOneAndQuietly(t *testing.T) {
 
 func TestFreshOnesRingAlsoDuringACatchUp(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		a.arrive(t, 4000, items("Mail", 100, 9*time.Hour)...)
-		fresh := item("Chat", lateAfter)
-		a.arrive(t, 0, append(items("Mail", 10, lateAfter+time.Second), fresh)...)
+		a.arrive(t, 4000, arrivedOften("Mail", 100, 9*time.Hour)...)
+		fresh := arrived("Chat", tooLateToRing)
+		a.arrive(t, 0, append(arrivedOften("Mail", 10, tooLateToRing+time.Second), fresh)...)
 		sent := a.after(t, 0, 1)
 		if !sent[0].Urgent || sent[0].Quiet || sent[0].Key != "notification:"+fresh.id.String() || !sent[0].ExpiresAt.Equal(time.Now().Add(copyUsefulFor)) {
 			t.Fatalf("pushed %+v", sent[0])
@@ -132,7 +132,7 @@ func TestFreshOnesRingAlsoDuringACatchUp(t *testing.T) {
 func TestABurstRingsAFewTimesOnly(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		for range 50 {
-			a.arrive(t, 0, item("Chat", 0))
+			a.arrive(t, 0, arrived("Chat", 0))
 			time.Sleep(100 * time.Millisecond)
 		}
 		sent := a.after(t, time.Minute, mostLiveAtOnce+2)
@@ -144,16 +144,16 @@ func TestABurstRingsAFewTimesOnly(t *testing.T) {
 		if last := sent[len(sent)-1]; last.Title != "phone: 44 more notifications" || last.Urgent {
 			t.Fatalf("the rest is announced as %+v", last)
 		}
-		a.arrive(t, 0, item("Chat", 0))
+		a.arrive(t, 0, arrived("Chat", 0))
 		a.after(t, 0, len(sent)+1)
 	})
 }
 
 func TestDevicesDoNotShareAMessage(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		a.arrive(t, 0, items("Chat", 10, time.Hour)...)
-		a.announce(t.Context(), arrivals{sender: tablet, items: items("Mail", 20, time.Hour)})
-		a.announce(t.Context(), arrivals{sender: tablet, items: items("Mail", 5, 0)})
+		a.arrive(t, 0, arrivedOften("Chat", 10, time.Hour)...)
+		a.announce(t.Context(), arrivals{sender: tablet, items: arrivedOften("Mail", 20, time.Hour)})
+		a.announce(t.Context(), arrivals{sender: tablet, items: arrivedOften("Mail", 5, 0)})
 		sent := a.after(t, settleAfterLast, 7)
 		found := map[string]string{}
 		for _, message := range sent {
@@ -167,11 +167,11 @@ func TestDevicesDoNotShareAMessage(t *testing.T) {
 
 func TestWhatWasDismissedIsNotPushed(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		gone := append(items("Chat", 1, 0), items("Mail", 9, time.Hour)...)
+		gone := append(arrivedOften("Chat", 1, 0), arrivedOften("Mail", 9, time.Hour)...)
 		for index := range gone {
 			gone[index].dismissed = true
 		}
-		a.arrive(t, 0, append(gone, items("Mail", 4, time.Hour)...)...)
+		a.arrive(t, 0, append(gone, arrivedOften("Mail", 4, time.Hour)...)...)
 		if sent := a.after(t, settleAfterLast, 1); sent[0].Title != "phone: 4 earlier notifications" {
 			t.Fatalf("pushed %+v", sent[0])
 		}
@@ -182,8 +182,8 @@ func TestWhatWasDismissedIsNotPushed(t *testing.T) {
 
 func TestWhatWasNotPushedCannotBeAnEcho(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		a.arrive(t, 0, items("Chat", mostEchoes, time.Hour)...)
-		a.arrive(t, 0, item("Mail", 0))
+		a.arrive(t, 0, arrivedOften("Chat", mostEchoes, time.Hour)...)
+		a.arrive(t, 0, arrived("Mail", 0))
 		a.after(t, settleAfterLast, 2)
 		if len(a.echoes.sent) != 2 {
 			t.Fatalf("%d echoes are expected after two pushes", len(a.echoes.sent))
@@ -193,7 +193,7 @@ func TestWhatWasNotPushedCannotBeAnEcho(t *testing.T) {
 
 func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
-		a.arrive(t, 100, items("Chat", 10, time.Hour)...)
+		a.arrive(t, 100, arrivedOften("Chat", 10, time.Hour)...)
 		a.end()
 		a.after(t, 0, 1)
 	})
@@ -203,7 +203,7 @@ func TestAFailedSummaryIsLoggedWithoutItsText(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		logs := &logBuffer{}
 		a := newAnnouncer(refusingPush{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
-		a.announce(t.Context(), arrivals{sender: phone, items: items("Chat", 4, time.Hour)})
+		a.announce(t.Context(), arrivals{sender: phone, items: arrivedOften("Chat", 4, time.Hour)})
 		a.end()
 		if logged := logs.String(); !strings.Contains(logged, "the queue is full") || strings.Contains(logged, "Chat") {
 			t.Fatalf("logged %s", logged)
