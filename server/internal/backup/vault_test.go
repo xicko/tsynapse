@@ -271,7 +271,7 @@ func TestATrialLoadsTheTablesAndLeavesNothing(t *testing.T) {
 func TestOnlyNamesOfBackupsAreOpened(t *testing.T) {
 	t.Parallel()
 	vault := openVault(t, filepath.Join(t.TempDir(), "vault"))
-	for _, name := range []string{"", ".lock", "../secret", "tsynapse-2026-12-22T093000Z.tar", "tsynapse-2026-12-22T093000Z.tar.part", "contents"} {
+	for _, name := range []string{"", ".lock", "../elsewhere", "tsynapse-2026-12-22T093000Z.tar", "tsynapse-2026-12-22T093000Z.tar.part", "contents"} {
 		if _, err := vault.Open(name); !errors.Is(err, ErrUnknown) {
 			t.Errorf("Open(%q) = %v", name, err)
 		}
