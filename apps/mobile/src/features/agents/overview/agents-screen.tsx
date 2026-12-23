@@ -7,8 +7,9 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
 import { useHub } from '@/hub/hub-session';
+import { HeaderAction } from '@/navigation/header-action';
+import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { ListFooter } from '@/queries/query-list';
-import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -67,18 +68,24 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
   );
 }
 
+const start = {
+  label: 'Start an agent',
+  icon: Plus,
+  onPress: () => router.push(startHref()),
+};
+
 function StartBar() {
   return (
     <YStack px={pageEdge} py="$2" bg="$background" borderTopWidth={1} borderColor="$borderColor">
       <Button
         look="primary"
-        icon={Plus}
+        icon={start.icon}
         width="100%"
         maxW={420}
         self="center"
-        onPress={() => router.push(startHref())}
+        onPress={start.onPress}
       >
-        Start an agent
+        {start.label}
       </Button>
     </YStack>
   );
@@ -122,7 +129,7 @@ export function AgentsScreen() {
           />
         )}
       </QueryView>
-      <StartBar />
+      {useHasSidebar() ? <HeaderAction {...start} /> : <StartBar />}
     </View>
   );
 }

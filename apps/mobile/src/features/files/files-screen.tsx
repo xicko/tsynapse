@@ -1,5 +1,5 @@
 import { Upload } from '@tamagui/lucide-icons';
-import { Button, SearchField, showToast } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, SearchField, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
@@ -7,6 +7,8 @@ import { View, XStack } from 'tamagui';
 import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
+import { HeaderAction } from '@/navigation/header-action';
+import { useHasSidebar } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
@@ -28,12 +30,15 @@ function openUploadSheet(files: readonly ChosenFile[] = []) {
   void SheetManager.show('upload-sheet', { payload: files });
 }
 
+const upload = { label: 'Upload files', icon: Upload, onPress: () => openUploadSheet() };
+
 function refuse(problem: string) {
   showToast({ title: 'Not uploaded', message: problem, tone: 'error' });
 }
 
 export function FilesScreen() {
   const now = useNow();
+  const wide = useHasSidebar();
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim());
   useItemToOpen((fileId) => void SheetManager.show('file-sheet', { payload: { fileId } }));
@@ -51,19 +56,6 @@ export function FilesScreen() {
           </XStack>
           <FileSpace />
         </PageColumn>
-        <Button
-          position="absolute"
-          z={1}
-          r={24}
-          b={24}
-          width={48}
-          height={48}
-          p={0}
-          look="primary"
-          icon={<Upload size={20} />}
-          aria-label="Upload files"
-          onPress={() => openUploadSheet()}
-        />
         <TransfersPanel />
         <GroupedList
           query={useFiles(search)}
@@ -72,8 +64,15 @@ export function FilesScreen() {
           empty={search ? nothingFound : nothingYet}
           keyOf={({ id }) => id}
           renderItem={(file) => <FileListRow file={file} now={now} />}
-          spareEnd={buttonSpace}
+          spareEnd={wide ? 0 : buttonSpace}
         />
+        {wide ? (
+          <HeaderAction {...upload} />
+        ) : (
+          <FloatingButtons>
+            <FloatingButton {...upload} />
+          </FloatingButtons>
+        )}
       </DropZone>
     </View>
   );
