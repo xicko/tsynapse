@@ -29,6 +29,9 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 		nodelink.MethodFilesDelivered: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return struct{}{}, s.reportDelivery(ctx, nodeID, body)
 		},
+		nodelink.MethodFilesReceived: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return struct{}{}, s.recordReceived(ctx, nodeID, body)
+		},
 	}
 }
 
@@ -57,14 +60,16 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.
 	if err != nil {
 		return nodelink.WaitingFiles{}, fmt.Errorf("list the files for a computer: %w", err)
 	}
+	names := s.senderNames(ctx, rows)
 	waiting := nodelink.WaitingFiles{Items: make([]nodelink.WaitingFile, 0, len(rows)), More: len(rows) == waitingLimit}
 	for _, row := range rows {
 		file := nodelink.WaitingFile{
-			FileID:    row.ID.String(),
-			SenderID:  row.DeviceID,
-			Name:      row.Name,
-			SizeBytes: row.SizeBytes,
-			SHA256:    hex.EncodeToString(row.Sha256),
+			FileID:     row.ID.String(),
+			SenderID:   row.DeviceID,
+			SenderName: names[row.DeviceID],
+			Name:       row.Name,
+			SizeBytes:  row.SizeBytes,
+			SHA256:     hex.EncodeToString(row.Sha256),
 		}
 		if row.IdempotencyKey != nil {
 			file.Key = *row.IdempotencyKey
@@ -72,6 +77,22 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.
 		waiting.Items = append(waiting.Items, file)
 	}
 	return waiting, nil
+}
+
+func (s *Service) senderNames(ctx context.Context, rows []store.File) map[string]string {
+	if len(rows) == 0 {
+		return nil
+	}
+	devices, err := s.dependencies.Devices.List(ctx)
+	if err != nil {
+		s.dependencies.Logger.Warn("name the senders of files", "error", err)
+		return nil
+	}
+	names := make(map[string]string, len(devices))
+	for _, device := range devices {
+		names[device.ID] = device.DisplayName()
+	}
+	return names
 }
 
 func readFilesAfter(body json.RawMessage) (uuid.UUID, error) {
@@ -97,12 +118,15 @@ func (s *Service) reportDelivery(ctx context.Context, recipientID string, body j
 		problem := string(characters[:min(len(characters), longestProblem)])
 		parameters.Problem = &problem
 	}
-	changed, err := s.queries.ReportDelivery(ctx, parameters)
+	changed, arrived, err := s.storeDelivery(ctx, parameters)
 	if err != nil {
 		return fmt.Errorf("store a delivery: %w", err)
 	}
-	if changed > 0 {
+	if changed {
 		s.dependencies.Events.Publish(events.FileUpdated, events.FileData{FileID: report.FileID})
+	}
+	if arrived {
+		s.publishArrived(recipientID)
 	}
 	return nil
 }

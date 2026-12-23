@@ -1025,6 +1025,52 @@
         ],
         "type": "object"
       },
+      "FileArrival": {
+        "additionalProperties": false,
+        "properties": {
+          "arrivedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name that the sender gave the file",
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The computer that has the file in its folder",
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "way": {
+            "description": "Whether the file went straight to the computer or through the hub",
+            "enum": [
+              "direct",
+              "hub"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "senderId",
+          "recipientId",
+          "name",
+          "sizeBytes",
+          "way",
+          "arrivedAt"
+        ],
+        "type": "object"
+      },
       "FileSpace": {
         "additionalProperties": false,
         "properties": {
@@ -2034,6 +2080,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageFileArrival": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FileArrival"
             },
             "type": "array"
           },
@@ -3901,6 +3966,86 @@
         "summary": "Send wake-on-LAN packets, then watch in lastWake whether the device comes online",
         "tags": [
           "devices"
+        ]
+      }
+    },
+    "/file-arrivals": {
+      "delete": {
+        "operationId": "clear-file-arrivals",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget which files computers received",
+        "tags": [
+          "files"
+        ]
+      },
+      "get": {
+        "operationId": "list-file-arrivals",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageFileArrival"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the files that computers received in the last 30 days, newest first",
+        "tags": [
+          "files"
         ]
       }
     },

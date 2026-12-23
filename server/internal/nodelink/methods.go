@@ -28,6 +28,7 @@ const (
 
 	MethodFilesWaiting   = "files.waiting"
 	MethodFilesDelivered = "files.delivered"
+	MethodFilesReceived  = "files.received"
 
 	MethodNotificationsMirror      = "notifications.mirror"
 	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
@@ -294,12 +295,13 @@ type AgentSyncResult struct {
 }
 
 type FileExpect struct {
-	SenderID  string     `json:"senderId"`
-	Key       string     `json:"key"`
-	Name      string     `json:"name"`
-	SizeBytes int64      `json:"sizeBytes"`
-	SHA256    string     `json:"sha256"`
-	Address   netip.Addr `json:"address"`
+	SenderID   string     `json:"senderId"`
+	SenderName string     `json:"senderName,omitempty"`
+	Key        string     `json:"key"`
+	Name       string     `json:"name"`
+	SizeBytes  int64      `json:"sizeBytes"`
+	SHA256     string     `json:"sha256"`
+	Address    netip.Addr `json:"address"`
 }
 
 type FileExpected struct {
@@ -311,12 +313,13 @@ type FileExpected struct {
 }
 
 type WaitingFile struct {
-	FileID    string `json:"fileId"`
-	SenderID  string `json:"senderId"`
-	Key       string `json:"key,omitempty"`
-	Name      string `json:"name"`
-	SizeBytes int64  `json:"sizeBytes"`
-	SHA256    string `json:"sha256"`
+	FileID     string `json:"fileId"`
+	SenderID   string `json:"senderId"`
+	SenderName string `json:"senderName,omitempty"`
+	Key        string `json:"key,omitempty"`
+	Name       string `json:"name"`
+	SizeBytes  int64  `json:"sizeBytes"`
+	SHA256     string `json:"sha256"`
 }
 
 type FilesAfter struct {
@@ -331,4 +334,12 @@ type WaitingFiles struct {
 type FileDelivered struct {
 	FileID  string `json:"fileId"`
 	Problem string `json:"problem,omitempty"`
+}
+
+type FileReceived struct {
+	SenderID   string `json:"senderId"`
+	Key        string `json:"key"`
+	Name       string `json:"name"`
+	SizeBytes  int64  `json:"sizeBytes"`
+	SecondsAgo int64  `json:"secondsAgo,omitempty"`
 }

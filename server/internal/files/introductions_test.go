@@ -21,7 +21,7 @@ func newHarnessWithComputer(t *testing.T) *harness {
 	t.Helper()
 	h := newHarness(t)
 	h.fixture.Devices.Items = []core.Device{
-		{ID: coretest.Caller.DeviceID, Address: netip.MustParseAddr("100.64.0.1")},
+		{ID: coretest.Caller.DeviceID, Name: "phone.example.ts.net", OwnName: "My phone", Address: netip.MustParseAddr("100.64.0.1")},
 		{ID: computer, Address: netip.MustParseAddr("100.64.0.2")},
 		{ID: "n-moved"},
 	}
@@ -73,7 +73,7 @@ func TestAnIntroductionNamesTheSenderAndTheAddress(t *testing.T) {
 		t.Fatalf("introduced = %+v, want %+v", introduced, want)
 	}
 	wanted := nodelink.FileExpect{
-		SenderID: coretest.Caller.DeviceID, Key: requestKey, Name: "a.txt", SizeBytes: 10,
+		SenderID: coretest.Caller.DeviceID, SenderName: "My phone", Key: requestKey, Name: "a.txt", SizeBytes: 10,
 		SHA256: hashOf(pattern(10, 1)), Address: netip.MustParseAddr("100.64.0.2"),
 	}
 	if len(asked) != 1 || asked[0] != wanted {

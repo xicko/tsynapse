@@ -90,7 +90,7 @@ func TestAFileForAComputerWaitsForIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := nodelink.WaitingFiles{Items: []nodelink.WaitingFile{{
-		FileID: file.ID, SenderID: coretest.Caller.DeviceID, Key: requestKey, Name: "a.txt", SizeBytes: 10, SHA256: hashOf(content),
+		FileID: file.ID, SenderID: coretest.Caller.DeviceID, SenderName: "My phone", Key: requestKey, Name: "a.txt", SizeBytes: 10, SHA256: hashOf(content),
 	}}}
 	if !slices.Equal(got.Items, want.Items) || got.More {
 		t.Fatalf("waiting = %+v, want %+v", got, want)

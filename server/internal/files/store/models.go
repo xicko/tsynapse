@@ -30,3 +30,14 @@ type File struct {
 	DeliveryProblem *string
 	WarnedAt        *time.Time
 }
+
+type FileArrival struct {
+	ID          uuid.UUID
+	RecipientID string
+	SenderID    string
+	TransferKey string
+	Name        string
+	SizeBytes   int64
+	Way         string
+	ArrivedAt   time.Time
+}

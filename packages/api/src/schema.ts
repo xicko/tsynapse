@@ -451,6 +451,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/file-arrivals': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the files that computers received in the last 30 days, newest first */
+    readonly get: operations['list-file-arrivals'];
+    readonly put?: never;
+    readonly post?: never;
+    /** Forget which files computers received */
+    readonly delete: operations['clear-file-arrivals'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-space': {
     readonly parameters: {
       readonly query?: never;
@@ -1299,6 +1317,24 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly FileArrival: {
+      /** Format: date-time */
+      readonly arrivedAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description The name that the sender gave the file */
+      readonly name: string;
+      /** @description The computer that has the file in its folder */
+      readonly recipientId: string;
+      readonly senderId: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      /**
+       * @description Whether the file went straight to the computer or through the hub
+       * @enum {string}
+       */
+      readonly way: 'direct' | 'hub';
+    };
     readonly FileSpace: {
       /**
        * Format: int64
@@ -1681,6 +1717,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageFileArrival: {
+      readonly items: readonly components['schemas']['FileArrival'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageJob: {
       readonly items: readonly components['schemas']['Job'][];
       /** @description Absent on the last page */
@@ -1884,6 +1925,7 @@ export type DeviceList = components['schemas']['DeviceList'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
+export type FileArrival = components['schemas']['FileArrival'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type GivenTrust = components['schemas']['GivenTrust'];
@@ -1913,6 +1955,7 @@ export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
 export type PageFile = components['schemas']['PageFile'];
+export type PageFileArrival = components['schemas']['PageFileArrival'];
 export type PageJob = components['schemas']['PageJob'];
 export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
@@ -2833,6 +2876,67 @@ export interface operations {
     readonly responses: {
       /** @description Accepted */
       readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-file-arrivals': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageFileArrival'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'clear-file-arrivals': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };

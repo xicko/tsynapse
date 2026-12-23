@@ -160,6 +160,18 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 	return i, err
 }
 
+const deleteArrivals = `-- name: DeleteArrivals :execrows
+DELETE FROM file_arrivals WHERE arrived_at <= $1::timestamptz
+`
+
+func (q *Queries) DeleteArrivals(ctx context.Context, arrivedBefore time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteArrivals, arrivedBefore)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
@@ -457,6 +469,47 @@ func (q *Queries) HasFiles(ctx context.Context) (bool, error) {
 	return exists, err
 }
 
+const listArrivals = `-- name: ListArrivals :many
+SELECT id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at FROM file_arrivals
+WHERE id < $1
+ORDER BY id DESC
+LIMIT $2::bigint
+`
+
+type ListArrivalsParams struct {
+	Before   uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListArrivals(ctx context.Context, arg ListArrivalsParams) ([]FileArrival, error) {
+	rows, err := q.db.Query(ctx, listArrivals, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileArrival{}
+	for rows.Next() {
+		var i FileArrival
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecipientID,
+			&i.SenderID,
+			&i.TransferKey,
+			&i.Name,
+			&i.SizeBytes,
+			&i.Way,
+			&i.ArrivedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFileIDs = `-- name: ListFileIDs :many
 SELECT id FROM files WHERE id > $1 ORDER BY id LIMIT $2::bigint
 `
@@ -655,7 +708,44 @@ func (q *Queries) ReclaimUploads(ctx context.Context, arg ReclaimUploadsParams) 
 	return items, nil
 }
 
-const reportDelivery = `-- name: ReportDelivery :execrows
+const recordArrival = `-- name: RecordArrival :execrows
+INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at)
+VALUES (
+    $1, $2, $3, $4,
+    $5, $6, $7, $8
+)
+ON CONFLICT (recipient_id, sender_id, transfer_key) DO NOTHING
+`
+
+type RecordArrivalParams struct {
+	ID          uuid.UUID
+	RecipientID string
+	SenderID    string
+	TransferKey string
+	Name        string
+	SizeBytes   int64
+	Way         string
+	ArrivedAt   time.Time
+}
+
+func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (int64, error) {
+	result, err := q.db.Exec(ctx, recordArrival,
+		arg.ID,
+		arg.RecipientID,
+		arg.SenderID,
+		arg.TransferKey,
+		arg.Name,
+		arg.SizeBytes,
+		arg.Way,
+		arg.ArrivedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const reportDelivery = `-- name: ReportDelivery :many
 UPDATE files
 SET delivered_at = CASE WHEN $1::text IS NULL THEN $2::timestamptz END,
     delivery_problem = $1::text,
@@ -669,6 +759,7 @@ WHERE id = $3
   AND completed_at IS NOT NULL
   AND delivered_at IS NULL
   AND ($1::text IS NULL OR delivery_problem IS DISTINCT FROM $1::text)
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
 `
 
 type ReportDeliveryParams struct {
@@ -678,17 +769,48 @@ type ReportDeliveryParams struct {
 	RecipientID string
 }
 
-func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) (int64, error) {
-	result, err := q.db.Exec(ctx, reportDelivery,
+func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, reportDelivery,
 		arg.Problem,
 		arg.Now,
 		arg.ID,
 		arg.RecipientID,
 	)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setFileStoreID = `-- name: SetFileStoreID :exec

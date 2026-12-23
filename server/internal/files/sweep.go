@@ -42,7 +42,7 @@ func (s *Service) expire(ctx context.Context) error {
 		}
 	}
 	s.tellUndelivered(ctx, s.expired, expired)
-	return nil
+	return s.forgetArrivals(ctx, now)
 }
 
 func (s *Service) reconcile(ctx context.Context) error {

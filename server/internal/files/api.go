@@ -49,6 +49,16 @@ type FileSpace struct {
 	UndeliveredSeconds int64 `json:"undeliveredSeconds,omitempty" doc:"How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte"`
 }
 
+type FileArrival struct {
+	ID          string    `json:"id" format:"uuid"`
+	SenderID    string    `json:"senderId"`
+	RecipientID string    `json:"recipientId" doc:"The computer that has the file in its folder"`
+	Name        string    `json:"name" doc:"The name that the sender gave the file"`
+	SizeBytes   int64     `json:"sizeBytes"`
+	Way         string    `json:"way" enum:"direct,hub" doc:"Whether the file went straight to the computer or through the hub"`
+	ArrivedAt   time.Time `json:"arrivedAt"`
+}
+
 type ListInput struct {
 	core.PageInput
 	Search string `query:"search" maxLength:"200"`
@@ -122,6 +132,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
 	huma.Register(api, contentOperation(), s.getFileContent)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
+	huma.Register(api, core.Operation("list-file-arrivals", http.MethodGet, "/file-arrivals", tag, "List the files that computers received in the last 30 days, newest first", http.StatusOK), s.listArrivals)
+	huma.Register(api, core.Operation("clear-file-arrivals", http.MethodDelete, "/file-arrivals", tag, "Forget which files computers received", http.StatusNoContent), s.clearArrivals)
 	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), s.createUpload)
 	huma.Register(api, core.Operation("introduce-upload", http.MethodPost, "/upload-introductions", tag, "Ask a computer to take a file straight from the caller", http.StatusOK), s.introduceUpload)
 	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), s.getUpload)

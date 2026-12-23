@@ -71,7 +71,7 @@ WHERE recipient_id = sqlc.arg('recipient_id')::text
 ORDER BY id
 LIMIT sqlc.arg('row_limit')::bigint;
 
--- name: ReportDelivery :execrows
+-- name: ReportDelivery :many
 UPDATE files
 SET delivered_at = CASE WHEN sqlc.narg('problem')::text IS NULL THEN sqlc.arg('now')::timestamptz END,
     delivery_problem = sqlc.narg('problem')::text,
@@ -84,7 +84,25 @@ WHERE id = sqlc.arg('id')
   AND recipient_id = sqlc.arg('recipient_id')::text
   AND completed_at IS NOT NULL
   AND delivered_at IS NULL
-  AND (sqlc.narg('problem')::text IS NULL OR delivery_problem IS DISTINCT FROM sqlc.narg('problem')::text);
+  AND (sqlc.narg('problem')::text IS NULL OR delivery_problem IS DISTINCT FROM sqlc.narg('problem')::text)
+RETURNING *;
+
+-- name: RecordArrival :execrows
+INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at)
+VALUES (
+    sqlc.arg('id'), sqlc.arg('recipient_id'), sqlc.arg('sender_id'), sqlc.arg('transfer_key'),
+    sqlc.arg('name'), sqlc.arg('size_bytes'), sqlc.arg('way'), sqlc.arg('arrived_at')
+)
+ON CONFLICT (recipient_id, sender_id, transfer_key) DO NOTHING;
+
+-- name: ListArrivals :many
+SELECT * FROM file_arrivals
+WHERE id < sqlc.arg('before')
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: DeleteArrivals :execrows
+DELETE FROM file_arrivals WHERE arrived_at <= sqlc.arg('arrived_before')::timestamptz;
 
 -- name: DiscardUpload :execrows
 DELETE FROM files WHERE id = $1 AND completed_at IS NULL;

@@ -62,12 +62,13 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 	defer cancel()
 	var expected nodelink.FileExpected
 	err := s.dependencies.Nodes.Call(ctx, recipient.ID, nodelink.MethodFilesExpect, nodelink.FileExpect{
-		SenderID:  sender.DeviceID,
-		Key:       input.IdempotencyKey,
-		Name:      input.Body.Name,
-		SizeBytes: input.Body.SizeBytes,
-		SHA256:    input.Body.SHA256,
-		Address:   recipient.Address,
+		SenderID:   sender.DeviceID,
+		SenderName: core.CallerName(ctx, s.dependencies.Devices, sender),
+		Key:        input.IdempotencyKey,
+		Name:       input.Body.Name,
+		SizeBytes:  input.Body.SizeBytes,
+		SHA256:     input.Body.SHA256,
+		Address:    recipient.Address,
 	}, &expected)
 	if err != nil {
 		return Introduction{}, core.NodeError(err)
