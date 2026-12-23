@@ -3,12 +3,14 @@ package notifications
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
@@ -50,12 +52,37 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 		return nil, fmt.Errorf("list notifications: %w", err)
 	}
 	for _, row := range rows {
-		if row.RecheckAt == nil || row.RecheckAt.Before(s.now()) {
-			s.apps.refresh(row.Platform, s.aliases.appOf(row.Platform, row.AppID))
-		}
+		s.refreshApp(row)
 	}
 	page := core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[Notification]]{Body: page}, nil
+}
+
+func (s *Service) get(ctx context.Context, input *PathInput) (*core.Output[Notification], error) {
+	id, err := uuid.Parse(input.NotificationID)
+	if err != nil {
+		return nil, huma.Error404NotFound("the notification does not exist")
+	}
+	aliases, err := json.Marshal(s.aliases)
+	if err != nil {
+		return nil, fmt.Errorf("encode the app aliases: %w", err)
+	}
+	found, err := s.queries.GetNotification(ctx, store.GetNotificationParams{Aliases: aliases, ID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, huma.Error404NotFound("the notification does not exist")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read a notification: %w", err)
+	}
+	row := store.ListNotificationsRow(found)
+	s.refreshApp(row)
+	return &core.Output[Notification]{Body: toNotification(row)}, nil
+}
+
+func (s *Service) refreshApp(row store.ListNotificationsRow) {
+	if row.RecheckAt == nil || row.RecheckAt.Before(s.now()) {
+		s.apps.refresh(row.Platform, s.aliases.appOf(row.Platform, row.AppID))
+	}
 }
 
 func (s *Service) packagesNamed(ctx context.Context, search string) ([]string, error) {

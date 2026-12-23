@@ -126,6 +126,67 @@ func (q *Queries) ForgetRecentNotifications(ctx context.Context, storedBefore ti
 	return err
 }
 
+const getNotification = `-- name: GetNotification :one
+SELECT
+    notifications.id,
+    notifications.device_id,
+    notifications.platform,
+    notifications.app_id,
+    notifications.app_name,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at,
+    app_icons.app_name AS known_app_name,
+    app_icons.icon_url,
+    app_icons.recheck_at
+FROM notifications
+LEFT JOIN app_icons
+    ON notifications.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notifications.app_id), notifications.app_id)
+WHERE notifications.id = $2
+`
+
+type GetNotificationParams struct {
+	Aliases []byte
+	ID      uuid.UUID
+}
+
+type GetNotificationRow struct {
+	ID           uuid.UUID
+	DeviceID     string
+	Platform     string
+	AppID        string
+	AppName      string
+	Title        string
+	Body         string
+	Conversation string
+	PostedAt     time.Time
+	KnownAppName *string
+	IconUrl      *string
+	RecheckAt    *time.Time
+}
+
+func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams) (GetNotificationRow, error) {
+	row := q.db.QueryRow(ctx, getNotification, arg.Aliases, arg.ID)
+	var i GetNotificationRow
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.Platform,
+		&i.AppID,
+		&i.AppName,
+		&i.Title,
+		&i.Body,
+		&i.Conversation,
+		&i.PostedAt,
+		&i.KnownAppName,
+		&i.IconUrl,
+		&i.RecheckAt,
+	)
+	return i, err
+}
+
 const isAppCurrent = `-- name: IsAppCurrent :one
 SELECT EXISTS (
     SELECT 1 FROM app_icons WHERE app_id = $1 AND recheck_at > $2

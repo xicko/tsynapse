@@ -80,6 +80,26 @@ UPDATE notification_senders SET told_at = @told_at::timestamptz WHERE device_id 
 -- name: ForgetNotificationSenders :exec
 DELETE FROM notification_senders WHERE last_heard_at < @heard_before;
 
+-- name: GetNotification :one
+SELECT
+    notifications.id,
+    notifications.device_id,
+    notifications.platform,
+    notifications.app_id,
+    notifications.app_name,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at,
+    app_icons.app_name AS known_app_name,
+    app_icons.icon_url,
+    app_icons.recheck_at
+FROM notifications
+LEFT JOIN app_icons
+    ON notifications.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notifications.app_id), notifications.app_id)
+WHERE notifications.id = sqlc.arg('id');
+
 -- name: ListNotifications :many
 SELECT
     notifications.id,

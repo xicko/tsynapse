@@ -140,6 +140,25 @@ func TestSearchKeepsUsingItsIndex(t *testing.T) {
 	})
 }
 
+func TestGetNotification(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	mirror(t, api, phone, map[string]any{"body": "another"})
+	wanted := mirror(t, api, phone, map[string]any{"body": "wanted"})
+
+	response := h.serve(t, tablet).Get("/notifications/" + wanted.NotificationID)
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	found := coretest.Decode[Notification](t, response.Body.Bytes())
+	if listed := list(t, api, nil).Items[0]; found != listed || found.Body != "wanted" {
+		t.Fatalf("read %+v, listed %+v", found, listed)
+	}
+	coretest.WantStatus(t, api.Get("/notifications/"+uuid.NewString()).Code, http.StatusNotFound)
+	coretest.WantStatus(t, api.Get("/notifications/1").Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, api.Delete("/notifications/"+wanted.NotificationID).Code, http.StatusNoContent)
+	coretest.WantStatus(t, api.Get("/notifications/"+wanted.NotificationID).Code, http.StatusNotFound)
+}
+
 func TestDeleteNotification(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
