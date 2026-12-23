@@ -51,13 +51,15 @@ In PowerShell, the options go before the last `}`:
 … 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,terminal }
 ```
 
-**Allow it on the hub too.** The hub uses `adb`, `terminal` and `agent` only on computers that you trust with them. The command prints the line for this, with the id of the computer. Run it on the computer of the hub:
+**Allow it on the hub too.** The hub uses `adb`, `terminal` and `agent` only on computers that you trust with them. In the app on your phone, open **Settings > Computers** and press **Allow**. It works at once.
+
+You can also do it on the computer of the hub. This always counts, and the app cannot change it. The command above prints the line, with the id of the computer:
 
 ```bash
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL
 ```
 
-It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`.
+It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file says who may allow something in the app: `phones`, `any`, `none` or a list of device ids. See [security.md](security.md#trust-from-the-app).
 
 **The desktop app** brings a node of its own. When both are on one computer, the one from this command works and the app says so. The app takes over when you remove it with `tsyn uninstall`.
 
@@ -136,7 +138,7 @@ It checks the whole file before it changes anything, and saves what the hub hold
 | `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
 | `another computer answers at the address of the hub` | You moved the hub to another computer. Run the command from step 3 again |
-| A capability is listed as withheld | Run `hub.sh trust` as in step 3 |
+| A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 

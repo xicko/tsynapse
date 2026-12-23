@@ -106,6 +106,35 @@ func TestAPINReachesOnlyATrustedNode(t *testing.T) {
 	}
 }
 
+func TestAPINFollowsWhatThePhoneAllows(t *testing.T) {
+	t.Parallel()
+	home := identity.Caller{Login: "me@example.com", DeviceID: "nHOME1CNTRL", DeviceName: "home.example.ts.net"}
+	owner := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
+	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
+	phone := phoneExecutor{asked: make(chan string, 32)}
+	tailnet.link(t, home, phone)
+	trust := "/nodes/" + home.DeviceID + "/trust/adb"
+	for _, step := range []struct {
+		caller       identity.Caller
+		method, path string
+		want         int
+		arrives      bool
+	}{
+		{home, http.MethodPut, trust, http.StatusForbidden, false},
+		{owner, http.MethodPost, "/devices/phone/adb/unlock", http.StatusServiceUnavailable, false},
+		{owner, http.MethodPut, trust, http.StatusNoContent, false},
+		{owner, http.MethodPost, "/devices/phone/adb/unlock", http.StatusNoContent, true},
+		{owner, http.MethodDelete, trust, http.StatusNoContent, false},
+		{owner, http.MethodPost, "/devices/phone/adb/unlock", http.StatusServiceUnavailable, false},
+	} {
+		phone.requests()
+		coretest.WantStatus(t, tailnet.send(t, step.caller, step.method, step.path, `{"pin":"`+pin+`"}`), step.want)
+		if arrived := strings.Contains(phone.requests(), pin); arrived != step.arrives {
+			t.Fatalf("after %s %s the PIN arrived: %t", step.method, step.path, arrived)
+		}
+	}
+}
+
 func TestTheDevelopmentNodeSuggestsAnEntryThatWorks(t *testing.T) {
 	t.Parallel()
 	withheld := developmentNode(t, "terminal:nOTHER9CNTRL").Withheld
@@ -208,8 +237,13 @@ func (n tailnet) lists(t *testing.T, caller identity.Caller) bool {
 
 func (n tailnet) post(t *testing.T, caller identity.Caller, path, body string) int {
 	t.Helper()
+	return n.send(t, caller, http.MethodPost, path, body)
+}
+
+func (n tailnet) send(t *testing.T, caller identity.Caller, method, path, body string) int {
+	t.Helper()
 	recorder := httptest.NewRecorder()
-	n.handlerFor(caller).ServeHTTP(recorder, requestTo(t, http.MethodPost, path, body))
+	n.handlerFor(caller).ServeHTTP(recorder, requestTo(t, method, path, body))
 	return recorder.Code
 }
 

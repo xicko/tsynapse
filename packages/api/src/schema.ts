@@ -643,6 +643,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/nodes/{nodeId}/trust/{capability}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Let the hub use a capability that a computer offers */
+    readonly put: operations['allow-node'];
+    readonly post?: never;
+    /** Take back what was allowed in the app */
+    readonly delete: operations['withdraw-node'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/notes': {
     readonly parameters: {
       readonly query?: never;
@@ -1283,6 +1301,19 @@ export interface components {
       /** @description True for the port of Android's Wireless debugging, where a computer has to be paired first */
       readonly wirelessDebugging: boolean;
     };
+    readonly GivenTrust: {
+      /** Format: date-time */
+      readonly at?: string;
+      /** @description The name of the device that allowed it in the app */
+      readonly by?: string;
+      /** @enum {string} */
+      readonly capability: 'adb' | 'terminal' | 'agent';
+      /**
+       * @description What the setting of the hub allows can only be changed there
+       * @enum {string}
+       */
+      readonly source: 'setting' | 'app';
+    };
     readonly IntroduceInputBody: {
       readonly name: string;
       /** @description The computer that shall receive the file */
@@ -1478,6 +1509,8 @@ export interface components {
       readonly os: string;
       /** @description What keeps this node from working well, for a person to read */
       readonly problem?: string;
+      /** @description Who allowed what on this node, and whether the caller may change it */
+      readonly trust?: components['schemas']['NodeTrust'];
       /** @description What the owner of the node allowed and the node cannot do now. A node of an older version does not say it */
       readonly unavailableCapabilities?: readonly components['schemas']['UnavailableCapability'][];
       readonly version: string;
@@ -1486,6 +1519,13 @@ export interface components {
     };
     readonly NodeList: {
       readonly items: readonly components['schemas']['Node'][];
+    };
+    readonly NodeTrust: {
+      readonly given: readonly components['schemas']['GivenTrust'][];
+      /** @description Whether the caller may allow what is withheld */
+      readonly mayAllow: boolean;
+      /** @description Why the caller may not */
+      readonly refusal?: string;
     };
     readonly Note: {
       readonly body: string;
@@ -1803,6 +1843,7 @@ export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
+export type GivenTrust = components['schemas']['GivenTrust'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
@@ -1817,6 +1858,7 @@ export type MirrorResult = components['schemas']['MirrorResult'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
+export type NodeTrust = components['schemas']['NodeTrust'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
@@ -3264,6 +3306,66 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['NodeList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'allow-node': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+        readonly capability: 'adb' | 'terminal' | 'agent';
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'withdraw-node': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+        readonly capability: 'adb' | 'terminal' | 'agent';
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

@@ -12,6 +12,7 @@ const streamFrames = 256
 
 type Stream struct {
 	id      string
+	method  string
 	peer    *Peer
 	inbound chan json.RawMessage
 	backlog int64

@@ -89,6 +89,7 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - What worked goes off after two failed looks, and agents never while one runs. An update that replaces a program for a moment changes nothing.
 - A look that takes more than 5 seconds does not hold up the link. macOS can ask on the screen before it lets a program open a folder, and nobody may be there to answer.
 - `unavailable` in both messages names what the owner allowed and does not work, with the reason. `GET /nodes` returns it as `unavailableCapabilities`, and the apps show it.
+- When somebody [allows or takes back](security.md#trust-from-the-app) something in the app, the hub changes the open link and tells the node with `node.trust`. The node starts only that part again, so agents that were refused before begin to work. A node that does not know the method links again when it is about agents.
 - A new offer changes the open link, so no terminal ends. The hub judges [trust](security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
 
 **Only one node of a computer works at a time.** The hub keeps one link for each device, so two nodes would close each other's link for ever, and the second one would end the agents of the first.

@@ -1082,6 +1082,40 @@
         ],
         "type": "object"
       },
+      "GivenTrust": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "The name of the device that allowed it in the app",
+            "type": "string"
+          },
+          "capability": {
+            "enum": [
+              "adb",
+              "terminal",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "What the setting of the hub allows can only be changed there",
+            "enum": [
+              "setting",
+              "app"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "capability",
+          "source"
+        ],
+        "type": "object"
+      },
       "IntroduceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1569,6 +1603,10 @@
             "description": "What keeps this node from working well, for a person to read",
             "type": "string"
           },
+          "trust": {
+            "$ref": "#/components/schemas/NodeTrust",
+            "description": "Who allowed what on this node, and whether the caller may change it"
+          },
           "unavailableCapabilities": {
             "description": "What the owner of the node allowed and the node cannot do now. A node of an older version does not say it",
             "items": {
@@ -1613,6 +1651,30 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "NodeTrust": {
+        "additionalProperties": false,
+        "properties": {
+          "given": {
+            "items": {
+              "$ref": "#/components/schemas/GivenTrust"
+            },
+            "type": "array"
+          },
+          "mayAllow": {
+            "description": "Whether the caller may allow what is withheld",
+            "type": "boolean"
+          },
+          "refusal": {
+            "description": "Why the caller may not",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mayAllow",
+          "given"
         ],
         "type": "object"
       },
@@ -4550,6 +4612,100 @@
           }
         },
         "summary": "List the computers running tsyn node",
+        "tags": [
+          "nodes"
+        ]
+      }
+    },
+    "/nodes/{nodeId}/trust/{capability}": {
+      "delete": {
+        "operationId": "withdraw-node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "capability",
+            "required": true,
+            "schema": {
+              "enum": [
+                "adb",
+                "terminal",
+                "agent"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take back what was allowed in the app",
+        "tags": [
+          "nodes"
+        ]
+      },
+      "put": {
+        "operationId": "allow-node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "capability",
+            "required": true,
+            "schema": {
+              "enum": [
+                "adb",
+                "terminal",
+                "agent"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the hub use a capability that a computer offers",
         "tags": [
           "nodes"
         ]

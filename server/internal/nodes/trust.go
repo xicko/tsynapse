@@ -32,12 +32,14 @@ var (
 type trust struct {
 	everyone bool
 	listed   config.TrustedNodes
+	from     givers
 }
 
 type candidate struct {
 	id         string
 	name       string
 	nameHolder string
+	granted    []nodelink.Capability
 }
 
 type verdict struct {
@@ -49,6 +51,7 @@ func newTrust(settings config.Hub) trust {
 	return trust{
 		everyone: settings.Environment == config.Development && len(settings.TrustedNodes) == 0,
 		listed:   settings.TrustedNodes,
+		from:     newGivers(settings),
 	}
 }
 
@@ -80,6 +83,13 @@ func (t trust) judge(node candidate, announced []nodelink.Capability) verdict {
 }
 
 func (t trust) objection(node candidate, capability nodelink.Capability) string {
+	if slices.Contains(node.granted, capability) && !t.from.areNobody() {
+		return ""
+	}
+	return t.objectionOfSetting(node, capability)
+}
+
+func (t trust) objectionOfSetting(node candidate, capability nodelink.Capability) string {
 	trusted := t.listed[capability]
 	switch {
 	case t.everyone, slices.Contains(openCapabilities, capability), slices.Contains(trusted.IDs, node.id):

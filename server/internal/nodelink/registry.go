@@ -29,12 +29,24 @@ func (l *Link) Use(capabilities []Capability) {
 	l.capabilities.Store(&used)
 }
 
-func (l *Link) uses(capability Capability) bool {
+func (l *Link) End(capability Capability) {
+	l.peer.endCalls(capability, Errorf(CodeForbidden, "the hub no longer uses %s on this node", capability))
+}
+
+func (l *Link) Tell(ctx context.Context, method string, parameters any) error {
+	return l.peer.Call(ctx, method, parameters, nil)
+}
+
+func (l *Link) Close() {
+	_ = l.peer.connection.CloseNow()
+}
+
+func (l *Link) Uses(capability Capability) bool {
 	return slices.Contains(*l.capabilities.Load(), capability)
 }
 
 func (l *Link) Covers(method string) bool {
-	return l.uses(capabilityOf(method))
+	return l.Uses(capabilityOf(method))
 }
 
 func capabilityOf(method string) Capability {
@@ -77,6 +89,13 @@ func (r *Registry) Remove(link *Link) bool {
 	return true
 }
 
+func (r *Registry) Link(nodeID string) (*Link, bool) {
+	r.mutex.RLock()
+	defer r.mutex.RUnlock()
+	link, found := r.links[nodeID]
+	return link, found
+}
+
 func (r *Registry) NodeIDs() []string {
 	r.mutex.RLock()
 	defer r.mutex.RUnlock()
@@ -88,7 +107,7 @@ func (r *Registry) WithCapability(capability Capability) []string {
 	defer r.mutex.RUnlock()
 	var nodeIDs []string
 	for nodeID, link := range r.links {
-		if link.uses(capability) {
+		if link.Uses(capability) {
 			nodeIDs = append(nodeIDs, nodeID)
 		}
 	}

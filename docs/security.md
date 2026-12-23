@@ -37,10 +37,10 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
+- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
 - A report of network cards and networks counts only for the device that the link belongs to, which the hub knows from Tailscale. A computer can lie only about itself, and then the wrong computer wakes when somebody wakes that one. It gets no access to anything. A node learns the MAC address of a computer when it shall wake it, but not in which network that computer is.
 - Only a node that is trusted with `adb`, `terminal` or `agent` is asked for the network card of another computer. The hub refuses an address that already belongs to another device, and it never replaces what a computer said about itself or what somebody typed.
-- Trust works in both directions. A node that is not listed gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
+- Trust works in both directions. A node that is not trusted gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
 - **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
 - The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
@@ -48,6 +48,32 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale and ends at a device of the tailnet, or when the hub is on the same computer. Without Tailscale a hub's name or address leads to whatever the network at hand puts there. The check asks the local Tailscale for both ends of the connection, so a network that hands out Tailscale addresses does not pass it.
 - `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
 - A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses. The app does not follow redirects of a computer that receives a file either.
+
+### Trust from the app
+
+`PUT /nodes/{nodeId}/trust/{capability}` lets the hub use what a computer offers, and `DELETE` takes that back. Both work at once and without a restart. Two sides have to agree: the computer has to offer the capability in its own settings, and another device has to allow it.
+
+**Who may allow.** The hub refuses everybody else with 403, and the app says why.
+
+- Never the computer itself, and never a tagged machine, whatever the settings say.
+- Without a setting, a phone or tablet that never ran a node, and only while `TSYN_ALLOWED_LOGINS` has at most one login. With several people, one could make the hub send the PIN of another one's phone to a computer of their own.
+- `TSYN_TRUST_FROM` changes this: `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of device ids. With `none`, what was allowed in the app before no longer counts.
+- Anybody with a login may take back, because that only closes something.
+
+**What keeps it honest.**
+
+- It counts for the device id, never for a name. A computer that joins the tailnet again has to be allowed again.
+- Only what a computer offers at that time can be allowed, so nothing is allowed in advance.
+- `TSYN_TRUSTED_NODES` always counts and can only be changed on the hub. The app shows it as set there.
+- The audit log has `node.allow` and `node.withdraw` with the device that asked, also when it was refused. All other devices get an urgent message with the name of the device, so a stolen phone does not do it in silence.
+- The app asks what this means and then for the fingerprint, face or code of the phone.
+- Taking back `terminal` ends the terminals of that computer, and taking back `agent` stops its agents. Other computers notice nothing.
+
+**What it does not stop.**
+
+- **The hub cannot check the lock of the phone.** Somebody who holds the unlocked phone, or who may run commands on it over ADB, can call the hub as that phone. They can also use everything that is already trusted, so they gain the computers that offer something and were not allowed yet.
+- **Tailscale takes the system of a device from the device.** A computer that somebody controls completely can claim to be a phone. It can then allow another computer that offers something, but never itself.
+- Whoever does not accept this names the devices in `TSYN_TRUST_FROM`, or sets it to `none` and works with `hub.sh trust` only.
 
 ## Installing
 

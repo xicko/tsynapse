@@ -1,0 +1,80 @@
+package nodes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const giversSetting = "TSYN_TRUST_FROM"
+
+var phoneSystems = []string{"android", "ios"}
+
+type givers struct {
+	group      string
+	devices    []string
+	manyLogins bool
+}
+
+func newGivers(settings config.Hub) givers {
+	return givers{
+		group:      settings.TrustFrom.Group,
+		devices:    settings.TrustFrom.Devices,
+		manyLogins: len(settings.AllowedLogins) > 1,
+	}
+}
+
+func (g givers) areNobody() bool {
+	return g.group == config.TrustFromNone
+}
+
+func (g givers) areKnownByID() bool {
+	return len(g.devices) > 0
+}
+
+func (s *Service) whyNotGiver(ctx context.Context, caller identity.Caller) (string, error) {
+	from := s.trust.from
+	switch {
+	case len(caller.Tags) > 0 || caller.Login == "" || caller.DeviceID == "":
+		return "only a person can allow this, and this device has no login", nil
+	case from.areNobody():
+		return giversSetting + "=none on the hub turns this off", nil
+	case from.areKnownByID():
+		if !slices.Contains(from.devices, caller.DeviceID) {
+			return giversSetting + " on the hub does not name this device", nil
+		}
+		return "", nil
+	case from.group == config.TrustFromAny:
+		return "", nil
+	case from.group == "" && from.manyLogins:
+		return "several people may use this hub, so " + giversSetting + " on the hub has to name the devices that may allow this", nil
+	}
+	return s.whyNotPhone(ctx, caller.DeviceID)
+}
+
+func (s *Service) whyNotPhone(ctx context.Context, deviceID string) (string, error) {
+	device, err := s.dependencies.Devices.Find(ctx, deviceID)
+	if errors.Is(err, core.ErrNotFound) {
+		device, err = core.Device{}, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("find the device that wants to allow something: %w", err)
+	}
+	if !slices.Contains(phoneSystems, strings.ToLower(device.OS)) {
+		return "only a phone or tablet can allow this. " + giversSetting + " on the hub changes that", nil
+	}
+	isNode, err := s.queries.HasLinked(ctx, deviceID)
+	if err != nil {
+		return "", fmt.Errorf("find out if a device is a node: %w", err)
+	}
+	if isNode {
+		return "this device runs a node itself. " + giversSetting + " on the hub can name it", nil
+	}
+	return "", nil
+}

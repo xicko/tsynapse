@@ -33,3 +33,26 @@ SELECT name, node_id FROM trusted_node_names;
 
 -- name: ForgetOtherNames :exec
 DELETE FROM trusted_node_names WHERE NOT name = ANY(@listed::text[]);
+
+-- name: FindNode :one
+SELECT * FROM nodes WHERE id = $1;
+
+-- name: HasLinked :one
+SELECT EXISTS (SELECT 1 FROM nodes WHERE id = $1);
+
+-- name: FindClaimedName :one
+SELECT node_id FROM trusted_node_names WHERE name = $1;
+
+-- name: ListGrants :many
+SELECT * FROM node_grants ORDER BY node_id, capability;
+
+-- name: ListGrantsOfNode :many
+SELECT * FROM node_grants WHERE node_id = $1 ORDER BY capability;
+
+-- name: AddGrant :execrows
+INSERT INTO node_grants (node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at)
+VALUES (@node_id, @capability, @granted_by_login, @granted_by_device, @granted_by_name, @granted_at)
+ON CONFLICT (node_id, capability) DO NOTHING;
+
+-- name: RemoveGrant :execrows
+DELETE FROM node_grants WHERE node_id = $1 AND capability = $2;

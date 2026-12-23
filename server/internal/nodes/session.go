@@ -91,7 +91,11 @@ func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if err != nil {
 		return nil, fmt.Errorf("store what a node offers: %w", err)
 	}
-	reached := s.service.trust.judge(s.node, offered.Capabilities)
+	node := s.node
+	if node.granted, err = s.service.grantedTo(ctx, node.id); err != nil {
+		return nil, err
+	}
+	reached := s.service.trust.judge(node, offered.Capabilities)
 	link.Use(reached.used)
 	s.report("a node offers something else", offered, reached)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: s.caller.DeviceID})
@@ -107,7 +111,11 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 		}
 		node.nameHolder = holder
 	}
-	s.node = node
+	granted, err := s.service.grantedTo(ctx, node.id)
+	if err != nil {
+		return err
+	}
+	node.granted = granted
 	offered := nodelink.Offer{Capabilities: hello.Capabilities, Unavailable: hello.Unavailable}
 	lacks, err := json.Marshal(lacking(offered))
 	if err != nil {
@@ -127,6 +135,7 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	}
 	s.introduce(ctx, hello)
 	reached := s.service.trust.judge(node, hello.Capabilities)
+	s.node = node
 	link := s.service.registry.Add(node.id, reached.used, s.peer)
 	s.link.Store(link)
 	if link.TookOver && s.service.rivals.add(node.id, time.Now()) {

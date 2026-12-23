@@ -7,7 +7,38 @@ package store
 
 import (
 	"context"
+	"time"
 )
+
+const addGrant = `-- name: AddGrant :execrows
+INSERT INTO node_grants (node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (node_id, capability) DO NOTHING
+`
+
+type AddGrantParams struct {
+	NodeID          string
+	Capability      string
+	GrantedByLogin  string
+	GrantedByDevice string
+	GrantedByName   string
+	GrantedAt       time.Time
+}
+
+func (q *Queries) AddGrant(ctx context.Context, arg AddGrantParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addGrant,
+		arg.NodeID,
+		arg.Capability,
+		arg.GrantedByLogin,
+		arg.GrantedByDevice,
+		arg.GrantedByName,
+		arg.GrantedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const claimName = `-- name: ClaimName :one
 INSERT INTO trusted_node_names (name, node_id) VALUES ($1, $2)
@@ -73,6 +104,38 @@ func (q *Queries) DisconnectNode(ctx context.Context, id string) error {
 	return err
 }
 
+const findClaimedName = `-- name: FindClaimedName :one
+SELECT node_id FROM trusted_node_names WHERE name = $1
+`
+
+func (q *Queries) FindClaimedName(ctx context.Context, name string) (string, error) {
+	row := q.db.QueryRow(ctx, findClaimedName, name)
+	var node_id string
+	err := row.Scan(&node_id)
+	return node_id, err
+}
+
+const findNode = `-- name: FindNode :one
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable FROM nodes WHERE id = $1
+`
+
+func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
+	row := q.db.QueryRow(ctx, findNode, id)
+	var i Node
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Version,
+		&i.Os,
+		&i.Arch,
+		&i.Capabilities,
+		&i.ConnectedAt,
+		&i.DisconnectedAt,
+		&i.Unavailable,
+	)
+	return i, err
+}
+
 const forgetOtherNames = `-- name: ForgetOtherNames :exec
 DELETE FROM trusted_node_names WHERE NOT name = ANY($1::text[])
 `
@@ -80,6 +143,17 @@ DELETE FROM trusted_node_names WHERE NOT name = ANY($1::text[])
 func (q *Queries) ForgetOtherNames(ctx context.Context, listed []string) error {
 	_, err := q.db.Exec(ctx, forgetOtherNames, listed)
 	return err
+}
+
+const hasLinked = `-- name: HasLinked :one
+SELECT EXISTS (SELECT 1 FROM nodes WHERE id = $1)
+`
+
+func (q *Queries) HasLinked(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, hasLinked, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listClaimedNames = `-- name: ListClaimedNames :many
@@ -101,6 +175,68 @@ func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, 
 	for rows.Next() {
 		var i ListClaimedNamesRow
 		if err := rows.Scan(&i.Name, &i.NodeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGrants = `-- name: ListGrants :many
+SELECT node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at FROM node_grants ORDER BY node_id, capability
+`
+
+func (q *Queries) ListGrants(ctx context.Context) ([]NodeGrant, error) {
+	rows, err := q.db.Query(ctx, listGrants)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NodeGrant{}
+	for rows.Next() {
+		var i NodeGrant
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Capability,
+			&i.GrantedByLogin,
+			&i.GrantedByDevice,
+			&i.GrantedByName,
+			&i.GrantedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGrantsOfNode = `-- name: ListGrantsOfNode :many
+SELECT node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at FROM node_grants WHERE node_id = $1 ORDER BY capability
+`
+
+func (q *Queries) ListGrantsOfNode(ctx context.Context, nodeID string) ([]NodeGrant, error) {
+	rows, err := q.db.Query(ctx, listGrantsOfNode, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NodeGrant{}
+	for rows.Next() {
+		var i NodeGrant
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Capability,
+			&i.GrantedByLogin,
+			&i.GrantedByDevice,
+			&i.GrantedByName,
+			&i.GrantedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -167,6 +303,23 @@ func (q *Queries) ListOpenNodeIDs(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeGrant = `-- name: RemoveGrant :execrows
+DELETE FROM node_grants WHERE node_id = $1 AND capability = $2
+`
+
+type RemoveGrantParams struct {
+	NodeID     string
+	Capability string
+}
+
+func (q *Queries) RemoveGrant(ctx context.Context, arg RemoveGrantParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeGrant, arg.NodeID, arg.Capability)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const storeOffer = `-- name: StoreOffer :exec

@@ -107,6 +107,7 @@ func (p *Peer) Open(ctx context.Context, method string, parameters any) (*Stream
 		return nil, fmt.Errorf("encode %s: %w", method, err)
 	}
 	stream := newStream(p, p.side+strconv.FormatUint(p.sequence.Add(1), 10), limitsOf(method).backlog)
+	stream.method = method
 	p.mutex.Lock()
 	if p.closed {
 		p.mutex.Unlock()
@@ -161,6 +162,22 @@ func (p *Peer) deliver(received frame) {
 func (p *Peer) cancel(stream *Stream) {
 	if p.withdraw(stream.id) {
 		stream.finish(nil, ErrStreamEnded)
+	}
+}
+
+func (p *Peer) endCalls(capability Capability, reason error) {
+	p.mutex.Lock()
+	var ended []*Stream
+	for _, stream := range p.calls {
+		if capabilityOf(stream.method) == capability {
+			ended = append(ended, stream)
+		}
+	}
+	p.mutex.Unlock()
+	for _, stream := range ended {
+		if p.withdraw(stream.id) {
+			stream.finish(nil, reason)
+		}
 	}
 }
 

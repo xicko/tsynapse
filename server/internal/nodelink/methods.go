@@ -20,6 +20,7 @@ const (
 const (
 	MethodHello         = "node.hello"
 	MethodOffer         = "node.offer"
+	MethodTrust         = "node.trust"
 	MethodBatteryReport = "battery.report"
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
@@ -56,6 +57,10 @@ type Hello struct {
 
 	Unavailable []Unavailable `json:"unavailable,omitempty"`
 	Machine     *Machine      `json:"machine,omitempty"`
+}
+
+type TrustChanged struct {
+	Capabilities []Capability `json:"capabilities"`
 }
 
 type Offer struct {

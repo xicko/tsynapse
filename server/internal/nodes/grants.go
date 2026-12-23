@@ -1,0 +1,232 @@
+package nodes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/nodes/store"
+)
+
+const (
+	allowAction    = "node.allow"
+	withdrawAction = "node.withdraw"
+	pushCategory   = "devices"
+	selfRefusal    = "a computer cannot allow itself, use another device"
+
+	sourceSetting = "setting"
+	sourceApp     = "app"
+
+	tellTimeout = 5 * time.Second
+)
+
+var permissions = map[nodelink.Capability]string{
+	nodelink.CapabilityADB:      "control phones over ADB",
+	nodelink.CapabilityTerminal: "offer a shell",
+	nodelink.CapabilityAgent:    "run coding agents",
+}
+
+type TrustInput struct {
+	NodeID     string `path:"nodeId" maxLength:"64"`
+	Capability string `path:"capability" enum:"adb,terminal,agent"`
+}
+
+func (i TrustInput) target() string {
+	return i.Capability + ":" + i.NodeID
+}
+
+func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, error) {
+	caller, _ := identity.FromContext(ctx)
+	refusal, err := s.whyNotGiver(ctx, caller)
+	if err != nil {
+		return nil, err
+	}
+	if refusal == "" && caller.DeviceID == input.NodeID {
+		refusal = selfRefusal
+	}
+	if refusal != "" {
+		return nil, s.refuse(ctx, allowAction, input, huma.Error403Forbidden(refusal))
+	}
+	release, err := s.turns.take(ctx, input.NodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	node, row, err := s.find(ctx, input.NodeID)
+	if err != nil {
+		return nil, s.refuse(ctx, allowAction, input, err)
+	}
+	capability := nodelink.Capability(input.Capability)
+	if !slices.Contains(row.Capabilities, input.Capability) {
+		return nil, s.refuse(ctx, allowAction, input, huma.Error409Conflict("this computer does not offer that. Turn it on there first"))
+	}
+	if s.trust.objectionOfSetting(node, capability) == "" {
+		return nil, nil
+	}
+	added, err := s.queries.AddGrant(ctx, store.AddGrantParams{
+		NodeID:          input.NodeID,
+		Capability:      input.Capability,
+		GrantedByLogin:  caller.Login,
+		GrantedByDevice: caller.DeviceID,
+		GrantedByName:   core.ShortName(caller.DeviceName),
+		GrantedAt:       s.dependencies.Now(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store what a node may do: %w", err)
+	}
+	if added == 0 {
+		return nil, nil
+	}
+	node.granted = append(node.granted, capability)
+	s.settle(ctx, node, row, capability)
+	s.announce(ctx, allowAction, input, core.Message{
+		Title: core.ShortName(row.Name),
+		Body:  fmt.Sprintf("May %s now, allowed by %s", permissions[capability], core.ShortName(caller.DeviceName)),
+	})
+	return nil, nil
+}
+
+func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty, error) {
+	caller, _ := identity.FromContext(ctx)
+	if len(caller.Tags) > 0 || caller.Login == "" {
+		return nil, s.refuse(ctx, withdrawAction, input, huma.Error403Forbidden("only a person can take this back, and this device has no login"))
+	}
+	release, err := s.turns.take(ctx, input.NodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	node, row, err := s.find(ctx, input.NodeID)
+	if err != nil {
+		return nil, s.refuse(ctx, withdrawAction, input, err)
+	}
+	capability := nodelink.Capability(input.Capability)
+	removed, err := s.queries.RemoveGrant(ctx, store.RemoveGrantParams{NodeID: input.NodeID, Capability: input.Capability})
+	if err != nil {
+		return nil, fmt.Errorf("remove what a node may do: %w", err)
+	}
+	isFixed := s.trust.objectionOfSetting(node, capability) == ""
+	if removed > 0 {
+		node.granted = slices.DeleteFunc(node.granted, func(granted nodelink.Capability) bool { return granted == capability })
+		if !isFixed {
+			s.settle(ctx, node, row, capability)
+		}
+		s.announce(ctx, withdrawAction, input, core.Message{
+			Title: core.ShortName(row.Name),
+			Body:  fmt.Sprintf("May no longer %s, taken back by %s", permissions[capability], core.ShortName(caller.DeviceName)),
+		})
+	}
+	if isFixed {
+		return nil, s.refuse(ctx, withdrawAction, input, huma.Error409Conflict(trustSetting+" on the hub allows this, so it has to be changed there"))
+	}
+	return nil, nil
+}
+
+func (s *Service) find(ctx context.Context, nodeID string) (candidate, store.Node, error) {
+	row, err := s.queries.FindNode(ctx, nodeID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return candidate{}, store.Node{}, huma.Error404NotFound("the computer is not known")
+	}
+	if err != nil {
+		return candidate{}, store.Node{}, fmt.Errorf("find a node: %w", err)
+	}
+	node := candidate{id: row.ID, name: strings.ToLower(row.Name)}
+	node.nameHolder, err = s.queries.FindClaimedName(ctx, node.name)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return candidate{}, store.Node{}, fmt.Errorf("find who holds the name of a node: %w", err)
+	}
+	node.granted, err = s.grantedTo(ctx, nodeID)
+	return node, row, err
+}
+
+func (s *Service) grantedTo(ctx context.Context, nodeID string) ([]nodelink.Capability, error) {
+	grants, err := s.queries.ListGrantsOfNode(ctx, nodeID)
+	if err != nil {
+		return nil, fmt.Errorf("list what a node may do: %w", err)
+	}
+	return capabilitiesOf(grants), nil
+}
+
+func capabilitiesOf(grants []store.NodeGrant) []nodelink.Capability {
+	var granted []nodelink.Capability
+	for _, grant := range grants {
+		granted = append(granted, nodelink.Capability(grant.Capability))
+	}
+	return granted
+}
+
+func (t trust) describe(node candidate, grants []store.NodeGrant) *NodeTrust {
+	described := &NodeTrust{Given: []GivenTrust{}}
+	for _, capability := range knownCapabilities {
+		if t.everyone || slices.Contains(openCapabilities, capability) {
+			continue
+		}
+		if t.objectionOfSetting(node, capability) == "" {
+			described.Given = append(described.Given, GivenTrust{Capability: string(capability), Source: sourceSetting})
+			continue
+		}
+		for _, grant := range grants {
+			if grant.Capability == string(capability) && !t.from.areNobody() {
+				described.Given = append(described.Given, GivenTrust{Capability: grant.Capability, Source: sourceApp, By: grant.GrantedByName, At: &grant.GrantedAt})
+			}
+		}
+	}
+	return described
+}
+
+func (s *Service) settle(ctx context.Context, node candidate, row store.Node, changed nodelink.Capability) {
+	defer s.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
+	link, linked := s.registry.Link(node.id)
+	if !linked {
+		return
+	}
+	reached := s.trust.judge(node, converted[nodelink.Capability](row.Capabilities))
+	link.Use(reached.used)
+	if !link.Uses(changed) {
+		link.End(changed)
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), tellTimeout)
+	defer cancel()
+	err := link.Tell(ctx, nodelink.MethodTrust, nodelink.TrustChanged{Capabilities: []nodelink.Capability{changed}})
+	if err == nil {
+		return
+	}
+	s.dependencies.Logger.Info("a node has to link again to learn what it may do", "node", node.id, "reason", err)
+	if changed == nodelink.CapabilityAgent {
+		link.Close()
+	}
+}
+
+func (s *Service) refuse(ctx context.Context, action string, input *TrustInput, reason error) error {
+	s.record(ctx, action, input, core.Refused)
+	return reason
+}
+
+func (s *Service) announce(ctx context.Context, action string, input *TrustInput, message core.Message) {
+	s.record(ctx, action, input, core.Succeeded)
+	caller, _ := identity.FromContext(ctx)
+	message.Category = pushCategory
+	message.Key = "trust:" + input.target()
+	message.Urgent = true
+	message.Data = map[string]string{"deviceId": input.NodeID}
+	message.ExcludeDeviceID = caller.DeviceID
+	if err := s.dependencies.Push.Send(context.WithoutCancel(ctx), message); err != nil {
+		s.dependencies.Logger.Error("tell the other devices what a node may do", "node", input.NodeID, "error", err)
+	}
+}
+
+func (s *Service) record(ctx context.Context, action string, input *TrustInput, outcome core.Outcome) {
+	if err := s.dependencies.Audit.Record(ctx, action, input.target(), outcome); err != nil {
+		s.dependencies.Logger.Error("record who changed what a node may do", "node", input.NodeID, "error", err)
+	}
+}

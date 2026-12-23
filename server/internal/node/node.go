@@ -101,14 +101,14 @@ func (n *Node) connect(ctx context.Context) error {
 	for _, offer := range n.offers {
 		maps.Copy(handlers, offer.handlers(hub))
 	}
+	group, ctx := errgroup.WithContext(ctx)
+	runs := &runs{ctx: ctx, group: group, hub: hub, logger: n.logger, restarts: map[nodelink.Capability]context.CancelFunc{}}
+	handlers[nodelink.MethodTrust] = runs.trustChanged
 	hub.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 
-	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error { return hub.peer.Run(ctx) })
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: hub, run: func(offer *offer) {
-			group.Go(func() error { return offer.executor.Run(ctx, hub) })
-		}}
+		announced := &announcer{node: n, hub: hub, run: runs.start}
 		return announced.keep(ctx)
 	})
 	return group.Wait()

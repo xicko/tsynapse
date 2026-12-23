@@ -19,3 +19,12 @@ type Node struct {
 	DisconnectedAt *time.Time
 	Unavailable    []byte
 }
+
+type NodeGrant struct {
+	NodeID          string
+	Capability      string
+	GrantedByLogin  string
+	GrantedByDevice string
+	GrantedByName   string
+	GrantedAt       time.Time
+}
