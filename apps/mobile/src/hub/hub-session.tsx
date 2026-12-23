@@ -3,7 +3,11 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import { forgetDeleted, staleQueries } from '@/events/event-queries';
-import { createEventsConnection, type EventsConnection } from '@/events/events-connection';
+import {
+  createEventsConnection,
+  type EventsConnection,
+  type Ready,
+} from '@/events/events-connection';
 import { createQueryRefresher } from '@/events/query-refresher';
 import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
@@ -14,7 +18,7 @@ import { createQueryClient } from './query-client';
 
 type HubListener = {
   readonly onEvent: (event: HubEvent) => void;
-  readonly onReady: () => void;
+  readonly onReady: (ready: Ready) => void;
 };
 
 export type HubSession = {
@@ -35,11 +39,11 @@ function createSession(hubUrl: string): HubSession {
   const refresher = createQueryRefresher(queryClient);
   const listeners = new Set<HubListener>();
   const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
-    onReady: ({ resumed }) => {
-      if (resumed) void queryClient.invalidateQueries();
+    onReady: (ready) => {
+      if (ready.resumed) void queryClient.invalidateQueries();
       else refresher.refreshAll();
       rememberHeard(hubUrl);
-      for (const { onReady } of listeners) onReady();
+      for (const { onReady } of listeners) onReady(ready);
     },
     onEvent: (event) => {
       forgetDeleted(queryClient, event);

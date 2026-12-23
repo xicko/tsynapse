@@ -16,9 +16,13 @@ function holdsUnsentNote(): boolean {
   return useWaitingStore.getState().notes.some(({ problem }) => problem === undefined);
 }
 
-function askBeforeClosing(event: Event) {
+export function hasUnfinishedWork(): boolean {
   const unfinished = [holdsChosenFile, holdsTerminal, holdsUnsentNote];
-  if (hasTypedText(document) || unfinished.some((holds) => holds())) event.preventDefault();
+  return hasTypedText(document) || unfinished.some((holds) => holds());
+}
+
+function askBeforeClosing(event: Event) {
+  if (hasUnfinishedWork()) event.preventDefault();
 }
 
 export function useKeepUnfinishedWork(): void {

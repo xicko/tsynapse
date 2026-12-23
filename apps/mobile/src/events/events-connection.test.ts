@@ -43,8 +43,8 @@ test('ready after a lost connection is a resume', () => {
   lastSocket().drop();
   expect(connection.getStatus()).toBe('waiting');
   jest.advanceTimersByTime(1_000);
-  lastSocket().receiveEvent('ready');
-  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: true });
+  lastSocket().receiveEvent('ready', { release: '1.2.3' });
+  expect(handlers.onReady).toHaveBeenLastCalledWith({ resumed: true, release: '1.2.3' });
 });
 
 test('ready after a failed first attempt is a resume, since events were missed', () => {

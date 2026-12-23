@@ -22,6 +22,7 @@ import { AppShortcuts } from '@/keyboard/app-shortcuts';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
 import { WithSidebar } from '@/navigation/with-sidebar';
+import { NewPageWatch } from '@/page/new-page-watch';
 import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
 import { AppSheets } from '@/sheets/app-sheets';
@@ -100,6 +101,7 @@ export default function HubLayout() {
             <ShareReceiver />
             <DropAnywhere />
             <NewRequestWatch />
+            <NewPageWatch />
             <OwnBattery />
           </SheetProvider>
         </WaitingChanges>

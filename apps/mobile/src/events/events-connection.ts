@@ -7,9 +7,14 @@ const longestDelay = 30_000;
 
 export type EventsStatus = 'stopped' | 'connecting' | 'open' | 'waiting';
 
+export type Ready = {
+  readonly resumed: boolean;
+  readonly release: string | undefined;
+};
+
 type Handlers = {
   readonly onEvent: (event: HubEvent) => void;
-  readonly onReady: (ready: { readonly resumed: boolean }) => void;
+  readonly onReady: (ready: Ready) => void;
 };
 
 export type EventsConnection = {
@@ -89,7 +94,7 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
       replaceWhenQuiet();
       const event = typeof data === 'string' ? parseHubEvent(data) : undefined;
       if (event?.type === 'ready') {
-        const ready = { resumed };
+        const ready = { resumed, release: event.data?.release };
         failures = 0;
         resumed = false;
         setStatus('open');
