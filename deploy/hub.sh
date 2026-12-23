@@ -392,7 +392,7 @@ make_backup() {
 keep() {
   is_count "${1:-}" || fail 'name how many backups to keep, from 1 to 9999: hub.sh keep 30'
   put_in "$settings" TSYNAPSE_KEEP_BACKUPS "$1"
-  say "from the next backup on, the last $1 stay"
+  say "backups to keep from the next one on: $1"
 }
 
 main() {
