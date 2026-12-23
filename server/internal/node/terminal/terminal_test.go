@@ -311,7 +311,7 @@ func TestBreakingTheWindowEndsTheTerminal(t *testing.T) {
 	t.Parallel()
 	link := connect(t, config.Node{})
 	t.Run("too much input", func(t *testing.T) {
-		opened := link.script(t, "echo busy=$$; echo busy=done; stty raw -echo; exec sleep 600")
+		opened := link.script(t, "stty raw -echo; echo busy=$$; echo busy=done; exec sleep 600")
 		processes := opened.processes("busy", 1)
 		for range 2*nodelink.TerminalWindow + 2 {
 			_ = opened.stream.Send(t.Context(), nodelink.TerminalInput{Data: make([]byte, 8<<10)})
