@@ -13,10 +13,12 @@ import { explain, offlineSince, wayOutOf, type WayOut } from './obstacles';
 
 export type PhoneConnection =
   | { readonly kind: 'checking' | 'connecting'; readonly text: string }
-  | { readonly kind: 'ready'; readonly text: string }
+  | { readonly kind: 'ready' | 'resting'; readonly text: string }
   | { readonly kind: 'missing'; readonly text: string; readonly wayOut: WayOut | undefined };
 
-export const notConnected = 'Not connected to ADB.';
+export const resting = 'Connects with the next action';
+
+const nodeKeepsIdleFor = 10 * 60_000;
 
 export function usePhoneConnection(device: Device): PhoneConnection {
   const focused = useIsFocused();
@@ -26,6 +28,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const { data: nodes } = useNodes();
   const { connect, connecting, answer, refusal, forgetAttempt } = useConnectAdb(device.id);
   const tried = useRef(false);
+  const readyAt = useRef(0);
   const before = useRef({ focused, online: device.online });
   const { id: deviceId, displayName, online } = device;
 
@@ -39,8 +42,18 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const connectsNow = mayConnect && !ready && !asking && !connecting;
 
   useEffect(() => {
-    if (!focused || ready || !online) tried.current = false;
-  }, [focused, ready, online]);
+    if (ready) {
+      readyAt.current = Date.now();
+      return () => {
+        if (Date.now() - readyAt.current < nodeKeepsIdleFor) tried.current = false;
+      };
+    }
+    return undefined;
+  }, [ready]);
+
+  useEffect(() => {
+    if (!focused || !online || missingNode !== undefined) tried.current = false;
+  }, [focused, online, missingNode]);
 
   useEffect(() => {
     if (!connectsNow || tried.current) return;
@@ -93,5 +106,5 @@ export function usePhoneConnection(device: Device): PhoneConnection {
     return { kind: 'missing', text: explain(unread, device, now), wayOut: retry };
   }
   if (!connections) return { kind: 'checking', text: 'Checking…' };
-  return { kind: 'missing', text: notConnected, wayOut: { ...retry, label: 'Connect' } };
+  return { kind: 'resting', text: resting };
 }

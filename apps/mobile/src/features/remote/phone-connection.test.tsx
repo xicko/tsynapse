@@ -14,7 +14,7 @@ import {
 } from '@/testing/open-shell-tab';
 
 import { noAdbNode } from './missing-node';
-import { notConnected } from './phone-connection';
+import { resting } from './phone-connection';
 
 const hub = installFakeHub();
 const connectPath = '/devices/{deviceId}/adb/connect';
@@ -166,6 +166,21 @@ describe('the connection', () => {
   });
 });
 
+describe('a connection that the computer closed because nobody used it', () => {
+  test('stays closed until the next action, so that the phone can sleep', async () => {
+    connectOnRequest();
+    await openShellTab(hub, 'Actions');
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(10 * 60_000));
+    hub.answer('get', connections, { items: [] });
+    await act(() => jest.advanceTimersByTimeAsync(16_000));
+    expect(screen.getByText(resting)).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+    expect(connects()).toBe(1);
+  });
+});
+
 describe('a phone that is gone', () => {
   const lastSeenAt = new Date(2026, 0, 14, 22, 14).toISOString();
   const away = { ...phone, online: false, lastSeenAt };
@@ -311,10 +326,11 @@ describe('without a computer that runs ADB', () => {
     expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
     expect(screen.queryByText(refusal)).toBeNull();
 
+    connectOnRequest();
     hub.answer('get', '/nodes', { items: [adbNode] });
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
-    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
     expect(screen.queryByText(refusal)).toBeNull();
-    expect(await screen.findByRole('button', { name: 'Connect' })).toBeEnabled();
+    expect(connects()).toBe(2);
   });
 });

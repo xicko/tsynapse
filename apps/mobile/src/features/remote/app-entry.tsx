@@ -24,7 +24,7 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
   const name = nameOf(app);
   const offered = app.system ? actions.filter(({ action }) => action !== 'uninstall') : actions;
   return (
-    <YStack px="$4" pb="$3" gap="$2">
+    <YStack px="$4" py="$3" gap="$2">
       <XStack role="group" aria-label={`Actions for ${name}`} flexWrap="wrap" gap="$2">
         {offered.map(({ action, label }) => (
           <Button

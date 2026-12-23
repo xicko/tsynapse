@@ -42,7 +42,9 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
         onPress={hideToast}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        <Icon size={20} color={color} />
+        <View shrink={0}>
+          <Icon size={20} color={color} />
+        </View>
         <YStack flex={1} minW={0} gap="$0.5">
           <Text fontWeight="600" fontSize="$3">
             {title}

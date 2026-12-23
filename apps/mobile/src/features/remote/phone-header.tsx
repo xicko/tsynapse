@@ -13,6 +13,7 @@ const tones: Readonly<Record<PhoneConnection['kind'], BadgeTone>> = {
   checking: 'neutral',
   connecting: 'neutral',
   ready: 'success',
+  resting: 'neutral',
   missing: 'danger',
 };
 
@@ -73,7 +74,7 @@ export function PhoneHeader({ device }: { readonly device: Device }) {
         </XStack>
       </Button>
       {connection.kind === 'missing' ? (
-        <View px="$3" pb="$2" width="100%" maxW={900} self="center">
+        <View px="$3" pb="$2" width="100%" maxW={560} self="center">
           <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
         </View>
       ) : null}
