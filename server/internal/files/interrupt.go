@@ -1,26 +1,6 @@
 package files
 
-import (
-	"context"
-	"time"
-)
-
-var past = time.Unix(1, 0)
-
-func whenDone(ctx context.Context, act func()) func() bool {
-	finished := make(chan struct{})
-	release := context.AfterFunc(ctx, func() {
-		defer close(finished)
-		act()
-	})
-	return func() bool {
-		if release() {
-			return true
-		}
-		<-finished
-		return false
-	}
-}
+import "context"
 
 func (s *Service) untilStopped(ctx context.Context) (context.Context, func()) {
 	ctx, cancel := context.WithCancelCause(ctx)

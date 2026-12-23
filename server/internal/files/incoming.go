@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/deadline"
 )
 
 const (
@@ -57,7 +59,7 @@ func (c *incoming) hurryRest() {
 
 func (c *incoming) dropRest() {
 	if !c.settled {
-		_ = c.setReadDeadline(past)
+		_ = c.setReadDeadline(deadline.Past)
 		c.closeConnection()
 	}
 }
@@ -119,7 +121,7 @@ func atEnd(reader io.Reader) bool {
 
 func (c *incoming) guarded(ctx context.Context, idle time.Duration) (io.Reader, func()) {
 	reader := &impatientReader{ctx: ctx, chunk: c, idle: idle}
-	release := whenDone(ctx, func() { _ = c.setReadDeadline(past) })
+	release := deadline.WhenDone(ctx, func() { _ = c.setReadDeadline(deadline.Past) })
 	return reader, func() {
 		if release() && !reader.broken {
 			_ = c.setReadDeadline(time.Time{})

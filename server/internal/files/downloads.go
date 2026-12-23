@@ -14,6 +14,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/deadline"
 )
 
 func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*huma.StreamResponse, error) {
@@ -88,7 +90,7 @@ func (s *Service) send(response huma.Context, content *os.File, selected section
 	}
 	ctx, done := s.untilStopped(response.Context())
 	defer done()
-	err := outgoingTo(response).copyFrom(ctx, content, selected.length, s.idle)
+	err := deadline.Send(ctx, response, content, selected.length, s.idle)
 	switch {
 	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		s.dependencies.Logger.Error("the content is shorter than its row says", "file", id)
