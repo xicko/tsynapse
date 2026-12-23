@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"errors"
+	"net/url"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -20,6 +21,40 @@ func TestTimesAreReadInUTC(t *testing.T) {
 	if now.Location() != time.UTC {
 		t.Fatalf("location = %v, want UTC", now.Location())
 	}
+}
+
+func TestQueriesAreNotCompiled(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	for address, want := range map[string]string{
+		pool.Config().ConnString():                                "off",
+		withParameter(t, pool.Config().ConnString(), "jit", "on"): "on",
+	} {
+		opened, err := database.Open(t.Context(), address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer opened.Close()
+		var jit string
+		if err := opened.QueryRow(t.Context(), "SHOW jit").Scan(&jit); err != nil {
+			t.Fatal(err)
+		}
+		if jit != want {
+			t.Errorf("jit = %q, want %q", jit, want)
+		}
+	}
+}
+
+func withParameter(t *testing.T, address, name, value string) string {
+	t.Helper()
+	parsed, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := parsed.Query()
+	query.Set(name, value)
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
 }
 
 func TestAnOlderMigrationMayArriveLater(t *testing.T) {

@@ -27,6 +27,9 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("read the database address: %w", err)
 	}
 	settings.AfterConnect = readTimesInUTC
+	if _, chosen := settings.ConnConfig.RuntimeParams["jit"]; !chosen {
+		settings.ConnConfig.RuntimeParams["jit"] = "off"
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, settings)
 	if err != nil {
 		return nil, fmt.Errorf("configure the database pool: %w", err)
