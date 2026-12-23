@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { getTokenValue } from 'tamagui';
 
 import { motion, settle } from '../theme/motion';
 
@@ -8,6 +9,9 @@ const curve = cubicBezier(...settle);
 
 type RevealProps = {
   readonly open: boolean;
+  readonly appears?: boolean;
+  readonly follows?: boolean;
+  readonly inGap?: Parameters<typeof getTokenValue>[0];
   readonly children: ReactNode;
 };
 
@@ -24,25 +28,65 @@ function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
   return open ? children : leavesFor === 0 ? null : last;
 }
 
-export function Reveal({ open, children }: RevealProps) {
+type FoldProps = RevealProps & { readonly openAtFirst: boolean };
+
+function useFoldHeight(open: boolean, isFree: boolean) {
+  const last = useRef(0);
+  const [free, setFree] = useState(isFree);
+  const [measured, setMeasured] = useState<number>();
+
+  useEffect(() => {
+    if (open || !free) return undefined;
+    let frame = requestAnimationFrame(() => {
+      setMeasured(last.current);
+      frame = requestAnimationFrame(() => setFree(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, free]);
+
+  const measure = ({ nativeEvent }: LayoutChangeEvent) => {
+    last.current = nativeEvent.layout.height;
+    if (!free) setMeasured(last.current);
+  };
+  return { free, measured, measure };
+}
+
+function Fold({ open, openAtFirst, follows = false, inGap = '$0', children }: FoldProps) {
   const duration = useReducedMotion() ? 0 : motion.standard;
   const shown = useLastShown(open, children, duration);
-  const [openAtFirst] = useState(open);
-  const [measured, setMeasured] = useState<number>();
-  const natural = measured ?? (openAtFirst ? undefined : 0);
+  const { free, measured, measure } = useFoldHeight(open, openAtFirst && !follows);
+  const natural = free ? undefined : (measured ?? (openAtFirst ? undefined : 0));
+  const out = open && natural !== 0;
+  const gap = Number(getTokenValue(inGap, 'space'));
   return (
     <Animated.View
       aria-hidden={!open}
       style={{
         overflow: 'hidden',
-        height: open ? natural : 0,
-        opacity: open ? 1 : 0,
-        transitionProperty: ['height', 'opacity'],
+        height: open ? natural : free ? measured : 0,
+        marginTop: out ? 0 : -gap,
+        opacity: out ? 1 : 0,
+        transitionProperty: ['height', 'opacity', 'marginTop'],
         transitionDuration: duration,
         transitionTimingFunction: curve,
       }}
     >
-      <View onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.height)}>{shown}</View>
+      <View onLayout={measure}>{shown}</View>
     </Animated.View>
+  );
+}
+
+export function Reveal(props: RevealProps) {
+  const [openAtFirst] = useState(props.open && !props.appears);
+  const [wasOpen, setWasOpen] = useState(props.open);
+  if (props.open && !wasOpen) setWasOpen(true);
+  return props.open || wasOpen ? <Fold {...props} openAtFirst={openAtFirst} /> : null;
+}
+
+export function SmoothHeight({ children }: { readonly children: ReactNode }) {
+  return (
+    <Reveal open follows>
+      {children}
+    </Reveal>
   );
 }

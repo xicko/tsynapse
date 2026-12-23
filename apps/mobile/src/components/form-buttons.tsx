@@ -1,4 +1,4 @@
-import { SheetButton, SheetButtons } from '@tsynapse/ui';
+import { Reveal, SheetButton, SheetButtons, SteadyCaption } from '@tsynapse/ui';
 import { ArrowLeft, type Check } from '@tamagui/lucide-icons';
 import { Text, YStack } from 'tamagui';
 
@@ -23,17 +23,17 @@ export function FormButtons({
 }: FormButtonsProps) {
   return (
     <YStack gap="$3">
-      {problem ? (
+      <Reveal open={problem !== undefined} inGap="$3">
         <Text role="alert" fontSize="$2" color="$dangerText">
           {problem}
         </Text>
-      ) : null}
+      </Reveal>
       <SheetButtons>
         <SheetButton icon={ArrowLeft} onPress={onCancel}>
           Cancel
         </SheetButton>
         <SheetButton look="primary" icon={icon} busy={busy} onPress={onSubmit}>
-          {busy ? busyLabel : submitLabel}
+          <SteadyCaption shown={busy ? busyLabel : submitLabel} others={[submitLabel, busyLabel]} />
         </SheetButton>
       </SheetButtons>
     </YStack>

@@ -88,6 +88,7 @@ export function AddComputerSheet() {
           query={useInstallCommands()}
           loading="Loading the command…"
           failed="No command to show"
+          fits="content"
         >
           {(commands) => <Command commands={commands} />}
         </QueryView>

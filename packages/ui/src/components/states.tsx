@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { Spinner, Text, View, XStack } from 'tamagui';
 import { Button } from './button';
+import { FadeIn } from './fade-in';
+
+const shortWait = 200;
 
 type RetryProps = {
   readonly onRetry?: (() => void) | undefined;
@@ -49,10 +52,12 @@ function RetryButton({ onRetry }: RetryProps) {
 export function LoadingState({ message }: { readonly message: string }) {
   return (
     <View flex={1} justify="center" items="center" bg="$background" aria-busy role="status">
-      <Spinner size="large" color="$color" />
-      <Text mt="$3" color="$textMuted">
-        {message}
-      </Text>
+      <FadeIn after={shortWait}>
+        <Spinner size="large" color="$color" />
+        <Text mt="$3" color="$textMuted">
+          {message}
+        </Text>
+      </FadeIn>
     </View>
   );
 }

@@ -2,7 +2,6 @@ import type { FileArrival } from '@tsynapse/api';
 import { Folder, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, confirm, EmptyState, Section, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
-import { Text } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { OpenReceiveFolder } from '@/features/settings/open-receive-folder';
@@ -58,14 +57,8 @@ function ClearButton() {
     });
   };
   return (
-    <Button
-      justify="flex-start"
-      look="dangerSoft"
-      icon={<Trash2 color="$dangerText" />}
-      busy={isPending}
-      onPress={() => void clear()}
-    >
-      <Text color="$dangerText">{isPending ? 'Clearing…' : 'Clear this list'}</Text>
+    <Button justify="flex-start" icon={Trash2} busy={isPending} onPress={() => void clear()}>
+      {isPending ? 'Clearing…' : 'Clear this list'}
     </Button>
   );
 }
@@ -75,7 +68,12 @@ export function ArrivalsSheet() {
   const arrivals = useArrivals();
   return (
     <BottomSheet id={sheetId} title="Sent to devices" subtitle="In the last 30 days">
-      <QueryView query={arrivals} loading="Loading…" failed="Could not load what was sent">
+      <QueryView
+        query={arrivals}
+        loading="Loading…"
+        failed="Could not load what was sent"
+        fits="content"
+      >
         {(items) =>
           items.length === 0 ? (
             <EmptyState

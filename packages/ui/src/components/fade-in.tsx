@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+
+import { motion, settle } from '../theme/motion';
+
+const curve = cubicBezier(...settle);
+const appearing = { from: { opacity: 0 }, to: { opacity: 1 } };
+
+type FadeInProps = {
+  readonly after?: number;
+  readonly still?: boolean;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly children: ReactNode;
+};
+
+export function FadeIn({ after = 0, still = false, style, children }: FadeInProps) {
+  const isCalm = useReducedMotion();
+  const animation =
+    still || isCalm
+      ? {}
+      : {
+          animationName: appearing,
+          animationDuration: motion.standard,
+          animationDelay: after,
+          animationTimingFunction: curve,
+          animationFillMode: 'backwards' as const,
+        };
+  return <Animated.View style={[style, animation]}>{children}</Animated.View>;
+}

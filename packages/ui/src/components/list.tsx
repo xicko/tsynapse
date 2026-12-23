@@ -5,6 +5,8 @@ import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
+import { FadeIn } from './fade-in';
+import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
 
 const RowFrame = styled(XStack, {
@@ -133,17 +135,33 @@ function RowText({ title, titleLines, detail, problem, danger = false }: RowText
       >
         {title}
       </Text>
-      {problem ? (
+      <Reveal open={Boolean(problem)} inGap="$0.5">
         <Text text="left" fontSize="$2" color="$dangerText" numberOfLines={2}>
           {problem}
         </Text>
-      ) : null}
-      {detail ? (
+      </Reveal>
+      <Reveal open={Boolean(detail)} inGap="$0.5">
         <Text text="left" fontSize="$2" color="$textMuted">
           {detail}
         </Text>
-      ) : null}
+      </Reveal>
     </YStack>
+  );
+}
+
+function RowEnd({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
+  if (!busy && !children) return null;
+  return (
+    <View shrink={0} items="center" justify="center">
+      {children ? <View opacity={busy ? 0 : 1}>{children}</View> : null}
+      {busy ? (
+        <View {...(children ? { position: 'absolute' } : {})}>
+          <FadeIn>
+            <Spinner size="small" color="$textMuted" />
+          </FadeIn>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -181,7 +199,6 @@ export function Row({
 }: RowProps) {
   const off = busy || disabled;
   const holds = onLongPress && !off && Platform.OS !== 'web';
-  const end = busy ? <Spinner size="small" color="$textMuted" /> : trailing;
   return (
     <RowFrame
       {...reachable}
@@ -208,7 +225,7 @@ export function Row({
         problem={problem}
         danger={danger}
       />
-      {end ? <View shrink={0}>{end}</View> : null}
+      <RowEnd busy={busy}>{trailing}</RowEnd>
     </RowFrame>
   );
 }
@@ -234,6 +251,8 @@ export function SwitchRow({
   return (
     <RowFrame
       {...reachable}
+      animation="standard"
+      animateOnly={['opacity']}
       role="switch"
       aria-label={label}
       aria-checked={value ?? false}
@@ -244,8 +263,7 @@ export function SwitchRow({
       onPress={off ? undefined : () => onChange(!value)}
     >
       <RowText title={label} detail={value === undefined ? 'No data' : hint} />
-      {saving ? <Spinner size="small" color="$textMuted" /> : null}
-      <ToggleTrack on={value ?? false} />
+      <ToggleTrack on={value ?? false} busy={saving} />
     </RowFrame>
   );
 }

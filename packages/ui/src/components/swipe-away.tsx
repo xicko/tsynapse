@@ -1,5 +1,5 @@
 import { Trash2 } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import { Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -19,6 +19,8 @@ const leastOfAFlick = 40;
 const sidewaysAfter = 16;
 const upOrDownAfter = 8;
 const calmly = { duration: motion.standard, easing: Easing.bezier(...settle) };
+
+export const RowClosed = createContext<() => void>(() => undefined);
 
 type SwipeAwayProps = {
   readonly label: string;
@@ -54,6 +56,11 @@ function SwipedRow({ label, onAway, children }: SwipeAwayProps) {
   const size = useSharedValue({ width: 0, height: 0 });
   const pulled = useSharedValue(0);
   const left = useSharedValue(1);
+  const tellList = use(RowClosed);
+  const leave = () => {
+    tellList();
+    onAway();
+  };
 
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
     const { width, height } = nativeEvent.layout;
@@ -76,7 +83,7 @@ function SwipedRow({ label, onAway, children }: SwipeAwayProps) {
           if (!isOut) return;
           left.set(
             withTiming(0, calmly, (isClosed) => {
-              if (isClosed) scheduleOnRN(onAway);
+              if (isClosed) scheduleOnRN(leave);
             }),
           );
         }),

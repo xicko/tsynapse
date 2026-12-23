@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { Button } from './button';
+import { FieldNote } from './field-note';
 
 export type Choice<Value> = {
   readonly value: Value;
@@ -42,7 +43,6 @@ function ChoiceButtons<Value extends string | number>({
   isSelected,
   onChoose,
 }: ButtonsProps<Value>) {
-  const note = error ?? hint;
   return (
     <YStack role={role === 'radio' ? 'radiogroup' : 'group'} aria-label={label} gap="$2">
       <Text fontSize="$3" color="$textMuted">
@@ -74,15 +74,7 @@ function ChoiceButtons<Value extends string | number>({
           );
         })}
       </XStack>
-      {note ? (
-        <Text
-          fontSize="$2"
-          role={error ? 'alert' : undefined}
-          color={error ? '$dangerText' : '$textMuted'}
-        >
-          {note}
-        </Text>
-      ) : null}
+      <FieldNote hint={hint} error={error} />
     </YStack>
   );
 }

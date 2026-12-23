@@ -1,6 +1,7 @@
 import { useId, type ComponentProps } from 'react';
 import { Input, Text, YStack } from 'tamagui';
 
+import { FieldNote } from './field-note';
 import { useTypedText } from './typed-texts';
 
 type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id' | 'aria-label'> & {
@@ -25,15 +26,7 @@ export function TextField({ label, hint, error, ...input }: TextFieldProps) {
         aria-invalid={error !== undefined}
         aria-describedby={error || hint ? id : undefined}
       />
-      {error ? (
-        <Text id={id} role="alert" fontSize="$2" color="$dangerText">
-          {error}
-        </Text>
-      ) : hint ? (
-        <Text id={id} fontSize="$2" color="$textMuted">
-          {hint}
-        </Text>
-      ) : null}
+      <FieldNote id={id} hint={hint} error={error} />
     </YStack>
   );
 }

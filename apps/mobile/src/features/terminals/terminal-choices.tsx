@@ -55,6 +55,7 @@ export function TerminalChoices({
         query={useNodes()}
         loading="Looking for your computers…"
         failed="Could not load your computers"
+        fits="content"
       >
         {(nodes) =>
           nodes.length === 0 ? (

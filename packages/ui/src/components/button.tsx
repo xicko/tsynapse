@@ -1,6 +1,8 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Button as BaseButton, Spinner } from 'tamagui';
+import { Button as BaseButton, Spinner, View } from 'tamagui';
+
+import { FadeIn } from './fade-in';
 
 const looks = {
   primary: { theme: 'accent' },
@@ -31,6 +33,19 @@ function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};
 }
 
+type BusyCaptionProps = { readonly spinner: ReactNode; readonly children: ReactNode };
+
+function BusyCaption({ spinner, children }: BusyCaptionProps) {
+  return (
+    <View items="center" justify="center">
+      <BaseButton.Text opacity={0}>{children}</BaseButton.Text>
+      <View position="absolute">
+        <FadeIn>{spinner}</FadeIn>
+      </View>
+    </View>
+  );
+}
+
 function PlainButton({
   look = 'secondary',
   busy = false,
@@ -38,24 +53,29 @@ function PlainButton({
   icon,
   onPress,
   opacity,
+  children,
   ...rest
 }: ButtonProps) {
   const off = busy || disabled;
+  const isOver = busy && !icon && typeof children === 'string';
+  const spinner = <Spinner size="small" color="$color" />;
   return (
     <BaseButton
       animation="quick"
       animateOnly={['transform', 'opacity']}
       pressStyle={pressed}
       {...looks[look]}
-      {...tooltipOf(rest)}
+      {...tooltipOf({ ...rest, children })}
       {...rest}
-      {...(busy ? { icon: <Spinner size="small" color="$color" /> } : icon ? { icon } : {})}
+      {...(busy && !isOver ? { icon: spinner } : icon ? { icon } : {})}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
       aria-busy={busy}
       onPress={off ? undefined : onPress}
-    />
+    >
+      {isOver ? <BusyCaption spinner={spinner}>{children}</BusyCaption> : children}
+    </BaseButton>
   );
 }
 

@@ -6,11 +6,13 @@ export { ChosenMark } from './components/chosen-mark';
 export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-group';
 export { confirm, ConfirmSheet } from './components/confirm-sheet';
 export { useShowsDialogs, useSheetScrollLimit } from './components/dialog-window';
+export { FieldNote } from './components/field-note';
+export { FadeIn } from './components/fade-in';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
 export { PlatformIcon } from './components/platform-icon';
-export { Reveal } from './components/reveal';
+export { Reveal, SmoothHeight } from './components/reveal';
 export { SearchField } from './components/search-field';
 export { Section } from './components/section';
 export {
@@ -20,8 +22,9 @@ export {
   OfflineState,
   StaleNotice,
 } from './components/states';
+export { SteadyCaption } from './components/steady-caption';
 export { SheetButton, SheetButtons } from './components/sheet-buttons';
-export { SwipeAway } from './components/swipe-away';
+export { RowClosed, SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { holdsTypedText, useTypedText } from './components/typed-texts';
 export { ToggleTrack } from './components/toggle';

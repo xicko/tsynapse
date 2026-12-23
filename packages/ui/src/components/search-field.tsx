@@ -2,6 +2,7 @@ import { Search, X } from '@tamagui/lucide-icons';
 import { Input, View, XStack } from 'tamagui';
 
 import { Button } from './button';
+import { FadeIn } from './fade-in';
 
 type SearchFieldProps = {
   readonly label: string;
@@ -18,7 +19,7 @@ export function SearchField({ label, value, maxLength = 200, onChange }: SearchF
         minW={0}
         height={44}
         pl={42}
-        pr={value ? 44 : '$3'}
+        pr={44}
         borderWidth={1}
         borderColor="$borderColor"
         role="searchbox"
@@ -35,17 +36,19 @@ export function SearchField({ label, value, maxLength = 200, onChange }: SearchF
         <Search size={18} color="$textMuted" />
       </View>
       {value ? (
-        <Button
-          look="ghost"
-          position="absolute"
-          r={0}
-          width={44}
-          height={44}
-          p={0}
-          aria-label="Clear the search"
-          icon={X}
-          onPress={() => onChange('')}
-        />
+        <View position="absolute" r={0}>
+          <FadeIn>
+            <Button
+              look="ghost"
+              width={44}
+              height={44}
+              p={0}
+              aria-label="Clear the search"
+              icon={X}
+              onPress={() => onChange('')}
+            />
+          </FadeIn>
+        </View>
       ) : null}
     </XStack>
   );

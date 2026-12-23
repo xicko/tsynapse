@@ -97,6 +97,7 @@ export function AppsCard({ device }: { readonly device: Device }) {
             query={query}
             loading="Asking the phone for its apps…"
             failed="Could not list the apps"
+            fits="content"
           >
             {(apps) => <AppList device={device} apps={apps} />}
           </QueryView>

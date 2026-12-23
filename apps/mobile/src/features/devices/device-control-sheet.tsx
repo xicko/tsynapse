@@ -39,7 +39,12 @@ function DeviceSheet({ deviceId }: SheetPayload) {
       }
     >
       <ScrollView style={{ maxHeight }}>
-        <QueryView query={query} loading="Loading the device…" failed="Could not load the device">
+        <QueryView
+          query={query}
+          loading="Loading the device…"
+          failed="Could not load the device"
+          fits="content"
+        >
           {(loaded) => <DeviceControls device={loaded} leave={hide} />}
         </QueryView>
       </ScrollView>

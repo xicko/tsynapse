@@ -1,3 +1,4 @@
+import { FieldNote } from '@tsynapse/ui';
 import { useId, type ComponentProps } from 'react';
 import { Text, TextArea, YStack } from 'tamagui';
 
@@ -63,16 +64,7 @@ export function MultilineField({
         aria-invalid={error !== undefined}
         aria-describedby={error || hint ? id : undefined}
       />
-      {error || hint ? (
-        <Text
-          id={id}
-          role={error ? 'alert' : undefined}
-          fontSize="$2"
-          color={error ? '$dangerText' : '$textMuted'}
-        >
-          {error ?? hint}
-        </Text>
-      ) : null}
+      <FieldNote id={id} hint={hint} error={error} />
     </YStack>
   );
 }

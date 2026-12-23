@@ -63,7 +63,12 @@ function RuleList() {
   const { nameOf } = useTailnetDevices();
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = rules;
   return (
-    <QueryView query={rules} loading="Loading rules…" failed="Could not load the rules">
+    <QueryView
+      query={rules}
+      loading="Loading rules…"
+      failed="Could not load the rules"
+      fits="content"
+    >
       {(all) => {
         const items = all.filter(({ id }) => !removed.has(id));
         return (

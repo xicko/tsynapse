@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { View, YStack } from 'tamagui';
 
+import { SmoothHeight } from './reveal';
 import { useTypedField } from './use-typed-field';
 
 const widths = { dialog: 480, wide: 640, panel: 420 } as const;
@@ -61,17 +62,12 @@ export function DialogFrame({ form, backdropId, header, children, onClose }: Dia
         <View px="$4" pt="$3">
           {header}
         </View>
-        <YStack
-          ref={body as never}
-          shrink={1}
-          minH={0}
-          gap="$4"
-          px="$4"
-          pt="$3"
-          pb="$4"
-          style={{ overflow: 'auto' as never }}
-        >
-          {children}
+        <YStack ref={body as never} shrink={1} minH={0} style={{ overflow: 'auto' as never }}>
+          <SmoothHeight>
+            <YStack gap="$4" px="$4" pt="$3" pb="$4">
+              {children}
+            </YStack>
+          </SmoothHeight>
         </YStack>
       </YStack>
     </View>

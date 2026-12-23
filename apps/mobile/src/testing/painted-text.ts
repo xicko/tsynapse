@@ -13,17 +13,19 @@ type PaintedText = {
 
 function styleOf({ props }: Host) {
   const style = StyleSheet.flatten([props['style'] as StyleProp<TextStyle>]);
-  const { backgroundColor, color, opacity, position } = style ?? {};
+  const { backgroundColor, color, height, opacity, position } = style ?? {};
   return {
     background: typeof backgroundColor === 'string' ? backgroundColor : undefined,
     color: typeof color === 'string' ? toRgb(color) : undefined,
     opacity: typeof opacity === 'number' ? opacity : 1,
     covers: position === 'absolute',
+    takesNoRoom: height === 0,
   };
 }
 
 function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
-  const { background, color, opacity } = styleOf(host);
+  const { background, color, opacity, takesNoRoom } = styleOf(host);
+  if (takesNoRoom) return [];
   const visible = background !== undefined && background !== 'transparent';
   const own = visible ? toRgb(background) : under;
   const showInside: Show = (inside) => show(mix(inside, under, opacity));

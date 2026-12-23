@@ -3,13 +3,16 @@ import type { ReactNode } from 'react';
 import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
 import { Text, useTheme, XStack, YStack } from 'tamagui';
 
+import { motion } from '../theme/motion';
 import { ToastHost } from '../toast/toast';
 import { Button } from './button';
 import { DialogFrame, type DialogForm } from './dialog-frame';
 import { useShowsDialogs } from './dialog-window';
+import { Reveal } from './reveal';
 
 const maxWidth = 640;
 const corner = 24;
+const calmly = { duration: motion.standard, dampingRatio: 1, overshootClamping: true } as const;
 const wholeWindow = {
   width: '100%',
   height: '100%',
@@ -36,11 +39,11 @@ function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
         <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
           {title}
         </Text>
-        {subtitle ? (
+        <Reveal open={Boolean(subtitle)}>
           <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
             {subtitle}
           </Text>
-        ) : null}
+        </Reveal>
       </YStack>
       <Button
         look="ghost"
@@ -93,6 +96,8 @@ export function BottomSheet({
     <ActionSheet
       id={id}
       gestureEnabled
+      overdrawEnabled={false}
+      openAnimationConfig={calmly}
       indicatorStyle={{ backgroundColor: theme.borderStrong.val, width: 40, height: 4 }}
       containerStyle={{
         backgroundColor: theme.raised.val,

@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ErrorState, LoadingState, StaleNotice } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
+import { ErrorState, FadeIn, LoadingState, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
+import { useState, type ReactNode } from 'react';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { HubAway } from '@/events/hub-away';
@@ -20,11 +20,24 @@ type QueryViewProps<Data> = {
   readonly query: QueryState<Data>;
   readonly loading: string;
   readonly failed: string;
+  readonly fits?: 'page' | 'content';
   readonly children: (data: Data) => ReactNode;
 };
 
-export function QueryView<Data>({ query, loading, failed, children }: QueryViewProps<Data>) {
+const frames = {
+  page: { flex: 1, minHeight: 0 },
+  content: { flexShrink: 1, minHeight: 0 },
+} as const;
+
+function QueryStates<Data>({
+  query,
+  loading,
+  failed,
+  fits = 'page',
+  children,
+}: QueryViewProps<Data>) {
   const { data, error, dataUpdatedAt, refetch } = query;
+  const [wasThere] = useState(data !== undefined);
   const missing = useHubMissing();
   const reach = useReach();
   const offline = useOffline();
@@ -36,14 +49,21 @@ export function QueryView<Data>({ query, loading, failed, children }: QueryViewP
     return (
       <>
         {dataUpdatedAt ? <AgeLine updatedAt={dataUpdatedAt} /> : null}
-        {problem && !(missing && away) ? (
+        <Reveal open={problem !== undefined && !(missing && away)}>
           <StaleNotice message={`${problem} Showing saved data.`} onRetry={retry} />
-        ) : null}
-        {children(data)}
+        </Reveal>
+        <FadeIn still={wasThere} style={frames[fits]}>
+          {children(data)}
+        </FadeIn>
       </>
     );
   }
   if (away || reach !== 'ok') return <HubAway reach={reach} onRetry={retry} />;
   if (problem) return <ErrorState title={failed} message={problem} onRetry={retry} />;
   return <LoadingState message={loading} />;
+}
+
+export function QueryView<Data>(props: QueryViewProps<Data>) {
+  const states = <QueryStates {...props} />;
+  return props.fits === 'content' ? <SmoothHeight>{states}</SmoothHeight> : states;
 }

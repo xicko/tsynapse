@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState, FadeIn } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, View, YStack } from 'tamagui';
@@ -8,7 +8,9 @@ import { useContentSize } from '@/navigation/layout-store';
 
 import { QueryView, type QueryState } from './query-view';
 import { loadMore, type LoadableQuery } from './load-more';
+import { MovingRowView } from './moving-row-view';
 import { useManualRefresh } from './use-manual-refresh';
+import { useMovingRows } from './use-moving-rows';
 
 const usualGap = 12;
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
@@ -33,13 +35,21 @@ type FooterProps = {
 };
 
 export function ListFooter({ loading, failed, onRetry }: FooterProps) {
-  if (loading) return <Spinner p="$4" color="$color" />;
+  if (loading) {
+    return (
+      <FadeIn>
+        <Spinner p="$4" color="$color" />
+      </FadeIn>
+    );
+  }
   if (!failed) return null;
   return (
-    <YStack items="center" gap="$2" p="$4">
-      <Text color="$textMuted">Could not load more.</Text>
-      <Button onPress={onRetry}>Load more</Button>
-    </YStack>
+    <FadeIn>
+      <YStack items="center" gap="$2" p="$4">
+        <Text color="$textMuted">Could not load more.</Text>
+        <Button onPress={onRetry}>Load more</Button>
+      </YStack>
+    </FadeIn>
   );
 }
 
@@ -62,6 +72,7 @@ export function QueryList<Item>({
   const loadNextPage = () =>
     void loadMore({ fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage, refetch });
   const listError = isFetchNextPageError ? null : error;
+  const { rows, markClosed } = useMovingRows({ rows: data ?? [], keyOf, still: columns > 1 });
 
   return (
     <QueryView
@@ -69,16 +80,18 @@ export function QueryList<Item>({
       loading={loading}
       failed={failed}
     >
-      {(items) => (
+      {() => (
         <FlatList
           key={columns}
           testID="query-list"
-          data={items}
+          data={rows}
           numColumns={columns}
-          keyExtractor={keyOf}
+          keyExtractor={({ key }) => key}
           renderItem={({ item }) => (
             <View {...(columns > 1 ? equalShare : {})} maxW={`${100 / columns}%`}>
-              {renderItem(item)}
+              <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
+                {renderItem(item.row)}
+              </MovingRowView>
             </View>
           )}
           columnWrapperStyle={columns > 1 ? { gap } : undefined}
