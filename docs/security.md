@@ -130,6 +130,20 @@ A node installs a new version of itself. **The hub must not get the power to run
 - `pnpm release --install` gives `ssh` the name of the hub after `--`, and refuses names that begin with a dash. The hub checks the SHA-256 of the archive that arrives and then runs the `hub.sh` in it.
 - **A lost key** costs one installation on each computer. **A stolen key** alone is not enough, since the thief also needs the hub. Make a new one by moving the old file away, build a release and run the install command on each computer.
 
+## Updates of the apps
+
+The same rule holds for the app on a phone and on a desktop: the hub hands out files and has no key.
+
+- **Three keys**, one for each kind, are made on the computer that builds the first release and stay in `~/.tsynapse-release`, readable only by their owner. `pnpm release` never prints them or the password of the Android key.
+- **The Android app** takes a file only when the hub names a higher `versionCode`. Before the install it checks the size, the SHA-256, the name of the package and that the certificate is its own. Android then checks the certificate again and refuses an older version.
+- **A test build follows nobody.** It is signed with the debug key of Android, which is public, so everybody could sign an app for it. A release refuses to contain such an app.
+- **The app may install apps** only after the owner allowed it in the settings of Android. It uses that for its own package alone, and names it in the request.
+- **The desktop app** checks the signature with the key that was built into it. The signature also holds the version, so a hub cannot offer an old app under a new number. The file always comes from the address of the hub, whatever the answer names.
+- **Plain http** is used only when the address of the hub leads to the tailnet or to the same computer. Any other hub needs https.
+- **The version before** is a copy of the app that ran, in the settings folder of the app. Whoever can write there can also change the app itself.
+- **What a hub in wrong hands can still do:** keep updates from the apps. The page with **Get the Android app** can also offer another app to a phone that has none yet. So install the first one while you trust the hub.
+- **A lost key** costs one installation by hand on each device.
+
 ## The hub in Docker
 
 - The container has no capabilities, a read-only file system and the user 10001. Its Tailscale socket gives that user the right to ask, not to change anything, as long as nobody makes 10001 a Tailscale operator.
@@ -197,7 +211,7 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 - An answer to `tsyn news` may have 16 MiB and 1,000 entries, and is never unpacked. So whoever answers in place of the hub cannot fill the memory of the computer.
 - A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
 - macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic while Tailscale is connected. The page cannot check that, only the node does. Without Tailscale the page shows what answers at the address of the hub.
-- Updates stay off until the owner adds a signing key. See `apps/desktop/README.md`.
+- An app that was built without the key for updates never looks for one. What the others check is under [Updates of the apps](#updates-of-the-apps).
 
 ## Receiving files
 

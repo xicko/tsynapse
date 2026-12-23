@@ -83,14 +83,16 @@ It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edi
 
 ## 4. The phone
 
-Connect the phone with USB debugging to the computer with this repository:
+**Android.** Turn on Tailscale on the phone, open the address of the hub in its browser and go to **Settings > Get the Android app**. Install the file that arrives. Android asks once whether the browser may install apps. The entry is there when the hub has a release with the Android app, see step 1.
+
+To try a change from this repository, connect the phone with USB debugging instead. Such a test build is signed with a key that everybody knows, so it never takes an update from the hub:
 
 ```bash
 cd apps/mobile
 npx expo run:android --variant release --device
 ```
 
-Turn on Tailscale on the phone. On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The app then leads once through the three permissions it needs. They stay under **Settings > Background Services**.
+**Connect it.** On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The app then leads once through the three permissions it needs. They stay under **Settings > Background Services**.
 
 For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`. The hub finds the key by itself. With several keys in that folder it uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
@@ -136,6 +138,15 @@ It keeps the settings of the computer. The node of the desktop app changes only 
 After an update, macOS may ask again whether `tsyn` may open a folder such as Downloads or find devices on the local network, because it knows a program by its content.
 
 An open page of the web app loads itself again. With typed text, an upload or an open terminal it only offers to.
+
+**The Android app follows by itself** when it came from the hub. It looks every hour and after it reaches a hub with another version, downloads over Wi-Fi, and installs when it was off the screen for 10 minutes and has nothing to do. Then notifications, transfers and the connection go on without the app being opened. **Settings > Version** shows both versions, what it waits for, a switch and **Install now**, which also uses mobile data.
+
+- Press **Allow this app to install its updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
+- **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Notes** first.
+
+**The desktop app follows by itself on a Mac** when `pnpm release --desktop` built it. It downloads in the background and installs while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > Desktop app** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. Install such an app by hand once: an older one has no key.
+
+An iPhone only says that it is older than the hub.
 
 ## Go back
 
@@ -239,6 +250,8 @@ If a computer writes `another computer answers at the address of the hub` instea
 | Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status` |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
+| The app on the phone does not update | **Settings > Version** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
+| The desktop app came back in the old version | **Settings > Desktop app** says why. It tries that version again only when you press **Install and start again** |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
 To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. If you have a line with `hub.sh backup` in `crontab -e`, take it out too.
