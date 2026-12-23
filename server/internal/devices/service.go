@@ -61,7 +61,9 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 	}
 	devices := make([]core.Device, 0, len(rows))
 	for _, row := range rows {
-		devices = append(devices, toCoreDevice(store.GetDeviceRow(row)))
+		device := toCoreDevice(store.GetDeviceRow(row))
+		device.HeardAt = s.heard.from(device.ID)
+		devices = append(devices, device)
 	}
 	return devices, nil
 }
@@ -103,7 +105,12 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 	if row.BatteryMeasuredAt != nil {
 		batteryAt = *row.BatteryMeasuredAt
 	}
+	appVersion := ""
+	if row.FactAppVersion != nil {
+		appVersion = *row.FactAppVersion
+	}
 	return core.Device{
+		AppVersion:    appVersion,
 		ID:            row.Device.ID,
 		Name:          row.Device.Name,
 		OwnName:       config.Name,

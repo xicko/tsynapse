@@ -798,6 +798,24 @@
         ],
         "type": "object"
       },
+      "DatabaseTable": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "With its indexes",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
       "DecideApprovalInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1336,6 +1354,174 @@
         "required": [
           "capability",
           "source"
+        ],
+        "type": "object"
+      },
+      "HubComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "version",
+          "linked"
+        ],
+        "type": "object"
+      },
+      "HubDatabase": {
+        "additionalProperties": false,
+        "properties": {
+          "connections": {
+            "description": "In use now",
+            "format": "int32",
+            "type": "integer"
+          },
+          "largestTables": {
+            "items": {
+              "$ref": "#/components/schemas/DatabaseTable"
+            },
+            "type": "array"
+          },
+          "mostConnections": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sizeBytes",
+          "connections",
+          "mostConnections",
+          "largestTables"
+        ],
+        "type": "object"
+      },
+      "HubDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "appVersion": {
+            "type": "string"
+          },
+          "batteryAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "heardAt": {
+            "description": "Its last request since the start of the hub",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notificationsAt": {
+            "description": "When it last reported its notifications, also when there were none",
+            "format": "date-time",
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "online"
+        ],
+        "type": "object"
+      },
+      "HubDisk": {
+        "additionalProperties": false,
+        "properties": {
+          "freeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "freeBytes",
+          "totalBytes"
+        ],
+        "type": "object"
+      },
+      "HubStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "items": {
+              "$ref": "#/components/schemas/HubComputer"
+            },
+            "type": "array"
+          },
+          "database": {
+            "$ref": "#/components/schemas/HubDatabase"
+          },
+          "devices": {
+            "description": "The devices that have told the hub something",
+            "items": {
+              "$ref": "#/components/schemas/HubDevice"
+            },
+            "type": "array"
+          },
+          "disk": {
+            "$ref": "#/components/schemas/HubDisk",
+            "description": "The disk with the files. Absent when it cannot be measured"
+          },
+          "lastBackupAt": {
+            "description": "Absent when the hub knows of no backup",
+            "format": "date-time",
+            "type": "string"
+          },
+          "push": {
+            "description": "The ways that are set up",
+            "items": {
+              "$ref": "#/components/schemas/PushWay"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "text": {
+            "description": "All of this to read or to pass on. It has the names of devices, and no address, login, note or notification",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "startedAt",
+          "database",
+          "push",
+          "computers",
+          "devices",
+          "text"
         ],
         "type": "object"
       },
@@ -2641,63 +2827,30 @@
         ],
         "type": "object"
       },
-      "ReadMessage": {
+      "PushWay": {
         "additionalProperties": false,
         "properties": {
-          "id": {
-            "description": "Which message it was. One that is older than the newest with this key takes nothing back",
-            "maxLength": 200,
+          "name": {
             "type": "string"
           },
-          "key": {
-            "maxLength": 200,
-            "minLength": 1,
+          "state": {
+            "enum": [
+              "unknown",
+              "works",
+              "fails",
+              "refused"
+            ],
             "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "id"
-        ],
-        "type": "object"
-      },
-      "ReadMessagesInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadMessage"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "type": "object"
-      },
-      "RemovalsInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NotificationRemoval"
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "type": "array"
           },
-          "sentAt": {
-            "description": "The time of this request, by the clock of the device",
+          "workedAt": {
+            "description": "Since the start of the hub",
             "format": "date-time",
             "type": "string"
           }
         },
         "required": [
-          "sentAt",
-          "items"
+          "name",
+          "state"
         ],
         "type": "object"
       },
@@ -5230,29 +5383,15 @@
         ]
       }
     },
-    "/hub-proof": {
+    "/hub/status": {
       "get": {
-        "operationId": "prove-hub",
-        "parameters": [
-          {
-            "description": "32 bytes by chance, that the hub signs together with the id of its computer",
-            "explode": false,
-            "in": "query",
-            "name": "challenge",
-            "required": true,
-            "schema": {
-              "description": "32 bytes by chance, that the hub signs together with the id of its computer",
-              "pattern": "^[0-9a-f]{64}$",
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "get-hub-status",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Proof"
+                  "$ref": "#/components/schemas/HubStatus"
                 }
               }
             },
@@ -5269,9 +5408,9 @@
             "description": "Error"
           }
         },
-        "summary": "Prove to a computer that this is still its hub, also on a new server",
+        "summary": "How the hub is doing",
         "tags": [
-          "nodes"
+          "hub"
         ]
       }
     },

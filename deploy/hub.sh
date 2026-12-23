@@ -8,7 +8,7 @@ usage='The tsynapse hub of this computer.
                                login it belongs to the owner of this computer
   hub.sh start                 start the hub, also after a change in hub.env
   hub.sh stop                  stop the hub
-  hub.sh status                show what runs
+  hub.sh status                show what runs and how the hub is doing
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer,
@@ -128,6 +128,50 @@ start_again() {
   else
     say "the hub does not start. See why with: $home/hub.sh logs"
   fi
+}
+
+forget_unfinished() {
+  rm -f "$home"/backups/tsynapse-*.tar.part
+}
+
+save() {
+  forget_unfinished
+  name=tsynapse-$(date -u +%Y-%m-%dT%H%M%SZ)$1.tar
+  mkdir -p "$home/backups"
+  if compose up --detach --wait database >&2 && run_once backup </dev/null >"$home/backups/$name.part"; then
+    mv -f "$home/backups/$name.part" "$home/backups/$name"
+    echo "$name"
+    return
+  fi
+  forget_unfinished
+  return 1
+}
+
+newest_backup() {
+  ls -r "$home/backups" 2>/dev/null | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$' | head -n 1
+}
+
+is_count() {
+  case $1 in
+    '' | 0* | *[!0-9]* | ?????*) return 1 ;;
+  esac
+}
+
+rotate() {
+  needed=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
+  left=$(value_in "$settings" TSYNAPSE_KEEP_BACKUPS)
+  left=${left:-7}
+  if ! is_count "$left"; then
+    say "no old backup was deleted, because TSYNAPSE_KEEP_BACKUPS=$left in $settings is not a number from 1 to 9999"
+    return
+  fi
+  for name in $(cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$'); do
+    if [ "$left" -gt 0 ]; then
+      left=$((left - 1))
+    elif [ "$name" != "$needed" ] && [ "$name" != "$kept" ]; then
+      rm -f "$home/backups/$name"
+    fi
+  done
 }
 
 check_computer() {
@@ -398,6 +442,9 @@ main() {
       open_hub
       say "version $version in $home"
       compose ps
+      compose exec -T hub tsyn status || say "the hub does not answer. See why with: $home/hub.sh logs"
+      newest=$(newest_backup)
+      say "newest backup in $home/backups: ${newest:-none}"
       ;;
     logs)
       open_hub

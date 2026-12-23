@@ -38,6 +38,7 @@ Usage:
   tsyn restore        read a backup from standard input
   tsyn import-tsync   show what can be copied from tsync, or copy it
   tsyn health         ask the hub on this computer if it is ready
+  tsyn status         print how the hub on this computer is doing
   tsyn openapi        print the API description
   tsyn version        print the version
 

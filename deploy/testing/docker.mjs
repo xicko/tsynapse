@@ -99,6 +99,10 @@ async function compose() {
   if (!existsSync(file)) stop(`no ${file}`);
   const [action, ...rest] = words.slice(words.indexOf('--file') + 2);
   if (action === 'run') return runOnce(version, rest.slice(rest.indexOf('once') + 1));
+  if (action === 'exec') {
+    if (!state.running) stop('service "hub" is not running');
+    console.log(`${rest.join(' ')} of ${state.running}`);
+  }
   if (action === 'stop') state.running = null;
   if (action === 'down') {
     state.running = null;

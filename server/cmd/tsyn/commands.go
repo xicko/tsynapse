@@ -32,6 +32,7 @@ var commands = map[string]command{
 	"restore":      runRestore,
 	"import-tsync": runImport,
 	"health":       runHealth,
+	"status":       runStatus,
 	"find-hub":     runFindHub,
 }
 
@@ -106,6 +107,22 @@ func runHealth(ctx context.Context, arguments []string, _ io.Reader, output io.W
 		return err
 	}
 	return hub.CheckReady(ctx, settings)
+}
+
+func runStatus(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
+	if err := parse(newOptions("status", output), arguments); err != nil {
+		return err
+	}
+	settings, err := config.LoadHub()
+	if err != nil {
+		return err
+	}
+	text, err := hub.ReadStatus(ctx, settings)
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(output, text)
+	return err
 }
 
 func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {

@@ -36,6 +36,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
 	"github.com/xicko/tsynapse/server/internal/settings"
+	"github.com/xicko/tsynapse/server/internal/status"
 	"github.com/xicko/tsynapse/server/internal/terminals"
 	"github.com/xicko/tsynapse/server/internal/version"
 	"github.com/xicko/tsynapse/server/internal/web"
@@ -110,6 +111,7 @@ func (h *Hub) buildModules() []core.Module {
 		agentsService,
 		programs.New(dependencies),
 		h.care,
+		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService}),
 	}
 }
 

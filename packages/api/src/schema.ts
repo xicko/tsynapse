@@ -675,15 +675,15 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/hub-proof': {
+  readonly '/hub/status': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Prove to a computer that this is still its hub, also on a new server */
-    readonly get: operations['prove-hub'];
+    /** How the hub is doing */
+    readonly get: operations['get-hub-status'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -1429,6 +1429,14 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly DatabaseTable: {
+      readonly name: string;
+      /**
+       * Format: int64
+       * @description With its indexes
+       */
+      readonly sizeBytes: number;
+    };
     readonly DecideApprovalInputBody: {
       /** @enum {string} */
       readonly decision: 'allow' | 'deny';
@@ -1648,6 +1656,68 @@ export interface components {
        * @enum {string}
        */
       readonly source: 'setting' | 'app';
+    };
+    readonly HubComputer: {
+      readonly deviceId: string;
+      readonly linked: boolean;
+      readonly name: string;
+      readonly version: string;
+    };
+    readonly HubDatabase: {
+      /**
+       * Format: int32
+       * @description In use now
+       */
+      readonly connections: number;
+      readonly largestTables: readonly components['schemas']['DatabaseTable'][];
+      /** Format: int32 */
+      readonly mostConnections: number;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+    };
+    readonly HubDevice: {
+      readonly appVersion?: string;
+      /** Format: date-time */
+      readonly batteryAt?: string;
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description Its last request since the start of the hub
+       */
+      readonly heardAt?: string;
+      readonly name: string;
+      /**
+       * Format: date-time
+       * @description When it last reported its notifications, also when there were none
+       */
+      readonly notificationsAt?: string;
+      readonly online: boolean;
+    };
+    readonly HubDisk: {
+      /** Format: int64 */
+      readonly freeBytes: number;
+      /** Format: int64 */
+      readonly totalBytes: number;
+    };
+    readonly HubStatus: {
+      readonly computers: readonly components['schemas']['HubComputer'][];
+      readonly database: components['schemas']['HubDatabase'];
+      /** @description The devices that have told the hub something */
+      readonly devices: readonly components['schemas']['HubDevice'][];
+      /** @description The disk with the files. Absent when it cannot be measured */
+      readonly disk?: components['schemas']['HubDisk'];
+      /**
+       * Format: date-time
+       * @description Absent when the hub knows of no backup
+       */
+      readonly lastBackupAt?: string;
+      /** @description The ways that are set up */
+      readonly push: readonly components['schemas']['PushWay'][];
+      /** Format: date-time */
+      readonly startedAt: string;
+      /** @description All of this to read or to pass on. It has the names of devices, and no address, login, note or notification */
+      readonly text: string;
+      readonly version: string;
     };
     readonly IntroduceInputBody: {
       readonly name: string;
@@ -2105,21 +2175,15 @@ export interface components {
       readonly accepts?: 'notification' | 'data';
       readonly token: string;
     };
-    readonly ReadMessage: {
-      /** @description Which message it was. One that is older than the newest with this key takes nothing back */
-      readonly id: string;
-      readonly key: string;
-    };
-    readonly ReadMessagesInputBody: {
-      readonly items: readonly components['schemas']['ReadMessage'][];
-    };
-    readonly RemovalsInputBody: {
-      readonly items: readonly components['schemas']['NotificationRemoval'][];
+    readonly PushWay: {
+      readonly name: string;
+      /** @enum {string} */
+      readonly state: 'unknown' | 'works' | 'fails' | 'refused';
       /**
        * Format: date-time
-       * @description The time of this request, by the clock of the device
+       * @description Since the start of the hub
        */
-      readonly sentAt: string;
+      readonly workedAt?: string;
     };
     readonly ReportADBPortInputBody: {
       /**
@@ -2307,6 +2371,7 @@ export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
   components['schemas']['CreateNotificationRuleInputBody'];
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
+export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
 export type Device = components['schemas']['Device'];
 export type DeviceConfig = components['schemas']['DeviceConfig'];
@@ -2320,6 +2385,11 @@ export type FileArrival = components['schemas']['FileArrival'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type GivenTrust = components['schemas']['GivenTrust'];
+export type HubComputer = components['schemas']['HubComputer'];
+export type HubDatabase = components['schemas']['HubDatabase'];
+export type HubDevice = components['schemas']['HubDevice'];
+export type HubDisk = components['schemas']['HubDisk'];
+export type HubStatus = components['schemas']['HubStatus'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
@@ -2361,9 +2431,7 @@ export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type Proof = components['schemas']['Proof'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
-export type ReadMessage = components['schemas']['ReadMessage'];
-export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
-export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
+export type PushWay = components['schemas']['PushWay'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
@@ -3813,12 +3881,9 @@ export interface operations {
       };
     };
   };
-  readonly 'prove-hub': {
+  readonly 'get-hub-status': {
     readonly parameters: {
-      readonly query: {
-        /** @description 32 bytes by chance, that the hub signs together with the id of its computer */
-        readonly challenge: string;
-      };
+      readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
@@ -3831,7 +3896,7 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['Proof'];
+          readonly 'application/json': components['schemas']['HubStatus'];
         };
       };
       /** @description Error */

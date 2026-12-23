@@ -86,6 +86,8 @@ type Device struct {
 	AlertsEnabled bool
 	ADBPort       int
 	ADBGuessed    bool
+	AppVersion    string
+	HeardAt       time.Time
 }
 
 type Devices interface {

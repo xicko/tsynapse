@@ -44,6 +44,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
+| `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
@@ -205,6 +206,16 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
 | `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
+
+## How the hub is doing
+
+`GET /hub/status` has the version, the start, the disk with the files, the size of the database and its largest tables, the last backup, the state of each push way, the linked computers with their versions, and for each device its last request, battery and notifications. The app shows it under **Settings > Hub**.
+
+- **`text` in the answer is made by the hub**, so the button in the app and `hub.sh status` give the same words. It has the names of devices, and no address, login, note or notification.
+- **`tsyn status`** asks over the address the hub listens on, like `tsyn health`, but as an ordinary caller. A hub computer with a tag that is not in `TSYN_ALLOWED_TAGS` is refused like any other device, and `hub.sh status` says so.
+- **The last request of a device and the state of push** are in memory and start again with the hub.
+- **The last backup** comes from whoever implements `status.Backups`. Without it the field is absent. `hub.sh status` names the newest file in its folder by itself.
+- **The log** names the device and the app of each request, also when it was refused, and the address when Tailscale does not know the caller. Health checks that succeed are left out. A request of more than 2 seconds is a warning, unless it is a socket or moves more than 1 MiB.
 
 ## What a device is
 
