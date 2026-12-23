@@ -57,6 +57,7 @@ type Node struct {
 	SearchPath      string     `env:"NODE_PATH"`
 	ReceiveDir      string     `env:"RECEIVE_DIR"`
 	ReceivePort     uint16     `env:"RECEIVE_PORT"`
+	StayAwake       bool       `env:"NODE_STAY_AWAKE" envDefault:"true"`
 
 	NotificationReader string `env:"NOTIFICATION_READER"`
 }

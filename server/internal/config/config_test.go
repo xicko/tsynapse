@@ -99,6 +99,17 @@ func loadWithAliases(t *testing.T, setting string) (Hub, error) {
 	return LoadHub()
 }
 
+func TestANodeStaysAwakeUnlessItsOwnerSaysNo(t *testing.T) {
+	t.Setenv("TSYN_HUB_URL", "http://hub.test")
+	if settings, err := LoadNode(); err != nil || !settings.StayAwake {
+		t.Fatalf("LoadNode() = %v, %v", settings.StayAwake, err)
+	}
+	t.Setenv("TSYN_NODE_STAY_AWAKE", "false")
+	if settings, err := LoadNode(); err != nil || settings.StayAwake {
+		t.Fatalf("LoadNode() = %v, %v, want the choice of the owner", settings.StayAwake, err)
+	}
+}
+
 func TestLoadNodeReadsWhereFilesLand(t *testing.T) {
 	t.Setenv("TSYN_HUB_URL", "http://hub.test")
 	settings, err := LoadNode()

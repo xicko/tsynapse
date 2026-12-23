@@ -4,15 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const forgottenAfter = 10 * time.Minute
+
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
+	usage    usage
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -29,6 +33,13 @@ func (e *Executor) Available(ctx context.Context) error {
 	}
 	_, err := findShell(ctx, e.settings.Shell)
 	return err
+}
+
+func (e *Executor) Busy() string {
+	if e.usage.isWithin(forgottenAfter) {
+		return "a terminal is in use"
+	}
+	return ""
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -56,7 +67,8 @@ func (e *Executor) open(ctx context.Context, body json.RawMessage, stream *nodel
 		e.logger.Error("start a shell", "error", err)
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the shell could not be started")
 	}
-	exitCode, err := newSession(console, stream, e.logger).run(ctx)
+	defer e.usage.open()()
+	exitCode, err := newSession(console, stream, &e.usage, e.logger).run(ctx)
 	if err != nil {
 		return nil, err
 	}

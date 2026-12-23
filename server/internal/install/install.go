@@ -24,6 +24,7 @@ type Options struct {
 	Capabilities string
 	AgentRoots   string
 	ReceiveDir   string
+	StayAwake    string
 }
 
 func (c Computer) Install(ctx context.Context, options Options, output io.Writer) error {

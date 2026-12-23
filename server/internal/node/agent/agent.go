@@ -99,6 +99,15 @@ func (e *Executor) Check(context.Context) error {
 	return nil
 }
 
+func (e *Executor) Busy() string {
+	for _, running := range e.running() {
+		if running.isBusy() {
+			return "an agent works or waits for an answer"
+		}
+	}
+	return ""
+}
+
 func (e *Executor) isBusy() bool {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()

@@ -101,6 +101,12 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - The one that waits says who works and for which hub, in its log and in the settings of the desktop app. It does nothing else.
 - Nodes of two accounts on one computer do not see each other's locks, and older programs take none. The hub counts when a link takes the place of one that was heard in the last 10 seconds. From the third time within 10 minutes on, `GET /nodes` returns a `problem` for that computer.
 
+**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, or whether an open terminal had input or output in the last 10 minutes.
+
+- It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.
+- On battery it does so only above 20 percent, and not at all when the battery cannot be read.
+- `TSYN_NODE_STAY_AWAKE=false`, `tsyn install --stay-awake false` or the switch in the desktop app turn it off.
+
 ## Mirrored notifications
 
 A device collects its notifications in a queue and hands them over in batches of up to 100: a phone with `POST /devices/{deviceId}/notifications/batch`, a computer with `notifications.mirrorBatch` over the node link. The calls for a single notification stay for older apps and nodes.

@@ -17,6 +17,7 @@ const (
 	capabilitiesSetting = "TSYN_NODE_CAPABILITIES"
 	rootsSetting        = "TSYN_AGENT_ROOTS"
 	receiveSetting      = "TSYN_RECEIVE_DIR"
+	awakeSetting        = "TSYN_NODE_STAY_AWAKE"
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
@@ -61,6 +62,12 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	}
 	if options.ReceiveDir != "" {
 		values[receiveSetting] = options.ReceiveDir
+	}
+	if options.StayAwake != "" {
+		if options.StayAwake != "true" && options.StayAwake != "false" {
+			return nil, nil, errors.New("--stay-awake is either true or false")
+		}
+		values[awakeSetting] = options.StayAwake
 	}
 	if err := checkFolders(values); err != nil {
 		return nil, nil, err

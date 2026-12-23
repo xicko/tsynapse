@@ -19,6 +19,7 @@ const (
 type session struct {
 	console  *console
 	stream   *nodelink.Stream
+	usage    *usage
 	logger   *slog.Logger
 	window   *nodelink.Window
 	reads    chan []byte
@@ -28,10 +29,11 @@ type session struct {
 	exited   chan int
 }
 
-func newSession(console *console, stream *nodelink.Stream, logger *slog.Logger) *session {
+func newSession(console *console, stream *nodelink.Stream, usage *usage, logger *slog.Logger) *session {
 	return &session{
 		console: console,
 		stream:  stream,
+		usage:   usage,
 		logger:  logger,
 		window:  nodelink.NewWindow(nodelink.TerminalWindow),
 		reads:   make(chan []byte, pendingReads),
@@ -87,6 +89,7 @@ func (s *session) read(ctx context.Context) {
 		buffer := make([]byte, readSize)
 		count, err := s.console.read(buffer)
 		if count > 0 {
+			s.usage.mark()
 			select {
 			case s.reads <- buffer[:count]:
 			case <-ctx.Done():
@@ -138,6 +141,7 @@ func (s *session) receive(ctx context.Context) error {
 		if len(input.Data) == 0 {
 			continue
 		}
+		s.usage.mark()
 		select {
 		case s.typed <- input.Data:
 		default:

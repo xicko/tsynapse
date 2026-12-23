@@ -80,6 +80,19 @@ func TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings(t *testing.T) {
 	}
 }
 
+func TestTheChoiceToSleepIsKept(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	if value, set := laptop.values(t)[awakeSetting]; set {
+		t.Fatalf("%s = %q without a choice", awakeSetting, value)
+	}
+	laptop.mustInstall(t, Options{StayAwake: "false"})
+	laptop.mustInstall(t, Options{})
+	if value := laptop.values(t)[awakeSetting]; value != "false" {
+		t.Fatalf("%s = %q, want the choice of the owner", awakeSetting, value)
+	}
+}
+
 func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)
@@ -151,6 +164,7 @@ func TestBadOptionsChangeNothing(t *testing.T) {
 		"agent without folders":    {Options{Hub: hubAddress, Capabilities: "agent"}, "--agent-roots"},
 		"files without a folder":   {Options{Hub: hubAddress, Capabilities: "files"}, "--receive-dir"},
 		"files in a relative path": {Options{Hub: hubAddress, Capabilities: "files", ReceiveDir: "in"}, `"in" is not a full path`},
+		"awake for how long":       {Options{Hub: hubAddress, StayAwake: "always"}, "--stay-awake is either true or false"},
 		"agent in a relative path": {Options{Hub: hubAddress, Capabilities: "agent", AgentRoots: "code"}, `"code" is not a full path`},
 	} {
 		t.Run(name, func(t *testing.T) {

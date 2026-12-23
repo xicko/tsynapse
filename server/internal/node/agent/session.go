@@ -271,6 +271,12 @@ func (s *session) enter(state string) {
 	}
 }
 
+func (s *session) isBusy() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.ending == "" && (s.state == stateWorking || len(s.asking) > 0)
+}
+
 func (s *session) closeIdle() {
 	s.mutex.Lock()
 	stillIdle := s.state == stateIdle && s.ending == ""
