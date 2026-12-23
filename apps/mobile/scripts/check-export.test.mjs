@@ -45,6 +45,12 @@ test('a missing asset fails', () => {
   assert.match(stderr, /icon\.1f\.png, which is missing/);
 });
 
+test('an export with the whole icon library fails', () => {
+  const icons = (count) => ({ 'index.html': page, [entry]: 'viewBox:"0 0 24 24",'.repeat(count) });
+  assert.equal(check(icons(300)).status, 0);
+  assert.match(check(icons(301)).stderr, /contain 301 icons/);
+});
+
 for (const [name, value] of [
   ['tailnet address', ['100', '101', '102', '103'].join('.')],
   ['tailnet name', ['hub', 'example', 'ts', 'net'].join('.')],
