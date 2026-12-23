@@ -36,24 +36,7 @@ type dialer struct {
 
 func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 	var device string
-	client := &http.Client{
-		Transport: &http.Transport{
-			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-				connection, err := (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, network, address)
-				if err != nil {
-					return nil, err
-				}
-				if device, err = d.recognize(ctx, connection.LocalAddr(), connection.RemoteAddr()); err != nil {
-					return nil, errors.Join(err, connection.Close())
-				}
-				return connection, nil
-			},
-			DisableKeepAlives:     true,
-			ResponseHeaderTimeout: dialTimeout,
-			TLSHandshakeTimeout:   dialTimeout,
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := d.client(0, func(recognized string) { device = recognized })
 	connection, response, err := websocket.Dial(ctx, d.address, &websocket.DialOptions{HTTPClient: client})
 	if response != nil && response.Body != nil {
 		defer func() { _ = response.Body.Close() }()
@@ -62,6 +45,30 @@ func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 		return nil, "", fmt.Errorf("reach the hub: %w", err)
 	}
 	return connection, device, nil
+}
+
+func (d dialer) client(idle time.Duration, reached func(device string)) *http.Client {
+	return &http.Client{
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				connection, err := (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, network, address)
+				if err != nil {
+					return nil, err
+				}
+				device, err := d.recognize(ctx, connection.LocalAddr(), connection.RemoteAddr())
+				if err != nil {
+					return nil, errors.Join(err, connection.Close())
+				}
+				reached(device)
+				return connection, nil
+			},
+			DisableKeepAlives:     idle == 0,
+			IdleConnTimeout:       idle,
+			ResponseHeaderTimeout: dialTimeout,
+			TLSHandshakeTimeout:   dialTimeout,
+		},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }
 
 func (d dialer) recognize(ctx context.Context, local, remote net.Addr) (string, error) {

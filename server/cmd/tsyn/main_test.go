@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func startNode(t *testing.T, input io.Reader) <-chan error {
+func start(t *testing.T, command string, input io.Reader) <-chan error {
 	t.Helper()
 	hub := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(hub.Close)
@@ -16,38 +16,42 @@ func startNode(t *testing.T, input io.Reader) <-chan error {
 	t.Setenv("TSYN_NODE_CAPABILITIES", "wake")
 	t.Setenv("TSYN_LOG_LEVEL", "error")
 	ended := make(chan error, 1)
-	go func() { ended <- run(t.Context(), []string{"node"}, input, io.Discard) }()
+	go func() { ended <- run(t.Context(), []string{command}, input, io.Discard) }()
 	return ended
 }
 
-func TestANodeEndsWithTheProgramThatStartedIt(t *testing.T) {
+func TestAHelperEndsWithTheProgramThatStartedIt(t *testing.T) {
 	t.Setenv("TSYN_NODE_STOP_WITH_INPUT", "true")
-	input, parent := io.Pipe()
-	ended := startNode(t, input)
-	if _, err := parent.Write([]byte("ignored")); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case err := <-ended:
-		t.Fatalf("the node ended while its input was open: %v", err)
-	case <-time.After(200 * time.Millisecond):
-	}
-	if err := parent.Close(); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case err := <-ended:
-		if err != nil {
-			t.Fatalf("run() = %v, want a clean end", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the node outlived the program that started it")
+	for _, command := range []string{"node", "news"} {
+		t.Run(command, func(t *testing.T) {
+			input, parent := io.Pipe()
+			ended := start(t, command, input)
+			if _, err := parent.Write([]byte("ignored")); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case err := <-ended:
+				t.Fatalf("it ended while its input was open: %v", err)
+			case <-time.After(200 * time.Millisecond):
+			}
+			if err := parent.Close(); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case err := <-ended:
+				if err != nil {
+					t.Fatalf("run() = %v, want a clean end", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("it outlived the program that started it")
+			}
+		})
 	}
 }
 
 func TestANodeWithoutThatSettingIgnoresItsInput(t *testing.T) {
 	input, parent := io.Pipe()
-	ended := startNode(t, input)
+	ended := start(t, "node", input)
 	if err := parent.Close(); err != nil {
 		t.Fatal(err)
 	}

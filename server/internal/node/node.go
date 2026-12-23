@@ -20,14 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
-const (
-	helloTimeout = 10 * time.Second
-	firstDelay   = time.Second
-	longestDelay = time.Minute
-	stableAfter  = time.Minute
-
-	longestReason = 300
-)
+const helloTimeout = 10 * time.Second
 
 type Caller interface {
 	Call(ctx context.Context, method string, parameters, result any) error
@@ -55,12 +48,12 @@ type Node struct {
 }
 
 func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
-	address, err := linkAddress(settings.HubURL)
+	sockets, err := socketAddress(settings.HubURL)
 	if err != nil {
 		return nil, err
 	}
 	node := &Node{
-		hub:    dialer{address: address, device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))},
+		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))},
 		logger: logger,
 	}
 	for _, executor := range executors {
@@ -80,16 +73,7 @@ func (n *Node) Run(ctx context.Context) error {
 	watching := n.watch(ctx)
 	defer watching.Wait()
 	defer n.close()
-	delay := firstDelay
-	for ctx.Err() == nil {
-		started := time.Now()
-		reason := n.connect(ctx)
-		if time.Since(started) > stableAfter {
-			delay = firstDelay
-		}
-		n.pause(ctx, delay, reason)
-		delay = min(delay*2, longestDelay)
-	}
+	KeepLinked(ctx, n.logger, n.connect)
 	return nil
 }
 
@@ -111,25 +95,6 @@ func (n *Node) close() {
 		}
 	}
 	group.Wait()
-}
-
-func (n *Node) pause(ctx context.Context, delay time.Duration, reason error) {
-	if ctx.Err() != nil {
-		return
-	}
-	n.logger.Warn("the hub link is down", "retry", delay, "reason", brief(reason))
-	select {
-	case <-ctx.Done():
-	case <-time.After(delay):
-	}
-}
-
-func brief(reason error) string {
-	text := []rune(fmt.Sprint(reason))
-	if len(text) <= longestReason {
-		return string(text)
-	}
-	return string(text[:longestReason-1]) + "…"
 }
 
 func (n *Node) connect(ctx context.Context) error {
@@ -154,7 +119,7 @@ func (n *Node) connect(ctx context.Context) error {
 		if err := hub.Call(greeting, nodelink.MethodHello, hello, nil); err != nil {
 			return fmt.Errorf("greet the hub: %w", err)
 		}
-		n.logger.Info("linked to the hub", "device", device, "capabilities", hello.Capabilities)
+		ReportLinked(n.logger, device, hello.Capabilities)
 		for _, executor := range n.executors {
 			group.Go(func() error { return executor.Run(ctx, hub) })
 		}
@@ -171,10 +136,10 @@ func (l *link) Call(ctx context.Context, method string, parameters, result any) 
 	return l.peer.Call(ctx, method, parameters, result)
 }
 
-func linkAddress(hubURL string) (string, error) {
+func socketAddress(hubURL string) (*url.URL, error) {
 	parsed, err := url.Parse(hubURL)
 	if err != nil {
-		return "", fmt.Errorf("TSYN_HUB_URL: %w", err)
+		return nil, fmt.Errorf("TSYN_HUB_URL: %w", err)
 	}
 	switch parsed.Scheme {
 	case "http":
@@ -182,7 +147,7 @@ func linkAddress(hubURL string) (string, error) {
 	case "https":
 		parsed.Scheme = "wss"
 	default:
-		return "", errors.New("TSYN_HUB_URL must start with http:// or https://")
+		return nil, errors.New("TSYN_HUB_URL must start with http:// or https://")
 	}
-	return parsed.JoinPath("/api/v1/nodes/link").String(), nil
+	return parsed.JoinPath("/api/v1"), nil
 }

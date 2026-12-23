@@ -122,8 +122,7 @@ func TestTheReasonForALostLinkIsShort(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var output bytes.Buffer
-	node := newNode(t, config.Node{HubURL: "http://hub.test"}, &output)
-	node.pause(ctx, 0, errors.New(strings.Repeat("ө", 1<<20)))
+	pause(ctx, slog.New(slog.NewJSONHandler(&output, nil)), 0, errors.New(strings.Repeat("ө", 1<<20)))
 	var entry struct{ Reason string }
 	if err := json.Unmarshal(output.Bytes(), &entry); err != nil {
 		t.Fatal(err)

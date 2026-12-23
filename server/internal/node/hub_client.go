@@ -1,0 +1,75 @@
+package node
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	requestTimeout = 20 * time.Second
+	idleTimeout    = 10 * time.Second
+	largestAnswer  = 32 << 20
+)
+
+type HubClient struct {
+	address  *url.URL
+	events   dialer
+	requests *http.Client
+}
+
+func NewHubClient(settings config.Node) (*HubClient, error) {
+	address, err := url.Parse(settings.HubURL)
+	if err != nil {
+		return nil, fmt.Errorf("TSYN_HUB_URL: %w", err)
+	}
+	sockets, err := socketAddress(settings.HubURL)
+	if err != nil {
+		return nil, err
+	}
+	hub := dialer{address: sockets.JoinPath("/events").String(), device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))}
+	requests := hub.client(idleTimeout, func(string) {})
+	return &HubClient{address: address.JoinPath("/api/v1"), events: hub, requests: requests}, nil
+}
+
+func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error) {
+	return c.events.dial(ctx)
+}
+
+func (c *HubClient) Read(ctx context.Context, path string, query url.Values, result any) (err error) {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	address := *c.address
+	address.Path += path
+	address.RawQuery = query.Encode()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), nil)
+	if err != nil {
+		return err
+	}
+	response, err := c.requests.Do(request)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, response.Body.Close()) }()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("the hub answered %s with %s", path, response.Status)
+	}
+	content, err := io.ReadAll(io.LimitReader(response.Body, largestAnswer))
+	if err != nil {
+		return fmt.Errorf("read the answer of the hub to %s: %w", path, err)
+	}
+	if json.Unmarshal(content, result) != nil {
+		return fmt.Errorf("the answer of the hub to %s cannot be read", path)
+	}
+	return nil
+}

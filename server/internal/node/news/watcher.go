@@ -1,0 +1,107 @@
+package news
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"time"
+
+	"github.com/coder/websocket"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	pingInterval = 20 * time.Second
+	pingTimeout  = 10 * time.Second
+)
+
+type Message struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type Watcher struct {
+	hub    *node.HubClient
+	desk   *desk
+	logger *slog.Logger
+}
+
+func New(settings config.Node, output io.Writer, logger *slog.Logger) (*Watcher, error) {
+	hub, err := node.NewHubClient(settings)
+	if err != nil {
+		return nil, err
+	}
+	encoder := json.NewEncoder(output)
+	encoder.SetEscapeHTML(false)
+	show := func(message Message) error { return encoder.Encode(message) }
+	return &Watcher{hub: hub, desk: newDesk(newReader(hub, logger).read, show), logger: logger}, nil
+}
+
+func (w *Watcher) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancelCause(ctx)
+	defer stop(nil)
+	node.KeepLinked(ctx, w.logger, func(ctx context.Context) error {
+		err := w.follow(ctx)
+		if w.desk.broken != nil {
+			stop(w.desk.broken)
+		}
+		return err
+	})
+	return w.desk.broken
+}
+
+func (w *Watcher) follow(ctx context.Context) error {
+	connection, device, err := w.hub.Events(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = connection.CloseNow() }()
+	node.ReportLinked(w.logger, device, []nodelink.Capability{})
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error { return w.listen(ctx, connection) })
+	group.Go(func() error { return keepAlive(ctx, connection) })
+	group.Go(func() error { return w.desk.run(ctx) })
+	return group.Wait()
+}
+
+func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error {
+	for {
+		_, content, err := connection.Read(ctx)
+		if err != nil {
+			return fmt.Errorf("read the events of the hub: %w", err)
+		}
+		var event struct{ Type events.Type }
+		if err := json.Unmarshal(content, &event); err != nil {
+			return fmt.Errorf("decode an event of the hub: %w", err)
+		}
+		w.desk.receive(event.Type)
+	}
+}
+
+func keepAlive(ctx context.Context, connection *websocket.Conn) error {
+	ticker := time.NewTicker(pingInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			if err := ping(ctx, connection); err != nil {
+				return fmt.Errorf("the hub does not answer: %w", err)
+			}
+		}
+	}
+}
+
+func ping(ctx context.Context, connection *websocket.Conn) error {
+	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
+	defer cancel()
+	return connection.Ping(ctx)
+}

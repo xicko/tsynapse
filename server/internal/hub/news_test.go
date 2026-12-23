@@ -1,0 +1,168 @@
+package hub
+
+import (
+	"bufio"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/jobs"
+	"github.com/xicko/tsynapse/server/internal/node/news"
+)
+
+type lockedLog struct {
+	mutex sync.Mutex
+	text  strings.Builder
+}
+
+func (l *lockedLog) Write(line []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return l.text.Write(line)
+}
+
+func (l *lockedLog) String() string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return l.text.String()
+}
+
+func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *httptest.Server {
+	t.Helper()
+	handler, _ := httpx.NewRouter(httpx.Options{
+		Version:      "test",
+		Logger:       slog.New(slog.DiscardHandler),
+		Resolver:     identity.Fixed{Caller: caller},
+		Policy:       identity.Policy{Logins: logins},
+		AllowedHosts: []string{"127.0.0.1"},
+		Events:       n.hub.events,
+		Modules:      n.hub.modules,
+	})
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	return server
+}
+
+func watchNews(t *testing.T, hubURL string, logs io.Writer) <-chan news.Message {
+	t.Helper()
+	reading, writing := io.Pipe()
+	watcher, err := news.New(config.Node{HubURL: hubURL}, writing, slog.New(slog.NewTextHandler(logs, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	go func() {
+		_ = watcher.Run(ctx)
+		_ = writing.Close()
+	}()
+	messages := make(chan news.Message, 16)
+	go func() {
+		for lines := bufio.NewScanner(reading); lines.Scan(); {
+			var message news.Message
+			if json.Unmarshal(lines.Bytes(), &message) == nil {
+				messages <- message
+			}
+		}
+	}()
+	return messages
+}
+
+func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
+	t.Parallel()
+	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
+	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
+	tailnet := newTailnet(t, config.Hub{Environment: config.Production, FilesDir: t.TempDir()})
+	for _, module := range tailnet.hub.modules {
+		if scheduler, found := module.(*jobs.Service); found {
+			go func() { _ = scheduler.Run(t.Context()) }()
+		}
+	}
+	send := func(caller identity.Caller, path, body string) {
+		t.Helper()
+		if status := tailnet.post(t, caller, path, body); status >= http.StatusBadRequest {
+			t.Fatalf("POST %s answered %d", path, status)
+		}
+	}
+	send(phone, "/notes", `{"body":"From before"}`)
+	var logs lockedLog
+	messages := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs)
+	time.Sleep(time.Second)
+
+	next := func(want ...news.Message) {
+		t.Helper()
+		for len(want) > 0 {
+			select {
+			case message := <-messages:
+				at := slices.Index(want, message)
+				if at < 0 {
+					t.Fatalf("shown %v, want one of %v", message, want)
+				}
+				want = slices.Delete(want, at, at+1)
+			case <-time.After(20 * time.Second):
+				t.Fatalf("still missing: %v", want)
+			}
+		}
+	}
+	send(desk, "/notes", `{"body":"Written here"}`)
+	send(phone, "/notes", `{"body":"Buy milk"}`)
+	send(phone, "/devices/phone/notifications", `{"platform":"android","appId":"com.example.chat","appName":"Chat","title":"Kim","body":"Hello","postedAt":"2026-01-02T03:04:05Z"}`)
+	next(news.Message{Title: "phone", Body: "Buy milk"}, news.Message{Title: "phone: Chat", Body: "Kim · Hello"})
+
+	send(phone, "/uploads", `{"name":"empty.txt","sizeBytes":0}`)
+	recorder := httptest.NewRecorder()
+	create := `{"name":"Plants","kind":"reminder","schedule":"0 9 1 1 *","parameters":{"message":"Water them"}}`
+	tailnet.handlerFor(phone).ServeHTTP(recorder, requestTo(t, http.MethodPost, "/jobs", create))
+	coretest.WantStatus(t, recorder.Code, http.StatusCreated)
+	job := coretest.Decode[struct{ ID string }](t, recorder.Body.Bytes())
+	send(phone, "/jobs/"+job.ID+"/runs", "")
+	const ask = `WITH session AS (
+		INSERT INTO agent_sessions (node_id, provider, directory, title, prompt, approval_policy, state, created_by)
+		VALUES ('nDESK1CNTRL', 'claude', '/work', 'Tests', 'Fix them', 'ask', 'waiting', 'me@example.com') RETURNING id
+	) INSERT INTO agent_approvals (session_id, tool, summary) SELECT id, 'Bash', 'curl https://example.com' FROM session`
+	if _, err := tailnet.hub.database.Exec(t.Context(), ask); err != nil {
+		t.Fatal(err)
+	}
+	tailnet.hub.events.Publish(events.AgentApprovalUpdated, nil)
+	next(
+		news.Message{Title: "New file", Body: "empty.txt"},
+		news.Message{Title: "Plants", Body: "Water them"},
+		news.Message{Title: "An agent needs your approval", Body: "It wants to use Bash"},
+	)
+	for _, private := range []string{"milk", "Kim", "empty.txt", "Water", "Bash"} {
+		if strings.Contains(logs.String(), private) {
+			t.Errorf("the log contains %q", private)
+		}
+	}
+}
+
+func TestNewsStayWithThoseWhoMayUseTheHub(t *testing.T) {
+	t.Parallel()
+	guest := identity.Caller{Login: "guest@example.com", DeviceID: "nGUEST3CNTRL", DeviceName: "guest.example.ts.net"}
+	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
+	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
+	var logs lockedLog
+	messages := watchNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs)
+	for deadline := time.Now().Add(10 * time.Second); !strings.Contains(logs.String(), "403"); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the guest was not refused: %s", logs.String())
+		}
+	}
+	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Not for guests"}`), http.StatusCreated)
+	select {
+	case message := <-messages:
+		t.Fatalf("the guest got %v", message)
+	case <-time.After(2 * time.Second):
+	}
+}
