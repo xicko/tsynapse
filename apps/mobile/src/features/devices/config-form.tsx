@@ -2,7 +2,7 @@ import { BottomSheet, Button, showToast, TextField } from '@tsynapse/ui';
 import { Check, Trash2, Wifi } from '@tamagui/lucide-icons';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
@@ -100,7 +100,7 @@ export function ConfigForm({
         autoCapitalize="none"
       />
       {automatic ? (
-        <Text fontSize="$2" color="$color11">
+        <Text fontSize="$2" color="$textMuted">
           {current === undefined
             ? `Automatic: ${automatic} It is used while nothing is typed here.`
             : `Automatic: ${automatic} It is not used, because another one is typed here.`}
@@ -126,7 +126,6 @@ export function ConfigForm({
             {...half}
             icon={Trash2}
             disabled={saving}
-            aria-disabled={saving}
             onPress={() =>
               void save(removal, automatic ? `${label} is automatic again` : `${label} removed`)
             }

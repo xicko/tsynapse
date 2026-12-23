@@ -76,7 +76,7 @@ test('says since when notifications wait and what was left out', async () => {
 });
 
 describe('one-time codes that Android hides', () => {
-  const allow = 'One-time codes: Allow one-time codes with root';
+  const allow = 'Allow one-time codes with root';
 
   test('are shown again with root, but only after a press', async () => {
     phone.state = { ...phone.state, oneTimeCodesHidden: true, rootCanShowCodes: true };

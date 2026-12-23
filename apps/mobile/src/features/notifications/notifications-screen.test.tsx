@@ -103,7 +103,7 @@ describe('a device that stopped sending', () => {
     });
     await open();
     expect(
-      await screen.findByRole('button', { name: /^Tablet: Notification access is off since/ }),
+      await screen.findByRole('button', { name: /^Tablet, Notification access is off since/ }),
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^My phone: / })).toBeNull();
   });
@@ -116,7 +116,7 @@ describe('a device that stopped sending', () => {
     sender = { ...sender, leftOut: 40, leftOutSince: '2026-01-02T03:04:05Z' };
     hub.publish({ type: 'device.updated', data: { deviceId: 'tablet' } });
     expect(
-      await screen.findByRole('button', { name: /^Tablet: 40 were left out since/ }),
+      await screen.findByRole('button', { name: /^Tablet, 40 were left out since/ }),
     ).toBeOnTheScreen();
   });
 

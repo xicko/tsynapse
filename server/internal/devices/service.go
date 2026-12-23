@@ -20,7 +20,13 @@ type Service struct {
 	queries      *store.Queries
 	presence     presence
 	interval     time.Duration
-	knownHubID   atomic.Pointer[string]
+	wakeInterval time.Duration
+	wakeStarted  chan struct{}
+	networks     nodeNetworks
+
+	answers        func(ctx context.Context, address netip.AddrPort) bool
+	portsCheckedAt time.Time
+	knownHubID     atomic.Pointer[string]
 }
 
 func New(dependencies core.Dependencies) *Service {

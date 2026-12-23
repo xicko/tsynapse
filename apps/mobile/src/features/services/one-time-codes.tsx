@@ -1,12 +1,13 @@
-import { showToast } from '@tsynapse/ui';
+import { KeyRound } from '@tamagui/lucide-icons';
+import { Group, Row, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { Text } from 'tamagui';
 import type { CodesResult } from 'tsynapse-native';
 
-import { CopyButton } from '@/features/devices/copy-button';
+import { CopyRow } from '@/features/devices/copy-button';
 
 import type { ServiceSectionProps } from './permission-sections';
-import { Hint, StatusRow } from './service-rows';
+import { Hint } from './service-rows';
 
 const failures: Record<Exclude<CodesResult, 'done'>, string> = {
   refused: 'Root was not allowed for tsynapse.',
@@ -28,12 +29,7 @@ export function OneTimeCodes({ services, state, onChanged }: ServiceSectionProps
   };
 
   return (
-    <YStack pt="$2" gap="$2">
-      {state.rootCanShowCodes ? (
-        <StatusRow label="One-time codes" on={false} disabled={asking} onPress={() => void show()}>
-          {asking ? 'Asking for root…' : 'Allow one-time codes with root'}
-        </StatusRow>
-      ) : null}
+    <>
       <Hint>
         Android hides messages with a one-time code from apps like this one, so the hub gets only
         their sender.
@@ -41,12 +37,23 @@ export function OneTimeCodes({ services, state, onChanged }: ServiceSectionProps
       {state.rootCanShowCodes ? null : (
         <>
           <Hint>Run this once on a computer that is connected over ADB:</Hint>
-          <Text px="$2" fontSize="$2" select="text">
+          <Text px="$4" fontSize="$2" select="text">
             {command}
           </Text>
-          <CopyButton label="Copy command" text={command} />
         </>
       )}
-    </YStack>
+      <Group>
+        {state.rootCanShowCodes ? (
+          <Row
+            title={asking ? 'Asking for root…' : 'Allow one-time codes with root'}
+            icon={KeyRound}
+            busy={asking}
+            onPress={() => void show()}
+          />
+        ) : (
+          <CopyRow label="Copy command" text={command} />
+        )}
+      </Group>
+    </>
   );
 }

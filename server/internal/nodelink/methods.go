@@ -70,6 +70,30 @@ type MirroredNotification struct {
 	PostedAt     time.Time `json:"postedAt"`
 }
 
+type MirroredItem struct {
+	Sequence int64                `json:"sequence"`
+	Content  MirroredNotification `json:"content"`
+}
+
+type MirrorBatch struct {
+	QueueID   string         `json:"queueId"`
+	SentAt    time.Time      `json:"sentAt"`
+	Remaining int            `json:"remaining"`
+	Items     []MirroredItem `json:"items"`
+	MirrorReport
+}
+
+type MirrorReport struct {
+	State        string     `json:"state,omitempty"`
+	LeftOut      int64      `json:"leftOut,omitempty"`
+	WaitingSince *time.Time `json:"waitingSince,omitempty"`
+}
+
+type MirrorReceipt struct {
+	LastSequence int64 `json:"lastSequence"`
+	Refused      int   `json:"refused,omitempty"`
+}
+
 type CardMedium string
 
 const (
@@ -86,18 +110,9 @@ type WakeCard struct {
 	Router     string       `json:"router,omitempty"`
 }
 
-type MirrorBatch struct {
-	QueueID   string         `json:"queueId"`
-	SentAt    time.Time      `json:"sentAt"`
-	Remaining int            `json:"remaining"`
-	Items     []MirroredItem `json:"items"`
-	MirrorReport
-}
-
-type MirrorReport struct {
-	State        string     `json:"state,omitempty"`
-	LeftOut      int64      `json:"leftOut,omitempty"`
-	WaitingSince *time.Time `json:"waitingSince,omitempty"`
+type WakeNetwork struct {
+	Prefix netip.Prefix `json:"prefix"`
+	Router string       `json:"router,omitempty"`
 }
 
 type WakeCards struct {

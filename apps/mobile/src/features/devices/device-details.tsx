@@ -10,6 +10,7 @@ import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { adbAddress, formatAgo, isAndroid, isComputer, ownerOf } from './device-facts';
 import { FactRow, FactSection } from './fact-section';
+import { macAddressOf, originOfMacAddress } from './mac-address';
 import { SenderSection } from './sender-section';
 import { useNow } from './use-now';
 

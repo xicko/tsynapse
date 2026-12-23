@@ -31,6 +31,7 @@ import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
+import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
 import expo.modules.tsynapsenative.wireless.AdbPortReporter
@@ -40,6 +41,7 @@ import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
+import expo.modules.tsynapsenative.wireless.WirelessDebugging
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,10 +61,8 @@ internal class Services(
   val outbox = Outbox(database)
   val tailscale = Tailscale(context)
 
-  private val hub = HubLink(
-    HubApi(TailnetGuard(tunnel, settings::hubIsOnTailnet)),
-    settings,
-  )
+  private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
+  private val hub = HubLink(HubApi(tailnetGuard), settings)
   private val pause = DeliveryPause()
   private val delivery = Delivery(
     outbox = outbox,

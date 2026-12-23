@@ -15,7 +15,7 @@ import { openShell } from '@/features/remote/open-shell';
 import { QueryView } from '@/queries/query-view';
 
 import { ConfigSwitches } from './config-switches';
-import { CopyButton } from './copy-button';
+import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress } from './device-facts';
 import { useDevice } from './devices-queries';
 import { macAddressOf } from './mac-address';
@@ -39,14 +39,12 @@ function AndroidControls({ device }: { readonly device: Device }) {
   return (
     <>
       <Row
-        title={address ? `ADB port: ${device.config.adbPort}` : 'Set ADB port'}
+        title={address ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
         icon={IdCard}
         onPress={() =>
           void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } })
         }
-      >
-        {address ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
-      </Button>
+      />
       {address ? (
         <Row
           title="Open Shell"

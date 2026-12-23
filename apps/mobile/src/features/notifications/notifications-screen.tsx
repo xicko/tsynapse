@@ -32,17 +32,19 @@ export function NotificationsScreen() {
   };
 
   return (
-    <View flex={1} bg="$background" gap="$3" px="$3">
+    <View flex={1} bg="$background">
       <PhoneTrouble />
-      <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
-      <SenderProblems now={now} />
-      <NotificationList
-        key={hashKey([query])}
-        query={query}
-        now={now}
-        deviceName={nameOf}
-        onOpen={(notification) => void open(notification)}
-      />
+      <View flex={1} gap="$3" px="$3">
+        <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+        <SenderProblems now={now} />
+        <NotificationList
+          key={hashKey([query])}
+          query={query}
+          now={now}
+          deviceName={nameOf}
+          onOpen={(notification) => void open(notification)}
+        />
+      </View>
       <FloatingButtons>
         <FloatingButton
           label="Block rules"

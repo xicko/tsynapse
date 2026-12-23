@@ -129,6 +129,16 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
 - **Aliases of apps** join copies of an Android app and do not apply here.
 
+### What is pushed
+
+`notifications/announcer.go` decides which of the stored notifications ring on the other devices. The list has all of them.
+
+- **Fresh ones** are pushed one by one, 5 at once and one more every 3 seconds for each device they come from.
+- **Late ones,** shown more than 10 minutes before they reached the hub, and the fresh ones above that limit are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one without a sound. More become one quiet message with the number for each app. What follows within 10 minutes is counted on in the same message.
+- **One event on several devices** rings once. The same app and text within 2 minutes from another device is a copy: it is stored but not pushed or counted. For an app that did this in the last 7 days the first one waits 3 seconds, so the hub knows which devices show the original and leaves them out.
+- **What the owner had dismissed** on the device it came from is not pushed.
+- **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
+
 ## Waking computers
 
 A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.

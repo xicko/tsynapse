@@ -1,6 +1,7 @@
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
+import { Button } from '@tsynapse/ui';
 import { useEffect } from 'react';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { useNow } from '@/features/devices/use-now';
@@ -24,18 +25,18 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
       m="$3"
       p="$3"
       gap="$2"
-      rounded="$4"
+      rounded="$5"
       borderWidth={1}
-      borderColor="$orange8"
-      bg="$background"
+      borderColor="$warningBorder"
+      bg="$warningSurface"
     >
       <XStack gap="$2" items="center">
-        <TriangleAlert size={20} color="$orange10" />
-        <Text flex={1} fontWeight="600" color="$orange10">
+        <TriangleAlert size={20} color="$warningText" />
+        <Text flex={1} fontSize="$3" fontWeight="600" color="$color">
           {trouble.title}
         </Text>
         <Button
-          chromeless
+          look="ghost"
           width={44}
           height={44}
           p={0}
@@ -44,10 +45,12 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
           onPress={onHide}
         />
       </XStack>
-      <Text fontSize="$2" color="$color11">
+      <Text fontSize="$2" color="$textMuted">
         {more > 0 ? `${trouble.reason} And ${more} more under Services.` : trouble.reason}
       </Text>
-      <Button onPress={onRepair}>{trouble.action}</Button>
+      <Button look="primary" onPress={onRepair}>
+        {trouble.action}
+      </Button>
     </YStack>
   );
 }

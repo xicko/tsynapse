@@ -1,6 +1,6 @@
-import { ChevronRight } from '@tamagui/lucide-icons';
+import { BellOff } from '@tamagui/lucide-icons';
+import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Button, YStack } from 'tamagui';
 
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
@@ -17,23 +17,18 @@ export function SenderProblems({ now }: { readonly now: number }) {
   });
   if (problems.length === 0) return null;
   return (
-    <YStack>
+    <Group>
       {problems.map(({ device, text }) => (
-        <Button
+        <Row
           key={device.id}
-          chromeless
-          justify="space-between"
-          px="$2"
-          iconAfter={ChevronRight}
+          icon={BellOff}
+          title={device.displayName}
+          detail={text}
           onPress={() =>
             router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
           }
-        >
-          <Button.Text flex={1} fontSize="$2" color="$orange10" numberOfLines={2}>
-            {`${device.displayName}: ${text}`}
-          </Button.Text>
-        </Button>
+        />
       ))}
-    </YStack>
+    </Group>
   );
 }
