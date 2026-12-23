@@ -1,9 +1,9 @@
 import type { Job } from '@tsynapse/api';
 import { Check, Plus } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, Reveal, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Text } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -109,7 +109,13 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
             }
           />
         )}
-        <KindFields draft={draft} problems={form.problems} onChange={change} />
+        <SmoothHeight>
+          <Swap at={draft.kind}>
+            <YStack gap="$4">
+              <KindFields draft={draft} problems={form.problems} onChange={change} />
+            </YStack>
+          </Swap>
+        </SmoothHeight>
         <ScheduleFields
           schedule={draft.schedule}
           problems={form.problems}
@@ -120,11 +126,11 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
           error={form.problems.timeZone}
           onChange={(timeZone) => change({ timeZone }, 'timeZone')}
         />
-        {runs ? (
+        <Reveal open={runs !== undefined} follows inGap="$4">
           <Text role="status" color="$textMuted">
             {runs}
           </Text>
-        ) : null}
+        </Reveal>
       </SheetScroll>
       <FormButtons
         submitLabel={job ? 'Save' : 'Create job'}

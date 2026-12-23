@@ -26,6 +26,7 @@ type RevealProps = {
 };
 
 const twoFrames = 60;
+const focusRing = Platform.OS === 'web' ? 4 : 0;
 const letsContentKeepItsHeight = Platform.OS === 'web' ? 'hidden' : 'scroll';
 
 function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
@@ -125,11 +126,14 @@ function Fold({
   return (
     <Animated.View
       aria-hidden={!open}
+      pointerEvents="box-none"
       style={{
         overflow: height === undefined ? 'hidden' : letsContentKeepItsHeight,
         justifyContent: keeps === 'bottom' ? 'flex-end' : 'flex-start',
-        height,
-        marginTop: out ? 0 : -gap,
+        height: height === undefined ? undefined : height + 2 * focusRing,
+        padding: focusRing,
+        margin: -focusRing,
+        marginTop: (out ? 0 : -gap) - focusRing,
         opacity: out ? 1 : 0,
         transitionProperty: ['height', 'opacity', 'marginTop'],
         transitionDuration: duration,

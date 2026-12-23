@@ -1,4 +1,4 @@
-import { ChoiceGroup, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, Reveal, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
@@ -30,7 +30,7 @@ export function TimeZoneField({ value, error, onChange }: TimeZoneFieldProps) {
           onChange(zone === other ? '' : zone);
         }}
       />
-      {typing ? (
+      <Reveal open={typing} inGap="$4">
         <TextField
           label="Name of the time zone"
           placeholder="Europe/London"
@@ -42,7 +42,7 @@ export function TimeZoneField({ value, error, onChange }: TimeZoneFieldProps) {
           autoCorrect={false}
           autoCapitalize="none"
         />
-      ) : null}
+      </Reveal>
     </YStack>
   );
 }
