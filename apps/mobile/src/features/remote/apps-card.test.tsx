@@ -15,7 +15,7 @@ const settings: DeviceApp = { package: 'com.android.settings', name: 'Settings',
 
 const row = (name: string) => screen.findByRole('button', { name });
 const rows = () =>
-  screen.getAllByRole('button', { name: /example|Settings/ }).map((found): unknown => {
+  screen.getAllByRole('button', { name: /example|Settings, / }).map((found): unknown => {
     const { 'aria-label': label } = found.props as Record<string, unknown>;
     return label;
   });
