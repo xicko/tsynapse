@@ -123,11 +123,15 @@ func sameTables(present, saved []table) error {
 		return errors.New("the backup is damaged: its tables are not those of its version")
 	}
 	for index, candidate := range present {
-		if candidate.Name != saved[index].Name || !slices.Equal(candidate.Columns, saved[index].Columns) {
+		if candidate.Name != saved[index].Name || !sameColumns(candidate, saved[index]) {
 			return fmt.Errorf("the backup is damaged: the table %s is not that of its version", saved[index].Name)
 		}
 	}
 	return nil
+}
+
+func sameColumns(present, saved table) bool {
+	return slices.Equal(slices.Sorted(slices.Values(present.Columns)), slices.Sorted(slices.Values(saved.Columns)))
 }
 
 func empty(ctx context.Context, transaction pgx.Tx, tables []table) error {

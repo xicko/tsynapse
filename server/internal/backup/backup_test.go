@@ -273,6 +273,36 @@ func TestABackupOfAnOlderVersionIsBroughtUpToDate(t *testing.T) {
 	}
 }
 
+func TestABackupOfAHubThatGotAMigrationLateIsRestored(t *testing.T) {
+	t.Parallel()
+	source, target := newPlace(t), newEmptyPlace(t)
+	all, err := database.AppliedVersions(t.Context(), source.pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const late = 20261222000022
+	if !slices.Contains(all, late) {
+		t.Fatalf("the test needs the migration %d", late)
+	}
+	source.run(t, "DROP SCHEMA public CASCADE")
+	source.run(t, "CREATE SCHEMA public")
+	settings := source.pool.Config().ConnConfig
+	before := slices.DeleteFunc(slices.Clone(all), func(version int64) bool { return version == late })
+	if err := errors.Join(database.MigrateLike(t.Context(), settings, before), database.MigrateFully(t.Context(), settings)); err != nil {
+		t.Fatal(err)
+	}
+	source.fill(t)
+	source.run(t, "UPDATE files SET keep_seconds = 3600, idempotency_key = 'invented-key-' || size_bytes")
+	if err := restore(t.Context(), target, source.save(t), false); err != nil {
+		t.Fatal(err)
+	}
+	const kept = "SELECT concat_ws(' ', id, name, size_bytes, received_bytes, keep_seconds, idempotency_key) FROM files ORDER BY id"
+	if got, want := target.list(t, kept), source.list(t, kept); !slices.Equal(got, want) || !strings.HasSuffix(got[0], " 3600 invented-key-13") {
+		t.Fatalf("files = %q, want %q", got, want)
+	}
+	wantSame(t, target.files(t), source.confirmedFiles(t))
+}
+
 func TestABackupOfANewerVersionIsRefused(t *testing.T) {
 	t.Parallel()
 	target := newEmptyPlace(t)

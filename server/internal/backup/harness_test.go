@@ -186,6 +186,13 @@ func (p hubPlace) files(t *testing.T) map[string]string {
 	return files
 }
 
+func (p hubPlace) confirmedFiles(t *testing.T) map[string]string {
+	t.Helper()
+	files := p.files(t)
+	files[startedID.String()] = "half"
+	return files
+}
+
 func (p hubPlace) wantNoLeftovers(t *testing.T) {
 	t.Helper()
 	name := p.pool.Config().ConnConfig.Database
