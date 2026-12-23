@@ -282,6 +282,9 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **Something has to hold the engine:** the visible app, a user-initiated job (Android 14 and newer) or a worker. Without one it stops at once and keeps its place. A job that sees no new byte for 10 minutes gives up its time, and Android starts it again after 30 seconds, then later and later. The app that comes to the front, a network that arrives and a check that reaches the hub start it at once.
 - **A chunk has up to 64 MiB** and is read from the file while it is sent, with a buffer of 256 KiB. A download is one request from the offset to the end.
 - **After a change of the network** a connection that moved nothing for 5 seconds is ended and opened again.
+- **More than 100 MB left waits on a metered network.** The rule is checked when a transfer starts, before each chunk or request, and when the cost of the network changes. A chunk that is on its way is cut, and one short question to the hub or the computer says how much of it arrived. A waiting transfer takes no lane, so smaller ones overtake it.
+- **Two jobs share the work.** One needs any network and ends when nothing may move. The other needs an unmetered network and stays until everything is done, so that Android stops it with the Wi-Fi and starts it again with the next one. Both show the same notification. Older versions of Android have two workers with the same constraints.
+- **"Stop" in the list of active apps** pauses everything. The first thing the engine does in a new process is to read why the last one ended.
 - **The notification** shows the file or the number of files, percent, speed and time left. It appears after a second and a half, so a small file does not flash. How a transfer ended is told only while the app is not in front.
 
 ### Straight to a computer
