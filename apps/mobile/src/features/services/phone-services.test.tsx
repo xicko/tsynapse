@@ -161,6 +161,7 @@ test('a locked app offers nothing that needs root', async () => {
 test.each<[string, OpenedMessage, string, string]>([
   ['notification', { category: 'notification', notificationId: itemId }, '/notifications', itemId],
   ['file', { category: 'files', fileId: itemId }, '/storage', itemId],
+  ['group of files', { category: 'files', groupId: itemId }, '/storage', itemId],
   ['schedule', { category: 'jobs', jobId: itemId }, `/jobs/${itemId}`, itemId],
   [
     'device',
@@ -182,6 +183,7 @@ test.each<[string, OpenedMessage, string, string]>([
 test.each<[OpenedMessage, string]>([
   [{ category: 'notification', notificationId: '../settings' }, '/notifications'],
   [{ category: 'files', fileId: '' }, '/storage'],
+  [{ category: 'files', groupId: '../settings' }, '/storage'],
   [{ category: 'jobs', jobId: '../../settings' }, '/crons'],
   [{ category: 'devices', deviceId: '../settings' }, '/devices'],
 ])('a message with an id that is a path leads to the list: %j', async (message, path) => {

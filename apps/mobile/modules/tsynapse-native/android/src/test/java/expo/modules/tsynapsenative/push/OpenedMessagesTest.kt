@@ -34,6 +34,12 @@ class OpenedMessagesTest {
   }
 
   @Test
+  fun `keeps the id of what was sent together`() {
+    val data = mapOf("category" to "files", "groupId" to "group-1")
+    assertEquals(data, take(opened(*data.toList().toTypedArray())))
+  }
+
+  @Test
   fun `keeps the ids of an agent session`() {
     val data = mapOf("category" to "agents", "sessionId" to "session-1", "approvalId" to "approval-1")
     assertEquals(data, take(opened(*data.toList().toTypedArray(), "from" to "sender-1")))
