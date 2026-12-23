@@ -10,6 +10,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type BackupCopy struct {
+	NodeID     string
+	Name       *string
+	CopiedAt   *time.Time
+	Problem    *string
+	ReportedAt time.Time
+}
+
 type BackupRun struct {
 	ID           uuid.UUID
 	StartedAt    time.Time

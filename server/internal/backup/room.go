@@ -35,7 +35,7 @@ func (v *Vault) missing(free int64) (int64, error) {
 }
 
 func (v *Vault) checkRoom(size int64) error {
-	missing, err := v.missing(size + reservedBytes)
+	missing, err := v.missing(size + v.reserve)
 	if err != nil {
 		return err
 	}
@@ -212,6 +212,9 @@ func (v *Vault) sweep(ctx context.Context, now time.Time) error {
 	}
 	return v.eachContent(func(name string, information fs.FileInfo) error {
 		checksum, isDamaged := strings.CutSuffix(name, damagedSuffix)
+		if _, isWanted := v.wanted[strings.TrimSuffix(name, partSuffix)]; isWanted {
+			return nil
+		}
 		if _, isNamed := named[checksum]; isNamed || isDamaged && isShared(information) {
 			return nil
 		}
@@ -236,8 +239,11 @@ func (v *Vault) removeDamaged(before time.Time) error {
 	})
 }
 
-func (v *Vault) removeParts() error {
+func (v *Vault) removePartsExcept(wanted string) error {
 	return v.eachBackupFile(partSuffix, func(name string) error {
+		if name+partSuffix == wanted {
+			return nil
+		}
 		return removeIfThere(v.folder, name+partSuffix)
 	})
 }

@@ -29,16 +29,25 @@ type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
 	place        backup.Place
-	asked        chan struct{}
+	news         chan struct{}
 
-	mutex   sync.Mutex
-	running bool
-	retryAt time.Time
-	retry   time.Duration
+	trust    core.Trust
+	stopping context.Context
+	stop     context.CancelFunc
+
+	mutex    sync.Mutex
+	running  bool
+	isAsked  bool
+	suspects []string
+	retryAt  time.Time
+	retry    time.Duration
 }
 
 func New(dependencies core.Dependencies) *Service {
+	stopping, stop := context.WithCancel(context.Background())
 	return &Service{
+		stopping:     stopping,
+		stop:         stop,
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		place: backup.Place{
@@ -46,40 +55,60 @@ func New(dependencies core.Dependencies) *Service {
 			FilesDir:    dependencies.Config.FilesDir,
 			Unsaved:     dependencies.Config.Unsaved(),
 		},
-		asked: make(chan struct{}, 1),
+		news: make(chan struct{}, 1),
 	}
 }
 
+func (s *Service) UseTrust(trust core.Trust) {
+	s.trust = trust
+}
+
 func (s *Service) Run(ctx context.Context) error {
-	if err := backup.ForgetTrial(ctx, s.place); err != nil && ctx.Err() == nil {
-		s.dependencies.Logger.Warn("remove what an interrupted trial left", "error", err)
-	}
-	isAsked := s.pause(ctx, firstDelay)
+	defer s.stop()
+	s.attempt(ctx, "remove what an interrupted trial left", func(ctx context.Context) error { return backup.ForgetTrial(ctx, s.place) })
+	s.pause(ctx, firstDelay)
 	for ctx.Err() == nil {
-		if err := s.look(ctx, isAsked); err != nil && ctx.Err() == nil {
-			s.dependencies.Logger.Error("look after the backups", "error", err)
-		}
-		isAsked = s.pause(ctx, lookEvery)
+		s.attempt(ctx, "look after the backups", s.look)
+		s.attempt(ctx, "look after the copies of backups", s.watchCopies)
+		s.pause(ctx, lookEvery)
 	}
 	return nil
 }
 
-func (s *Service) pause(ctx context.Context, delay time.Duration) (isAsked bool) {
+func (s *Service) attempt(ctx context.Context, name string, task func(context.Context) error) {
+	if err := task(ctx); err != nil && ctx.Err() == nil {
+		s.dependencies.Logger.Error(name, "error", err)
+	}
+}
+
+func (s *Service) pause(ctx context.Context, delay time.Duration) {
 	select {
 	case <-ctx.Done():
-		return false
-	case <-s.asked:
-		return true
+	case <-s.news:
 	case <-time.After(delay):
-		return false
+	}
+}
+
+func (s *Service) wake() {
+	select {
+	case s.news <- struct{}{}:
+	default:
 	}
 }
 
 func (s *Service) ask() {
-	select {
-	case s.asked <- struct{}{}:
-	default:
-	}
+	s.mutex.Lock()
+	s.isAsked = true
+	s.mutex.Unlock()
+	s.wake()
+}
+
+func (s *Service) takeAsked() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	isAsked := s.isAsked
+	s.isAsked = false
+	return isAsked
 }
 
 func (s *Service) withVault(use func(vault *backup.Vault) error) (err error) {
@@ -113,6 +142,9 @@ func (s *Service) state(ctx context.Context) (BackupState, error) {
 		Hour:     int(settings.Hour),
 		TimeZone: settings.TimeZone,
 		Kept:     int(settings.Kept),
+	}
+	if state.Copies, err = s.copies(ctx, settings); err != nil {
+		return BackupState{}, err
 	}
 	s.mutex.Lock()
 	state.Running = s.running
@@ -183,6 +215,8 @@ func (s *Service) change(ctx context.Context, input *UpdateBackupSettingsInput) 
 		TimeZone: input.Body.TimeZone,
 		Kept:     input.Body.Kept,
 		Now:      s.dependencies.Now(),
+
+		CopiesAsked: input.Body.CopiesAsked,
 	})
 	if err != nil {
 		return fmt.Errorf("change the settings of the backups: %w", err)

@@ -80,6 +80,14 @@ func (a *archiveWriter) addBytes(name string, content []byte) error {
 	return a.add(name, int64(len(content)), bytes.NewReader(content))
 }
 
+func (a *archiveWriter) addStream(name string, content io.Reader) error {
+	buffered, err := io.ReadAll(content)
+	if err != nil {
+		return err
+	}
+	return a.addBytes(name, buffered)
+}
+
 func (a *archiveWriter) add(name string, size int64, content io.Reader) error {
 	header := &tar.Header{Name: name, Size: size, Mode: entryMode, ModTime: a.createdAt, Typeflag: tar.TypeReg}
 	if err := a.output.WriteHeader(header); err != nil {

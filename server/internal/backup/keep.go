@@ -36,7 +36,7 @@ func (v *Vault) Save(ctx context.Context, from Place, request Request) (Saved, e
 		return Saved{}, err
 	}
 	defer release()
-	if err := v.removeParts(); err != nil {
+	if err := v.removePartsExcept(""); err != nil {
 		return Saved{}, err
 	}
 	var saved Saved
@@ -73,7 +73,7 @@ func (v *Vault) makeRoomFor(ctx context.Context, taken *snapshot, now time.Time)
 	if len(kept) > 0 {
 		expected = kept[0].Size + kept[0].Size/2
 	}
-	return v.makeRoom(ctx, expected+reservedBytes, now)
+	return v.makeRoom(ctx, expected+v.reserve, now)
 }
 
 func (v *Vault) adoptAll(ctx context.Context, taken *snapshot, saved *Saved) ([]Content, error) {

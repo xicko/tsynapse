@@ -19,6 +19,7 @@ type harness struct {
 	pool    *pgxpool.Pool
 	service *Service
 	api     humatest.TestAPI
+	trust   coretest.Trust
 	now     time.Time
 }
 
@@ -31,6 +32,7 @@ func newHarness(t *testing.T) *harness {
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.run(t, "UPDATE backup_settings SET enabled_at = $1, tried_at = $1", made.now)
 	made.service = New(made.Dependencies)
+	made.service.UseTrust(&made.trust)
 	made.api = coretest.Serve(t, made.service, coretest.Caller)
 	made.mark(t)
 	return made
@@ -66,7 +68,7 @@ func (h *harness) run(t *testing.T, statement string, arguments ...any) {
 
 func (h *harness) look(t *testing.T) {
 	t.Helper()
-	if err := h.service.look(t.Context(), false); err != nil {
+	if err := h.service.look(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 }

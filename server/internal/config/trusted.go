@@ -8,12 +8,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 var (
 	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityNotifications, nodelink.CapabilityFiles}
 	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
+	trustable   = append(slices.Clone(restricted), backuplink.Capability)
 	deviceID    = regexp.MustCompile(`^(n[0-9A-Za-z]+[A-Z]|[0-9]+)$`)
 	magicDNS    = regexp.MustCompile(`^[0-9a-z-]+(\.[0-9a-z-]+)+$`)
 	errNoDevice = errors.New("is neither a device id such as nTESTa1CNTRL nor a full MagicDNS name such as laptop.example.ts.net")
@@ -56,8 +58,8 @@ func parseTrustedNodes(list string) (TrustedNodes, error) {
 		if capability == "" || device == "" {
 			return nil, fmt.Errorf("%q is not a capability:node pair", pair)
 		}
-		if !slices.Contains(restricted, capability) {
-			return nil, fmt.Errorf("%q is not one of %v", kind, restricted)
+		if !slices.Contains(trustable, capability) {
+			return nil, fmt.Errorf("%q is not one of %v", kind, trustable)
 		}
 		if err := trusted.add(capability, device); err != nil {
 			return nil, fmt.Errorf("%q %w", device, err)

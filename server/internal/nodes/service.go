@@ -81,7 +81,7 @@ func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
 		s.dependencies.Logger.Debug("accept a node link", "error", err)
 		return
 	}
-	session := &session{service: s, caller: caller}
+	session := &session{service: s, caller: caller, onHub: isOnHub(request)}
 	session.peer = nodelink.NewPeer(connection, "h", s.handlers(session), s.dependencies.Logger)
 	err = session.peer.Run(request.Context())
 	if session.wasReplaced() {

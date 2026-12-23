@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -34,11 +35,12 @@ var permissions = map[nodelink.Capability]string{
 	nodelink.CapabilityADB:      "control phones over ADB",
 	nodelink.CapabilityTerminal: "offer a shell",
 	nodelink.CapabilityAgent:    "run coding agents",
+	backuplink.Capability:       "keep copies of everything on the hub",
 }
 
 type TrustInput struct {
 	NodeID     string `path:"nodeId" maxLength:"64"`
-	Capability string `path:"capability" enum:"adb,terminal,agent"`
+	Capability string `path:"capability" enum:"adb,terminal,agent,backup"`
 }
 
 func (i TrustInput) target() string {
@@ -132,6 +134,27 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 	return nil, nil
 }
 
+func (s *Service) TrustedWith(ctx context.Context, capability nodelink.Capability) ([]core.TrustedNode, error) {
+	listed, err := s.list(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	var trusted []core.TrustedNode
+	for _, node := range listed.Body.Items {
+		index := slices.IndexFunc(node.Trust.Given, func(given GivenTrust) bool { return given.Capability == string(capability) })
+		if index < 0 || node.LeftTailnet {
+			continue
+		}
+		trusted = append(trusted, core.TrustedNode{
+			ID:          node.ID,
+			Name:        node.DisplayName,
+			Connected:   node.Connected,
+			FromSetting: node.Trust.Given[index].Source == sourceSetting,
+		})
+	}
+	return trusted, nil
+}
+
 func (s *Service) nameOf(ctx context.Context, row store.Node) string {
 	return core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.ID, DeviceName: row.Name})
 }
@@ -172,7 +195,7 @@ func capabilitiesOf(grants []store.NodeGrant) []nodelink.Capability {
 func (t trust) describe(node candidate, grants []store.NodeGrant) *NodeTrust {
 	described := &NodeTrust{Given: []GivenTrust{}}
 	for _, capability := range knownCapabilities {
-		if t.everyone || slices.Contains(openCapabilities, capability) {
+		if t.trustsEveryoneWith(capability) || slices.Contains(openCapabilities, capability) {
 			continue
 		}
 		if t.objectionOfSetting(node, capability) == "" {

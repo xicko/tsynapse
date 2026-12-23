@@ -12,7 +12,7 @@ import (
 const longestReason = 300
 
 type UnavailableCapability struct {
-	Capability string `json:"capability" enum:"battery,wake,adb,terminal,agent,files,notifications"`
+	Capability string `json:"capability" enum:"battery,wake,adb,terminal,agent,files,notifications,backup"`
 	Reason     string `json:"reason" doc:"What the node said about it"`
 }
 

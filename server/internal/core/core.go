@@ -62,6 +62,17 @@ type Nodes interface {
 	Open(ctx context.Context, nodeID, method string, parameters any) (*nodelink.Stream, error)
 }
 
+type TrustedNode struct {
+	ID          string
+	Name        string
+	Connected   bool
+	FromSetting bool
+}
+
+type Trust interface {
+	TrustedWith(ctx context.Context, capability nodelink.Capability) ([]TrustedNode, error)
+}
+
 type Device struct {
 	ID            string
 	Name          string

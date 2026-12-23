@@ -4,12 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
+	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -25,6 +29,7 @@ type session struct {
 	service  *Service
 	caller   identity.Caller
 	peer     *nodelink.Peer
+	onHub    bool
 	greeting sync.Mutex
 	link     atomic.Pointer[nodelink.Link]
 	node     candidate
@@ -63,11 +68,27 @@ func readHello(body json.RawMessage) (nodelink.Hello, error) {
 	return hello, nil
 }
 
+func isOnHub(request *http.Request) bool {
+	local, isKnown := request.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
+	remote, err := netip.ParseAddrPort(request.RemoteAddr)
+	if !isKnown || err != nil {
+		return false
+	}
+	return !remote.Addr().IsLoopback() && remote.Addr().Unmap() == local.AddrPort().Addr().Unmap()
+}
+
+func (s *session) useful(offered []nodelink.Capability) []nodelink.Capability {
+	return slices.DeleteFunc(slices.Clone(offered), func(capability nodelink.Capability) bool {
+		return s.onHub && capability == backuplink.Capability
+	})
+}
+
 func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var offered nodelink.Offer
 	if len(body) > helloLimit || json.Unmarshal(body, &offered) != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the offer is not valid")
 	}
+	offered.Capabilities = s.useful(offered.Capabilities)
 	release, err := s.service.turns.take(ctx, s.caller.DeviceID)
 	if err != nil {
 		return nil, err
@@ -104,6 +125,7 @@ func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.S
 }
 
 func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
+	hello.Capabilities = s.useful(hello.Capabilities)
 	node := candidate{id: s.caller.DeviceID, name: strings.ToLower(s.caller.DeviceName)}
 	if slices.Contains(s.service.trust.names(), node.name) {
 		holder, err := s.service.queries.ClaimName(ctx, store.ClaimNameParams{Name: node.name, NodeID: node.id})

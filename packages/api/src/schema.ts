@@ -210,6 +210,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/backup-contents/{checksum}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Fetch the content of a saved file, for a computer that keeps copies */
+    readonly get: operations['get-backup-content'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/backup-settings': {
     readonly parameters: {
       readonly query?: never;
@@ -255,6 +272,23 @@ export interface paths {
     readonly put?: never;
     /** Save the data of the hub now */
     readonly post: operations['create-backup'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/backups/{name}/content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Fetch a backup without the files, for a computer that keeps copies */
+    readonly get: operations['get-backup'];
+    readonly put?: never;
+    readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -1220,12 +1254,34 @@ export interface components {
       readonly outcome: 'succeeded' | 'failed' | 'refused';
       readonly target: string;
     };
+    readonly BackupCopies: {
+      /** @description Whether somebody answered the question which computer keeps copies */
+      readonly asked: boolean;
+      /** @description The computers that may keep copies, the one with the newest copy first */
+      readonly keepers: readonly components['schemas']['BackupKeeper'][];
+      /** @description Computers may keep copies, but none made one in the last 7 days */
+      readonly late: boolean;
+    };
+    readonly BackupKeeper: {
+      /** @description The name of the newest backup on this computer */
+      readonly backup?: string;
+      readonly connected: boolean;
+      /** Format: date-time */
+      readonly copiedAt?: string;
+      /** @description The setting of the hub allows it, so only that can take it back */
+      readonly fromSetting?: boolean;
+      readonly name: string;
+      readonly nodeId: string;
+      /** @description Why its last try did not work */
+      readonly problem?: string;
+    };
     readonly BackupProblem: {
       /** Format: date-time */
       readonly at: string;
       readonly reason: string;
     };
     readonly BackupState: {
+      readonly copies: components['schemas']['BackupCopies'];
       /**
        * Format: int64
        * @description Saved files that turned out to be damaged in the last week
@@ -1533,7 +1589,7 @@ export interface components {
       /** @description The name of the device that allowed it in the app */
       readonly by?: string;
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
       /**
        * @description What the setting of the hub allows can only be changed there
        * @enum {string}
@@ -1736,7 +1792,7 @@ export interface components {
       readonly arch: string;
       /** @description What the hub uses this node for */
       readonly capabilities: readonly (
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications'
+        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications' | 'backup'
       )[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -1750,6 +1806,8 @@ export interface components {
       /** @description The device of this node is no longer on the tailnet. It comes back under the same id or not at all */
       readonly leftTailnet?: boolean;
       readonly name: string;
+      /** @description This computer can keep copies of the backups, and nobody allowed it yet */
+      readonly offersCopies?: boolean;
       readonly os: string;
       /** @description What keeps this node from working well, for a person to read */
       readonly problem?: string;
@@ -2029,7 +2087,7 @@ export interface components {
     readonly UnavailableCapability: {
       /** @enum {string} */
       readonly capability:
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications';
+        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications' | 'backup';
       /** @description What the node said about it */
       readonly reason: string;
     };
@@ -2037,6 +2095,8 @@ export interface components {
       readonly pin: string;
     };
     readonly UpdateBackupSettingsInputBody: {
+      /** @description Send true when somebody answered, so that no device asks again */
+      readonly copiesAsked?: boolean;
       readonly enabled?: boolean;
       /** Format: int32 */
       readonly hour?: number;
@@ -2139,6 +2199,8 @@ export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AuditEntry = components['schemas']['AuditEntry'];
+export type BackupCopies = components['schemas']['BackupCopies'];
+export type BackupKeeper = components['schemas']['BackupKeeper'];
 export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
@@ -2683,6 +2745,41 @@ export interface operations {
       };
     };
   };
+  readonly 'get-backup-content': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description Leave out this many bytes that the caller already has */
+        readonly offset?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        /** @description The SHA-256 of the content */
+        readonly checksum: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Everything from the offset on */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'update-backup-settings': {
     readonly parameters: {
       readonly query?: never;
@@ -2761,6 +2858,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['BackupState'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-backup': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description Leave out this many bytes that the caller already has */
+        readonly offset?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly name: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Everything from the offset on */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
         };
       };
       /** @description Error */
@@ -3997,7 +4128,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
       };
       readonly cookie?: never;
     };
@@ -4027,7 +4158,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
       };
       readonly cookie?: never;
     };

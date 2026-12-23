@@ -27,9 +27,10 @@ type Node struct {
 	Version        string                  `json:"version"`
 	OS             string                  `json:"os"`
 	Arch           string                  `json:"arch"`
-	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications" doc:"What the hub uses this node for"`
+	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications,backup" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
+	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`
 	Trust          *NodeTrust              `json:"trust,omitempty" doc:"Who allowed what on this node, and whether the caller may change it"`
 	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
 	LeftTailnet    bool                    `json:"leftTailnet,omitempty" doc:"The device of this node is no longer on the tailnet. It comes back under the same id or not at all"`
@@ -50,7 +51,7 @@ type NodeTrust struct {
 }
 
 type GivenTrust struct {
-	Capability string     `json:"capability" enum:"adb,terminal,agent"`
+	Capability string     `json:"capability" enum:"adb,terminal,agent,backup"`
 	Source     string     `json:"source" enum:"setting,app" doc:"What the setting of the hub allows can only be changed there"`
 	By         string     `json:"by,omitempty" doc:"The name of the device that allowed it in the app"`
 	At         *time.Time `json:"at,omitempty"`
@@ -156,6 +157,7 @@ func toNode(row store.Node, reached verdict) (Node, error) {
 		Arch:           row.Arch,
 		Capabilities:   converted[string](reached.used),
 		Withheld:       reached.withheld,
+		OffersCopies:   reached.offersCopies,
 		Unavailable:    lacks,
 		ConnectedAt:    row.ConnectedAt,
 		DisconnectedAt: row.DisconnectedAt,

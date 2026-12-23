@@ -1,5 +1,7 @@
 package config
 
+import "github.com/xicko/tsynapse/server/internal/backuplink"
+
 type Live struct {
 	Capabilities       []string `json:"capabilities"`
 	AgentRoots         []string `json:"agentRoots"`
@@ -25,6 +27,8 @@ func (n Node) IsSameFor(capability string, other Node) bool {
 		return n.ReceiveDir == other.ReceiveDir && n.HubDevice == other.HubDevice
 	case "notifications":
 		return n.NotificationReader == other.NotificationReader
+	case string(backuplink.Capability):
+		return n.HubDevice == other.HubDevice
 	default:
 		return true
 	}

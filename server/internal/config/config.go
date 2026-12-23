@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+
+	"github.com/xicko/tsynapse/server/internal/backuplink"
 )
 
 type Environment string
@@ -59,6 +61,7 @@ type Node struct {
 	ReceiveDir      string     `env:"RECEIVE_DIR"`
 	ReceivePort     uint16     `env:"RECEIVE_PORT"`
 	StayAwake       bool       `env:"NODE_STAY_AWAKE" envDefault:"true"`
+	KeepBackups     bool       `env:"NODE_KEEP_BACKUPS" envDefault:"true"`
 
 	NotificationReader string `env:"NOTIFICATION_READER"`
 }
@@ -85,6 +88,9 @@ func LoadHub() (Hub, error) {
 }
 
 func (n Node) Allows(capability string) bool {
+	if capability == string(backuplink.Capability) {
+		return n.KeepBackups
+	}
 	return slices.Contains(n.Capabilities, capability)
 }
 

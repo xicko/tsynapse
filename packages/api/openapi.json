@@ -459,6 +459,68 @@
         ],
         "type": "object"
       },
+      "BackupCopies": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "description": "Whether somebody answered the question which computer keeps copies",
+            "type": "boolean"
+          },
+          "keepers": {
+            "description": "The computers that may keep copies, the one with the newest copy first",
+            "items": {
+              "$ref": "#/components/schemas/BackupKeeper"
+            },
+            "type": "array"
+          },
+          "late": {
+            "description": "Computers may keep copies, but none made one in the last 7 days",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asked",
+          "late",
+          "keepers"
+        ],
+        "type": "object"
+      },
+      "BackupKeeper": {
+        "additionalProperties": false,
+        "properties": {
+          "backup": {
+            "description": "The name of the newest backup on this computer",
+            "type": "string"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "copiedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fromSetting": {
+            "description": "The setting of the hub allows it, so only that can take it back",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why its last try did not work",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "connected"
+        ],
+        "type": "object"
+      },
       "BackupProblem": {
         "additionalProperties": false,
         "properties": {
@@ -479,6 +541,9 @@
       "BackupState": {
         "additionalProperties": false,
         "properties": {
+          "copies": {
+            "$ref": "#/components/schemas/BackupCopies"
+          },
           "damagedFiles": {
             "description": "Saved files that turned out to be damaged in the last week",
             "format": "int64",
@@ -530,7 +595,8 @@
           "kept",
           "running",
           "lostFiles",
-          "damagedFiles"
+          "damagedFiles",
+          "copies"
         ],
         "type": "object"
       },
@@ -1249,7 +1315,8 @@
             "enum": [
               "adb",
               "terminal",
-              "agent"
+              "agent",
+              "backup"
             ],
             "type": "string"
           },
@@ -1755,7 +1822,8 @@
                 "terminal",
                 "agent",
                 "files",
-                "notifications"
+                "notifications",
+                "backup"
               ],
               "type": "string"
             },
@@ -1786,6 +1854,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "offersCopies": {
+            "description": "This computer can keep copies of the backups, and nobody allowed it yet",
+            "type": "boolean"
           },
           "os": {
             "type": "string"
@@ -2684,7 +2756,8 @@
               "terminal",
               "agent",
               "files",
-              "notifications"
+              "notifications",
+              "backup"
             ],
             "type": "string"
           },
@@ -2718,6 +2791,10 @@
       "UpdateBackupSettingsInputBody": {
         "additionalProperties": false,
         "properties": {
+          "copiesAsked": {
+            "description": "Send true when somebody answered, so that no device asks again",
+            "type": "boolean"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -3673,6 +3750,64 @@
         ]
       }
     },
+    "/backup-contents/{checksum}": {
+      "get": {
+        "operationId": "get-backup-content",
+        "parameters": [
+          {
+            "description": "The SHA-256 of the content",
+            "in": "path",
+            "name": "checksum",
+            "required": true,
+            "schema": {
+              "description": "The SHA-256 of the content",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Leave out this many bytes that the caller already has",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "description": "Leave out this many bytes that the caller already has",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Everything from the offset on"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Fetch the content of a saved file, for a computer that keeps copies",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
     "/backup-settings": {
       "patch": {
         "operationId": "update-backup-settings",
@@ -3771,6 +3906,62 @@
           }
         },
         "summary": "Save the data of the hub now",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/backups/{name}/content": {
+      "get": {
+        "operationId": "get-backup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Leave out this many bytes that the caller already has",
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "description": "Leave out this many bytes that the caller already has",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Everything from the offset on"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Fetch a backup without the files, for a computer that keeps copies",
         "tags": [
           "backups"
         ]
@@ -5486,7 +5677,8 @@
               "enum": [
                 "adb",
                 "terminal",
-                "agent"
+                "agent",
+                "backup"
               ],
               "type": "string"
             }
@@ -5532,7 +5724,8 @@
               "enum": [
                 "adb",
                 "terminal",
-                "agent"
+                "agent",
+                "backup"
               ],
               "type": "string"
             }

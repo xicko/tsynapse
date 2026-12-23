@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -21,6 +22,7 @@ var (
 	knownCapabilities = []nodelink.Capability{
 		nodelink.CapabilityADB,
 		nodelink.CapabilityAgent,
+		backuplink.Capability,
 		nodelink.CapabilityBattery,
 		nodelink.CapabilityFiles,
 		nodelink.CapabilityNotifications,
@@ -45,6 +47,8 @@ type candidate struct {
 type verdict struct {
 	used     []nodelink.Capability
 	withheld []WithheldCapability
+
+	offersCopies bool
 }
 
 func newTrust(settings config.Hub) trust {
@@ -66,14 +70,19 @@ func (t trust) names() []string {
 func (t trust) unlisted() []nodelink.Capability {
 	return slices.DeleteFunc(slices.Clone(knownCapabilities), func(capability nodelink.Capability) bool {
 		trusted := t.listed[capability]
-		return t.everyone || slices.Contains(openCapabilities, capability) || len(trusted.IDs)+len(trusted.Names) > 0
+		return t.everyone || capability == backuplink.Capability || slices.Contains(openCapabilities, capability) || len(trusted.IDs)+len(trusted.Names) > 0
 	})
 }
 
 func (t trust) judge(node candidate, announced []nodelink.Capability) verdict {
 	reached := verdict{used: []nodelink.Capability{}, withheld: []WithheldCapability{}}
 	for _, capability := range recognized(announced) {
-		if objection := t.objection(node, capability); objection != "" {
+		objection := t.objection(node, capability)
+		if objection != "" && capability == backuplink.Capability {
+			reached.offersCopies = true
+			continue
+		}
+		if objection != "" {
 			reached.withheld = append(reached.withheld, WithheldCapability{Capability: string(capability), Reason: objection})
 			continue
 		}
@@ -92,7 +101,7 @@ func (t trust) objection(node candidate, capability nodelink.Capability) string 
 func (t trust) objectionOfSetting(node candidate, capability nodelink.Capability) string {
 	trusted := t.listed[capability]
 	switch {
-	case t.everyone, slices.Contains(openCapabilities, capability), slices.Contains(trusted.IDs, node.id):
+	case t.trustsEveryoneWith(capability), slices.Contains(openCapabilities, capability), slices.Contains(trusted.IDs, node.id):
 		return ""
 	case node.nameHolder != "" && node.nameHolder != node.id:
 		return fmt.Sprintf("the name %s belonged to the device %s before, so %s needs %s:%s",
@@ -104,6 +113,10 @@ func (t trust) objectionOfSetting(node candidate, capability nodelink.Capability
 	default:
 		return ""
 	}
+}
+
+func (t trust) trustsEveryoneWith(capability nodelink.Capability) bool {
+	return t.everyone && capability != backuplink.Capability
 }
 
 func recognized(announced []nodelink.Capability) []nodelink.Capability {

@@ -22,12 +22,16 @@ const (
 
 var errTrial = errors.New("a trial could not restore the backup")
 
-func (s *Service) look(ctx context.Context, isAsked bool) error {
+func (s *Service) look(ctx context.Context) error {
 	settings, err := s.queries.GetSettings(ctx)
 	if err != nil {
 		return fmt.Errorf("read the settings of the backups: %w", err)
 	}
-	if !isAsked {
+	foundDamage, err := s.examineSuspects(ctx)
+	if err != nil {
+		return err
+	}
+	if isAsked := s.takeAsked(); !foundDamage && (!isAsked || s.hasJustSaved()) {
 		isDue, err := s.isDue(settings)
 		if err != nil || !isDue {
 			return err
@@ -43,6 +47,11 @@ func (s *Service) look(ctx context.Context, isAsked bool) error {
 		return fmt.Errorf("forget old backups: %w", err)
 	}
 	return s.conclude(ctx, settings, problem)
+}
+
+func (s *Service) hasJustSaved() bool {
+	kept, err := s.list()
+	return err == nil && len(kept) > 0 && s.dependencies.Now().Sub(kept[0].CreatedAt).Abs() < time.Second
 }
 
 func (s *Service) isDue(settings store.GetSettingsRow) (bool, error) {
@@ -102,13 +111,13 @@ func (s *Service) fill(ctx context.Context, vault *backup.Vault, settings store.
 	}
 	damaged, err := vault.ExamineContents(ctx, func(checksum string) bool {
 		_, isNew := added[checksum]
-		return isNew || isDueThisWeek(checksum, now)
+		return isNew || backup.IsDueThisWeek(checksum, now)
 	})
 	run.DamagedFiles = int64(len(damaged))
 	if err != nil {
 		s.dependencies.Logger.Error("check the saved files", "error", err)
 	}
-	broken, err := vault.ExamineBackups(ctx, now, func(name string) bool { return isDueThisWeek(name, now) })
+	broken, err := vault.ExamineBackups(ctx, now, func(name string) bool { return backup.IsDueThisWeek(name, now) })
 	if err != nil {
 		s.dependencies.Logger.Error("check the older backups", "error", err)
 	}
@@ -118,6 +127,7 @@ func (s *Service) fill(ctx context.Context, vault *backup.Vault, settings store.
 	if err := vault.Tidy(ctx, int(settings.Kept), saved.Name, now); err != nil {
 		s.dependencies.Logger.Error("remove old backups", "error", err)
 	}
+	s.tellKeepers(ctx)
 	return s.try(ctx, vault, settings, saved.Name)
 }
 

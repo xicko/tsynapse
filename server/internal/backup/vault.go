@@ -45,6 +45,8 @@ type Kept struct {
 type Vault struct {
 	folder  *os.Root
 	path    string
+	reserve int64
+	wanted  map[string]Content
 	measure func(directory string) (diskspace.Space, error)
 }
 
@@ -68,7 +70,7 @@ func OpenVault(directory string) (*Vault, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open the folder of the backups: %w", err)
 	}
-	return &Vault{folder: folder, path: directory, measure: diskspace.Measure}, nil
+	return &Vault{folder: folder, path: directory, reserve: reservedBytes, measure: diskspace.Measure}, nil
 }
 
 func (v *Vault) Close() error {
@@ -103,6 +105,11 @@ func describeName(name string) (Kept, bool) {
 	}
 	at, err := time.Parse(nameTime, parts[1])
 	return Kept{Name: name, Reason: parts[2], CreatedAt: at}, err == nil
+}
+
+func IsName(name string) bool {
+	_, isBackup := describeName(name)
+	return isBackup
 }
 
 func (v *Vault) List(now time.Time) ([]Kept, error) {
@@ -143,7 +150,7 @@ func (k Kept) orderAt(now time.Time) time.Time {
 }
 
 func (v *Vault) Open(name string) (*os.File, error) {
-	if _, isBackup := describeName(name); !isBackup {
+	if !IsName(name) {
 		return nil, ErrUnknown
 	}
 	return v.open(name)

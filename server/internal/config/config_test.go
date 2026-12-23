@@ -110,6 +110,18 @@ func TestANodeStaysAwakeUnlessItsOwnerSaysNo(t *testing.T) {
 	}
 }
 
+func TestANodeOffersToKeepBackupsUnlessItsOwnerSaysNo(t *testing.T) {
+	t.Setenv("TSYN_HUB_URL", "http://hub.test")
+	t.Setenv("TSYN_NODE_CAPABILITIES", "battery")
+	if settings, err := LoadNode(); err != nil || !settings.Allows("backup") {
+		t.Fatalf("LoadNode() = %v, %v", settings.KeepBackups, err)
+	}
+	t.Setenv("TSYN_NODE_KEEP_BACKUPS", "false")
+	if settings, err := LoadNode(); err != nil || settings.Allows("backup") {
+		t.Fatalf("LoadNode() = %v, %v, want the choice of the owner", settings.KeepBackups, err)
+	}
+}
+
 func TestLoadNodeReadsWhereFilesLand(t *testing.T) {
 	t.Setenv("TSYN_HUB_URL", "http://hub.test")
 	settings, err := LoadNode()

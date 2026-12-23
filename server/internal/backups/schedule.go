@@ -15,7 +15,6 @@ const (
 	firstRetry  = 10 * time.Minute
 	retryFactor = 3
 	lastRetry   = 2 * time.Hour
-	daysInWeek  = 7
 )
 
 var errUnknownZone = errors.New("this time zone is not known")
@@ -40,12 +39,4 @@ func around(now time.Time, hour int, zone *time.Location) (previous, next time.T
 		return at(-1).UTC(), today.UTC()
 	}
 	return at(0).UTC(), at(1).UTC()
-}
-
-func isDueThisWeek(name string, now time.Time) bool {
-	sum := 0
-	for _, letter := range []byte(name) {
-		sum += int(letter)
-	}
-	return sum%daysInWeek == int(now.Unix()/(24*60*60)%daysInWeek)
 }

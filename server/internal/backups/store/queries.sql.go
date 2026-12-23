@@ -56,6 +56,17 @@ func (q *Queries) DeleteOldRuns(ctx context.Context, before time.Time) error {
 	return err
 }
 
+const getHubID = `-- name: GetHubID :one
+SELECT id FROM hub_identity
+`
+
+func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getHubID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getLastRun = `-- name: GetLastRun :many
 SELECT id, started_at, finished_at, name, size_bytes, files, lost_files, damaged_files, problem FROM backup_runs ORDER BY finished_at DESC, id DESC LIMIT 1
 `
@@ -102,17 +113,20 @@ func (q *Queries) GetMostDamaged(ctx context.Context, after time.Time) (int64, e
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at FROM backup_settings
+SELECT enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned FROM backup_settings
 `
 
 type GetSettingsRow struct {
-	Enabled   bool
-	Hour      int16
-	TimeZone  string
-	Kept      int16
-	EnabledAt time.Time
-	WarnedAt  *time.Time
-	TriedAt   *time.Time
+	Enabled      bool
+	Hour         int16
+	TimeZone     string
+	Kept         int16
+	EnabledAt    time.Time
+	WarnedAt     *time.Time
+	TriedAt      *time.Time
+	CopiesAsked  bool
+	CopiesSince  *time.Time
+	CopiesWarned bool
 }
 
 func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
@@ -126,8 +140,62 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.EnabledAt,
 		&i.WarnedAt,
 		&i.TriedAt,
+		&i.CopiesAsked,
+		&i.CopiesSince,
+		&i.CopiesWarned,
 	)
 	return i, err
+}
+
+const listCopies = `-- name: ListCopies :many
+SELECT node_id, name, copied_at, problem, reported_at FROM backup_copies ORDER BY copied_at DESC NULLS LAST, node_id
+`
+
+func (q *Queries) ListCopies(ctx context.Context) ([]BackupCopy, error) {
+	rows, err := q.db.Query(ctx, listCopies)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BackupCopy{}
+	for rows.Next() {
+		var i BackupCopy
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Name,
+			&i.CopiedAt,
+			&i.Problem,
+			&i.ReportedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setCopiesSince = `-- name: SetCopiesSince :exec
+UPDATE backup_settings
+SET copies_since = $1::timestamptz,
+    copies_asked = copies_asked OR $1::timestamptz IS NOT NULL,
+    copies_warned = false
+`
+
+func (q *Queries) SetCopiesSince(ctx context.Context, copiesSince *time.Time) error {
+	_, err := q.db.Exec(ctx, setCopiesSince, copiesSince)
+	return err
+}
+
+const setCopiesWarned = `-- name: SetCopiesWarned :exec
+UPDATE backup_settings SET copies_warned = $1
+`
+
+func (q *Queries) SetCopiesWarned(ctx context.Context, copiesWarned bool) error {
+	_, err := q.db.Exec(ctx, setCopiesWarned, copiesWarned)
+	return err
 }
 
 const setTried = `-- name: SetTried :exec
@@ -148,32 +216,75 @@ func (q *Queries) SetWarned(ctx context.Context, warnedAt *time.Time) error {
 	return err
 }
 
+const storeCopy = `-- name: StoreCopy :exec
+INSERT INTO backup_copies (node_id, name, copied_at, reported_at)
+VALUES ($1, $2::text, $3::timestamptz, $3)
+ON CONFLICT (node_id) DO UPDATE
+SET name = excluded.name,
+    copied_at = CASE WHEN backup_copies.name = excluded.name THEN backup_copies.copied_at ELSE excluded.copied_at END,
+    problem = NULL,
+    reported_at = excluded.reported_at
+`
+
+type StoreCopyParams struct {
+	NodeID string
+	Name   string
+	Now    time.Time
+}
+
+func (q *Queries) StoreCopy(ctx context.Context, arg StoreCopyParams) error {
+	_, err := q.db.Exec(ctx, storeCopy, arg.NodeID, arg.Name, arg.Now)
+	return err
+}
+
+const storeCopyProblem = `-- name: StoreCopyProblem :exec
+INSERT INTO backup_copies (node_id, problem, reported_at)
+VALUES ($1, $2::text, $3)
+ON CONFLICT (node_id) DO UPDATE SET problem = excluded.problem, reported_at = excluded.reported_at
+`
+
+type StoreCopyProblemParams struct {
+	NodeID  string
+	Problem string
+	Now     time.Time
+}
+
+func (q *Queries) StoreCopyProblem(ctx context.Context, arg StoreCopyProblemParams) error {
+	_, err := q.db.Exec(ctx, storeCopyProblem, arg.NodeID, arg.Problem, arg.Now)
+	return err
+}
+
 const updateSettings = `-- name: UpdateSettings :one
 UPDATE backup_settings
 SET enabled_at = CASE WHEN $1::boolean AND NOT enabled THEN $2::timestamptz ELSE enabled_at END,
     enabled = coalesce($1, enabled),
     hour = coalesce($3, hour),
     time_zone = coalesce($4, time_zone),
-    kept = coalesce($5, kept)
-RETURNING enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at
+    kept = coalesce($5, kept),
+    copies_asked = coalesce($6, copies_asked)
+RETURNING enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned
 `
 
 type UpdateSettingsParams struct {
-	Enabled  *bool
-	Now      time.Time
-	Hour     *int16
-	TimeZone *string
-	Kept     *int16
+	Enabled     *bool
+	Now         time.Time
+	Hour        *int16
+	TimeZone    *string
+	Kept        *int16
+	CopiesAsked *bool
 }
 
 type UpdateSettingsRow struct {
-	Enabled   bool
-	Hour      int16
-	TimeZone  string
-	Kept      int16
-	EnabledAt time.Time
-	WarnedAt  *time.Time
-	TriedAt   *time.Time
+	Enabled      bool
+	Hour         int16
+	TimeZone     string
+	Kept         int16
+	EnabledAt    time.Time
+	WarnedAt     *time.Time
+	TriedAt      *time.Time
+	CopiesAsked  bool
+	CopiesSince  *time.Time
+	CopiesWarned bool
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
@@ -183,6 +294,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.Hour,
 		arg.TimeZone,
 		arg.Kept,
+		arg.CopiesAsked,
 	)
 	var i UpdateSettingsRow
 	err := row.Scan(
@@ -193,6 +305,9 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.EnabledAt,
 		&i.WarnedAt,
 		&i.TriedAt,
+		&i.CopiesAsked,
+		&i.CopiesSince,
+		&i.CopiesWarned,
 	)
 	return i, err
 }

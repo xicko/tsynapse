@@ -291,3 +291,11 @@ func (b *Backups) Release(_ context.Context, free int64) {
 		b.WhenReleased()
 	}
 }
+
+type Trust struct {
+	Nodes []core.TrustedNode
+}
+
+func (t *Trust) TrustedWith(context.Context, nodelink.Capability) ([]core.TrustedNode, error) {
+	return t.Nodes, nil
+}
