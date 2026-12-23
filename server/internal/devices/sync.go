@@ -3,6 +3,7 @@ package devices
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,6 +24,9 @@ type changes struct {
 }
 
 func (s *Service) Run(ctx context.Context) error {
+	var neighbours sync.WaitGroup
+	defer neighbours.Wait()
+	neighbours.Go(func() { s.followNeighbours(ctx) })
 	problem := ""
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))

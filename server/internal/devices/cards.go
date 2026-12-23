@@ -44,7 +44,7 @@ func (s *Service) cardsHandler(nodeID string) nodelink.Handler {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the report of the network cards is not valid")
 		}
 		s.networks.set(nodeID, report.Networks)
-		err := s.reportCards(ctx, nodeID, report.Cards)
+		err := s.keepCards(ctx, nodeID, usableCards(report.Cards, foundByComputer))
 		if errors.Is(err, core.ErrNotFound) {
 			return nil, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
 		}
@@ -52,7 +52,7 @@ func (s *Service) cardsHandler(nodeID string) nodelink.Handler {
 	}
 }
 
-func (s *Service) reportCards(ctx context.Context, deviceID string, reported []nodelink.WakeCard) error {
+func (s *Service) keepCards(ctx context.Context, deviceID string, found []store.DeviceCard) error {
 	now := s.dependencies.Now()
 	changed := false
 	err := pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
@@ -68,9 +68,13 @@ func (s *Service) reportCards(ctx context.Context, deviceID string, reported []n
 		if err != nil {
 			return fmt.Errorf("read the network cards: %w", err)
 		}
-		for _, found := range usableCards(reported) {
-			found.DeviceID, found.LastSeenAt = deviceID, now
-			if err := queries.StoreCard(ctx, store.StoreCardParams(found)); err != nil {
+		knowsItself := slices.ContainsFunc(before, func(card store.DeviceCard) bool { return card.Source == foundByComputer })
+		for _, card := range found {
+			if knowsItself && card.Source == foundByNeighbour {
+				continue
+			}
+			card.DeviceID, card.LastSeenAt = deviceID, now
+			if err := queries.StoreCard(ctx, store.StoreCardParams(card)); err != nil {
 				return fmt.Errorf("store a network card: %w", err)
 			}
 		}
@@ -86,7 +90,7 @@ func (s *Service) reportCards(ctx context.Context, deviceID string, reported []n
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("report network cards: %w", err)
+		return fmt.Errorf("keep network cards: %w", err)
 	}
 	if changed {
 		s.publishUpdate(deviceID)
@@ -94,7 +98,7 @@ func (s *Service) reportCards(ctx context.Context, deviceID string, reported []n
 	return nil
 }
 
-func usableCards(reported []nodelink.WakeCard) []store.DeviceCard {
+func usableCards(reported []nodelink.WakeCard, source string) []store.DeviceCard {
 	var cards []store.DeviceCard
 	for _, found := range reported {
 		address, err := net.ParseMAC(found.MACAddress)
@@ -103,7 +107,7 @@ func usableCards(reported []nodelink.WakeCard) []store.DeviceCard {
 		}
 		card := store.DeviceCard{
 			MacAddress: address,
-			Source:     foundByComputer,
+			Source:     source,
 			Name:       plainName(found.Name),
 			Medium:     string(nodelink.MediumUnknown),
 			Network:    found.Address.Masked(),
