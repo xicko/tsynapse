@@ -3,6 +3,7 @@ package news
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -10,47 +11,48 @@ import (
 )
 
 const (
-	gathering   = 500 * time.Millisecond
-	firstRest   = 5 * time.Second
-	longestRest = time.Minute
-	mostAtOnce  = 3
+	gathering     = 500 * time.Millisecond
+	betweenRounds = 5 * time.Second
+	firstRest     = 5 * time.Second
+	longestRest   = time.Minute
+	mostAtOnce    = 3
 )
+
+type rest struct {
+	length time.Duration
+	until  time.Time
+}
 
 type desk struct {
 	read   func(ctx context.Context, topics []topic) (messages []Message, failed []topic)
 	show   func(message Message) error
 	broken error
 
-	wake   chan struct{}
-	mutex  sync.Mutex
-	unread map[topic]bool
+	wake    chan struct{}
+	mutex   sync.Mutex
+	unread  map[topic]bool
+	resting map[topic]rest
 }
 
 func newDesk(read func(context.Context, []topic) ([]Message, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, wake: make(chan struct{}, 1), unread: map[topic]bool{}}
+	return &desk{read: read, show: show, wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
-	if event == events.Ready {
-		d.ask(0, topics...)
-		return
-	}
-	if about, known := topicOf[event]; known {
-		d.ask(gathering, about)
-	}
-}
-
-func (d *desk) ask(delay time.Duration, about ...topic) {
 	d.mutex.Lock()
-	for _, topic := range about {
-		d.unread[topic] = true
-	}
-	d.mutex.Unlock()
-	if delay == 0 {
+	defer d.mutex.Unlock()
+	if event == events.Ready {
+		for _, topic := range topics {
+			d.unread[topic] = true
+		}
+		clear(d.resting)
 		d.ring()
 		return
 	}
-	time.AfterFunc(delay, d.ring)
+	if about, known := topicOf[event]; known {
+		d.unread[about] = true
+		time.AfterFunc(gathering, d.ring)
+	}
 }
 
 func (d *desk) ring() {
@@ -63,18 +65,34 @@ func (d *desk) ring() {
 func (d *desk) take() []topic {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
+	now := time.Now()
 	var taken []topic
 	for _, topic := range topics {
-		if d.unread[topic] {
+		if d.unread[topic] && !now.Before(d.resting[topic].until) {
+			delete(d.unread, topic)
 			taken = append(taken, topic)
 		}
 	}
-	clear(d.unread)
 	return taken
 }
 
+func (d *desk) putBack(asked, failed []topic) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	now := time.Now()
+	for _, topic := range asked {
+		if !slices.Contains(failed, topic) {
+			delete(d.resting, topic)
+			continue
+		}
+		length := min(max(2*d.resting[topic].length, firstRest), longestRest)
+		d.resting[topic] = rest{length: length, until: now.Add(length)}
+		d.unread[topic] = true
+		time.AfterFunc(length, d.ring)
+	}
+}
+
 func (d *desk) run(ctx context.Context) error {
-	rest := firstRest
 	for {
 		if err := wait(ctx, d.wake); err != nil {
 			return err
@@ -88,15 +106,9 @@ func (d *desk) run(ctx context.Context) error {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken
 		}
-		if len(failed) == 0 {
-			rest = firstRest
-		}
-		if err := wait(ctx, time.After(rest)); err != nil {
+		d.putBack(asked, failed)
+		if err := wait(ctx, time.After(betweenRounds)); err != nil {
 			return err
-		}
-		if len(failed) > 0 {
-			rest = min(rest*2, longestRest)
-			d.ask(0, failed...)
 		}
 	}
 }

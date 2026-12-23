@@ -216,6 +216,62 @@ func TestWhatAHubCouldNotSayIsAskedAgainMoreAndMoreSlowly(t *testing.T) {
 	})
 }
 
+func TestAListThatAlwaysFailsDoesNotDelayTheOthers(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		o := openOffice(t)
+		defer o.close()
+		broken := 0
+		o.answersWith(func(ctx context.Context, asked []topic) ([]Message, []topic) {
+			messages, _ := o.readStored(ctx, asked)
+			if slices.Contains(asked, approvals) {
+				broken++
+				return messages, []topic{approvals}
+			}
+			return messages, nil
+		})
+		o.desk.receive(events.Ready)
+		later(10 * time.Minute)
+		for number := range 20 {
+			o.store(fmt.Sprintf("note %d", number))
+			o.desk.receive(events.AgentApprovalUpdated)
+			later(betweenRounds + gathering)
+			if len(o.messages()) != number+1 {
+				t.Fatalf("note %d was not shown after %v", number, betweenRounds+gathering)
+			}
+			later(57 * time.Second)
+		}
+		if broken < 25 || broken > 40 {
+			t.Fatalf("the broken list was asked for %d times in half an hour", broken)
+		}
+	})
+}
+
+func TestANewLinkAsksAgainForWhatFailed(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		o := openOffice(t)
+		o.answersWith(func(_ context.Context, asked []topic) ([]Message, []topic) { return nil, asked })
+		o.desk.receive(events.Ready)
+		later(10 * time.Minute)
+		o.close()
+		o.answersWith(o.readStored)
+		o.store("missed")
+		o.start(t)
+		defer o.close()
+		o.desk.receive(events.Ready)
+		synctest.Wait()
+		if want := []string{"missed"}; !slices.Equal(o.titles(), want) {
+			t.Fatalf("shown %v, want %v", o.titles(), want)
+		}
+		before := len(o.questions())
+		later(time.Hour)
+		if len(o.questions()) != before {
+			t.Fatal("a hub that answered was asked again for nothing")
+		}
+	})
+}
+
 func TestAfterAGapEverythingIsAskedAtOnce(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
