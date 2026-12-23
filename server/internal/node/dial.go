@@ -36,7 +36,7 @@ type dialer struct {
 
 func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 	var device string
-	client := d.client(func(recognized string) { device = recognized })
+	client := d.client(0, func(recognized string) { device = recognized })
 	connection, response, err := websocket.Dial(ctx, d.address, &websocket.DialOptions{HTTPClient: client})
 	if response != nil && response.Body != nil {
 		defer func() { _ = response.Body.Close() }()
@@ -47,7 +47,7 @@ func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
 	return connection, device, nil
 }
 
-func (d dialer) client(reached func(device string)) *http.Client {
+func (d dialer) client(idle time.Duration, reached func(device string)) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
@@ -62,8 +62,8 @@ func (d dialer) client(reached func(device string)) *http.Client {
 				reached(device)
 				return connection, nil
 			},
-			DisableCompression:    true,
-			DisableKeepAlives:     true,
+			DisableKeepAlives:     idle == 0,
+			IdleConnTimeout:       idle,
 			ResponseHeaderTimeout: dialTimeout,
 			TLSHandshakeTimeout:   dialTimeout,
 		},

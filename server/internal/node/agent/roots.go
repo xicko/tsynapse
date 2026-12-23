@@ -3,31 +3,21 @@ package agent
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
-
-const homePrefix = "~/"
 
 func openRoots(configured []string) ([]string, error) {
 	var roots []string
 	for _, entry := range configured {
-		entry = strings.TrimSpace(entry)
-		if entry == "" {
+		if strings.TrimSpace(entry) == "" {
 			continue
 		}
-		if rest, relative := strings.CutPrefix(entry, homePrefix); relative {
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return nil, fmt.Errorf("find the home folder: %w", err)
-			}
-			entry = filepath.Join(home, rest)
-		}
-		root, err := realDirectory(entry)
+		root, err := node.ConfiguredDirectory(entry)
 		if err != nil {
 			return nil, fmt.Errorf("TSYN_AGENT_ROOTS: %w", err)
 		}
@@ -41,26 +31,8 @@ func openRoots(configured []string) ([]string, error) {
 	return roots, nil
 }
 
-func realDirectory(path string) (string, error) {
-	if !filepath.IsAbs(path) {
-		return "", fmt.Errorf("%s is not an absolute path", path)
-	}
-	resolved, err := filepath.EvalSymlinks(path)
-	if err != nil {
-		return "", fmt.Errorf("%s cannot be opened", path)
-	}
-	details, err := os.Stat(resolved)
-	if err != nil {
-		return "", fmt.Errorf("%s cannot be opened", path)
-	}
-	if !details.IsDir() {
-		return "", fmt.Errorf("%s is not a folder", path)
-	}
-	return resolved, nil
-}
-
 func allowedDirectory(roots []string, directory string) (string, error) {
-	resolved, err := realDirectory(directory)
+	resolved, err := node.RealDirectory(directory)
 	if err != nil {
 		return "", nodelink.Errorf(nodelink.CodeInvalid, "%s", err)
 	}

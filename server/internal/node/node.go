@@ -15,7 +15,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
@@ -53,7 +52,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		return nil, err
 	}
 	node := &Node{
-		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))},
+		hub:    dialer{address: address, device: settings.HubDevice, tailnet: NewTailnet(settings)},
 		logger: logger,
 	}
 	for _, executor := range executors {
