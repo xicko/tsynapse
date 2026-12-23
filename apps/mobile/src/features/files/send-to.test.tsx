@@ -121,7 +121,7 @@ test('chooses the computer that got the last file, and puts it first', async () 
   await screen.findByLabelText('Send to');
   choose('attic');
   press('Send');
-  await waitFor(() => expect(screen.queryByLabelText('Send to')).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText('Send to')).not.toBeOnTheScreen());
   press('Upload files');
   nextPick('photo.jpg', contentOf(100));
   press(/^Choose files/);
