@@ -154,7 +154,7 @@ func (c *codexConversation) request(message codexMessage) {
 			return
 		}
 		tool, fields := c.describe(message.Method, request)
-		c.consult(message.ID, tool, append(fields, codexExtras(message.Params)...))
+		c.consult(message.ID, codexAsking(tool, request, fields, codexExtras(message.Params)))
 	case "item/permissions/requestApproval":
 		c.run.report.problem("codex asked for wider permissions, which are always denied")
 		c.respond(message.ID, map[string]any{"permissions": struct{}{}})
@@ -199,7 +199,7 @@ func codexExtras(params json.RawMessage) []field {
 	})
 }
 
-func (c *codexConversation) consult(id json.RawMessage, tool string, fields []field) {
+func (c *codexConversation) consult(id json.RawMessage, asked asking) {
 	if c.run.policy == policyReadOnly {
 		c.respond(id, codexAnswer(nodelink.AgentDecision{}))
 		return
@@ -209,7 +209,7 @@ func (c *codexConversation) consult(id json.RawMessage, tool string, fields []fi
 	c.asked[string(id)] = withdraw
 	c.mutex.Unlock()
 	go func() {
-		decision := c.run.decide(ctx, tool, summarize(fields))
+		decision := c.run.decide(ctx, asked)
 		withdrawn := ctx.Err() != nil
 		c.mutex.Lock()
 		delete(c.asked, string(id))

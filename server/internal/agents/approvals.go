@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	allowAction = "agent.allow"
-	denyAction  = "agent.deny"
+	allowAction           = "agent.allow"
+	denyAction            = "agent.deny"
+	allowForSessionAction = "agent.allow_for_session"
 
 	unansweredReason = "nobody answered in time"
 	pendingLimit     = 20
@@ -29,6 +30,7 @@ const (
 var (
 	errUnknownApproval = errors.New("the approval does not exist")
 	errDecided         = errors.New("the request already has another answer")
+	errNotRepeatable   = errors.New("only a yes to a command can count for the rest of the session")
 	errTooLate         = errors.New("the request expired before this answer")
 	errAskedAgain      = nodelink.Errorf(nodelink.CodeUnavailable, "the computer asked again")
 	errTooMany         = nodelink.Errorf(nodelink.CodeUnavailable, "too many requests of this computer wait for an answer")
@@ -68,9 +70,10 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 		}
 	}
 	return nodelink.AgentDecision{
-		Allowed: approval.Status == statusAllowed,
-		Reason:  approval.Reason,
-		Expired: approval.Status == statusExpired,
+		Allowed:    approval.Status == statusAllowed,
+		Reason:     approval.Reason,
+		Expired:    approval.Status == statusExpired,
+		ForSession: approval.ForSession,
 	}, nil
 }
 
@@ -107,7 +110,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
-		approval, err = made.ask(ctx, approvalID, tool, summary, window)
+		approval, err = made.ask(ctx, store.CreateAgentApprovalParams{ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable}, window)
 		return err
 	})
 	if errors.Is(err, errUnknownSession) {
@@ -116,7 +119,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	return approval, err
 }
 
-func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary string, window time.Duration) (store.AgentApproval, error) {
+func (c *change) ask(ctx context.Context, asked store.CreateAgentApprovalParams, window time.Duration) (store.AgentApproval, error) {
 	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("list pending agent approvals: %w", err)
@@ -124,18 +127,12 @@ func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary st
 	if len(pending) >= pendingLimit {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeForbidden, "%d requests already wait for an answer", pendingLimit)
 	}
-	approval, err := c.queries.CreateAgentApproval(ctx, store.CreateAgentApprovalParams{
-		ID:        approvalID,
-		SessionID: c.session.ID,
-		Tool:      tool,
-		Summary:   summary,
-		CreatedAt: c.now,
-		ExpiresAt: c.now.Add(window),
-	})
+	asked.SessionID, asked.CreatedAt, asked.ExpiresAt = c.session.ID, c.now, c.now.Add(window)
+	approval, err := c.queries.CreateAgentApproval(ctx, asked)
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("store an agent approval: %w", err)
 	}
-	c.note(stateWaiting, tool, "waiting for an answer")
+	c.note(stateWaiting, asked.Tool, "waiting for an answer")
 	c.approvals = append(c.approvals, approval)
 	c.asked = &approval
 	return approval, nil
@@ -152,18 +149,15 @@ func (s *Service) findApproval(ctx context.Context, approvalID uuid.UUID) (store
 	return approval, nil
 }
 
-func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID uuid.UUID, allow bool, reason string) (store.AgentApproval, error) {
+func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID uuid.UUID, given answer) (store.AgentApproval, error) {
 	approval, err := s.findApproval(ctx, approvalID)
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
 	ctx = context.WithoutCancel(ctx)
-	action := denyAction
-	if allow {
-		action = allowAction
-	}
-	approval, err = s.answer(ctx, approval, answer{allow: allow, reason: reason, deviceID: caller.DeviceID, by: core.CallerName(ctx, s.devices, caller)})
-	s.record(ctx, action, approvalID.String(), outcomeOf(err))
+	given.deviceID, given.by = caller.DeviceID, core.CallerName(ctx, s.devices, caller)
+	approval, err = s.answer(ctx, approval, given)
+	s.record(ctx, given.action(), approvalID.String(), outcomeOf(err))
 	return approval, err
 }
 
@@ -171,7 +165,7 @@ func outcomeOf(err error) core.Outcome {
 	switch {
 	case err == nil:
 		return core.Succeeded
-	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking):
+	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable):
 		return core.Refused
 	default:
 		return core.Failed
@@ -179,20 +173,40 @@ func outcomeOf(err error) core.Outcome {
 }
 
 type answer struct {
-	allow    bool
-	reason   string
-	deviceID string
-	by       string
+	allow      bool
+	forSession bool
+	expired    bool
+	reason     string
+	deviceID   string
+	by         string
+}
+
+func (a answer) action() string {
+	switch {
+	case !a.allow:
+		return denyAction
+	case a.forSession:
+		return allowForSessionAction
+	default:
+		return allowAction
+	}
 }
 
 func (a answer) status() string {
-	if a.allow {
+	switch {
+	case a.expired:
+		return statusExpired
+	case a.allow:
 		return statusAllowed
+	default:
+		return statusDenied
 	}
-	return statusDenied
 }
 
 func (a answer) detail() string {
+	if a.forSession {
+		return "allowed from " + a.by + ", and the same command for the rest of the session"
+	}
 	if a.allow {
 		return "allowed from " + a.by
 	}
@@ -203,6 +217,9 @@ func (a answer) detail() string {
 }
 
 func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
+	if given.forSession && (!given.allow || !asked.Repeatable) {
+		return asked, errNotRepeatable
+	}
 	var refusal error
 	approval := asked
 	_, err := s.change(ctx, asked.SessionID, func(ctx context.Context, made *change) error {
@@ -212,7 +229,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		}
 		approval = current
 		switch {
-		case current.Status == given.status():
+		case current.Status == given.status() && (current.ForSession || !given.forSession):
 			return nil
 		case current.Status == statusExpired:
 			refusal = errTooLate
@@ -228,7 +245,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errNotAsking
 			return nil
 		}
-		approval, err = made.settle(ctx, current.ID, given.status(), given.reason, given.deviceID)
+		approval, err = made.settle(ctx, current.ID, given)
 		if err != nil {
 			return err
 		}
@@ -265,7 +282,7 @@ func (c *change) proceed(ctx context.Context, tool, detail string) error {
 }
 
 func (c *change) expire(ctx context.Context, approval store.AgentApproval) (store.AgentApproval, error) {
-	expired, err := c.settle(ctx, approval.ID, statusExpired, unansweredReason, "")
+	expired, err := c.settle(ctx, approval.ID, answer{expired: true, reason: unansweredReason})
 	if err != nil {
 		return store.AgentApproval{}, err
 	}

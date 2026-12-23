@@ -1,0 +1,86 @@
+package agent
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	mostRepeats  = 200
+	repeatDetail = "allowed, because you said yes to exactly this command for the session"
+)
+
+var (
+	claudeShells = []string{"Bash", "PowerShell"}
+	unexecuted   = []string{"description"}
+)
+
+type asking struct {
+	tool    string
+	summary string
+	repeat  string
+}
+
+func repeatKey(tool, folder string, fields []field) string {
+	parts := []string{tool, folder}
+	hasCommand := false
+	for _, field := range fields {
+		if slices.Contains(unexecuted, field.name) {
+			continue
+		}
+		hasCommand = hasCommand || (field.name == "command" && strings.TrimSpace(field.value) != "")
+		parts = append(parts, field.name, field.value)
+	}
+	encoded, err := json.Marshal(parts)
+	if err != nil || !hasCommand || folder == "" {
+		return ""
+	}
+	digest := sha256.Sum256(encoded)
+	return hex.EncodeToString(digest[:])
+}
+
+func claudeAsking(request permissionRequest) asking {
+	fields := fieldsOf(request.Input)
+	asked := asking{tool: request.Tool, summary: summarize(fields)}
+	if slices.Contains(claudeShells, request.Tool) {
+		asked.repeat = repeatKey(request.Tool, request.Folder, fields)
+	}
+	return asked
+}
+
+func codexAsking(tool string, request codexRequest, fields, extras []field) asking {
+	asked := asking{tool: tool, summary: summarize(slices.Concat(fields, extras))}
+	if tool == codexCommand && len(extras) == 0 {
+		asked.repeat = repeatKey(tool, request.Folder, []field{{"command", request.Command}})
+	}
+	return asked
+}
+
+func (s *session) mayRepeat(asked asking) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if asked.repeat == "" || !s.repeats[asked.repeat] || s.ending != "" || s.halted != "" {
+		return false
+	}
+	s.add(nodelink.AgentEvent{Kind: "state", Tool: cut(visible(asked.tool), nameLimit), Detail: repeatDetail}, true)
+	return true
+}
+
+func (s *session) allowRepeats(asked asking, decision nodelink.AgentDecision) {
+	if !decision.Allowed || !decision.ForSession || asked.repeat == "" {
+		return
+	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.repeats == nil {
+		s.repeats = map[string]bool{}
+	}
+	if len(s.repeats) < mostRepeats {
+		s.repeats[asked.repeat] = true
+	}
+}

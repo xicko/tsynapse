@@ -42,7 +42,7 @@ type run struct {
 	patience    time.Duration
 	goOn        bool
 	report      reporter
-	decide      func(ctx context.Context, tool, summary string) nodelink.AgentDecision
+	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
 }
 
 type reporter interface {

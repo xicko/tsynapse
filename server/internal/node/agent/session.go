@@ -69,6 +69,7 @@ type session struct {
 	idleTimer    *time.Timer
 	idleSince    time.Time
 	background   int64
+	repeats      map[string]bool
 	halted       string
 	haltTimer    *time.Timer
 }
@@ -405,10 +406,13 @@ func (s *session) shutDown(reason string) {
 	s.end(stateFailed, reason)
 }
 
-func (s *session) decide(ctx context.Context, tool, summary string) nodelink.AgentDecision {
-	tool = visible(tool)
+func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecision {
+	tool := visible(asked.tool)
 	if len(tool) > nameLimit {
 		return nodelink.AgentDecision{Reason: "the name of the tool is too long to show"}
+	}
+	if s.mayRepeat(asked) {
+		return nodelink.AgentDecision{Allowed: true}
 	}
 	select {
 	case s.asking <- struct{}{}:
@@ -424,12 +428,13 @@ func (s *session) decide(ctx context.Context, tool, summary string) nodelink.Age
 		return nodelink.AgentDecision{Reason: "the request could not be sent"}
 	}
 	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
-		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: summary, AnswerSeconds: s.answerSeconds,
+		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
 	})
 	if err == nil {
 		if decision.Expired {
 			s.halt(tool)
 		}
+		s.allowRepeats(asked, decision)
 		return decision
 	}
 	s.logger.Warn("a request of an agent was denied without an answer", "session", s.id, "error", err)

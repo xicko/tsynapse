@@ -207,13 +207,18 @@ export function installFakeAgents() {
     );
     hub.answer('get', '/agent-approvals/{approvalId}', approvalIn);
     hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
-      const { decision, reason } = request.body as { decision: string; reason?: string };
+      const { decision, reason, forSession } = request.body as {
+        decision: string;
+        reason?: string;
+        forSession?: boolean;
+      };
       const approval = approvalIn(request);
       agents.settle(approval, {
         status: decision === 'allow' ? 'allowed' : 'denied',
         decidedBy: 'phone',
         decidedAt: new Date().toISOString(),
         ...(reason ? { reason } : {}),
+        ...(forSession ? { forSession } : {}),
       });
       return approvalIn(request);
     });

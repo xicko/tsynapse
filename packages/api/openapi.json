@@ -118,12 +118,20 @@
             "format": "date-time",
             "type": "string"
           },
+          "forSession": {
+            "description": "True when the yes did so",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
           },
           "reason": {
             "type": "string"
+          },
+          "repeatable": {
+            "description": "True when a yes can also cover exactly the same command until the program of the session ends",
+            "type": "boolean"
           },
           "sessionId": {
             "format": "uuid",
@@ -996,6 +1004,10 @@
               "deny"
             ],
             "type": "string"
+          },
+          "forSession": {
+            "description": "Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request",
+            "type": "boolean"
           },
           "reason": {
             "maxLength": 1000,

@@ -379,12 +379,14 @@ type AgentApproval struct {
 	Summary   string `json:"summary"`
 
 	AnswerSeconds int64 `json:"answerSeconds,omitempty"`
+	Repeatable    bool  `json:"repeatable,omitempty"`
 }
 
 type AgentDecision struct {
-	Allowed bool   `json:"allowed"`
-	Reason  string `json:"reason,omitempty"`
-	Expired bool   `json:"expired,omitempty"`
+	Allowed    bool   `json:"allowed"`
+	Reason     string `json:"reason,omitempty"`
+	Expired    bool   `json:"expired,omitempty"`
+	ForSession bool   `json:"forSession,omitempty"`
 }
 
 type AgentRun struct {

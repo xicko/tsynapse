@@ -143,20 +143,21 @@ func (c *change) closeApprovals(ctx context.Context, reason string) error {
 		return fmt.Errorf("list pending agent approvals: %w", err)
 	}
 	for _, approval := range pending {
-		if _, err := c.settle(ctx, approval.ID, statusDenied, reason, ""); err != nil {
+		if _, err := c.settle(ctx, approval.ID, answer{reason: reason}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (c *change) settle(ctx context.Context, approvalID uuid.UUID, status, reason, deviceID string) (store.AgentApproval, error) {
+func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer) (store.AgentApproval, error) {
 	approval, err := c.queries.DecideAgentApproval(ctx, store.DecideAgentApprovalParams{
-		ID:        approvalID,
-		Status:    status,
-		Reason:    reason,
-		DecidedBy: deviceID,
-		DecidedAt: &c.now,
+		ID:         approvalID,
+		Status:     given.status(),
+		Reason:     given.reason,
+		DecidedBy:  given.deviceID,
+		ForSession: given.forSession,
+		DecidedAt:  &c.now,
 	})
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("decide an agent approval: %w", err)

@@ -53,8 +53,12 @@ export function DecisionBar({
     const trimmed = reason.trim();
     mutate({ decision: 'deny', ...(explaining && trimmed ? { reason: trimmed } : {}) });
   };
+  const mayAllow = ready && blocked === undefined;
   const allow = () => {
-    if (ready && blocked === undefined) mutate({ decision: 'allow' });
+    if (mayAllow) mutate({ decision: 'allow' });
+  };
+  const allowForSession = () => {
+    if (mayAllow) mutate({ decision: 'allow', forSession: true });
   };
 
   return (
@@ -102,11 +106,30 @@ export function DecisionBar({
           Allow
         </Button>
       </XStack>
-      {explaining ? null : (
-        <Button look="ghost" self="flex-start" ml="$-3" onPress={() => setExplaining(true)}>
-          Deny with a reason…
-        </Button>
-      )}
+      <XStack flexWrap="wrap" items="center" justify="space-between" mx="$-3">
+        {explaining ? null : (
+          <Button look="ghost" onPress={() => setExplaining(true)}>
+            Deny with a reason…
+          </Button>
+        )}
+        {approval.repeatable ? (
+          <Button
+            key={mayAllow ? 'allow for session' : 'allow for session later'}
+            look="ghost"
+            disabled={isPending || !mayAllow}
+            opacity={mayAllow ? 1 : 0.4}
+            onPress={allowForSession}
+          >
+            Allow for this session
+          </Button>
+        ) : null}
+      </XStack>
+      {approval.repeatable ? (
+        <Text fontSize="$2" color="$textMuted">
+          For this session, exactly this command in this folder runs again without a question, until
+          the agent ends.
+        </Text>
+      ) : null}
     </BottomBar>
   );
 }

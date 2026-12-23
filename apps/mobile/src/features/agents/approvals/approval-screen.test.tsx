@@ -124,6 +124,29 @@ describe('allowing', () => {
     expect(answers()).toEqual([{ decision: 'allow' }]);
   });
 
+  test('a command can be allowed for the session, under the same conditions', async () => {
+    const { approval } = ask({ repeatable: true });
+    await openApproval(approval);
+    layOut(2_000);
+    scrollTo(1_400);
+    expect(button('Allow for this session')).toBeDisabled();
+    fireEvent.press(button('Allow for this session'));
+    await agents.wait(500);
+    expect(answers()).toEqual([]);
+    scrollTo(1_500);
+    fireEvent.press(button('Allow for this session'));
+    expect(await screen.findByText(/^Allowed for this session from/)).toBeOnTheScreen();
+    expect(answers()).toEqual([{ decision: 'allow', forSession: true }]);
+  });
+
+  test('anything but a command is allowed only once', async () => {
+    const { approval } = ask();
+    await openApproval(approval);
+    layOut(300);
+    expect(button('Allow')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Allow for this session' })).toBeNull();
+  });
+
   test('ignores the second tap of a double tap that opened the request', async () => {
     const { session } = ask();
     const app = await agents.open(`/agents/${session.id}`);

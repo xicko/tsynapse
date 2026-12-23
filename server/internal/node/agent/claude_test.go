@@ -55,7 +55,7 @@ func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 	t.Parallel()
 	asked := 0
-	opened, err := openDesk(run{decide: func(context.Context, string, string) nodelink.AgentDecision {
+	opened, err := openDesk(run{decide: func(context.Context, asking) nodelink.AgentDecision {
 		asked++
 		return nodelink.AgentDecision{Allowed: true}
 	}})

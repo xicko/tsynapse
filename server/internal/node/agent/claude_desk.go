@@ -65,9 +65,10 @@ func (d *desk) hooks() map[string]any {
 }
 
 type permissionRequest struct {
-	Event string          `json:"hook_event_name"`
-	Tool  string          `json:"tool_name"`
-	Input json.RawMessage `json:"tool_input"`
+	Event  string          `json:"hook_event_name"`
+	Tool   string          `json:"tool_name"`
+	Input  json.RawMessage `json:"tool_input"`
+	Folder string          `json:"cwd"`
 }
 
 type permissionAnswer struct {
@@ -109,7 +110,7 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 		http.Error(response, "the request is not valid", http.StatusBadRequest)
 		return
 	}
-	decision := d.run.decide(received.Context(), request.Tool, summarize(fieldsOf(request.Input)))
+	decision := d.run.decide(received.Context(), claudeAsking(request))
 	response.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(response).Encode(answerFor(decision))
 }

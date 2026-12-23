@@ -14,10 +14,11 @@ import { useDeviceName } from '../use-computers';
 
 import { useWaitingApprovals } from './approval-queries';
 
-function outcomeOf({ status, decidedBy }: AgentApproval, device: string): string {
+function outcomeOf({ status, decidedBy, forSession }: AgentApproval, device: string): string {
   if (status === 'expired') return 'Nobody answered in time, which is a no';
   if (!decidedBy) return 'Closed without an answer';
-  return `${status === 'allowed' ? 'Allowed' : 'Denied'} from ${device}`;
+  if (status !== 'allowed') return `Denied from ${device}`;
+  return `Allowed ${forSession ? 'for this session ' : ''}from ${device}`;
 }
 
 type OutcomeBarProps = {

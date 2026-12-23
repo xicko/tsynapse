@@ -11,17 +11,19 @@ import (
 )
 
 type AgentApproval struct {
-	ID        uuid.UUID
-	SessionID uuid.UUID
-	Tool      string
-	Summary   string
-	Status    string
-	Reason    string
-	DecidedBy string
-	CreatedAt time.Time
-	DecidedAt *time.Time
-	ExpiresAt time.Time
-	Reminded  int32
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	Tool       string
+	Summary    string
+	Status     string
+	Reason     string
+	DecidedBy  string
+	CreatedAt  time.Time
+	DecidedAt  *time.Time
+	ExpiresAt  time.Time
+	Reminded   int32
+	Repeatable bool
+	ForSession bool
 }
 
 type AgentEvent struct {

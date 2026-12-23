@@ -38,7 +38,8 @@ type bench struct {
 	clock   *clock
 	node    *scriptedNode
 
-	patience int64
+	patience   int64
+	repeatable bool
 }
 
 type clock struct {
@@ -251,7 +252,7 @@ func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
 	go func() {
 		var decision nodelink.AgentDecision
 		err := b.link(ctx, workshop, nodelink.MethodAgentApproval, nodelink.AgentApproval{
-			ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build", AnswerSeconds: b.patience,
+			ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build", AnswerSeconds: b.patience, Repeatable: b.repeatable,
 		}, &decision)
 		if err != nil {
 			asked.failed <- err

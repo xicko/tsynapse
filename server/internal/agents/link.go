@@ -99,6 +99,11 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return nil
 		}
 		c.countBackground(event)
+		if event.State == "" && event.Detail != "" && event.Background == nil {
+			c.add(store.CreateAgentEventsParams{
+				Kind: kindState, Body: c.session.State, Tool: oneLine(event.Tool, toolLimit), Detail: oneLine(event.Detail, detailLimit), At: c.moment(event.At),
+			})
+		}
 		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
 			return err
 		}
@@ -180,7 +185,7 @@ func (c *change) withdraw(ctx context.Context, approvalID uuid.UUID) error {
 	if approval.SessionID != c.session.ID || approval.Status != statusPending {
 		return nil
 	}
-	if _, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", ""); err != nil {
+	if _, err := c.settle(ctx, approval.ID, answer{reason: "the agent no longer waits for this answer"}); err != nil {
 		return err
 	}
 	return c.proceed(ctx, approval.Tool, "the agent no longer waits for this answer")

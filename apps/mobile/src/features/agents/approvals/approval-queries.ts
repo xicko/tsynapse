@@ -18,6 +18,7 @@ const checkInterval = 10_000;
 export type Decision = {
   readonly decision: 'allow' | 'deny';
   readonly reason?: string;
+  readonly forSession?: true;
 };
 
 function firstToExpire(left: AgentApproval, right: AgentApproval): number {

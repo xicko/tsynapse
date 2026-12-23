@@ -1510,9 +1510,13 @@ export interface components {
        * @description Without an answer until then, the answer is no and the agent stops its turn
        */
       readonly expiresAt: string;
+      /** @description True when the yes did so */
+      readonly forSession?: boolean;
       /** Format: uuid */
       readonly id: string;
       readonly reason?: string;
+      /** @description True when a yes can also cover exactly the same command until the program of the session ends */
+      readonly repeatable?: boolean;
       /** Format: uuid */
       readonly sessionId: string;
       /** @enum {string} */
@@ -1824,6 +1828,8 @@ export interface components {
     readonly DecideApprovalInputBody: {
       /** @enum {string} */
       readonly decision: 'allow' | 'deny';
+      /** @description Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request */
+      readonly forSession?: boolean;
       readonly reason?: string;
     };
     readonly DeletionInputBody: {

@@ -237,7 +237,11 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, err
 	}
-	approval, err := s.decide(ctx, caller, approvalID, input.Body.Decision == "allow", strings.TrimSpace(storable(input.Body.Reason)))
+	approval, err := s.decide(ctx, caller, approvalID, answer{
+		allow:      input.Body.Decision == "allow",
+		forSession: input.Body.ForSession,
+		reason:     strings.TrimSpace(storable(input.Body.Reason)),
+	})
 	if err != nil {
 		return nil, problem(err)
 	}
@@ -288,6 +292,8 @@ func problem(err error) error {
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, errNotRepeatable):
+		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking):
 		return huma.Error503ServiceUnavailable(err.Error())
 	default:
@@ -335,15 +341,17 @@ func toEvent(row store.AgentEvent) AgentEvent {
 
 func toApproval(row store.AgentApproval) AgentApproval {
 	return AgentApproval{
-		ID:        row.ID.String(),
-		SessionID: row.SessionID.String(),
-		Tool:      row.Tool,
-		Summary:   row.Summary,
-		Status:    row.Status,
-		Reason:    row.Reason,
-		DecidedBy: row.DecidedBy,
-		CreatedAt: row.CreatedAt,
-		ExpiresAt: row.ExpiresAt,
-		DecidedAt: row.DecidedAt,
+		ID:         row.ID.String(),
+		SessionID:  row.SessionID.String(),
+		Tool:       row.Tool,
+		Summary:    row.Summary,
+		Status:     row.Status,
+		Reason:     row.Reason,
+		DecidedBy:  row.DecidedBy,
+		Repeatable: row.Repeatable,
+		ForSession: row.ForSession,
+		CreatedAt:  row.CreatedAt,
+		ExpiresAt:  row.ExpiresAt,
+		DecidedAt:  row.DecidedAt,
 	}
 }

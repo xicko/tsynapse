@@ -151,16 +151,18 @@ type EventsInput struct {
 }
 
 type AgentApproval struct {
-	ID        string     `json:"id" format:"uuid"`
-	SessionID string     `json:"sessionId" format:"uuid"`
-	Tool      string     `json:"tool"`
-	Summary   string     `json:"summary"`
-	Status    string     `json:"status" enum:"pending,allowed,denied,expired"`
-	Reason    string     `json:"reason,omitempty"`
-	DecidedBy string     `json:"decidedBy,omitempty"`
-	CreatedAt time.Time  `json:"createdAt"`
-	ExpiresAt time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no and the agent stops its turn"`
-	DecidedAt *time.Time `json:"decidedAt,omitempty"`
+	ID         string     `json:"id" format:"uuid"`
+	SessionID  string     `json:"sessionId" format:"uuid"`
+	Tool       string     `json:"tool"`
+	Summary    string     `json:"summary"`
+	Status     string     `json:"status" enum:"pending,allowed,denied,expired"`
+	Reason     string     `json:"reason,omitempty"`
+	DecidedBy  string     `json:"decidedBy,omitempty"`
+	Repeatable bool       `json:"repeatable,omitempty" doc:"True when a yes can also cover exactly the same command until the program of the session ends"`
+	ForSession bool       `json:"forSession,omitempty" doc:"True when the yes did so"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	ExpiresAt  time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no and the agent stops its turn"`
+	DecidedAt  *time.Time `json:"decidedAt,omitempty"`
 }
 
 type ApprovalsInput struct {
@@ -175,8 +177,9 @@ type ApprovalPathInput struct {
 type DecideApprovalInput struct {
 	ApprovalPathInput
 	Body struct {
-		Decision string `json:"decision" enum:"allow,deny"`
-		Reason   string `json:"reason,omitempty" maxLength:"1000"`
+		Decision   string `json:"decision" enum:"allow,deny"`
+		Reason     string `json:"reason,omitempty" maxLength:"1000"`
+		ForSession bool   `json:"forSession,omitempty" doc:"Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request"`
 	}
 }
 

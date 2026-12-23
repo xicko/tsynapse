@@ -160,13 +160,13 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: DecideAgentApproval :one
 UPDATE agent_approvals
-SET status = $2, reason = $3, decided_by = $4, decided_at = $5
+SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6
 WHERE id = $1 AND status = 'pending'
 RETURNING *;
 
