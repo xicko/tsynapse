@@ -41,7 +41,7 @@ func (s systemd) unit(node service) string {
 		"ExecStart=" + strings.Join(words, " "),
 		"Restart=always",
 		"RestartSec=5",
-		"KillMode=mixed",
+		"KillMode=process",
 		"TimeoutStopSec=30",
 		"",
 		"[Install]",

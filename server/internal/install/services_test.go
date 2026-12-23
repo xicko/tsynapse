@@ -21,7 +21,7 @@ func TestTheSystemdUnit(t *testing.T) {
 	unit := read(t, filepath.Join(laptop.configs, "systemd", "user", unitName))
 	wantText(t, unit,
 		`ExecStart="`+laptop.program()+`" "node" "--settings" "`+laptop.settingsFile()+`"`,
-		"Restart=always", "StartLimitIntervalSec=0", "TimeoutStopSec=30", "WantedBy=default.target")
+		"Restart=always", "StartLimitIntervalSec=0", "KillMode=process", "TimeoutStopSec=30", "WantedBy=default.target")
 	want := []string{
 		"systemctl --user daemon-reload",
 		"systemctl --user enable " + unitName,
