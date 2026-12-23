@@ -37,11 +37,6 @@ func TestAnAgentThatEndedItsTurnWhileARequestWaitedIsIdleAfterwards(t *testing.T
 			b.deliver(id, nodelink.AgentEvent{Number: 3, Run: 1, Kind: "state", ApprovalID: asked.id})
 		},
 	}
-	afterwards := map[string]string{
-		"allowed":   "Answered from phone",
-		"denied":    "Answered from phone",
-		"withdrawn": "workshop no longer waits for an answer",
-	}
 	for name, end := range endings {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -54,11 +49,11 @@ func TestAnAgentThatEndedItsTurnWhileARequestWaitedIsIdleAfterwards(t *testing.T
 			end(b, id, asked)
 			b.wantState(id, stateIdle)
 			want := []string{"workshop waits for your answer: Bash", "Finished on workshop"}
-			if last := afterwards[name]; last != "" {
-				want = append(want, last)
-			}
 			if got := b.pushed(); !slices.Equal(got, want) {
 				t.Fatalf("pushed %q, want %q", got, want)
+			}
+			if taken := b.fixture.Push.Withdrawn(); !slices.Equal(taken, []string{"approval:" + asked.id}) {
+				t.Fatalf("taken back from the phones: %q", taken)
 			}
 			if unanswered := b.session(id).Unanswered; (unanswered == "Bash") != (name == "expired") {
 				t.Fatalf("the session says that nobody answered %q", unanswered)

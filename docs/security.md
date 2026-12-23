@@ -259,7 +259,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents, push tokens, the audit log. It is not encrypted. The backups of the hub are in its data volume, and `hub.sh backup` writes a file that only its owner can read. An encrypted disk or `age` is the way to carry one elsewhere. A computer that [keeps copies](#copies-of-the-backups) has the same data.
 - A file that was deleted stays in the backups that were made before, until the last of them is gone. That is 7 nights without another choice, and 14 backups on a computer that keeps copies.
 - `hub.env` and `credentials/` are in no backup and never leave the server, because they hold the password of the database and keys for Google and ntfy. A backup only has the names of the settings, so that a restore can say which ones are missing.
-- Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.
+- Push messages pass through Google and the ntfy server, which can read them. ntfy also gets the name of the hub in the tailnet, for the link to the item. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
 - The import from tsync cannot write there. Its package for the old side has no call that writes, and a guard ends the program before any other command than a read leaves for the MongoDB. Files are opened for reading inside the storage folder only, links are not followed, and Supabase gets nothing but GET requests.

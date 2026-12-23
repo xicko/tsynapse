@@ -197,7 +197,7 @@ func TestARestartedHubStillTakesTheAnswer(t *testing.T) {
 	if len(b.approvals("")) != 1 {
 		t.Fatal("asking again made a second request")
 	}
-	b.wantPushed(firstBody, "Answered from phone")
+	b.wantPushed(firstBody)
 }
 
 func TestANoIsTakenWithoutTheComputer(t *testing.T) {

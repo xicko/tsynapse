@@ -130,50 +130,6 @@ start_again() {
   fi
 }
 
-forget_unfinished() {
-  rm -f "$home"/backups/tsynapse-*.tar.part
-}
-
-save() {
-  forget_unfinished
-  name=tsynapse-$(date -u +%Y-%m-%dT%H%M%SZ)$1.tar
-  mkdir -p "$home/backups"
-  if compose up --detach --wait database >&2 && run_once backup </dev/null >"$home/backups/$name.part"; then
-    mv -f "$home/backups/$name.part" "$home/backups/$name"
-    echo "$name"
-    return
-  fi
-  forget_unfinished
-  return 1
-}
-
-newest_backup() {
-  ls -r "$home/backups" 2>/dev/null | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$' | head -n 1
-}
-
-is_count() {
-  case $1 in
-    '' | 0* | *[!0-9]* | ?????*) return 1 ;;
-  esac
-}
-
-rotate() {
-  needed=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
-  left=$(value_in "$settings" TSYNAPSE_KEEP_BACKUPS)
-  left=${left:-7}
-  if ! is_count "$left"; then
-    say "no old backup was deleted, because TSYNAPSE_KEEP_BACKUPS=$left in $settings is not a number from 1 to 9999"
-    return
-  fi
-  for name in $(cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$'); do
-    if [ "$left" -gt 0 ]; then
-      left=$((left - 1))
-    elif [ "$name" != "$needed" ] && [ "$name" != "$kept" ]; then
-      rm -f "$home/backups/$name"
-    fi
-  done
-}
-
 check_computer() {
   [ "$(uname -s)" = Linux ] || fail 'the hub needs a Linux computer. Docker on macOS and Windows hides from the hub which device calls'
   [ "$(id -u)" != 0 ] || say 'only root can manage this hub now. Without sudo it belongs to you'
@@ -443,8 +399,6 @@ main() {
       say "version $version in $home"
       compose ps
       compose exec -T hub tsyn status || say "the hub does not answer. See why with: $home/hub.sh logs"
-      newest=$(newest_backup)
-      say "newest backup in $home/backups: ${newest:-none}"
       ;;
     logs)
       open_hub

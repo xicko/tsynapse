@@ -232,7 +232,6 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		if err != nil {
 			return err
 		}
-		made.settled = append(made.settled, settled{approval: approval, by: given.by})
 		return made.proceed(ctx, current.Tool, given.detail())
 	})
 	return approval, errors.Join(err, refusal)

@@ -23,14 +23,8 @@ type change struct {
 	approvals []store.AgentApproval
 	asked     *store.AgentApproval
 	reminded  *store.AgentApproval
-	settled   []settled
 	outcome   outcome
 	touched   bool
-}
-
-type settled struct {
-	approval store.AgentApproval
-	by       string
 }
 
 func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
@@ -133,11 +127,9 @@ func (c *change) closeApprovals(ctx context.Context, reason string) error {
 		return fmt.Errorf("list pending agent approvals: %w", err)
 	}
 	for _, approval := range pending {
-		closed, err := c.settle(ctx, approval.ID, statusDenied, reason, "")
-		if err != nil {
+		if _, err := c.settle(ctx, approval.ID, statusDenied, reason, ""); err != nil {
 			return err
 		}
-		c.settled = append(c.settled, settled{approval: closed})
 	}
 	return nil
 }
@@ -177,9 +169,6 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if made.reminded != nil {
 		s.pushReminder(ctx, made.session, *made.reminded)
-	}
-	for _, ended := range made.settled {
-		s.pushSettled(ctx, made.session, ended)
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)

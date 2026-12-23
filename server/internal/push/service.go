@@ -44,6 +44,7 @@ type Service struct {
 	pace         pace
 	fcmAddress   string
 	arrived      chan struct{}
+	ledger       *ledger
 	outcomes     *outcomes
 	desks        desks
 	fcm          atomic.Pointer[fcmSender]
@@ -66,6 +67,7 @@ func New(dependencies core.Dependencies) *Service {
 		pace:         defaultPace,
 		fcmAddress:   fcmAddress,
 		arrived:      make(chan struct{}, 1),
+		ledger:       newLedger(dependencies.Now),
 		outcomes:     &outcomes{},
 		keysProblem:  err,
 	}
@@ -216,7 +218,7 @@ func (s *Service) configured() bool {
 func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*courier, error) {
 	settings := s.dependencies.Config
 	client := newClient(s.pace.timeout)
-	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, stopping)
+	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
 	made.outcomes = s.outcomes
 	if settings.FCMCredentialsFile != "" {
 		sender, err := openFCM(work, client, s.fcmAddress, settings.FCMCredentialsFile)

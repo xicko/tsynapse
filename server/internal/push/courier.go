@@ -42,7 +42,7 @@ type courier struct {
 	left  []leftMessage
 }
 
-func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
+func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
 	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare(""), outcomes: &outcomes{}}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })

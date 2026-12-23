@@ -298,7 +298,7 @@ func (r *reader) sessions() source {
 				return nil, err
 			}
 			return each(changed, func(item session) piece {
-				text := join(" on ", outcomes[item.State], names[item.NodeID])
+				text := item.outcome(names[item.NodeID])
 				return piece{Message: Message{Title: item.Title, Body: text, About: About{Category: "agents", SessionID: item.ID}}}
 			}), nil
 		},

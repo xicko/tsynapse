@@ -3,7 +3,6 @@ package agents
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -12,8 +11,6 @@ import (
 const (
 	pushCategory = "agents"
 	pushLimit    = 200
-
-	settledShownFor = time.Minute
 
 	finishedOutcome = "Finished"
 	stoppedOutcome  = "Stopped"
@@ -44,33 +41,14 @@ func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, 
 
 func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, waits string) {
 	s.sendPush(ctx, session, func(computer string) core.Message {
-		message := aboutApproval(asked)
-		message.Body = computer + waits + asked.Tool
-		message.Urgent = true
-		message.EndsAt = asked.ExpiresAt
-		return message
-	})
-}
-
-func (s *Service) pushSettled(ctx context.Context, session store.AgentSession, ended settled) {
-	s.sendPush(ctx, session, func(computer string) core.Message {
-		message := aboutApproval(ended.approval)
-		message.Body = computer + " no longer waits for an answer"
-		if ended.by != "" {
-			message.Body = "Answered from " + ended.by
+		return core.Message{
+			Body:   computer + waits + asked.Tool,
+			Key:    approvalKey(asked),
+			Urgent: true,
+			EndsAt: asked.ExpiresAt,
+			Data:   map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
 		}
-		message.Quiet = true
-		message.EndsAt = s.now().Add(settledShownFor)
-		message.ExpiresAt = ended.approval.ExpiresAt
-		return message
 	})
-}
-
-func aboutApproval(approval store.AgentApproval) core.Message {
-	return core.Message{
-		Key:  "approval:" + approval.ID.String(),
-		Data: map[string]string{"sessionId": approval.SessionID.String(), "approvalId": approval.ID.String()},
-	}
 }
 
 func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, told silence) {
@@ -98,6 +76,10 @@ func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSessio
 			Data: map[string]string{"sessionId": session.ID.String()},
 		}
 	})
+}
+
+func approvalKey(approval store.AgentApproval) string {
+	return "approval:" + approval.ID.String()
 }
 
 func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {

@@ -46,6 +46,7 @@ const everyKey = {
   approval: agentKeys.approval('a'),
   providers: agentKeys.providers,
   terminals: terminalKeys.list,
+  backups: settingsKeys.backups,
   problems: problemKeys.list,
 } satisfies Record<string, QueryKey>;
 
@@ -70,6 +71,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.session.updated': ['runningSessions', 'recentSessions', 'session'],
   'agent.event.created': ['sessionEvents'],
   'agent.approval.updated': ['approvals', 'approval'],
+  'backups.updated': ['backups'],
   'problem.updated': ['problems'],
 };
 

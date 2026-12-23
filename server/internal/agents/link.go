@@ -166,11 +166,9 @@ func (c *change) withdraw(ctx context.Context, approvalID uuid.UUID) error {
 	if approval.SessionID != c.session.ID || approval.Status != statusPending {
 		return nil
 	}
-	closed, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", "")
-	if err != nil {
+	if _, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", ""); err != nil {
 		return err
 	}
-	c.settled = append(c.settled, settled{approval: closed})
 	return c.proceed(ctx, approval.Tool, "the agent no longer waits for this answer")
 }
 

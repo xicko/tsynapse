@@ -709,6 +709,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/hub-proof': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Prove to a computer that this is still its hub, also on a new server */
+    readonly get: operations['prove-hub'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/hub/status': {
     readonly parameters: {
       readonly query?: never;
@@ -2230,6 +2247,22 @@ export interface components {
        */
       readonly workedAt?: string;
     };
+    readonly ReadMessage: {
+      /** @description Which message it was. One that is older than the newest with this key takes nothing back */
+      readonly id: string;
+      readonly key: string;
+    };
+    readonly ReadMessagesInputBody: {
+      readonly items: readonly components['schemas']['ReadMessage'][];
+    };
+    readonly RemovalsInputBody: {
+      readonly items: readonly components['schemas']['NotificationRemoval'][];
+      /**
+       * Format: date-time
+       * @description The time of this request, by the clock of the device
+       */
+      readonly sentAt: string;
+    };
     readonly ReportADBPortInputBody: {
       /**
        * Format: int32
@@ -2481,6 +2514,9 @@ export type ProgramList = components['schemas']['ProgramList'];
 export type Proof = components['schemas']['Proof'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type PushWay = components['schemas']['PushWay'];
+export type ReadMessage = components['schemas']['ReadMessage'];
+export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
+export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
@@ -3988,6 +4024,38 @@ export interface operations {
         };
         content: {
           readonly 'application/octet-stream': string;
+        };
+      };
+    };
+  };
+  readonly 'prove-hub': {
+    readonly parameters: {
+      readonly query: {
+        /** @description 32 bytes by chance, that the hub signs together with the id of its computer */
+        readonly challenge: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Proof'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
         };
       };
     };

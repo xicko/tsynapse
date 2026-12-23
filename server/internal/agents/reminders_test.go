@@ -56,7 +56,7 @@ func TestAnUnansweredRequestIsRememberedTwice(t *testing.T) {
 	}
 	coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusOK)
 	b.sweep(time.Hour)
-	b.wantPushed(firstBody, reminderBody, reminderBody, "Answered from phone")
+	b.wantPushed(firstBody, reminderBody, reminderBody)
 }
 
 func TestARestartedHubRemindsOnlyOnce(t *testing.T) {

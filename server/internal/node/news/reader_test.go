@@ -364,7 +364,7 @@ func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
 	in("working")
 	d.reads()
 	d.hub.answers["/agent-sessions"] = `{"items":[{"id":"1","nodeId":"phone","title":"Fix the tests","state":"idle","unanswered":"Bash"}]}`
-	d.reads(Message{"Fix the tests", "Stopped on My phone, because nobody answered: Bash"})
+	d.reads(Message{Title: "Fix the tests", Body: "Stopped on My phone, because nobody answered: Bash"})
 	in("failed")
 	delete(d.hub.answers, "/devices")
 	if pieces, failed := d.reader.read(t.Context(), topics); len(pieces) != 0 || !slices.Equal(failed, []topic{sessions}) {
