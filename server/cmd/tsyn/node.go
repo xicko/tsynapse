@@ -67,15 +67,8 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 }
 
 func link(ctx context.Context, settings config.Node, input io.Reader, logger *slog.Logger) error {
-	if settings.StopWithInput {
-		var stop context.CancelFunc
-		ctx, stop = context.WithCancel(ctx)
-		defer stop()
-		go func() {
-			_, _ = io.Copy(io.Discard, input)
-			stop()
-		}()
-	}
+	ctx, stop := untilInputEnds(ctx, settings, input)
+	defer stop()
 	running, err := node.New(ctx, settings, executors(settings, logger), logger)
 	if err != nil {
 		return err

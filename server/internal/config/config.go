@@ -52,6 +52,10 @@ type Node struct {
 	AgentRoots      []string   `env:"AGENT_ROOTS"`
 	LogFile         string     `env:"LOG_FILE"`
 	SearchPath      string     `env:"NODE_PATH"`
+	ReceiveDir      string     `env:"RECEIVE_DIR"`
+	ReceivePort     uint16     `env:"RECEIVE_PORT"`
+
+	NotificationReader string `env:"NOTIFICATION_READER"`
 }
 
 const (

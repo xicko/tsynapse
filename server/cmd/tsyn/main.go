@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
+	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -23,6 +24,7 @@ const usage = `tsyn connects the computers and phones on a tailnet.
 Usage:
   tsyn hub         run the hub
   tsyn node        run a node that links this computer to the hub
+  tsyn news        print what is new from other devices, for the desktop app
   tsyn install     run the node whenever this computer is on
   tsyn uninstall   remove the node and everything that belongs to it
   tsyn migrate     prepare the database for this version, as the hub does at its start
@@ -63,6 +65,8 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 	switch command {
 	case "hub":
 		return runHub(ctx)
+	case "news":
+		return runNews(ctx, input, output)
 	case "openapi":
 		return printDocument(output)
 	case "version":
@@ -90,7 +94,7 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
 	log.SetOutput(io.Discard)
-	watcher, err := news.New(settings, output, newLogger(settings.LogLevel))
+	watcher, err := news.New(settings, output, newLogger(settings.LogLevel, os.Stderr))
 	if err != nil {
 		return err
 	}
