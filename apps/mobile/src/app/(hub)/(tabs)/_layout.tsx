@@ -1,17 +1,22 @@
 import { Settings } from '@tamagui/lucide-icons';
 import { HeaderButton } from '@tsynapse/ui';
-import { router, Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { router, Tabs, useIsFocused } from 'expo-router';
+import type { ReactElement } from 'react';
+import { Platform, View } from 'react-native';
 
 import { ConnectionIndicator } from '@/events/connection-indicator';
 import { TabBar } from '@/navigation/tab-bar';
 import { tabs } from '@/navigation/tabs';
 import { headerOptions } from '@/theme/app-theme';
 
-const shownScene = { flex: 1 };
-const hiddenScene = Platform.OS === 'web' ? { flex: 1, visibility: 'hidden' } : shownScene;
+const shownPage = { flex: 1 };
+const hiddenPage = { flex: 1, visibility: 'hidden' as const };
 
-type TabScreen = { readonly navigation: { readonly isFocused: () => boolean } };
+function WebPage({ children }: { readonly children: ReactElement }) {
+  return <View style={useIsFocused() ? shownPage : hiddenPage}>{children}</View>;
+}
+
+const pageLayout = Platform.OS === 'web' ? { screenLayout: WebPage } : {};
 
 function SettingsButton() {
   return <HeaderButton label="Settings" icon={Settings} onPress={() => router.push('/settings')} />;
@@ -19,13 +24,7 @@ function SettingsButton() {
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={({ navigation }: TabScreen) => ({
-        ...headerOptions,
-        sceneStyle: navigation.isFocused() ? shownScene : hiddenScene,
-      })}
-    >
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={headerOptions} {...pageLayout}>
       {tabs.map(({ name, title }) => (
         <Tabs.Screen
           key={name}
