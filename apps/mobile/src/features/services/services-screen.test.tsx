@@ -153,3 +153,19 @@ test('a failure can be tried again', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('Connection service')).toBeOnTheScreen();
 });
+
+test('adds a widget to the home screen, or says how to do it', async () => {
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Add the devices widget' }));
+  phone.takesWidget = false;
+  fireEvent.press(screen.getByRole('button', { name: 'Add the widget for agents that wait' }));
+  expect(phone.calls).toEqual(['add devices', 'add requests']);
+  expect(await screen.findByText('Hold the home screen and choose Widgets.')).toBeOnTheScreen();
+});
+
+test('offers no widget when the home screen cannot take one from an app', async () => {
+  phone.launcherAddsWidgets = false;
+  open();
+  expect(await screen.findByText(/choose Widgets to find them/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /widget/ })).not.toBeOnTheScreen();
+});

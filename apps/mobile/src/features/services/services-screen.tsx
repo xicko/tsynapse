@@ -8,6 +8,7 @@ import { ConnectionSection } from './connection-section';
 import { PermissionSections } from './permission-sections';
 import { useServiceState } from './service-state';
 import { TailscaleSection } from './tailscale-section';
+import { WidgetsSection } from './widgets-section';
 import { WirelessAdbSection } from './wireless-adb/wireless-adb-section';
 
 function Services({ services }: { readonly services: BackgroundServices }) {
@@ -21,6 +22,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           {tsynapseNative.tailscale ? (
             <TailscaleSection tailscale={tsynapseNative.tailscale} state={state} />
           ) : null}
+          {tsynapseNative.widgets ? <WidgetsSection widgets={tsynapseNative.widgets} /> : null}
           {tsynapseNative.wirelessAdb ? (
             <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} />
           ) : null}

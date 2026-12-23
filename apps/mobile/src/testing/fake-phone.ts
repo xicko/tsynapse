@@ -44,6 +44,8 @@ export const phone = {
   rootFinds: magiskAlone,
   rootCalls: [] as string[],
   codes: (): Promise<CodesResult> => Promise.resolve('done'),
+  launcherAddsWidgets: true,
+  takesWidget: true,
 };
 
 export function resetPhone() {
@@ -58,6 +60,8 @@ export function resetPhone() {
   phone.rootFinds = magiskAlone;
   phone.rootCalls = [];
   phone.codes = () => Promise.resolve('done');
+  phone.launcherAddsWidgets = true;
+  phone.takesWidget = true;
 }
 
 function change(next: Partial<ServiceState>) {
@@ -132,5 +136,12 @@ export const tsynapseNative: TsynapseNative = {
     keepAfterRestart: (port) => asRoot(`keep ${port}`, { afterRestart: 'on' }),
     forgetAfterRestart: () => asRoot('forget', { afterRestart: 'off' }),
     openDeveloperOptions: () => open('developer options'),
+  },
+  widgets: {
+    canAdd: () => phone.launcherAddsWidgets,
+    add: (kind) => {
+      phone.calls.push(`add ${kind}`);
+      return phone.takesWidget;
+    },
   },
 };
