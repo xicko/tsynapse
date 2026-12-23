@@ -12,7 +12,7 @@ const settle = () => act(() => jest.advanceTimersByTimeAsync(400));
 
 beforeEach(() => {
   agents.hub.answer('get', '/notifications', { items: [] });
-  agents.hub.answer('get', '/files', { items: [] });
+  agents.hub.answer('get', '/file-entries', { items: [] });
 });
 
 test('a filtered address opens the filtered notifications, and clearing it cleans the address', async () => {

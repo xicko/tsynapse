@@ -12,7 +12,7 @@ const buttons = (name: string) => screen.queryAllByRole('button', { name }).leng
 
 beforeEach(() => {
   agents.hub.answer('get', '/jobs', { items: [] });
-  agents.hub.answer('get', '/files', { items: [] });
+  agents.hub.answer('get', '/file-entries', { items: [] });
 });
 
 afterEach(restoreWindow);

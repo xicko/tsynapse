@@ -49,7 +49,7 @@ describe('the first run', () => {
     ['/storage', 'No files yet'],
   ])('%s waits for a hub and then opens', async (path, content) => {
     hub.answer('get', '/nodes', { items: [] });
-    hub.answer('get', '/files', { items: [] });
+    hub.answer('get', '/file-entries', { items: [] });
     const app = await startApp(path);
     expect(screen.getByText('Connect to your hub')).toBeOnTheScreen();
     expect(FakeSocket.opened).toHaveLength(0);

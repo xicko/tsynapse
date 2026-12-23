@@ -24,7 +24,7 @@ const hub = installFakeHub();
 beforeEach(() => {
   resetPhone();
   hub.answer('get', '/devices', { items: [] });
-  hub.answer('get', '/files', { items: [] });
+  hub.answer('get', '/file-entries', { items: [] });
 });
 
 const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));

@@ -43,7 +43,7 @@ export function answerAsConnected(hub: FakeHub, devices: readonly Device[] = [ph
       deviceId: id,
       nodeId: adbNode.id,
       serial: `${id}:5555`,
-      state: 'device',
+      state: 'device' as const,
     })),
   });
 }

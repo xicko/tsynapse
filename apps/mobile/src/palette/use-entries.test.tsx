@@ -41,7 +41,7 @@ beforeEach(() => {
   agents.session({ title: 'Fix the checkout', nodeId: 'server' });
   hub.answer('get', '/devices', () => ({ items: [sleeping] }));
   hub.answer('get', '/jobs', () => ({ items: [createJob({ name: 'Water the plants' })] }));
-  hub.answer('get', '/files', () => ({ items: [] }));
+  hub.answer('get', '/file-entries', () => ({ items: [] }));
   hub.answer('get', '/terminals', () => ({
     items: [{ id: 'one', nodeId: 'server', createdAt: '2026-01-02T03:04:05Z' }],
   }));
