@@ -1,8 +1,10 @@
 import { showToast } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
-import type { DesktopShell } from '@/desktop/desktop-shell';
+import type { DesktopShell, Errand } from '@/desktop/desktop-shell';
 import { findShell } from '@/desktop/shell';
+import { screenFor } from '@/features/services/opened-message';
 import { closeSheets } from '@/navigation/close-sheets';
 
 import { useActionEntries, usePageEntries } from './page-entries';
@@ -19,13 +21,21 @@ function report() {
 function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
   const pages = usePageEntries();
   const actions = useActionEntries();
-  const run = useEffectEvent(async (id: string) => {
+  const run = useEffectEvent(async (errand: Errand) => {
     const { show, hide } = usePaletteStore.getState();
-    if (id === 'search') {
+    if (typeof errand !== 'string') {
+      const screen = screenFor(errand);
+      if (!screen) return;
+      hide();
+      await closeSheets();
+      router.navigate(screen);
+      return;
+    }
+    if (errand === 'search') {
       show();
       return;
     }
-    const entry = [...pages, ...actions].find((known) => known.id === id);
+    const entry = [...pages, ...actions].find((known) => known.id === errand);
     if (!entry) return;
     hide();
     if (!entry.staysHere) await closeSheets();
@@ -33,7 +43,7 @@ function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
   });
 
   useEffect(() => {
-    shell.listen((id) => void run(id)).catch(report);
+    shell.listen((errand) => void run(errand)).catch(report);
   }, [shell]);
 
   return null;

@@ -9,6 +9,8 @@ pub use launch::{Launch, inherited};
 pub use search::{FoundHub, find_hubs};
 pub use supervisor::Supervisor;
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -50,10 +52,18 @@ pub struct Report {
     pub missing: Vec<Missing>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct About {
+    pub category: String,
+    #[serde(flatten)]
+    ids: BTreeMap<String, String>,
+}
+
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct Message {
     pub title: String,
     pub body: String,
+    pub about: Option<About>,
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize)]

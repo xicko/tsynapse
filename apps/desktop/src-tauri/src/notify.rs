@@ -1,33 +1,47 @@
-use tauri::{AppHandle, async_runtime::spawn_blocking};
-use tauri_plugin_notification::NotificationExt;
+use tauri::{AppHandle, Wry, async_runtime::spawn_blocking};
+use tauri_plugin_notification::{NotificationBuilder, NotificationExt};
 
-use crate::{error::Result, node::Message, text::shorten, window};
+use crate::{click, error::Result, node::Message, text::shorten, window};
 
 const LONGEST_TITLE: usize = 100;
 const LONGEST_BODY: usize = 400;
 const BODY_IS_MARKUP: bool = cfg!(all(unix, not(target_os = "macos")));
 
 pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
+    click::listen(&app);
     move |message| {
         let app = app.clone();
         spawn_blocking(move || {
             if window::is_in_front(&app) {
                 return;
             }
-            if let Err(error) = show(&app, &message.title, &message.body) {
+            if let Err(error) = show_message(&app, message) {
                 log::error!("a message could not be shown: {error}");
             }
         });
     }
 }
 
+fn show_message(app: &AppHandle, message: Message) -> Result<()> {
+    let Message { title, body, about } = message;
+    click::show(app, &title, &body, about)
+}
+
 pub fn show(app: &AppHandle, title: &str, body: &str) -> Result<()> {
-    app.notification()
-        .builder()
-        .title(one_line(title, LONGEST_TITLE))
-        .body(body_text(body, BODY_IS_MARKUP))
-        .show()?;
+    builder(app, title, body).show()?;
     Ok(())
+}
+
+pub fn builder(app: &AppHandle, title: &str, body: &str) -> NotificationBuilder<Wry> {
+    let (title, body) = texts(title, body);
+    app.notification().builder().title(title).body(body)
+}
+
+pub fn texts(title: &str, body: &str) -> (String, String) {
+    (
+        one_line(title, LONGEST_TITLE),
+        body_text(body, BODY_IS_MARKUP),
+    )
 }
 
 fn body_text(text: &str, is_markup: bool) -> String {

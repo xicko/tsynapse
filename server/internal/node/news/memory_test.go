@@ -49,7 +49,7 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 	d.notes(seen)
 	d.reads()
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","tool":"Bash"}]}`
-	request := Message{"An agent needs your approval", "It wants to use Bash"}
+	request := Message{Title: "An agent needs your approval", Body: "It wants to use Bash"}
 	d.reads(request)
 	d.reads()
 
@@ -60,7 +60,7 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 		{"id":"1","name":"Old","kind":"reminder","parameters":{"message":"Yesterday"},"lastRun":{"id":%q,"status":"succeeded","finishedAt":"2026-01-02T03:04:05Z"}},
 		{"id":"2","name":"New","kind":"reminder","parameters":{"message":"This morning"},"lastRun":{"id":%q,"status":"succeeded","finishedAt":"2026-01-02T03:04:05Z"}}]}`, oldRun, newRun)
 	d.restart(path)
-	d.reads(request, Message{"My phone", "Missed"}, Message{"New", "This morning"})
+	d.reads(request, Message{Title: "My phone", Body: "Missed"}, Message{Title: "New", Body: "This morning"})
 	d.reads()
 	d.restart(path)
 	d.reads(request)
@@ -110,5 +110,5 @@ func TestMoreThanAPageIsNotCounted(t *testing.T) {
 		items = append(items, fmt.Sprintf(`{"id":"%d","deviceId":"phone","appId":"chat"}`, number))
 	}
 	d.hub.answers["/notifications"] = `{"items":[` + strings.Join(items, ",") + `],"nextCursor":"more"}`
-	d.reads(Message{"tsynapse", "More than 9 new messages from your devices"})
+	d.reads(Message{Title: "tsynapse", Body: "More than 9 new messages from your devices"})
 }

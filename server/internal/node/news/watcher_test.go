@@ -185,7 +185,7 @@ func TestWhatCameWhileTheHubWasAwayIsShownOnceWhenItIsBack(t *testing.T) {
 	const text = "Buy milk <b>& honey</b>"
 	hub.store("1", text)
 	second := hub.socket()
-	if message := watcher.next(); message != (Message{"phone", text}) {
+	if message := watcher.next(); message != (Message{Title: "phone", Body: text, About: About{Category: "note", NoteID: "1"}}) {
 		t.Fatalf("shown %v", message)
 	}
 	hub.publish(second, `{"id":"2","type":"note.created"}`)

@@ -91,8 +91,9 @@ func (s session) outcome(device string) string {
 }
 
 type approval struct {
-	ID   string `json:"id"`
-	Tool string `json:"tool"`
+	ID        string `json:"id"`
+	SessionID string `json:"sessionId"`
+	Tool      string `json:"tool"`
 }
 
 type device struct {
@@ -123,7 +124,9 @@ func (r *reader) notifications() source {
 					app = item.AppID
 				}
 				source := join(": ", names[item.DeviceID], app)
-				return piece{Message: Message{Title: source, Body: join(" · ", item.Title, item.Body)}, source: source, noun: "messages"}
+				return piece{Message: Message{
+					Title: source, Body: join(" · ", item.Title, item.Body), About: About{Category: "notification", NotificationID: item.ID},
+				}, source: source, noun: "messages"}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -141,7 +144,9 @@ func (r *reader) notes() source {
 			}
 			names := r.deviceNamesIfKnown(ctx)
 			return each(foreign, func(item note) piece {
-				return piece{Message: Message{Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body}}
+				return piece{Message: Message{
+					Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body, About: About{Category: "note", NoteID: item.ID},
+				}}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -169,7 +174,7 @@ func (r *reader) files() source {
 			}
 			return each(foreign, func(item file) piece {
 				source := cmp.Or(names[item.DeviceID], "New files")
-				return piece{Message: Message{Title: "New file", Body: item.Name}, source: source, noun: "files"}
+				return piece{Message: Message{Title: "New file", Body: item.Name, About: About{Category: "files", FileID: item.ID}}, source: source, noun: "files"}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -201,7 +206,7 @@ func (r *reader) arrivals() source {
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item arrival) piece {
 				sender := names[item.SenderID]
-				message := Message{Title: join(" from ", item.Name, sender), Body: "It is on this computer now"}
+				message := Message{Title: join(" from ", item.Name, sender), Body: "It is on this computer now", About: About{Category: "received"}}
 				return piece{Message: message, source: cmp.Or(sender, "New files"), noun: "files"}
 			}), nil
 		},
@@ -228,7 +233,7 @@ func (r *reader) jobs() source {
 			var pieces []piece
 			for _, item := range items {
 				if body := messageOf(item); body != "" {
-					pieces = append(pieces, piece{Message: Message{Title: item.Name, Body: body}})
+					pieces = append(pieces, piece{Message: Message{Title: item.Name, Body: body, About: aboutJob(item)}})
 				}
 			}
 			return pieces, nil
@@ -256,16 +261,31 @@ func (r *reader) health() source {
 				if item.LastRun != nil {
 					text = join(": ", text, item.LastRun.Message)
 				}
-				return piece{Message: Message{Title: item.Name, Body: text}, urgent: true}
+				return piece{Message: Message{Title: item.Name, Body: text, About: aboutJob(item)}, urgent: true}
 			}), nil
 		},
 	}
 }
 
+func (r *reader) listSessions() func(context.Context) (page[session], error) {
+	return list[session](r.hub, "/agent-sessions", url.Values{"limit": {recentSessions}, "order": {"updated"}})
+}
+
+func (r *reader) sessionsIfKnown(ctx context.Context) map[string]session {
+	listed, err := r.listSessions()(ctx)
+	if err != nil {
+		return nil
+	}
+	known := map[string]session{}
+	for _, one := range listed.Items {
+		known[one.ID] = one
+	}
+	return known
+}
+
 func (r *reader) sessions() source {
-	query := url.Values{"limit": {recentSessions}, "order": {"updated"}}
 	return &states[session]{
-		list:    list[session](r.hub, "/agent-sessions", query),
+		list:    r.listSessions(),
 		idOf:    func(item session) string { return item.ID },
 		stateOf: func(item session) string { return item.State },
 		describe: func(ctx context.Context, changed []session) ([]piece, error) {
@@ -278,10 +298,15 @@ func (r *reader) sessions() source {
 				return nil, err
 			}
 			return each(changed, func(item session) piece {
-				return piece{Message: Message{Title: item.Title, Body: item.outcome(names[item.NodeID])}}
+				text := join(" on ", outcomes[item.State], names[item.NodeID])
+				return piece{Message: Message{Title: item.Title, Body: text, About: About{Category: "agents", SessionID: item.ID}}}
 			}), nil
 		},
 	}
+}
+
+func aboutJob(item job) About {
+	return About{Category: "jobs", JobID: item.ID}
 }
 
 func messageOf(finished job) string {
@@ -308,9 +333,23 @@ func (r *reader) approvals() source {
 			return listed, err
 		},
 		idOf: func(item approval) string { return item.ID },
-		describe: func(_ context.Context, items []approval) ([]piece, error) {
+		describe: func(ctx context.Context, items []approval) ([]piece, error) {
+			if len(items) == 0 {
+				return nil, nil
+			}
+			asking := r.sessionsIfKnown(ctx)
+			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item approval) piece {
-				return piece{Message: Message{Title: "An agent needs your approval", Body: "It wants to use " + item.Tool}, urgent: true}
+				from := asking[item.SessionID]
+				message := Message{
+					Title: cmp.Or(from.Title, "An agent needs your approval"),
+					Body:  "It wants to use " + item.Tool,
+					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},
+				}
+				if computer := names[from.NodeID]; computer != "" {
+					message.Body = computer + " waits for your answer: " + item.Tool
+				}
+				return piece{Message: message, urgent: true}
 			}), nil
 		},
 		repeats: true,

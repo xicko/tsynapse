@@ -4,7 +4,7 @@ use tauri::{
 };
 
 use crate::{
-    errand::{Errand, Errands},
+    errand::{Entry, Errands},
     error::Result,
     window,
 };
@@ -13,7 +13,7 @@ pub const OPEN: &str = "open";
 pub const QUIT: &str = "quit";
 const RELOAD: &str = "reload";
 
-pub fn item(app: &AppHandle, errand: &Errand, with_keys: bool) -> Result<MenuItem<Wry>> {
+pub fn item(app: &AppHandle, errand: &Entry, with_keys: bool) -> Result<MenuItem<Wry>> {
     let mut item = MenuItemBuilder::with_id(&errand.id, &errand.title);
     if let Some(key) = errand.key.as_ref().filter(|_| with_keys) {
         item = item.accelerator(format!("CmdOrCtrl+{key}"));

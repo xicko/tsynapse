@@ -108,6 +108,10 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 		for len(want) > 0 {
 			select {
 			case message := <-messages:
+				if message.About.Category == "" {
+					t.Errorf("%v does not say what it is about", message)
+				}
+				message.About = news.About{}
 				at := slices.Index(want, message)
 				if at < 0 {
 					t.Fatalf("shown %v, want one of %v", message, want)
@@ -141,7 +145,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 	next(
 		news.Message{Title: "New file", Body: "empty.txt"},
 		news.Message{Title: "Plants", Body: "Water them"},
-		news.Message{Title: "An agent needs your approval", Body: "It wants to use Bash"},
+		news.Message{Title: "Tests", Body: "It wants to use Bash"},
 	)
 	for _, private := range []string{"milk", "Kim", "empty.txt", "Water", "Bash"} {
 		if strings.Contains(logs.String(), private) {

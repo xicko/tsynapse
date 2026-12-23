@@ -1,6 +1,6 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 
-import type { DesktopShell, DesktopState, DesktopUpdate, FoundHub } from './desktop-shell';
+import type { DesktopShell, DesktopState, DesktopUpdate, Errand, FoundHub } from './desktop-shell';
 
 async function call<Result = void>(
   command: string,
@@ -15,7 +15,7 @@ async function call<Result = void>(
 
 const shell: DesktopShell = {
   watch: (onState) => call('watch', { watcher: new Channel<DesktopState>(onState) }),
-  listen: (onErrand) => call('listen', { page: new Channel<string>(onErrand) }),
+  listen: (onErrand) => call('listen', { page: new Channel<Errand>(onErrand) }),
   findHubs: () => call<readonly FoundHub[]>('find_hubs'),
   setHub: (address) => call('set_hub', { address }),
   setTheme: (theme) => call('set_theme', { theme }),

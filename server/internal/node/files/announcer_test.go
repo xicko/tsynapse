@@ -37,7 +37,7 @@ func TestAFileIsToldWithTheNameItGot(t *testing.T) {
 			t.Fatalf("told %+v before others could come", early)
 		}
 		time.Sleep(settleTime)
-		want := []message{{Title: "contract (2).pdf from phone", Body: h.announcer.place}}
+		want := []message{{Title: "contract (2).pdf from phone", Body: h.announcer.place, About: receivedFiles}}
 		if got := h.messages(); !slices.Equal(got, want) {
 			t.Fatalf("told %+v, want %+v", got, want)
 		}
@@ -60,8 +60,8 @@ func TestManyFilesAreToldInOneMessage(t *testing.T) {
 		collected.collectAll(t.Context(), hub)
 		h.stop()
 		want := []message{
-			{Title: "20 new files from phone", Body: "00.jpg, 01.jpg, 02.jpg and 17 more. " + h.announcer.place},
-			{Title: "a.txt", Body: h.announcer.place},
+			{Title: "20 new files from phone", Body: "00.jpg, 01.jpg, 02.jpg and 17 more. " + h.announcer.place, About: receivedFiles},
+			{Title: "a.txt", Body: h.announcer.place, About: receivedFiles},
 		}
 		if got := h.messages(); !slices.Equal(got, want) {
 			t.Fatalf("told %+v, want %+v", got, want)
@@ -73,7 +73,7 @@ func TestFilesOfSeveralSendersAreAddedUpWithoutAName(t *testing.T) {
 	t.Parallel()
 	files := []arrived{{"a", "n1", "phone"}, {"b", "n1", "phone"}, {"c", "n2", "laptop"}, {"d", "n1", "phone"}}
 	got := newAnnouncer(nil, "/home/someone/Received", nil).messagesFor(files)
-	want := []message{{Title: "4 new files", Body: `a, b, c and 1 more. In the folder "Received"`}}
+	want := []message{{Title: "4 new files", Body: `a, b, c and 1 more. In the folder "Received"`, About: receivedFiles}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("told %+v, want %+v", got, want)
 	}

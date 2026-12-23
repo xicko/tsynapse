@@ -2,13 +2,13 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, State, WebviewWindow, ipc::Channel};
 use tauri_plugin_autostart::ManagerExt;
-use tauri_plugin_opener::OpenerExt;
 
 use crate::{
     address::hub_address,
+    click,
     comeback::Comeback,
     desktop::{Desktop, View},
-    errand::Errands,
+    errand::{Errand, Errands},
     error::{Error, Result},
     mirror,
     node::FoundHub,
@@ -27,7 +27,7 @@ pub fn watch(desktop: App<'_>, watcher: Channel<View>) {
 }
 
 #[tauri::command]
-pub fn listen(errands: State<'_, Errands>, page: Channel<String>) {
+pub fn listen(errands: State<'_, Errands>, page: Channel<Errand>) {
     errands.listen(page);
 }
 
@@ -193,10 +193,8 @@ pub async fn set_receive(
 }
 
 #[tauri::command]
-pub async fn open_receive_folder(app: AppHandle, desktop: App<'_>) -> Result<()> {
-    let folder = desktop.receive_folder()?;
-    app.opener().open_path(folder, None::<&str>)?;
-    Ok(())
+pub async fn open_receive_folder(app: AppHandle) -> Result<()> {
+    click::open_receive_folder(&app)
 }
 
 #[tauri::command]

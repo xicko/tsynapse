@@ -1,4 +1,8 @@
+import type { OpenedMessage } from 'tsynapse-native';
+
 import type { ThemeChoice } from '@/theme/theme-store';
+
+export type Errand = string | OpenedMessage;
 
 export type ProgramStatus =
   | { readonly state: 'off' }
@@ -50,7 +54,7 @@ export type FoundHub = {
 
 export type DesktopShell = {
   readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
-  readonly listen: (onErrand: (id: string) => void) => Promise<void>;
+  readonly listen: (onErrand: (errand: Errand) => void) => Promise<void>;
   readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;

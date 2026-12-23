@@ -12,9 +12,13 @@ import { useActionEntries, usePageEntries } from './page-entries';
 import { usePaletteStore } from './palette-store';
 
 const mockGoTo = jest.fn();
+const mockNavigate = jest.fn();
 const mockClose = jest.fn();
 
-jest.mock('expo-router', () => ({ usePathname: () => '/devices', router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  usePathname: () => '/devices',
+  router: { push: jest.fn(), navigate: (to: unknown) => mockNavigate(to) as unknown },
+}));
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
 jest.mock('@/navigation/close-sheets', () => ({ closeSheets: () => mockClose() as unknown }));
 jest.mock('@/navigation/places', () => ({
@@ -48,6 +52,7 @@ let remove: () => Promise<void>;
 
 beforeEach(async () => {
   mockGoTo.mockReset();
+  mockNavigate.mockReset();
   mockClose.mockReset().mockResolvedValue(undefined);
   jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Windows');
   remove = await drawInBrowser(<Page />);
@@ -82,4 +87,21 @@ test('an entry of the menu closes what is open and does the same as here', async
   expect(usePaletteStore.getState().open).toBe(true);
   await shell.send('something unknown');
   expect(mockGoTo).toHaveBeenCalledTimes(1);
+});
+
+test('a click on a message opens what it is about', async () => {
+  const fileId = '0197f5a0-0000-7000-8000-000000000001';
+  usePaletteStore.getState().show();
+  await shell.send({ category: 'files', fileId });
+  await doing(() => undefined);
+  expect(mockClose).toHaveBeenCalledTimes(1);
+  expect(usePaletteStore.getState().open).toBe(false);
+  expect(mockNavigate.mock.calls).toEqual([[{ pathname: '/storage', params: { open: fileId } }]]);
+});
+
+test('a message about something unknown leaves the page as it is', async () => {
+  await shell.send({ category: 'something new' });
+  await doing(() => undefined);
+  expect(mockClose).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

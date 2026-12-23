@@ -74,7 +74,7 @@ func (d *desktop) reads(want ...Message) {
 }
 
 func texts(pieces []piece) []Message {
-	return each(pieces, func(one piece) Message { return one.Message })
+	return each(pieces, func(one piece) Message { return Message{Title: one.Title, Body: one.Body} })
 }
 
 func TestWhatWasThereBeforeIsNotNews(t *testing.T) {
@@ -93,7 +93,7 @@ func TestANoteOfThisComputerIsNotShownHere(t *testing.T) {
 		{"id":"2","deviceId":"desk","deviceName":"desk","body":"Written here"},
 		{"id":"1","deviceId":"phone","deviceName":"phone.example.ts.net","body":"Buy milk"}]}`
 	d.hub.answers["/files"] = `{"items":[{"id":"4","deviceId":"desk","name":"mine.txt"},{"id":"3","deviceId":"phone","name":"photo.jpg"}]}`
-	d.reads(Message{"My phone", "Buy milk"}, Message{"New file", "photo.jpg"})
+	d.reads(Message{Title: "My phone", Body: "Buy milk"}, Message{Title: "New file", Body: "photo.jpg"})
 	d.reads()
 }
 
@@ -105,7 +105,7 @@ func TestAFileForAnotherComputerIsNotShownHere(t *testing.T) {
 		{"id":"3","deviceId":"phone","recipientId":"laptop","name":"for the laptop.txt"},
 		{"id":"2","deviceId":"phone","recipientId":"desk","name":"for this one.txt"},
 		{"id":"1","deviceId":"phone","name":"for everyone.txt"}]}`
-	d.reads(Message{"New file", "for this one.txt"}, Message{"New file", "for everyone.txt"})
+	d.reads(Message{Title: "New file", Body: "for this one.txt"}, Message{Title: "New file", Body: "for everyone.txt"})
 }
 
 func TestAFileThatTheNodeTakesIsLeftToTheNode(t *testing.T) {
@@ -117,7 +117,7 @@ func TestAFileThatTheNodeTakesIsLeftToTheNode(t *testing.T) {
 		{"id":"2","deviceId":"phone","recipientId":"desk","name":"for this one.txt"},
 		{"id":"1","deviceId":"phone","name":"for everyone.txt"}]}`
 	d.hub.answers["/file-arrivals"] = `{"items":[{"id":"1","senderId":"phone","recipientId":"desk","name":"straight.txt","way":"direct"}]}`
-	d.reads(Message{"New file", "for everyone.txt"})
+	d.reads(Message{Title: "New file", Body: "for everyone.txt"})
 }
 
 func TestAFileThatCameStraightToAnotherNodeIsShown(t *testing.T) {
@@ -129,7 +129,7 @@ func TestAFileThatCameStraightToAnotherNodeIsShown(t *testing.T) {
 		{"id":"3","senderId":"phone","recipientId":"desk","name":"contract.pdf","way":"direct"},
 		{"id":"2","senderId":"phone","recipientId":"desk","name":"through the hub.txt","way":"hub"},
 		{"id":"1","senderId":"phone","recipientId":"laptop","name":"elsewhere.txt","way":"direct"}]}`
-	d.reads(Message{"plan.txt", "It is on this computer now"}, Message{"contract.pdf from My phone", "It is on this computer now"})
+	d.reads(Message{Title: "plan.txt", Body: "It is on this computer now"}, Message{Title: "contract.pdf from My phone", Body: "It is on this computer now"})
 	d.reads()
 }
 
@@ -165,7 +165,7 @@ func TestANotificationNamesItsDeviceAndApp(t *testing.T) {
 		{"id":"3","deviceId":"desk","appId":"com.example.chat","title":"Kim","body":"From here"},
 		{"id":"2","deviceId":"gone","appId":"com.example.mail","title":"","body":"Only a body"},
 		{"id":"1","deviceId":"phone","appId":"com.example.chat","appName":"Chat","title":"Kim","body":"Hello"}]}`
-	d.reads(Message{"com.example.mail", "Only a body"}, Message{"My phone: Chat", "Kim · Hello"})
+	d.reads(Message{Title: "com.example.mail", Body: "Only a body"}, Message{Title: "My phone: Chat", Body: "Kim · Hello"})
 }
 
 func TestAFinishedReminderIsShownOnce(t *testing.T) {
@@ -182,10 +182,10 @@ func TestAFinishedReminderIsShownOnce(t *testing.T) {
 	run("reminder", "run-2", "running", "")
 	d.reads()
 	run("reminder", "run-2", "succeeded", finished)
-	d.reads(Message{"Water the plants", "The ones in the kitchen"})
+	d.reads(Message{Title: "Water the plants", Body: "The ones in the kitchen"})
 	d.reads()
 	run("day_count", "run-3", "succeeded", finished)
-	d.reads(Message{"Water the plants", "12 days left"})
+	d.reads(Message{Title: "Water the plants", Body: "12 days left"})
 	run("day_count", "run-4", "failed", finished)
 	d.reads()
 	run("health_check", "run-5", "succeeded", finished)
@@ -197,10 +197,22 @@ func TestAnApprovalNamesTheToolAndNotWhatTheAgentWantsToRun(t *testing.T) {
 	d := newDesktop(t)
 	d.reads()
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","tool":"Bash","summary":"curl https://example.com/?key=secret"}]}`
-	d.reads(Message{"An agent needs your approval", "It wants to use Bash"})
-	if last := d.hub.asked[len(d.hub.asked)-len(topics)]; last != "/agent-approvals?limit=100&status=pending" {
-		t.Fatalf("asked for %s, want only the pending ones", last)
+	d.reads(Message{Title: "An agent needs your approval", Body: "It wants to use Bash"})
+	if !slices.Contains(d.hub.asked, "/agent-approvals?limit=100&status=pending") {
+		t.Fatalf("asked for %v, want only the pending ones", d.hub.asked)
 	}
+}
+
+func TestAnApprovalNamesTheComputerWhenItIsKnown(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.hub.answers["/agent-sessions"] = `{"items":[{"id":"s1","nodeId":"phone","title":"Fix the tests","state":"waiting"}]}`
+	d.reads()
+	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","sessionId":"s1","tool":"Bash"},{"id":"2","sessionId":"s2","tool":"Write"}]}`
+	d.reads(
+		Message{Title: "Fix the tests", Body: "My phone waits for your answer: Bash"},
+		Message{Title: "An agent needs your approval", Body: "It wants to use Write"},
+	)
 }
 
 func TestWhatTheHubCannotSayDoesNotHideTheRest(t *testing.T) {
@@ -213,14 +225,14 @@ func TestWhatTheHubCannotSayDoesNotHideTheRest(t *testing.T) {
 	delete(d.hub.answers, "/devices")
 	delete(d.hub.answers, "/files")
 	messages, failed := d.reader.read(t.Context(), topics)
-	if !slices.Equal(texts(messages), []Message{{"phone", text}}) || !slices.Equal(failed, []topic{notifications, files}) {
+	if !slices.Equal(texts(messages), []Message{{Title: "phone", Body: text}}) || !slices.Equal(failed, []topic{notifications, files}) {
 		t.Fatalf("read %v and failed %v", messages, failed)
 	}
 	if logged := d.logs.String(); !strings.Contains(logged, "/devices") || strings.Contains(logged, "neighbour") {
 		t.Fatalf("logged %s", logged)
 	}
 	d.hub.answers["/devices"], d.hub.answers["/files"] = empty, empty
-	d.reads(Message{"chat", text})
+	d.reads(Message{Title: "chat", Body: text})
 }
 
 func TestALongMessageStaysOneShortLine(t *testing.T) {
@@ -325,11 +337,11 @@ func TestAHealthChangeIsShownOnceAsOnAPhone(t *testing.T) {
 	check("run-2", `,"healthy":true`, "answered 200 OK")
 	d.reads()
 	check("run-3", `,"healthy":false`, "answered 503")
-	d.reads(Message{"Shop", "Not healthy: answered 503"})
+	d.reads(Message{Title: "Shop", Body: "Not healthy: answered 503"})
 	check("run-4", `,"healthy":false`, "answered 503")
 	d.reads()
 	check("run-5", `,"healthy":true`, "answered 200 OK")
-	d.reads(Message{"Shop", "Healthy again: answered 200 OK"})
+	d.reads(Message{Title: "Shop", Body: "Healthy again: answered 200 OK"})
 }
 
 func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
@@ -343,7 +355,7 @@ func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
 	in("working")
 	d.reads()
 	in("idle")
-	d.reads(Message{"Fix the tests", "Finished on My phone"})
+	d.reads(Message{Title: "Fix the tests", Body: "Finished on My phone"})
 	d.reads()
 	in("working")
 	d.reads()
@@ -359,7 +371,7 @@ func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
 		t.Fatalf("read %v and failed %v", pieces, failed)
 	}
 	d.hub.answers["/devices"] = empty
-	d.reads(Message{"Fix the tests", "Failed"})
+	d.reads(Message{Title: "Fix the tests", Body: "Failed"})
 }
 
 func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
@@ -372,7 +384,7 @@ func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
 	}
 	d.hub.answers["/files"] = `{"items":[` + strings.Join(items, ",") + `]}`
 	pieces, _ := d.reader.read(t.Context(), topics)
-	if got := digest(pieces); !slices.Equal(got, []Message{{"My phone", "12 new files"}}) {
+	if got := digest(pieces); !slices.Equal(got, []Message{{Title: "My phone", Body: "12 new files", About: About{Category: "files"}}}) {
 		t.Fatalf("shown %v", got)
 	}
 }

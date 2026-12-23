@@ -1,4 +1,5 @@
 mod address;
+mod click;
 mod comeback;
 mod commands;
 mod desktop;

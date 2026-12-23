@@ -25,9 +25,20 @@ const (
 	wokenTimeout = 5 * time.Second
 )
 
+type About struct {
+	Category       string `json:"category,omitempty"`
+	ApprovalID     string `json:"approvalId,omitempty"`
+	FileID         string `json:"fileId,omitempty"`
+	JobID          string `json:"jobId,omitempty"`
+	NoteID         string `json:"noteId,omitempty"`
+	NotificationID string `json:"notificationId,omitempty"`
+	SessionID      string `json:"sessionId,omitempty"`
+}
+
 type Message struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
+	About About  `json:"about,omitzero"`
 }
 
 type Waiting struct {

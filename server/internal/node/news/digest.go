@@ -40,16 +40,16 @@ func digest(pieces []piece) []Message {
 
 func oneByOne(pieces []piece) []Message {
 	var messages []Message
-	left := 0
+	var left []piece
 	for _, one := range pieces {
 		if one.urgent || len(messages) < mostAlone {
 			messages = append(messages, one.Message)
 		} else {
-			left++
+			left = append(left, one)
 		}
 	}
-	if left > 0 {
-		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, left)})
+	if len(left) > 0 {
+		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(left)), About: commonPage(left)})
 	}
 	return messages
 }
@@ -69,7 +69,7 @@ func bySource(pieces []piece) []Message {
 	}
 	messages := each(bundles, bundle.message)
 	if len(others) > 0 {
-		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(others))})
+		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(others)), About: commonPage(others)})
 	}
 	return messages
 }
@@ -91,7 +91,7 @@ func (b bundle) message() Message {
 	if len(b.pieces) == 1 {
 		return b.pieces[0].Message
 	}
-	return Message{Title: b.source, Body: fmt.Sprintf("%d new %s", len(b.pieces), b.pieces[0].noun)}
+	return Message{Title: b.source, Body: fmt.Sprintf("%d new %s", len(b.pieces), b.pieces[0].noun), About: commonPage(b.pieces)}
 }
 
 func uncounted(pieces []piece) []piece {
@@ -100,6 +100,18 @@ func uncounted(pieces []piece) []piece {
 	if joined == 0 {
 		return alone
 	}
-	noun := pieces[slices.IndexFunc(pieces, func(one piece) bool { return one.source != "" })].noun
-	return append(alone, piece{Message: Message{Title: ownTitle, Body: fmt.Sprintf("More than %d new %s from your devices", joined, noun)}})
+	example := pieces[slices.IndexFunc(pieces, func(one piece) bool { return one.source != "" })]
+	return append(alone, piece{Message: Message{
+		Title: ownTitle,
+		Body:  fmt.Sprintf("More than %d new %s from your devices", joined, example.noun),
+		About: About{Category: example.About.Category},
+	}})
+}
+
+func commonPage(pieces []piece) About {
+	category := pieces[0].About.Category
+	if slices.ContainsFunc(pieces, func(one piece) bool { return one.About.Category != category }) {
+		return About{}
+	}
+	return About{Category: category}
 }

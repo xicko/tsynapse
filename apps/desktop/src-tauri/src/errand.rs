@@ -1,14 +1,21 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
-use crate::error::Result;
+use crate::{error::Result, node::About};
 
 const MENU: &str = include_str!("../menu.json");
 
+#[derive(Clone, Serialize)]
+#[serde(untagged)]
+pub enum Errand {
+    Entry(String),
+    Message(About),
+}
+
 #[derive(Deserialize)]
-pub struct Errand {
+pub struct Entry {
     pub id: String,
     pub title: String,
     pub key: Option<String>,
@@ -16,17 +23,17 @@ pub struct Errand {
 
 #[derive(Deserialize)]
 pub struct Menu {
-    pub settings: Errand,
-    pub new: Vec<Errand>,
-    pub view: Vec<Errand>,
-    pub pages: Vec<Errand>,
-    pub help: Errand,
+    pub settings: Entry,
+    pub new: Vec<Entry>,
+    pub view: Vec<Entry>,
+    pub pages: Vec<Entry>,
+    pub help: Entry,
 }
 
 #[derive(Default)]
 struct State {
-    page: Option<Channel<String>>,
-    waiting: Option<String>,
+    page: Option<Channel<Errand>>,
+    waiting: Option<Errand>,
 }
 
 pub struct Errands {
@@ -55,22 +62,30 @@ impl Errands {
             .chain(new)
             .chain(view)
             .chain(pages)
-            .any(|errand| errand.id == id)
+            .any(|entry| entry.id == id)
     }
 
     pub fn send(&self, id: &str) {
+        self.pass_on(Errand::Entry(id.to_owned()));
+    }
+
+    pub fn open(&self, about: About) {
+        self.pass_on(Errand::Message(about));
+    }
+
+    fn pass_on(&self, errand: Errand) {
         let mut state = self.lock();
         let is_heard = state
             .page
             .as_ref()
-            .is_some_and(|page| page.send(id.to_owned()).is_ok());
-        state.waiting = (!is_heard).then(|| id.to_owned());
+            .is_some_and(|page| page.send(errand.clone()).is_ok());
+        state.waiting = (!is_heard).then_some(errand);
     }
 
-    pub fn listen(&self, page: Channel<String>) {
+    pub fn listen(&self, page: Channel<Errand>) {
         let mut state = self.lock();
-        if let Some(id) = state.waiting.take()
-            && let Err(error) = page.send(id)
+        if let Some(errand) = state.waiting.take()
+            && let Err(error) = page.send(errand)
         {
             log::error!("the page did not hear what to do: {error}");
         }
@@ -94,12 +109,12 @@ mod tests {
 
     use super::*;
 
-    fn page() -> (Channel<String>, Arc<Mutex<Vec<String>>>) {
+    fn page() -> (Channel<Errand>, Arc<Mutex<Vec<String>>>) {
         let heard = Arc::<Mutex<Vec<String>>>::default();
         let kept = Arc::clone(&heard);
         let channel = Channel::new(move |body| {
-            if let InvokeResponseBody::Json(id) = body {
-                kept.lock().unwrap().push(id);
+            if let InvokeResponseBody::Json(errand) = body {
+                kept.lock().unwrap().push(errand);
             }
             Ok(())
         });
@@ -132,6 +147,17 @@ mod tests {
         assert!(heard_before.lock().unwrap().is_empty());
         assert_eq!(*heard_after.lock().unwrap(), [r#""start agent""#]);
         assert!(heard_last.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_click_on_a_message_waits_for_the_page() {
+        let errands = Errands::load().unwrap();
+        let line = r#"{"category":"note","noteId":"n1"}"#;
+        errands.send("upload");
+        errands.open(serde_json::from_str(line).unwrap());
+        let (channel, heard) = page();
+        errands.listen(channel);
+        assert_eq!(*heard.lock().unwrap(), [line]);
     }
 
     #[test]

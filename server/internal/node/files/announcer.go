@@ -19,10 +19,17 @@ const (
 	longestWait = 30 * time.Second
 )
 
+type about struct {
+	Category string `json:"category"`
+}
+
 type message struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
+	About about  `json:"about"`
 }
+
+var receivedFiles = about{Category: "received"}
 
 type arrived struct {
 	name       string
@@ -75,7 +82,7 @@ func (a *announcer) messagesFor(files []arrived) []message {
 	}
 	messages := make([]message, 0, len(files))
 	for _, file := range files {
-		messages = append(messages, message{Title: from(file.name, file.senderName), Body: a.place})
+		messages = append(messages, message{Title: from(file.name, file.senderName), Body: a.place, About: receivedFiles})
 	}
 	return messages
 }
@@ -94,6 +101,7 @@ func (a *announcer) sumOf(files []arrived) message {
 	return message{
 		Title: from(fmt.Sprintf("%d new files", len(files)), sender.senderName),
 		Body:  fmt.Sprintf("%s and %d more. %s", strings.Join(names, ", "), len(files)-len(names), a.place),
+		About: receivedFiles,
 	}
 }
 

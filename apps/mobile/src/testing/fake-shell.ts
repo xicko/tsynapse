@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react-native';
 
-import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
+import type { DesktopShell, DesktopState, Errand } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 
 import initialState from './desktop-state.json';
@@ -12,7 +12,7 @@ const firstState = initialState as DesktopState;
 let state = firstState;
 let listener: Listener | undefined;
 let shell: DesktopShell | undefined;
-let sendErrand: ((id: string) => void) | undefined;
+let sendErrand: ((errand: Errand) => void) | undefined;
 
 function show(change: Partial<DesktopState>): Promise<void> {
   state = { ...state, ...change };
@@ -26,7 +26,7 @@ function createShell(): jest.Mocked<DesktopShell> {
       listener = onState;
       return show({});
     }),
-    listen: jest.fn((errand: (id: string) => void) => {
+    listen: jest.fn((errand: (errand: Errand) => void) => {
       sendErrand = errand;
       return Promise.resolve();
     }),
@@ -74,7 +74,7 @@ export function installFakeShell() {
     leave: () => {
       shell = undefined;
     },
-    send: (errand: string) =>
+    send: (errand: Errand) =>
       act(async () => {
         sendErrand?.(errand);
         await Promise.resolve();
