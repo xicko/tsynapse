@@ -159,6 +159,30 @@ test('does not promise more than an older hub keeps', async () => {
   expect(screen.getByLabelText('Delete from the hub after')).toBeOnTheScreen();
 });
 
+test('offers to wake a computer that is off when the hub can', async () => {
+  const card = {
+    macAddress: '00:00:5e:00:53:01',
+    medium: 'wired',
+    source: 'computer',
+    lastSeenAt: '2026-01-02T03:04:05Z',
+  } as const;
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'desk', networkCards: [card] }),
+      createDevice({ id: 'attic', online: false, networkCards: [card] }),
+    ],
+  });
+  hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('desk');
+  expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();
+  choose('attic');
+  press('Wake attic');
+  expect(await screen.findByText('Waking attic')).toBeOnTheScreen();
+  expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+});
+
 describe('a file for one computer', () => {
   const recipientId = 'desk';
 

@@ -20,6 +20,7 @@ import type { ChosenFile } from './on-device/types';
 import { goesStraight, keepQuestion, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
 import { useComputers } from './use-computers';
+import { WakeOffer } from './wake-offer';
 
 const sheetId = 'upload-sheet';
 const largestFile = 64 * 1024 ** 3;
@@ -175,6 +176,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                   waiting={waiting}
                   onSelect={setComputerId}
                 />
+                <WakeOffer computer={computer} />
                 <KeepFor
                   label={keepQuestion(computer, waiting)}
                   value={keepSeconds}
