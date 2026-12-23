@@ -234,7 +234,11 @@ func (b *bench) ask(sessionID string) *pendingAsk {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	return b.askAgain(sessionID, id.String())
+	asked := b.askAgain(sessionID, id.String())
+	b.eventually("the request is pushed", func() bool {
+		return slices.ContainsFunc(b.fixture.Push.Sent(), func(message core.Message) bool { return message.Data["approvalId"] == asked.id })
+	})
+	return asked
 }
 
 func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
