@@ -81,6 +81,7 @@ type Message struct {
 	EndsAt          time.Time
 	Data            map[string]string
 	ExcludeDeviceID string
+	AlreadyShownOn  []string
 }
 
 type Push interface {

@@ -28,6 +28,8 @@ const (
 	settleAfterLast = 5 * time.Second
 	settleBetween   = 30 * time.Second
 	announceTimeout = 10 * time.Second
+
+	waitForOriginals = 3 * time.Second
 )
 
 var catchUpPace = gathering.Pace{Longest: time.Minute, Keep: 10 * time.Minute}
@@ -45,6 +47,11 @@ type arrivals struct {
 	items     []arrival
 }
 
+type heldMessage struct {
+	message core.Message
+	event   *occurrence
+}
+
 type announcer struct {
 	push    core.Push
 	aliases appAliases
@@ -52,6 +59,8 @@ type announcer struct {
 	logger  *slog.Logger
 	now     func() time.Time
 	missed  *gathering.Gatherer[catchUp]
+	held    *gathering.Gatherer[heldMessage]
+	events  *occurrences
 
 	mutex sync.Mutex
 	live  map[string]*rate.Limiter
@@ -59,6 +68,8 @@ type announcer struct {
 
 func newAnnouncer(push core.Push, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
 	made := &announcer{push: push, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
+	made.events = newOccurrences(now)
+	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
 	made.missed = gathering.New(catchUpPace, made.catchUp)
 	return made
 }
@@ -73,10 +84,19 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 		if item.dismissed {
 			continue
 		}
+		appID := a.aliases.appOf(item.content.Platform, item.content.AppID)
+		event, isCopy := a.events.note(arrived.sender.DeviceID, appID, item.content)
+		if isCopy {
+			continue
+		}
 		if sentAt.Sub(item.content.PostedAt) <= lateAfter && a.hasTurn(arrived.sender.DeviceID) {
 			alone := a.aloneMessage(arrived.sender, item)
 			alone.Urgent = true
-			a.send(ctx, alone)
+			if a.events.isOftenOnSeveralDevices(appID) {
+				a.hold(alone, event)
+			} else {
+				a.send(ctx, alone)
+			}
 			continue
 		}
 		missed = append(missed, item)
@@ -88,12 +108,32 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 	if arrived.remaining > 0 {
 		settle = settleBetween
 	}
-	a.missed.Add(arrived.sender.DeviceID, settle, func(tally *catchUp) {
+	a.missed.Add(arrived.sender.DeviceID, func(tally *catchUp) time.Duration {
 		tally.sender = arrived.sender
 		for _, item := range missed {
 			tally.add(item, a.aliases.appOf(item.content.Platform, item.content.AppID), sentAt)
 		}
+		return settle
 	})
+}
+
+func (a *announcer) hold(message core.Message, event *occurrence) {
+	a.held.Add(message.Key, func(held *heldMessage) time.Duration {
+		*held = heldMessage{message: message, event: event}
+		return waitForOriginals
+	})
+}
+
+func (a *announcer) release(_ string, held *heldMessage) {
+	ctx, cancel := context.WithTimeout(context.Background(), announceTimeout)
+	defer cancel()
+	held.message.AlreadyShownOn = a.events.devicesOf(held.event)
+	a.send(ctx, held.message)
+}
+
+func (a *announcer) end() {
+	a.held.End()
+	a.missed.End()
 }
 
 func (a *announcer) hasTurn(deviceID string) bool {

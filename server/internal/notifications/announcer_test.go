@@ -194,7 +194,7 @@ func TestWhatWasNotPushedCannotBeAnEcho(t *testing.T) {
 func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		a.arrive(t, 100, items("Chat", 10, time.Hour)...)
-		a.missed.End()
+		a.end()
 		a.after(t, 0, 1)
 	})
 }
@@ -204,7 +204,7 @@ func TestAFailedSummaryIsLoggedWithoutItsText(t *testing.T) {
 		logs := &logBuffer{}
 		a := newAnnouncer(refusingPush{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
 		a.announce(t.Context(), arrivals{sender: phone, items: items("Chat", 4, time.Hour)})
-		a.missed.End()
+		a.end()
 		if logged := logs.String(); !strings.Contains(logged, "the queue is full") || strings.Contains(logged, "Chat") {
 			t.Fatalf("logged %s", logged)
 		}

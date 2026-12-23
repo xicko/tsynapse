@@ -43,7 +43,7 @@ func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams
 const listPushTokens = `-- name: ListPushTokens :many
 SELECT device_id, token, accepts FROM push_tokens
 WHERE provider = $1
-    AND device_id <> $2
+    AND device_id <> ALL (coalesce($2::text[], '{}'))
     AND ($3::text = '' OR device_id = $3)
     AND NOT EXISTS (
         SELECT 1 FROM devices
@@ -53,9 +53,9 @@ ORDER BY device_id
 `
 
 type ListPushTokensParams struct {
-	Provider         string
-	ExcludedDeviceID string
-	OnlyDeviceID     string
+	Provider          string
+	ExcludedDeviceIds []string
+	OnlyDeviceID      string
 }
 
 type ListPushTokensRow struct {
@@ -65,7 +65,7 @@ type ListPushTokensRow struct {
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
-	rows, err := q.db.Query(ctx, listPushTokens, arg.Provider, arg.ExcludedDeviceID, arg.OnlyDeviceID)
+	rows, err := q.db.Query(ctx, listPushTokens, arg.Provider, arg.ExcludedDeviceIds, arg.OnlyDeviceID)
 	if err != nil {
 		return nil, err
 	}

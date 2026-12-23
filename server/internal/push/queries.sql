@@ -1,7 +1,7 @@
 -- name: ListPushTokens :many
 SELECT device_id, token, accepts FROM push_tokens
 WHERE provider = @provider
-    AND device_id <> @excluded_device_id
+    AND device_id <> ALL (coalesce(@excluded_device_ids::text[], '{}'))
     AND (@only_device_id::text = '' OR device_id = @only_device_id)
     AND NOT EXISTS (
         SELECT 1 FROM devices

@@ -30,7 +30,7 @@ func New[Tally any](pace Pace, send func(key string, tally *Tally)) *Gatherer[Ta
 	return &Gatherer[Tally]{pace: pace, send: send, open: map[string]*gathered[Tally]{}}
 }
 
-func (g *Gatherer[Tally]) Add(key string, settle time.Duration, change func(tally *Tally)) {
+func (g *Gatherer[Tally]) Add(key string, change func(tally *Tally) (settle time.Duration)) {
 	g.mutex.Lock()
 	defer g.mutex.Unlock()
 	kept := g.open[key]
@@ -38,7 +38,7 @@ func (g *Gatherer[Tally]) Add(key string, settle time.Duration, change func(tall
 		kept = &gathered[Tally]{}
 		g.open[key] = kept
 	}
-	change(&kept.tally)
+	settle := change(&kept.tally)
 	if g.ended {
 		g.send(key, &kept.tally)
 		return
@@ -48,7 +48,12 @@ func (g *Gatherer[Tally]) Add(key string, settle time.Duration, change func(tall
 		kept.unsent, kept.since = true, now
 	}
 	latest := kept.since.Add(g.pace.Longest)
-	g.after(min(settle, latest.Sub(now)), kept, func() { g.finish(key, kept) })
+	left := min(settle, latest.Sub(now))
+	if left <= 0 {
+		g.finish(key, kept)
+		return
+	}
+	g.after(left, kept, func() { g.finish(key, kept) })
 }
 
 func (g *Gatherer[Tally]) End() {

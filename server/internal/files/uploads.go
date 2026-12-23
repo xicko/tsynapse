@@ -11,13 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
-
-const pushCategory = "files"
 
 type description struct {
 	name           string
@@ -172,16 +169,7 @@ func (s *Service) announce(ctx context.Context, sender identity.Caller, file sto
 		s.nudge(ctx, *file.RecipientID)
 		return
 	}
-	err := s.dependencies.Push.Send(ctx, core.Message{
-		Title:           "New file from " + core.ShortName(sender.DeviceName),
-		Body:            file.Name,
-		Category:        pushCategory,
-		Data:            map[string]string{"fileId": file.ID.String()},
-		ExcludeDeviceID: file.DeviceID,
-	})
-	if err != nil {
-		s.dependencies.Logger.Error("announce a file", "file", file.ID, "error", err)
-	}
+	s.tellAbout(sender, file)
 }
 
 func uploadExpiry(upload store.File) time.Time {

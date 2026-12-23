@@ -44,7 +44,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 	var registered []store.ListPushTokensRow
 	if c.fcm != nil {
 		var err error
-		wanted := store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceID: outgoing.ExcludeDeviceID}
+		wanted := store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...)}
 		if registered, err = c.listTokens(ctx, wanted); err != nil {
 			return err
 		}

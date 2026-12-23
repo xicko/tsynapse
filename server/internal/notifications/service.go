@@ -62,7 +62,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if s.retention <= 0 {
 		return errors.New("TSYN_NOTIFICATION_RETENTION must be longer than zero")
 	}
-	defer s.announcer.missed.End()
+	defer s.announcer.end()
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		s.apps.run(ctx)

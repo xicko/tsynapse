@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/files/store"
+	"github.com/xicko/tsynapse/server/internal/gathering"
 )
 
 const (
@@ -32,6 +33,7 @@ type Service struct {
 	queries      *store.Queries
 	disk         disk
 	leases       *leases
+	arrived      *gathering.Gatherer[arrivedFiles]
 	admission    sync.Mutex
 	measure      func(directory string) (diskspace.Space, error)
 	idle         time.Duration
@@ -42,7 +44,7 @@ type Service struct {
 
 func New(dependencies core.Dependencies) *Service {
 	stopping, stop := context.WithCancelCause(context.Background())
-	return &Service{
+	made := &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		disk:         disk{directory: dependencies.Config.FilesDir},
@@ -53,6 +55,8 @@ func New(dependencies core.Dependencies) *Service {
 		stopping:     stopping,
 		stop:         stop,
 	}
+	made.arrived = gathering.New(filesPace, made.sendArrived)
+	return made
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -64,6 +68,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return fmt.Errorf("TSYN_FILES_DIR: %w", err)
 	}
 	defer s.stop(errStopping)
+	defer s.arrived.End()
 
 	expiry := time.NewTicker(expiryInterval)
 	defer expiry.Stop()

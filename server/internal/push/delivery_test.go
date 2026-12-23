@@ -138,7 +138,7 @@ func TestNtfyMessage(t *testing.T) {
 func TestTheSendingDeviceAndRemovedDevicesAreLeftOut(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)
-	running.register(t, map[string]string{"n1": "sender", "n2": "phone", "n3": "lost", "n4": "tablet"})
+	running.register(t, map[string]string{"n1": "sender", "n2": "phone", "n3": "lost", "n4": "tablet", "n5": "shows it"})
 	for deviceID, removedAt := range map[string]any{"n3": time.Now(), "n4": nil} {
 		_, err := running.dependencies.Database.Exec(t.Context(),
 			"INSERT INTO devices (id, name, hostname, os, addresses, online, removed_at) VALUES ($1, 'd', 'd', 'android', '{}', false, $2)",
@@ -147,7 +147,7 @@ func TestTheSendingDeviceAndRemovedDevicesAreLeftOut(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	running.push(t, core.Message{Title: "Hello", ExcludeDeviceID: "n1"})
+	running.push(t, core.Message{Title: "Hello", ExcludeDeviceID: "n1", AlreadyShownOn: []string{"n1", "n5"}})
 	running.start(t)
 	running.finish(t)
 	wantTokens(t, running.fcm.tokens(), "phone", "tablet")

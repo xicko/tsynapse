@@ -34,17 +34,38 @@ func (s *sent) want(t *testing.T, texts ...string) {
 	}
 }
 
-func one(count *int) { *count++ }
+func one(count *int) time.Duration {
+	*count++
+	return settle
+}
+
+func TestSomeThingsCannotWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var found sent
+		gatherer := New(pace, found.note)
+		firstAtOnce := func(count *int) time.Duration {
+			*count++
+			return time.Duration(*count-1) * time.Second
+		}
+		gatherer.Add("a", firstAtOnce)
+		found.want(t, "a1")
+		gatherer.Add("a", firstAtOnce)
+		gatherer.Add("a", firstAtOnce)
+		found.want(t, "a1")
+		time.Sleep(2 * time.Second)
+		found.want(t, "a1", "a3")
+	})
+}
 
 func TestWhatComesTogetherIsSentOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var found sent
 		gatherer := New(pace, found.note)
 		for range 3 {
-			gatherer.Add("a", settle, one)
+			gatherer.Add("a", one)
 			time.Sleep(settle - time.Millisecond)
 		}
-		gatherer.Add("b", settle, one)
+		gatherer.Add("b", one)
 		found.want(t)
 		time.Sleep(time.Millisecond)
 		found.want(t, "a3")
@@ -58,7 +79,7 @@ func TestAStreamThatNeverSettlesIsSentEveryMinute(t *testing.T) {
 		var found sent
 		gatherer := New(pace, found.note)
 		for range 112 {
-			gatherer.Add("a", settle, one)
+			gatherer.Add("a", one)
 			time.Sleep(1100 * time.Millisecond)
 		}
 		time.Sleep(settle)
@@ -71,7 +92,7 @@ func TestTheTallyGoesOnUntilNothingCameForAWhile(t *testing.T) {
 		var found sent
 		gatherer := New(pace, found.note)
 		for _, pause := range []time.Duration{pace.Keep, pace.Keep + settle + time.Millisecond, settle} {
-			gatherer.Add("a", settle, one)
+			gatherer.Add("a", one)
 			time.Sleep(pause)
 		}
 		found.want(t, "a1", "a2", "a1")
@@ -87,13 +108,13 @@ func TestTheEndSendsWhatIsLeft(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var found sent
 		gatherer := New(pace, found.note)
-		gatherer.Add("sent", settle, one)
+		gatherer.Add("sent", one)
 		time.Sleep(settle)
 		found.want(t, "sent1")
-		gatherer.Add("left", settle, one)
+		gatherer.Add("left", one)
 		gatherer.End()
 		found.want(t, "sent1", "left1")
-		gatherer.Add("late", settle, one)
+		gatherer.Add("late", one)
 		found.want(t, "sent1", "left1", "late1")
 		time.Sleep(time.Hour)
 		found.want(t, "sent1", "left1", "late1")
