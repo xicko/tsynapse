@@ -17,6 +17,7 @@ import {
   selectDevice,
   tablet,
 } from '@/testing/open-shell-tab';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { noAdbNode, notConnected } from './connection-status';
 import { useRemoteStore } from './remote-store';
@@ -50,6 +51,33 @@ test('the open part is in the address, and an unknown one is the first', async (
 
   await openApp(hub, '/shell?section=kitchen');
   expect(await tab('Terminal')).toHaveProp('aria-selected', true);
+});
+
+describe('in a wide window', () => {
+  beforeEach(() => resizeWindow(1280));
+  afterEach(restoreWindow);
+
+  test('the actions stay beside the terminal', async () => {
+    hub.answer('get', '/devices', { items: [phone] });
+    await openApp(hub, '/shell');
+    expect(await screen.findByRole('tab', { name: 'Actions' })).toHaveProp('aria-selected', true);
+    expect(screen.queryByRole('tab', { name: 'Terminal' })).toBeNull();
+    expect(screen.getByLabelText('ADB command')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeOnTheScreen();
+  });
+
+  test('a typed command stays when the window gets narrow and wide again', async () => {
+    hub.answer('get', '/devices', { items: [phone] });
+    await openApp(hub, '/shell?section=tools');
+    fireEvent.changeText(await screen.findByLabelText('ADB command'), 'adb shell id');
+    expect(screen.getByRole('tab', { name: 'Tools' })).toHaveProp('aria-selected', true);
+    resizeWindow(500);
+    expect(screen.queryByLabelText('ADB command')).toBeNull();
+    fireEvent.press(await screen.findByRole('tab', { name: 'Terminal' }));
+    expect(await screen.findByLabelText('ADB command')).toHaveProp('value', 'adb shell id');
+    resizeWindow(1280);
+    expect(await screen.findByLabelText('ADB command')).toHaveProp('value', 'adb shell id');
+  });
 });
 
 describe('which device', () => {

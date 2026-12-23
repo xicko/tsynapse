@@ -2,7 +2,7 @@ import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, EmptyState, PlatformIcon } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { SizableText, Tabs, Text, View, XStack } from 'tamagui';
@@ -10,6 +10,7 @@ import { SizableText, Tabs, Text, View, XStack } from 'tamagui';
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
+import { PaneWidth, useHasDetails } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
 import { ActionsTab } from './actions-tab';
@@ -24,7 +25,11 @@ const sections = [
   { value: 'tools', title: 'Tools' },
 ] as const;
 
-const firstSection = sections[0].value;
+type Section = (typeof sections)[number];
+
+const [{ value: firstSection }, ...besideTerminal] = sections;
+const [{ value: firstBeside }] = besideTerminal;
+const controlsWidth = 380;
 const sectionNamed = (name: string | undefined) =>
   sections.find(({ value }) => value === name)?.value ?? firstSection;
 
@@ -60,6 +65,53 @@ function DeviceSelector({ selected }: { readonly selected: Device | undefined })
   );
 }
 
+type SectionTabsProps = {
+  readonly shown: readonly Section[];
+  readonly section: string;
+  readonly onSection: (section: string) => void;
+  readonly children: ReactNode;
+};
+
+function SectionTabs({ shown, section, onSection, children }: SectionTabsProps) {
+  return (
+    <Tabs
+      flex={1}
+      flexDirection="column"
+      orientation="horizontal"
+      activationMode="manual"
+      value={section}
+      onValueChange={onSection}
+    >
+      <Tabs.List
+        rounded={0}
+        bg="$background"
+        borderBottomWidth={1}
+        borderBottomColor="$borderColor"
+        aria-label="Remote control"
+      >
+        {shown.map(({ value, title }) => (
+          <Tabs.Tab
+            key={value}
+            value={value}
+            {...reachable}
+            grow={1}
+            shrink={1}
+            flexBasis={0}
+            minH={44}
+            bg="$background"
+            pressStyle={{ bg: '$backgroundPress' }}
+            borderBottomWidth={section === value ? 2 : 0}
+            borderBottomColor="$accentText"
+          >
+            <SizableText>{title}</SizableText>
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      {children}
+    </Tabs>
+  );
+}
+
 type RemotePanelProps = {
   readonly device: Device;
   readonly section: string;
@@ -68,52 +120,48 @@ type RemotePanelProps = {
 
 function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const [draft, setDraft] = useState('');
+  const hasColumn = useHasDetails();
+  const terminal = (
+    <TerminalTab key={device.id} deviceId={device.id} draft={draft} onDraft={setDraft} />
+  );
+  const controls = (
+    <>
+      <Tabs.Content value="actions" flex={1}>
+        <ActionsTab key={device.id} deviceId={device.id} />
+      </Tabs.Content>
+      <Tabs.Content value="tools" flex={1}>
+        <ToolsTab device={device} />
+      </Tabs.Content>
+    </>
+  );
   return (
     <>
       <ConnectionStatus key={`${device.id} ${adbAddress(device)}`} device={device} />
-      <Tabs
-        flex={1}
-        flexDirection="column"
-        orientation="horizontal"
-        activationMode="manual"
-        value={section}
-        onValueChange={onSection}
-      >
-        <Tabs.List
-          rounded={0}
-          bg="$background"
-          borderBottomWidth={1}
-          borderBottomColor="$borderColor"
-          aria-label="Remote control"
-        >
-          {sections.map(({ value, title }) => (
-            <Tabs.Tab
-              key={value}
-              value={value}
-              {...reachable}
-              grow={1}
-              shrink={1}
-              flexBasis={0}
-              minH={44}
-              bg="$background"
-              pressStyle={{ bg: '$backgroundPress' }}
-              borderBottomWidth={section === value ? 2 : 0}
-              borderBottomColor="$accentText"
-            >
-              <SizableText>{title}</SizableText>
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-        <Tabs.Content value="terminal" flex={1}>
-          <TerminalTab key={device.id} deviceId={device.id} draft={draft} onDraft={setDraft} />
-        </Tabs.Content>
-        <Tabs.Content value="actions" flex={1}>
-          <ActionsTab key={device.id} deviceId={device.id} />
-        </Tabs.Content>
-        <Tabs.Content value="tools" flex={1}>
-          <ToolsTab device={device} />
-        </Tabs.Content>
-      </Tabs>
+      {hasColumn ? (
+        <XStack flex={1}>
+          <View flex={1} minW={0} role="region" aria-label="Terminal">
+            {terminal}
+          </View>
+          <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
+            <PaneWidth value={controlsWidth}>
+              <SectionTabs
+                shown={besideTerminal}
+                section={section === firstSection ? firstBeside : section}
+                onSection={onSection}
+              >
+                {controls}
+              </SectionTabs>
+            </PaneWidth>
+          </View>
+        </XStack>
+      ) : (
+        <SectionTabs shown={sections} section={section} onSection={onSection}>
+          <Tabs.Content value="terminal" flex={1}>
+            {terminal}
+          </Tabs.Content>
+          {controls}
+        </SectionTabs>
+      )}
     </>
   );
 }
