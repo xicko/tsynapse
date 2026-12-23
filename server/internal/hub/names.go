@@ -37,20 +37,27 @@ func thisDevice(ctx context.Context, tailnet *local.Client) (*ipnstate.PeerStatu
 	if status.Self == nil {
 		return nil, errors.New("tailscale is not signed in")
 	}
+	if len(status.Self.TailscaleIPs) == 0 {
+		return nil, errors.New("tailscale has no address yet, is it connected?")
+	}
 	return status.Self, nil
 }
 
+func isOnOwnAddress(settings config.Hub) bool {
+	return strings.HasPrefix(settings.Listen, config.OwnTailnetAddress+":")
+}
+
 func listenAddress(ctx context.Context, settings config.Hub, tailnet *local.Client) (string, error) {
-	host, port, err := net.SplitHostPort(settings.Listen)
-	if err != nil || host != config.OwnTailnetAddress {
-		return settings.Listen, err
+	if !isOnOwnAddress(settings) {
+		return settings.Listen, nil
+	}
+	_, port, err := net.SplitHostPort(settings.Listen)
+	if err != nil {
+		return "", err
 	}
 	self, err := thisDevice(ctx, tailnet)
 	if err != nil {
 		return "", err
-	}
-	if len(self.TailscaleIPs) == 0 {
-		return "", errors.New("tailscale has no address yet, is it connected?")
 	}
 	own := self.TailscaleIPs[max(0, slices.IndexFunc(self.TailscaleIPs, netip.Addr.Is4))]
 	return net.JoinHostPort(own.String(), port), nil

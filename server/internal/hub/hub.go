@@ -146,6 +146,13 @@ func (h *Hub) Run(ctx context.Context) error {
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })
 	}
+	if isOnOwnAddress(h.config) {
+		names, err := h.ownNames(ctx)
+		if err != nil {
+			return err
+		}
+		group.Go(func() error { return watchNames(ctx, names, h.ownNames, namesInterval, namesPatience) })
+	}
 	server := httpx.NewServer(address, handler)
 	group.Go(func() error {
 		h.logger.Info("listening", "address", address, "version", version.Current())
@@ -163,13 +170,17 @@ func (h *Hub) Run(ctx context.Context) error {
 	return group.Wait()
 }
 
-func Start(ctx context.Context, settings config.Hub, logger *slog.Logger) error {
+func Migrate(ctx context.Context, settings config.Hub) error {
 	if settings.Environment == config.Production {
 		if err := database.CheckFits(ctx, settings.DatabaseURL); err != nil {
 			return err
 		}
 	}
-	if err := database.Migrate(ctx, settings.DatabaseURL); err != nil {
+	return database.Migrate(ctx, settings.DatabaseURL)
+}
+
+func Start(ctx context.Context, settings config.Hub, logger *slog.Logger) error {
+	if err := Migrate(ctx, settings); err != nil {
 		return err
 	}
 	pool, err := database.Open(ctx, settings.DatabaseURL)

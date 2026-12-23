@@ -3,12 +3,16 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 )
 
@@ -81,6 +85,32 @@ func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
 	}
 	if notes := call(t, http.MethodGet, address+"/api/v1/notes", "", nil); !strings.Contains(string(notes), "a note") {
 		t.Errorf("notes = %s", notes)
+	}
+}
+
+func TestMigrateRefusesADatabaseOfANewerVersion(t *testing.T) {
+	settings := emptyHub(t)
+	settings.Environment = config.Production
+	t.Setenv("TSYN_ALLOWED_LOGINS", "me@example.com")
+	migrate := func() error {
+		useSettings(t, settings)
+		return run(t.Context(), []string{"migrate"}, strings.NewReader(""), io.Discard)
+	}
+	for range 2 {
+		if err := migrate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	connection, err := pgx.Connect(t.Context(), settings.DatabaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close(t.Context())
+	if _, err := connection.Exec(t.Context(), "INSERT INTO goose_db_version (version_id, is_applied) VALUES (29990101000000, true)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(); !errors.Is(err, database.ErrNewer) {
+		t.Fatalf("migrate = %v", err)
 	}
 }
 

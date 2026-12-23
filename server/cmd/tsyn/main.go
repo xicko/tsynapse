@@ -25,6 +25,7 @@ Usage:
   tsyn node        run a node that links this computer to the hub
   tsyn install     run the node whenever this computer is on
   tsyn uninstall   remove the node and everything that belongs to it
+  tsyn migrate     prepare the database for this version, as the hub does at its start
   tsyn backup      write the data of the hub to standard output
   tsyn restore     read a backup from standard input
   tsyn health      ask the hub on this computer if it is ready

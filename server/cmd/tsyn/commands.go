@@ -22,6 +22,7 @@ var commands = map[string]command{
 	"node":      runNode,
 	"install":   runInstall,
 	"uninstall": runUninstall,
+	"migrate":   runMigrate,
 	"backup":    runBackup,
 	"restore":   runRestore,
 	"health":    runHealth,
@@ -71,6 +72,17 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 		return err
 	}
 	return computer.Uninstall(ctx, output)
+}
+
+func runMigrate(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
+	if err := parse(newOptions("migrate", output), arguments); err != nil {
+		return err
+	}
+	settings, err := config.LoadHub()
+	if err != nil {
+		return err
+	}
+	return hub.Migrate(ctx, settings)
 }
 
 func runBackup(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
