@@ -2,11 +2,10 @@ import { Button, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text, XStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 
-import { BottomBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import { Notice } from '../notice';
 
@@ -63,7 +62,7 @@ export function DecisionBar({
   };
 
   return (
-    <BottomBar>
+    <YStack gap="$2">
       {error ? <FailedAnswer error={error} /> : null}
       {explaining ? (
         <MultilineField
@@ -131,6 +130,6 @@ export function DecisionBar({
           the agent ends.
         </Text>
       ) : null}
-    </BottomBar>
+    </YStack>
   );
 }

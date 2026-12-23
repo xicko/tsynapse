@@ -15,7 +15,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
-import { pagedQueryOptions, withoutItem } from '@/queries/pages';
+import { listedItems, pagedQueryOptions, withoutItem, type Pages } from '@/queries/pages';
 import { runMutation } from '@/queries/run-mutation';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
@@ -65,12 +65,20 @@ export function useJobs() {
   });
 }
 
+function knownJob(queryClient: QueryClient, jobId: string): Job | undefined {
+  const lists = queryClient.getQueriesData<Pages<Job>>({ queryKey: jobKeys.list });
+  return listedItems(lists).find(({ id }) => id === jobId);
+}
+
 export function useJob(jobId: string) {
   const { api } = useHub();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: jobKeys.detail(jobId),
     queryFn: ({ signal }) =>
       unwrap(api.GET('/jobs/{jobId}', { params: { path: { jobId } }, signal })),
+    initialData: () => knownJob(queryClient, jobId),
+    initialDataUpdatedAt: 0,
     refetchInterval: ({ state }) => (state.data && isRunning(state.data) ? whileRunning : false),
   });
 }

@@ -1,5 +1,5 @@
 import { Upload } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, SearchField } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, Reveal, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -63,15 +63,19 @@ export function FilesScreen() {
     <View flex={1} bg="$background">
       <ListAndDetails shown={shown} nothing={noFile} details={(id) => <EntryPage entryId={id} />}>
         <PageColumn kind="list" pb="$2" gap="$3">
-          {selection.choosing ? (
-            <SelectionBar selection={selection} actions={actions} />
-          ) : (
-            <XStack>
-              <SearchField label="Search files" value={typed} onChange={setTyped} />
-            </XStack>
-          )}
+          <Swap at={selection.choosing ? 'selection' : 'search'}>
+            {selection.choosing ? (
+              <SelectionBar selection={selection} actions={actions} />
+            ) : (
+              <XStack>
+                <SearchField label="Search files" value={typed} onChange={setTyped} />
+              </XStack>
+            )}
+          </Swap>
           <FileSpace onPress={() => setOrder('size')} />
-          {order === 'size' ? <SortedBySize onClear={() => setOrder('newest')} /> : null}
+          <Reveal open={order === 'size'} inGap="$3">
+            <SortedBySize onClear={() => setOrder('newest')} />
+          </Reveal>
           <LatestArrival now={now} />
         </PageColumn>
         <TransfersPanel />

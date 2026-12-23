@@ -30,7 +30,13 @@ export function waitingRows(waiting: readonly WaitingNote[]): readonly WaitingNo
     .reverse();
 }
 
-export function noteRows(notes: readonly Note[], now: number): readonly NoteListRow[] {
+const nothingSent: ReadonlyMap<string, string> = new Map();
+
+export function noteRows(
+  notes: readonly Note[],
+  now: number,
+  sentAs = nothingSent,
+): readonly NoteListRow[] {
   const dayOf = ({ createdAt }: Note) => dayName(createdAt, now);
   const together = (newer: Note | undefined, older: Note | undefined) =>
     newer !== undefined &&
@@ -43,7 +49,7 @@ export function noteRows(notes: readonly Note[], now: number): readonly NoteList
     const older = notes[index + 1];
     const day = dayOf(note);
     const row = {
-      key: note.id,
+      key: sentAs.get(note.id) ?? note.id,
       note,
       startsRun: !together(note, older),
       endsRun: !together(notes[index - 1], note),

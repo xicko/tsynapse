@@ -1,19 +1,23 @@
 import type { JobRun } from '@tsynapse/api';
-import { GroupPart, StaleNotice } from '@tsynapse/ui';
+import { FadeIn, GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { loadMore } from '@/queries/load-more';
+import { MovingRowView } from '@/queries/moving-row-view';
 import { ListFooter } from '@/queries/query-list';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
+import { useMovingRows } from '@/queries/use-moving-rows';
 import { useProblem } from '@/queries/use-problem';
 import { exactTime, timeAgo } from '@/time/format-time';
 
 import { runLength, runState } from './job-text';
 import { useJobRuns } from './jobs-queries';
 
+const shortWait = 200;
+const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
 function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
@@ -49,17 +53,20 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
   const { refreshing, refresh } = useManualRefresh(runs.refetch);
   const problem = useProblem(isFetchNextPageError ? null : error);
   const loadNextPage = () => void loadMore(runs);
+  const { rows, markClosed } = useMovingRows({ rows: data ?? [], keyOf, listId: jobId });
   const nothing = problem ? undefined : 'This job never ran.';
 
   return (
     <FlatList
       testID="job-runs"
-      data={data}
-      keyExtractor={({ id }) => id}
-      renderItem={({ item, index }) => (
-        <GroupPart first={index === 0} last={index === (data?.length ?? 0) - 1}>
-          <RunRow run={item} now={now} />
-        </GroupPart>
+      data={rows}
+      keyExtractor={({ key }) => key}
+      renderItem={({ item: { key, row, moves } }) => (
+        <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
+          <GroupPart first={row === data?.[0]} last={row === data?.at(-1)}>
+            <RunRow run={row} now={now} />
+          </GroupPart>
+        </MovingRowView>
       )}
       contentContainerStyle={{
         ...columnStyle('list'),
@@ -74,17 +81,19 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
           <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
             History
           </Text>
-          {problem ? (
+          <Reveal open={problem !== undefined} inGap="$3">
             <StaleNotice
-              message={data ? `${problem} Showing saved data.` : problem}
+              message={data ? `${problem} Showing saved data.` : (problem ?? '')}
               onRetry={() => void runs.refetch()}
             />
-          ) : null}
+          </Reveal>
         </YStack>
       }
       ListEmptyComponent={
         isPending && !problem ? (
-          <Spinner color="$color" />
+          <FadeIn after={shortWait}>
+            <Spinner color="$color" />
+          </FadeIn>
         ) : (
           <Text color="$textMuted">{nothing}</Text>
         )

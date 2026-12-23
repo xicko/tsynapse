@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Card, PlatformIcon } from '@tsynapse/ui';
+import { Card, PlatformIcon, SmoothHeight } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
@@ -32,40 +32,44 @@ function Unavailable({ capability, reason }: Lack) {
 
 export function NodeCard({ node, now }: { readonly node: Node; readonly now: number }) {
   return (
-    <Card {...takesDropsFor(node.id)}>
-      <XStack gap="$3" items="center">
-        <PlatformIcon platform={node.os} />
-        <YStack flex={1}>
-          <Text fontWeight="600" numberOfLines={1}>
-            {node.displayName}
+    <Card p={0} {...takesDropsFor(node.id)}>
+      <SmoothHeight>
+        <YStack p="$4" gap="$2">
+          <XStack gap="$3" items="center">
+            <PlatformIcon platform={node.os} />
+            <YStack flex={1}>
+              <Text fontWeight="600" numberOfLines={1}>
+                {node.displayName}
+              </Text>
+              <Text fontSize="$2" color={node.connected ? '$successText' : '$textMuted'}>
+                {presence(node, now)}
+              </Text>
+            </YStack>
+            <Text fontSize="$2" color="$textMuted">
+              {node.version}
+            </Text>
+          </XStack>
+          <Text fontSize="$2" color="$textMuted">
+            {node.capabilities.map(capabilityName).join(', ') || 'Nothing available here'}
           </Text>
-          <Text fontSize="$2" color={node.connected ? '$successText' : '$textMuted'}>
-            {presence(node, now)}
-          </Text>
+          {node.withheldCapabilities.map((withheld) => (
+            <Withheld key={withheld.capability} node={node} withheld={withheld} />
+          ))}
+          {node.trust?.given.map((given) => (
+            <Allowed key={given.capability} node={node} given={given} now={now} />
+          ))}
+          {node.problem ? (
+            <Text fontSize="$2" color="$dangerText">
+              {node.problem}
+            </Text>
+          ) : null}
+          {node.unavailableCapabilities?.map((lack) => (
+            <Unavailable key={lack.capability} {...lack} />
+          ))}
+          <NodeUpdates node={node} />
+          {isRemovable(node, now) ? <RemoveComputer node={node} /> : null}
         </YStack>
-        <Text fontSize="$2" color="$textMuted">
-          {node.version}
-        </Text>
-      </XStack>
-      <Text fontSize="$2" color="$textMuted">
-        {node.capabilities.map(capabilityName).join(', ') || 'Nothing available here'}
-      </Text>
-      {node.withheldCapabilities.map((withheld) => (
-        <Withheld key={withheld.capability} node={node} withheld={withheld} />
-      ))}
-      {node.trust?.given.map((given) => (
-        <Allowed key={given.capability} node={node} given={given} now={now} />
-      ))}
-      {node.problem ? (
-        <Text fontSize="$2" color="$dangerText">
-          {node.problem}
-        </Text>
-      ) : null}
-      {node.unavailableCapabilities?.map((lack) => (
-        <Unavailable key={lack.capability} {...lack} />
-      ))}
-      <NodeUpdates node={node} />
-      {isRemovable(node, now) ? <RemoveComputer node={node} /> : null}
+      </SmoothHeight>
     </Card>
   );
 }

@@ -11,9 +11,12 @@ type RevealProps = {
   readonly open: boolean;
   readonly appears?: boolean;
   readonly follows?: boolean;
+  readonly keeps?: 'top' | 'bottom';
   readonly inGap?: Parameters<typeof getTokenValue>[0];
   readonly children: ReactNode;
 };
+
+const twoFrames = 60;
 
 function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
   const [last, setLast] = useState<ReactNode>(open ? children : null);
@@ -28,7 +31,7 @@ function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
   return open ? children : leavesFor === 0 ? null : last;
 }
 
-type FoldProps = RevealProps & { readonly openAtFirst: boolean };
+type FoldProps = RevealProps & { readonly openAtFirst: boolean; readonly duration: number };
 
 function useFoldHeight(open: boolean, isFree: boolean) {
   const last = useRef(0);
@@ -51,9 +54,15 @@ function useFoldHeight(open: boolean, isFree: boolean) {
   return { free, measured, measure };
 }
 
-function Fold({ open, openAtFirst, follows = false, inGap = '$0', children }: FoldProps) {
-  const duration = useReducedMotion() ? 0 : motion.standard;
-  const shown = useLastShown(open, children, duration);
+function Fold({
+  open,
+  openAtFirst,
+  duration,
+  follows = false,
+  keeps = 'top',
+  inGap = '$0',
+  children,
+}: FoldProps) {
   const { free, measured, measure } = useFoldHeight(open, openAtFirst && !follows);
   const natural = free ? undefined : (measured ?? (openAtFirst ? undefined : 0));
   const out = open && natural !== 0;
@@ -63,6 +72,7 @@ function Fold({ open, openAtFirst, follows = false, inGap = '$0', children }: Fo
       aria-hidden={!open}
       style={{
         overflow: 'hidden',
+        justifyContent: keeps === 'bottom' ? 'flex-end' : 'flex-start',
         height: open ? natural : free ? measured : 0,
         marginTop: out ? 0 : -gap,
         opacity: out ? 1 : 0,
@@ -71,21 +81,26 @@ function Fold({ open, openAtFirst, follows = false, inGap = '$0', children }: Fo
         transitionTimingFunction: curve,
       }}
     >
-      <View onLayout={measure}>{shown}</View>
+      <View onLayout={measure}>{children}</View>
     </Animated.View>
   );
 }
 
 export function Reveal(props: RevealProps) {
+  const duration = useReducedMotion() ? 0 : motion.standard;
+  const shown = useLastShown(props.open, props.children, duration && duration + twoFrames);
   const [openAtFirst] = useState(props.open && !props.appears);
-  const [wasOpen, setWasOpen] = useState(props.open);
-  if (props.open && !wasOpen) setWasOpen(true);
-  return props.open || wasOpen ? <Fold {...props} openAtFirst={openAtFirst} /> : null;
+  if (!props.open && shown === null) return null;
+  return (
+    <Fold {...props} openAtFirst={openAtFirst} duration={duration}>
+      {shown}
+    </Fold>
+  );
 }
 
-export function SmoothHeight({ children }: { readonly children: ReactNode }) {
+export function SmoothHeight({ keeps = 'top', children }: Pick<RevealProps, 'keeps' | 'children'>) {
   return (
-    <Reveal open follows>
+    <Reveal open follows keeps={keeps}>
       {children}
     </Reveal>
   );

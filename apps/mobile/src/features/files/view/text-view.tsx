@@ -1,6 +1,6 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { Button, LoadingState } from '@tsynapse/ui';
+import { Button, FadeIn, LoadingState, SmoothHeight } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
@@ -23,7 +23,7 @@ const monospace = Platform.select({
 const beginningOf = (text: string) =>
   text.split('\n', firstLines).join('\n').slice(0, firstLetters);
 
-export function TextView({ file }: { readonly file: HubFile }) {
+function Beginning({ file }: { readonly file: HubFile }) {
   const { api } = useHub();
   const [whole, setWhole] = useState(false);
   const { data, error, refetch } = useQuery({
@@ -43,20 +43,30 @@ export function TextView({ file }: { readonly file: HubFile }) {
   const beginning = beginningOf(data);
   const cut = file.sizeBytes > mostRead;
   return (
-    <YStack gap="$2" items="flex-start">
-      <YStack self="stretch" bg="$field" rounded="$5" p="$3">
-        <Text select="text" fontSize="$2" wordWrap="break-word" style={{ fontFamily: monospace }}>
-          {whole ? data : beginning}
-        </Text>
+    <FadeIn>
+      <YStack gap="$2" items="flex-start">
+        <YStack self="stretch" bg="$field" rounded="$5" p="$3">
+          <Text select="text" fontSize="$2" wordWrap="break-word" style={{ fontFamily: monospace }}>
+            {whole ? data : beginning}
+          </Text>
+        </YStack>
+        {whole || beginning === data ? null : (
+          <Button onPress={() => setWhole(true)}>Show more</Button>
+        )}
+        {whole && cut ? (
+          <Text fontSize="$2" color="$textMuted">
+            {`These are the first ${formatBytes(mostRead)}. Download the file to see the rest.`}
+          </Text>
+        ) : null}
       </YStack>
-      {whole || beginning === data ? null : (
-        <Button onPress={() => setWhole(true)}>Show more</Button>
-      )}
-      {whole && cut ? (
-        <Text fontSize="$2" color="$textMuted">
-          {`These are the first ${formatBytes(mostRead)}. Download the file to see the rest.`}
-        </Text>
-      ) : null}
-    </YStack>
+    </FadeIn>
+  );
+}
+
+export function TextView({ file }: { readonly file: HubFile }) {
+  return (
+    <SmoothHeight>
+      <Beginning file={file} />
+    </SmoothHeight>
   );
 }

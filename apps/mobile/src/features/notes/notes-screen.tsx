@@ -37,6 +37,7 @@ export function NotesScreen() {
   const removed = useRemovedNotes();
   const { text, setText } = useDraft('note');
   const waiting = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
+  const sentAs = useWaitingStore((state) => state.sentAs);
   const { current, devices } = useTailnetDevices();
   const now = useNow();
   const nameOf = (deviceId: string) => devices.find(({ id }) => id === deviceId)?.displayName;
@@ -95,6 +96,7 @@ export function NotesScreen() {
                 ...noteRows(
                   items.filter(({ id }) => !removed.has(id)),
                   now,
+                  sentAs,
                 ),
               ]}
               keyOf={({ key }) => key}

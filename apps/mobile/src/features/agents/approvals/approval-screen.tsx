@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Swap } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
@@ -11,6 +11,7 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 
+import { BottomBar } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
@@ -123,21 +124,25 @@ function ApprovalRequest({ approval, session }: RequestProps) {
           Open the session
         </Button>
       </ScrollView>
-      {pending ? (
-        <DecisionBar
-          approval={approval}
-          decide={decide}
-          ready={ready}
-          blocked={blocked()}
-          suggestedReason={cut ? splitRequest : ''}
-        />
-      ) : (
-        <OutcomeBar
-          approval={approval}
-          session={session}
-          tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
-        />
-      )}
+      <BottomBar>
+        <Swap at={pending ? 'question' : 'outcome'}>
+          {pending ? (
+            <DecisionBar
+              approval={approval}
+              decide={decide}
+              ready={ready}
+              blocked={blocked()}
+              suggestedReason={cut ? splitRequest : ''}
+            />
+          ) : (
+            <OutcomeBar
+              approval={approval}
+              session={session}
+              tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
+            />
+          )}
+        </Swap>
+      </BottomBar>
     </KeyboardFrame>
   );
 }

@@ -18,11 +18,13 @@ export type WaitingNote = {
 
 type WaitingState = {
   readonly notes: readonly WaitingNote[];
+  readonly sentAs: ReadonlyMap<string, string>;
   readonly away: boolean;
   readonly add: (hubUrl: string, body: string) => void;
   readonly refuse: (id: string, problem: string) => void;
   readonly tryAgain: (id: string) => void;
   readonly remove: (id: string) => void;
+  readonly settle: (id: string, noteId: string) => void;
   readonly setAway: (away: boolean) => void;
 };
 
@@ -73,6 +75,7 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
   };
   return {
     notes: savedWaiting(),
+    sentAs: new Map(),
     away: false,
     add: (hubUrl, body) => {
       const last = get().notes.at(-1)?.writtenAt ?? 0;
@@ -86,6 +89,10 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
     remove: (id) => {
       storage.delete(prefix + id);
       set(({ notes }) => ({ notes: notes.filter((note) => note.id !== id) }));
+    },
+    settle: (id, noteId) => {
+      set(({ sentAs }) => ({ sentAs: new Map([...sentAs, [noteId, id]]) }));
+      get().remove(id);
     },
     setAway: (away) => {
       if (get().away !== away) set({ away });

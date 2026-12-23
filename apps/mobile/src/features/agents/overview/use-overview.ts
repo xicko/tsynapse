@@ -46,7 +46,9 @@ export function useOverview(now: number, shown?: string) {
   const missing = useHubMissing();
   const settled =
     missing ||
-    queries.every(({ data, errorUpdateCount }) => data !== undefined || errorUpdateCount > 0);
+    [running, recent].every(
+      ({ data, errorUpdateCount }) => data !== undefined || errorUpdateCount > 0,
+    );
   const anyLoaded = queries.some(({ data }) => data !== undefined);
   const data: Overview | undefined =
     settled && anyLoaded

@@ -36,3 +36,9 @@ test('each day has its name above its oldest note', () => {
 test('no notes, no rows', () => {
   expect(noteRows([], now)).toEqual([]);
 });
+
+test('a note that was sent keeps the place it had while it waited', () => {
+  const sentAs = new Map([['stored', 'waiting']]);
+  const [row] = noteRows([note('stored', 'phone', 1)], now, sentAs);
+  expect(row?.key).toBe('waiting');
+});

@@ -1,5 +1,14 @@
 import { FileUp, FolderUp, Upload } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, SheetButton, SheetButtons, useSheetScrollLimit } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  Reveal,
+  SheetButton,
+  SheetButtons,
+  SmoothHeight,
+  SteadyCaption,
+  useSheetScrollLimit,
+} from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import {
@@ -64,26 +73,28 @@ type ChooseButtonsProps = {
 function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps) {
   const hint = Platform.OS === 'web' ? 'Choose files or drop them here' : 'Choose files';
   return (
-    <YStack gap="$2">
-      <Button
-        height={small ? undefined : 160}
-        borderWidth={1}
-        borderStyle="dashed"
-        borderColor="$borderStrong"
-        bg="$surface"
-        flexDirection={small ? 'row' : 'column'}
-        icon={<FileUp color="$textMuted" />}
-        busy={opening}
-        onPress={onPress}
-      >
-        {opening ? 'Opening…' : small ? 'Choose more files' : hint}
-      </Button>
-      {onFolder ? (
-        <Button look="ghost" icon={<FolderUp color="$textMuted" />} onPress={onFolder}>
-          Choose a folder
+    <SmoothHeight>
+      <YStack gap="$2">
+        <Button
+          height={small ? undefined : 160}
+          borderWidth={1}
+          borderStyle="dashed"
+          borderColor="$borderStrong"
+          bg="$surface"
+          flexDirection={small ? 'row' : 'column'}
+          icon={<FileUp color="$textMuted" />}
+          busy={opening}
+          onPress={onPress}
+        >
+          {opening ? 'Opening…' : small ? 'Choose more files' : hint}
         </Button>
-      ) : null}
-    </YStack>
+        {onFolder ? (
+          <Button look="ghost" icon={<FolderUp color="$textMuted" />} onPress={onFolder}>
+            Choose a folder
+          </Button>
+        ) : null}
+      </YStack>
+    </SmoothHeight>
   );
 }
 
@@ -121,8 +132,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               onPress={() => void chosen.open()}
               onFolder={chosen.openFolder}
             />
-            {files.length > 0 ? (
-              <>
+            <Reveal open={files.length > 0} inGap="$4">
+              <YStack gap="$4">
                 <SendTo
                   targets={targets}
                   selected={target}
@@ -137,13 +148,13 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                   value={keepSeconds}
                   onChange={setKeepSeconds}
                 />
-              </>
-            ) : null}
-            {problem ? (
+              </YStack>
+            </Reveal>
+            <Reveal open={problem !== undefined} inGap="$4">
               <Text role="alert" fontSize="$3" color="$dangerText">
                 {problem}
               </Text>
-            ) : null}
+            </Reveal>
             <SheetButtons>
               <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
               <SheetButton
@@ -153,7 +164,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 opacity={ready ? 1 : 0.5}
                 onPress={upload}
               >
-                {target ? 'Send' : 'Upload'}
+                <SteadyCaption shown={target ? 'Send' : 'Upload'} others={['Send', 'Upload']} />
               </SheetButton>
             </SheetButtons>
           </YStack>

@@ -1,5 +1,5 @@
 import { Filter, Trash2 } from '@tamagui/lucide-icons';
-import { Button, SearchField } from '@tsynapse/ui';
+import { Button, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -87,25 +87,27 @@ export function NotificationsScreen() {
       <PhoneTrouble />
       <View flex={1} gap="$2">
         <PageColumn kind="list" gap="$2">
-          {selection.choosing ? (
-            <SelectionBar selection={selection} actions={actions} />
-          ) : (
-            <XStack gap="$2">
-              <SearchField
-                label="Search notifications"
-                value={filter.search}
-                onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
-              />
-              <Button
-                width={44}
-                height={44}
-                p={0}
-                aria-label="Filter"
-                icon={Filter}
-                onPress={() => void chooseFilter()}
-              />
-            </XStack>
-          )}
+          <Swap at={selection.choosing ? 'selection' : 'search'}>
+            {selection.choosing ? (
+              <SelectionBar selection={selection} actions={actions} />
+            ) : (
+              <XStack gap="$2">
+                <SearchField
+                  label="Search notifications"
+                  value={filter.search}
+                  onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+                />
+                <Button
+                  width={44}
+                  height={44}
+                  p={0}
+                  aria-label="Filter"
+                  icon={Filter}
+                  onPress={() => void chooseFilter()}
+                />
+              </XStack>
+            )}
+          </Swap>
           <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
           <SenderProblems now={now} />
         </PageColumn>

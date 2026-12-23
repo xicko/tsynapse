@@ -8,6 +8,7 @@ export { confirm, ConfirmSheet } from './components/confirm-sheet';
 export { useShowsDialogs, useSheetScrollLimit } from './components/dialog-window';
 export { FieldNote } from './components/field-note';
 export { FadeIn } from './components/fade-in';
+export { Swap } from './components/swap';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';

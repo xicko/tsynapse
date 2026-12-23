@@ -15,7 +15,7 @@ export function PageFrame({ children }: { readonly children: ReactElement }) {
     <View style={focused ? shownPage : hiddenPage}>
       <ConnectionLine />
       <NewPageLine />
-      {focused ? <RequestLine /> : null}
+      <RequestLine />
       <View style={shownPage}>{children}</View>
     </View>
   );

@@ -1,5 +1,5 @@
 import { BellOff } from '@tamagui/lucide-icons';
-import { Group, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
@@ -15,20 +15,21 @@ export function SenderProblems({ now }: { readonly now: number }) {
     const text = device && senderProblem(sender, device.online, now);
     return text ? [{ device, text }] : [];
   });
-  if (problems.length === 0) return null;
   return (
-    <Group>
-      {problems.map(({ device, text }) => (
-        <Row
-          key={device.id}
-          icon={BellOff}
-          title={device.displayName}
-          detail={text}
-          onPress={() =>
-            router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
-          }
-        />
-      ))}
-    </Group>
+    <Reveal open={problems.length > 0} inGap="$2">
+      <Group>
+        {problems.map(({ device, text }) => (
+          <Row
+            key={device.id}
+            icon={BellOff}
+            title={device.displayName}
+            detail={text}
+            onPress={() =>
+              router.push({ pathname: '/devices/[deviceId]', params: { deviceId: device.id } })
+            }
+          />
+        ))}
+      </Group>
+    </Reveal>
   );
 }

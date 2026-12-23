@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -67,7 +67,9 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             <Chevron size={18} />
           </XStack>
         </Button>
-        {open ? <Details session={session} computer={computer} /> : null}
+        <Reveal open={open}>
+          <Details session={session} computer={computer} />
+        </Reveal>
       </PageColumn>
     </YStack>
   );

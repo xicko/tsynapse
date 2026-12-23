@@ -18,6 +18,8 @@ const pressed = {
   },
 } as const;
 
+const spaceHeight = 54;
+
 type FileSpaceProps = { readonly onPress: () => void };
 
 export function FileSpace({ onPress }: FileSpaceProps) {
@@ -25,9 +27,11 @@ export function FileSpace({ onPress }: FileSpaceProps) {
   const problem = useProblem(error);
   if (!data) {
     return (
-      <Text fontSize="$2" color="$textMuted">
-        {problem ? 'The free space on the hub is unknown.' : 'Reading the free space on the hub…'}
-      </Text>
+      <XStack minH={spaceHeight} items="center">
+        <Text fontSize="$2" color="$textMuted">
+          {problem ? 'The free space on the hub is unknown.' : 'Reading the free space on the hub…'}
+        </Text>
+      </XStack>
     );
   }
   const { usedBytes, availableBytes, totalBytes, unfinishedBytes } = data;

@@ -10,18 +10,19 @@ const appearing = { from: { opacity: 0 }, to: { opacity: 1 } };
 type FadeInProps = {
   readonly after?: number;
   readonly still?: boolean;
+  readonly quick?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly children: ReactNode;
 };
 
-export function FadeIn({ after = 0, still = false, style, children }: FadeInProps) {
+export function FadeIn({ after = 0, still = false, quick = false, style, children }: FadeInProps) {
   const isCalm = useReducedMotion();
   const animation =
     still || isCalm
       ? {}
       : {
           animationName: appearing,
-          animationDuration: motion.standard,
+          animationDuration: quick ? motion.quick : motion.standard,
           animationDelay: after,
           animationTimingFunction: curve,
           animationFillMode: 'backwards' as const,

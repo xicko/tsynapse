@@ -6,7 +6,7 @@ export type Page<Item> = {
 };
 
 type Cursor = string | undefined;
-type Pages<Item> = InfiniteData<Page<Item>, Cursor>;
+export type Pages<Item> = InfiniteData<Page<Item>, Cursor>;
 
 type PagedQuery<Item> = {
   readonly queryKey: QueryKey;
@@ -21,6 +21,12 @@ export function pagedQueryOptions<Item>({ queryKey, fetchPage }: PagedQuery<Item
     getNextPageParam: (page) => page.nextCursor,
     select: (pages: Pages<Item>) => pages.pages.flatMap((page) => page.items),
   });
+}
+
+export function listedItems<Item>(
+  lists: readonly (readonly [QueryKey, Pages<Item> | undefined])[],
+): readonly Item[] {
+  return lists.flatMap(([, list]) => list?.pages ?? []).flatMap(({ items }) => items);
 }
 
 export function withoutItem<Item extends { readonly id: string }>(id: string) {

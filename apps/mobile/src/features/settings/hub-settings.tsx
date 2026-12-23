@@ -1,4 +1,4 @@
-import { Group, StaleNotice, SwitchRow } from '@tsynapse/ui';
+import { Group, Reveal, StaleNotice, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
 import { useProblem } from '@/queries/use-problem';
@@ -15,7 +15,9 @@ export function HubSettings() {
 
   return (
     <>
-      {problem ? <StaleNotice message={problem} onRetry={() => void refetch()} /> : null}
+      <Reveal open={problem !== undefined} inGap="$5">
+        <StaleNotice message={problem ?? ''} onRetry={() => void refetch()} />
+      </Reveal>
       <Group>
         <SwitchRow
           label="Device alerts"
@@ -40,30 +42,34 @@ export function HubSettings() {
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}
           />
         )}
-        {settings?.agentsGoOn === undefined ? null : (
+        <Reveal open={settings?.agentsGoOn !== undefined}>
           <SwitchRow
             label="Agents go on by themselves"
             hint="After a restart of their computer, and when a usage limit is reset"
-            value={settings.agentsGoOn}
+            value={settings?.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}
           />
-        )}
+        </Reveal>
       </Group>
-      {settings?.agentAnswerMinutes ? (
-        <AnswerTime
-          minutes={settings.agentAnswerMinutes}
-          waits={unsaved.agentAnswerMinutes !== undefined && waits}
-          onChange={(agentAnswerMinutes) => save({ agentAnswerMinutes })}
-        />
-      ) : null}
-      {settings?.agentHistoryDays === undefined ? null : (
-        <HistoryTime
-          days={settings.agentHistoryDays}
-          waits={unsaved.agentHistoryDays !== undefined && waits}
-          onChange={(agentHistoryDays) => save({ agentHistoryDays })}
-        />
-      )}
+      <Reveal open={Boolean(settings?.agentAnswerMinutes)} inGap="$5">
+        {settings?.agentAnswerMinutes ? (
+          <AnswerTime
+            minutes={settings.agentAnswerMinutes}
+            waits={unsaved.agentAnswerMinutes !== undefined && waits}
+            onChange={(agentAnswerMinutes) => save({ agentAnswerMinutes })}
+          />
+        ) : null}
+      </Reveal>
+      <Reveal open={settings?.agentHistoryDays !== undefined} inGap="$5">
+        {settings?.agentHistoryDays === undefined ? null : (
+          <HistoryTime
+            days={settings.agentHistoryDays}
+            waits={unsaved.agentHistoryDays !== undefined && waits}
+            onChange={(agentHistoryDays) => save({ agentHistoryDays })}
+          />
+        )}
+      </Reveal>
     </>
   );
 }

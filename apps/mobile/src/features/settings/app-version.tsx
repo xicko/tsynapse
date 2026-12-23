@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ShieldCheck } from '@tamagui/lucide-icons';
-import { Group, Row, Section, SwitchRow } from '@tsynapse/ui';
+import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
@@ -40,16 +40,16 @@ function Versions({ own }: { readonly own: string | undefined }) {
       <Text fontSize="$2" color="$textMuted" select="text">
         {`This app: ${own ?? 'version not known'}`}
       </Text>
-      {hub ? (
+      <Reveal open={hub !== undefined} inGap="$1">
         <Text fontSize="$2" color="$textMuted" select="text">
           {`Hub: ${hub}`}
         </Text>
-      ) : null}
-      {different ? (
+      </Reveal>
+      <Reveal open={different !== undefined} inGap="$1">
         <Text fontSize="$2" color="$warningText">
           {different}
         </Text>
-      ) : null}
+      </Reveal>
     </YStack>
   );
 }
@@ -66,7 +66,7 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
   const told = updateText(state);
   const follows = !cannotFollow.includes(state.step);
   return (
-    <>
+    <YStack gap="$2">
       <Group>
         {follows ? (
           <SwitchRow
@@ -95,7 +95,7 @@ function UpdateActions({ updates, state, onChanged }: UpdateActionsProps) {
           {told.text}
         </Text>
       ) : null}
-    </>
+    </YStack>
   );
 }
 
@@ -107,7 +107,9 @@ function AndroidVersion({ updates }: { readonly updates: AppUpdates }) {
   return (
     <Section label="Version">
       <Versions own={state?.versionName} />
-      {state ? <UpdateActions updates={updates} state={state} onChanged={refresh} /> : null}
+      <Reveal open={state !== undefined} inGap="$2">
+        {state ? <UpdateActions updates={updates} state={state} onChanged={refresh} /> : null}
+      </Reveal>
     </Section>
   );
 }

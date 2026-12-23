@@ -1,7 +1,7 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 import { ExternalLink, FolderDown, Share2 } from '@tamagui/lucide-icons';
 import { useState, type ComponentProps } from 'react';
-import { Text, XStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { downloadStore } from '../on-device/downloads';
 import { isSaved, type DownloadRecord, type Transfer } from './transfer';
@@ -78,7 +78,7 @@ export function DownloadActions({ transfer }: { readonly transfer: Transfer }) {
     setBusy(false);
   };
   return (
-    <>
+    <YStack gap="$3">
       <XStack gap="$2" flexWrap="wrap">
         {saved ? (
           <ActionButton
@@ -106,15 +106,15 @@ export function DownloadActions({ transfer }: { readonly transfer: Transfer }) {
           />
         ) : null}
       </XStack>
-      {outcome ? (
+      <Reveal open={outcome !== undefined} inGap="$3">
         <Text
-          role={outcome.failed ? 'alert' : 'status'}
+          role={outcome?.failed ? 'alert' : 'status'}
           fontSize="$3"
-          color={outcome.failed ? '$dangerText' : '$textMuted'}
+          color={outcome?.failed ? '$dangerText' : '$textMuted'}
         >
-          {outcome.text}
+          {outcome?.text}
         </Text>
-      ) : null}
-    </>
+      </Reveal>
+    </YStack>
   );
 }

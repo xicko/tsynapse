@@ -1,4 +1,4 @@
-import { Button, menuTrigger, type MenuItem } from '@tsynapse/ui';
+import { Button, menuTrigger, Reveal, type MenuItem } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -98,11 +98,11 @@ export function NoteBubble({
           {open ? 'Show less' : 'Show all'}
         </Button>
       ) : null}
-      {foot ? (
+      <Reveal open={foot !== undefined} inGap="$1">
         <Text px="$2" fontSize="$1" color="$textMuted">
           {foot}
         </Text>
-      ) : null}
+      </Reveal>
       {children ? <View px="$2">{children}</View> : null}
     </YStack>
   );

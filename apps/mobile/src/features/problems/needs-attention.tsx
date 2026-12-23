@@ -1,5 +1,5 @@
 import type { Problem } from '@tsynapse/api';
-import { Button, Card, Section } from '@tsynapse/ui';
+import { Button, Card, Reveal, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -50,19 +50,20 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
 export function NeedsAttention() {
   const { problems, kinds } = useProblems();
   const now = useNow();
-  if (problems.length === 0) return null;
   return (
-    <Section label="Needs attention">
-      <YStack gap="$2">
-        {problems.map((problem) => (
-          <ProblemCard
-            key={`${problem.kind} ${problem.subject}`}
-            problem={problem}
-            label={kinds.find(({ kind }) => kind === problem.kind)?.label ?? problem.title}
-            now={now}
-          />
-        ))}
-      </YStack>
-    </Section>
+    <Reveal open={problems.length > 0} inGap="$5">
+      <Section label="Needs attention">
+        <YStack gap="$2">
+          {problems.map((problem) => (
+            <ProblemCard
+              key={`${problem.kind} ${problem.subject}`}
+              problem={problem}
+              label={kinds.find(({ kind }) => kind === problem.kind)?.label ?? problem.title}
+              now={now}
+            />
+          ))}
+        </YStack>
+      </Section>
+    </Reveal>
   );
 }

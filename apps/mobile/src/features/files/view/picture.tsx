@@ -1,3 +1,4 @@
+import { motion } from '@tsynapse/ui';
 import { Image } from 'expo-image';
 import { StyleSheet } from 'react-native';
 
@@ -9,6 +10,7 @@ export function Picture({ address, label, fit, onFailed }: PictureProps) {
       source={{ uri: address }}
       alt={label}
       contentFit={fit}
+      transition={motion.standard}
       recyclingKey={address}
       style={StyleSheet.absoluteFill}
       onError={onFailed}

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { renderThemed } from '../testing/render';
 import { Reveal } from './reveal';
@@ -38,4 +38,31 @@ test('the content stays until it has folded, but is hidden from a screen reader 
   expect(present()).toBeOnTheScreen();
   act(() => jest.advanceTimersByTime(1_000));
   expect(present()).toBeNull();
+});
+
+function measured(height: number) {
+  const fold = screen.getByText('More', { includeHiddenElements: true }).parent?.parent;
+  if (fold) {
+    fireEvent(fold, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 100, height } } });
+  }
+}
+
+const heightNow = () => {
+  const frames = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
+  const style = frames.at(-1)?.props['style'] as ViewStyle | undefined;
+  return StyleSheet.flatten([style])?.height;
+};
+
+test('what was open from the start has its own height, and what opens later gets the measured one', () => {
+  const { unmount } = renderThemed(<Note openAtFirst />);
+  measured(40);
+  expect(heightNow()).toBeUndefined();
+  unmount();
+  renderThemed(<Note openAtFirst={false} />);
+  press();
+  expect(heightNow()).toBe(0);
+  measured(40);
+  expect(heightNow()).toBe(40);
+  measured(90);
+  expect(heightNow()).toBe(90);
 });

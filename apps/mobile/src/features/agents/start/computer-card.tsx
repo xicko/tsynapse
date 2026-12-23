@@ -1,6 +1,6 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Card, PlatformIcon } from '@tsynapse/ui';
+import { Button, Card, FadeIn, PlatformIcon, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -96,15 +96,22 @@ function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProp
     );
   }
   return (
-    <YStack gap="$3" p="$2">
-      <FolderFinder nodeId={agent.nodeId} roots={agent.directories} listed={listed} onAdd={onAdd} />
-      <ModelChoice
-        key={agent.name}
-        models={agent.models ?? []}
-        model={choice.model}
-        onChange={(model) => onChange({ ...choice, model })}
-      />
-    </YStack>
+    <FadeIn>
+      <YStack gap="$3" p="$2">
+        <FolderFinder
+          nodeId={agent.nodeId}
+          roots={agent.directories}
+          listed={listed}
+          onAdd={onAdd}
+        />
+        <ModelChoice
+          key={agent.name}
+          models={agent.models ?? []}
+          model={choice.model}
+          onChange={(model) => onChange({ ...choice, model })}
+        />
+      </YStack>
+    </FadeIn>
   );
 }
 
@@ -153,20 +160,22 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
       >
         <PlatformIcon platform={node.os} />
       </ChoiceRow>
-      {choice && agent ? (
-        <YStack pl="$4" gap="$2">
-          {agents.length > 1 ? (
-            <AgentChoice agents={agents} choice={choice} onChange={onChange} />
-          ) : null}
-          {agent.problem ? (
-            <Notice
-              title={`${providerName(agent.name)} will probably not start`}
-              message={sentence(agent.problem)}
-            />
-          ) : null}
-          <FolderChoice agent={agent} recent={recent} choice={choice} onChange={onChange} />
-        </YStack>
-      ) : null}
+      <Reveal open={choice !== undefined && agent !== undefined} inGap="$2">
+        {choice && agent ? (
+          <YStack pl="$4" gap="$2">
+            {agents.length > 1 ? (
+              <AgentChoice agents={agents} choice={choice} onChange={onChange} />
+            ) : null}
+            {agent.problem ? (
+              <Notice
+                title={`${providerName(agent.name)} will probably not start`}
+                message={sentence(agent.problem)}
+              />
+            ) : null}
+            <FolderChoice agent={agent} recent={recent} choice={choice} onChange={onChange} />
+          </YStack>
+        ) : null}
+      </Reveal>
     </Card>
   );
 }

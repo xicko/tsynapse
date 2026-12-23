@@ -1,5 +1,5 @@
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
@@ -69,15 +69,17 @@ function Watched({ services }: { readonly services: BackgroundServices }) {
   const troubles = state ? troublesOf(state, now) : [];
   const shown = troubles.filter(({ kind }) => !hidden.includes(kind));
   const [first] = shown;
-  if (!first) return null;
-
   return (
-    <TroubleCard
-      trouble={first}
-      more={shown.length - 1}
-      onRepair={() => runRepair(first.repair, services, refresh)}
-      onHide={() => hide(first.kind)}
-    />
+    <Reveal open={first !== undefined}>
+      {first ? (
+        <TroubleCard
+          trouble={first}
+          more={shown.length - 1}
+          onRepair={() => runRepair(first.repair, services, refresh)}
+          onHide={() => hide(first.kind)}
+        />
+      ) : null}
+    </Reveal>
   );
 }
 

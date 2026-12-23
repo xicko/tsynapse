@@ -5,7 +5,6 @@ import { Text, XStack, YStack } from 'tamagui';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { BottomBar } from '../bottom-bar';
 import { Notice } from '../notice';
 import { goOnToApproval, returnToSession } from '../open-agent';
 import { AskAgain, stoppedUnanswered } from '../sessions/ask-again';
@@ -34,7 +33,7 @@ export function OutcomeBar({ approval, session, tooLate }: OutcomeBarProps) {
   const [next] = waiting;
   const showReason = approval.reason && approval.status !== 'expired';
   return (
-    <BottomBar>
+    <YStack gap="$2">
       {tooLate ? <Notice title="Your answer did not count" message={tooLate} /> : null}
       <YStack role="status" gap="$1">
         <Text fontWeight="600">{outcomeOf(approval, device)}</Text>
@@ -59,6 +58,6 @@ export function OutcomeBar({ approval, session, tooLate }: OutcomeBarProps) {
           </Button>
         </XStack>
       ) : null}
-    </BottomBar>
+    </YStack>
   );
 }

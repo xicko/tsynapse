@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, StatusDot, type BadgeTone } from '@tsynapse/ui';
+import { Button, Reveal, StatusDot, type BadgeTone } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
@@ -73,11 +73,13 @@ export function PhoneHeader({ device }: { readonly device: Device }) {
           </View>
         </XStack>
       </Button>
-      {connection.kind === 'missing' ? (
-        <View px="$3" pb="$2" width="100%" maxW={560} self="center">
-          <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
-        </View>
-      ) : null}
+      <Reveal open={connection.kind === 'missing'}>
+        {connection.kind === 'missing' ? (
+          <View px="$3" pb="$2" width="100%" maxW={560} self="center">
+            <ObstacleLine text={connection.text} wayOut={connection.wayOut} />
+          </View>
+        ) : null}
+      </Reveal>
     </YStack>
   );
 }

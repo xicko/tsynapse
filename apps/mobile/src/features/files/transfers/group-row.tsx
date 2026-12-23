@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Folder } from '@tamagui/lucide-icons';
-import { Button, Card, confirm } from '@tsynapse/ui';
+import { Button, Card, confirm, Reveal } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { percentOf } from '../file-facts';
@@ -76,15 +76,15 @@ export function GroupRow({
           />
         </XStack>
       </FileRow>
-      {isSettled(transfers) ? null : (
+      <Reveal open={!isSettled(transfers)} inGap="$3">
         <Progress
           name={name}
           percent={percentOf(doneBytes, sizeBytes)}
           moving={moving}
           pace={moving ? paceOf(sizeBytes - doneBytes, bytesPerSecond, now) : undefined}
         />
-      )}
-      {foldable ? (
+      </Reveal>
+      <Reveal open={foldable} inGap="$3">
         <Button
           look="ghost"
           justify="flex-start"
@@ -97,7 +97,7 @@ export function GroupRow({
             {problems ?? `Show the ${transfers.length} files`}
           </Text>
         </Button>
-      ) : null}
+      </Reveal>
       <RemedyButtons {...buttons} />
     </Card>
   );

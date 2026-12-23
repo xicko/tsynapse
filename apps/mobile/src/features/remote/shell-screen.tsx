@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, FadeIn } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Platform } from 'react-native';
@@ -22,6 +22,7 @@ type Shown = (typeof sections)[number];
 const firstSection: Section = 'actions';
 const besideTerminal = sections.filter(({ value }) => value !== 'terminal');
 const controlsWidth = 380;
+const filling = { flex: 1 } as const;
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
 function findSelected(devices: readonly Device[], chosenId: string | null): Device | undefined {
@@ -65,8 +66,8 @@ function SectionTabs({ shown, section, onSection, children }: SectionTabsProps) 
             minH={44}
             bg="$background"
             pressStyle={{ bg: '$backgroundPress' }}
-            borderBottomWidth={section === value ? 2 : 0}
-            borderBottomColor="$accentText"
+            borderBottomWidth={2}
+            borderBottomColor={section === value ? '$accentText' : 'transparent'}
           >
             <SizableText>{title}</SizableText>
           </Tabs.Tab>
@@ -90,10 +91,14 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const controls = (
     <>
       <Tabs.Content value="actions" flex={1}>
-        <ActionsTab key={device.id} device={device} />
+        <FadeIn quick style={filling}>
+          <ActionsTab key={device.id} device={device} />
+        </FadeIn>
       </Tabs.Content>
       <Tabs.Content value="tools" flex={1}>
-        <ToolsTab key={device.id} device={device} />
+        <FadeIn quick style={filling}>
+          <ToolsTab key={device.id} device={device} />
+        </FadeIn>
       </Tabs.Content>
     </>
   );

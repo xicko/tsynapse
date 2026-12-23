@@ -1,4 +1,4 @@
-import { Card, confirm } from '@tsynapse/ui';
+import { Card, confirm, Reveal } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
@@ -49,11 +49,11 @@ export function Progress({ name, percent, moving, pace }: ProgressProps) {
   return (
     <YStack gap="$2">
       <ProgressBar label={`Progress of ${name}`} percent={percent} quiet={!moving} />
-      {pace ? (
+      <Reveal open={pace !== undefined} inGap="$2">
         <Text fontSize="$2" color="$textMuted">
           {pace}
         </Text>
-      ) : null}
+      </Reveal>
     </YStack>
   );
 }
@@ -76,17 +76,17 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
           />
         </XStack>
       </FileRow>
-      {showsProgress ? (
+      <Reveal open={showsProgress} inGap="$3">
         <Progress
           name={name}
           percent={shownPercent(transfer)}
           moving={phase.name === 'moving'}
           pace={describePace(transfer, now)}
         />
-      ) : null}
-      {phase.name === 'finished' && record.kind === 'download' ? (
+      </Reveal>
+      <Reveal open={phase.name === 'finished' && record.kind === 'download'} inGap="$3">
         <DownloadActions transfer={transfer} />
-      ) : null}
+      </Reveal>
       <RemedyButtons {...buttons} />
     </Card>
   );

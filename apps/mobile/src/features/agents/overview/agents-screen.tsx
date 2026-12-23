@@ -12,7 +12,9 @@ import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem, type ShownItem } from '@/navigation/details/shown-item';
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { ListFooter } from '@/queries/query-list';
+import { MovingRowView } from '@/queries/moving-row-view';
 import { QueryView } from '@/queries/query-view';
+import { useMovingRows } from '@/queries/use-moving-rows';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
@@ -111,6 +113,8 @@ function StartBar() {
   );
 }
 
+const keyOf = ({ key }: OverviewRow) => key;
+
 type OverviewListProps = { readonly requests: ShownItem; readonly sessions: ShownItem };
 
 function OverviewList({ requests, sessions }: OverviewListProps) {
@@ -119,16 +123,29 @@ function OverviewList({ requests, sessions }: OverviewListProps) {
   const { query, recent, loadNextPage } = useOverview(now, sessions.shown);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
+  const { rows, markClosed } = useMovingRows({
+    rows: query.data ? overviewRows(query.data, columns) : [],
+    keyOf,
+    listId: String(columns),
+  });
 
   return (
     <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
-      {(overview) => (
+      {() => (
         <FlatList
           testID="agents-list"
-          data={overviewRows(overview, columns)}
+          data={rows}
           keyExtractor={({ key }) => key}
           renderItem={({ item }) => (
-            <Row row={item} columns={columns} now={now} requests={requests} sessions={sessions} />
+            <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
+              <Row
+                row={item.row}
+                columns={columns}
+                now={now}
+                requests={requests}
+                sessions={sessions}
+              />
+            </MovingRowView>
           )}
           contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge, paddingBottom: spaceBelow }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}

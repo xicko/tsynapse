@@ -1,14 +1,14 @@
 import { X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
-import { Text, useTheme, XStack, YStack } from 'tamagui';
+import { Text, useTheme, View, XStack, YStack } from 'tamagui';
 
 import { motion } from '../theme/motion';
 import { ToastHost } from '../toast/toast';
 import { Button } from './button';
 import { DialogFrame, type DialogForm } from './dialog-frame';
 import { useShowsDialogs } from './dialog-window';
-import { Reveal } from './reveal';
+import { Reveal, SmoothHeight } from './reveal';
 
 const maxWidth = 640;
 const corner = 24;
@@ -108,10 +108,14 @@ export function BottomSheet({
       testIDs={{ modal: `${id}-window`, sheet: id, backdrop: `${id}-backdrop` }}
       ExtraOverlayComponent={<ToastHost />}
     >
-      <YStack px="$4" pt="$2" pb="$5" gap="$4">
+      <View px="$4" pt="$2">
         {header}
-        {children}
-      </YStack>
+      </View>
+      <SmoothHeight>
+        <YStack px="$4" pt="$4" pb="$5" gap="$4">
+          {children}
+        </YStack>
+      </SmoothHeight>
     </ActionSheet>
   );
 }

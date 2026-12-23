@@ -25,7 +25,7 @@ export function NoteRunner() {
             noteKeys.list,
             (feed) => feed && withNewest(feed, note),
           );
-          notifyManager.schedule(() => useWaitingStore.getState().remove(id));
+          notifyManager.schedule(() => useWaitingStore.getState().settle(id, note.id));
         });
         void queryClient.invalidateQueries({ queryKey: noteKeys.list });
       },

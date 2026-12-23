@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { Button, View } from 'tamagui';
 
-import { FadeIn } from './fade-in';
+import { Swap } from './swap';
 
 type SteadyCaptionProps = {
   readonly shown: string;
@@ -9,15 +8,13 @@ type SteadyCaptionProps = {
 };
 
 export function SteadyCaption({ shown, others }: SteadyCaptionProps) {
-  const [last, setLast] = useState({ shown, hasChanged: false });
-  if (last.shown !== shown) setLast({ shown, hasChanged: true });
   return (
     <View shrink={1} minW={0}>
-      <FadeIn key={shown} still={!last.hasChanged}>
+      <Swap at={shown}>
         <Button.Text text="center" numberOfLines={1}>
           {shown}
         </Button.Text>
-      </FadeIn>
+      </Swap>
       {others
         .filter((other) => other !== shown)
         .map((other) => (

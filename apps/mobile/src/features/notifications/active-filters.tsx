@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
@@ -13,32 +13,33 @@ type ActiveFiltersProps = {
 
 export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersProps) {
   const active = activeFilters(filter, deviceName);
-  if (active.length === 0) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
-      <XStack gap="$2" items="center">
-        {active.map(({ key, label, without }) => (
+    <Reveal open={active.length > 0} inGap="$2">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+        <XStack gap="$2" items="center">
+          {active.map(({ key, label, without }) => (
+            <Button
+              key={key}
+              maxW={280}
+              px="$3"
+              aria-label={`Remove filter ${label}`}
+              iconAfter={X}
+              onPress={() => onChange(without)}
+            >
+              <Button.Text shrink={1} numberOfLines={1}>
+                {label}
+              </Button.Text>
+            </Button>
+          ))}
           <Button
-            key={key}
-            maxW={280}
+            look="ghost"
             px="$3"
-            aria-label={`Remove filter ${label}`}
-            iconAfter={X}
-            onPress={() => onChange(without)}
+            onPress={() => onChange({ ...noFilter, search: filter.search })}
           >
-            <Button.Text shrink={1} numberOfLines={1}>
-              {label}
-            </Button.Text>
+            Clear all
           </Button>
-        ))}
-        <Button
-          look="ghost"
-          px="$3"
-          onPress={() => onChange({ ...noFilter, search: filter.search })}
-        >
-          Clear all
-        </Button>
-      </XStack>
-    </ScrollView>
+        </XStack>
+      </ScrollView>
+    </Reveal>
   );
 }

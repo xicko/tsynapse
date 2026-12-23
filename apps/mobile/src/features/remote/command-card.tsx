@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, SmoothHeight, Swap } from '@tsynapse/ui';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -115,30 +115,38 @@ export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandC
   const { text, startedAt, status, result, error, controller } = run;
   const now = useNow();
   return (
-    <YStack p="$3" gap="$2" rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
-      <XStack items="center" gap="$2">
-        <YStack flex={1}>
-          <Text fontSize="$1" color="$textMuted">
-            {clockTime(startedAt, now)}
-          </Text>
-          <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: monospace }}>
-            {text}
-          </Text>
+    <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
+      <SmoothHeight>
+        <YStack p="$3" gap="$2">
+          <XStack items="center" gap="$2">
+            <YStack flex={1}>
+              <Text fontSize="$1" color="$textMuted">
+                {clockTime(startedAt, now)}
+              </Text>
+              <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: monospace }}>
+                {text}
+              </Text>
+            </YStack>
+            {result?.output ? (
+              <CopyButton iconOnly label="Copy output" text={result.output} />
+            ) : null}
+            <Button
+              look="ghost"
+              width={44}
+              height={44}
+              p={0}
+              icon={CornerUpLeft}
+              aria-label={`Use again: ${text}`}
+              onPress={() => onReuse(text)}
+            />
+          </XStack>
+          <Swap at={status}>
+            {status === 'pending' ? <Running controller={controller} /> : null}
+            {result ? <Output result={result} onLive={onLive} /> : null}
+            {error ? <Failure run={run} device={device} onRepeat={onRepeat} /> : null}
+          </Swap>
         </YStack>
-        {result?.output ? <CopyButton iconOnly label="Copy output" text={result.output} /> : null}
-        <Button
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          icon={CornerUpLeft}
-          aria-label={`Use again: ${text}`}
-          onPress={() => onReuse(text)}
-        />
-      </XStack>
-      {status === 'pending' ? <Running controller={controller} /> : null}
-      {result ? <Output result={result} onLive={onLive} /> : null}
-      {error ? <Failure run={run} device={device} onRepeat={onRepeat} /> : null}
+      </SmoothHeight>
     </YStack>
   );
 }

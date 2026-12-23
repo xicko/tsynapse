@@ -1,4 +1,4 @@
-import { EmptyState } from '@tsynapse/ui';
+import { EmptyState, Swap } from '@tsynapse/ui';
 import { useDeferredValue, type ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
@@ -28,15 +28,13 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
       {hasDetails ? <PaneDivider {...pane} /> : null}
       {hasDetails ? (
         <View {...panes.details} flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
-          {shown && drawn ? (
-            <PaneWidth value={content.width - pane.width}>
-              <View key={drawn} flex={1}>
-                {details(drawn)}
-              </View>
-            </PaneWidth>
-          ) : (
-            <EmptyState title={nothing.title} message={nothing.message} />
-          )}
+          <Swap quick at={shown && drawn ? drawn : ''} style={{ flex: 1 }}>
+            {shown && drawn ? (
+              <PaneWidth value={content.width - pane.width}>{details(drawn)}</PaneWidth>
+            ) : (
+              <EmptyState title={nothing.title} message={nothing.message} />
+            )}
+          </Swap>
         </View>
       ) : null}
     </XStack>

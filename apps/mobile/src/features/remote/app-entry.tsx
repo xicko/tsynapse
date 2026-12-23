@@ -1,6 +1,6 @@
 import type { DeviceApp } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { Button, Row } from '@tsynapse/ui';
+import { Button, Reveal, Row } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { nameOf, type AppAction } from './apps';
@@ -61,7 +61,9 @@ export function AppEntry({ app, expanded, running, onToggle, onAct }: AppEntryPr
         trailing={<Chevron size={18} color="$textFaint" />}
         onPress={onToggle}
       />
-      {expanded ? <AppActions app={app} running={running} onAct={onAct} /> : null}
+      <Reveal open={expanded}>
+        <AppActions app={app} running={running} onAct={onAct} />
+      </Reveal>
     </YStack>
   );
 }

@@ -1,8 +1,14 @@
 import type { AgentSession } from '@tsynapse/api';
-import { useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query';
+import {
+  useQuery,
+  useQueryClient,
+  type MutationKey,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { listedItems, type Pages } from '@/queries/pages';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
@@ -10,12 +16,23 @@ import { usePollingWithoutEvents } from '../polling';
 
 const checkInterval = 5_000;
 
+function knownSession(queryClient: QueryClient, sessionId: string): AgentSession | undefined {
+  const running = queryClient.getQueryData<readonly AgentSession[]>(agentKeys.runningSessions);
+  const recent = listedItems(
+    queryClient.getQueriesData<Pages<AgentSession>>({ queryKey: agentKeys.recentSessions }),
+  );
+  return [...(running ?? []), ...recent].find(({ id }) => id === sessionId);
+}
+
 export function useSession(sessionId: string) {
   const { api } = useHub();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: agentKeys.session(sessionId),
     queryFn: ({ signal }) =>
       unwrap(api.GET('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, signal })),
+    initialData: () => knownSession(queryClient, sessionId),
+    initialDataUpdatedAt: 0,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }

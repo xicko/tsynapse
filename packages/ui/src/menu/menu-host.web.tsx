@@ -135,6 +135,10 @@ function Menu({ items, x, y, leave }: OpenedMenu) {
     >
       <YStack
         ref={box as never}
+        animation="quick"
+        animateOnly={['opacity']}
+        enterStyle={{ opacity: 0 }}
+        opacity={1}
         role="menu"
         position="absolute"
         {...place}

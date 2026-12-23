@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, SmoothHeight } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 import { YStack } from 'tamagui';
 
@@ -27,12 +27,16 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
   const unfolded = useUnfoldedStore((state) => state.unfolded.has(id));
   const toggle = useUnfoldedStore((state) => state.toggle);
   const folded = fold(children, limits[kind]);
+  const text = (
+    <PlainText code={kind === 'code'} maxW="100%" {...props}>
+      {unfolded ? children : folded.shown}
+    </PlainText>
+  );
+  const isFoldable = folded.hiddenCharacters > 0;
   return (
     <YStack items="flex-start" minW={0}>
-      <PlainText code={kind === 'code'} maxW="100%" {...props}>
-        {unfolded ? children : folded.shown}
-      </PlainText>
-      {folded.hiddenCharacters > 0 ? (
+      {isFoldable ? <SmoothHeight>{text}</SmoothHeight> : text}
+      {isFoldable ? (
         <Button
           look="ghost"
           px="$2"
