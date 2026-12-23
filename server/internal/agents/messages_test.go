@@ -190,6 +190,31 @@ func TestAStoppedSessionGetsNoWaitingMessage(t *testing.T) {
 	}
 }
 
+func TestAStopBetweenTwoWaitingMessagesKeepsTheSecondBack(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.idle()
+	b.linked()
+	b.say(b.phone, id, "message-1", "first", http.StatusAccepted)
+	b.say(b.phone, id, "message-2", "second", http.StatusAccepted)
+	handlers := b.node.handlers()
+	send := handlers[nodelink.MethodAgentSend]
+	handlers[nodelink.MethodAgentSend] = func(nodeID string, parameters any) (any, error) {
+		if code := b.laptop.Post("/agent-sessions/" + id + "/stop").Code; code != http.StatusAccepted {
+			t.Errorf("status = %d", code)
+		}
+		return send(nodeID, parameters)
+	}
+	b.fixture.Nodes.Handlers = handlers
+	b.comeBack(id)
+	b.wantSent("first")
+	b.wantState(id, stateStopped)
+	b.wantWaiting(id)
+	if len(b.node.started) != 1 {
+		t.Fatalf("a stopped agent started again: %+v", b.node.started)
+	}
+}
+
 func TestAMessageIsNotDeliveredAfterADay(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

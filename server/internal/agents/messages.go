@@ -132,46 +132,48 @@ func sameMessage(earlier store.AgentMessage, sessionID uuid.UUID, digest []byte)
 }
 
 func (s *Service) deliverWaiting(running context.Context, sessionID, askedFor uuid.UUID) error {
-	ctx := context.WithoutCancel(running)
+	for running.Err() == nil {
+		goesOn, err := s.deliverNext(context.WithoutCancel(running), sessionID, askedFor)
+		if err != nil || !goesOn {
+			return err
+		}
+	}
+	return running.Err()
+}
+
+func (s *Service) deliverNext(ctx context.Context, sessionID, askedFor uuid.UUID) (goesOn bool, err error) {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return false, err
+	}
 	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
 	if err != nil {
-		return fmt.Errorf("list waiting agent messages: %w", err)
+		return false, fmt.Errorf("list waiting agent messages: %w", err)
 	}
-	for _, message := range waiting {
-		if running.Err() != nil {
-			return running.Err()
-		}
-		session, err := s.find(ctx, sessionID)
-		if err != nil {
-			return err
-		}
-		if reason := s.outlived(message); reason != "" {
-			if err := s.giveUp(ctx, session, message, reason); err != nil {
-				return err
-			}
-			continue
-		}
-		if !s.isLinked(session.NodeID) {
-			return nil
-		}
-		refusal := s.pass(ctx, session, message.Body, message.ID.String())
-		switch {
-		case refusal == nil:
-			_, err = s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})
-		case isAway(refusal) && s.isCareful(session.NodeID):
-			return nil
-		case message.ID == askedFor:
-			err = errors.Join(refusal, s.queries.ForgetAgentMessage(ctx, message.ID))
-		case mayWorkLater(refusal):
-			return nil
-		default:
-			err = s.giveUp(ctx, session, message, explain(refusal))
-		}
-		if err != nil {
-			return err
-		}
+	if len(waiting) == 0 {
+		return false, nil
 	}
-	return nil
+	message := waiting[0]
+	if reason := s.outlived(message); reason != "" {
+		return true, s.giveUp(ctx, session, message, reason)
+	}
+	if !s.isLinked(session.NodeID) {
+		return false, nil
+	}
+	refusal := s.pass(ctx, session, message.Body, message.ID.String())
+	switch {
+	case refusal == nil:
+		_, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})
+		return true, err
+	case isAway(refusal) && s.isCareful(session.NodeID):
+		return false, nil
+	case message.ID == askedFor:
+		return false, errors.Join(refusal, s.queries.ForgetAgentMessage(ctx, message.ID))
+	case mayWorkLater(refusal):
+		return false, nil
+	default:
+		return true, s.giveUp(ctx, session, message, explain(refusal))
+	}
 }
 
 func (s *Service) outlived(message store.AgentMessage) string {
