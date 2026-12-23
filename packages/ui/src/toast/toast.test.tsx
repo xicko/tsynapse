@@ -2,8 +2,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Button, View } from 'tamagui';
 
-import { renderThemed } from '../testing/render';
-import { SheetToastHost, showToast, ToastHost } from './toast';
+import { inTheme, renderThemed } from '../testing/render';
+import { showToast, timeToAct } from './current-toast';
+import { ToastHost } from './toast';
 
 function PageWithSheet() {
   const [open, setOpen] = useState(true);
@@ -13,7 +14,7 @@ function PageWithSheet() {
       {open ? (
         <View testID="sheet">
           <Button onPress={() => setOpen(false)}>Close</Button>
-          <SheetToastHost />
+          <ToastHost />
         </View>
       ) : null}
     </>
@@ -47,4 +48,51 @@ test('a toast that was dismissed before the sheet closed does not come back', ()
   fireEvent.press(screen.getByText('Not saved'));
   closeSheet();
   expect(screen.queryByText('Not saved')).toBeNull();
+});
+
+test('the next toast shows above the sheet also after one on the page is gone', () => {
+  jest.useFakeTimers();
+  const { rerender } = renderThemed(<ToastHost />);
+  act(() => showToast({ title: 'Saved' }));
+  rerender(inTheme(<PageWithSheet />));
+  act(() => jest.advanceTimersByTime(3_000));
+  expect(screen.queryByText('Saved')).toBeNull();
+  act(() => showToast({ title: 'Not saved', tone: 'error' }));
+  expect(within(screen.getByTestId('sheet')).getByText('Not saved')).toBeOnTheScreen();
+  expect(screen.getAllByText('Not saved')).toHaveLength(1);
+  jest.useRealTimers();
+});
+
+test('a newer toast takes the place of the one before and has its own time', () => {
+  jest.useFakeTimers();
+  renderThemed(<ToastHost />);
+  act(() => showToast({ title: 'First' }));
+  act(() => jest.advanceTimersByTime(2_000));
+  act(() => showToast({ title: 'Second' }));
+  expect(screen.queryByText('First')).toBeNull();
+  act(() => jest.advanceTimersByTime(2_000));
+  expect(screen.getByText('Second')).toBeOnTheScreen();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(screen.queryByText('Second')).toBeNull();
+  jest.useRealTimers();
+});
+
+test('an action runs once, closes the toast and leaves time to press it', () => {
+  jest.useFakeTimers();
+  const undo = jest.fn();
+  renderThemed(<ToastHost />);
+  act(() => showToast({ title: 'Deleted', action: { label: 'Undo', onPress: undo } }));
+  act(() => jest.advanceTimersByTime(timeToAct - 1));
+  fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  expect(undo).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Deleted')).toBeNull();
+  jest.useRealTimers();
+});
+
+test('a toast does not outlive the last place that could show it', () => {
+  const { unmount } = renderThemed(<ToastHost />);
+  act(() => showToast({ title: 'Saved' }));
+  unmount();
+  renderThemed(<ToastHost />);
+  expect(screen.queryByText('Saved')).toBeNull();
 });

@@ -1,6 +1,6 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type AccessibilityActionEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { ToggleTrack } from './toggle';
@@ -63,14 +63,32 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
   );
 }
 
+export type RowAction = { readonly name: string; readonly label: string; readonly run: () => void };
+
 type RowButtonProps = {
   readonly onPress: () => void;
+  readonly actions?: readonly RowAction[];
   readonly children: ReactNode;
 };
 
-export function RowButton({ onPress, children }: RowButtonProps) {
+function offered(actions: readonly RowAction[]) {
+  if (Platform.OS === 'web' || actions.length === 0) return {};
+  return {
+    accessibilityActions: actions.map(({ name, label }) => ({ name, label })),
+    onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
+      actions.find(({ name }) => name === nativeEvent.actionName)?.run(),
+  };
+}
+
+export function RowButton({ onPress, actions = [], children }: RowButtonProps) {
   return (
-    <RowFrame {...reachable} role="button" items="flex-start" onPress={onPress}>
+    <RowFrame
+      {...reachable}
+      {...offered(actions)}
+      role="button"
+      items="flex-start"
+      onPress={onPress}
+    >
       {children}
     </RowFrame>
   );

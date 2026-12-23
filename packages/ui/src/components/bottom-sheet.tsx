@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
 import { Text, useTheme, XStack, YStack } from 'tamagui';
 
-import { SheetToastHost } from '../toast/toast';
+import { ToastHost } from '../toast/toast';
 import { Button } from './button';
 
 const maxWidth = 640;
@@ -30,7 +30,7 @@ export function BottomSheet({ id, title, subtitle, children }: BottomSheetProps)
         maxWidth,
       }}
       testIDs={{ modal: `${id}-window`, sheet: id, backdrop: `${id}-backdrop` }}
-      ExtraOverlayComponent={<SheetToastHost />}
+      ExtraOverlayComponent={<ToastHost />}
     >
       <YStack px="$4" pt="$2" pb="$5" gap="$4">
         <XStack justify="space-between" items="center">

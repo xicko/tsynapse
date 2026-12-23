@@ -1,115 +1,96 @@
 import { CircleAlert, CircleCheck } from '@tamagui/lucide-icons';
-import { useEffect } from 'react';
-import { TouchableOpacity } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Toast, {
-  type ToastConfig,
-  type ToastConfigParams,
-  type ToastShowParams,
-} from 'react-native-toast-message';
 import { Text, View, XStack, YStack } from 'tamagui';
 
-type ToastTone = 'info' | 'error';
-
-type ToastRequest = {
-  readonly title: string;
-  readonly message?: string | undefined;
-  readonly tone?: ToastTone;
-};
+import { Button } from '../components/button';
+import { motion } from '../theme/motion';
+import { hideToast, useToastOnTop, type ShownToast } from './current-toast';
+import { useKeyboardHeight } from './keyboard-height';
 
 const looks = {
   info: { icon: CircleCheck, color: '$accentText' },
   error: { icon: CircleAlert, color: '$dangerText' },
 } as const;
 
-const shownFor = { info: 2_500, error: 6_000 } as const;
-const aboveTabs = 88;
+const aboveTabs = 96;
+const aboveKeyboard = 12;
+const arrives = FadeInDown.duration(motion.standard);
+const leaves = FadeOutDown.duration(motion.quick);
 
-function ToastCard({
-  tone,
-  text1,
-  text2,
-  hide,
-}: ToastConfigParams<unknown> & { readonly tone: ToastTone }) {
+function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
   const { icon: Icon, color } = looks[tone];
   return (
-    <View pointerEvents="box-none" width="100%" items="center">
-      <TouchableOpacity
-        activeOpacity={0.8}
+    <XStack
+      width="92%"
+      maxW={440}
+      items="center"
+      gap="$3"
+      px="$4"
+      py="$3"
+      bg="$raised"
+      rounded="$5"
+      borderWidth={1}
+      borderColor="$borderColor"
+      boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
+    >
+      <Pressable
+        role="alert"
+        aria-live={tone === 'error' ? 'assertive' : 'polite'}
         focusable={false}
-        onPress={() => hide()}
-        style={{ width: '100%', maxWidth: 480, alignItems: 'center' }}
+        onPress={hideToast}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        <XStack
-          role="alert"
-          width="92%"
-          items="center"
-          gap="$3"
-          px="$4"
-          py="$3"
-          bg="$raised"
-          rounded="$5"
-          borderWidth={1}
-          borderColor="$borderColor"
-          boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
-        >
-          <Icon size={20} color={color} />
-          <YStack flex={1} minW={0} gap="$0.5">
-            <Text fontWeight="600" fontSize="$3">
-              {text1}
+        <Icon size={20} color={color} />
+        <YStack flex={1} minW={0} gap="$0.5">
+          <Text fontWeight="600" fontSize="$3">
+            {title}
+          </Text>
+          {message ? (
+            <Text fontSize="$2" color="$textMuted">
+              {message}
             </Text>
-            {text2 ? (
-              <Text fontSize="$2" color="$textMuted">
-                {text2}
-              </Text>
-            ) : null}
-          </YStack>
-        </XStack>
-      </TouchableOpacity>
-    </View>
+          ) : null}
+        </YStack>
+      </Pressable>
+      {action ? (
+        <Button
+          look="ghost"
+          px="$3"
+          my="$-2"
+          onPress={() => {
+            hideToast();
+            action.onPress();
+          }}
+        >
+          <Button.Text color="$accentText" fontWeight="600">
+            {action.label}
+          </Button.Text>
+        </Button>
+      ) : null}
+    </XStack>
   );
-}
-
-const config: ToastConfig = {
-  info: (parameters) => <ToastCard {...parameters} tone="info" />,
-  error: (parameters) => <ToastCard {...parameters} tone="error" />,
-};
-
-const withoutEntrance = { enter: { type: 'timing', duration: 0 } } as const;
-
-let shown: ToastRequest | undefined;
-
-function present({ title, message, tone = 'info' }: ToastRequest, options: ToastShowParams = {}) {
-  Toast.show({
-    ...options,
-    type: tone,
-    text1: title,
-    ...(message ? { text2: message } : {}),
-    visibilityTime: shownFor[tone],
-    position: 'bottom',
-    swipeable: true,
-    onHide: () => {
-      shown = undefined;
-    },
-  });
 }
 
 export function ToastHost() {
-  const { bottom } = useSafeAreaInsets();
-  return <Toast config={config} position="bottom" bottomOffset={bottom + aboveTabs} />;
-}
-
-export function SheetToastHost() {
-  useEffect(
-    () => () => {
-      if (shown) present(shown, { animationConfig: withoutEntrance });
-    },
-    [],
+  const toast = useToastOnTop();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const bottom = keyboard > 0 ? keyboard + aboveKeyboard : insets.bottom + aboveTabs;
+  return (
+    <View position="absolute" l={0} r={0} b={bottom} pointerEvents="box-none">
+      {toast ? (
+        <Animated.View
+          key={toast.id}
+          {...(toast.moved ? {} : { entering: arrives })}
+          exiting={leaves}
+          pointerEvents="box-none"
+          style={{ alignItems: 'center' }}
+        >
+          <ToastCard {...toast} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
-  return <ToastHost />;
-}
-
-export function showToast(request: ToastRequest) {
-  shown = request;
-  present(request);
 }
