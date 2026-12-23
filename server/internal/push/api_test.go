@@ -46,7 +46,7 @@ func TestBroadcastReachesEveryDeviceAndNtfy(t *testing.T) {
 
 	wantTokens(t, running.fcm.tokens(), "laptop", "phone")
 	for _, sent := range running.fcm.sent() {
-		if sent.Data[categoryKey] != broadcastCategory || sent.Notification != (fcmNotification{Title: "Dinner", Body: "Now"}) {
+		if sent.Data[categoryKey] != broadcastCategory || *sent.Notification != (fcmNotification{Title: "Dinner", Body: "Now"}) {
 			t.Fatalf("sent %+v", sent)
 		}
 	}

@@ -29,10 +29,11 @@ type courier struct {
 	pace     pace
 	stopping <-chan struct{}
 	lanes    *lanes
+	shelf    *shelf
 }
 
 func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping}
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf()}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -143,7 +144,11 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 		return errNoToken
 	}
 	token := current[0].Token
-	err = c.fcm.send(ctx, token, outgoing, c.now())
+	if current[0].Accepts == acceptsData {
+		err = c.sendData(ctx, deviceID, token, outgoing)
+	} else {
+		err = c.fcm.send(ctx, newFCMMessage(token, outgoing, c.now()))
+	}
 	var refused *failure
 	if !errors.As(err, &refused) || refused.code != fcmUnregistered {
 		return err
@@ -157,6 +162,19 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	}
 	refused.outdated = !forgotten
 	return refused
+}
+
+func (c *courier) sendData(ctx context.Context, deviceID, token string, outgoing message) error {
+	made := newFCMDataMessage(token, outgoing, c.now())
+	if !c.shelf.hasRoom(deviceID, outgoing, c.now()) {
+		made.Android.TimeToLive = nowOrNever
+		return c.fcm.send(ctx, made)
+	}
+	err := c.fcm.send(ctx, made)
+	if err == nil {
+		c.shelf.put(deviceID, outgoing)
+	}
+	return err
 }
 
 func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {

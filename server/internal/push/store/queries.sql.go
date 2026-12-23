@@ -41,7 +41,7 @@ func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
-SELECT device_id, token FROM push_tokens
+SELECT device_id, token, accepts FROM push_tokens
 WHERE provider = $1
     AND device_id <> $2
     AND ($3::text = '' OR device_id = $3)
@@ -61,6 +61,7 @@ type ListPushTokensParams struct {
 type ListPushTokensRow struct {
 	DeviceID string
 	Token    string
+	Accepts  string
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
@@ -72,7 +73,7 @@ func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) 
 	items := []ListPushTokensRow{}
 	for rows.Next() {
 		var i ListPushTokensRow
-		if err := rows.Scan(&i.DeviceID, &i.Token); err != nil {
+		if err := rows.Scan(&i.DeviceID, &i.Token, &i.Accepts); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -109,10 +110,11 @@ func (q *Queries) ReleasePushToken(ctx context.Context, arg ReleasePushTokenPara
 }
 
 const savePushToken = `-- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token)
-VALUES ($1, $2, $3)
+INSERT INTO push_tokens (device_id, provider, token, accepts)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
+    accepts = excluded.accepts,
     updated_at = now()
 `
 
@@ -120,9 +122,15 @@ type SavePushTokenParams struct {
 	DeviceID string
 	Provider string
 	Token    string
+	Accepts  string
 }
 
 func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) error {
-	_, err := q.db.Exec(ctx, savePushToken, arg.DeviceID, arg.Provider, arg.Token)
+	_, err := q.db.Exec(ctx, savePushToken,
+		arg.DeviceID,
+		arg.Provider,
+		arg.Token,
+		arg.Accepts,
+	)
 	return err
 }

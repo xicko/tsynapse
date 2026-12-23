@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"log/slog"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -123,7 +124,7 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 		Quiet:           true,
 		GivesWay:        true,
 		HappenedAt:      tally.last,
-		Data:            map[string]string{"deviceId": deviceID},
+		Data:            map[string]string{"deviceId": deviceID, "since": inMilliseconds(tally.first), "until": inMilliseconds(tally.last)},
 		ExcludeDeviceID: deviceID,
 	})
 }
@@ -155,4 +156,8 @@ func appLabel(content NotificationContent, appID string) string {
 		return content.AppName
 	}
 	return appID
+}
+
+func inMilliseconds(moment time.Time) string {
+	return strconv.FormatInt(moment.UnixMilli(), 10)
 }

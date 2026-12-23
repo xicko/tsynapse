@@ -70,7 +70,7 @@ func TestWaitingMessagesFollowARenewedToken(t *testing.T) {
 	running := newHarness(t)
 	running.register(t, map[string]string{"n1": "old"})
 	running.changeWhileWaiting(t, func() {
-		if err := running.saveToken(context.Background(), "n1", providerFCM, "renewed"); err != nil {
+		if err := running.saveToken(context.Background(), notificationToken("n1", "renewed")); err != nil {
 			t.Error(err)
 		}
 	})

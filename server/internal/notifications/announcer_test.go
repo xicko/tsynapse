@@ -60,7 +60,8 @@ func (a announced) after(t *testing.T, pause time.Duration, want int) []core.Mes
 func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		newest := item("Slack", time.Hour)
-		a.arrive(t, 63, items("Chat", 80, 9*time.Hour)...)
+		oldest := item("Chat", 9*time.Hour)
+		a.arrive(t, 63, append(items("Chat", 79, 8*time.Hour), oldest)...)
 		time.Sleep(20 * time.Second)
 		a.arrive(t, 5, append(items("Mail", 21, 5*time.Hour), items("Slack", 11, 2*time.Hour)...)...)
 		time.Sleep(20 * time.Second)
@@ -73,7 +74,10 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 		want := core.Message{
 			Title: "phone: 118 earlier notifications", Body: "Chat 80, Mail 21, Slack 12 and 5 more apps", Category: "notification",
 			Key: "catch-up:phone1", Quiet: true, GivesWay: true, HappenedAt: newest.content.PostedAt,
-			Data: map[string]string{"deviceId": "phone1"}, ExcludeDeviceID: "phone1",
+			Data: map[string]string{
+				"deviceId": "phone1", "since": inMilliseconds(oldest.content.PostedAt), "until": inMilliseconds(newest.content.PostedAt),
+			},
+			ExcludeDeviceID: "phone1",
 		}
 		if got := fmt.Sprintf("%+v", sent[0]); got != fmt.Sprintf("%+v", want) {
 			t.Fatalf("pushed %s, want %+v", got, want)

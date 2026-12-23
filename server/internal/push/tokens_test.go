@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 func newTokenService(t *testing.T) *Service {
@@ -16,10 +17,14 @@ func newTokenService(t *testing.T) *Service {
 	return New(coretest.New(databasetest.New(t)).Dependencies)
 }
 
+func notificationToken(deviceID, token string) store.SavePushTokenParams {
+	return store.SavePushTokenParams{DeviceID: deviceID, Provider: providerFCM, Token: token, Accepts: acceptsNotification}
+}
+
 func register(t *testing.T, service *Service, tokens map[string]string) {
 	t.Helper()
 	for deviceID, token := range tokens {
-		if err := service.saveToken(t.Context(), deviceID, "fcm", token); err != nil {
+		if err := service.saveToken(t.Context(), notificationToken(deviceID, token)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -102,7 +107,7 @@ func TestATokenBelongsToOneDevice(t *testing.T) {
 	var writers sync.WaitGroup
 	for _, deviceID := range strings.Fields("a b c d e f g h") {
 		writers.Go(func() {
-			if err := service.saveToken(t.Context(), deviceID, "fcm", "phone"); err != nil {
+			if err := service.saveToken(t.Context(), notificationToken(deviceID, "phone")); err != nil {
 				t.Error(err)
 			}
 		})

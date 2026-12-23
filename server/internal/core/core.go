@@ -78,6 +78,7 @@ type Message struct {
 	GivesWay        bool
 	HappenedAt      time.Time
 	ExpiresAt       time.Time
+	EndsAt          time.Time
 	Data            map[string]string
 	ExcludeDeviceID string
 }

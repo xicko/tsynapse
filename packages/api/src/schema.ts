@@ -1478,6 +1478,11 @@ export interface components {
       readonly version: string;
     };
     readonly PushTokenInputBody: {
+      /**
+       * @description What the app can show: notifications that the system draws, which is the default, or data that it draws itself
+       * @enum {string}
+       */
+      readonly accepts?: 'notification' | 'data';
       readonly token: string;
     };
     readonly RunADBInputBody: {

@@ -61,7 +61,7 @@ func TestQuotaWithoutRetryAfterWaitsAMinute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	delay, again := defaultPace.next(1, sender.send(t.Context(), "phone", message{}, time.Now()), time.Now())
+	delay, again := defaultPace.next(1, sender.send(t.Context(), fcmMessage{Token: "phone"}), time.Now())
 	if !again || delay < time.Minute {
 		t.Fatalf("next() = %v, %v", delay, again)
 	}

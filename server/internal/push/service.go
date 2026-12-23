@@ -71,6 +71,9 @@ func (s *Service) Send(_ context.Context, outgoing core.Message) error {
 	if outgoing.ExpiresAt.IsZero() {
 		outgoing.ExpiresAt = s.dependencies.Now().Add(usefulFor)
 	}
+	if !outgoing.EndsAt.IsZero() && outgoing.EndsAt.Before(outgoing.ExpiresAt) {
+		outgoing.ExpiresAt = outgoing.EndsAt
+	}
 
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

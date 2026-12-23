@@ -1,6 +1,7 @@
 package push
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -17,13 +18,17 @@ import (
 const (
 	tag               = "push"
 	broadcastCategory = "broadcast"
+
+	acceptsNotification = "notification"
+	acceptsData         = "data"
 )
 
 type PushTokenInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
 	Provider string `path:"provider" enum:"fcm"`
 	Body     struct {
-		Token string `json:"token" minLength:"1" maxLength:"4096" writeOnly:"true"`
+		Token   string `json:"token" minLength:"1" maxLength:"4096" writeOnly:"true"`
+		Accepts string `json:"accepts,omitempty" enum:"notification,data" doc:"What the app can show: notifications that the system draws, which is the default, or data that it draws itself"`
 	}
 }
 
@@ -54,7 +59,13 @@ func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Em
 	if strings.ContainsFunc(input.Body.Token, notInToken) {
 		return nil, huma.Error422UnprocessableEntity("the token may only contain visible ASCII characters")
 	}
-	if err := s.saveToken(ctx, input.DeviceID, input.Provider, input.Body.Token); err != nil {
+	saved := store.SavePushTokenParams{
+		DeviceID: input.DeviceID,
+		Provider: input.Provider,
+		Token:    input.Body.Token,
+		Accepts:  cmp.Or(input.Body.Accepts, acceptsNotification),
+	}
+	if err := s.saveToken(ctx, saved); err != nil {
 		return nil, err
 	}
 	return nil, nil

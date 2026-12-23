@@ -44,7 +44,7 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 	if calm.Data["fileId"] != "f1" || calm.Data[categoryKey] != "files" || len(calm.Data) != 2 {
 		t.Errorf("data = %v", calm.Data)
 	}
-	if calm.Notification != (fcmNotification{Title: "New file", Body: "a.txt"}) {
+	if *calm.Notification != (fcmNotification{Title: "New file", Body: "a.txt"}) {
 		t.Errorf("notification = %+v", calm.Notification)
 	}
 	if calm.Android.Priority != "NORMAL" || calm.Android.Notification.ChannelID != channelDefault || calm.Apple.Headers["apns-priority"] != "5" {
@@ -261,7 +261,7 @@ func TestAnUnregisteredTokenIsDeleted(t *testing.T) {
 	running.fcm.answer = func(sent fcmMessage, _ int) reply {
 		switch sent.Token {
 		case "replaced":
-			if err := running.saveToken(context.Background(), "n3", providerFCM, "renewed"); err != nil {
+			if err := running.saveToken(context.Background(), notificationToken("n3", "renewed")); err != nil {
 				t.Error(err)
 			}
 			return refusal(http.StatusNotFound, fcmUnregistered)

@@ -38,6 +38,8 @@ func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 			Title:    strings.Repeat(character, 200),
 			Body:     strings.Repeat(character, 4000),
 			Category: "notification",
+			Key:      "notification:0197a0b1-0000-7000-8000-000000000000",
+			GivesWay: true, HappenedAt: time.Now(), EndsAt: time.Now().Add(time.Hour),
 			Data: map[string]string{
 				"notificationId": "0197a0b1-0000-7000-8000-000000000000",
 				"deviceId":       strings.Repeat("n", 64),
@@ -47,15 +49,16 @@ func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 			t.Fatal(err)
 		}
 		queued, _ := service.next()
-		made := newFCMMessage("", queued, time.Now())
-		var encoded strings.Builder
-		encoder := json.NewEncoder(&encoded)
-		encoder.SetEscapeHTML(false)
-		if err := encoder.Encode([]any{made.Notification, made.Data}); err != nil {
-			t.Fatal(err)
-		}
-		if encoded.Len() > 4000 || encoded.Len() < 3000 {
-			t.Errorf("a message of %q takes %d bytes", character, encoded.Len())
+		for _, made := range []fcmMessage{newFCMMessage("", queued, time.Now()), newFCMDataMessage("", queued, time.Now())} {
+			var encoded strings.Builder
+			encoder := json.NewEncoder(&encoded)
+			encoder.SetEscapeHTML(false)
+			if err := encoder.Encode([]any{made.Notification, made.Data}); err != nil {
+				t.Fatal(err)
+			}
+			if encoded.Len() > 4000 || encoded.Len() < 3000 {
+				t.Errorf("a message of %q takes %d bytes", character, encoded.Len())
+			}
 		}
 		if character != "\x01" && queued.Title != strings.Repeat(character, 200) {
 			t.Errorf("a title of 200 %q is cut", character)

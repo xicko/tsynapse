@@ -1870,6 +1870,14 @@
       "PushTokenInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "What the app can show: notifications that the system draws, which is the default, or data that it draws itself",
+            "enum": [
+              "notification",
+              "data"
+            ],
+            "type": "string"
+          },
           "token": {
             "maxLength": 4096,
             "minLength": 1,

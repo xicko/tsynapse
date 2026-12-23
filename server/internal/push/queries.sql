@@ -1,5 +1,5 @@
 -- name: ListPushTokens :many
-SELECT device_id, token FROM push_tokens
+SELECT device_id, token, accepts FROM push_tokens
 WHERE provider = @provider
     AND device_id <> @excluded_device_id
     AND (@only_device_id::text = '' OR device_id = @only_device_id)
@@ -17,10 +17,11 @@ DELETE FROM push_tokens
 WHERE provider = @provider AND token = @token AND device_id <> @device_id;
 
 -- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token)
-VALUES (@device_id, @provider, @token)
+INSERT INTO push_tokens (device_id, provider, token, accepts)
+VALUES (@device_id, @provider, @token, @accepts)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
+    accepts = excluded.accepts,
     updated_at = now();
 
 -- name: DeletePushToken :exec

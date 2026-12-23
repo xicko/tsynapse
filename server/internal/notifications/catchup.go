@@ -29,12 +29,16 @@ type catchUp struct {
 	total      int
 	shownAlone int
 	late       bool
+	first      time.Time
 	last       time.Time
 }
 
 func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 	c.total++
 	c.late = c.late || sentAt.Sub(item.content.PostedAt) > lateAfter
+	if c.first.IsZero() || item.content.PostedAt.Before(c.first) {
+		c.first = item.content.PostedAt
+	}
 	if item.content.PostedAt.After(c.last) {
 		c.last = item.content.PostedAt
 	}
