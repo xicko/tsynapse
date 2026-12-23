@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -13,19 +15,23 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
-	"github.com/xicko/tsynapse/server/internal/node"
-	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 const usage = `tsyn connects the computers and phones on a tailnet.
 
 Usage:
-  tsyn hub       run the hub
-  tsyn node      run a node that links this computer to the hub
-  tsyn news      print what is new from other devices, for the desktop app
-  tsyn openapi   print the API description
-  tsyn version   print the version
+  tsyn hub         run the hub
+  tsyn node        run a node that links this computer to the hub
+  tsyn install     run the node whenever this computer is on
+  tsyn uninstall   remove the node and everything that belongs to it
+  tsyn backup      write the data of the hub to standard output
+  tsyn restore     read a backup from standard input
+  tsyn health      ask the hub on this computer if it is ready
+  tsyn openapi     print the API description
+  tsyn version     print the version
+
+"tsyn install --help" lists the options of a command.
 `
 
 func main() {
@@ -40,16 +46,22 @@ func main() {
 
 func run(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	command := ""
-	if len(arguments) == 1 {
+	if len(arguments) > 0 {
 		command = arguments[0]
+	}
+	if start, takesOptions := commands[command]; takesOptions {
+		err := start(ctx, arguments[1:], input, output)
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	if len(arguments) > 1 {
+		return fmt.Errorf("%s takes no options", command)
 	}
 	switch command {
 	case "hub":
 		return runHub(ctx)
-	case "node":
-		return runNode(ctx, input)
-	case "news":
-		return runNews(ctx, input, output)
 	case "openapi":
 		return printDocument(output)
 	case "version":
@@ -66,22 +78,7 @@ func runHub(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return hub.Start(ctx, settings, newLogger(settings.LogLevel))
-}
-
-func runNode(ctx context.Context, input io.Reader) error {
-	settings, err := config.LoadNode()
-	if err != nil {
-		return err
-	}
-	ctx, stop := untilInputEnds(ctx, settings, input)
-	defer stop()
-	logger := newLogger(settings.LogLevel)
-	running, err := node.New(ctx, settings, executors(settings, logger), logger)
-	if err != nil {
-		return err
-	}
-	return running.Run(ctx)
+	return hub.Start(ctx, settings, newLogger(settings.LogLevel, os.Stderr))
 }
 
 func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
@@ -122,6 +119,6 @@ func printDocument(output io.Writer) error {
 	return encoder.Encode(indented)
 }
 
-func newLogger(level slog.Level) *slog.Logger {
-	return slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+func newLogger(level slog.Level, output io.Writer) *slog.Logger {
+	return slog.New(slog.NewJSONHandler(output, &slog.HandlerOptions{Level: level}))
 }
