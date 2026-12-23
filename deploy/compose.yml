@@ -1,0 +1,62 @@
+name: tsynapse
+
+services:
+  database:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    stop_grace_period: 1m
+    network_mode: none
+    command: [postgres, -c, listen_addresses=]
+    environment:
+      POSTGRES_DB: tsynapse
+      POSTGRES_USER: tsynapse
+      POSTGRES_PASSWORD: ${TSYNAPSE_DATABASE_PASSWORD:?use hub.sh to start the hub}
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256
+    volumes:
+      - database:/var/lib/postgresql
+      - socket:/var/run/postgresql
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: '[ "$$(cat /proc/1/comm)" = postgres ] && pg_isready --quiet --username tsynapse'
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 2m
+      start_interval: 1s
+    logging:
+      driver: local
+
+  hub:
+    image: tsynapse-hub:${TSYNAPSE_VERSION:?use hub.sh to start the hub}
+    pull_policy: never
+    restart: unless-stopped
+    stop_grace_period: 30s
+    network_mode: host
+    depends_on:
+      database:
+        condition: service_healthy
+    env_file: hub.env
+    environment:
+      TSYN_DATABASE_URL: postgres://tsynapse:${TSYNAPSE_DATABASE_PASSWORD}@/tsynapse?host=/var/run/postgresql
+    volumes:
+      - files:/var/lib/tsynapse/files
+      - socket:/var/run/postgresql:ro
+      - ${TSYNAPSE_TAILSCALE_DIR:-/var/run/tailscale}:/var/run/tailscale:ro
+      - ./credentials:/etc/tsynapse/credentials:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true, label:disable]
+    healthcheck:
+      test: [CMD, tsyn, health]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+      start_interval: 1s
+    logging:
+      driver: local
+
+volumes:
+  database:
+  files:
+  socket:

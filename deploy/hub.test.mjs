@@ -1,0 +1,268 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { Computer } from './testing/computer.mjs';
+
+const login = 'me@example.com';
+
+function succeeded({ status, output }) {
+  assert.equal(status, 0, output);
+  return output;
+}
+
+function refused({ status, output }, reason) {
+  assert.notEqual(status, 0, output);
+  assert.match(output, reason);
+}
+
+async function computerWith(test, ...versions) {
+  const computer = new Computer(test);
+  for (const version of versions) succeeded(await computer.install(version, login));
+  return computer;
+}
+
+test('one command installs a hub that belongs to one login', async (t) => {
+  const computer = new Computer(t);
+  const output = succeeded(await computer.install('v1', login));
+  assert.equal(computer.docker.running, 'v1');
+  assert.equal(computer.read('hub.env'), `TSYN_ALLOWED_LOGINS=${login}\n`);
+  assert.match(computer.setting('TSYNAPSE_DATABASE_PASSWORD'), /^[0-9a-f]{64}$/);
+  assert.equal(computer.mode('.env'), '600');
+  assert.equal(computer.mode('hub.env'), '600');
+  assert.equal(computer.mode('.'), '700');
+  assert.deepEqual(computer.backups(), []);
+  assert.ok(output.includes('curl -fsSL http://100.64.0.1:7420/api/v1/install.sh | sh'), output);
+  assert.ok(output.includes('if ($?) { irm http://100.64.0.1:7420/api/v1/install.ps1 | iex }'));
+});
+
+test('two hubs do not share a password', async (t) => {
+  const [one, other] = [await computerWith(t, 'v1'), await computerWith(t, 'v1')];
+  const name = 'TSYNAPSE_DATABASE_PASSWORD';
+  assert.notEqual(one.setting(name), other.setting(name));
+});
+
+test('an install without a usable login leaves nothing behind', async (t) => {
+  for (const wrong of [[], [''], ['me@example.com\nTSYN_ENV=development'], ['a b']]) {
+    const computer = new Computer(t);
+    refused(await computer.install('v1', ...wrong), /name the login/);
+    assert.equal(existsSync(computer.home), false);
+    assert.deepEqual(computer.docker.images, []);
+  }
+});
+
+test('a damaged release is not installed', async (t) => {
+  const computer = new Computer(t);
+  const folder = await computer.release('v1');
+  writeFileSync(join(folder, 'web', 'index.html'), 'changed');
+  refused(computer.run(join(folder, 'hub.sh'), ['install', login]), /damaged/);
+  assert.equal(existsSync(computer.home), false);
+});
+
+test('a computer that cannot run a hub is told why', async (t) => {
+  const cases = [
+    [{}, { FAKE_SYSTEM: 'Darwin' }, /needs a Linux computer/],
+    [{}, { FAKE_OFFLINE: 'yes' }, /Tailscale is not connected/],
+    [{ security: '[name=seccomp name=rootless]' }, {}, /rootless/],
+    [{ forbidden: true }, {}, /may not use Docker/],
+  ];
+  for (const [state, environment, reason] of cases) {
+    const computer = new Computer(t);
+    computer.change(state);
+    const folder = await computer.release('v1');
+    refused(computer.run(join(folder, 'hub.sh'), ['install', login], environment), reason);
+    assert.equal(existsSync(computer.home), false);
+  }
+});
+
+test('installing the same version again changes nothing', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('a note');
+  const before = [computer.read('.env'), computer.read('hub.env')];
+  const folder = join(computer.folder, 'tsynapse-v1');
+  succeeded(computer.run(join(folder, 'hub.sh'), ['install']));
+  assert.deepEqual([computer.read('.env'), computer.read('hub.env')], before);
+  assert.deepEqual(computer.docker.data.notes, ['a note']);
+  assert.deepEqual(computer.backups(), []);
+});
+
+test('an update saves the data first and keeps the settings', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('a note');
+  const password = computer.setting('TSYNAPSE_DATABASE_PASSWORD');
+  writeFileSync(join(computer.home, 'hub.env'), `TSYN_ALLOWED_LOGINS=${login}\nTSYN_X=1\n`);
+  succeeded(await computer.install('v2'));
+  assert.equal(computer.docker.running, 'v2');
+  assert.equal(computer.setting('TSYNAPSE_DATABASE_PASSWORD'), password);
+  assert.match(computer.read('hub.env'), /TSYN_X=1/);
+  const [backup] = computer.backups();
+  assert.equal(computer.setting('TSYNAPSE_PREVIOUS_BACKUP'), backup);
+  assert.deepEqual(computer.savedNotes(backup), ['a note']);
+  assert.equal(computer.mode(join('backups', backup)), '600');
+});
+
+test('only the version before the present one is kept', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2', 'v3');
+  assert.deepEqual(computer.docker.images.sort(), ['v2', 'v3']);
+  assert.deepEqual(readdirSync(join(computer.home, 'releases')).sort(), ['v2', 'v3']);
+});
+
+test('an update that does not fit leaves the old version running', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.change({ unfit: ['v2'] });
+  refused(await computer.install('v2'), /v1 runs again/);
+  assert.equal(computer.docker.running, 'v1');
+  assert.equal(computer.setting('TSYNAPSE_VERSION'), 'v1');
+  assert.equal(computer.setting('TSYNAPSE_PREVIOUS_VERSION'), undefined);
+  succeeded(computer.hub('start'));
+});
+
+test('an older release does not replace a newer one that changed the database', async (t) => {
+  const computer = new Computer(t);
+  computer.change({ schemas: { v2: 2 } });
+  succeeded(await computer.install('v2', login));
+  refused(await computer.install('v1'), /v2 runs again/);
+  assert.equal(computer.docker.running, 'v2');
+});
+
+test('nothing is updated when the data cannot be saved', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.change({ failBackup: true });
+  refused(await computer.install('v2'), /nothing was changed/);
+  assert.equal(computer.docker.running, 'v1');
+  assert.equal(computer.setting('TSYNAPSE_VERSION'), 'v1');
+  assert.deepEqual(computer.backups(), []);
+});
+
+test('going back keeps the data when both versions understand it', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2');
+  computer.write('written by v2');
+  succeeded(computer.hub('back'));
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['written by v2']);
+  refused(computer.hub('back'), /no version to go back to/);
+  assert.equal(computer.docker.running, 'v1');
+});
+
+test('going back past a change of the database needs the old data', async (t) => {
+  const computer = new Computer(t);
+  computer.change({ schemas: { v2: 2 } });
+  succeeded(await computer.install('v1', login));
+  computer.write('old');
+  succeeded(await computer.install('v2'));
+  computer.write('new');
+  refused(computer.hub('back'), /back --restore/);
+  assert.equal(computer.docker.running, 'v2');
+  assert.deepEqual(computer.docker.data.notes, ['old', 'new']);
+
+  succeeded(computer.hub('back', '--restore'));
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['old']);
+  const saved = computer.backups().find((name) => name.includes('before-back'));
+  assert.deepEqual(computer.savedNotes(saved), ['old', 'new']);
+});
+
+test('a version that does not start can be left again', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.change({ broken: ['v2'] });
+  refused(await computer.install('v2'), /hub\.sh back/);
+  succeeded(computer.hub('back'));
+  assert.equal(computer.docker.running, 'v1');
+});
+
+test('the last backups stay, and the one from before the update', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2');
+  const needed = computer.setting('TSYNAPSE_PREVIOUS_BACKUP');
+  const old = 'tsynapse-2001-01-01T000000Z.tar';
+  const foreign = 'photos.tar';
+  for (const name of [old, foreign]) writeFileSync(join(computer.home, 'backups', name), '{}');
+  for (let day = 1; day <= 9; day += 1) {
+    writeFileSync(join(computer.home, 'backups', `tsynapse-2999-01-0${day}T000000Z.tar`), '{}');
+  }
+  succeeded(computer.hub('backup'));
+  const left = computer.backups();
+  assert.ok(left.includes(needed) && left.includes(foreign) && !left.includes(old), left.join());
+  assert.equal(left.filter((name) => name.startsWith('tsynapse-2999')).length, 7);
+});
+
+test('a backup that fails removes no older one', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  succeeded(computer.hub('backup'));
+  const before = computer.backups();
+  computer.change({ failBackup: true });
+  refused(computer.hub('backup'), /the backup failed/);
+  assert.deepEqual(computer.backups(), before);
+});
+
+test('a restore replaces the data and saves what was there', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('first');
+  succeeded(computer.hub('backup'));
+  const [backup] = computer.backups();
+  computer.write('second');
+  succeeded(computer.hub('restore', join(computer.home, 'backups', backup)));
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['first']);
+  const [saved] = computer.backups().filter((name) => name !== backup);
+  assert.deepEqual(computer.savedNotes(saved), ['first', 'second']);
+});
+
+test('a restore that fails leaves the hub as it was', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('a note');
+  refused(computer.hub('restore', join(computer.folder, 'missing.tar')), /name the file/);
+  const broken = join(computer.folder, 'broken.tar');
+  writeFileSync(broken, 'not a backup');
+  refused(computer.hub('restore', broken), /not restored/);
+  computer.change({ failBackup: true });
+  refused(computer.hub('restore', broken), /--without-backup/);
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['a note']);
+});
+
+test('trust is added to what was trusted, and nonsense is refused', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  succeeded(computer.hub('trust', 'adb:nONE1CNTRL'));
+  succeeded(computer.hub('trust', 'terminal:nTWO2CNTRL'));
+  const trusted = /^TSYN_TRUSTED_NODES=adb:nONE1CNTRL,terminal:nTWO2CNTRL$/m;
+  assert.match(computer.read('hub.env'), trusted);
+  refused(computer.hub('trust', 'nonsense'), /nothing was changed/);
+  assert.match(computer.read('hub.env'), trusted);
+  assert.equal(computer.mode('hub.env'), '600');
+  assert.equal(existsSync(join(computer.home, 'hub.env.before')), false);
+});
+
+test('removing the hub keeps its data until that is asked for', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2');
+  computer.write('a note');
+  succeeded(computer.hub('remove'));
+  assert.equal(computer.docker.running, null);
+  assert.deepEqual(computer.docker.data.notes, ['a note']);
+  succeeded(computer.hub('start'));
+  assert.equal(computer.docker.running, 'v2');
+
+  writeFileSync(join(computer.home, 'mine.txt'), '');
+  succeeded(computer.hub('remove', '--with-data'));
+  assert.deepEqual(readdirSync(computer.home), ['mine.txt']);
+  assert.equal(computer.docker.data, null);
+  assert.deepEqual(computer.docker.images, []);
+});
+
+test('a hub that is not installed is not managed', (t) => {
+  const computer = new Computer(t);
+  const script = new URL('hub.sh', import.meta.url).pathname;
+  for (const action of ['start', 'backup', 'back', 'remove', 'trust']) {
+    refused(computer.run(script, [action]), /there is no hub in/);
+  }
+  assert.match(succeeded(computer.run(script, [])), /hub\.sh install <login>/);
+  assert.equal(existsSync(join(computer.folder, 'calls')), false);
+});
+
+test('the secrets of the hub are in no command', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2');
+  succeeded(computer.hub('backup'));
+  const calls = readFileSync(join(computer.folder, 'calls'), 'utf8');
+  assert.ok(calls.includes('hub backup'));
+  assert.ok(!calls.includes(computer.setting('TSYNAPSE_DATABASE_PASSWORD')));
+});

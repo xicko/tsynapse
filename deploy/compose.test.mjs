@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { parse } from 'yaml';
+
+const text = readFileSync(new URL('compose.yml', import.meta.url), 'utf8');
+const { services, volumes } = parse(text);
+
+test('nothing of the hub is reachable but the port it opens itself', () => {
+  for (const { ports, expose } of Object.values(services)) {
+    assert.equal(ports, undefined);
+    assert.equal(expose, undefined);
+  }
+  assert.equal(services.database.network_mode, 'none');
+  assert.deepEqual(services.database.command, ['postgres', '-c', 'listen_addresses=']);
+  assert.equal(services.hub.network_mode, 'host');
+});
+
+test('no password has a default', () => {
+  assert.match(
+    services.database.environment.POSTGRES_PASSWORD,
+    /^\$\{TSYNAPSE_DATABASE_PASSWORD:\?/,
+  );
+  assert.doesNotMatch(text, /PASSWORD:?-/);
+  assert.doesNotMatch(text, /auth.*trust|HOST_AUTH_METHOD/);
+});
+
+test('both services come back by themselves and say how they are', () => {
+  for (const service of Object.values(services)) {
+    assert.equal(service.restart, 'unless-stopped');
+    assert.ok(service.healthcheck.test);
+    assert.equal(service.logging.driver, 'local');
+  }
+  assert.equal(services.hub.depends_on.database.condition, 'service_healthy');
+});
+
+test('the hub has no rights on its computer', () => {
+  const { read_only, cap_drop, privileged, user, cap_add } = services.hub;
+  assert.deepEqual([read_only, cap_drop], [true, ['ALL']]);
+  assert.deepEqual([privileged, user, cap_add], [undefined, undefined, undefined]);
+  assert.match(readFileSync(new URL('Dockerfile', import.meta.url), 'utf8'), /^USER 10001:10001$/m);
+  const written = services.hub.volumes.filter((volume) => !volume.endsWith(':ro'));
+  assert.deepEqual(written, ['files:/var/lib/tsynapse/files']);
+  assert.ok(!text.includes('docker.sock'));
+});
+
+test('the data outlives the containers', () => {
+  assert.deepEqual(Object.keys(volumes).sort(), ['database', 'files', 'socket']);
+  assert.ok(services.database.volumes.includes('database:/var/lib/postgresql'));
+});
