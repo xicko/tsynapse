@@ -13,4 +13,5 @@ export const storageKeys = {
   lastTab: 'last-tab',
   sidebarCollapsed: 'sidebar-collapsed',
   hiddenTroubles: 'hidden-troubles',
+  remoteDevice: 'remote-device',
 } as const;
