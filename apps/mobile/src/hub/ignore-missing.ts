@@ -1,9 +1,9 @@
-import { ApiError } from '@tsynapse/api';
+import { isMissing } from './is-missing';
 
 export async function ignoreMissing(call: Promise<unknown>): Promise<void> {
   try {
     await call;
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    if (!isMissing(error)) throw error;
   }
 }

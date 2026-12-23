@@ -1,26 +1,28 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, showToast } from '@tsynapse/ui';
+import { BottomSheet, Button, ErrorState, LoadingState, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { CopyButton } from '@/features/devices/copy-button';
 import { failureMessage } from '@/hub/failure';
+import { isMissing } from '@/hub/is-missing';
+import { useProblem } from '@/queries/use-problem';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
-import { useDeleteNotification } from './notifications-queries';
+import { useDeleteNotification, useNotification } from './notifications-queries';
 
 const sheetId = 'notification-sheet';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
     'notification-sheet': SheetDefinition<{
-      payload: { readonly notification: Notification };
+      payload: { readonly notificationId: string };
       returnValue: NotificationApp | undefined;
     }>;
   }
@@ -46,7 +48,7 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
   const facts = [nameOf(notification.deviceId), appName === appId ? undefined : appId];
 
   return (
-    <BottomSheet id={sheetId} title={headingOf(notification)} subtitle={appName}>
+    <>
       <SheetScroll>
         <YStack gap="$2">
           {conversation ? <Text fontWeight="600">{conversation}</Text> : null}
@@ -88,10 +90,37 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
           Delete
         </Button>
       </XStack>
+    </>
+  );
+}
+
+function OpenedNotification({ notificationId }: { readonly notificationId: string }) {
+  const { data, error, refetch } = useNotification(notificationId);
+  const problem = useProblem(error);
+  const notification = isMissing(error) ? undefined : data;
+  return (
+    <BottomSheet
+      id={sheetId}
+      title={notification ? headingOf(notification) : 'Notification'}
+      subtitle={notification && appNameOf(notification)}
+    >
+      {notification ? (
+        <NotificationDetails notification={notification} />
+      ) : isMissing(error) ? (
+        <ErrorState title="This notification is gone" message="It was deleted or it expired." />
+      ) : problem ? (
+        <ErrorState
+          title="Could not load this notification"
+          message={problem}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <LoadingState message="Loading the notification…" />
+      )}
     </BottomSheet>
   );
 }
 
 export function NotificationSheet({ payload }: SheetProps<'notification-sheet'>) {
-  return payload ? <NotificationDetails notification={payload.notification} /> : null;
+  return payload ? <OpenedNotification notificationId={payload.notificationId} /> : null;
 }

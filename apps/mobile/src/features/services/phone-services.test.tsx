@@ -26,6 +26,7 @@ const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));
 
 const approvalId = '0198c1a2-0000-7000-8000-000000000001';
 const sessionId = '0198c1a2-0000-7000-8000-000000000002';
+const itemId = '0198c1a2-0000-7000-8000-000000000003';
 
 function openMessage(message: OpenedMessage) {
   phone.opened = message;
@@ -94,6 +95,40 @@ test('a locked app offers nothing that needs root', async () => {
   act(() => useLockStore.setState({ unlocked: true }));
   expect(await screen.findByRole('switch', { name: /^Open port 5555/ })).toBeOnTheScreen();
   expect(phone.rootCalls).toEqual([]);
+});
+
+test.each<[string, OpenedMessage, string, string]>([
+  ['notification', { category: 'notification', notificationId: itemId }, '/notifications', itemId],
+  ['file', { category: 'files', fileId: itemId }, '/storage', itemId],
+  ['schedule', { category: 'jobs', jobId: itemId }, `/jobs/${itemId}`, itemId],
+  [
+    'device',
+    { category: 'devices', deviceId: 'nPhone1CNTRL' },
+    '/devices/nPhone1CNTRL',
+    'nPhone1CNTRL',
+  ],
+])('a message about a %s leads to it', async (_, message, path, wanted) => {
+  useSavedHub();
+  const app = await startApp();
+  openMessage(message);
+  await waitFor(() => expect(app.getPathname()).toBe(path));
+  await waitFor(() =>
+    expect(hub.requests.some((request) => request.path.endsWith(`/${wanted}`))).toBe(true),
+  );
+  expect(app.getSearchParams()['open']).toBeUndefined();
+});
+
+test.each<[OpenedMessage, string]>([
+  [{ category: 'notification', notificationId: '../settings' }, '/notifications'],
+  [{ category: 'files', fileId: '' }, '/storage'],
+  [{ category: 'jobs', jobId: '../../settings' }, '/crons'],
+  [{ category: 'devices', deviceId: '../settings' }, '/devices'],
+])('a message with an id that is a path leads to the list: %j', async (message, path) => {
+  useSavedHub();
+  const app = await startApp();
+  openMessage(message);
+  await waitFor(() => expect(app.getPathname()).toBe(path));
+  expect(hub.requests.filter((request) => request.path.includes('settings/'))).toEqual([]);
 });
 
 describe('a message about an agent', () => {

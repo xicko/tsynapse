@@ -5,7 +5,7 @@ import { setStringAsync } from 'expo-clipboard';
 import { Image } from 'react-native';
 
 import { createDevice } from '@/testing/device-fixture';
-import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { installFakeHub, json, problem, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';
 import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -57,6 +57,10 @@ beforeEach(() => {
     ],
   });
   hub.answer('get', '/notifications', matching);
+  hub.respond('get', '/notifications/{notificationId}', ({ path }) => {
+    const found = stored.find(({ id }) => path.endsWith(`/${id}`));
+    return found ? json(200, found) : problem(404);
+  });
   hub.answer('get', '/notification-rules', { items: [] });
 });
 

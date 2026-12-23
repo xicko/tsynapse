@@ -737,7 +737,8 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    readonly get?: never;
+    /** Read a mirrored notification */
+    readonly get: operations['get-notification'];
     readonly put?: never;
     readonly post?: never;
     /** Delete a mirrored notification */
@@ -3433,6 +3434,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageNotification'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-notification': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly notificationId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Notification'];
         };
       };
       /** @description Error */

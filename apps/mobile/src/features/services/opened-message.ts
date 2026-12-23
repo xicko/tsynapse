@@ -1,16 +1,31 @@
 import type { Href } from 'expo-router';
 import type { OpenedMessage } from 'tsynapse-native';
 
+import { isUuid } from '@/components/is-uuid';
 import { agentPushHref } from '@/features/agents/agent-routes';
 
-const screens: ReadonlyMap<string, Href> = new Map([
-  ['devices', '/devices'],
-  ['files', '/storage'],
-  ['jobs', '/crons'],
-  ['note', '/message'],
-  ['notification', '/notifications'],
-]);
+const tailnetId = /^[\da-z]{1,64}$/i;
+
+function openedIn(pathname: '/notifications' | '/storage', itemId: string | undefined): Href {
+  return isUuid(itemId) ? { pathname, params: { open: itemId } } : pathname;
+}
 
 export function screenFor(message: OpenedMessage): Href | undefined {
-  return agentPushHref(message) ?? screens.get(message.category);
+  const { deviceId, fileId, jobId, notificationId } = message;
+  switch (message.category) {
+    case 'devices':
+      if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
+      return { pathname: '/devices/[deviceId]', params: { deviceId } };
+    case 'files':
+      return openedIn('/storage', fileId);
+    case 'jobs':
+      if (!isUuid(jobId)) return '/crons';
+      return { pathname: '/jobs/[jobId]', params: { jobId } };
+    case 'note':
+      return '/message';
+    case 'notification':
+      return openedIn('/notifications', notificationId);
+    default:
+      return agentPushHref(message);
+  }
 }

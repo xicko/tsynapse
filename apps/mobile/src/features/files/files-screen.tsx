@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { readingWidth } from '@/queries/feed-list';
 import { GroupedList } from '@/queries/grouped-list';
@@ -35,6 +36,7 @@ export function FilesScreen() {
   const now = useNow();
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim());
+  useItemToOpen((fileId) => void SheetManager.show('file-sheet', { payload: { fileId } }));
   const nothingFound = {
     title: 'No file found',
     message: `No file name contains "${search}".`,

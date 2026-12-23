@@ -1,10 +1,11 @@
 import type { Notification } from '@tsynapse/api';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useLateFailure } from '@/components/use-late-failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
+import type { Feed } from '@/queries/feed-pages';
 import { withoutItem, type Page } from '@/queries/pages';
 import { useFeed } from '@/queries/use-feed';
 import { useSingleMutation } from '@/queries/use-single-mutation';
@@ -26,6 +27,28 @@ export function useNotifications(filter: FilterQuery) {
           signal,
         }),
       ),
+  });
+}
+
+export function useNotification(notificationId: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: notificationKeys.detail(notificationId),
+    queryFn: ({ signal }): Promise<Notification> =>
+      unwrap(
+        api.GET('/notifications/{notificationId}', {
+          params: { path: { notificationId } },
+          signal,
+        }),
+      ),
+    initialData: () =>
+      queryClient
+        .getQueriesData<Feed<Notification>>({ queryKey: notificationKeys.lists })
+        .flatMap(([, list]) => list?.pages ?? [])
+        .flatMap(({ items }) => items)
+        .find(({ id }) => id === notificationId),
+    initialDataUpdatedAt: 0,
   });
 }
 

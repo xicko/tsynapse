@@ -1,10 +1,10 @@
-import type { Notification } from '@tsynapse/api';
 import { Filter } from '@tamagui/lucide-icons';
 import { Button, SearchField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
 
+import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { readingWidth } from '@/queries/feed-list';
@@ -29,10 +29,11 @@ export function NotificationsScreen() {
     if (chosen) setFilter(chosen);
   };
 
-  const open = async (notification: Notification) => {
-    const app = await SheetManager.show('notification-sheet', { payload: { notification } });
+  const open = async (notificationId: string) => {
+    const app = await SheetManager.show('notification-sheet', { payload: { notificationId } });
     if (app) setFilter({ ...noFilter, app });
   };
+  useItemToOpen((notificationId) => void open(notificationId));
 
   return (
     <View flex={1} bg="$background">
@@ -60,7 +61,7 @@ export function NotificationsScreen() {
           now={now}
           deviceName={nameOf}
           away={away}
-          onOpen={(notification) => void open(notification)}
+          onOpen={({ id }) => void open(id)}
           onAway={putAway}
         />
       </View>
