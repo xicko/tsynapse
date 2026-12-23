@@ -14,6 +14,7 @@ import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
+import { AppShortcuts } from '@/keyboard/app-shortcuts';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
 import { WithSidebar } from '@/navigation/with-sidebar';
@@ -85,6 +86,7 @@ export default function HubLayout() {
             </ConnectionWatch>
             <AppSheets />
             <PaletteHost />
+            <AppShortcuts />
             <PhoneServices />
             <OwnBattery />
           </SheetProvider>

@@ -9,6 +9,7 @@ import { Separator, View, YStack } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { useEventsStatus } from '@/events/use-events-status';
+import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel, useShortcut } from '@/keyboard/use-shortcut';
 import { hasPalette, usePaletteStore } from '@/palette/palette-store';
 
@@ -58,6 +59,7 @@ export function Sidebar() {
       open={open}
       current={place.name === current}
       notice={notices[place.name as TabName]}
+      hint={open ? undefined : pageKeyLabel(place.name)}
       onPress={() => goTo(place.name, pathname)}
     />
   );

@@ -1,9 +1,19 @@
-import { Bot, Moon, PanelLeftClose, Plus, Sun, SunMoon, Upload } from '@tamagui/lucide-icons';
+import {
+  Bot,
+  Keyboard,
+  Moon,
+  PanelLeftClose,
+  Plus,
+  Sun,
+  SunMoon,
+  Upload,
+} from '@tamagui/lucide-icons';
 import { router, usePathname } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { startHref } from '@/features/agents/agent-routes';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
 import { goTo, ownPages } from '@/navigation/places';
@@ -19,6 +29,7 @@ export function usePageEntries(): readonly Entry[] {
     kind: 'Page',
     label: title,
     words: name,
+    keys: pageKeyLabel(name),
     icon,
     run: () => goTo(name, pathname),
   }));
@@ -68,6 +79,19 @@ export function useActionEntries(): readonly Entry[] {
         void SheetManager.show('job-sheet');
       },
     },
+    ...(shortcutLabel('k')
+      ? [
+          {
+            id: 'shortcuts',
+            kind: 'Action' as const,
+            label: 'Keyboard shortcuts',
+            words: 'keys help list',
+            keys: '?',
+            icon: Keyboard,
+            run: () => void SheetManager.show('shortcuts-sheet'),
+          },
+        ]
+      : []),
     ...themeChoices
       .filter((other) => other !== choice)
       .map((other): Entry => ({

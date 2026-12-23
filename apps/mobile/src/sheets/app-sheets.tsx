@@ -22,6 +22,7 @@ import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
+import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
 import { MoreSheet } from '@/navigation/more-sheet';
 
 export const sheets = {
@@ -43,6 +44,7 @@ export const sheets = {
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'remote-device-sheet': RemoteDeviceSheet,
+  'shortcuts-sheet': ShortcutsSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
