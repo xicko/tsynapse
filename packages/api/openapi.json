@@ -587,7 +587,7 @@
             "type": "string"
           },
           "keepSeconds": {
-            "description": "How long the finished file is kept, counted from its last byte. Not together with expiresAt",
+            "description": "How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt",
             "format": "int64",
             "maximum": 315360000,
             "minimum": 1,
@@ -1021,6 +1021,11 @@
             "type": "integer"
           },
           "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "undeliveredSeconds": {
+            "description": "How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte",
             "format": "int64",
             "type": "integer"
           },

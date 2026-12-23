@@ -204,11 +204,13 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, upload s
 		}
 		return progress{}, errMismatch
 	}
+	now := s.dependencies.Now()
 	completed, err := s.queries.CompleteUpload(ctx, store.CompleteUploadParams{
 		ID:            upload.ID,
 		PreviousBytes: upload.ReceivedBytes,
 		Sha256:        sum,
-		Now:           s.dependencies.Now(),
+		ExpiresAt:     keptUntil(now, upload.KeepSeconds, upload.RecipientID, upload.ExpiresAt),
+		Now:           now,
 	})
 	if err != nil {
 		return progress{}, fmt.Errorf("complete the upload: %w", err)

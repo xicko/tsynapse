@@ -258,7 +258,10 @@ func TestFileSpace(t *testing.T) {
 		h.setFree(free)
 		got := h.get("/file-space")
 		h.want(got, http.StatusOK)
-		want := FileSpace{UsedBytes: 500, FreeBytes: free, AvailableBytes: available, TotalBytes: 1 << 41, UnfinishedBytes: 50}
+		want := FileSpace{
+			UsedBytes: 500, FreeBytes: free, AvailableBytes: available, TotalBytes: 1 << 41,
+			UnfinishedBytes: 50, UndeliveredSeconds: 30 * 24 * 60 * 60,
+		}
 		if usage := coretest.Decode[FileSpace](t, got.body); usage != want {
 			t.Fatalf("space = %+v, want %+v", usage, want)
 		}

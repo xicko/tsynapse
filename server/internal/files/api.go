@@ -45,7 +45,8 @@ type FileSpace struct {
 	AvailableBytes int64 `json:"availableBytes" doc:"Left for new uploads, without the hub's reserve and what unfinished uploads still need. Includes what the hub takes back for them from uploads that stopped more than a day ago"`
 	TotalBytes     int64 `json:"totalBytes"`
 
-	UnfinishedBytes int64 `json:"unfinishedBytes,omitempty" doc:"Used by what arrived of unfinished uploads"`
+	UnfinishedBytes    int64 `json:"unfinishedBytes,omitempty" doc:"Used by what arrived of unfinished uploads"`
+	UndeliveredSeconds int64 `json:"undeliveredSeconds,omitempty" doc:"How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte"`
 }
 
 type ListInput struct {
@@ -66,7 +67,7 @@ type CreateUploadInput struct {
 		SHA256      string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
 		ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the file is deleted, finished or not"`
 		RecipientID string     `json:"recipientId,omitempty" maxLength:"255" doc:"The computer that takes the file from the hub as soon as it can"`
-		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. Not together with expiresAt"`
+		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt"`
 	}
 }
 

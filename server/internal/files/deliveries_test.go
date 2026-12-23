@@ -191,7 +191,7 @@ func TestAnExpiredOrDeletedFileDoesNotWait(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithComputer(t)
 	deleted := h.sendToComputer(requestKey, pattern(10, 1))
-	got := h.propose(map[string]any{"name": "short", "sizeBytes": 0, "recipientId": computer, "keepSeconds": 60})
+	got := h.propose(map[string]any{"name": "short", "sizeBytes": 0, "recipientId": computer, "expiresAt": h.clock.Now().Add(time.Minute)})
 	h.want(got, http.StatusCreated)
 	if len(h.waiting(computer)) != 2 {
 		t.Fatalf("waiting = %q", h.waiting(computer))

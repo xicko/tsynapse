@@ -279,7 +279,7 @@ func TestAConnectionOutlivesADownload(t *testing.T) {
 func TestStoppingEndsADownload(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	server := httpx.NewServer("", h.handler())
+	server := httpx.NewServer("", h.handlerFor(coretest.Caller))
 	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

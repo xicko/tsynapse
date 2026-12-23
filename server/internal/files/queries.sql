@@ -54,7 +54,7 @@ UPDATE files
 SET received_bytes = size_bytes,
     sha256 = sqlc.arg('sha256'),
     hash_state = NULL,
-    expires_at = coalesce(sqlc.arg('now')::timestamptz + make_interval(secs => keep_seconds), expires_at),
+    expires_at = sqlc.narg('expires_at')::timestamptz,
     completed_at = sqlc.arg('now')::timestamptz,
     updated_at = sqlc.arg('now')::timestamptz
 WHERE id = sqlc.arg('id')
@@ -75,6 +75,10 @@ LIMIT sqlc.arg('row_limit')::bigint;
 UPDATE files
 SET delivered_at = CASE WHEN sqlc.narg('problem')::text IS NULL THEN sqlc.arg('now')::timestamptz END,
     delivery_problem = sqlc.narg('problem')::text,
+    expires_at = CASE WHEN sqlc.narg('problem')::text IS NULL
+        THEN coalesce(sqlc.arg('now')::timestamptz + make_interval(secs => keep_seconds), expires_at)
+        ELSE expires_at
+    END,
     updated_at = sqlc.arg('now')::timestamptz
 WHERE id = sqlc.arg('id')
   AND recipient_id = sqlc.arg('recipient_id')::text
@@ -88,11 +92,40 @@ DELETE FROM files WHERE id = $1 AND completed_at IS NULL;
 -- name: DeleteFile :execrows
 DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL;
 
+-- name: ExtendWaiting :execrows
+UPDATE files
+SET expires_at = sqlc.arg('soonest')::timestamptz,
+    warned_at = NULL
+WHERE id = sqlc.arg('id')
+  AND recipient_id = sqlc.arg('recipient_id')::text
+  AND delivered_at IS NULL
+  AND completed_at IS NOT NULL
+  AND keep_seconds IS NOT NULL
+  AND expires_at < sqlc.arg('soonest')::timestamptz;
+
+-- name: WarnUndelivered :many
+UPDATE files
+SET warned_at = sqlc.arg('now')::timestamptz,
+    expires_at = CASE WHEN keep_seconds IS NULL
+        THEN expires_at
+        ELSE greatest(expires_at, sqlc.arg('soonest')::timestamptz)
+    END
+WHERE recipient_id IS NOT NULL
+  AND delivered_at IS NULL
+  AND completed_at IS NOT NULL
+  AND warned_at IS NULL
+  AND expires_at <= sqlc.arg('soonest')::timestamptz
+  AND (keep_seconds IS NOT NULL OR (
+      expires_at > sqlc.arg('now')::timestamptz
+      AND expires_at - completed_at > sqlc.arg('soonest')::timestamptz - sqlc.arg('now')::timestamptz
+  ))
+RETURNING *;
+
 -- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= sqlc.arg('now')::timestamptz
    OR (completed_at IS NULL AND updated_at <= sqlc.arg('stopped_before')::timestamptz AND id <> ALL(sqlc.arg('arriving')::uuid[]))
-RETURNING id, (completed_at IS NOT NULL)::boolean AS completed;
+RETURNING *;
 
 -- name: SumStoredBytes :one
 SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT NULL;

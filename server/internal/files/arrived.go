@@ -65,14 +65,18 @@ func (a *arrivedFiles) message() core.Message {
 			Data:     map[string]string{"fileId": a.first},
 		}
 	}
-	text := strings.Join(a.names, ", ")
-	if more := a.count - len(a.names); more > 0 {
-		text += fmt.Sprintf(" and %d more", more)
-	}
 	return core.Message{
 		Title:    fmt.Sprintf("%d new files from %s", a.count, a.sender),
-		Body:     text,
+		Body:     listed(a.names, a.count),
 		Category: pushCategory,
 		Quiet:    true,
 	}
+}
+
+func listed(names []string, count int) string {
+	text := strings.Join(names, ", ")
+	if more := count - len(names); more > 0 {
+		text += fmt.Sprintf(" and %d more", more)
+	}
+	return text
 }

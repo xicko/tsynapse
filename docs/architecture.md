@@ -267,6 +267,8 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. Questions about it are not progress. The port is open only in between.
 - **The app gives up on a computer** after three failures in a row without a new byte. An answer that keeps only a part of a chunk counts as a failure.
 - **The node takes every waiting file.** The hub offers 100 at a time, and the node asks for the next ones after the last id. A file that cannot be stored after its download is not fetched again for 15 minutes, then twice as long after each failure, up to a day. The reason shows in the details of the file.
+- **A file waits for its computer for 30 days**, or for `keepSeconds` if that is longer. `keepSeconds` starts when the computer has the file. While the computer fetches it, the file stays for at least 7 more days. An `expiresAt` that the client names is a fixed limit instead.
+- **A file that was never delivered is not deleted in silence.** Every device gets a message a day before and one when it is deleted, with what the computer said the last time. A hub that was off in the meantime sends the first one when it is back and waits another day.
 - **A delivered file stays on the hub** as long as the sender asked for, and other devices see it in the list. It sends no push message.
 
 ## Coding agents
@@ -343,6 +345,8 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
   | a note                                 | `note:<id>`             | 24 hours |
   | new files of a device                  | `files:<device id>`     | 24 hours |
+  | files that a computer has not taken    | `expiring:<device id>`  | until they are deleted, a day |
+  | files that no computer took in time    | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
   | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
 

@@ -49,16 +49,17 @@ UPDATE files
 SET received_bytes = size_bytes,
     sha256 = $1,
     hash_state = NULL,
-    expires_at = coalesce($2::timestamptz + make_interval(secs => keep_seconds), expires_at),
-    completed_at = $2::timestamptz,
-    updated_at = $2::timestamptz
-WHERE id = $3
+    expires_at = $2::timestamptz,
+    completed_at = $3::timestamptz,
+    updated_at = $3::timestamptz
+WHERE id = $4
   AND completed_at IS NULL
-  AND received_bytes = $4
+  AND received_bytes = $5
 `
 
 type CompleteUploadParams struct {
 	Sha256        []byte
+	ExpiresAt     *time.Time
 	Now           time.Time
 	ID            uuid.UUID
 	PreviousBytes int64
@@ -67,6 +68,7 @@ type CompleteUploadParams struct {
 func (q *Queries) CompleteUpload(ctx context.Context, arg CompleteUploadParams) (int64, error) {
 	result, err := q.db.Exec(ctx, completeUpload,
 		arg.Sha256,
+		arg.ExpiresAt,
 		arg.Now,
 		arg.ID,
 		arg.PreviousBytes,
@@ -101,7 +103,7 @@ VALUES (
     $7, $8, $9, $10,
     $11, $12, $12
 )
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
 `
 
 type CreateUploadParams struct {
@@ -153,6 +155,7 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		&i.RecipientID,
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
+		&i.WarnedAt,
 	)
 	return i, err
 }
@@ -161,7 +164,7 @@ const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
    OR (completed_at IS NULL AND updated_at <= $2::timestamptz AND id <> ALL($3::uuid[]))
-RETURNING id, (completed_at IS NOT NULL)::boolean AS completed
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
 `
 
 type DeleteExpiredParams struct {
@@ -170,21 +173,35 @@ type DeleteExpiredParams struct {
 	Arriving      []uuid.UUID
 }
 
-type DeleteExpiredRow struct {
-	ID        uuid.UUID
-	Completed bool
-}
-
-func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([]DeleteExpiredRow, error) {
+func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([]File, error) {
 	rows, err := q.db.Query(ctx, deleteExpired, arg.Now, arg.StoppedBefore, arg.Arriving)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []DeleteExpiredRow{}
+	items := []File{}
 	for rows.Next() {
-		var i DeleteExpiredRow
-		if err := rows.Scan(&i.ID, &i.Completed); err != nil {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -243,6 +260,32 @@ func (q *Queries) DiscardUpload(ctx context.Context, id uuid.UUID) (int64, error
 	return result.RowsAffected(), nil
 }
 
+const extendWaiting = `-- name: ExtendWaiting :execrows
+UPDATE files
+SET expires_at = $1::timestamptz,
+    warned_at = NULL
+WHERE id = $2
+  AND recipient_id = $3::text
+  AND delivered_at IS NULL
+  AND completed_at IS NOT NULL
+  AND keep_seconds IS NOT NULL
+  AND expires_at < $1::timestamptz
+`
+
+type ExtendWaitingParams struct {
+	Soonest     time.Time
+	ID          uuid.UUID
+	RecipientID string
+}
+
+func (q *Queries) ExtendWaiting(ctx context.Context, arg ExtendWaitingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, extendWaiting, arg.Soonest, arg.ID, arg.RecipientID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const findFileIDs = `-- name: FindFileIDs :many
 SELECT id FROM files WHERE id = ANY($1::uuid[])
 `
@@ -268,7 +311,7 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
 WHERE id = $1
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -300,6 +343,7 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 		&i.RecipientID,
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
+		&i.WarnedAt,
 	)
 	return i, err
 }
@@ -316,7 +360,7 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 }
 
 const getRepeatedUpload = `-- name: GetRepeatedUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
 WHERE device_id = $1
   AND idempotency_key = $2::text
   AND (completed_at IS NOT NULL OR updated_at > $3::timestamptz)
@@ -358,12 +402,13 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 		&i.RecipientID,
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
+		&i.WarnedAt,
 	)
 	return i, err
 }
 
 const getUpload = `-- name: GetUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
 WHERE id = $1
   AND (completed_at IS NOT NULL OR updated_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
@@ -396,6 +441,7 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, err
 		&i.RecipientID,
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
+		&i.WarnedAt,
 	)
 	return i, err
 }
@@ -441,7 +487,7 @@ func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uui
 }
 
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
 WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $1::timestamptz)
   AND id < $2
@@ -489,6 +535,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.RecipientID,
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
+			&i.WarnedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -501,7 +548,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 }
 
 const listWaitingFiles = `-- name: ListWaitingFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
 WHERE recipient_id = $1::text
   AND id > $2
   AND delivered_at IS NULL
@@ -550,6 +597,7 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 			&i.RecipientID,
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
+			&i.WarnedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -611,6 +659,10 @@ const reportDelivery = `-- name: ReportDelivery :execrows
 UPDATE files
 SET delivered_at = CASE WHEN $1::text IS NULL THEN $2::timestamptz END,
     delivery_problem = $1::text,
+    expires_at = CASE WHEN $1::text IS NULL
+        THEN coalesce($2::timestamptz + make_interval(secs => keep_seconds), expires_at)
+        ELSE expires_at
+    END,
     updated_at = $2::timestamptz
 WHERE id = $3
   AND recipient_id = $4::text
@@ -688,4 +740,67 @@ func (q *Queries) SumUnfinishedBytes(ctx context.Context, arg SumUnfinishedBytes
 	var i SumUnfinishedBytesRow
 	err := row.Scan(&i.Received, &i.Promised, &i.Reclaimable)
 	return i, err
+}
+
+const warnUndelivered = `-- name: WarnUndelivered :many
+UPDATE files
+SET warned_at = $1::timestamptz,
+    expires_at = CASE WHEN keep_seconds IS NULL
+        THEN expires_at
+        ELSE greatest(expires_at, $2::timestamptz)
+    END
+WHERE recipient_id IS NOT NULL
+  AND delivered_at IS NULL
+  AND completed_at IS NOT NULL
+  AND warned_at IS NULL
+  AND expires_at <= $2::timestamptz
+  AND (keep_seconds IS NOT NULL OR (
+      expires_at > $1::timestamptz
+      AND expires_at - completed_at > $2::timestamptz - $1::timestamptz
+  ))
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
+`
+
+type WarnUndeliveredParams struct {
+	Now     time.Time
+	Soonest time.Time
+}
+
+func (q *Queries) WarnUndelivered(ctx context.Context, arg WarnUndeliveredParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, warnUndelivered, arg.Now, arg.Soonest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

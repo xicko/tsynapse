@@ -27,6 +27,8 @@ export class FakeFiles {
   readonly chunks: { readonly offset: number; readonly length: number }[] = [];
   readonly ranges: string[] = [];
   availableBytes = 10 * 1024 ** 3;
+  unfinishedBytes: number | undefined;
+  undeliveredSeconds: number | undefined = 30 * 24 * 60 * 60;
   uploadLimit = maxChunkBytes;
   beforeCreate: Interrupt = () => undefined;
   afterCreate: Interrupt = () => undefined;
@@ -45,6 +47,8 @@ export class FakeFiles {
         freeBytes: this.availableBytes + reservedBytes,
         availableBytes: this.availableBytes,
         totalBytes: 100 * 1024 ** 3,
+        unfinishedBytes: this.unfinishedBytes,
+        undeliveredSeconds: this.undeliveredSeconds,
       }),
     );
     hub.respond('post', '/uploads', (request) => this.create(request));

@@ -53,10 +53,7 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 		}
 		parameters.Sha256 = sum[:]
 		parameters.CompletedAt = &now
-		if described.keepSeconds != nil {
-			expiresAt := now.Add(time.Duration(*described.keepSeconds) * time.Second)
-			parameters.ExpiresAt = &expiresAt
-		}
+		parameters.ExpiresAt = keptUntil(now, described.keepSeconds, described.recipientID, described.expiresAt)
 	}
 	upload, err := s.admitOnce(ctx, parameters)
 	if err != nil {
@@ -174,6 +171,18 @@ func uploadExpiry(upload store.File) time.Time {
 		return *upload.ExpiresAt
 	}
 	return expiry
+}
+
+func keptUntil(completedAt time.Time, keepSeconds *int64, recipientID *string, fixed *time.Time) *time.Time {
+	if keepSeconds == nil {
+		return fixed
+	}
+	kept := time.Duration(*keepSeconds) * time.Second
+	if recipientID != nil {
+		kept = max(kept, undeliveredLifetime)
+	}
+	end := completedAt.Add(kept)
+	return &end
 }
 
 func sameText(one, other *string) bool {

@@ -32,6 +32,8 @@ type Service struct {
 	disk         disk
 	leases       *leases
 	arrived      *gathering.Gatherer[arrivedFiles]
+	expiring     *gathering.Gatherer[undeliveredFiles]
+	expired      *gathering.Gatherer[undeliveredFiles]
 	admission    sync.Mutex
 	measure      func(directory string) (diskspace.Space, error)
 	idle         time.Duration
@@ -54,6 +56,8 @@ func New(dependencies core.Dependencies) *Service {
 		stop:         stop,
 	}
 	made.arrived = gathering.New(filesPace, made.sendArrived)
+	made.expiring = gathering.New(undeliveredPace, made.sendExpiring)
+	made.expired = gathering.New(undeliveredPace, made.sendExpired)
 	return made
 }
 
@@ -66,7 +70,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return fmt.Errorf("TSYN_FILES_DIR: %w", err)
 	}
 	defer s.stop(errStopping)
-	defer s.arrived.End()
+	defer s.endMessages()
 
 	expiry := time.NewTicker(expiryInterval)
 	defer expiry.Stop()
@@ -85,6 +89,12 @@ func (s *Service) Run(ctx context.Context) error {
 			s.attempt(ctx, "match files with their rows", s.reconcile)
 		}
 	}
+}
+
+func (s *Service) endMessages() {
+	s.arrived.End()
+	s.expiring.End()
+	s.expired.End()
 }
 
 func (s *Service) attempt(ctx context.Context, name string, task func(context.Context) error) {

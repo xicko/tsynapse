@@ -133,13 +133,30 @@ test('says that a computer is away, and checks the room on the hub for it', asyn
   await screen.findByLabelText('Send to');
   choose('attic');
   const kept = 'attic is not connected. The hub keeps the file for it until it is back';
-  expect(screen.getByText(`${kept}, for at most 3 days.`)).toBeOnTheScreen();
+  const longest = 'for at most 30 days';
+  expect(screen.getByText(`${kept}, ${longest}, and then for 3 days more.`)).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText('When attic has it, delete it from the hub after'),
+  ).toBeOnTheScreen();
   choose('1 hour');
-  expect(screen.getByText(`${kept}, for at most 1 hour.`)).toBeOnTheScreen();
+  expect(screen.getByText(`${kept}, ${longest}, and then for 1 hour more.`)).toBeOnTheScreen();
   choose('Never');
   expect(screen.getByText(`${kept}.`)).toBeOnTheScreen();
   expect(screen.getByText(/and the hub has 10 B free/)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+});
+
+test('does not promise more than an older hub keeps', async () => {
+  files.undeliveredSeconds = undefined;
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  expect(
+    screen.getByText(
+      'attic is not connected. The hub keeps the file for it until it is back, for at most 3 days.',
+    ),
+  ).toBeOnTheScreen();
+  expect(screen.getByLabelText('Delete from the hub after')).toBeOnTheScreen();
 });
 
 describe('a file for one computer', () => {

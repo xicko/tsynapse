@@ -106,16 +106,23 @@ func (h *harness) restart() {
 	h.t.Helper()
 	h.service = New(h.fixture.Dependencies)
 	h.setFree(1 << 40)
-	server := httptest.NewServer(h.handler())
+	h.callAs(coretest.Caller.DeviceID)
+}
+
+func (h *harness) callAs(deviceID string) {
+	h.t.Helper()
+	caller := coretest.Caller
+	caller.DeviceID = deviceID
+	server := httptest.NewServer(h.handlerFor(caller))
 	h.t.Cleanup(server.Close)
 	h.url = server.URL + httpx.BasePath
 }
 
-func (h *harness) handler() http.Handler {
+func (h *harness) handlerFor(caller identity.Caller) http.Handler {
 	handler, _ := httpx.NewRouter(httpx.Options{
 		Version:      "test",
 		Logger:       h.fixture.Dependencies.Logger,
-		Resolver:     identity.Fixed{Caller: coretest.Caller},
+		Resolver:     identity.Fixed{Caller: caller},
 		Policy:       identity.Policy{Logins: []string{coretest.Caller.Login}},
 		AllowedHosts: []string{"127.0.0.1"},
 		Modules:      []core.Module{h.service},

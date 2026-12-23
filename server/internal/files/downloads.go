@@ -25,6 +25,9 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 	if err != nil {
 		return nil, err
 	}
+	if err := s.keepWhileFetched(ctx, row); err != nil {
+		return nil, err
+	}
 	etag := `"` + hex.EncodeToString(row.Sha256) + `"`
 	requested := input.Range
 	if input.IfRange != "" && input.IfRange != etag {

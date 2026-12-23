@@ -1083,7 +1083,7 @@ export interface components {
       readonly expiresAt?: string;
       /**
        * Format: int64
-       * @description How long the finished file is kept, counted from its last byte. Not together with expiresAt
+       * @description How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt
        */
       readonly keepSeconds?: number;
       /** @default application/octet-stream */
@@ -1254,6 +1254,11 @@ export interface components {
       readonly freeBytes: number;
       /** Format: int64 */
       readonly totalBytes: number;
+      /**
+       * Format: int64
+       * @description How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte
+       */
+      readonly undeliveredSeconds?: number;
       /**
        * Format: int64
        * @description Used by what arrived of unfinished uploads

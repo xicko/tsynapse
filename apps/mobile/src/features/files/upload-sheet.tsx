@@ -17,7 +17,7 @@ import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { chooseFiles } from './on-device/sources';
 import type { ChosenFile } from './on-device/types';
-import { goesStraight, SendTo } from './send-to';
+import { goesStraight, keepQuestion, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
 import { useComputers } from './use-computers';
 
@@ -124,6 +124,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const [computerId, setComputerId] = useState<string>();
   const computer = computers.find(({ id }) => id === computerId);
   const straight = goesStraight(computer);
+  const { data: space } = useFileSpace();
+  const waiting = { keepSeconds, undeliveredSeconds: space?.undeliveredSeconds };
   const roomProblem = useRoomProblem(files, straight);
   const problem = roomProblem ?? chosen.problem;
   const ready = files.length > 0 && !opening && !roomProblem;
@@ -170,15 +172,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 <SendTo
                   computers={computers}
                   selected={computer}
-                  keepSeconds={keepSeconds}
+                  waiting={waiting}
                   onSelect={setComputerId}
                 />
                 <KeepFor
-                  label={
-                    straight
-                      ? 'If it goes through the hub, delete it there after'
-                      : 'Delete from the hub after'
-                  }
+                  label={keepQuestion(computer, waiting)}
                   value={keepSeconds}
                   onChange={setKeepSeconds}
                 />

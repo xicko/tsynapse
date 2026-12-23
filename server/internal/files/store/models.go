@@ -28,4 +28,5 @@ type File struct {
 	RecipientID     *string
 	DeliveredAt     *time.Time
 	DeliveryProblem *string
+	WarnedAt        *time.Time
 }

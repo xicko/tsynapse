@@ -10,7 +10,9 @@ import (
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 )
 
-func (h *harness) setDisk(size int64) {
+const smallDisk = 1000
+
+func (h *harness) useSmallDisk() {
 	h.service.measure = func(string) (diskspace.Space, error) {
 		used := int64(0)
 		for _, name := range h.storedFiles() {
@@ -20,7 +22,7 @@ func (h *harness) setDisk(size int64) {
 			}
 			used += information.Size()
 		}
-		return diskspace.Space{Free: reservedBytes + size - used, Total: reservedBytes + size}, nil
+		return diskspace.Space{Free: reservedBytes + smallDisk - used, Total: reservedBytes + smallDisk}, nil
 	}
 }
 
@@ -61,7 +63,7 @@ func TestAnUploadLivesWhileItMakesProgress(t *testing.T) {
 func TestWhatIsArrivingIsNeverTakenAway(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.setDisk(1000)
+	h.useSmallDisk()
 	content := pattern(800, 1)
 	upload := h.begin("slow", 800, 200)
 	h.clock.advance(uploadLifetime - time.Second)
@@ -88,7 +90,7 @@ func TestWhatIsArrivingIsNeverTakenAway(t *testing.T) {
 func TestSpaceIsTakenBackFromTheUploadThatStoppedFirst(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.setDisk(1000)
+	h.useSmallDisk()
 	oldest := h.begin("oldest", 900, 300)
 	h.clock.advance(reservationLifetime)
 	older := h.begin("older", 600, 200)
@@ -123,7 +125,7 @@ func TestSpaceIsTakenBackFromTheUploadThatStoppedFirst(t *testing.T) {
 func TestAnUploadThatGoesOnGetsTheSpaceOfOneThatStopped(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.setDisk(1000)
+	h.useSmallDisk()
 	stopped := h.begin("stopped", 900, 600)
 	h.clock.advance(reclaimableAfter)
 	content := pattern(500, 1)
@@ -136,7 +138,7 @@ func TestAnUploadThatGoesOnGetsTheSpaceOfOneThatStopped(t *testing.T) {
 func TestAnUploadThatGoesOnKeepsItsSpace(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.setDisk(1000)
+	h.useSmallDisk()
 	content := pattern(600, 1)
 	upload := h.begin("paused", 600, 300)
 	h.clock.advance(reclaimableAfter)

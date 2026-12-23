@@ -32,11 +32,12 @@ func (s *Service) usage(ctx context.Context) (FileSpace, error) {
 		return FileSpace{}, err
 	}
 	return FileSpace{
-		UsedBytes:       stored,
-		FreeBytes:       measured.Free,
-		AvailableBytes:  max(0, spare(measured, unfinished.Promised)+unfinished.Reclaimable),
-		TotalBytes:      measured.Total,
-		UnfinishedBytes: unfinished.Received,
+		UsedBytes:          stored,
+		FreeBytes:          measured.Free,
+		AvailableBytes:     max(0, spare(measured, unfinished.Promised)+unfinished.Reclaimable),
+		TotalBytes:         measured.Total,
+		UnfinishedBytes:    unfinished.Received,
+		UndeliveredSeconds: int64(undeliveredLifetime / time.Second),
 	}, nil
 }
 
