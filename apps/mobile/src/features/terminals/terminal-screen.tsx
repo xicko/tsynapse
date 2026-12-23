@@ -3,8 +3,8 @@ import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
 import { HeaderButton } from '@tsynapse/ui';
 import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
-import { ScrollView, useWindowDimensions, type View as NativeView } from 'react-native';
-import { Button, Text, View, XStack } from 'tamagui';
+import { ScrollView, useWindowDimensions, type HostInstance } from 'react-native';
+import { Button, Text, View, XStack, type TamaguiElement } from 'tamagui';
 
 import { useComputers } from '@/features/agents/use-computers';
 import { showFailure } from '@/hub/show-failure';
@@ -23,7 +23,7 @@ import { useOpenTerminal, useRefreshTerminals, useTerminals } from './terminals-
 const widestList = 640;
 
 type SelectorProps = {
-  readonly ref: Ref<NativeView>;
+  readonly ref: Ref<TamaguiElement>;
   readonly name: string;
   readonly onPress: () => void;
 };
@@ -63,15 +63,18 @@ type TerminalsProps = {
 function Terminals({ terminals, activeId }: TerminalsProps) {
   const route = useNavigation<TerminalRoute>();
   const [panes, setPanes] = useState<readonly Pane[]>([]);
+  const [leaving, setLeaving] = useState<string>();
   const [returns, setReturns] = useState(0);
-  const selector = useRef<NativeView>(null);
+  const selector = useRef<TamaguiElement>(null);
+  const focusSelector = () => (selector.current as unknown as HostInstance | null)?.focus();
   const window = useWindowDimensions();
   const computers = useComputers();
   const open = useOpenTerminal();
   const refresh = useRefreshTerminals();
   const openingOn = open.isPending ? open.variables?.nodeId : undefined;
 
-  const wanted = terminals.find(({ id }) => id === activeId);
+  if (leaving !== undefined && leaving !== activeId) setLeaving(undefined);
+  const wanted = terminals.find(({ id }) => id === activeId && id !== leaving);
   const next = wanted ? showPane(panes, wanted) : panes;
   if (next !== panes) setPanes(next);
   const active = next.find(({ terminal }) => terminal.id === activeId);
@@ -82,7 +85,9 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
 
   const leave = (terminalId: string) => {
     setPanes((current) => dropPane(current, terminalId));
-    if (terminalId === activeId) showTerminal(undefined);
+    if (terminalId !== activeId) return;
+    setLeaving(terminalId);
+    showTerminal(undefined);
   };
 
   const markEnded = (terminalId: string) => {
@@ -180,7 +185,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
             onEnd={() => markEnded(id)}
             onReplace={() => openOn(nodeId)}
             onLeave={() => leave(id)}
-            onFocusOut={() => selector.current?.focus()}
+            onFocusOut={focusSelector}
           />
         );
       })}
