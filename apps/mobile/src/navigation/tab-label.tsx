@@ -1,18 +1,19 @@
 import { View, type LayoutChangeEvent } from 'react-native';
 import { Text } from 'tamagui';
 
-import { tabs } from './tabs';
+const fontSize = 10;
+const largestScale = 2;
+const usualLetterWidth = 0.47;
+const spaceAround = 4;
 
-const fontSize = 11;
-const largestScale = 2.5;
-const usualLetterWidth = 0.46;
-const longestTitle = Math.max(...tabs.map(({ title }) => title.length));
-
-export function estimateLabelWidth(fontScale: number): number {
-  return longestTitle * usualLetterWidth * fontSize * Math.min(fontScale, largestScale);
+export function estimateLabelWidth(title: string, fontScale: number): number {
+  const letters = title.length * usualLetterWidth * fontSize;
+  return Math.ceil(letters * Math.min(fontScale, largestScale)) + spaceAround;
 }
 
-export function TabLabel({ title }: { readonly title: string }) {
+type TabLabelProps = { readonly title: string; readonly active?: boolean };
+
+export function TabLabel({ title, active = false }: TabLabelProps) {
   return (
     <Text
       fontSize={fontSize}
@@ -20,27 +21,36 @@ export function TabLabel({ title }: { readonly title: string }) {
       numberOfLines={1}
       text="center"
       fontWeight="600"
-      color="$accentText"
+      color={active ? '$accentText' : '$textMuted'}
     >
       {title}
     </Text>
   );
 }
 
-type LabelRulerProps = { readonly onMeasure: (widestLabel: number) => void };
+type LabelRulerProps = {
+  readonly titles: readonly string[];
+  readonly onMeasure: (title: string, width: number) => void;
+};
 
-export function LabelRuler({ onMeasure }: LabelRulerProps) {
-  const measure = ({ nativeEvent }: LayoutChangeEvent) =>
-    onMeasure(Math.ceil(nativeEvent.layout.width) + 1);
+export function LabelRuler({ titles, onMeasure }: LabelRulerProps) {
   return (
     <View
       aria-hidden
       testID="label-ruler"
       style={{ position: 'absolute', height: 0, overflow: 'hidden', opacity: 0 }}
-      onLayout={measure}
     >
-      {tabs.map(({ name, title }) => (
-        <TabLabel key={name} title={title} />
+      {titles.map((title) => (
+        <View
+          key={title}
+          testID={`ruler ${title}`}
+          style={{ alignSelf: 'flex-start' }}
+          onLayout={({ nativeEvent }: LayoutChangeEvent) =>
+            onMeasure(title, Math.ceil(nativeEvent.layout.width) + spaceAround)
+          }
+        >
+          <TabLabel title={title} />
+        </View>
       ))}
     </View>
   );

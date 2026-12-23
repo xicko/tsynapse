@@ -1,44 +1,14 @@
-import { Platform } from 'react-native';
-import Animated, {
-  withTiming,
-  type EntryAnimationsValues,
-  type ExitAnimationsValues,
-} from 'react-native-reanimated';
+import type { X } from '@tamagui/lucide-icons';
+import type { ReactNode } from 'react';
 import { Text, View } from 'tamagui';
 
-import { BarButton, motionDuration } from './bar-button';
+import { BarButton } from './bar-button';
 import { TabLabel } from './tab-label';
-import type { Tab } from './tabs';
-
-const duration = motionDuration;
-
-function growIn({ targetHeight }: EntryAnimationsValues) {
-  'worklet';
-  return {
-    initialValues: { height: 0 },
-    animations: { height: withTiming(targetHeight, { duration }) },
-  };
-}
-
-function shrinkOut({ currentHeight }: ExitAnimationsValues) {
-  'worklet';
-  return {
-    initialValues: { height: currentHeight },
-    animations: { height: withTiming(0, { duration }) },
-  };
-}
-
-const labelMotion = Platform.OS === 'web' ? {} : { entering: growIn, exiting: shrinkOut };
 
 const mostShown = 9;
 const largestBadgeScale = 1.4;
 
-function waitingText(count: number): string {
-  return count === 1 ? '1 request waits' : `${count} requests wait`;
-}
-
-function WaitingBadge({ count }: { readonly count: number }) {
-  if (count === 0) return null;
+function Badge({ count }: { readonly count: number }) {
   return (
     <View
       position="absolute"
@@ -59,35 +29,85 @@ function WaitingBadge({ count }: { readonly count: number }) {
   );
 }
 
-type TabItemProps = {
-  readonly tab: Tab;
+function Dot() {
+  return (
+    <View
+      testID="problem-dot"
+      position="absolute"
+      t={-2}
+      r={-3}
+      width={9}
+      height={9}
+      rounded={5}
+      bg="$dangerText"
+    />
+  );
+}
+
+type PlaceFaceProps = {
+  readonly title: string;
+  readonly icon: typeof X;
   readonly active: boolean;
-  readonly waiting?: number | undefined;
+  readonly mark?: ReactNode;
+};
+
+function PlaceFace({ title, icon: Icon, active, mark }: PlaceFaceProps) {
+  return (
+    <>
+      <View>
+        <Icon
+          size={24}
+          strokeWidth={active ? 2 : 1.5}
+          color={active ? '$accentText' : '$textMuted'}
+        />
+        {mark}
+      </View>
+      <TabLabel title={title} active={active} />
+    </>
+  );
+}
+
+export type Notice = { readonly text: string; readonly count?: number };
+
+type BarPlaceProps = {
+  readonly title: string;
+  readonly icon: typeof X;
+  readonly width: number;
+  readonly active: boolean;
+  readonly notice?: Notice | undefined;
   readonly onPress: () => void;
 };
 
-export function TabItem({
-  tab: { title, icon: Icon },
-  active,
-  waiting = 0,
-  onPress,
-}: TabItemProps) {
+function markOf(notice: Notice | undefined) {
+  if (!notice) return null;
+  return notice.count === undefined ? <Dot /> : <Badge count={notice.count} />;
+}
+
+export function TabItem({ title, icon, width, active, notice, onPress }: BarPlaceProps) {
   return (
     <BarButton
       role="tab"
-      aria-label={waiting > 0 ? `${title}, ${waitingText(waiting)}` : title}
+      width={width}
+      aria-label={[title, notice?.text].filter(Boolean).join(', ')}
       aria-selected={active}
       onPress={onPress}
     >
-      <View>
-        {active ? <Icon color="$accentText" /> : <Icon strokeWidth={1.3} color="$textFaint" />}
-        <WaitingBadge count={waiting} />
-      </View>
-      {active ? (
-        <Animated.View {...labelMotion} style={{ overflow: 'hidden' }}>
-          <TabLabel title={title} />
-        </Animated.View>
-      ) : null}
+      <PlaceFace title={title} icon={icon} active={active} mark={markOf(notice)} />
+    </BarButton>
+  );
+}
+
+export function MoreItem({ title, icon, width, active, notice, onPress }: BarPlaceProps) {
+  const state = [active ? `${title} is open` : undefined, notice?.text].filter(Boolean);
+  return (
+    <BarButton
+      role="button"
+      width={width}
+      aria-label={['More', ...state].join(', ')}
+      aria-haspopup="dialog"
+      onPress={onPress}
+    >
+      <PlaceFace title={title} icon={icon} active={active} mark={markOf(notice)} />
     </BarButton>
   );
 }

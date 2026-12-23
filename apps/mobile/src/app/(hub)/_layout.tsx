@@ -54,7 +54,7 @@ export default function HubLayout() {
               <Stack.Screen name="settings" options={page('Settings')} />
               <Stack.Screen name="nodes" options={page('Computers')} />
               <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-              <Stack.Screen name="jobs/[jobId]" options={page('Cron')} />
+              <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
               <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
               <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
               <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />

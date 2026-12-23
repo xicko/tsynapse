@@ -5,6 +5,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
+import { openFromMore } from '@/testing/open-from-more';
 import {
   adbNode,
   answerAsConnected,
@@ -241,7 +242,7 @@ describe('the connection', () => {
     pressTab('Devices');
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
     expect(await readsIn(60_000)).toBe(0);
-    pressTab('Shell');
+    await openFromMore('Phone control');
     await waitFor(() => expect(app.getPathname()).toBe('/shell'));
     hub.answer('get', '/adb/connections', { items: [connected] });
     await act(() => jest.advanceTimersByTimeAsync(6_000));

@@ -1,25 +1,29 @@
 import {
   Bell,
   Bot,
-  Box,
   Clock,
-  Layers2,
+  Folder,
   MessageCircle,
   MonitorSmartphone,
-  Terminal,
-  TerminalSquare,
+  Smartphone,
+  SquareTerminal,
 } from '@tamagui/lucide-icons';
 
-export const tabs = [
+export const dailyTabs = [
   { name: 'devices', title: 'Devices', icon: MonitorSmartphone },
   { name: 'notifications', title: 'Notifications', icon: Bell },
-  { name: 'app-control', title: 'App Control', icon: Layers2 },
   { name: 'agents', title: 'Agents', icon: Bot },
-  { name: 'shell', title: 'Shell', icon: TerminalSquare },
-  { name: 'terminal', title: 'Terminals', icon: Terminal },
-  { name: 'message', title: 'Message', icon: MessageCircle },
-  { name: 'storage', title: 'Storage', icon: Box },
-  { name: 'crons', title: 'Crons', icon: Clock },
+  { name: 'message', title: 'Notes', icon: MessageCircle },
+  { name: 'storage', title: 'Files', icon: Folder },
 ] as const;
 
+export const otherTabs = [
+  { name: 'terminal', title: 'Terminals', icon: SquareTerminal },
+  { name: 'shell', title: 'Phone control', icon: Smartphone },
+  { name: 'crons', title: 'Schedules', icon: Clock },
+] as const;
+
+export const tabs = [...dailyTabs, ...otherTabs] as const;
+
 export type Tab = (typeof tabs)[number];
+export type TabName = Tab['name'];

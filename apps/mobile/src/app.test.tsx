@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { useHubStore } from '@/hub/hub-store';
-import { tabs } from '@/navigation/tabs';
+import { dailyTabs } from '@/navigation/tabs';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
@@ -103,9 +103,9 @@ describe('with a hub', () => {
     expect(screen.queryByText('Connect to your hub')).toBeNull();
   });
 
-  test('every tab opens from the bar and says which one is open', async () => {
+  test('every daily page opens from the bar and says which one is open', async () => {
     const app = await startApp();
-    for (const { name, title } of tabs) {
+    for (const { name, title } of dailyTabs) {
       fireEvent.press(screen.getByRole('tab', { name: title }));
       await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
       expect(screen.getByRole('tab', { name: title })).toBeSelected();

@@ -17,7 +17,7 @@ import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
-import { MoreTabsSheet } from '@/navigation/more-tabs-sheet';
+import { MoreSheet } from '@/navigation/more-sheet';
 
 const sheets = {
   'adb-port-sheet': AdbPortSheet,
@@ -28,7 +28,7 @@ const sheets = {
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,
-  'more-tabs-sheet': MoreTabsSheet,
+  'more-sheet': MoreSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-rules-sheet': NotificationRulesSheet,

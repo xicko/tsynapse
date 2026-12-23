@@ -42,7 +42,10 @@ test.each([
   await openShellFromDetails();
   await waitFor(() => expect(app.getPathname()).toBe('/shell'));
   expect(await screen.findByRole('button', { name: 'Device: phone' })).toBeOnTheScreen();
-  const bars = screen.getAllByRole('tab', { name: 'Shell', includeHiddenElements: true });
+  const bars = screen.getAllByRole('button', {
+    name: /^More, Phone control is open/,
+    includeHiddenElements: true,
+  });
   expect(bars).toHaveLength(1);
   expect(router.canDismiss()).toBe(canGoBackToDetails);
 });

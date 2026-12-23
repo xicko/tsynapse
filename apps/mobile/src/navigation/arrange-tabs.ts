@@ -1,47 +1,47 @@
-import type { Tab } from './tabs';
-
 export const touchTarget = 44;
-export const roomyGap = 24;
-export const tightGap = 8;
-
-const alwaysShown: Tab['name'] = 'agents';
-const fewestItems = 3;
+export const widestPlace = 96;
 
 type Named = { readonly name: string };
 
 type Space = {
   readonly width: number;
-  readonly labelWidth: number;
+  readonly labelWidth: (name: string) => number;
+  readonly moreWidth: number;
 };
+
+export type Place<Item> = { readonly item: Item; readonly width: number };
 
 export type Arrangement<Item> = {
-  readonly shown: readonly Item[];
+  readonly places: readonly Place<Item>[];
   readonly behindMore: readonly Item[];
-  readonly roomy: boolean;
+  readonly moreWidth: number;
 };
 
-function countThatFits({ width, labelWidth }: Space, gap: number): number {
-  const openTab = Math.max(touchTarget, labelWidth);
-  return 1 + Math.floor((width - openTab) / (touchTarget + gap));
-}
-
-function giveLastPlace<Item extends Named>(shown: readonly Item[], tab: Item | undefined) {
-  if (tab === undefined || shown.includes(tab)) return shown;
-  const place = shown.findLastIndex(({ name }) => name !== alwaysShown);
-  return shown.map((other, index) => (index === place ? tab : other));
-}
+const sum = (widths: readonly number[]) => widths.reduce((total, width) => total + width, 0);
 
 export function arrangeTabs<Item extends Named>(
-  tabs: readonly Item[],
-  openName: string | undefined,
-  space: Space,
+  daily: readonly Item[],
+  others: readonly Item[],
+  firstToLeave: readonly string[],
+  { width, labelWidth, moreWidth }: Space,
 ): Arrangement<Item> {
-  const roomy = tabs.length <= countThatFits(space, roomyGap);
-  const items = Math.max(fewestItems, countThatFits(space, tightGap));
-  if (roomy || tabs.length <= items) return { shown: tabs, behindMore: [], roomy };
-
-  const find = (wanted: string | undefined) => tabs.find(({ name }) => name === wanted);
-  const usual = giveLastPlace(tabs.slice(0, items - 1), find(alwaysShown));
-  const shown = giveLastPlace(usual, find(openName));
-  return { shown, behindMore: tabs.filter((tab) => !shown.includes(tab)), roomy };
+  const all = [...daily, ...others];
+  const fewer = firstToLeave.map((_, count) =>
+    daily.filter(({ name }) => !firstToLeave.slice(0, count + 1).includes(name)),
+  );
+  const needed = (items: readonly Item[]) => [
+    ...items.map(({ name }) => Math.max(touchTarget, labelWidth(name))),
+    Math.max(touchTarget, moreWidth),
+  ];
+  const choices = [all, daily, ...fewer];
+  const shown = choices.find((items) => sum(needed(items)) <= width) ?? choices.at(-1) ?? daily;
+  const widths = needed(shown);
+  const spare = (width - sum(widths)) / widths.length;
+  const placeWidth = (index: number) =>
+    Math.floor(Math.max(touchTarget, Math.min(widestPlace, (widths[index] ?? 0) + spare)));
+  return {
+    places: shown.map((item, index) => ({ item, width: placeWidth(index) })),
+    behindMore: all.filter((item) => !shown.includes(item)),
+    moreWidth: placeWidth(shown.length),
+  };
 }
