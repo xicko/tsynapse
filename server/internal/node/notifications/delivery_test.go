@@ -246,6 +246,39 @@ func TestAnErrorOfTheHubDoesNotHoldUpTheOthers(t *testing.T) {
 	})
 }
 
+func TestAFloodReachesTheHubSlowly(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		executor, _ := loggedExecutor(nil)
+		hub := &fakeHub{}
+		unlink := executor.linkTo(t, hub)
+		flood := func(count int) {
+			for number := range count {
+				executor.accept(posted{appID: "loud", title: "loud " + strconv.Itoa(number), at: time.Now()})
+				pass(time.Millisecond)
+			}
+		}
+		flood(1_000)
+		executor.accept(message("a real one"))
+		flood(1_000)
+		if got := len(hub.titles()); got > mostAtOnce+1 {
+			t.Fatalf("the hub got %d notifications within two seconds", got)
+		}
+		unlink()
+		defer executor.linkTo(t, hub)()
+		if got := len(hub.titles()); got > mostAtOnce+1 {
+			t.Fatalf("a new link let %d notifications through", got)
+		}
+		pass(betweenTurns)
+		if !slices.Contains(hub.titles(), "a real one") {
+			t.Fatalf("the flood hides the message of another app: %q", hub.titles()[mostAtOnce:])
+		}
+		pass(mostWaiting * betweenTurns)
+		if got, want := len(hub.titles()), mostAtOnce+mostWaiting+1; got > want || len(titles(executor.outbox)) != 0 {
+			t.Fatalf("the hub got %d notifications and %d still wait, want at most %d and none", got, len(titles(executor.outbox)), want)
+		}
+	})
+}
+
 func TestASilentHubIsAskedAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		executor, _ := loggedExecutor(nil)

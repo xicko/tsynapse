@@ -35,7 +35,7 @@ func (o *outbox) add(content nodelink.MirroredNotification) {
 	o.dropOld()
 	o.entries = append(o.entries, &waiting{content: content, storedAt: o.now()})
 	if len(o.entries) > mostWaiting {
-		o.entries = slices.Delete(o.entries, 0, len(o.entries)-mostWaiting)
+		o.dropFromTheLoudestApp()
 	}
 	o.mutex.Unlock()
 	select {
@@ -72,6 +72,17 @@ func (o *outbox) expire() {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	o.dropOld()
+}
+
+func (o *outbox) dropFromTheLoudestApp() {
+	counts := map[string]int{}
+	most := 0
+	for _, entry := range o.entries {
+		counts[entry.content.AppID]++
+		most = max(most, counts[entry.content.AppID])
+	}
+	oldest := slices.IndexFunc(o.entries, func(entry *waiting) bool { return counts[entry.content.AppID] == most })
+	o.entries = slices.Delete(o.entries, oldest, oldest+1)
 }
 
 func (o *outbox) dropOld() {

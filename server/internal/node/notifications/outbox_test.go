@@ -93,3 +93,25 @@ func TestARefusedNotificationLetsTheOthersPass(t *testing.T) {
 		t.Fatalf("a removed notification came back: %v", kept)
 	}
 }
+
+func TestALoudAppDoesNotPushOutTheOthers(t *testing.T) {
+	t.Parallel()
+	box := newOutbox((&clock{value: noon}).now)
+	box.add(nodelink.MirroredNotification{AppID: "bank", Title: "payment"})
+	for number := range 3 * mostWaiting {
+		box.add(numbered(number))
+	}
+	box.add(nodelink.MirroredNotification{AppID: "mail", Title: "invoice"})
+	kept := titles(box)
+	if len(kept) != mostWaiting || kept[0] != "payment" || kept[1] != "402" || kept[mostWaiting-1] != "invoice" {
+		t.Fatalf("kept %d: %s, %s to %s", len(kept), kept[0], kept[1], kept[len(kept)-1])
+	}
+
+	box = newOutbox((&clock{value: noon}).now)
+	for number := range mostWaiting + 50 {
+		box.add(nodelink.MirroredNotification{AppID: "app" + strconv.Itoa(number), Title: strconv.Itoa(number)})
+	}
+	if kept := titles(box); len(kept) != mostWaiting || kept[0] != "50" {
+		t.Fatalf("kept %d from %s of an app that changes its name, want the newest", len(kept), kept[0])
+	}
+}

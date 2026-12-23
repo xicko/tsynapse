@@ -9,12 +9,21 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const callTimeout = 15 * time.Second
+const (
+	callTimeout = 15 * time.Second
+
+	mostAtOnce   = 30
+	betweenTurns = 2 * time.Second
+)
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	delay := firstDelay
 	problem := ""
-	for entry := e.waitForNext(ctx); entry != nil; entry = e.waitForNext(ctx) {
+	for {
+		entry := e.waitForNext(ctx)
+		if entry == nil {
+			return nil
+		}
 		err := e.deliver(ctx, hub, entry)
 		if err == nil {
 			delay, problem = firstDelay, ""
@@ -27,17 +36,22 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 		pause(ctx, delay)
 		delay = min(delay*2, longestDelay)
 	}
-	return nil
 }
 
 func (e *Executor) waitForNext(ctx context.Context) *waiting {
 	for ctx.Err() == nil {
+		if e.outbox.next() == nil {
+			select {
+			case <-ctx.Done():
+			case <-e.outbox.added:
+			}
+			continue
+		}
+		if err := e.turns.Wait(ctx); err != nil {
+			return nil
+		}
 		if entry := e.outbox.next(); entry != nil {
 			return entry
-		}
-		select {
-		case <-ctx.Done():
-		case <-e.outbox.added:
 		}
 	}
 	return nil

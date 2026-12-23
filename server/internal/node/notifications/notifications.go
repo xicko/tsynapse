@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -28,6 +30,7 @@ type Executor struct {
 	platform string
 	outbox   *outbox
 	recent   *recent
+	turns    *rate.Limiter
 	logger   *slog.Logger
 }
 
@@ -43,6 +46,7 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		platform: platform,
 		outbox:   newOutbox(wallClock),
 		recent:   newRecent(wallClock),
+		turns:    rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
 		logger:   logger,
 	}
 }
