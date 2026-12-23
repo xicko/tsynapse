@@ -18,10 +18,16 @@ export type TerminalSize = { readonly columns: number; readonly rows: number };
 
 export type ConnectionState =
   | {
-      readonly kind: 'idle' | 'connecting' | 'open' | 'waiting' | 'replaced' | 'gone' | 'refused';
+      readonly kind:
+        'idle' | 'connecting' | 'open' | 'away' | 'waiting' | 'replaced' | 'gone' | 'refused';
       readonly exitCode?: never;
     }
   | { readonly kind: 'exited'; readonly exitCode: number };
+
+export const isConnected = ({ kind }: ConnectionState) => kind === 'open' || kind === 'away';
+
+export const isLive = (state: ConnectionState) =>
+  isConnected(state) || state.kind === 'connecting' || state.kind === 'waiting';
 
 export type StreamAddress = (options: { readonly takeover: boolean }) => string;
 
@@ -77,8 +83,6 @@ export function createTerminalConnection(
 
   const input = createInputQueue((part) => socket?.send(part));
 
-  const isLive = () => ['connecting', 'open', 'waiting'].includes(state.kind);
-
   function become(next: ConnectionState) {
     if (state.kind === next.kind) return;
     state = next;
@@ -109,7 +113,7 @@ export function createTerminalConnection(
   }
 
   function lose() {
-    const wasOpen = state.kind === 'open';
+    const wasOpen = isConnected(state);
     release();
     become({ kind: 'waiting' });
     if (!active) return;
@@ -143,10 +147,17 @@ export function createTerminalConnection(
     else askForRedraw();
   }
 
+  function follow(isAway: boolean) {
+    if (!isConnected(state)) return;
+    if (isAway) input.drop();
+    become({ kind: isAway ? 'away' : 'open' });
+  }
+
   function receiveText(text: string) {
     const notice = parseNotice(text);
     if (notice?.kind === 'exit') finish({ kind: 'exited', exitCode: notice.exitCode });
     else if (notice?.kind === 'input') input.allow(notice.room);
+    else if (notice?.kind === 'computer') follow(notice.isAway);
     else if (notice) open(notice.replay);
   }
 
@@ -188,32 +199,32 @@ export function createTerminalConnection(
     start: (first, options) => {
       size = clamp(first);
       if (state.kind === 'idle') takeover = options?.takeover ?? true;
-      if (state.kind === 'idle' || isLive()) connect();
+      if (state.kind === 'idle' || isLive(state)) connect();
     },
     stop: () => {
       stream += 1;
       finish({ kind: 'idle' });
     },
     refresh: () => {
-      if (active && isLive()) connect();
+      if (active && isLive(state)) connect();
     },
     setActive: (next) => {
       if (active === next) return;
       active = next;
       if (!active) takeover = false;
-      if (!isLive()) return;
+      if (!isLive(state)) return;
       if (active) connect();
-      else if (state.kind !== 'open') lose();
+      else if (!isConnected(state)) lose();
     },
     checkNow: () => {
       if (active && state.kind === 'waiting') connect();
-      if (state.kind === 'open' && Date.now() - heardAt >= staleAfter) connect();
+      if (isConnected(state) && Date.now() - heardAt >= staleAfter) connect();
     },
     interrupt: () => {
-      if (state.kind === 'connecting' || state.kind === 'open') lose();
+      if (state.kind === 'connecting' || isConnected(state)) lose();
     },
     takeBack: () => {
-      if (!isLive() && state.kind !== 'replaced' && state.kind !== 'refused') return;
+      if (!isLive(state) && state.kind !== 'replaced' && state.kind !== 'refused') return;
       takeover = true;
       connect();
     },
@@ -227,10 +238,10 @@ export function createTerminalConnection(
       if (columns === size.columns && rows === size.rows) return;
       size = { columns, rows };
       clearTimeout(redraw);
-      if (state.kind === 'open') tell(size);
+      if (isConnected(state)) tell(size);
     },
     acknowledge: (shown, count) => {
-      if (shown === stream && state.kind === 'open' && count > 0) tell({ acknowledged: count });
+      if (shown === stream && isConnected(state) && count > 0) tell({ acknowledged: count });
     },
     getState: () => state,
     subscribe: (listener) => {

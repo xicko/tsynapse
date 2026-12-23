@@ -9,7 +9,7 @@ import { showFailure } from '@/hub/show-failure';
 import { canDetectScreenReader } from './pane/use-screen-reader';
 import { confirmClose } from './terminal-row';
 import { largestText, smallestText, useTerminalStore } from './terminal-store';
-import { useCloseTerminal } from './terminals-queries';
+import { useCloseTerminal, useTerminals } from './terminals-queries';
 import { usesTouch } from './uses-touch';
 
 const sheetId = 'terminal-options-sheet';
@@ -97,8 +97,10 @@ function Shortcuts() {
 
 function CloseTerminal({ terminalId, computer }: OptionsRequest) {
   const closing = useCloseTerminal(terminalId);
+  const { data: terminals } = useTerminals(true);
+  const running = terminals?.find(({ id }) => id === terminalId)?.running;
   const close = async () => {
-    if (!(await confirmClose(computer))) return;
+    if (!(await confirmClose({ computer, running }))) return;
     closing.mutate(undefined, {
       onSuccess: () => void SheetManager.hide(sheetId, { payload: 'closed' }),
       onError: (error) => showFailure('Could not close the terminal', error),

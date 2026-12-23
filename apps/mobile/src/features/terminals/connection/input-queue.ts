@@ -5,6 +5,7 @@ const largestMessage = 64 * 1024;
 export type InputQueue = {
   readonly add: (bytes: Bytes) => void;
   readonly allow: (count: number) => void;
+  readonly drop: () => void;
   readonly clear: () => void;
 };
 
@@ -32,6 +33,9 @@ export function createInputQueue(send: (part: Bytes) => void): InputQueue {
     allow: (count) => {
       room += count;
       flush();
+    },
+    drop: () => {
+      waiting = [];
     },
     clear: () => {
       waiting = [];

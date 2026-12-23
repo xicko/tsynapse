@@ -19,10 +19,14 @@ type TerminalRowProps = {
   readonly onClosed: () => void;
 };
 
-export function confirmClose(computer: string): Promise<boolean> {
+type Closing = { readonly computer: string; readonly running?: string | undefined };
+
+export function confirmClose({ computer, running }: Closing): Promise<boolean> {
   return confirm({
     title: 'Close this terminal?',
-    message: `Programs that still run in it on ${computer} are ended.`,
+    message: running
+      ? `${revealHidden(running)} runs in it on ${computer} and is ended.`
+      : `Programs that still run in it on ${computer} are ended.`,
     confirmLabel: 'Close terminal',
   });
 }
@@ -36,14 +40,20 @@ export function TerminalRow({
   onClosed,
 }: TerminalRowProps) {
   const closing = useCloseTerminal(terminal.id);
-  const { directory, createdAt } = terminal;
+  const { directory, createdAt, running, away } = terminal;
   const since = `since ${clockTime(createdAt, useNow())}`;
-  const details = [title, since, directory ? revealHidden(directory) : '']
+  const details = [
+    away ? 'computer away' : '',
+    title,
+    running ? `${revealHidden(running)} runs` : '',
+    since,
+    directory ? revealHidden(directory) : '',
+  ]
     .filter(Boolean)
     .join(' · ');
 
   const close = async () => {
-    if (!(await confirmClose(computer))) return;
+    if (!(await confirmClose({ computer, running }))) return;
     closing.mutate(undefined, {
       onSuccess: onClosed,
       onError: (error) => showFailure('Could not close the terminal', error),

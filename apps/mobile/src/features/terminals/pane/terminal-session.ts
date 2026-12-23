@@ -11,6 +11,8 @@ import type { EmulatorCommand, EmulatorHandle } from '../emulator/emulator-types
 import { isOneCharacter, withModifiers, type SpecialKey } from '../emulator/key-sequence';
 import { createHolds, takeModifiers, type HoldsStore } from '../key-bar/holds';
 
+import { tellOfSkippedOutput } from './skipped-output';
+
 const encoder = new TextEncoder();
 
 type SessionOptions = {
@@ -39,7 +41,10 @@ export function createTerminalSession({ addressOf, stillExists }: SessionOptions
   };
   const connection = createTerminalConnection(addressOf, {
     stillExists,
-    onReplay: (stream, replay) => run({ do: 'begin', stream, replay }),
+    onReplay: (stream, replay) => {
+      run({ do: 'begin', stream, replay });
+      tellOfSkippedOutput(replay);
+    },
     onOutput: (stream, bytes) => run({ do: 'write', stream, base64: encodeBase64(bytes) }),
   });
   return {

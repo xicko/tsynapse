@@ -220,10 +220,27 @@ describe('the connection', () => {
     expect(streamsOf('one')).toHaveLength(2);
   });
 
+  test('of the computer is named when it is the one that is lost', async () => {
+    act(() => streamOf('one').receive('{"node":"away"}'));
+    expect(await screen.findByText('desk is away, the terminal waits for it')).toBeOnTheScreen();
+    emulate(({ onInput }) => onInput('x', true));
+    act(() => streamOf('one').receive('{"node":"linked"}'));
+    expect(screen.queryByText(/is away/)).toBeNull();
+    expect(textSentTo('one')).toEqual([]);
+    expect(streamsOf('one')).toHaveLength(1);
+  });
+
   test('that the hub does not understand asks for an update', async () => {
     act(() => streamOf('one').end(1008));
     expect(await screen.findByText('The hub did not accept this app')).toBeOnTheScreen();
   });
+});
+
+test('output that nobody saw and that is gone is told', async () => {
+  const replay = { bytes: 0, complete: false, modes: '', skipped: 5_000_000 };
+  act(() => streamOf('one').receive(JSON.stringify({ replay })));
+  expect(await screen.findByText('Only the newest output is here')).toBeOnTheScreen();
+  expect(screen.getByText(/^4\.8 MB that came before it/)).toBeOnTheScreen();
 });
 
 describe('the end', () => {

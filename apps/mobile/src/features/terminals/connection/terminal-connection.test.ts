@@ -301,6 +301,58 @@ describe('a lost connection', () => {
   });
 });
 
+describe('a computer that went away', () => {
+  const link = (node: string) => socket().receive(JSON.stringify({ node }));
+
+  test('keeps the connection, takes no input, and is told the size', () => {
+    const connection = open();
+    link('away');
+    expect(connection.getState()).toEqual({ kind: 'away' });
+    expect(connection.send(fromCharacters('x'))).toBe(false);
+    connection.resize({ columns: 100, rows: 30 });
+    connection.acknowledge(1, 5);
+    expect(told()).toEqual([size, { columns: 100, rows: 30 }, { acknowledged: 5 }]);
+    link('linked');
+    expect(connection.getState()).toEqual({ kind: 'open' });
+    expect(connection.send(fromCharacters('y'))).toBe(true);
+    expect(socket().sent.at(-1)).toEqual(fromCharacters('y'));
+    expect(sockets()).toBe(1);
+  });
+
+  test('does not get later what waited for room when it left', () => {
+    const connection = start();
+    replay();
+    connection.send(fromCharacters('rm -rf'));
+    link('away');
+    link('linked');
+    allow(1_048_576);
+    expect(told()).toEqual([size]);
+  });
+
+  test('may come back with another replay on the same connection', () => {
+    open();
+    link('away');
+    replay(0, false, '\u001b[?1049h');
+    link('linked');
+    expect(handlers.onReplay).toHaveBeenCalledTimes(2);
+    expect(handlers.onReplay).toHaveBeenLastCalledWith(1, {
+      bytes: 0,
+      complete: false,
+      modes: '\u001b[?1049h',
+    });
+    expect(told()).toEqual([size, { columns: 80, rows: 23 }]);
+  });
+
+  test('does not hide that the hub is lost', () => {
+    const connection = open();
+    link('away');
+    socket().drop();
+    expect(connection.getState()).toEqual({ kind: 'waiting' });
+    link('linked');
+    expect(connection.getState()).toEqual({ kind: 'waiting' });
+  });
+});
+
 describe('a terminal that may be in use on another device', () => {
   const takesOver = () => socket().url.endsWith('takeover=true');
 

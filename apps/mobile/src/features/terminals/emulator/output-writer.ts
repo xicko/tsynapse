@@ -46,10 +46,10 @@ export function createOutputWriter(
 
   return {
     begin: (stream, { bytes, complete, modes }) => {
+      if (stream !== current) unreported = 0;
       current = stream;
       seenBefore = bytes;
       isCut = !complete;
-      unreported = 0;
       writeOld(reset + modes);
     },
     write: (stream, bytes) => {

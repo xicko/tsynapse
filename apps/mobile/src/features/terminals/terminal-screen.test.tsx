@@ -321,6 +321,20 @@ describe('closing', () => {
     expect(hub.countOf('delete', '/terminals/two')).toBe(0);
   });
 
+  test('names the program that runs, and a computer that is away', async () => {
+    answerTerminals(hub, [
+      { ...one, running: 'make' },
+      { ...two, away: true },
+    ]);
+    await openTerminalTab(hub, 'one');
+    fireEvent.press(await header('desk'));
+    expect(
+      await screen.findByRole('button', { name: /^laptop, computer away · since/ }),
+    ).toBeOnTheScreen();
+    await pressLater(/^Close the terminal on desk/);
+    expect(await screen.findByText('make runs in it on desk and is ended.')).toBeOnTheScreen();
+  });
+
   test('ends it and goes back to the list, also when the hub had lost it', async () => {
     hub.respond('delete', '/terminals/{terminalId}', () => problem(404));
     await openTerminalTab(hub, 'one');

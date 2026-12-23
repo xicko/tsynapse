@@ -46,6 +46,11 @@ function noticeOf(
     case 'idle':
     case 'connecting':
       return { title: `Connecting to ${computer}…` };
+    case 'away':
+      return {
+        title: `${computer} is away, the terminal waits for it`,
+        message: 'What you type now is not sent.',
+      };
     case 'waiting':
       return {
         title: offline ? 'This device is offline' : 'Connection lost, trying again…',
@@ -74,8 +79,8 @@ function noticeOf(
       return {
         title: 'This terminal is gone',
         message:
-          'It was closed, the computer or the hub went away, ' +
-          'or nobody looked at it for 5 minutes.',
+          'It was closed, the computer started again, or nobody looked at it ' +
+          'for an hour at a prompt or a day with a program.',
         actions: endings,
       };
     case 'exited':

@@ -95,6 +95,16 @@ describe('a new stream', () => {
     expect(terminal.typed()).toEqual(['\x1bOA', '\x1b[200~one\rtwo\x1b[201~']);
   });
 
+  test('that begins again on the same connection reports everything it was sent', async () => {
+    const terminal = openEmulator();
+    terminal.begin(1);
+    await terminal.print(1, 'x'.repeat(20 * 1024));
+    terminal.begin(1);
+    await terminal.print(1, 'y'.repeat(20 * 1024));
+    expect(terminal.screen().join('')).toMatch(/^y+$/);
+    expect(terminal.events.onWritten.mock.calls).toEqual([[1, 40 * 1024]]);
+  });
+
   test('that was cut forgets the modes that a program has left meanwhile', async () => {
     const terminal = openEmulator();
     terminal.begin(1);
