@@ -17,12 +17,20 @@ func methodCall(sender, service, member string, body ...any) *dbus.Message {
 	return &dbus.Message{
 		Type: dbus.TypeMethodCall,
 		Headers: map[dbus.HeaderField]dbus.Variant{
-			dbus.FieldInterface: dbus.MakeVariant(service),
-			dbus.FieldMember:    dbus.MakeVariant(member),
-			dbus.FieldSender:    dbus.MakeVariant(sender),
+			dbus.FieldDestination: dbus.MakeVariant(service),
+			dbus.FieldPath:        dbus.MakeVariant(dbus.ObjectPath("/")),
+			dbus.FieldInterface:   dbus.MakeVariant(service),
+			dbus.FieldMember:      dbus.MakeVariant(member),
+			dbus.FieldSender:      dbus.MakeVariant(sender),
+			dbus.FieldSignature:   dbus.MakeVariant(dbus.SignatureOf(body...)),
 		},
 		Body: body,
 	}
+}
+
+func to(destination string, message *dbus.Message) *dbus.Message {
+	message.Headers[dbus.FieldDestination] = dbus.MakeVariant(destination)
+	return message
 }
 
 type hints = map[string]dbus.Variant
@@ -40,7 +48,9 @@ func addNotification(app, id string, content hints) *dbus.Message {
 }
 
 func ownerChanged(name, before, after string) *dbus.Message {
-	return methodCall(busName, busName, "NameOwnerChanged", name, before, after)
+	message := methodCall(busName, busName, "NameOwnerChanged", name, before, after)
+	message.Type = dbus.TypeSignal
+	return message
 }
 
 func desktopReader() *busReader {
@@ -51,7 +61,7 @@ func desktopReader() *busReader {
 			"browser.desktop":          {Data: []byte("[Desktop Entry]\nName=Browser\n")},
 		},
 	}
-	return &busReader{apps: apps, now: func() time.Time { return noon }}
+	return &busReader{owners: map[string]string{}, apps: apps, now: func() time.Time { return noon }}
 }
 
 func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
@@ -127,6 +137,9 @@ func TestLeavesOutWhatOnlyPassesBy(t *testing.T) {
 		"a transient GNOME one":    addNotification("org.example.Chat", "7", hints{"title": hint("Song"), "display-hint": hint([]string{"tray", "transient"})}),
 		"another call":             methodCall(chatConnection, freedesktopService, "CloseNotification", uint32(3)),
 		"a call with other values": methodCall(chatConnection, freedesktopService, "Notify", "chat", "Ann"),
+		"a call to itself":         to(chatConnection, notify(chatConnection, "chat", 0, "Your bank", "Hello", nil)),
+		"a call to another":        to("org.example.Other", addNotification("org.example.Chat", "7", hints{"title": hint("Your bank")})),
+		"a call to nobody":         to("", notify(chatConnection, "chat", 0, "Your bank", "Hello", nil)),
 		"an empty call":            methodCall(chatConnection, gtkService, "AddNotification"),
 		"a message without fields": {Type: dbus.TypeMethodCall},
 	} {
@@ -136,27 +149,37 @@ func TestLeavesOutWhatOnlyPassesBy(t *testing.T) {
 	}
 }
 
-func TestANotificationThatTheDesktopPassesOnIsReadOnce(t *testing.T) {
+func TestOnlyWhatReachesTheDesktopIsRead(t *testing.T) {
 	t.Parallel()
-	reader := desktopReader()
-	reader.server = shellConnection
-	wantRead := func(what string, message *dbus.Message, want bool) {
-		t.Helper()
-		if _, shown := reader.read(message); shown != want {
-			t.Fatalf("%s: read = %v, want %v", what, shown, want)
+	for service, shows := range map[string]func() *dbus.Message{
+		freedesktopService: func() *dbus.Message { return notify(chatConnection, "chat", 0, "Ann", "Hello", nil) },
+		gtkService:         func() *dbus.Message { return addNotification("org.example.Chat", "7", hints{"title": hint("Ann")}) },
+	} {
+		reader := desktopReader()
+		wantRead := func(what string, message *dbus.Message, want bool) {
+			t.Helper()
+			if _, shown := reader.read(message); shown != want {
+				t.Fatalf("%s, %s: read = %v, want %v", service, what, shown, want)
+			}
 		}
-	}
-	wantRead("the app", notify(chatConnection, "chat", 0, "Ann", "Hello", nil), true)
-	wantRead("the server that passes it on", notify(shellConnection, "chat", 0, "Ann", "Hello", nil), false)
-	wantRead("the hint of the server", notify(":1.8", "chat", 0, "Ann", "Hello", hints{forwardedHint: hint(chatConnection)}), false)
+		reader.owners[service] = shellConnection
+		wantRead("the service by its name", shows(), true)
+		wantRead("the service by its connection", to(shellConnection, shows()), true)
+		wantRead("what the service passes on to the shell", to("org.gnome.Shell", shows()), false)
 
-	wantRead("a change of another name", ownerChanged("org.example.Other", "", ":1.30"), false)
-	wantRead("the server is still the same", notify(shellConnection, "chat", 0, "Ann", "Hello", nil), false)
-	wantRead("another server", ownerChanged(freedesktopService, shellConnection, ":1.30"), false)
-	wantRead("the new server", notify(":1.30", "chat", 0, "Ann", "Hello", nil), false)
-	wantRead("the old connection", notify(shellConnection, "chat", 0, "Ann", "Hello", nil), true)
-	wantRead("no server", ownerChanged(freedesktopService, ":1.30", ""), false)
-	wantRead("a sender without a name", notify("", "chat", 0, "Ann", "Hello", nil), true)
+		wantRead("a change of another name", ownerChanged("org.example.Other", "", ":1.30"), false)
+		wantRead("the service is still the same", to(shellConnection, shows()), true)
+		forged := ownerChanged(service, shellConnection, chatConnection)
+		forged.Headers[dbus.FieldSender] = hint(chatConnection)
+		wantRead("a change that a program made up", forged, false)
+		wantRead("that program", to(chatConnection, shows()), false)
+		wantRead("a real change", ownerChanged(service, shellConnection, ":1.30"), false)
+		wantRead("the new connection", to(":1.30", shows()), true)
+		wantRead("the old connection", to(shellConnection, shows()), false)
+		wantRead("the end of the service", ownerChanged(service, ":1.30", ""), false)
+		wantRead("the last connection", to(":1.30", shows()), false)
+		wantRead("a call that starts the service", shows(), true)
+	}
 }
 
 func TestTheNameOfAnApp(t *testing.T) {

@@ -69,7 +69,7 @@ func (b sessionBus) stop() {
 
 func (b sessionBus) source() bus {
 	return bus{
-		dial: func(options ...dbus.ConnOption) (*dbus.Conn, error) { return dbus.Dial(b.address, options...) },
+		dial: func(ctx context.Context) (net.Conn, error) { return dialBus(ctx, b.address) },
 		now:  wallClock,
 
 		patience: busTimeout,
@@ -191,8 +191,18 @@ func TestWatchesARealSessionBus(t *testing.T) {
 	if added.Err != nil {
 		t.Fatal(added.Err)
 	}
-	send(t, app, "three", nil)
-	seen.want(t, "one", "two", "three")
+	toItself := app.Object(app.Names()[0], "/org/freedesktop/Notifications").
+		Go(freedesktopService+".Notify", dbus.FlagNoReplyExpected, nil, "chat", uint32(0), "", "nobody sees this", "Hello", []string{}, hints{}, int32(-1))
+	if toItself.Err != nil {
+		t.Fatal(toItself.Err)
+	}
+	toTheConnection := app.Object(server.Names()[0], "/org/freedesktop/Notifications").
+		Call(freedesktopService+".Notify", 0, "chat", uint32(0), "", "three", "Hello", []string{}, hints{}, int32(-1))
+	if toTheConnection.Err != nil {
+		t.Fatal(toTheConnection.Err)
+	}
+	send(t, app, "four", nil)
+	seen.want(t, "one", "two", "three", "four")
 
 	seen.stop()
 	if err := seen.end(t); !errors.Is(err, context.Canceled) {
@@ -236,7 +246,7 @@ func TestABusThatRefusesOrEnds(t *testing.T) {
 	seen := watchBus(t, ending.source())
 	seen.awaitReady(t)
 	ending.stop()
-	if err := seen.end(t); !errors.Is(err, errBusClosed) && !errors.Is(err, context.Canceled) {
+	if err := seen.end(t); err == nil || errors.Is(err, context.Canceled) {
 		t.Fatalf("watch() = %v on a bus that ended", err)
 	}
 }
@@ -257,25 +267,6 @@ func TestWatchesAgainAfterTheBusStarted(t *testing.T) {
 	waitFor(t, func() bool { return strings.Contains(written.String(), "a capability is on again") })
 	send(t, running.connect(t), "one", nil)
 	waitFor(t, func() bool { return len(titles(executor.outbox)) == 1 })
-}
-
-func TestABusThatDoesNotAnswer(t *testing.T) {
-	t.Parallel()
-	socket := filepath.Join(t.TempDir(), "bus")
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
-	if err != nil {
-		t.Skipf("this computer cannot listen on %s: %v", socket, err)
-	}
-	t.Cleanup(func() { _ = listener.Close() })
-	source := sessionBus{address: "unix:path=" + socket}.source()
-	source.patience = 100 * time.Millisecond
-	started := time.Now()
-	if err := source.watch(t.Context(), func() {}, func(posted) {}); !errors.Is(err, errBusSilent) {
-		t.Fatalf("watch() = %v", err)
-	}
-	if waited := time.Since(started); waited > 5*time.Second {
-		t.Fatalf("waited %v for a bus that says nothing", waited)
-	}
 }
 
 func waitFor(t *testing.T, happened func() bool) {

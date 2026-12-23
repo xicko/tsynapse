@@ -4,33 +4,30 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 )
 
 const (
-	busTimeout  = 10 * time.Second
-	busMessages = 256
+	busTimeout = 10 * time.Second
 
 	busName            = "org.freedesktop.DBus"
 	freedesktopService = "org.freedesktop.Notifications"
 	gtkService         = "org.gtk.Notifications"
+
+	noOwner = busRefusal(busName + ".Error.NameHasNoOwner")
 )
 
 var (
-	watchedMessages = []string{
-		"type='method_call',interface='" + freedesktopService + "',member='Notify'",
-		"type='method_call',interface='" + gtkService + "',member='AddNotification'",
-		"type='signal',sender='" + busName + "',interface='" + busName + "',member='NameOwnerChanged',arg0='" + freedesktopService + "'",
-	}
+	services = []string{freedesktopService, gtkService}
 
 	errBusSilent = errors.New("the session bus does not answer")
-	errBusClosed = errors.New("the session bus closed the connection")
 )
 
 type bus struct {
-	dial func(options ...dbus.ConnOption) (*dbus.Conn, error)
+	dial func(ctx context.Context) (net.Conn, error)
 	apps appNames
 	now  func() time.Time
 
@@ -42,34 +39,29 @@ func (b bus) watch(ctx context.Context, ready func(), post func(posted)) error {
 	defer stop(nil)
 	patience := time.AfterFunc(b.patience, func() { stop(errBusSilent) })
 	defer patience.Stop()
-	err := b.follow(ctx, func() { patience.Stop(); ready() }, post)
-	if errors.Is(context.Cause(ctx), errBusSilent) {
-		return errBusSilent
+	err := b.connect(ctx, func() { patience.Stop(); ready() }, post)
+	if ctx.Err() != nil {
+		return context.Cause(ctx)
 	}
 	return err
 }
 
-func (b bus) follow(ctx context.Context, ready func(), post func(posted)) error {
-	connection, err := b.connect(ctx)
+func (b bus) connect(ctx context.Context, ready func(), post func(posted)) error {
+	socket, err := b.dial(ctx)
 	if err != nil {
 		return fmt.Errorf("reach the session bus: %w", err)
 	}
-	defer func() { _ = connection.Close() }()
-	reader := busReader{apps: b.apps, now: b.now}
-	err = connection.BusObject().CallWithContext(ctx, busName+".GetNameOwner", 0, freedesktopService).Store(&reader.server)
-	if err != nil && !isError(err, busName+".Error.NameHasNoOwner") {
-		return fmt.Errorf("ask the session bus who shows notifications: %w", err)
-	}
+	defer func() { _ = socket.Close() }()
+	defer context.AfterFunc(ctx, func() { _ = socket.Close() })()
 
-	messages := make(chan *dbus.Message, busMessages)
-	connection.Eavesdrop(messages)
-	connection.SendWithContext(ctx, becomeMonitor(), nil)
-	if err := awaitMonitor(ctx, messages); err != nil {
+	connection := newBusConnection(socket)
+	reader := &busReader{owners: map[string]string{}, apps: b.apps, now: b.now}
+	if err := becomeMonitor(connection, reader); err != nil {
 		return err
 	}
 	ready()
 	for {
-		message, err := receive(ctx, messages)
+		message, err := connection.receive()
 		if err != nil {
 			return err
 		}
@@ -79,68 +71,49 @@ func (b bus) follow(ctx context.Context, ready func(), post func(posted)) error 
 	}
 }
 
-func (b bus) connect(ctx context.Context) (*dbus.Conn, error) {
-	connection, err := b.dial(dbus.WithContext(ctx))
-	if err != nil {
-		return nil, err
+func becomeMonitor(connection *busConnection, reader *busReader) error {
+	if err := connection.logIn(); err != nil {
+		return fmt.Errorf("log in to the session bus: %w", err)
 	}
-	if err := connection.Auth(nil); err != nil {
-		return nil, errors.Join(err, connection.Close())
+	if _, err := connection.ask(reader.follow, busName, "Hello"); err != nil {
+		return fmt.Errorf("greet the session bus: %w", err)
 	}
-	if err := connection.Hello(); err != nil {
-		return nil, errors.Join(err, connection.Close())
+	watched := []string{
+		"type='method_call',interface='" + freedesktopService + "',member='Notify'",
+		"type='method_call',interface='" + gtkService + "',member='AddNotification'",
 	}
-	return connection, nil
-}
-
-func becomeMonitor() *dbus.Message {
-	return &dbus.Message{
-		Type: dbus.TypeMethodCall,
-		Headers: map[dbus.HeaderField]dbus.Variant{
-			dbus.FieldDestination: dbus.MakeVariant(busName),
-			dbus.FieldPath:        dbus.MakeVariant(dbus.ObjectPath("/org/freedesktop/DBus")),
-			dbus.FieldInterface:   dbus.MakeVariant(busName + ".Monitoring"),
-			dbus.FieldMember:      dbus.MakeVariant("BecomeMonitor"),
-			dbus.FieldSignature:   dbus.MakeVariant(dbus.SignatureOf([]string{}, uint32(0))),
-		},
-		Body: []any{watchedMessages, uint32(0)},
-	}
-}
-
-func awaitMonitor(ctx context.Context, messages <-chan *dbus.Message) error {
-	for {
-		message, err := receive(ctx, messages)
+	for _, service := range services {
+		changes := ownerChanges(service)
+		watched = append(watched, changes)
+		if _, err := connection.ask(reader.follow, busName, "AddMatch", changes); err != nil {
+			return fmt.Errorf("ask the session bus to say who shows notifications: %w", err)
+		}
+		owner, err := ownerOf(connection, reader, service)
 		if err != nil {
-			return err
+			return fmt.Errorf("ask the session bus who shows notifications: %w", err)
 		}
-		switch message.Type {
-		case dbus.TypeMethodReply:
-			return nil
-		case dbus.TypeError:
-			return fmt.Errorf("the session bus does not let this program see notifications: %s", header(message, dbus.FieldErrorName))
-		default:
-		}
+		reader.owners[service] = owner
 	}
-}
-
-func receive(ctx context.Context, messages <-chan *dbus.Message) (*dbus.Message, error) {
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case message, open := <-messages:
-		if !open {
-			return nil, errBusClosed
-		}
-		return message, nil
+	_, err := connection.ask(reader.follow, busName+".Monitoring", "BecomeMonitor", watched, uint32(0))
+	var refusal busRefusal
+	if errors.As(err, &refusal) {
+		return fmt.Errorf("the session bus does not let this program see notifications: %w", refusal)
 	}
+	return err
 }
 
-func isError(err error, name string) bool {
-	var failure dbus.Error
-	return errors.As(err, &failure) && failure.Name == name
+func ownerOf(connection *busConnection, reader *busReader, service string) (string, error) {
+	var owner string
+	reply, err := connection.ask(reader.follow, busName, "GetNameOwner", service)
+	if errors.Is(err, noOwner) {
+		return owner, nil
+	}
+	if err != nil {
+		return owner, err
+	}
+	return owner, dbus.Store(reply.Body, &owner)
 }
 
-func header(message *dbus.Message, field dbus.HeaderField) string {
-	value, _ := message.Headers[field].Value().(string)
-	return value
+func ownerChanges(service string) string {
+	return "type='signal',sender='" + busName + "',interface='" + busName + "',member='NameOwnerChanged',arg0='" + service + "'"
 }

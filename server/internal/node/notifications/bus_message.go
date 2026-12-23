@@ -11,7 +11,6 @@ import (
 
 const (
 	unknownApp       = "unknown"
-	forwardedHint    = "x-shell-sender"
 	siteHint         = "x-kde-origin-name"
 	desktopEntryHint = "desktop-entry"
 )
@@ -22,29 +21,38 @@ var (
 )
 
 type busReader struct {
-	server string
+	owners map[string]string
 	apps   appNames
 	now    func() time.Time
 }
 
 func (r *busReader) read(message *dbus.Message) (posted, bool) {
-	switch header(message, dbus.FieldInterface) + "." + header(message, dbus.FieldMember) {
-	case busName + ".NameOwnerChanged":
-		r.follow(message)
-	case freedesktopService + ".Notify":
-		if r.server == "" || header(message, dbus.FieldSender) != r.server {
-			return r.readFreedesktop(message.Body)
-		}
-	case gtkService + ".AddNotification":
+	r.follow(message)
+	switch {
+	case r.reaches(freedesktopService, "Notify", message):
+		return r.readFreedesktop(message.Body)
+	case r.reaches(gtkService, "AddNotification", message):
 		return r.readGTK(message.Body)
+	default:
+		return posted{}, false
 	}
-	return posted{}, false
+}
+
+func (r *busReader) reaches(service, member string, message *dbus.Message) bool {
+	if header(message, dbus.FieldInterface) != service || header(message, dbus.FieldMember) != member {
+		return false
+	}
+	destination := header(message, dbus.FieldDestination)
+	return destination == service || (destination != "" && destination == r.owners[service])
 }
 
 func (r *busReader) follow(message *dbus.Message) {
+	if header(message, dbus.FieldSender) != busName || header(message, dbus.FieldMember) != "NameOwnerChanged" {
+		return
+	}
 	var name, before, after string
-	if err := dbus.Store(message.Body, &name, &before, &after); err == nil && name == freedesktopService {
-		r.server = after
+	if err := dbus.Store(message.Body, &name, &before, &after); err == nil && slices.Contains(services, name) {
+		r.owners[name] = after
 	}
 }
 
@@ -59,7 +67,7 @@ func (r *busReader) readFreedesktop(body []any) (posted, bool) {
 	if err := dbus.Store(body, &appName, &replaced, &icon, &title, &text, &actions, &hints, &timeout); err != nil {
 		return posted{}, false
 	}
-	if _, forwarded := hints[forwardedHint]; forwarded || isPassing(hints) {
+	if isPassing(hints) {
 		return posted{}, false
 	}
 	post := posted{
