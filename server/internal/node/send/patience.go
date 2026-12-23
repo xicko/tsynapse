@@ -2,7 +2,6 @@ package send
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"net/http"
@@ -89,12 +88,4 @@ func sleep(ctx context.Context, delay time.Duration) error {
 	case <-time.After(delay):
 		return nil
 	}
-}
-
-func jittered(delay time.Duration) time.Duration {
-	part, err := rand.Int(rand.Reader, big.NewInt(int64(delay/2)))
-	if err != nil {
-		return delay
-	}
-	return delay/2 + time.Duration(part.Int64())
 }

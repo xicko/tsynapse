@@ -85,6 +85,11 @@ export function clockTime(at: string | number, now: number): string {
   return `${past <= daysWithAWeekdayName ? weekdays[time.getDay()] : dateOf(time, now)} ${clockOf(time)}`;
 }
 
+export function sinceTime(at: string, now: number): string {
+  const time = new Date(at);
+  return daysBetween(time, now) === 1 ? `yesterday ${clockOf(time)}` : clockTime(at, now);
+}
+
 export function comingTime(at: string, now: number): string {
   const time = new Date(at);
   if (time.getTime() - now < day) return clockOf(time);

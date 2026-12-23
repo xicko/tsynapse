@@ -1516,6 +1516,10 @@ export interface components {
        */
       readonly action: 'open' | 'stop' | 'info' | 'uninstall';
     };
+    readonly ActivityInputBody: {
+      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
+      readonly inUse: boolean;
+    };
     readonly AgentApproval: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -3031,6 +3035,7 @@ export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
+export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];

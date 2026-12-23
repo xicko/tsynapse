@@ -39,6 +39,8 @@ type Fixture struct {
 	Settings     *Settings
 	Audit        *Audit
 	Backups      *Backups
+	Phones       *Phones
+	AppNames     AppNames
 	Releases     *Releases
 }
 
@@ -52,6 +54,8 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour, QuietWhileInUse: true, AgentHistory: 90 * 24 * time.Hour, AgentsGoOn: true}},
 		Audit:    &Audit{},
 		Backups:  &Backups{},
+		Phones:   &Phones{},
+		AppNames: AppNames{},
 		Releases: &Releases{},
 	}
 	fixture.Dependencies = core.Dependencies{
@@ -64,6 +68,8 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: fixture.Settings,
 		Audit:    fixture.Audit,
 		Backups:  fixture.Backups,
+		Phones:   fixture.Phones,
+		AppNames: fixture.AppNames,
 		Releases: fixture.Releases,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,

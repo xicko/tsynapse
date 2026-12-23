@@ -53,6 +53,30 @@ func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*htt
 	return h.get(ctx, address, http.Header{})
 }
 
+type Call struct {
+	Method string
+	Path   string
+	Header http.Header
+	Body   io.Reader
+	Length int64
+}
+
+func (h *HubRequests) Do(ctx context.Context, call Call) (*http.Response, error) {
+	address := *h.address
+	address.Path += call.Path
+	request, err := http.NewRequestWithContext(ctx, call.Method, address.String(), call.Body)
+	if err != nil {
+		return nil, err
+	}
+	if call.Header != nil {
+		request.Header = call.Header
+	}
+	if call.Body != nil {
+		request.ContentLength = call.Length
+	}
+	return h.client.Do(request)
+}
+
 func (h *HubRequests) Programs(ctx context.Context) (*http.Response, error) {
 	return h.get(ctx, *h.address.JoinPath("/programs"), http.Header{})
 }

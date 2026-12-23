@@ -99,6 +99,19 @@
         ],
         "type": "object"
       },
+      "ActivityInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "inUse": {
+            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inUse"
+        ],
+        "type": "object"
+      },
       "AgentApproval": {
         "additionalProperties": false,
         "properties": {

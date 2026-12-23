@@ -41,6 +41,8 @@ type Dependencies struct {
 	Settings Settings
 	Audit    Audit
 	Backups  Backups
+	Phones   Phones
+	AppNames AppNames
 	Releases Releases
 	Logger   *slog.Logger
 	Now      func() time.Time

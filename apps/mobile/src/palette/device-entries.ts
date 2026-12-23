@@ -19,6 +19,7 @@ import type { Entry } from './entry';
 import type { Part } from './part';
 
 const sentences: Readonly<Record<string, string>> = {
+  send: 'Send files to',
   shell: 'Phone control of',
   screen: 'Open the screen of',
   wake: 'Wake',
@@ -43,24 +44,26 @@ export function useDeviceEntries(): Part {
   const { wake, isWaking } = useWaker();
   const targets = useRecipients();
   const actionsOf = (device: Device) =>
-    deviceMenu(device, { wake: () => wake(device), waking: isWaking(device) }).flatMap(
-      ({ name, icon, blocked, run }): readonly Entry[] => {
-        const sentence = sentences[name];
-        if (!sentence || !icon) return [];
-        return [
-          {
-            id: `${name} ${device.id}`,
-            kind: 'Action',
-            label: `${sentence} ${device.displayName}`,
-            words: name,
-            icon,
-            blocked,
-            staysHere: name === 'wake' || name === 'copy-ip',
-            run,
-          },
-        ];
-      },
-    );
+    deviceMenu(device, {
+      wake: () => wake(device),
+      waking: isWaking(device),
+      takesFiles: targets.some(({ id }) => id === device.id),
+    }).flatMap(({ name, icon, blocked, run }): readonly Entry[] => {
+      const sentence = sentences[name];
+      if (!sentence || !icon) return [];
+      return [
+        {
+          id: `${name} ${device.id}`,
+          kind: 'Action',
+          label: `${sentence} ${device.displayName}`,
+          words: name,
+          icon,
+          blocked,
+          staysHere: name === 'wake' || name === 'copy-ip',
+          run,
+        },
+      ];
+    });
   const entries = [...data.map(deviceEntry), ...data.flatMap(actionsOf)];
   return { entries, isPending, isError };
 }
