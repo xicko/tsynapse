@@ -73,18 +73,59 @@ func TestMoments(t *testing.T) {
 		})
 	}
 	for name, value := range map[string]any{
-		"seconds":         want.Unix(),
-		"the far future":  bson.DateTime(math.MaxInt64),
-		"the far past":    bson.DateTime(math.MinInt64),
-		"words":           "yesterday",
-		"an empty text":   "",
-		"a list":          bson.A{want},
-		"nothing":         nil,
-		"a negative time": int64(-1),
+		"seconds":               want.Unix(),
+		"the far future":        bson.DateTime(math.MaxInt64),
+		"the far past":          bson.DateTime(math.MinInt64),
+		"words":                 "yesterday",
+		"an empty text":         "",
+		"a list":                bson.A{want},
+		"nothing":               nil,
+		"a negative time":       int64(-1),
+		"the year 10000 in UTC": "9999-12-31T23:59:59-05:00",
+		"the year 0 in UTC":     "0001-01-01T00:00:00+05:00",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := document(t, bson.M{"at": value}).moment(zone, "at"); got != nil {
 				t.Fatalf("moment() = %v, want nothing", got)
+			}
+		})
+	}
+}
+
+func TestTheZoneOfThisComputerDoesNotMatter(t *testing.T) {
+	own := time.Local
+	defer func() { time.Local = own }()
+	const last, first = 253402300799999, -62135596800000
+	for _, hours := range []int{-11, 0, 13} {
+		time.Local = time.FixedZone("here", hours*60*60)
+		for value, valid := range map[any]bool{
+			int64(last): true, int64(last + 1): false, int64(last + 1000): false,
+			bson.DateTime(last): true, bson.DateTime(last + 1000): false, bson.DateTime(first): true, bson.DateTime(first - 1000): false,
+		} {
+			if got := document(t, bson.M{"at": value}).moment(time.UTC, "at"); (got != nil) != valid {
+				t.Errorf("%d hours from UTC, moment(%v) = %v, want a time: %t", hours, value, got, valid)
+			}
+		}
+	}
+}
+
+func TestDays(t *testing.T) {
+	east, west := time.FixedZone("east", 8*60*60), time.FixedZone("west", -8*60*60)
+	evening := time.Date(9999, 12, 31, 20, 0, 0, 0, time.UTC)
+	for name, given := range map[string]struct {
+		value any
+		zone  *time.Location
+		want  string
+	}{
+		"a day":                      {"2026/3/4", east, "2026-03-04"},
+		"a time that is a day later": {bson.NewDateTimeFromTime(time.Date(2026, 3, 4, 20, 0, 0, 0, time.UTC)), east, "2026-03-05"},
+		"the last day":               {bson.NewDateTimeFromTime(evening), west, "9999-12-31"},
+		"a day after the last one":   {bson.NewDateTimeFromTime(evening), east, ""},
+		"words":                      {"soon", east, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := document(t, bson.M{"at": given.value}).day(given.zone, "at"); got != given.want {
+				t.Fatalf("day() = %q, want %q", got, given.want)
 			}
 		})
 	}

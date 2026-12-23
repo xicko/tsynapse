@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -60,6 +61,26 @@ func TestANotificationThatBothSystemsHaveIsNotDoubled(t *testing.T) {
 	}
 	if got := w.count("SELECT count(*) FROM notifications"); got != 3 {
 		t.Errorf("there are %d notifications, want 3", got)
+	}
+}
+
+func TestAnImpossibleTimeDoesNotBreakTheList(t *testing.T) {
+	own := time.Local
+	defer func() { time.Local = own }()
+	time.Local = time.FixedZone("west", -8*60*60)
+	w := newWorld(t)
+	at := time.Now().Add(-time.Hour).Truncate(time.Millisecond)
+	const afterTheYear9999 = 253402300801000
+	for _, moment := range []any{int64(afterTheYear9999), "9999-12-31T23:59:59-08:00"} {
+		odd := notification(at, "a title", "a text")
+		odd["android"].(bson.M)["timestamp"] = moment
+		w.insert(tsync.Notifications, odd)
+	}
+	w.run()
+	response := coretest.Serve(t, notifications.New(w.fixture.Dependencies), coretest.Caller).Get("/notifications")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if w.count("SELECT count(*) FROM notifications WHERE posted_at = $1", at) != 1 {
+		t.Error("the time at which tsync received it was not used")
 	}
 }
 

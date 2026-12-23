@@ -107,11 +107,15 @@ func (d Document) moment(zone *time.Location, path ...string) *time.Time {
 		return nil
 	}
 	moment, valid := momentIn(value, zone)
-	if !valid || moment.Year() < earliestYear || moment.Year() > latestYear {
+	moment = moment.UTC()
+	if !valid || !hasUsualYear(moment) {
 		return nil
 	}
-	moment = moment.UTC()
 	return &moment
+}
+
+func hasUsualYear(moment time.Time) bool {
+	return moment.Year() >= earliestYear && moment.Year() <= latestYear
 }
 
 func (d Document) day(zone *time.Location, path ...string) string {
@@ -122,7 +126,11 @@ func (d Document) day(zone *time.Location, path ...string) string {
 	if day, err := parseIn(strings.TrimSpace(d.text(path...)), time.UTC, dayLayouts); err == nil {
 		return day.Format(time.DateOnly)
 	}
-	return moment.In(zone).Format(time.DateOnly)
+	local := moment.In(zone)
+	if !hasUsualYear(local) {
+		return ""
+	}
+	return local.Format(time.DateOnly)
 }
 
 func (d Document) createdAt(zone *time.Location) *time.Time {
