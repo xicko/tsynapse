@@ -175,8 +175,10 @@ func (i introduction) send(request *http.Request) answer {
 	return got
 }
 
+var oneConnectionEach = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+
 func exchange(request *http.Request) (answer, error) {
-	response, err := http.DefaultClient.Do(request)
+	response, err := oneConnectionEach.Do(request)
 	if err != nil {
 		return answer{}, err
 	}
