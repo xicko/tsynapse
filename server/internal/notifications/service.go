@@ -30,6 +30,7 @@ type Service struct {
 	apps      *appDirectory
 	aliases   appAliases
 	echoes    *echoes
+	turns     turns
 	retention time.Duration
 	logger    *slog.Logger
 	now       func() time.Time

@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -117,10 +120,13 @@ func TestBlockRulesHoldForComputers(t *testing.T) {
 	}
 }
 
-type brokenDevices struct{ core.Devices }
+type brokenDevices struct {
+	core.Devices
+	problem error
+}
 
-func (brokenDevices) Find(context.Context, string) (core.Device, error) {
-	return core.Device{}, errors.New("the database is away")
+func (b brokenDevices) Find(context.Context, string) (core.Device, error) {
+	return core.Device{}, b.problem
 }
 
 func TestRefusesABadNotificationOfAComputer(t *testing.T) {
@@ -144,15 +150,73 @@ func TestRefusesABadNotificationOfAComputer(t *testing.T) {
 	if err := h.send(t, "stranger", nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
 		t.Errorf("a computer that is not known yet: %v", err)
 	}
-	h.service.devices = brokenDevices{}
-	if err := h.send(t, laptop.DeviceID, nil); err == nil || nodelink.HasCode(err, nodelink.CodeInvalid) {
-		t.Errorf("a broken database: %v, which must not end it", err)
-	}
 	if stored := h.count(t); stored != 0 {
 		t.Fatalf("stored %d", stored)
 	}
 	if strings.Contains(h.logs.String(), "See you at six") {
 		t.Fatalf("the log holds the text: %s", h.logs)
+	}
+}
+
+func TestAHubWithoutItsDatabaseAsksForTheNotificationLater(t *testing.T) {
+	t.Parallel()
+	h := newComputerHarness(t)
+	aboutThisOne := &pgconn.PgError{Code: "22021"}
+	for name, test := range map[string]struct {
+		problem error
+		later   bool
+	}{
+		"no connection":           {errors.New("dial tcp: connection refused"), true},
+		"no answer":               {context.DeadlineExceeded, true},
+		"a database that stops":   {&pgconn.PgError{Code: "57P01"}, true},
+		"a full disk":             {&pgconn.PgError{Code: "53100"}, true},
+		"a text it cannot store":  {aboutThisOne, false},
+		"a link that ended early": {context.Canceled, false},
+	} {
+		h.service.devices = brokenDevices{problem: test.problem}
+		err := h.send(t, laptop.DeviceID, nil)
+		if later := nodelink.HasCode(err, nodelink.CodeUnavailable); later != test.later || (!later && !errors.Is(err, test.problem)) {
+			t.Errorf("%s: %v, want an answer that keeps the order: %v", name, err, test.later)
+		}
+	}
+	h.service.devices = h.Devices
+	h.database.Close()
+	if err := h.send(t, laptop.DeviceID, nil); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Errorf("without a database: %v", err)
+	}
+	if logged := h.logs.String(); strings.Contains(logged, "See you at six") || !strings.Contains(logged, "connection refused") {
+		t.Fatalf("the log should hold the reason and no text: %s", logged)
+	}
+}
+
+func TestAComputerCannotFloodTheOtherDevices(t *testing.T) {
+	t.Parallel()
+	h := newComputerHarness(t)
+	h.Devices.Items = append(h.Devices.Items, core.Device{ID: "desk1", Name: "desk.example.ts.net"})
+	sent := 0
+	flood := func() error {
+		sent++
+		return h.send(t, laptop.DeviceID, map[string]any{"body": strconv.Itoa(sent)})
+	}
+	for range mostAtOnce {
+		if err := flood(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 100 {
+		if err := flood(); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+			t.Fatalf("notification %d: %v, want a refusal that lets the computer try again", sent, err)
+		}
+	}
+	if err := h.send(t, "desk1", nil); err != nil {
+		t.Fatalf("another computer: %v", err)
+	}
+	h.clock.advance(betweenTurns)
+	if first, second := flood(), flood(); first != nil || second == nil {
+		t.Fatalf("after %v: %v and %v, want room for one", betweenTurns, first, second)
+	}
+	if stored := h.count(t); stored != mostAtOnce+2 || len(h.Push.Sent()) != stored {
+		t.Fatalf("stored %d and pushed %d", stored, len(h.Push.Sent()))
 	}
 }
 
