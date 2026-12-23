@@ -2,6 +2,7 @@ package push
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -45,7 +46,7 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 	}
 	ends := time.Now().Add(3 * time.Hour)
 	running.push(t, core.Message{Title: "Bins", Body: "Take them out", Category: "jobs", Key: "job:1", Urgent: true, EndsAt: ends, Data: map[string]string{"jobId": "1"}, ExcludeDeviceID: "n2"})
-	running.push(t, core.Message{Title: "Over", Key: "job:2", ExpiresAt: time.Now().Add(time.Hour), ExcludeDeviceID: "n2"})
+	running.push(t, core.Message{Title: "Over", Key: "job:2", ExpiresAt: time.Now().Add(90 * time.Minute), ExcludeDeviceID: "n2"})
 	running.push(t, core.Message{Title: "chat", Key: "notification:1", GivesWay: true})
 	running.start(t)
 	eventually(t, "the first attempt", func() bool { return len(running.fcm.sent()) > 0 })
@@ -53,13 +54,21 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 	if kept := running.countKept(t); kept != 2 {
 		t.Fatalf("%d messages are stored for the next start, want the 2 that are not mirrored", kept)
 	}
-	before := len(running.fcm.sent())
+	afterTheRestart := func() []fcmMessage {
+		return slices.DeleteFunc(running.fcm.sent(), func(sent fcmMessage) bool {
+			left, err := time.ParseDuration(sent.Android.TimeToLive)
+			return err != nil || left > time.Hour
+		})
+	}
+	if early := afterTheRestart(); len(early) != 0 {
+		t.Fatalf("before the restart the hub sent %+v", early)
+	}
 
 	up.Store(true)
 	running.restartAfter(t, 2*time.Hour)
-	eventually(t, "delivery after the restart", func() bool { return len(running.fcm.sent()) > before })
+	eventually(t, "delivery after the restart", func() bool { return len(afterTheRestart()) > 0 })
 	running.finish(t)
-	sent := running.fcm.sent()[before:]
+	sent := afterTheRestart()
 	if len(sent) != 1 || sent[0].Token != "phone" || sent[0].Notification.Body != "Take them out" || sent[0].Data["jobId"] != "1" || sent[0].Android.Notification.Tag != "job:1" {
 		t.Fatalf("after the restart the hub sent %+v", sent)
 	}
