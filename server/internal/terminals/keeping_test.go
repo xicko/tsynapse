@@ -98,11 +98,11 @@ func (c *computer) only() Terminal {
 	return items[0]
 }
 
-func (c *computer) wantRows(count int) {
+func (c *computer) wantNoRows() {
 	c.t.Helper()
-	waitUntil(c.t, "the kept terminals are stored", func() bool {
+	waitUntil(c.t, "the ended terminals are forgotten", func() bool {
 		rows, err := c.service.queries.ListTerminals(c.t.Context())
-		return err == nil && len(rows) == count
+		return err == nil && len(rows) == 0
 	})
 }
 
@@ -217,7 +217,7 @@ func TestATerminalOutlivesTheHub(t *testing.T) {
 	if notice, err := client.finish(); notice != `{"exitCode":6}` {
 		t.Fatalf("the terminal ended with %q, %v", notice, err)
 	}
-	computer.wantRows(0)
+	computer.wantNoRows()
 	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 	computer.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }
@@ -234,7 +234,7 @@ func TestAnEndThatNobodySawOutlivesTheHub(t *testing.T) {
 	if !strings.Contains(client.shown.String(), "done") {
 		t.Fatalf("the client received %q", client.shown.String())
 	}
-	computer.wantRows(0)
+	computer.wantNoRows()
 }
 
 func TestOutputOfAComputerThatWasAway(t *testing.T) {
@@ -277,7 +277,7 @@ func TestClosingATerminalOfAComputerThatIsAway(t *testing.T) {
 	computer.unlink()
 	computer.request(me, http.MethodDelete, "/terminals/"+id, nil, http.StatusNoContent)
 	client.wantClosed(statusGone)
-	computer.wantRows(0)
+	computer.wantNoRows()
 	if !isRunning(shell) {
 		t.Fatal("the shell ended without a link")
 	}
@@ -301,7 +301,7 @@ func TestTerminalsEndWithTheRightToUseThem(t *testing.T) {
 			computer.only()
 			computer.service.NodeChanged(t.Context(), nodeID, []nodelink.Capability{nodelink.CapabilityFiles})
 			client.wantClosed(statusGone)
-			computer.wantRows(0)
+			computer.wantNoRows()
 			if isAway {
 				computer.link()
 			}
@@ -323,7 +323,7 @@ func TestATerminalOfALoginThatIsNoLongerAllowedEnds(t *testing.T) {
 	if got := computer.list(me); len(got) != 0 {
 		t.Fatalf("%v is still listed", got)
 	}
-	computer.wantRows(0)
+	computer.wantNoRows()
 	computer.link()
 	waitUntil(t, "the shell is gone", func() bool { return !isRunning(shell) })
 }

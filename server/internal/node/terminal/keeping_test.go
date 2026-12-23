@@ -241,8 +241,8 @@ func TestAReaderThatIsSlowHoldsAKeptProgramBack(t *testing.T) {
 	for line := range last {
 		fmt.Fprintf(&want, "%d\n", line+1)
 	}
-	got := opened.shown.String()
-	wantSame(t, got[strings.Index(got, "1\n"):], want.String())
+	_, got, _ := strings.Cut(opened.shown.String(), "1\n")
+	wantSame(t, "1\n"+got, want.String())
 }
 
 func TestClosingAKeptTerminalEndsEveryProcess(t *testing.T) {
