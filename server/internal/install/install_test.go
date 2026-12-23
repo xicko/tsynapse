@@ -113,6 +113,23 @@ func TestAnotherHubGetsNoShell(t *testing.T) {
 	}
 }
 
+func TestTheNodeStaysWithTheDeviceOfItsHub(t *testing.T) {
+	for name, next := range map[string]Options{
+		"by hand":                        {Hub: hubAddress},
+		"by hand, with more to allow":    {Hub: hubAddress, Capabilities: "terminal,wake"},
+		"only a newer version of itself": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "terminal"})
+			laptop.mustInstall(t, next)
+			if device := laptop.values(t)[deviceSetting]; device != hubDevice {
+				t.Fatalf("the node accepts the device %q as its hub, want %q", device, hubDevice)
+			}
+		})
+	}
+}
+
 func TestANodeForOneThingDoesNotGetMoreFromAnotherHub(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "terminal"})

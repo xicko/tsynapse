@@ -41,8 +41,10 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 				notes = append(notes, "this is another hub than before, so it may not use "+strings.Join(withdrawn, ", ")+" here. To allow that, name everything it may use with --capabilities")
 			}
 		}
+		if options.HubDevice != "" || values[hubSetting] != options.Hub {
+			assign(values, deviceSetting, options.HubDevice)
+		}
 		values[hubSetting] = options.Hub
-		assign(values, deviceSetting, options.HubDevice)
 	}
 	if values[hubSetting] == "" {
 		return nil, nil, errors.New("name the hub: tsyn install --hub http://hub.example.ts.net:7420")
