@@ -332,11 +332,11 @@ sql:
             go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
-    queries: internal/backup/queries.sql
+    queries: internal/importer/queries.sql
     gen:
       go:
         package: store
-        out: internal/backup/store
+        out: internal/importer/store
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         emit_empty_slices: true

@@ -1,0 +1,112 @@
+package importer
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/importer/tsync"
+	"github.com/xicko/tsynapse/server/internal/notifications"
+)
+
+func TestImportedNotificationsAreListedWhereTheyBelong(t *testing.T) {
+	w := newWorld(t)
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	w.execute(`INSERT INTO notifications (id, device_id, platform, app_id, title, posted_at, created_at) VALUES ($1, $2, 'android', 'org.example.mail', 'between', $3, $3)`,
+		idAt(now.Add(-90*time.Minute)), phoneID, now.Add(-90*time.Minute))
+	full := notification(now.Add(-2*time.Hour), " ", "short")
+	full["android"].(bson.M)["titleBig"], full["android"].(bson.M)["bigText"], full["android"].(bson.M)["conversationTitle"] = "older", "the whole text", "family"
+	w.insert(tsync.Notifications, notification(now.Add(-time.Hour), "newer", "text"), full)
+	w.run()
+	api := coretest.Serve(t, notifications.New(w.fixture.Dependencies), coretest.Caller)
+	listed := coretest.Decode[struct {
+		Items []notifications.Notification `json:"items"`
+	}](t, api.Get("/notifications").Body.Bytes())
+	titles := []string{}
+	for _, item := range listed.Items {
+		titles = append(titles, item.Title)
+	}
+	if strings.Join(titles, ",") != "newer,between,older" {
+		t.Fatalf("the hub lists %v", titles)
+	}
+	oldest := listed.Items[2]
+	if oldest.Body != "the whole text" || oldest.Conversation != "family" || oldest.DeviceID != phoneID || !oldest.PostedAt.Equal(now.Add(-2*time.Hour)) {
+		t.Errorf("a notification became %+v", oldest)
+	}
+	if sent := w.fixture.Push.Sent(); len(sent) != 0 {
+		t.Errorf("the import pushed %d messages", len(sent))
+	}
+}
+
+func TestANotificationThatBothSystemsHaveIsNotDoubled(t *testing.T) {
+	w := newWorld(t)
+	posted := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
+	long := strings.Repeat("é", 300)
+	w.execute(`INSERT INTO notifications (device_id, platform, app_id, title, body, posted_at) VALUES ($1, 'android', 'Org.Example.Chat', 'both', $2, $3)`, phoneID, long, posted)
+	w.insert(tsync.Notifications,
+		notification(posted, "both", long),
+		notification(posted, "only tsync", long),
+		notification(posted, "only tsync", long),
+		notification(posted.Add(time.Millisecond), "both", long),
+	)
+	want := counts{found: 4, imported: 2, present: 2}
+	for _, world := range []*world{w.dry(), w} {
+		if got := countsOf(world.run())[kindNotifications]; got != want {
+			t.Errorf("counted %+v, want %+v", got, want)
+		}
+	}
+	if got := w.count("SELECT count(*) FROM notifications"); got != 3 {
+		t.Errorf("there are %d notifications, want 3", got)
+	}
+}
+
+func TestUntidyNotifications(t *testing.T) {
+	w := newWorld(t)
+	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
+	with := func(id string, changes bson.M) bson.M {
+		document := notification(at, "title "+id, "text")
+		document["_id"] = id
+		return changed(document, changes)
+	}
+	content := func(fields bson.M) bson.M {
+		return bson.M{"android": fields}
+	}
+	w.insert(tsync.Notifications,
+		with("bytes", content(bson.M{"packageName": "org.example.a", "title": "a\x00b", "text": strings.Repeat("ü", 20000)})),
+		with("only text", content(bson.M{"packageName": "org.example.b", "text": bson.M{"odd": true}, "timestamp": "never"})),
+		with("future", bson.M{"createdAt": at.Add(1000 * time.Hour)}),
+		with("text time", bson.M{"createdAt": at.Format("2006-01-02 15:04:05"), "tailscaleId": stranger}),
+		with("nobody", bson.M{"tailscaleId": nil}),
+		with("long app", content(bson.M{"packageName": strings.Repeat("a", 400)})),
+		with("no app", content(bson.M{"title": "x"})),
+		with("no content", bson.M{"android": nil}),
+		with("windows", bson.M{"type": "windows"}),
+		with("no time", bson.M{"createdAt": nil, "timestamp": nil, "android": bson.M{"packageName": "org.example.c"}}),
+	)
+	planned, report := w.dry().run(), w.run()
+	want := counts{found: 10, imported: 6, skipped: 4}
+	if countsOf(planned)[kindNotifications] != want || countsOf(report)[kindNotifications] != want {
+		t.Fatalf("planned %+v, counted %+v, want %+v", countsOf(planned)[kindNotifications], countsOf(report)[kindNotifications], want)
+	}
+	for id, reason := range map[string]string{
+		"no app": "which app", "no content": "which app", "windows": "no such kind", "no time": "no time",
+	} {
+		w.wantSkipped(report, kindNotifications, id, reason)
+	}
+	target := " AND id::text = (SELECT target_id FROM tsync_imports WHERE source_id = $1)"
+	for query, id := range map[string]string{
+		"SELECT count(*) FROM notifications WHERE title = 'ab' AND char_length(body) = 10000":                          "bytes",
+		"SELECT count(*) FROM notifications WHERE title = '' AND body = '' AND posted_at > now() - interval '2 hours'": "only text",
+		"SELECT count(*) FROM notifications WHERE created_at <= now()":                                                 "future",
+		"SELECT count(*) FROM notifications WHERE device_id = '" + stranger + "'":                                      "text time",
+		"SELECT count(*) FROM notifications WHERE device_id = 'unknown'":                                               "nobody",
+		"SELECT count(*) FROM notifications WHERE char_length(app_id) = 255":                                           "long app",
+	} {
+		if w.count(query+target, id) != 1 {
+			t.Errorf("%s was not imported as expected", id)
+		}
+	}
+}
