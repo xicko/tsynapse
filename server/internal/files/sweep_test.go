@@ -254,6 +254,15 @@ func (h *harness) wantForeign() {
 	}
 }
 
+func (h *harness) storedBytes(id string) int64 {
+	h.t.Helper()
+	var stored int64
+	if err := h.fixture.Dependencies.Database.QueryRow(h.t.Context(), "SELECT received_bytes FROM files WHERE id = $1", id).Scan(&stored); err != nil {
+		h.t.Fatal(err)
+	}
+	return stored
+}
+
 func (h *harness) rows() int {
 	h.t.Helper()
 	var count int

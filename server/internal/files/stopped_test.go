@@ -73,7 +73,9 @@ func TestWhatIsArrivingIsNeverTakenAway(t *testing.T) {
 
 	h.clock.advance(time.Minute)
 	h.sweep()
-	h.wantOnDisk(upload.ID, true)
+	if stored := h.storedBytes(upload.ID); stored != 200 {
+		t.Fatalf("%d bytes are stored, want 200", stored)
+	}
 	h.clock.advance(2 * uploadLifetime)
 	h.sweep()
 	if available := h.available(); available != 100 {
