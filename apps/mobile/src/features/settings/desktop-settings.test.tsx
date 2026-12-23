@@ -190,6 +190,15 @@ test('receiving stays off when no folder is chosen', async () => {
   expect(button('Receive files on this computer')).not.toBeChecked();
 });
 
+test('a computer stays awake while it works, until its owner says no', async () => {
+  await open();
+  const stayAwake = button('Stay awake while working');
+  expect(stayAwake).toBeChecked();
+  expect(screen.getByText(/On battery it does so only above 20%/)).toBeOnTheScreen();
+  fireEvent.press(stayAwake);
+  await waitFor(() => expect(shell.calls.setStayAwake).toHaveBeenCalledWith(false));
+});
+
 test('the state of the node is told in words', async () => {
   await open({
     nodeReport: {

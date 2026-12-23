@@ -8,6 +8,7 @@
   "agentFolders": [],
   "receiveFolder": null,
   "mirror": false,
+  "stayAwake": true,
   "tray": true,
   "notifications": true,
   "nodeReport": { "status": { "state": "off" }, "missing": [] },

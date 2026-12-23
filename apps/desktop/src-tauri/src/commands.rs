@@ -122,6 +122,15 @@ pub async fn set_mirror(
 }
 
 #[tauri::command]
+pub fn set_stay_awake(desktop: App<'_>, on: bool) -> Result<()> {
+    desktop.change(|settings| {
+        settings.stay_awake = on;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn add_agent_folder(
     desktop: App<'_>,
     questions: State<'_, Questions>,

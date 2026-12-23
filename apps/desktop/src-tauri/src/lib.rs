@@ -110,6 +110,7 @@ fn run() -> tauri::Result<()> {
             commands::remove_agent_folder,
             commands::set_receive,
             commands::set_start_at_login,
+            commands::set_stay_awake,
             commands::set_tray,
             commands::set_notifications,
             commands::check_for_update,

@@ -26,6 +26,7 @@ pub struct Settings {
     pub agent_folders: Vec<String>,
     pub receive_folder: Option<String>,
     pub mirror: bool,
+    pub stay_awake: bool,
     pub tray: bool,
     pub notifications: bool,
 }
@@ -42,6 +43,7 @@ impl Default for Settings {
             agent_folders: Vec::new(),
             receive_folder: None,
             mirror: false,
+            stay_awake: true,
             tray: true,
             notifications: true,
         }
@@ -126,6 +128,7 @@ mod tests {
             agent_folders: vec!["/work/one".into()],
             receive_folder: Some("/work/received".into()),
             mirror: true,
+            stay_awake: false,
             tray: false,
             ..Settings::default()
         }
@@ -170,7 +173,7 @@ mod tests {
         fs::write(folder.path().join("settings.json"), text).unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
-        assert!(settings.node && settings.tray && !settings.mirror);
+        assert!(settings.node && settings.tray && settings.stay_awake && !settings.mirror);
     }
 
     #[test]

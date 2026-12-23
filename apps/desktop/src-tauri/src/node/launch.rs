@@ -47,6 +47,9 @@ impl Launch {
             variables.push(("TSYN_HUB_DEVICE", device));
         }
         variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
+        if !settings.stay_awake {
+            variables.push(("TSYN_NODE_STAY_AWAKE", "false".into()));
+        }
         Some(Self {
             reads_notifications,
             ..Self::new("node", hub, variables)
@@ -290,6 +293,22 @@ mod tests {
             ("battery,wake,adb".into(), None),
             "nobody knows which hub was agreed to"
         );
+    }
+
+    #[test]
+    fn the_node_is_told_when_the_computer_may_sleep() {
+        let told = |stay_awake| {
+            let launch = Launch::node(&Settings {
+                stay_awake,
+                ..settings()
+            });
+            value(
+                &launch.unwrap().environment([], None, None),
+                "TSYN_NODE_STAY_AWAKE",
+            )
+        };
+        assert_eq!(told(true), None);
+        assert_eq!(told(false).as_deref(), Some("false"));
     }
 
     #[test]

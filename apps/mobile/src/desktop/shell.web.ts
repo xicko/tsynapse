@@ -21,6 +21,7 @@ const shell: DesktopShell = {
   setTerminal: (on) => call('set_terminal', { on }),
   setAgent: (on) => call('set_agent', { on }),
   setMirror: (on) => call('set_mirror', { on }),
+  setStayAwake: (on) => call('set_stay_awake', { on }),
   addAgentFolder: () => call('add_agent_folder'),
   removeAgentFolder: (folder) => call('remove_agent_folder', { folder }),
   setReceive: (on) => call('set_receive', { on }),
