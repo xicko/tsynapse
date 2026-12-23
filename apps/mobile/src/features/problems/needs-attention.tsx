@@ -16,7 +16,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
   return (
     <Card testID="problem" gap="$2.5" borderColor={urgent ? '$dangerText' : '$borderColor'}>
       <YStack gap="$1">
-        <Text fontSize="$4" fontWeight="600" color={muted ? '$color' : '$dangerText'}>
+        <Text fontSize="$4" fontWeight="600" color={urgent && !muted ? '$dangerText' : '$color'}>
           {title}
         </Text>
         {detail ? <Text color="$color">{detail}</Text> : null}
