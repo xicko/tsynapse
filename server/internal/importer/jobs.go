@@ -4,10 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/netip"
-	"net/url"
 	"strconv"
-	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -23,7 +20,6 @@ const (
 	jobLimit       = 100
 	longestJobName = 100
 	longestMessage = 500
-	longestURL     = 2000
 	defaultMessage = "Take a break"
 	defaultJobName = "Job of tsync"
 )
@@ -179,31 +175,4 @@ func (r *run) parametersOf(item tsync.Job) (kind string, parameters jobParameter
 	default:
 		return "", jobParameters{}, "tsync has no such kind of job"
 	}
-}
-
-func addressOf(text string) (address, problem string) {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return "", "it checks the wake nodes of tsync and has no address. tsynapse watches its nodes by itself"
-	}
-	parsed, err := url.Parse(text)
-	if err != nil || parsed.Scheme != "http" && parsed.Scheme != "https" || parsed.Hostname() == "" ||
-		parsed.User != nil || len(text) > longestURL || !utf8.ValidString(text) || !isPort(parsed.Port()) {
-		return "", "tsynapse does not accept the address that it checks"
-	}
-	host := strings.TrimSuffix(strings.ToLower(parsed.Hostname()), ".")
-	number, err := netip.ParseAddr(host)
-	isLocal := err == nil && (number.Unmap().IsLoopback() || number.Unmap().IsUnspecified())
-	if isLocal || host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return "", "it checks an address of the computer that runs tsync. Add it by hand with the tailnet address of that computer"
-	}
-	return text, ""
-}
-
-func isPort(text string) bool {
-	if text == "" {
-		return true
-	}
-	number, err := strconv.ParseUint(text, 10, 16)
-	return err == nil && number > 0
 }

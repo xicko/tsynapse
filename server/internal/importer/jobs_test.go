@@ -81,6 +81,8 @@ func TestJobsThatCannotBeImported(t *testing.T) {
 		{job("local", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://localhost:3000"}), "the computer that runs tsync"},
 		{job("loopback", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://127.0.0.1"}), "the computer that runs tsync"},
 		{job("mapped", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://[::ffff:127.0.0.1]/"}), "the computer that runs tsync"},
+		{job("carried", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://[::127.0.0.1]/"}), "the computer that runs tsync"},
+		{job("link-local", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://169.254.10.1/"}), "does not check link-local"},
 		{job("login", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "https://me:pw@site.example"}), "does not accept the address"},
 		{job("scheme", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "ftp://site.example"}), "does not accept the address"},
 		{job("port", "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://site.example:0"}), "does not accept the address"},
@@ -97,6 +99,43 @@ func TestJobsThatCannotBeImported(t *testing.T) {
 		for _, reason := range reasons {
 			w.wantReason(report, kindJobs, reason)
 		}
+	}
+}
+
+func TestTheHubAcceptsEveryAddressThatIsImported(t *testing.T) {
+	w := newWorld(t)
+	hosts := []string{
+		"0.0.0.0", "0.1.2.3", "1.0.0.0", "126.255.255.255", "127.0.0.1", "127.255.255.254", "128.0.0.0",
+		"169.253.255.255", "169.254.10.1", "169.254.169.254", "169.255.0.0", "168.63.129.15", "168.63.129.16", "192.0.0.192", "192.0.0.193",
+		"223.255.255.255", "224.0.0.1", "239.255.255.255", "240.0.0.1", "255.255.255.255",
+		"100.64.0.9", "100.100.100.100", "100.100.100.101", "100.100.100.200", "10.0.0.5", "192.168.0.20", "192.0.2.10",
+		"[::]", "[::1]", "[::2]", "[::127.0.0.1]", "[::192.0.2.10]", "[::ffff:127.0.0.1]", "[::ffff:192.0.2.10]", "[::ffff:169.254.169.254]",
+		"[::ffff:0:169.254.169.254]", "[::ffff:0:10.0.0.5]", "[fe7f::1]", "[fe80::1]", "[fe80::1%25en0]", "[febf::1]", "[fec0::1]", "[ff02::1]",
+		"[fd00:ec2::254]", "[fd00:ec3::254]", "[fd20:ce::254]", "[fd20:ce::253]", "[fd7a:115c:a1e0::53]", "[fd7a:115c:a1e0::54]",
+		"[64:ff9b::7f00:1]", "[64:ff9b::808:808]", "[64:ff9b:1::a00:5]", "[64:ff9b:2::a00:5]", "[2002:a9fe:a9fe::]", "[2002:808:808::7f00:1]",
+		"[fd7a:115c:a1e0:b1a:0:7:7f00:1]", "[fd7a:115c:a1e0:b1a:0:7:a00:5]", "[2001:db8::1]",
+		"localhost", "LOCALHOST", "localhost.", "site.localhost", "localhost.example", "site.example", "metadata.example",
+	}
+	for _, host := range hosts {
+		w.insert(tsync.Jobs, job(host, "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://" + host + ":8080/health"}))
+	}
+	w.run()
+	api := coretest.Serve(t, jobs.New(w.fixture.Dependencies), coretest.Caller)
+	accepted := 0
+	for _, host := range hosts {
+		imported := w.count("SELECT count(*) FROM jobs WHERE name = $1", host) == 1
+		if imported {
+			accepted++
+		}
+		response := api.Post("/jobs", map[string]any{
+			"name": "again " + host, "kind": "health_check", "schedule": "0 9 * * *", "parameters": map[string]any{"url": "http://" + host + ":8080/health"},
+		})
+		if (response.Code == http.StatusCreated) != imported {
+			t.Errorf("%s: imported %t, but the hub answers %d", host, imported, response.Code)
+		}
+	}
+	if accepted == 0 || accepted == len(hosts) {
+		t.Errorf("%d of %d addresses were imported", accepted, len(hosts))
 	}
 }
 
