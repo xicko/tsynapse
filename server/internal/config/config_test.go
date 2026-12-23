@@ -15,6 +15,15 @@ func TestLoadHub(t *testing.T) {
 		"production on a tailnet address": {
 			map[string]string{"TSYN_LISTEN": "100.64.0.1:7420", "TSYN_ALLOWED_LOGINS": "me@example.com"}, true,
 		},
+		"production on its own tailnet address": {
+			map[string]string{"TSYN_LISTEN": "tailscale:7420", "TSYN_ALLOWED_LOGINS": "me@example.com"}, true,
+		},
+		"development on its tailnet address": {
+			map[string]string{"TSYN_ENV": "development", "TSYN_LISTEN": "tailscale:7420"}, false,
+		},
+		"another name": {
+			map[string]string{"TSYN_LISTEN": "hub.example.ts.net:7420", "TSYN_ALLOWED_LOGINS": "me@example.com"}, false,
+		},
 		"development on loopback":   {map[string]string{"TSYN_ENV": "development"}, true},
 		"production without logins": {map[string]string{}, false},
 		"every interface": {

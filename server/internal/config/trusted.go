@@ -12,12 +12,25 @@ import (
 )
 
 var (
+	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake}
 	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
 	deviceID    = regexp.MustCompile(`^(n[0-9A-Za-z]+[A-Z]|[0-9]+)$`)
 	magicDNS    = regexp.MustCompile(`^[0-9a-z-]+(\.[0-9a-z-]+)+$`)
 	errNoDevice = errors.New("is neither a device id such as nTESTa1CNTRL nor a full MagicDNS name such as laptop.example.ts.net")
 	errAddress  = errors.New("is an address, use the device id or the full MagicDNS name")
 )
+
+func Capabilities() []string {
+	names := make([]string, 0, len(open)+len(restricted))
+	for _, capability := range slices.Concat(open, restricted) {
+		names = append(names, string(capability))
+	}
+	return names
+}
+
+func NeedsTrust(capability string) bool {
+	return slices.Contains(restricted, nodelink.Capability(capability))
+}
 
 type TrustedNodes map[nodelink.Capability]Trusted
 

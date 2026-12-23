@@ -29,6 +29,7 @@ type Hub struct {
 	AllowedOrigins        []string      `env:"ALLOWED_ORIGINS" envDefault:"tauri://localhost,http://tauri.localhost"`
 	AllowedHosts          []string      `env:"ALLOWED_HOSTS"`
 	WebDir                string        `env:"WEB_DIR"`
+	ProgramsDir           string        `env:"PROGRAMS_DIR"`
 	FilesDir              string        `env:"FILES_DIR" envDefault:"/var/lib/tsynapse/files"`
 	NotificationRetention time.Duration `env:"NOTIFICATION_RETENTION" envDefault:"720h"`
 	AppAliases            AppAliases    `env:"APP_ALIASES"`
@@ -49,13 +50,15 @@ type Node struct {
 	ADBPath         string     `env:"ADB_PATH" envDefault:"adb"`
 	Shell           string     `env:"NODE_SHELL"`
 	AgentRoots      []string   `env:"AGENT_ROOTS"`
-	ReceiveDir      string     `env:"RECEIVE_DIR"`
-	ReceivePort     uint16     `env:"RECEIVE_PORT"`
-
-	NotificationReader string `env:"NOTIFICATION_READER"`
+	LogFile         string     `env:"LOG_FILE"`
+	SearchPath      string     `env:"NODE_PATH"`
 }
 
-const prefix = "TSYN_"
+const (
+	prefix = "TSYN_"
+
+	OwnTailnetAddress = "tailscale"
+)
 
 func LoadHub() (Hub, error) {
 	hub, err := env.ParseAsWithOptions[Hub](env.Options{Prefix: prefix})
@@ -69,7 +72,15 @@ func LoadHub() (Hub, error) {
 }
 
 func LoadNode() (Node, error) {
-	node, err := env.ParseAsWithOptions[Node](env.Options{Prefix: prefix})
+	return parseNode(env.Options{Prefix: prefix})
+}
+
+func LoadNodeFrom(values map[string]string) (Node, error) {
+	return parseNode(env.Options{Prefix: prefix, Environment: values})
+}
+
+func parseNode(options env.Options) (Node, error) {
+	node, err := env.ParseAsWithOptions[Node](options)
 	if err != nil {
 		return Node{}, fmt.Errorf("read node settings: %w", err)
 	}
@@ -80,22 +91,32 @@ func (h Hub) validate() error {
 	if h.Environment != Development && h.Environment != Production {
 		return fmt.Errorf("TSYN_ENV must be %q or %q", Development, Production)
 	}
+	if err := h.validateListen(); err != nil {
+		return err
+	}
+	if h.Environment == Production && len(h.AllowedLogins) == 0 && len(h.AllowedTags) == 0 {
+		return errors.New("set TSYN_ALLOWED_LOGINS or TSYN_ALLOWED_TAGS")
+	}
+	return nil
+}
+
+func (h Hub) validateListen() error {
 	host, _, err := net.SplitHostPort(h.Listen)
 	if err != nil {
 		return fmt.Errorf("TSYN_LISTEN: %w", err)
 	}
+	if host == OwnTailnetAddress && h.Environment == Production {
+		return nil
+	}
 	address, err := netip.ParseAddr(host)
 	if err != nil {
-		return fmt.Errorf("TSYN_LISTEN must use an IP address: %w", err)
+		return fmt.Errorf("TSYN_LISTEN must use an IP address or, outside development mode, the word %q: %w", OwnTailnetAddress, err)
 	}
 	if address.IsUnspecified() {
 		return errors.New("TSYN_LISTEN must be one address, not every interface")
 	}
 	if h.Environment == Development && !address.IsLoopback() {
 		return errors.New("development mode only listens on loopback")
-	}
-	if h.Environment == Production && len(h.AllowedLogins) == 0 && len(h.AllowedTags) == 0 {
-		return errors.New("set TSYN_ALLOWED_LOGINS or TSYN_ALLOWED_TAGS")
 	}
 	return nil
 }
