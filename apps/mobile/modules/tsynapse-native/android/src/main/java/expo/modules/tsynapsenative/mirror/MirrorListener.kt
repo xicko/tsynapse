@@ -6,19 +6,56 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.logFailure
 
 internal class MirrorListener : NotificationListenerService() {
+  override fun onListenerConnected() {
+    isConnected = true
+    Services.of(this).listenerConnected(shownNow())
+  }
+
   override fun onNotificationPosted(notification: StatusBarNotification?) {
     if (notification != null) Services.of(this).mirror.posted(notification)
   }
 
   override fun onNotificationRemoved(notification: StatusBarNotification?) {
-    if (notification != null) Services.of(this).mirror.removed(notification)
+    if (notification != null) Services.of(this).mirror.removed(notification, byOwnerOrApp = false)
   }
 
-  override fun onListenerDisconnected() = bindAgain(this)
+  override fun onNotificationRemoved(notification: StatusBarNotification?, ranking: RankingMap?, reason: Int) {
+    if (notification != null) Services.of(this).mirror.removed(notification, byOwnerOrApp = reason in dismissals)
+  }
+
+  override fun onListenerDisconnected() {
+    isConnected = false
+    bindAgain(this)
+  }
+
+  override fun onDestroy() {
+    isConnected = false
+    super.onDestroy()
+  }
+
+  private fun shownNow(): List<StatusBarNotification> = try {
+    activeNotifications?.filterNotNull().orEmpty()
+  } catch (failure: RuntimeException) {
+    logFailure("reading what is shown", failure)
+    emptyList()
+  }
 
   companion object {
+    private val dismissals = setOf(
+      REASON_CLICK,
+      REASON_CANCEL,
+      REASON_CANCEL_ALL,
+      REASON_APP_CANCEL,
+      REASON_APP_CANCEL_ALL,
+      REASON_GROUP_SUMMARY_CANCELED,
+    )
+
+    @Volatile
+    private var isConnected = false
+
     fun component(context: Context) = ComponentName(context, MirrorListener::class.java)
 
     fun isAllowed(context: Context): Boolean =
@@ -26,6 +63,10 @@ internal class MirrorListener : NotificationListenerService() {
 
     fun bindAgain(context: Context) {
       if (isAllowed(context)) requestRebind(component(context))
+    }
+
+    fun bindIfAway(context: Context) {
+      if (!isConnected) bindAgain(context)
     }
   }
 }

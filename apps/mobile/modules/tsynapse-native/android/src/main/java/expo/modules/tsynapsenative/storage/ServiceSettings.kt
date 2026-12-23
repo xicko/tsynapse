@@ -1,8 +1,18 @@
 package expo.modules.tsynapsenative.storage
 
-import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.core.database.sqlite.transaction
+import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
+import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
+import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
+import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
+import expo.modules.tsynapsenative.storage.SettingName.DEVICE_ID
+import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
+import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
+import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
+import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
+import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
+import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 
 internal enum class Connection(val value: String) {
   OK("ok"),
@@ -10,12 +20,19 @@ internal enum class Connection(val value: String) {
   REFUSED("refused"),
 }
 
-internal class ServiceSettings(private val database: ServiceDatabase) {
+private const val MOST_OPENED_MESSAGES = 100
+
+private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT)
+
+internal class ServiceSettings(
+  private val database: ServiceDatabase,
+  private val now: () -> Long = System::currentTimeMillis,
+) {
   val hubUrl: String?
-    get() = database.readableDatabase.read(HUB_URL)
+    get() = database.readableDatabase.readSetting(HUB_URL)
 
   val deviceId: String?
-    get() = database.readableDatabase.read(DEVICE_ID)
+    get() = database.readableDatabase.readSetting(DEVICE_ID)
 
   val hubIsOnTailnet: Boolean
     get() = isOn(ON_TAILNET, default = false)
@@ -29,98 +46,68 @@ internal class ServiceSettings(private val database: ServiceDatabase) {
     set(enabled) = write(CONNECTION_NOTICES, enabled.toString())
 
   var announcedConnection: Connection
-    get() = database.readableDatabase.read(ANNOUNCED_CONNECTION).let { saved ->
+    get() = database.readableDatabase.readSetting(ANNOUNCED_CONNECTION).let { saved ->
       Connection.entries.find { it.value == saved } ?: Connection.OK
     }
     set(connection) = write(ANNOUNCED_CONNECTION, connection.value)
 
   val adbPort: Int?
-    get() = database.readableDatabase.read(ADB_PORT)?.toIntOrNull()
+    get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()
 
   val pushTokenIsOutdated: Boolean
     get() = isOn(PUSH_OUTDATED, default = false)
 
   fun useHub(hubUrl: String): Boolean = database.writableDatabase.transaction {
-    val previous = read(HUB_URL)
+    val previous = readSetting(HUB_URL)
     if (previous != hubUrl) {
-      delete("waiting", null, null)
-      perHub.forEach { forget(it) }
-      save(HUB_URL, hubUrl)
-      if (previous != null) save(PUSH_OUTDATED, true.toString())
+      setQueueAside(now())
+      perHub.forEach { forgetSetting(it) }
+      saveSetting(HUB_URL, hubUrl)
+      if (previous != null) saveSetting(PUSH_OUTDATED, true.toString())
     }
     previous != hubUrl
   }
 
-  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean) =
+  fun rememberDevice(hubUrl: String, deviceId: String, onTailnet: Boolean, hubId: String? = null) =
     ifStillUsing(hubUrl) {
-      save(DEVICE_ID, deviceId)
-      if (onTailnet) save(ON_TAILNET, true.toString())
+      saveSetting(DEVICE_ID, deviceId)
+      if (hubId != null) saveSetting(HUB_ID, hubId)
+      if (onTailnet) saveSetting(ON_TAILNET, true.toString())
+      giveQueueTo(hubId, now())
     }
 
   fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String): Boolean =
-    database.readableDatabase.read(PUSH_SENT) == sentTo(hubUrl, deviceId, fingerprint)
+    database.readableDatabase.readSetting(PUSH_SENT) == sentTo(hubUrl, deviceId, fingerprint)
 
   fun rememberPushToken(hubUrl: String, deviceId: String, fingerprint: String) =
-    ifStillUsing(hubUrl) { save(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint)) }
+    ifStillUsing(hubUrl) { saveSetting(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint)) }
 
   fun forgetSentPushToken() {
-    database.writableDatabase.forget(PUSH_SENT)
+    database.writableDatabase.forgetSetting(PUSH_SENT)
   }
 
   fun pushTokenWasRenewed() {
-    database.writableDatabase.forget(PUSH_OUTDATED)
+    database.writableDatabase.forgetSetting(PUSH_OUTDATED)
   }
 
   fun rememberAdbPort(port: Int) = write(ADB_PORT, port.toString())
 
   fun rememberOpenedMessage(messageId: String): Boolean = database.writableDatabase.transaction {
-    val opened = read(OPENED_MESSAGES)?.lines().orEmpty()
+    val opened = readSetting(OPENED_MESSAGES)?.lines().orEmpty()
     val isNew = messageId !in opened
-    if (isNew) save(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
+    if (isNew) saveSetting(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
     isNew
   }
 
   private fun sentTo(hubUrl: String, deviceId: String, fingerprint: String) = "$hubUrl $deviceId $fingerprint"
 
   private fun isOn(name: String, default: Boolean): Boolean =
-    database.readableDatabase.read(name)?.toBooleanStrictOrNull() ?: default
+    database.readableDatabase.readSetting(name)?.toBooleanStrictOrNull() ?: default
 
-  private fun write(name: String, value: String) = database.writableDatabase.save(name, value)
+  private fun write(name: String, value: String) = database.writableDatabase.saveSetting(name, value)
 
   private fun ifStillUsing(hubUrl: String, change: SQLiteDatabase.() -> Unit) =
     database.writableDatabase.transaction {
-      if (read(HUB_URL) == hubUrl) change()
+      if (readSetting(HUB_URL) == hubUrl) change()
     }
-
-  private fun SQLiteDatabase.read(name: String): String? =
-    rawQuery("SELECT value FROM settings WHERE name = ?", arrayOf(name)).use { rows ->
-      if (rows.moveToFirst()) rows.getString(0) else null
-    }
-
-  private fun SQLiteDatabase.save(name: String, value: String) {
-    val row = ContentValues(2).apply {
-      put("name", name)
-      put("value", value)
-    }
-    insertWithOnConflict("settings", null, row, SQLiteDatabase.CONFLICT_REPLACE)
-  }
-
-  private fun SQLiteDatabase.forget(name: String) {
-    delete("settings", "name = ?", arrayOf(name))
-  }
-
-  private companion object {
-    const val HUB_URL = "hub-url"
-    const val DEVICE_ID = "device-id"
-    const val ON_TAILNET = "hub-on-tailnet"
-    const val ANNOUNCED_CONNECTION = "announced-connection"
-    const val CONNECTION_SERVICE = "connection-service"
-    const val CONNECTION_NOTICES = "connection-notices"
-    const val PUSH_SENT = "push-token-sent"
-    const val PUSH_OUTDATED = "push-token-outdated"
-    const val OPENED_MESSAGES = "opened-messages"
-    const val ADB_PORT = "adb-port"
-    const val MOST_OPENED_MESSAGES = 100
-    val perHub = listOf(DEVICE_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT)
-  }
 }

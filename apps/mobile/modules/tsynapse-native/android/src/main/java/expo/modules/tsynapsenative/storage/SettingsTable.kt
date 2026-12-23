@@ -1,0 +1,39 @@
+package expo.modules.tsynapsenative.storage
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+
+internal object SettingName {
+  const val HUB_URL = "hub-url"
+  const val HUB_ID = "hub-id"
+  const val DEVICE_ID = "device-id"
+  const val ON_TAILNET = "hub-on-tailnet"
+  const val ANNOUNCED_CONNECTION = "announced-connection"
+  const val CONNECTION_SERVICE = "connection-service"
+  const val CONNECTION_NOTICES = "connection-notices"
+  const val PUSH_SENT = "push-token-sent"
+  const val PUSH_OUTDATED = "push-token-outdated"
+  const val OPENED_MESSAGES = "opened-messages"
+  const val ADB_PORT = "adb-port"
+  const val QUEUE_ID = "queue-id"
+  const val QUEUE_OF_HUB = "queue-of-hub"
+  const val QUEUE_OF_HUB_UNTIL = "queue-of-hub-until"
+  const val MIRRORS_SINCE = "mirrors-since"
+}
+
+internal fun SQLiteDatabase.readSetting(name: String): String? =
+  rawQuery("SELECT value FROM settings WHERE name = ?", arrayOf(name)).use { rows ->
+    if (rows.moveToFirst()) rows.getString(0) else null
+  }
+
+internal fun SQLiteDatabase.saveSetting(name: String, value: String) {
+  val row = ContentValues(2).apply {
+    put("name", name)
+    put("value", value)
+  }
+  insertWithOnConflict("settings", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+}
+
+internal fun SQLiteDatabase.forgetSetting(name: String) {
+  delete("settings", "name = ?", arrayOf(name))
+}

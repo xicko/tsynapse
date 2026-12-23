@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import android.database.SQLException
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.Outbox
@@ -7,43 +8,93 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val MOST_IN_MEMORY = 200
 
 internal class NotificationMirror(
   private val filter: NotificationFilter,
   private val reader: NotificationReader,
+  private val keeper: NotificationKeeper,
   private val outbox: Outbox,
   private val delivery: Delivery,
+  private val pause: DeliveryPause,
   private val scope: CoroutineScope,
   private val inOrder: CoroutineDispatcher,
   private val deliverLater: () -> Unit,
+  private val gatheringMillis: Long = 2_000,
 ) {
-  private val repeats = RepeatFilter()
   private val stored = Channel<Unit>(Channel.CONFLATED)
+  private val arrivals = Channel<Unit>(Channel.CONFLATED)
+  private val notStored = ArrayDeque<SeenNotification>()
 
   init {
     scope.launch {
-      for (signal in stored) deliver()
+      for (signal in stored) {
+        deliver()
+        delay(gatheringMillis)
+      }
+    }
+    scope.launch {
+      for (signal in arrivals) {
+        delay(gatheringMillis)
+        arrivals.tryReceive()
+        pause.end()
+        attempt("looking for waiting notifications") { if (outbox.size > 0) stored.trySend(Unit) }
+      }
     }
   }
 
   fun posted(notification: StatusBarNotification) {
     if (!filter.accepts(notification)) return
-    scope.launch(inOrder) { store(notification) }
+    scope.launch(inOrder) { attempt("storing a notification") { store(notification) } }
   }
 
-  fun removed(notification: StatusBarNotification) {
-    scope.launch(inOrder) { repeats.forget(notification.key) }
+  fun removed(notification: StatusBarNotification, byOwnerOrApp: Boolean) {
+    scope.launch(inOrder) {
+      attempt("removing a notification") { keeper.removed(notification.key, byOwnerOrApp) }
+    }
   }
 
-  private fun store(notification: StatusBarNotification) = try {
-    val content = reader.read(notification)
-    val isNew = content != null &&
-      !repeats.isRepeat(notification.key, content, notification.notification.`when`)
-    if (content != null && isNew && outbox.add(content.toJson())) stored.trySend(Unit)
-    Unit
+  fun listenerConnected(active: List<StatusBarNotification>) {
+    scope.launch(inOrder) {
+      attempt("catching up") {
+        val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull(::read)
+        if (keeper.catchUp(seen)) deliverSoon()
+      }
+    }
+  }
+
+  fun networkArrived() {
+    arrivals.trySend(Unit)
+  }
+
+  private fun read(notification: StatusBarNotification): SeenNotification? =
+    reader.read(notification)?.let { SeenNotification(notification, it) }
+
+  private fun store(notification: StatusBarNotification) {
+    notStored += read(notification) ?: return
+    if (notStored.size > MOST_IN_MEMORY) notStored.removeFirst()
+    var hasNews = false
+    while (notStored.isNotEmpty()) {
+      hasNews = keep(notStored.first()) || hasNews
+      notStored.removeFirst()
+    }
+    if (hasNews) deliverSoon()
+  }
+
+  private fun keep(seen: SeenNotification): Boolean = try {
+    keeper.keep(seen)
+  } catch (failure: SQLException) {
+    throw failure
   } catch (failure: RuntimeException) {
-    logFailure("storing a notification", failure)
+    logFailure("reading a notification", failure)
+    false
+  }
+
+  private fun deliverSoon() {
+    if (pause.isOver) stored.trySend(Unit)
   }
 
   private suspend fun deliver() {
@@ -56,5 +107,11 @@ internal class NotificationMirror(
       false
     }
     if (!delivered) deliverLater()
+  }
+
+  private inline fun attempt(action: String, change: () -> Unit) = try {
+    change()
+  } catch (failure: RuntimeException) {
+    logFailure(action, failure)
   }
 }

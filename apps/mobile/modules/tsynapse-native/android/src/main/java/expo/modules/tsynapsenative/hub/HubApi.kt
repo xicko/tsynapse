@@ -11,8 +11,12 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.Buffer
+import okio.GzipSink
+import okio.buffer
 import org.json.JSONObject
 import java.io.IOException
 import java.io.Reader
@@ -27,6 +31,10 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     .proxy(Proxy.NO_PROXY)
     .addNetworkInterceptor(tailnetGuard)
     .build()
+  private val patientClient = client.newBuilder()
+    .callTimeout(limitMillis * 3, TimeUnit.MILLISECONDS)
+    .readTimeout(limitMillis * 3, TimeUnit.MILLISECONDS)
+    .build()
 
   suspend fun me(hubUrl: String): HubAnswer = send(hubUrl, listOf("me")) { get() }
 
@@ -36,16 +44,28 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   suspend fun mirror(hubUrl: String, deviceId: String, notification: String): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "notifications")) { post(json(notification)) }
 
-  suspend fun savePushToken(hubUrl: String, deviceId: String, token: String, accepts: String? = null): HubAnswer =
+  suspend fun mirrorBatch(hubUrl: String, deviceId: String, batch: String): HubAnswer =
+    send(hubUrl, listOf("devices", deviceId, "notifications", "batch"), patientClient) {
+      header("Content-Encoding", "gzip").post(zipped(batch))
+    }
+
+  suspend fun savePushToken(hubUrl: String, deviceId: String, token: String): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "push-tokens", "fcm")) {
       put(json(JSONObject().put("token", token).putOpt("accepts", accepts).toString()))
     }
 
   private fun json(text: String) = text.toRequestBody(jsonType)
 
+  private fun zipped(text: String): RequestBody {
+    val packed = Buffer()
+    GzipSink(packed).buffer().use { it.writeUtf8(text) }
+    return packed.readByteString().toRequestBody(jsonType)
+  }
+
   private suspend fun send(
     hubUrl: String,
     path: List<String>,
+    client: OkHttpClient = this.client,
     prepare: Request.Builder.() -> Request.Builder,
   ): HubAnswer {
     val address = address(hubUrl, path) ?: return HubAnswer.Unreachable
@@ -81,27 +101,36 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   }
 
   private fun readBody(response: Response, route: RouteTaken): HubAnswer = try {
-    HubAnswer.Accepted(readDeviceId(response.peekBody(LONGEST_ANSWER).charStream()), route.onTailnet)
+    val fields = readFields(response.peekBody(LONGEST_ANSWER).charStream())
+    HubAnswer.Accepted(
+      deviceId = fields["deviceId"]?.ifBlank { null },
+      onTailnet = route.onTailnet,
+      hubId = fields["hubId"]?.ifBlank { null },
+      lastSequence = fields["lastSequence"]?.toLongOrNull(),
+    )
   } catch (_: IOException) {
     HubAnswer.Unreachable
   } catch (_: IllegalStateException) {
     HubAnswer.Unreachable
   }
 
-  private fun readDeviceId(answer: Reader): String? = JsonReader(answer).use { json ->
-    var deviceId: String? = null
+  private fun readFields(answer: Reader): Map<String, String> = JsonReader(answer).use { json ->
+    val fields = mutableMapOf<String, String>()
     json.beginObject()
     while (json.hasNext()) {
-      val isDeviceId = json.nextName() == "deviceId" && json.peek() == JsonToken.STRING
-      if (isDeviceId) deviceId = json.nextString() else json.skipValue()
+      val name = json.nextName()
+      val isWanted = json.peek() == wantedFields[name]
+      if (isWanted) fields[name] = json.nextString() else json.skipValue()
     }
     json.endObject()
     if (json.peek() != JsonToken.END_DOCUMENT) throw IOException("the answer goes on after its end")
-    deviceId?.takeIf { it.isNotBlank() }
+    fields
   }
 
   private companion object {
     const val LONGEST_ANSWER = 64L * 1024
     val jsonType = "application/json".toMediaType()
+    val wantedFields =
+      mapOf("deviceId" to JsonToken.STRING, "hubId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)
   }
 }

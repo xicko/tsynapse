@@ -4,21 +4,80 @@ import android.app.Notification
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat.MessagingStyle
+import androidx.core.app.Person
+import java.util.concurrent.TimeUnit
+
+internal data class ChatMessage(val content: MirroredNotification, val sender: String, val sentAt: Long)
+
+internal sealed interface Reading {
+  data class Whole(val content: MirroredNotification) : Reading
+
+  data class Chat(val messages: List<ChatMessage>) : Reading
+}
+
+private val fastestClock = TimeUnit.MINUTES.toMillis(1)
 
 internal class NotificationReader(private val packages: PackageManager) {
-  fun read(posted: StatusBarNotification): MirroredNotification? {
+  fun read(posted: StatusBarNotification): Reading? {
+    val whole = readWhole(posted)
+    val messages = readMessages(posted, whole)
+    return when {
+      messages.isNotEmpty() -> Reading.Chat(messages)
+      whole.title.isEmpty() && whole.body.isEmpty() -> null
+      else -> Reading.Whole(whole)
+    }
+  }
+
+  private fun readWhole(posted: StatusBarNotification): MirroredNotification {
     val extras = posted.notification.extras
-    val title = extras.text(Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG)
-    val body = extras.text(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT).ifEmpty { extras.lines() }
-    if (title.isEmpty() && body.isEmpty()) return null
     return MirroredNotification(
       appId = posted.packageName,
       appName = appName(posted.packageName),
-      title = title,
-      body = body,
+      title = extras.text(Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG),
+      body = extras.text(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT).ifEmpty { extras.lines() },
       conversation = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
       postedAt = posted.postTime,
     )
+  }
+
+  private fun readMessages(posted: StatusBarNotification, whole: MirroredNotification): List<ChatMessage> {
+    val style = MessagingStyle.extractMessagingStyleFromNotification(posted.notification) ?: return emptyList()
+    return style.messages.filterNot { it.isFromOwner(style.user) }.mapNotNull { message ->
+      val body = message.text?.toString()?.trim().orEmpty().ifEmpty { wordFor(message.dataMimeType) }
+      val sender = message.person?.name?.toString()?.trim().orEmpty()
+      if (body.isEmpty()) return@mapNotNull null
+      val isBelievable = message.timestamp in 1..posted.postTime + fastestClock
+      val content = whole.copy(
+        title = titleOf(sender, style, whole),
+        body = body,
+        postedAt = if (isBelievable) message.timestamp else posted.postTime,
+      )
+      ChatMessage(content, sender, message.timestamp)
+    }
+  }
+
+  private fun titleOf(sender: String, style: MessagingStyle, whole: MirroredNotification): String = when {
+    sender.isEmpty() -> whole.title
+    style.isGroupConversation && whole.conversation.isNotEmpty() -> "${whole.conversation}: $sender"
+    else -> sender
+  }
+
+  private fun MessagingStyle.Message.isFromOwner(owner: Person): Boolean {
+    val sender = person ?: return true
+    return if (sender.key != null || owner.key != null) {
+      sender.key == owner.key
+    } else {
+      sender.name?.toString() == owner.name?.toString()
+    }
+  }
+
+  private fun wordFor(mimeType: String?): String = when (mimeType?.substringBefore('/')) {
+    null -> ""
+    "image" -> "Picture"
+    "video" -> "Video"
+    "audio" -> "Audio"
+    else -> "File"
   }
 
   private fun appName(packageName: String): String = try {

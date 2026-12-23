@@ -9,6 +9,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
+import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
 import expo.modules.tsynapsenative.testing.waitUntil
@@ -89,7 +90,7 @@ class ScheduleTest {
   @Test
   fun `the battery worker also sends what waits`() = runBlocking {
     services.settings.useHub(hub.url)
-    services.outbox.add("""{"title":"a"}""")
+    services.outbox.add("a")
     context.sendStickyBroadcast(
       Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", 50).putExtra("scale", 100)
     )
@@ -102,19 +103,43 @@ class ScheduleTest {
   @Test
   fun `a delivery tries again, but not forever`() = runBlocking {
     services.settings.useHub(hub.url)
-    services.outbox.add("""{"title":"a"}""")
+    services.outbox.add("a")
     hub.respond = { TestHub.problem(503) }
     val first = TestListenableWorkerBuilder<DeliveryWorker>(context).setRunAttemptCount(0).build()
     assertEquals(Result.retry(), first.doWork())
     val last = TestListenableWorkerBuilder<DeliveryWorker>(context).setRunAttemptCount(5).build()
     assertEquals(Result.success(), last.doWork())
     assertEquals(1, services.outbox.size)
+    val late = active("late-delivery").single()
+    assertEquals(5 * 60_000L, late.initialDelayMillis)
+    assertEquals(NetworkType.CONNECTED, late.constraints.requiredNetworkType)
+  }
+
+  @Test
+  fun `a delivery that works plans no other one`() = runBlocking {
+    services.settings.useHub(hub.url)
+    services.outbox.add("a")
+    val last = TestListenableWorkerBuilder<DeliveryWorker>(context).setRunAttemptCount(5).build()
+    assertEquals(Result.success(), last.doWork())
+    assertTrue(work("late-delivery").isEmpty())
+  }
+
+  @Test
+  fun `a late delivery tries twice and leaves the rest to the regular work`() = runBlocking {
+    services.settings.useHub(hub.url)
+    services.outbox.add("a")
+    hub.respond = { TestHub.problem(503) }
+    val results = listOf(0, 1).map {
+      TestListenableWorkerBuilder<LateDeliveryWorker>(context).setRunAttemptCount(it).build().doWork()
+    }
+    assertEquals(listOf(Result.retry(), Result.success()), results)
+    assertTrue(work("late-delivery").isEmpty())
   }
 
   @Test
   fun `the connection worker sends what waits when the hub is there`() = runBlocking {
     services.settings.useHub(hub.url)
-    services.outbox.add("""{"title":"a"}""")
+    services.outbox.add("a")
     val worker = TestListenableWorkerBuilder<ConnectionWorker>(context).build()
     assertEquals(Result.success(), worker.doWork())
     assertEquals(1, hub.mirrored.size)
@@ -124,7 +149,7 @@ class ScheduleTest {
   fun `deletes text that waited too long, also without a network and a hub`() = runBlocking {
     services.useHub(hub.url)
     assertEquals(NetworkType.NOT_REQUIRED, active("cleanup").single().constraints.requiredNetworkType)
-    services.outbox.add("""{"title":"old"}""")
+    services.outbox.add("old")
     val database = ServiceDatabase(context)
     database.writableDatabase.execSQL("UPDATE waiting SET stored_at = 0")
     hub.close()
@@ -155,11 +180,11 @@ class ScheduleTest {
     waitUntil("the first delivery waits for the token") { asked }
     assertEquals(WorkInfo.State.RUNNING, work("delivery").single().state)
 
-    hub.respond = { if (it.path.endsWith("/notifications")) TestHub.problem(503) else null }
+    hub.respond = { if (it.notifications.isEmpty()) null else TestHub.problem(503) }
     services.mirror.posted(posted())
     waitUntil("another delivery is planned") { active("delivery").size == 2 }
     services.mirror.posted(posted(text = "Dinner?", id = 2))
-    waitUntil("the second notification is refused, too") { hub.mirrored.size == 2 && services.outbox.size == 2 }
+    waitUntil("the second notification waits, too") { services.outbox.size == 2 }
     WorkSchedule(context).deliver()
     assertEquals(2, active("delivery").size)
 

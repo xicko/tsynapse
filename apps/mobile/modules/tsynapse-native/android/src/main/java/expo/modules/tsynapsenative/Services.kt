@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative
 
 import android.content.Context
+import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.battery.Battery
 import expo.modules.tsynapsenative.battery.BatteryReporter
 import expo.modules.tsynapsenative.connection.ConnectionNotice
@@ -8,11 +9,14 @@ import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.hub.NetworkWatch
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.TailscaleTunnel
 import expo.modules.tsynapsenative.mirror.Delivery
+import expo.modules.tsynapsenative.mirror.DeliveryPause
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.mirror.NotificationFilter
+import expo.modules.tsynapsenative.mirror.NotificationKeeper
 import expo.modules.tsynapsenative.mirror.NotificationMirror
 import expo.modules.tsynapsenative.mirror.NotificationReader
 import expo.modules.tsynapsenative.push.FirebasePushTokens
@@ -23,7 +27,7 @@ import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
-import expo.modules.tsynapsenative.wireless.AdbAnnouncements
+import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
 import expo.modules.tsynapsenative.wireless.AdbPortReporter
@@ -53,9 +57,12 @@ internal class Services(
   val outbox = Outbox(database)
   val tailscale = Tailscale(context)
 
-  private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
-  private val hub = HubLink(HubApi(tailnetGuard), settings)
-  private val delivery = Delivery(outbox, hub)
+  private val hub = HubLink(
+    HubApi(TailnetGuard(tunnel, settings::hubIsOnTailnet)),
+    settings,
+  )
+  private val pause = DeliveryPause()
+  private val delivery = Delivery(outbox, hub, pause)
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
@@ -79,12 +86,15 @@ internal class Services(
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
+    keeper = NotificationKeeper(ShownNotifications(database), outbox),
     outbox = outbox,
     delivery = delivery,
+    pause = pause,
     scope = scope,
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = schedule::deliver,
   )
+  private val network = NetworkWatch(context, mirror::networkArrived)
 
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) notice.hide()
@@ -94,10 +104,18 @@ internal class Services(
   fun start() {
     if (settings.hubUrl == null) return
     settings.forgetSentPushToken()
+    network.start()
     MirrorListener.bindAgain(context)
     schedule.start(settings.connectionServiceEnabled)
     adbReports.start()
   }
+
+  fun listenerConnected(active: List<StatusBarNotification>) {
+    network.start()
+    mirror.listenerConnected(active)
+  }
+
+  fun keepListening() = MirrorListener.bindIfAway(context)
 
   fun startAfterRestart() {
     forgetAnnouncement()

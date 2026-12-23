@@ -3,39 +3,86 @@ package expo.modules.tsynapsenative.storage
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
+import org.json.JSONException
+import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 1
+private const val VERSION = 2
 
-internal class ServiceDatabase(context: Context) :
+internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
 
   init {
     setWriteAheadLoggingEnabled(true)
   }
 
+  val freeSpace: Long
+    get() = context.noBackupFilesDir.usableSpace
+
   override fun onCreate(database: SQLiteDatabase) {
     database.execSQL("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    database.execSQL(
-      """
-      CREATE TABLE waiting (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        body TEXT NOT NULL,
-        stored_at INTEGER NOT NULL,
-        failures INTEGER NOT NULL DEFAULT 0
-      )
-      """.trimIndent()
-    )
+    createQueue(database)
   }
 
-  override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) = recreate(database)
+  override fun onOpen(database: SQLiteDatabase) {
+    if (database.isReadOnly) return
+    database.transaction { rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() } }
+  }
 
-  override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) = recreate(database)
+  override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    database.execSQL("ALTER TABLE waiting RENAME TO waiting_before")
+    createQueue(database)
+    copyQueueOfVersionOne(database)
+    database.execSQL("DROP TABLE waiting_before")
+  }
 
-  private fun recreate(database: SQLiteDatabase) {
-    database.execSQL("DROP TABLE IF EXISTS settings")
-    database.execSQL("DROP TABLE IF EXISTS waiting")
-    onCreate(database)
+  override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    for (table in listOf("waiting", "dropped", "shown", "seen_messages")) database.execSQL("DROP TABLE IF EXISTS $table")
+    createQueue(database)
+  }
+
+  private fun createQueue(database: SQLiteDatabase) = listOf(
+    """
+    CREATE TABLE waiting (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      app_id TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      stored_at INTEGER NOT NULL,
+      shown_key TEXT NOT NULL,
+      is_message INTEGER NOT NULL,
+      is_dismissed INTEGER NOT NULL DEFAULT 0,
+      body TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX waiting_app ON waiting (app_id, id, size)",
+    "CREATE INDEX waiting_age ON waiting (stored_at)",
+    "CREATE INDEX waiting_key ON waiting (shown_key)",
+    """
+    CREATE TABLE dropped (
+      app_id TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      first_at INTEGER NOT NULL,
+      last_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE TABLE shown (id INTEGER PRIMARY KEY AUTOINCREMENT, shown_key TEXT NOT NULL UNIQUE, content TEXT NOT NULL)",
+    "CREATE TABLE seen_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE)",
+  ).forEach { database.execSQL(it.trimIndent()) }
+
+  private fun copyQueueOfVersionOne(database: SQLiteDatabase) {
+    database.rawQuery("SELECT body, stored_at FROM waiting_before ORDER BY failures, id", null).use { rows ->
+      while (rows.moveToNext()) {
+        val body = rows.getString(0)
+        database.insertWaiting(NewNotification(appId = appIdIn(body), body = body), storedAt = rows.getLong(1))
+      }
+    }
+  }
+
+  private fun appIdIn(body: String): String = try {
+    JSONObject(body).optString("appId")
+  } catch (_: JSONException) {
+    ""
   }
 }

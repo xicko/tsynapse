@@ -9,8 +9,13 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     val answer = api.me(hubUrl)
     if (answer !is HubAnswer.Accepted) return answer
     val deviceId = answer.deviceId ?: return HubAnswer.Unreachable
-    settings.rememberDevice(hubUrl, deviceId, answer.onTailnet)
+    settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)
     return answer
+  }
+
+  suspend fun knowsThisDevice(): Boolean {
+    val hubUrl = settings.hubUrl ?: return false
+    return settings.deviceId != null || identify(hubUrl) is HubAnswer.Accepted
   }
 
   suspend fun asDevice(hubUrl: String, call: DeviceCall): HubAnswer {

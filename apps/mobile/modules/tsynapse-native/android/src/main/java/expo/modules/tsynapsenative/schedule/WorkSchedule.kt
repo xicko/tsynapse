@@ -40,6 +40,15 @@ internal class WorkSchedule(context: Context) {
     planned.addListener(planUnlessWaiting, Runnable::run)
   }
 
+  fun deliverLate() {
+    val request = OneTimeWorkRequest.Builder(LateDeliveryWorker::class.java)
+      .setConstraints(whenConnected)
+      .setInitialDelay(LATE_MINUTES, TimeUnit.MINUTES)
+      .setBackoffCriteria(BackoffPolicy.LINEAR, LATE_MINUTES, TimeUnit.MINUTES)
+      .build()
+    work.enqueueUniqueWork(LATE_DELIVERY, ExistingWorkPolicy.KEEP, request)
+  }
+
   fun watchAdbPort(watching: Boolean) {
     if (watching) {
       repeat(ADB_PORT, PeriodicWorkRequest.Builder(AdbPortWorker::class.java, 15, TimeUnit.MINUTES))
@@ -71,6 +80,8 @@ internal class WorkSchedule(context: Context) {
     const val BATTERY = "battery"
     const val CONNECTION = "connection"
     const val DELIVERY = "delivery"
+    const val LATE_DELIVERY = "late-delivery"
+    const val LATE_MINUTES = 5L
     const val CLEANUP = "cleanup"
     const val ADB_PORT = "adb-port"
     val notStarted = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)

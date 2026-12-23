@@ -1,7 +1,12 @@
 package expo.modules.tsynapsenative.hub
 
 internal sealed interface HubAnswer {
-  data class Accepted(val deviceId: String?, val onTailnet: Boolean) : HubAnswer
+  data class Accepted(
+    val deviceId: String?,
+    val onTailnet: Boolean,
+    val hubId: String? = null,
+    val lastSequence: Long? = null,
+  ) : HubAnswer
 
   data class Refused(val status: Int) : HubAnswer {
     val isFinal: Boolean

@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class HubApiTest {
@@ -33,6 +34,7 @@ class HubApiTest {
   fun `asks the hub who this device is`() = runBlocking {
     val answer = api.me(hub.url) as HubAnswer.Accepted
     assertEquals("phone-1", answer.deviceId)
+    assertEquals("hub-1", answer.hubId)
     assertEquals("GET /api/v1/me", hub.requests.single().let { "${it.method} ${it.path}" })
   }
 
@@ -54,6 +56,27 @@ class HubApiTest {
     val request = hub.requests.single()
     assertEquals("POST /api/v1/devices/phone-1/notifications", "${request.method} ${request.path}")
     assertEquals("org.example.chat", request.json.getString("appId"))
+  }
+
+  @Test
+  fun `sends a batch compressed and reads how far the hub got`() = runBlocking {
+    hub.respond = { TestHub.json("""{"lastSequence":4294967297,"results":[{"lastSequence":1}]}""") }
+    val batch = """{"queueId":"q","items":[{"sequence":4294967297,"body":"Чай?"}]}"""
+    val answer = api.mirrorBatch(hub.url, "phone-1", batch)
+    assertEquals(HubAnswer.Accepted(null, onTailnet = false, lastSequence = 4_294_967_297), answer)
+    val request = hub.requests.single()
+    assertEquals("POST /api/v1/devices/phone-1/notifications/batch", "${request.method} ${request.path}")
+    assertEquals(batch, request.body)
+  }
+
+  @Test
+  fun `a batch may take longer than a small request`() = runBlocking {
+    hub.respond = { TestHub.json("""{"lastSequence":1}""").setHeadersDelay(800, TimeUnit.MILLISECONDS) }
+    assertEquals(HubAnswer.Unreachable, askWhoThisIs())
+    assertEquals(
+      HubAnswer.Accepted(null, onTailnet = false, lastSequence = 1),
+      api.mirrorBatch(hub.url, "phone-1", "{}"),
+    )
   }
 
   @Test
@@ -96,9 +119,10 @@ class HubApiTest {
   }
 
   @Test
-  fun `reads the device id and nothing else`() = runBlocking {
+  fun `reads the ids and nothing else`() = runBlocking {
     val answers = mapOf(
       """{"tags":["a"],"device":{"deviceId":"nested"},"deviceId":"phone-1","login":null}""" to "phone-1",
+      """{"deviceId":"phone-1","hubId":null,"lastSequence":"7"}""" to "phone-1",
       """{"deviceId":""}""" to null,
       """{"deviceId":null}""" to null,
       """{"deviceId":{"deviceId":"phone-1"}}""" to null,

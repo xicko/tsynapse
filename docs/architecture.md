@@ -94,6 +94,19 @@ A device collects its notifications in a queue and hands them over in batches of
 - **The list is in the order in which notifications were shown.** The id of a notification is a UUIDv7 made from that time, so cursors, indexes and older apps need nothing new. The time is corrected when the clock of the device is more than 30 seconds off. A time in the future or more than 30 days ago counts as the time of arrival. A single call says nothing about its clock, so there the id has the posted time only when that is more than a minute old.
 - **The same text within 30 seconds** counts once, unless the device says that it is one message of a conversation.
 
+## Notifications of a phone
+
+The Kotlin module in `apps/mobile/modules/tsynapse-native` keeps its queue in the database `tsynapse-services.db`. Nothing of it depends on the app being open.
+
+- **Notifications wait for up to 14 days and up to 16 MiB**, or 2 MiB while the phone has less than 200 MB of free space. Over the limit, the oldest one leaves of the app that takes the most room. The table `dropped` counts for each app how many were left out, and from when to when. An update of the app changes the tables and keeps what is in them.
+- **A single message goes out at once.** What arrives in the next 2 seconds goes out together after them. After a failed attempt the phone only stores for 30 seconds, then for up to 5 minutes, unless the network changes.
+- **A new network or the tailnet coming up** starts a delivery after 2 seconds, one for many changes. A hub that is down while the network works is tried for about 5 minutes, then after 5 and 10 more, and after that by the workers that run every 15 minutes. While the phone sleeps, Android decides when any of this happens.
+- **A batch holds up to 100 notifications and 256 KiB**, compressed with gzip. After a timeout or a refusal the next one is half as large, down to a single one, and only that one is dropped or moved to the end. A hub that answers 404 or 405 to the batch route is older: it gets single notifications for an hour, with the fields it knows.
+- **Each message of a conversation is its own entry**, with its own sender and time. Android itself puts only the last one into the text of a notification. The phone remembers a fingerprint of the last 2,000 messages, so it sends only what was added, also after a restart. Answers of the owner are not sent. When all messages are from the owner, the notification is read like any other.
+- **When Android connects the listener again**, the phone looks at everything that is still shown and sends what it has not seen, with its real time. The first time it gets access it sends nothing of what is already there. Work that runs every 15 minutes asks Android for the listener when it is gone.
+- **What the owner has dismissed on the phone** before it was sent is marked, so the hub stores it without a push message.
+- **The queue belongs to a hub, not to an address.** `GET /me` returns `hubId`, which stays the same when the hub gets another address. After a change of the address the queue waits until the new one has said who it is. If that is another hub, or one too old to say it, the queue is deleted.
+
 ## Notifications of a computer
 
 A computer sends its notifications with `notifications.mirrorBatch` over the node link, and one by one with `notifications.mirror` to a hub that does not know batches. The hub treats them like those of a phone: the same block rules, the same check for repeats, the same list and push. The capability `notifications` is off until it is named in `TSYN_NODE_CAPABILITIES`, which the switch in the desktop app does.

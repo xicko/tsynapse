@@ -2,6 +2,8 @@ package expo.modules.tsynapsenative.mirror
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.net.Uri
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import expo.modules.tsynapsenative.testing.CHAT
@@ -17,6 +19,8 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class NotificationReaderTest {
   private val reader = NotificationReader(context.packageManager)
+
+  private fun whole(posted: StatusBarNotification) = (reader.read(posted) as? Reading.Whole)?.content
 
   private fun install(app: String, label: String) {
     val installed = PackageInfo().apply {
@@ -34,19 +38,19 @@ class NotificationReaderTest {
     install(CHAT, "Example Chat")
     assertEquals(
       MirroredNotification(CHAT, "Example Chat", "Ana", "Lunch?", "", 1_767_323_045_678),
-      reader.read(posted()),
+      whole(posted()),
     )
   }
 
   @Test
   fun `an app that cannot be looked up has no name`() {
-    assertEquals("", reader.read(posted(app = "org.example.hidden"))?.appName)
+    assertEquals("", whole(posted(app = "org.example.hidden"))?.appName)
   }
 
   @Test
   fun `prefers the long text`() {
     val long = posted { setStyle(NotificationCompat.BigTextStyle().bigText("Lunch at noon by the river?")) }
-    assertEquals("Lunch at noon by the river?", reader.read(long)?.body)
+    assertEquals("Lunch at noon by the river?", whole(long)?.body)
   }
 
   @Test
@@ -54,7 +58,7 @@ class NotificationReaderTest {
     val lines = posted(text = null) {
       setStyle(NotificationCompat.InboxStyle().addLine("First").addLine("Second"))
     }
-    assertEquals("First\nSecond", reader.read(lines)?.body)
+    assertEquals("First\nSecond", whole(lines)?.body)
   }
 
   @Test
@@ -68,13 +72,33 @@ class NotificationReaderTest {
           .addMessage("Lunch?", 1_000, sender)
       )
     }
-    assertEquals("Friends", reader.read(message)?.conversation)
+    assertEquals("Friends", whole(message)?.conversation)
+  }
+
+  @Test
+  fun `reads who wrote what, with a word for a picture and a time that can be true`() {
+    val owner = Person.Builder().setName("Me").build()
+    val ana = Person.Builder().setName("Ana").build()
+    val picture = NotificationCompat.MessagingStyle.Message("", 2_000, ana).setData("image/jpeg", Uri.EMPTY)
+    val chat = posted(title = "Ana", postTime = 10_000) {
+      setStyle(
+        NotificationCompat.MessagingStyle(owner)
+          .addMessage("Look!", 1_000, ana)
+          .addMessage(picture)
+          .addMessage("Nice", 3_000, owner)
+          .addMessage("From next year", 99_000_000, ana)
+      )
+    }
+    val messages = (reader.read(chat) as Reading.Chat).messages.map { it.content }
+    assertEquals(listOf("Look!", "Picture", "From next year"), messages.map { it.body })
+    assertEquals(listOf(1_000L, 2_000L, 10_000L), messages.map { it.postedAt })
+    assertEquals(setOf("Ana"), messages.map { it.title }.toSet())
   }
 
   @Test
   fun `ignores a notification without text`() {
     assertNull(reader.read(posted(title = null, text = null)))
     assertNull(reader.read(posted(title = " ", text = "\n")))
-    assertEquals("Ana", reader.read(posted(text = null))?.title)
+    assertEquals("Ana", whole(posted(text = null))?.title)
   }
 }

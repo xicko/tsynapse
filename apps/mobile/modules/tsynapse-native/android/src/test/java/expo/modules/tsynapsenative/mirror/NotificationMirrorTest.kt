@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.context
@@ -12,11 +13,15 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+
+private const val GATHERING = 200L
 
 @RunWith(RobolectricTestRunner::class)
 class NotificationMirrorTest {
@@ -25,14 +30,18 @@ class NotificationMirrorTest {
   private val outbox = fixture.outbox
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val postponed = AtomicInteger()
+  private val pause = DeliveryPause { 0 }
   private val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
+    keeper = NotificationKeeper(ShownNotifications(fixture.database), outbox),
     outbox = outbox,
-    delivery = Delivery(outbox, fixture.link),
+    delivery = Delivery(outbox, fixture.link, pause),
+    pause = pause,
     scope = scope,
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = { postponed.incrementAndGet() },
+    gatheringMillis = GATHERING,
   )
 
   @After
@@ -41,7 +50,7 @@ class NotificationMirrorTest {
     fixture.close()
   }
 
-  private fun bodies() = hub.mirrored.map { it.json.optString("body") }
+  private fun bodies() = hub.storedText("body")
 
   @Test
   fun `sends a notification to the hub`() {
@@ -52,11 +61,14 @@ class NotificationMirrorTest {
   }
 
   @Test
-  fun `keeps the order of quick messages`() {
+  fun `keeps the order of quick messages and gathers them`() {
     val texts = (1..20).map { "message $it" }
+    val start = System.nanoTime()
     texts.forEachIndexed { index, text -> mirror.posted(posted(text = text, id = index)) }
     waitUntil("the hub has all") { bodies().size == texts.size }
     assertEquals(texts, bodies())
+    val pauses = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) / GATHERING
+    assertTrue("${hub.batchSizes} in $pauses pauses", hub.batchSizes.size <= pauses + 1)
   }
 
   @Test
@@ -65,7 +77,7 @@ class NotificationMirrorTest {
     mirror.posted(posted(postTime = 1_767_323_099_000))
     mirror.posted(posted(text = "Dinner?"))
     mirror.posted(posted(text = "Dinner?", shownTime = 2_000))
-    mirror.removed(posted())
+    mirror.removed(posted(), byOwnerOrApp = true)
     mirror.posted(posted(text = "Dinner?", shownTime = 2_000))
     mirror.posted(posted(text = "end", id = 9))
     waitUntil("the last one arrives") { bodies().lastOrNull() == "end" }
@@ -83,21 +95,45 @@ class NotificationMirrorTest {
   }
 
   @Test
-  fun `keeps a notification and tries later when the hub is away`() {
+  fun `stores what arrives while the hub is away and tries once`() {
     hub.respond = { TestHub.problem(503) }
     mirror.posted(posted())
     waitUntil("a later delivery is planned") { postponed.get() == 1 }
-    assertEquals(1, outbox.size)
+    repeat(24) { mirror.posted(posted(text = "message $it", id = it + 2)) }
+    waitUntil("all are stored") { outbox.size == 25 }
+    Thread.sleep(2 * GATHERING)
+    assertEquals(1, hub.requests.size)
+    assertEquals(1, postponed.get())
   }
 
   @Test
-  fun `goes on after the storage failed`() {
+  fun `sends what waits when the network is back, once for many changes`() {
+    hub.respond = { TestHub.problem(503) }
+    mirror.posted(posted())
+    waitUntil("a later delivery is planned") { postponed.get() == 1 }
+    hub.respond = { null }
+    hub.requests.clear()
+    repeat(10) { mirror.networkArrived() }
+    waitUntil("the hub has it") { bodies() == listOf("Lunch?") }
+    Thread.sleep(2 * GATHERING)
+    assertEquals(1, hub.mirrored.size)
+  }
+
+  @Test
+  fun `a network without anything waiting asks the hub nothing`() {
+    mirror.networkArrived()
+    Thread.sleep(3 * GATHERING)
+    assertTrue(hub.requests.isEmpty())
+  }
+
+  @Test
+  fun `keeps in memory what the storage refuses and stores it later`() {
     fixture.database.writableDatabase.execSQL("ALTER TABLE waiting RENAME TO away")
     mirror.posted(posted())
     waitUntil("the failure is logged") { ShadowLog.getLogs().any { "storing a notification failed" in it.msg } }
     fixture.database.writableDatabase.execSQL("ALTER TABLE away RENAME TO waiting")
     mirror.posted(posted(text = "Dinner?"))
-    waitUntil("the next one arrives") { bodies() == listOf("Dinner?") }
+    waitUntil("both arrive") { bodies() == listOf("Lunch?", "Dinner?") }
   }
 
   @Test

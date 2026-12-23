@@ -42,7 +42,7 @@ class ServicesTest {
   @After
   fun close() = test.close()
 
-  private fun bodies() = hub.mirrored.map { it.json.getString("body") }
+  private fun bodies() = hub.storedText("body")
 
   private fun checkConnection() = runBlocking {
     TestListenableWorkerBuilder<ConnectionWorker>(context).build().doWork()
@@ -65,6 +65,24 @@ class ServicesTest {
     listener.onNotificationPosted(posted(text = "end", id = 9))
     waitUntil("the last one arrives") { bodies().lastOrNull() == "end" }
     assertEquals(listOf("Lunch?", "Lunch?", "end"), bodies())
+  }
+
+  @Test
+  fun `sends what appeared while the listener was away, but nothing from before the first access`() {
+    services.settings.useHub(hub.url)
+    val before = posted(text = "before", id = 1, postTime = System.currentTimeMillis() - 60_000)
+    services.listenerConnected(listOf(before))
+
+    test.startProcess()
+    val missed = posted(text = "missed", id = 2, postTime = System.currentTimeMillis() + 1_000)
+    test.current.listenerConnected(listOf(before, missed))
+    waitUntil("the missed one arrives") { bodies().isNotEmpty() }
+
+    test.startProcess()
+    val end = posted(text = "end", id = 3, postTime = System.currentTimeMillis() + 2_000)
+    test.current.listenerConnected(listOf(before, missed, end))
+    waitUntil("the last one arrives") { bodies().lastOrNull() == "end" }
+    assertEquals(listOf("missed", "end"), bodies())
   }
 
   @Test

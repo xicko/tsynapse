@@ -9,11 +9,16 @@ import expo.modules.tsynapsenative.storage.Connection
 import kotlinx.coroutines.CancellationException
 
 private const val MOST_ATTEMPTS = 6
+private const val MOST_LATE_ATTEMPTS = 2
 
 internal abstract class ServiceWorker(context: Context, parameters: WorkerParameters) :
   CoroutineWorker(context, parameters) {
 
+  protected open val mostAttempts = MOST_ATTEMPTS
+
   protected abstract suspend fun run(services: Services): Boolean
+
+  protected open fun gaveUp(services: Services) = Unit
 
   final override suspend fun doWork(): Result {
     val done = try {
@@ -24,12 +29,15 @@ internal abstract class ServiceWorker(context: Context, parameters: WorkerParame
       logFailure(javaClass.simpleName, failure)
       false
     }
-    return if (done || runAttemptCount + 1 >= MOST_ATTEMPTS) Result.success() else Result.retry()
+    if (!done && runAttemptCount + 1 < mostAttempts) return Result.retry()
+    if (!done) gaveUp(Services.of(applicationContext))
+    return Result.success()
   }
 }
 
 internal class BatteryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
+    services.keepListening()
     val reached = services.battery.report()
     if (reached) services.deliver()
     return reached
@@ -45,6 +53,7 @@ internal class ConnectionWorker(context: Context, parameters: WorkerParameters) 
 
 internal class CleanupWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
+    services.keepListening()
     services.outbox.dropExpired()
     return true
   }
@@ -58,5 +67,17 @@ internal class AdbPortWorker(context: Context, parameters: WorkerParameters) : S
 }
 
 internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean = services.deliver()
+
+  override fun gaveUp(services: Services) {
+    if (services.outbox.size > 0) WorkSchedule(applicationContext).deliverLate()
+  }
+}
+
+internal class LateDeliveryWorker(context: Context, parameters: WorkerParameters) :
+  ServiceWorker(context, parameters) {
+
+  override val mostAttempts = MOST_LATE_ATTEMPTS
+
   override suspend fun run(services: Services): Boolean = services.deliver()
 }

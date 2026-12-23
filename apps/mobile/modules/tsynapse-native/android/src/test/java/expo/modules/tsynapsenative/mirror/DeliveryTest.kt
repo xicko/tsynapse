@@ -1,7 +1,11 @@
 package expo.modules.tsynapsenative.mirror
 
 import expo.modules.tsynapsenative.testing.Fixture
+import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
+import expo.modules.tsynapsenative.testing.add
+import expo.modules.tsynapsenative.testing.titles
+import expo.modules.tsynapsenative.testing.waiting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -9,6 +13,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,29 +21,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class DeliveryTest {
   private val fixture = Fixture()
   private val hub = fixture.hub
   private val outbox = fixture.outbox
-  private val delivery = Delivery(outbox, fixture.link)
+  private var uptime = 0L
+  private val pause = DeliveryPause { uptime }
+  private val delivery = Delivery(outbox, fixture.link, pause, uptime = { uptime })
 
   @After
   fun close() = fixture.close()
 
-  private fun wait(vararg names: String) = names.forEach { outbox.add("""{"title":"$it"}""") }
-
   private fun deliver() = runBlocking { delivery.deliverAll() }
 
-  private fun titles() = hub.mirrored.map { it.json.getString("title") }
+  private fun stored() = hub.storedText("title")
+
+  private fun answerNotifications(answer: (ReceivedRequest) -> MockResponse?) {
+    hub.respond = { if (it.notifications.isEmpty()) null else answer(it) }
+  }
 
   @Test
-  fun `sends what waits in order`() {
-    wait("a", "b", "c")
+  fun `sends everything in batches of a hundred`() {
+    val names = (1..250).map { "n$it" }
+    outbox.add(*names.toTypedArray())
     assertTrue(deliver())
-    assertEquals(listOf("a", "b", "c"), titles())
+    assertEquals(names, stored())
+    assertEquals(listOf(100, 100, 50), hub.batchSizes)
+    assertEquals(listOf(150, 50, 0), hub.mirrored.map { it.json.getInt("remaining") })
+    assertEquals(1, hub.mirrored.map { it.json.getString("queueId") }.toSet().size)
     assertEquals(0, outbox.size)
+  }
+
+  @Test
+  fun `says what the hub has to know about each one`() {
+    outbox.add(waiting("a", key = "one"))
+    outbox.add(waiting("b").copy(isMessage = true))
+    outbox.dismiss("one")
+    assertTrue(deliver())
+    val (first, second) = hub.stored
+    assertTrue(first.getBoolean("dismissed"))
+    assertFalse(first.has("distinct"))
+    assertTrue(second.getBoolean("distinct"))
+    assertFalse(second.has("dismissed"))
+    assertTrue(hub.mirrored.single().json.getString("sentAt").endsWith("Z"))
   }
 
   @Test
@@ -48,69 +76,116 @@ class DeliveryTest {
   }
 
   @Test
-  fun `keeps everything while the hub cannot be reached`() {
-    wait("a", "b")
+  fun `keeps everything while the hub is away`() {
+    outbox.add("a", "b")
     hub.respond = { TestHub.problem(503) }
     assertFalse(deliver())
     assertEquals(2, outbox.size)
     hub.respond = { null }
     assertTrue(deliver())
-    assertEquals(listOf("a", "b"), titles())
+    assertEquals(listOf("a", "b"), stored())
   }
 
   @Test
   fun `keeps what may be accepted later`() {
-    wait("a")
-    for (status in listOf(401, 403, 404, 408, 421, 425, 429, 502, 503)) {
-      hub.respond = { if (it.path.endsWith("/me")) null else TestHub.problem(status) }
+    outbox.add("a")
+    for (status in listOf(401, 403, 408, 421, 425, 429, 502, 503)) {
+      answerNotifications { TestHub.problem(status) }
       assertFalse("$status", deliver())
       assertEquals("$status", 1, outbox.size)
     }
   }
 
   @Test
-  fun `drops what the hub will never accept and goes on`() {
-    wait("bad", "good")
-    hub.respond = { if (it.body.contains("bad")) TestHub.problem(422) else null }
+  fun `a lost answer stores nothing twice`() {
+    val names = (1..30).map { "n$it" }
+    outbox.add(*names.toTypedArray())
+    var lost = 0
+    answerNotifications { batch ->
+      hub.store(batch)
+      if (lost++ < 3) MockResponse().setResponseCode(502) else null
+    }
+    repeat(3) { assertFalse(deliver()) }
+    outbox.add("new")
     assertTrue(deliver())
-    assertEquals(listOf("bad", "good"), titles())
+    assertEquals(names + "new", stored())
+  }
+
+  @Test
+  fun `drops only what the hub will never accept and counts it`() {
+    val names = (1..40).map { "n$it" }
+    outbox.add(*names.toTypedArray())
+    answerNotifications { if ("\"n7\"" in it.body) TestHub.problem(422) else null }
+    assertTrue(deliver())
+    assertEquals(names - "n7", stored())
     assertEquals(0, outbox.size)
+    assertEquals(1, outbox.leftOut.single().count)
   }
 
   @Test
   fun `one notification that breaks the hub does not block the others`() {
-    wait("bad", "good", "also good")
-    hub.respond = { if (it.body.contains("bad")) TestHub.problem(500) else null }
-    assertFalse(deliver())
-    assertFalse(deliver())
-    assertEquals(listOf("bad", "good", "also good", "bad"), titles())
-    assertEquals(1, outbox.size)
+    outbox.add("bad", "good", "also good")
+    answerNotifications { if ("bad" in it.body) TestHub.problem(500) else null }
+    repeat(3) { assertFalse(deliver()) }
+    assertEquals(listOf("good", "also good"), stored())
+    assertEquals(listOf("bad"), outbox.titles())
   }
 
   @Test
   fun `a hub without its database loses nothing`() {
-    wait("a", "b", "c")
-    hub.respond = { TestHub.problem(500) }
+    outbox.add("a", "b", "c")
+    answerNotifications { TestHub.problem(500) }
     repeat(20) { assertFalse(deliver()) }
     assertEquals(3, outbox.size)
     hub.respond = { null }
-    hub.requests.clear()
     assertTrue(deliver())
-    assertEquals(setOf("a", "b", "c"), titles().toSet())
+    assertEquals(setOf("a", "b", "c"), stored().toSet())
+  }
+
+  @Test
+  fun `a slow network gets smaller batches and larger ones again`() {
+    outbox.add(*(1..100).map { "n$it" }.toTypedArray())
+    hub.respond = { if (it.notifications.size > 30) MockResponse().setResponseCode(504) else null }
+    repeat(2) { assertFalse(deliver()) }
+    assertTrue(deliver())
+    assertEquals(listOf(100, 50, 25, 50, 25, 25, 25), hub.batchSizes)
+    assertEquals(100, stored().size)
+  }
+
+  @Test
+  fun `an older hub gets one at a time and only what it knows`() {
+    hub.takesBatches = false
+    outbox.add(waiting("a", key = "one"))
+    outbox.add(waiting("b").copy(isMessage = true))
+    outbox.dismiss("one")
+    assertTrue(deliver())
+    assertEquals(listOf(setOf("title"), setOf("title")), hub.stored.map { it.keys().asSequence().toSet() })
+    assertEquals(1, hub.batchSizes.size)
+
+    hub.takesBatches = true
+    outbox.add("c")
+    assertTrue(deliver())
+    assertEquals(1, hub.batchSizes.size)
+    uptime += TimeUnit.HOURS.toMillis(1)
+    outbox.add("d")
+    assertTrue(deliver())
+    assertEquals(2, hub.batchSizes.size)
+    assertEquals(listOf("a", "b", "c", "d"), stored())
   }
 
   @Test
   fun `two deliveries at the same time send everything once`() = runBlocking {
     val names = (1..30).map { "n$it" }
-    wait(*names.toTypedArray())
+    outbox.add(*names.toTypedArray())
     assertEquals(List(3) { true }, List(3) { async(Dispatchers.IO) { delivery.deliverAll() } }.awaitAll())
-    assertEquals(names, titles())
+    assertEquals(names, stored())
+    assertEquals(1, hub.batchSizes.size)
   }
 
   @Test
   fun `a cancelled delivery loses nothing and frees the way`() = runBlocking {
-    wait("a")
-    hub.respond = { if (it.path.endsWith("/notifications")) TestHub.silence() else null }
+    outbox.add("a")
+    answerNotifications { TestHub.silence() }
     val delivering = async { delivery.deliverAll() }
     withTimeout(5_000) {
       while (hub.mirrored.isEmpty()) delay(10)
@@ -123,16 +198,44 @@ class DeliveryTest {
   }
 
   @Test
-  fun `a change of hub during a delivery sends nothing to the new hub`() {
-    wait("private", "also private")
+  fun `a change to another hub during a delivery sends it nothing of the first`() {
+    outbox.add("private")
     TestHub().use { other ->
-      hub.respond = {
-        if (it.path.endsWith("/notifications")) fixture.settings.useHub(other.url)
+      other.hubId = "hub-2"
+      answerNotifications {
+        outbox.add("also private")
+        fixture.settings.useHub(other.url)
         null
       }
-      assertTrue(deliver())
-      assertEquals(listOf("private"), titles())
-      assertTrue(other.requests.isEmpty())
+      repeat(2) { assertTrue(deliver()) }
+      assertEquals(listOf("private"), stored())
+      assertTrue(other.stored.isEmpty())
+      assertEquals(0, outbox.size)
     }
+  }
+
+  @Test
+  fun `the same hub under another name gets what waited`() {
+    outbox.add("a")
+    runBlocking { fixture.link.identify(hub.url) }
+    fixture.settings.useHub(hub.url.replace("localhost", "127.0.0.1"))
+    assertTrue(deliver())
+    assertEquals(listOf("a"), stored())
+  }
+
+  @Test
+  fun `a failure asks for a longer and longer pause`() {
+    outbox.add("a")
+    hub.respond = { TestHub.problem(503) }
+    for (seconds in listOf(30, 60, 120, 240, 300, 300)) {
+      assertTrue(pause.isOver)
+      deliver()
+      uptime += seconds * 1_000 - 1
+      assertFalse("$seconds", pause.isOver)
+      uptime += 1
+    }
+    hub.respond = { null }
+    deliver()
+    assertTrue(pause.isOver)
   }
 }
