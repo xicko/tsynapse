@@ -7,11 +7,13 @@ import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
 import { useNow } from '@/features/devices/use-now';
+import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { ActiveFilters } from './active-filters';
 import { filterQuery, noFilter } from './notification-filter';
 import { NotificationList } from './notification-list';
+import { SenderProblems } from './sender-problems';
 
 export function NotificationsScreen() {
   const [filter, setFilter] = useState(noFilter);
@@ -31,7 +33,9 @@ export function NotificationsScreen() {
 
   return (
     <View flex={1} bg="$background" gap="$3" px="$3">
+      <PhoneTrouble />
       <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+      <SenderProblems now={now} />
       <NotificationList
         key={hashKey([query])}
         query={query}

@@ -1,4 +1,4 @@
-import type { Notification } from '@tsynapse/api';
+import type { Notification, NotificationSender } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { Image } from 'react-native';
@@ -28,6 +28,7 @@ const mirrored = (id: string, part: Partial<Notification> = {}): Notification =>
   ...part,
 });
 
+const soon = () => new Date(Date.now() + 60_000).toISOString();
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 const lastQuery = () =>
@@ -84,6 +85,47 @@ test('shows a notification as soon as the hub has stored it', async () => {
   stored = [mirrored('3'), ...stored];
   hub.publish({ type: 'notification.created', data: { notificationId: '3', deviceId: 'phone' } });
   expect(await screen.findByText('Title 3')).toBeOnTheScreen();
+});
+
+describe('a device that stopped sending', () => {
+  const quiet: NotificationSender = {
+    deviceId: 'tablet',
+    state: 'no-access',
+    stateSince: '2026-01-02T03:04:05Z',
+    waiting: 0,
+    leftOut: 0,
+    lastHeardAt: '2026-01-02T03:04:05Z',
+  };
+
+  test('is named above the list, and one that works is not', async () => {
+    hub.answer('get', '/notification-senders', {
+      items: [quiet, { ...quiet, deviceId: 'phone', state: 'ok', lastHeardAt: soon() }],
+    });
+    await open();
+    expect(
+      await screen.findByRole('button', { name: /^Tablet: Notification access is off since/ }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^My phone: / })).toBeNull();
+  });
+
+  test('is followed through its events', async () => {
+    let sender: NotificationSender = { ...quiet, state: 'ok', lastHeardAt: soon() };
+    hub.answer('get', '/notification-senders', () => ({ items: [sender] }));
+    await open();
+    await hub.connect();
+    sender = { ...sender, leftOut: 40, leftOutSince: '2026-01-02T03:04:05Z' };
+    hub.publish({ type: 'device.updated', data: { deviceId: 'tablet' } });
+    expect(
+      await screen.findByRole('button', { name: /^Tablet: 40 were left out since/ }),
+    ).toBeOnTheScreen();
+  });
+
+  test('is not mentioned by a hub that does not know', async () => {
+    hub.fail('get', '/notification-senders', 404);
+    await open();
+    await waitFor(() => expect(hub.countOf('get', '/notification-senders')).toBe(1));
+    expect(screen.queryByRole('button', { name: /^(Tablet|My phone): / })).toBeNull();
+  });
 });
 
 test('reads older notifications at the end of the list with the same filter', async () => {

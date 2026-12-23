@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'tamagui';
 
+import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { QueryList } from '@/queries/query-list';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
@@ -32,6 +33,7 @@ export function DevicesScreen() {
 
   return (
     <View flex={1} bg="$background">
+      <PhoneTrouble />
       {devices && shown && devices.length > 0 ? (
         <DevicesHeader
           devices={devices}

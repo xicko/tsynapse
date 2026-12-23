@@ -274,6 +274,15 @@ On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed:
 
 On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app reports the port to the hub. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
 
+## Whether a device still sends
+
+Each batch also says how the device is: `state` (`ok`, `no-access` or `reader-failed`), how many of its queue will never come (`leftOut`), and since when the oldest one waits. A device whose state or count changed sends an empty batch, and at least one every 12 hours. An older hub ignores these fields.
+
+- **`GET /notification-senders`** lists the devices that ever sent one, with their state. The hub counts what was left out over all queues of a device, and starts again at zero when 14 days pass without another one. An app that gets a 404 shows nothing.
+- **One push** goes out when a device has not been able to read its notifications for 15 minutes, and then none until it works again. The settings for alerts apply. A device that never sent one is not missed, and neither is a computer where the owner switched the capability off.
+- **A device that says nothing at all** gets no push, because the hub cannot tell a phone without the app from one that sleeps. After 26 hours online without a word, the apps say since when nothing was heard.
+- **On the phone itself** a card on Devices and Notifications names the most important thing that is missing, with the button that repairs it. The cross hides that one until it was solved and comes back.
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.

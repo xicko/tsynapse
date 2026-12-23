@@ -1,0 +1,87 @@
+import { TriangleAlert, X } from '@tamagui/lucide-icons';
+import { useEffect } from 'react';
+import { Button, Text, XStack, YStack } from 'tamagui';
+import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
+
+import { useNow } from '@/features/devices/use-now';
+
+import { useHiddenTroubles } from './hidden-troubles';
+import { openScreen } from './open-screen';
+import { troublesOf, type Trouble } from './phone-troubles';
+import { useOccasionalServiceState } from './service-state';
+
+type TroubleCardProps = {
+  readonly trouble: Trouble;
+  readonly more: number;
+  readonly onRepair: () => void;
+  readonly onHide: () => void;
+};
+
+function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
+  return (
+    <YStack
+      role="alert"
+      m="$3"
+      p="$3"
+      gap="$2"
+      rounded="$4"
+      borderWidth={1}
+      borderColor="$orange8"
+      bg="$background"
+    >
+      <XStack gap="$2" items="center">
+        <TriangleAlert size={20} color="$orange10" />
+        <Text flex={1} fontWeight="600" color="$orange10">
+          {trouble.title}
+        </Text>
+        <Button
+          chromeless
+          width={44}
+          height={44}
+          p={0}
+          icon={X}
+          aria-label={`Hide: ${trouble.title}`}
+          onPress={onHide}
+        />
+      </XStack>
+      <Text fontSize="$2" color="$color11">
+        {more > 0 ? `${trouble.reason} And ${more} more under Services.` : trouble.reason}
+      </Text>
+      <Button onPress={onRepair}>{trouble.action}</Button>
+    </YStack>
+  );
+}
+
+function Watched({ services }: { readonly services: BackgroundServices }) {
+  const { data: state, refresh } = useOccasionalServiceState(services);
+  const { hidden, hide, keepOnly } = useHiddenTroubles();
+  const now = useNow();
+
+  useEffect(() => {
+    if (state) keepOnly(troublesOf(state, now).map(({ kind }) => kind));
+  }, [state, now, keepOnly]);
+
+  const troubles = state ? troublesOf(state, now) : [];
+  const shown = troubles.filter(({ kind }) => !hidden.includes(kind));
+  const [first] = shown;
+  if (!first) return null;
+
+  const repair = () => {
+    const result = first.repair(services);
+    if (typeof result === 'boolean') openScreen(() => result);
+    else void Promise.resolve(result).then(refresh, refresh);
+  };
+  return (
+    <TroubleCard
+      trouble={first}
+      more={shown.length - 1}
+      onRepair={repair}
+      onHide={() => hide(first.kind)}
+    />
+  );
+}
+
+export function PhoneTrouble() {
+  const { services } = tsynapseNative;
+  return services ? <Watched services={services} /> : null;
+}

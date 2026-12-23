@@ -2,7 +2,11 @@ import { Info } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
+import { useNow } from '@/features/devices/use-now';
+
 import { openScreen } from './open-screen';
+import { OneTimeCodes } from './one-time-codes';
+import { leftOutText, waitingText } from './queue-text';
 import { Hint, StatusRow } from './service-rows';
 
 export type ServiceSectionProps = {
@@ -11,14 +15,11 @@ export type ServiceSectionProps = {
   readonly onChanged: () => void;
 };
 
-function waitingText(count: number): string {
-  return count === 1
-    ? '1 notification waits for the hub.'
-    : `${count} notifications wait for the hub.`;
-}
-
-function MirrorSection({ services, state }: ServiceSectionProps) {
-  const { mirrorAllowed, waitingNotifications } = state;
+function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
+  const { mirrorAllowed } = state;
+  const now = useNow();
+  const waiting = waitingText(state, now);
+  const leftOut = leftOutText(state, now);
   return (
     <Section label="Send notifications of this phone to the hub">
       <Group>
@@ -39,7 +40,11 @@ function MirrorSection({ services, state }: ServiceSectionProps) {
           and choose Allow restricted settings.
         </Hint>
       )}
-      {waitingNotifications > 0 ? <Hint>{waitingText(waitingNotifications)}</Hint> : null}
+      {waiting ? <Hint>{waiting}</Hint> : null}
+      {leftOut ? <Hint>{leftOut}</Hint> : null}
+      {mirrorAllowed && state.oneTimeCodesHidden ? (
+        <OneTimeCodes services={services} state={state} onChanged={onChanged} />
+      ) : null}
     </Section>
   );
 }

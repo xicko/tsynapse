@@ -132,6 +132,27 @@ describe('details', () => {
     expect(screen.getByText('Network')).toBeOnTheScreen();
   });
 
+  test('say whether the device still sends its notifications', async () => {
+    const now = Date.now();
+    hub.answer('get', '/notification-senders', {
+      items: [
+        {
+          deviceId: 'phone',
+          state: 'ok',
+          stateSince: '2026-01-02T03:04:05Z',
+          waiting: 3,
+          leftOut: 1,
+          lastShownAt: new Date(now - 4 * 60_000).toISOString(),
+          lastHeardAt: new Date(now).toISOString(),
+        },
+      ],
+    });
+    await openPhone();
+    expect(await screen.findByText('Sent to the hub, last one 4m ago')).toBeOnTheScreen();
+    expect(screen.getByText('3 wait on the device')).toBeOnTheScreen();
+    expect(screen.getByText('1 was left out')).toBeOnTheScreen();
+  });
+
   test('open from a direct link and follow the events of that device', async () => {
     await openApp(hub, '/devices/desk');
     expect(await screen.findByText('Not reported')).toBeOnTheScreen();

@@ -1,4 +1,5 @@
 import type {
+  CodesResult,
   OpenedMessage,
   RootResult,
   ServiceState,
@@ -15,6 +16,11 @@ const settled: ServiceState = {
   connectionService: true,
   connectionNotices: true,
   waitingNotifications: 0,
+  waitingSince: null,
+  leftOut: [],
+  oneTimeCodesHidden: false,
+  rootCanShowCodes: false,
+  packageName: 'com.example.tsynapse',
 };
 
 export const rooted: WirelessAdbState = {
@@ -37,6 +43,7 @@ export const phone = {
   root: (): Promise<RootResult> => Promise.resolve('done'),
   rootFinds: magiskAlone,
   rootCalls: [] as string[],
+  codes: (): Promise<CodesResult> => Promise.resolve('done'),
 };
 
 export function resetPhone() {
@@ -50,6 +57,7 @@ export function resetPhone() {
   phone.root = () => Promise.resolve('done');
   phone.rootFinds = magiskAlone;
   phone.rootCalls = [];
+  phone.codes = () => Promise.resolve('done');
 }
 
 function change(next: Partial<ServiceState>) {
@@ -90,6 +98,13 @@ export const tsynapseNative: TsynapseNative = {
     openMirrorSettings: () => open('mirror settings'),
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),
+    sendWaiting: () => phone.calls.push('send'),
+    showOneTimeCodes: async () => {
+      phone.rootCalls.push('show codes');
+      const result = await phone.codes();
+      if (result === 'done') change({ oneTimeCodesHidden: false });
+      return result;
+    },
   },
   tailscale: {
     open: () => open('tailscale'),

@@ -18,13 +18,13 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'ready':
       return [];
     case 'device.updated':
-      return [deviceKeys.list, deviceKeys.detail(event.data.deviceId)];
+      return [deviceKeys.list, deviceKeys.detail(event.data.deviceId), notificationKeys.senders];
     case 'devices.synced':
       return [deviceKeys.list, deviceKeys.details];
     case 'node.updated':
       return [nodeKeys.list, remoteKeys.connections, agentKeys.providers, terminalKeys.list];
     case 'notification.created':
-      return [notificationKeys.lists];
+      return [notificationKeys.lists, notificationKeys.senders];
     case 'note.created':
     case 'note.deleted':
       return [noteKeys.list];

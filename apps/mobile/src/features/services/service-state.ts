@@ -3,15 +3,28 @@ import type { BackgroundServices } from 'tsynapse-native';
 
 const serviceStateKey = ['service-state'];
 
-export function useServiceState(services: BackgroundServices) {
+type Watching = {
+  readonly refetchInterval: number;
+  readonly refetchOnWindowFocus: 'always';
+};
+
+function useStateOf(services: BackgroundServices, watching: Watching) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: serviceStateKey,
     queryFn: () => services.readState(),
     networkMode: 'always',
     staleTime: 0,
-    refetchInterval: 5_000,
+    ...watching,
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: serviceStateKey });
   return { ...query, refresh };
+}
+
+export function useServiceState(services: BackgroundServices) {
+  return useStateOf(services, { refetchInterval: 5_000, refetchOnWindowFocus: 'always' });
+}
+
+export function useOccasionalServiceState(services: BackgroundServices) {
+  return useStateOf(services, { refetchInterval: 60_000, refetchOnWindowFocus: 'always' });
 }
