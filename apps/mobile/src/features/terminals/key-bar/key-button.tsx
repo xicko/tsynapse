@@ -1,11 +1,9 @@
 import type { Check } from '@tamagui/lucide-icons';
-import { useEffect, useRef } from 'react';
 import { Button } from 'tamagui';
 
 import type { Hold } from './holds';
 import { keepFocus } from './keep-focus';
-
-const repeatEvery = 70;
+import { useRepeat } from './use-repeat';
 
 type KeyButtonProps = {
   readonly label: string;
@@ -27,20 +25,6 @@ const shape = {
   fontSize: '$4',
 } as const;
 
-function useRepeat(onPress: () => void) {
-  const timer = useRef<ReturnType<typeof setInterval>>(undefined);
-  const stop = () => clearInterval(timer.current);
-  useEffect(() => () => clearInterval(timer.current), []);
-  return {
-    onLongPress: () => {
-      stop();
-      onPress();
-      timer.current = setInterval(onPress, repeatEvery);
-    },
-    onPressOut: stop,
-  };
-}
-
 export function KeyButton({
   label,
   caption,
@@ -56,8 +40,7 @@ export function KeyButton({
       grow={grows ? 1 : 0}
       aria-label={label}
       icon={icon}
-      onPress={onPress}
-      {...(repeats ? repeat : {})}
+      {...(repeats ? repeat : { onPress })}
     >
       {caption}
     </Button>
