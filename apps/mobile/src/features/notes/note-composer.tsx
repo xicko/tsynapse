@@ -1,15 +1,14 @@
 import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Platform } from 'react-native';
 import { Input, Text, XGroup, YStack } from 'tamagui';
 
+import { useGrowingField } from '@/components/use-growing-field';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
 import { lengthOf, longestNote, unsentPart } from './note-text';
 import { useSendNote } from './notes-queries';
 
 const tallest = 220;
-const growing = Platform.OS === 'web' ? { style: { fieldSizing: 'content' } as object } : {};
 
 type KeyPress = {
   readonly nativeEvent: {
@@ -22,6 +21,7 @@ type KeyPress = {
 
 export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
   const [text, setText] = useState('');
+  const growing = useGrowingField(text, tallest);
   const { mutate, isPending, error, reset } = useSendNote();
   const tooLong = lengthOf(text) > longestNote;
   const refusal = error ? (fieldErrors(error)['body'] ?? failureMessage(error)) : undefined;
@@ -54,13 +54,12 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
           {problem}
         </Text>
       ) : null}
-      <XGroup maxH={tallest}>
+      <XGroup>
         <Input
           flex={1}
           multiline
           height="auto"
           minH={44}
-          maxH={tallest}
           py="$3"
           borderWidth={1}
           borderColor={problem ? '$danger' : '$borderColor'}

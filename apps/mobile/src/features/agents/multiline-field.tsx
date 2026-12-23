@@ -1,11 +1,15 @@
 import { useId, type ComponentProps } from 'react';
-import { Platform } from 'react-native';
 import { Text, TextArea, YStack } from 'tamagui';
 
-const growing = Platform.OS === 'web' ? { style: { fieldSizing: 'content' } as object } : {};
+import { useGrowingField } from '@/components/use-growing-field';
 
-type MultilineFieldProps = Omit<ComponentProps<typeof TextArea>, 'id' | 'aria-label'> & {
+type MultilineFieldProps = Omit<
+  ComponentProps<typeof TextArea>,
+  'id' | 'aria-label' | 'maxH' | 'value'
+> & {
   readonly label: string;
+  readonly value: string;
+  readonly tallest?: number;
   readonly labelShown?: boolean;
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
@@ -27,9 +31,12 @@ export function MultilineField({
   hint,
   error,
   onSubmit,
+  value,
+  tallest,
   ...input
 }: MultilineFieldProps) {
   const id = useId();
+  const growing = useGrowingField(value, tallest);
   const submitOnShortcut = (event: KeyEvent) => {
     const { key, metaKey, ctrlKey } = event.nativeEvent;
     if (key !== 'Enter' || !(metaKey || ctrlKey)) return;
@@ -49,8 +56,9 @@ export function MultilineField({
         verticalAlign="top"
         placeholderTextColor="$textMuted"
         onKeyPress={submitOnShortcut}
-        {...growing}
         {...input}
+        {...growing}
+        value={value}
         aria-label={label}
         aria-invalid={error !== undefined}
         aria-describedby={error || hint ? id : undefined}

@@ -115,7 +115,7 @@ export function Composer({ session, computer }: ComposerProps) {
             onSubmit={send}
             maxLength={messageLimit}
             minH={44}
-            maxH={160}
+            tallest={160}
             rows={1}
           />
         </View>
