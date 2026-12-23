@@ -3,7 +3,7 @@ import type { OpenedMessage } from 'tsynapse-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
-import { installFakeHub } from '@/testing/fake-hub';
+import { installFakeHub, json } from '@/testing/fake-hub';
 import { phone, resetPhone, rooted } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
 
@@ -23,6 +23,19 @@ beforeEach(() => {
 });
 
 const useSavedHub = () => act(() => useHubStore.getState().saveHubUrl(hub.url));
+
+function storedFile(path: string) {
+  const id = path.split('/').at(-1) ?? '';
+  return {
+    id,
+    name: `${id}.txt`,
+    mediaType: 'text/plain',
+    sizeBytes: 4,
+    sha256: '0'.repeat(64),
+    deviceId: 'device-1',
+    createdAt: '2026-01-02T03:04:05Z',
+  };
+}
 
 const approvalId = '0198c1a2-0000-7000-8000-000000000001';
 const sessionId = '0198c1a2-0000-7000-8000-000000000002';
@@ -60,6 +73,21 @@ test.each([
   const app = await startApp();
   openMessage({ category });
   await waitFor(() => expect(app.getPathname()).toBe(path));
+});
+
+test('a message closes the sheet that is open and then shows its own', async () => {
+  const other = itemId.replace(/3$/, '4');
+  hub.respond('get', '/files/{fileId}', ({ path }) => json(200, storedFile(path)));
+  useSavedHub();
+  const app = await startApp();
+  openMessage({ category: 'files', fileId: itemId });
+  expect(await screen.findByText(`${itemId}.txt`)).toBeOnTheScreen();
+  openMessage({ category: 'files', fileId: other });
+  expect(await screen.findByText(`${other}.txt`)).toBeOnTheScreen();
+  expect(screen.queryByText(`${itemId}.txt`)).not.toBeOnTheScreen();
+  openMessage({ category: 'note' });
+  await waitFor(() => expect(app.getPathname()).toBe('/message'));
+  expect(screen.queryByText(`${other}.txt`)).not.toBeOnTheScreen();
 });
 
 test('a locked app opens the message after it was unlocked', async () => {
