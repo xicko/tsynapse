@@ -6,7 +6,9 @@
         "$TURBO_DEFAULT$",
         "../mobile/src/desktop/shell.web.ts",
         "../../.github/workflows/desktop.yml",
+        "../../server/Makefile",
         "../../server/cmd/tsyn/executors.go",
+        "../../server/monterey/go.mod",
         "../../server/internal/node/**/*.go"
       ]
     }

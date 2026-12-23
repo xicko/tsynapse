@@ -44,7 +44,16 @@ test('a change to a file that the Rust code reads builds the desktop app', () =>
 });
 
 test('a new version of a shared package builds the desktop app', () => {
-  for (const file of ['pnpm-lock.yaml', 'server/go.mod', 'apps/mobile/package.json']) {
-    assert.ok(starts(file), file);
-  }
+  const files = [
+    'pnpm-lock.yaml',
+    'server/go.mod',
+    'server/monterey/go.mod',
+    'server/monterey/go.sum',
+    'server/cmd/macos-minimum/main.go',
+    'apps/mobile/package.json',
+  ];
+  assert.deepEqual(
+    files.filter((file) => !starts(file)),
+    [],
+  );
 });

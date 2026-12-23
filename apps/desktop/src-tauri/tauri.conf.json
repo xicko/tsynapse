@@ -7,6 +7,7 @@
     "beforeDevCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile start --port 8081",
     "devUrl": "http://localhost:8081",
     "beforeBuildCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile build",
+    "beforeBundleCommand": "pnpm run minimum:check",
     "frontendDist": "../../mobile/dist",
     "removeUnusedCommands": true
   },
@@ -51,7 +52,7 @@
     "shortDescription": "Every device on your tailnet",
     "externalBin": ["binaries/tsyn"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "14.0" },
+    "macOS": { "minimumSystemVersion": "12.0" },
     "windows": { "nsis": { "installMode": "currentUser" } }
   }
 }

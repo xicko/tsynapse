@@ -8,6 +8,7 @@
     "app:debug": "tauri build --debug",
     "dev": "tauri dev",
     "lint": "eslint scripts",
+    "minimum:check": "node scripts/check-minimum.mjs",
     "node:build": "node scripts/build-node.mjs",
     "rust:check": "cd src-tauri && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "tauri": "tauri",
