@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
+import { pageEdge } from '@/components/page-column';
 import { useNow } from '@/time/use-now';
 
 import { useHiddenTroubles } from './hidden-troubles';
@@ -22,7 +23,8 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
   return (
     <YStack
       role="alert"
-      m="$3"
+      mx={pageEdge}
+      my="$3"
       p="$3"
       gap="$2"
       rounded="$5"

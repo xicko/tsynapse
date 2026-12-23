@@ -2,11 +2,11 @@ import { Upload } from '@tamagui/lucide-icons';
 import { Button, SearchField, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { View, XStack, YStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
+import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
-import { readingWidth } from '@/queries/feed-list';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
@@ -45,12 +45,12 @@ export function FilesScreen() {
   return (
     <View flex={1} bg="$background">
       <DropZone fill onFiles={openUploadSheet} onRefused={refuse}>
-        <YStack p="$4" pb="$2" gap="$3" width="100%" maxW={readingWidth} self="center">
+        <PageColumn kind="list" pb="$2" gap="$3">
           <XStack>
             <SearchField label="Search files" value={typed} onChange={setTyped} />
           </XStack>
           <FileSpace />
-        </YStack>
+        </PageColumn>
         <Button
           position="absolute"
           z={1}

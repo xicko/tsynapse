@@ -1,7 +1,8 @@
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { View } from 'tamagui';
 
-import { FeedList, readingWidth } from '@/queries/feed-list';
+import { columnStyle } from '@/components/page-column';
+import { FeedList } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
@@ -14,11 +15,11 @@ export function NotesScreen() {
   const { current, devices } = useTailnetDevices();
   const now = useNow();
   return (
-    <View flex={1} px="$3" pb="$3" bg="$background">
+    <View flex={1} pb="$3" bg="$background">
       <KeyboardAvoidingView
         automaticOffset
         behavior="padding"
-        style={{ flex: 1, width: '100%', maxWidth: readingWidth, alignSelf: 'center' }}
+        style={{ ...columnStyle('list'), flex: 1 }}
       >
         <View
           flex={1}

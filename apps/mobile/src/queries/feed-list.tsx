@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View } from 'tamagui';
 
+import { type ColumnKind, columnStyle } from '@/components/page-column';
+
 import type { FeedItem } from './feed-pages';
 import { ListFooter } from './query-list';
 import { QueryView } from './query-view';
@@ -11,7 +13,6 @@ import type { FeedView } from './use-feed';
 import { useManualRefresh } from './use-manual-refresh';
 
 const spareEnd = 160;
-export const readingWidth = 900;
 
 type FeedListProps<Item, FeedRow> = {
   readonly feed: FeedView<Item>;
@@ -25,6 +26,7 @@ type FeedListProps<Item, FeedRow> = {
   readonly renderRow: (row: FeedRow) => ReactElement;
   readonly newestAt?: 'top' | 'bottom';
   readonly gap: number;
+  readonly column?: ColumnKind;
 };
 
 function useRowsBehindFolds(
@@ -54,6 +56,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
   renderRow,
   newestAt = 'top',
   gap,
+  column,
 }: FeedListProps<Item, FeedRow>) {
   const { items, waiting, late, error, refetch, loadOlder, loadingOlder, olderFailed } = feed;
   const { refreshing, refresh } = useManualRefresh(refetch);
@@ -76,11 +79,9 @@ export function FeedList<Item extends FeedItem, FeedRow>({
             stickyHeaderIndices={shown.flatMap((row, index) => (isHeading(row) ? [index] : []))}
             style={{ flex: 1 }}
             contentContainerStyle={{
+              ...(column ? columnStyle(column) : {}),
               flexGrow: 1,
               gap,
-              width: '100%',
-              maxWidth: readingWidth,
-              alignSelf: 'center',
               paddingBottom: upwards ? 0 : spareEnd,
             }}
             keyboardShouldPersistTaps="handled"

@@ -5,11 +5,11 @@ import { Platform, ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, View, YStack } from 'tamagui';
 
+import { columnStyle, pageEdge } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
 import { QueryView } from '@/queries/query-view';
 
 import { sessionHref } from '../agent-routes';
-import { readingWidth } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
@@ -80,12 +80,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
         {...focusable}
         testID="approval-request"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: 16,
-          width: '100%',
-          maxWidth: readingWidth,
-          alignSelf: 'center',
-        }}
+        contentContainerStyle={{ ...columnStyle('text'), paddingVertical: pageEdge }}
       >
         <YStack gap="$4" pb="$4">
           <Facts>

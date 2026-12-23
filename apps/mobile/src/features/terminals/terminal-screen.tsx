@@ -6,6 +6,7 @@ import { useRef, useState, type Ref } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
 import { Text, View, XStack, type TamaguiElement } from 'tamagui';
 
+import { PageColumn, pageEdge } from '@/components/page-column';
 import { useComputers } from '@/features/agents/use-computers';
 import { showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
@@ -20,8 +21,6 @@ import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
 import { chooseTerminal } from './terminals-sheet';
 import { useOpenTerminal, useRefreshTerminals, useTerminals } from './terminals-queries';
-
-const widestList = 640;
 
 type SelectorProps = {
   readonly ref: Ref<TamaguiElement>;
@@ -156,8 +155,8 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         }
       />
       {active ? null : (
-        <ScrollView contentContainerStyle={{ padding: 13, alignItems: 'center' }}>
-          <View width="100%" maxW={widestList}>
+        <ScrollView contentContainerStyle={{ paddingVertical: pageEdge }}>
+          <PageColumn kind="text">
             <TerminalChoices
               terminals={terminals}
               titles={titles}
@@ -167,7 +166,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               onOpen={openOn}
               onChooseFolder={(nodeId) => void openInFolder(nodeId)}
             />
-          </View>
+          </PageColumn>
         </ScrollView>
       )}
       {kept.map(({ terminal: { id } }) => (

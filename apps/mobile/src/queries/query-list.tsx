@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, View, YStack } from 'tamagui';
 
+import { type ColumnKind, columnStyle, pageEdge } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';
 
 import { QueryView, type QueryState } from './query-view';
@@ -21,7 +22,7 @@ type QueryListProps<Item> = {
   readonly renderItem: (item: Item) => ReactElement;
   readonly keyOf: (item: Item) => string;
   readonly minColumnWidth?: number;
-  readonly maxColumnWidth?: number;
+  readonly column?: ColumnKind;
   readonly gap?: number;
   readonly spareEnd?: number;
 };
@@ -51,7 +52,7 @@ export function QueryList<Item>({
   renderItem,
   keyOf,
   minColumnWidth = 360,
-  maxColumnWidth,
+  column,
   gap = usualGap,
   spareEnd = 0,
 }: QueryListProps<Item>) {
@@ -82,11 +83,9 @@ export function QueryList<Item>({
           contentContainerStyle={{
             flexGrow: 1,
             gap,
-            padding: 16,
-            paddingBottom: 16 + spareEnd,
-            ...(maxColumnWidth
-              ? { width: '100%', maxWidth: maxColumnWidth, alignSelf: 'center' }
-              : {}),
+            padding: pageEdge,
+            paddingBottom: pageEdge + spareEnd,
+            ...(column ? columnStyle(column) : {}),
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}

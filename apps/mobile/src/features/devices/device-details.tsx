@@ -3,6 +3,7 @@ import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
+import { PageColumn, pageEdge } from '@/components/page-column';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -106,7 +107,7 @@ export function DeviceDetails({ device }: DeviceProps) {
   const [raw, setRaw] = useState(false);
   return (
     <ScrollView bg="$background">
-      <YStack width="100%" maxW={760} self="center" p="$4" pb="$8" gap="$4">
+      <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$4">
         <XStack items="center" gap="$3">
           <DeviceMark device={device} />
           <YStack flex={1}>
@@ -123,7 +124,7 @@ export function DeviceDetails({ device }: DeviceProps) {
           {raw ? 'Hide raw data' : 'Show raw data'}
         </Button>
         {raw ? <RawDevice device={device} /> : null}
-      </YStack>
+      </PageColumn>
     </ScrollView>
   );
 }

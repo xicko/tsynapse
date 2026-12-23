@@ -3,9 +3,10 @@ import { Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { ScrollView, Text, YStack } from 'tamagui';
+import { ScrollView, Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { PageColumn, pageEdge } from '@/components/page-column';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { AppActions } from './app-actions';
@@ -17,7 +18,7 @@ export function SettingsScreen() {
   const { theme, toggleTheme } = useThemeStore();
   return (
     <ScrollView bg="$background">
-      <YStack width="100%" maxW={760} self="center" p="$4" pb="$8" gap="$5">
+      <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$5">
         <Section label="General">
           <Group>
             <Row
@@ -46,7 +47,7 @@ export function SettingsScreen() {
         <DesktopSettings />
         {Platform.OS === 'web' ? null : <LockSetting />}
         <AppActions />
-      </YStack>
+      </PageColumn>
     </ScrollView>
   );
 }

@@ -2,9 +2,9 @@ import type { Device } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { Text, XStack } from 'tamagui';
+import { Text } from 'tamagui';
 
-import { readingWidth } from '@/queries/feed-list';
+import { PageColumn } from '@/components/page-column';
 
 type DevicesHeaderProps = {
   readonly devices: readonly Device[];
@@ -15,15 +15,7 @@ type DevicesHeaderProps = {
 export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderProps) {
   const online = devices.filter((device) => device.online).length;
   return (
-    <XStack
-      items="center"
-      justify="space-between"
-      width="100%"
-      maxW={readingWidth}
-      minH={32}
-      self="center"
-      px="$4"
-    >
+    <PageColumn kind="list" flexDirection="row" items="center" justify="space-between" minH={32}>
       <Text role="status" px="$1" fontSize="$2" color="$textMuted">
         {`${online} online · ${devices.length - online} offline`}
       </Text>
@@ -39,6 +31,6 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
           onPress={onRefresh}
         />
       ) : null}
-    </XStack>
+    </PageColumn>
   );
 }

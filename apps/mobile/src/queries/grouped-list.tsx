@@ -2,7 +2,6 @@ import { GroupPart } from '@tsynapse/ui';
 import type { ComponentProps, ReactElement } from 'react';
 import { Text } from 'tamagui';
 
-import { readingWidth } from './feed-list';
 import { QueryList } from './query-list';
 
 export type ItemGroup<Item> = {
@@ -83,7 +82,7 @@ export function GroupedList<Item>({
         )
       }
       minColumnWidth={Infinity}
-      maxColumnWidth={readingWidth}
+      column="list"
       gap={0}
     />
   );

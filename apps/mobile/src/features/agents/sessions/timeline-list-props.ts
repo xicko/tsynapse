@@ -1,18 +1,12 @@
 import type { ReactElement, Ref } from 'react';
 
-import { readingWidth } from '../bottom-bar';
+import { columnStyle, pageEdge } from '@/components/page-column';
 
 import type { ListHandle, ScrollPlace } from './use-follow-end';
 
 export const gap = 12;
 
-export const listContent = {
-  gap,
-  padding: 16,
-  width: '100%',
-  maxWidth: readingWidth + 32,
-  alignSelf: 'center',
-} as const;
+export const listContent = { ...columnStyle('text'), gap, paddingVertical: pageEdge } as const;
 
 export type TimelineListProps<Row> = {
   readonly ref: Ref<ListHandle>;

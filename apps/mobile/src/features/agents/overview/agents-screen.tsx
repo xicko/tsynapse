@@ -5,6 +5,7 @@ import { useEffect, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { pageEdge } from '@/components/page-column';
 import { useHub } from '@/hub/hub-session';
 import { ListFooter } from '@/queries/query-list';
 import { useContentSize } from '@/navigation/layout-store';
@@ -21,7 +22,7 @@ import { useSeenStore } from './seen-store';
 import { SessionCard } from './session-card';
 import { useOverview } from './use-overview';
 
-const gap = 13;
+const gap = 12;
 const minColumnWidth = 360;
 const minute = 60_000;
 
@@ -68,7 +69,7 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
 
 function StartBar() {
   return (
-    <YStack px="$3" py="$2" bg="$background" borderTopWidth={1} borderColor="$borderColor">
+    <YStack px={pageEdge} py="$2" bg="$background" borderTopWidth={1} borderColor="$borderColor">
       <Button
         look="primary"
         icon={Plus}
@@ -102,7 +103,7 @@ export function AgentsScreen() {
             data={overviewRows(overview, columns)}
             keyExtractor={({ key }) => key}
             renderItem={({ item }) => <Row row={item} columns={columns} />}
-            contentContainerStyle={{ flexGrow: 1, gap, padding: gap }}
+            contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
             onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
             ListEmptyComponent={

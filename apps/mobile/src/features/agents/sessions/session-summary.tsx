@@ -4,10 +4,10 @@ import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { PageColumn } from '@/components/page-column';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { readingWidth } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
 import { SessionState, stateLabel } from '../session-state';
@@ -43,7 +43,7 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
   const action = open ? 'Hide the details' : 'Show the details';
   return (
     <YStack borderBottomWidth={1} borderColor="$borderColor">
-      <YStack width="100%" maxW={readingWidth + 32} self="center">
+      <PageColumn kind="text" px={0}>
         <Button
           look="ghost"
           height="auto"
@@ -63,7 +63,7 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
           </XStack>
         </Button>
         {open ? <Details session={session} computer={computer} /> : null}
-      </YStack>
+      </PageColumn>
     </YStack>
   );
 }

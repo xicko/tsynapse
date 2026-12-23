@@ -1,6 +1,8 @@
 import { Button } from '@tsynapse/ui';
 import { H4, ScrollView, Spinner, Text, View, XStack, YStack } from 'tamagui';
 
+import { PageColumn } from '@/components/page-column';
+
 import { useDeviceInput } from './device-input';
 import { quickActionGroups, type QuickAction } from './quick-actions';
 
@@ -55,11 +57,11 @@ export function ActionsTab({ deviceId }: { readonly deviceId: string }) {
   const { send, sending } = useDeviceInput(deviceId);
   return (
     <View flex={1}>
-      <View width="100%" maxW={560} self="center" px="$3" pt="$2">
+      <PageColumn kind="controls" pt="$2">
         <SendingStatus sending={sending} />
-      </View>
+      </PageColumn>
       <ScrollView>
-        <YStack width="100%" maxW={560} self="center" px="$3" pb="$7" gap="$5">
+        <PageColumn kind="controls" pb="$7" gap="$5">
           {quickActionGroups.map(({ title, rows }) => (
             <YStack key={title} role="group" aria-label={title} gap="$2">
               <H4 size="$4">{title}</H4>
@@ -80,7 +82,7 @@ export function ActionsTab({ deviceId }: { readonly deviceId: string }) {
               ))}
             </YStack>
           ))}
-        </YStack>
+        </PageColumn>
       </ScrollView>
     </View>
   );

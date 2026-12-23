@@ -74,6 +74,7 @@ export function NotificationList({
       empty={filtered ? nothingFound : nothingYet}
       countNew={countNew}
       gap={0}
+      column="list"
       rowsOf={(notifications) =>
         notificationRows(
           notifications.filter(({ id }) => !away.has(id)),

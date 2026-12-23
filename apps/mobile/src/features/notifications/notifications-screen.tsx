@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
 
+import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
-import { readingWidth } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
@@ -38,24 +38,26 @@ export function NotificationsScreen() {
   return (
     <View flex={1} bg="$background">
       <PhoneTrouble />
-      <View flex={1} gap="$2" px="$3">
-        <XStack gap="$2" width="100%" maxW={readingWidth} self="center">
-          <SearchField
-            label="Search notifications"
-            value={filter.search}
-            onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
-          />
-          <Button
-            width={44}
-            height={44}
-            p={0}
-            aria-label="Filter"
-            icon={Filter}
-            onPress={() => void chooseFilter()}
-          />
-        </XStack>
-        <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
-        <SenderProblems now={now} />
+      <View flex={1} gap="$2">
+        <PageColumn kind="list" gap="$2">
+          <XStack gap="$2">
+            <SearchField
+              label="Search notifications"
+              value={filter.search}
+              onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+            />
+            <Button
+              width={44}
+              height={44}
+              p={0}
+              aria-label="Filter"
+              icon={Filter}
+              onPress={() => void chooseFilter()}
+            />
+          </XStack>
+          <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
+          <SenderProblems now={now} />
+        </PageColumn>
         <NotificationList
           query={filterQuery({ ...filter, search }, now)}
           now={now}

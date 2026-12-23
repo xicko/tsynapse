@@ -6,11 +6,12 @@ import { ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, YStack } from 'tamagui';
 
+import { columnStyle, pageEdge } from '@/components/page-column';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 
 import { sessionHref } from '../agent-routes';
-import { BottomBar, readingWidth } from '../bottom-bar';
+import { BottomBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
@@ -127,12 +128,7 @@ export function StartForm({ options, initial }: StartFormProps) {
       <ScrollView
         testID="start-form"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: 16,
-          width: '100%',
-          maxWidth: readingWidth,
-          alignSelf: 'center',
-        }}
+        contentContainerStyle={{ ...columnStyle('text'), paddingVertical: pageEdge }}
       >
         <YStack gap="$4">
           <MultilineField

@@ -1,6 +1,8 @@
 import { EmptyState, ErrorState, LoadingState } from '@tsynapse/ui';
-import { ScrollView, YStack } from 'tamagui';
+import { ScrollView } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
+
+import { PageColumn, pageEdge } from '@/components/page-column';
 
 import { ConnectionSection } from './connection-section';
 import { PermissionSections } from './permission-sections';
@@ -13,7 +15,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
   if (state) {
     return (
       <ScrollView bg="$background">
-        <YStack p="$3" gap="$4">
+        <PageColumn kind="text" py={pageEdge} gap="$4">
           <PermissionSections services={services} state={state} onChanged={refresh} />
           <ConnectionSection services={services} state={state} onChanged={refresh} />
           {tsynapseNative.tailscale ? (
@@ -22,7 +24,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           {tsynapseNative.wirelessAdb ? (
             <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} />
           ) : null}
-        </YStack>
+        </PageColumn>
       </ScrollView>
     );
   }

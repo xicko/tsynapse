@@ -4,8 +4,9 @@ import { Button, Card } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
+import { PageColumn, pageEdge } from '@/components/page-column';
+
 import { sessionHref } from '../agent-routes';
-import { readingWidth } from '../bottom-bar';
 import { folderName, providerName } from '../names';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
@@ -48,29 +49,23 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
   const failed = sessions.filter(({ state }) => state === 'failed');
   const started = sessions.length - failed.length;
   return (
-    <ScrollView
-      contentContainerStyle={{
-        p: '$4',
-        gap: '$3',
-        maxW: readingWidth,
-        width: '100%',
-        self: 'center',
-      }}
-    >
-      <Text role="status" fontSize="$5" fontWeight="600">
-        {`${started} of ${sessions.length} started`}
-      </Text>
-      {sessions.map((session) => (
-        <Result key={session.id} session={session} computer={computers.nameOf(session.nodeId)} />
-      ))}
-      {failed.length > 0 ? (
-        <Button onPress={() => onTryAgain(failed)}>
-          {failed.length === 1 ? 'Try the failed one again' : 'Try the failed ones again'}
+    <ScrollView>
+      <PageColumn kind="text" py={pageEdge} gap="$3">
+        <Text role="status" fontSize="$5" fontWeight="600">
+          {`${started} of ${sessions.length} started`}
+        </Text>
+        {sessions.map((session) => (
+          <Result key={session.id} session={session} computer={computers.nameOf(session.nodeId)} />
+        ))}
+        {failed.length > 0 ? (
+          <Button onPress={() => onTryAgain(failed)}>
+            {failed.length === 1 ? 'Try the failed one again' : 'Try the failed ones again'}
+          </Button>
+        ) : null}
+        <Button look="ghost" onPress={() => router.dismissTo('/agents')}>
+          All agents
         </Button>
-      ) : null}
-      <Button look="ghost" onPress={() => router.dismissTo('/agents')}>
-        All agents
-      </Button>
+      </PageColumn>
     </ScrollView>
   );
 }

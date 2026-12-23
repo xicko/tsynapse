@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
-import { readingWidth } from '@/queries/feed-list';
+import { columnStyle, pageEdge } from '@/components/page-column';
 import { loadMore } from '@/queries/load-more';
 import { ListFooter } from '@/queries/query-list';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -57,13 +57,7 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
       data={data}
       keyExtractor={({ id }) => id}
       renderItem={({ item }) => <RunRow run={item} now={now} />}
-      contentContainerStyle={{
-        gap: 2,
-        padding: 13,
-        width: '100%',
-        maxWidth: readingWidth,
-        alignSelf: 'center',
-      }}
+      contentContainerStyle={{ ...columnStyle('list'), gap: 2, paddingVertical: pageEdge }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       onEndReached={isFetchNextPageError ? undefined : loadNextPage}
       ListHeaderComponent={
