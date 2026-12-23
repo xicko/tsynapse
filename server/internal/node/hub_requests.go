@@ -63,7 +63,7 @@ func (h *HubRequests) Program(ctx context.Context, name, checksum string, offset
 		header.Set("Range", fmt.Sprintf("bytes=%d-", offset))
 		header.Set("If-Range", strconv.Quote(checksum))
 	}
-	return h.get(ctx, *h.address.JoinPath("/programs", name), header)
+	return h.get(ctx, *h.address.JoinPath("/programs", url.PathEscape(name)), header)
 }
 
 func (h *HubRequests) Ready(ctx context.Context) error {
