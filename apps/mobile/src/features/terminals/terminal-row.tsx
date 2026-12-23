@@ -37,7 +37,7 @@ export function TerminalRow({
   const closing = useCloseTerminal(terminal.id);
   const { directory, createdAt } = terminal;
   const since = `since ${clockTime(createdAt)}`;
-  const details = [title, directory ? revealHidden(directory) : '', since]
+  const details = [title, since, directory ? revealHidden(directory) : '']
     .filter(Boolean)
     .join(' · ');
 
@@ -65,10 +65,10 @@ export function TerminalRow({
         onPress={onShow}
       >
         <YStack flex={1} minW={0} gap={2}>
-          <Text fontWeight="600" numberOfLines={1}>
+          <Text fontWeight="600" text="left" numberOfLines={1}>
             {computer}
           </Text>
-          <Text fontSize="$2" color="$color10" numberOfLines={2}>
+          <Text fontSize="$2" color="$color10" text="left" numberOfLines={2}>
             {details}
           </Text>
         </YStack>

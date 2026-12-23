@@ -156,7 +156,7 @@ describe('several terminals', () => {
   test('keep running while another one is shown', async () => {
     await openTerminalTab(hub, 'one');
     fireEvent.press(await header('desk'));
-    await pressLater(/^laptop, \/srv\/site · since/);
+    await pressLater(/^laptop, since .* · \/srv\/site$/);
     expect(await header('laptop')).toBeOnTheScreen();
     connectTo('two');
     expect(streamsOf('one').map(({ closed }) => closed)).toEqual([false]);
@@ -172,7 +172,7 @@ describe('several terminals', () => {
     await openTerminalTab(hub, 'a');
     for (const id of ids.slice(1)) {
       fireEvent.press(await header('desk'));
-      await pressLater(new RegExp(`^desk, /${id} `));
+      await pressLater(new RegExp(`^desk, since .* · /${id}$`));
       await waitFor(() => expect(streamsOf(id)).toHaveLength(1));
       connectTo(id);
     }
@@ -190,6 +190,19 @@ describe('several terminals', () => {
     expect(await screen.findByText('The shell ended')).toBeOnTheScreen();
     await waitFor(() => expect(hub.countOf('get', '/terminals')).toBeGreaterThan(before));
   });
+});
+
+test('a list that could not be read again says so, but not above a terminal', async () => {
+  answerTerminals(hub, [one]);
+  const app = await openTerminalTab(hub);
+  await screen.findByText('Open terminals');
+  hub.fail('get', '/terminals', 500, { detail: 'the hub is busy' });
+  await act(() => jest.advanceTimersByTimeAsync(60_000));
+  expect(await screen.findByText(/Showing saved data/)).toBeOnTheScreen();
+  await pressLater(/^desk, since/);
+  expect(await header('desk')).toBeOnTheScreen();
+  expect(app.getPathname()).toBe('/terminal');
+  expect(screen.queryByText(/Showing saved data/)).toBeNull();
 });
 
 describe('closing', () => {

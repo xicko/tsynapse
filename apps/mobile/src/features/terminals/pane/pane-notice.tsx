@@ -15,11 +15,21 @@ type Notice = {
 type PaneNoticeProps = {
   readonly state: ConnectionState;
   readonly computer: Node['name'];
+  readonly floats: boolean;
   readonly onRetry: () => void;
   readonly onTakeBack: () => void;
   readonly onReplace: () => void;
   readonly onLeave: () => void;
 };
+
+const floating = {
+  position: 'absolute',
+  t: '$2',
+  l: '$2',
+  r: '$2',
+  maxW: 520,
+  mx: 'auto',
+} as const;
 
 function noticeOf(
   { state, computer, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
@@ -83,12 +93,7 @@ export function PaneNotice(props: PaneNoticeProps) {
   return (
     <YStack
       role="status"
-      position="absolute"
-      t="$2"
-      l="$2"
-      r="$2"
-      maxW={520}
-      mx="auto"
+      {...(props.floats ? floating : { m: '$2' })}
       gap="$2"
       p="$3"
       rounded="$4"

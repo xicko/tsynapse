@@ -109,9 +109,22 @@ export function TerminalPane({
     focus();
   };
 
+  const notice = (
+    <PaneNotice
+      state={state}
+      computer={computer}
+      floats={!hasEnded}
+      onRetry={connection.checkNow}
+      onTakeBack={connection.takeBack}
+      onReplace={onReplace}
+      onLeave={onLeave}
+    />
+  );
+
   return (
     <View flex={1} display={shown ? 'flex' : 'none'}>
       <KeyboardFrame>
+        {hasEnded ? notice : null}
         <View flex={1} minH={0} overflow="hidden">
           <EmulatorView
             ref={view}
@@ -143,14 +156,7 @@ export function TerminalPane({
             onTitle={(title) => onTitle(revealHidden(title.slice(0, longestTitle)))}
             onLeave={onFocusOut}
           />
-          <PaneNotice
-            state={state}
-            computer={computer}
-            onRetry={connection.checkNow}
-            onTakeBack={connection.takeBack}
-            onReplace={onReplace}
-            onLeave={onLeave}
-          />
+          {hasEnded ? null : notice}
         </View>
         {touch && (!hasEnded || selected) ? (
           <KeyBar

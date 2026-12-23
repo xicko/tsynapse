@@ -183,10 +183,12 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
 
 export function TerminalScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { data, error, refetch } = useTerminals(useIsFocused());
+  const showsTerminal = data !== undefined && id !== undefined;
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={useTerminals(useIsFocused())}
+        query={{ data, refetch, error: showsTerminal ? null : error }}
         loading="Looking for your terminals…"
         failed="Could not load your terminals"
       >
