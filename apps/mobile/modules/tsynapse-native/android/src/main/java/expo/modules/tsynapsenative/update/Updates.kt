@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
@@ -97,7 +98,7 @@ internal class Updates(
 
   private suspend fun step(): UpdateView? {
     val hubUrl = hubUrl() ?: return UpdateView()
-    val list = hub.read(hubUrl, "programs", emptyMap()) ?: return shown.value.copy(step = Step.HUB_AWAY)
+    val list = hub.read(hubUrl, "programs", whenMissing = JSONObject()) ?: return shown.value.copy(step = Step.HUB_AWAY)
     val offer = offerIn(list, phoneRuns)
     val own = packages.installed()
     val obstacle = obstacleFor(offer, own)

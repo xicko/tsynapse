@@ -69,10 +69,15 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
       put(json(JSONObject().put("token", token).putOpt("accepts", accepts).toString()))
     }
 
-  suspend fun read(hubUrl: String, path: List<String>, query: Map<String, String>): JSONObject? {
+  suspend fun read(
+    hubUrl: String,
+    path: List<String>,
+    query: Map<String, String>,
+    whenMissing: JSONObject? = null,
+  ): JSONObject? {
     val address = address(hubUrl, path, query) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).build()
-    return await(client.newCall(request), null, ::readObject)
+    return await(client.newCall(request), null) { readObject(it, whenMissing) }
   }
 
   private fun json(text: String) = text.toRequestBody(jsonType)
@@ -111,9 +116,13 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     })
   }
 
-  private fun readObject(response: Response): JSONObject? = try {
-    val isList = response.isSuccessful && typeOf(response) == "application/json"
-    if (isList) JSONObject(response.peekBody(LONGEST_LIST).string()) else null
+  private fun readObject(response: Response, whenMissing: JSONObject?): JSONObject? = try {
+    when {
+      response.isSuccessful && typeOf(response) == "application/json" ->
+        JSONObject(response.peekBody(LONGEST_LIST).string())
+      response.code == 404 && typeOf(response) == "application/problem+json" -> whenMissing
+      else -> null
+    }
   } catch (_: IOException) {
     null
   } catch (_: JSONException) {

@@ -14,8 +14,12 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     return answer
   }
 
-  suspend fun read(hubUrl: String, path: String, query: Map<String, String>): JSONObject? =
-    api.read(hubUrl, listOf(path), query)
+  suspend fun read(
+    hubUrl: String,
+    path: String,
+    query: Map<String, String> = emptyMap(),
+    whenMissing: JSONObject? = null,
+  ): JSONObject? = api.read(hubUrl, listOf(path), query, whenMissing)
 
   suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
     api.reportDelivery(hubUrl, fileId, problem)

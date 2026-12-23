@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.pm.PackageInstaller
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.context
+import okhttp3.mockwebserver.MockResponse
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -54,6 +55,10 @@ class UpdatesTest {
     assertEquals(Step.NOT_OFFERED, test.follow())
     test.offers { put("name", "../../databases/services") }
     assertEquals(Step.NOT_OFFERED, test.follow())
+    test.hub.list = { TestHub.problem(404) }
+    assertEquals(Step.NOT_OFFERED, test.follow())
+    test.hub.list = { MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html").setBody("a hotel") }
+    assertEquals(Step.HUB_AWAY, test.follow())
     test.hub.list = { TestHub.problem(503) }
     assertEquals(Step.HUB_AWAY, test.follow())
     assertTrue(test.hub.ranges.isEmpty() && test.installer.installed.isEmpty())
