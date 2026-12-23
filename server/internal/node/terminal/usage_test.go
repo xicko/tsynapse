@@ -1,14 +1,17 @@
 package terminal
 
 import (
+	"log/slog"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		executor := &Executor{}
+		executor := New(config.Node{}, slog.New(slog.DiscardHandler))
 		if executor.Busy() != "" {
 			t.Fatal("a computer without a terminal is busy")
 		}
