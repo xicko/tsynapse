@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,7 +21,10 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 	data := map[string]string{"fileId": "f1", categoryKey: "forged"}
 	running.push(t, core.Message{Title: "New file", Body: "a.txt", Category: "files", Data: data})
 	data["fileId"] = "changed"
-	running.push(t, core.Message{Title: "Offline", Category: "devices", Urgent: true})
+	happened := time.Now().Add(-time.Minute)
+	running.push(t, core.Message{
+		Title: "Offline", Category: "devices", Urgent: true, Key: "device:n1", HappenedAt: happened, ExpiresAt: time.Now().Add(time.Hour),
+	})
 	running.start(t)
 	running.finish(t)
 
@@ -29,6 +33,14 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 		t.Fatalf("sent %d messages", len(sent))
 	}
 	calm, urgent := sent[0], sent[1]
+	if urgent.Android.Notification.Tag != "device:n1" || urgent.Apple.Headers["apns-collapse-id"] != shortKey("device:n1") {
+		t.Errorf("the next message about this device would not replace %+v %+v", urgent.Android, urgent.Apple)
+	}
+	if shown := urgent.Android.Notification.EventTime; shown != happened.UTC().Format(time.RFC3339Nano) || calm.Android.Notification.EventTime != "" {
+		t.Errorf("the messages say they happened at %q and %q", shown, calm.Android.Notification.EventTime)
+	}
+	wantLife(t, urgent, time.Hour)
+	wantLife(t, calm, usefulFor)
 	if calm.Data["fileId"] != "f1" || calm.Data[categoryKey] != "files" || len(calm.Data) != 2 {
 		t.Errorf("data = %v", calm.Data)
 	}
@@ -55,6 +67,18 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 	}
 }
 
+func wantLife(t *testing.T, sent fcmMessage, want time.Duration) {
+	t.Helper()
+	life, err := time.ParseDuration(sent.Android.TimeToLive)
+	if err != nil || life > want || life < want-time.Minute {
+		t.Errorf("Google keeps the message for %q, want %v", sent.Android.TimeToLive, want)
+	}
+	seconds, err := strconv.ParseInt(sent.Apple.Headers["apns-expiration"], 10, 64)
+	if left := time.Until(time.Unix(seconds, 0)); err != nil || left > want || left < want-time.Minute {
+		t.Errorf("Apple keeps the message for %v, want %v", left, want)
+	}
+}
+
 func TestNtfyMessage(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)
@@ -62,11 +86,12 @@ func TestNtfyMessage(t *testing.T) {
 	running.useNtfy()
 	running.push(t, core.Message{Title: "Zoë\nlaptop", Body: "is \"offline\"", Urgent: true})
 	running.push(t, core.Message{Title: "File", Body: "a.txt"})
+	running.push(t, core.Message{Title: "Summary", Quiet: true, Key: "catch-up:n1"})
 	running.start(t)
 	running.finish(t)
 
 	sent := running.ntfy.sent()
-	if len(sent) != 2 {
+	if len(sent) != 3 {
 		t.Fatalf("sent %d messages", len(sent))
 	}
 	if sent[0].Topic != fakeTopic || sent[0].Title != "Zoë\nlaptop" || sent[0].Message != "is \"offline\"" || sent[0].Priority != 5 {
@@ -74,6 +99,9 @@ func TestNtfyMessage(t *testing.T) {
 	}
 	if sent[1].Priority != 3 || len(sent[1].Tags) != 0 {
 		t.Errorf("calm message %+v", sent[1])
+	}
+	if sent[2].Priority != 2 || sent[2].SequenceID != shortKey("catch-up:n1") || sent[1].SequenceID == sent[0].SequenceID {
+		t.Errorf("quiet message %+v after %+v", sent[2], sent[1])
 	}
 	request := running.ntfy.requests[0]
 	if request.Header.Get("Authorization") != "Bearer ntfy-secret" || strings.Contains(request.URL.String(), fakeTopic) {
@@ -167,16 +195,12 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 	running.finish(t)
 }
 
-func TestAMessageIsDroppedAfterAFewAttempts(t *testing.T) {
+func TestAMessageThatCannotArriveIsDropped(t *testing.T) {
 	t.Parallel()
-	for name, testCase := range map[string]struct {
-		answer   reply
-		attempts int
-	}{
-		"always failing": {reply{status: http.StatusInternalServerError}, quickPace.attempts},
-		"never accepted": {refusal(http.StatusBadRequest, "INVALID_ARGUMENT"), 1},
-		"wrong sender":   {refusal(http.StatusForbidden, "SENDER_ID_MISMATCH"), 1},
-		"long wait":      {reply{status: http.StatusServiceUnavailable, retryAfter: "86400"}, 1},
+	for name, answer := range map[string]reply{
+		"never accepted":    refusal(http.StatusBadRequest, "INVALID_ARGUMENT"),
+		"wrong sender":      refusal(http.StatusForbidden, "SENDER_ID_MISMATCH"),
+		"longer than a hub": {status: http.StatusServiceUnavailable, retryAfter: "86400"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -184,7 +208,7 @@ func TestAMessageIsDroppedAfterAFewAttempts(t *testing.T) {
 			running.register(t, map[string]string{"n1": "phone"})
 			running.fcm.answer = func(sent fcmMessage, _ int) reply {
 				if sent.Data[categoryKey] == "bad" {
-					return testCase.answer
+					return answer
 				}
 				return reply{status: http.StatusOK}
 			}
@@ -194,8 +218,8 @@ func TestAMessageIsDroppedAfterAFewAttempts(t *testing.T) {
 			running.finish(t)
 
 			sent := running.fcm.sent()
-			if len(sent) != testCase.attempts+1 || sent[len(sent)-1].Data[categoryKey] != "good" {
-				t.Fatalf("%d requests, want %d for the bad message and then the good one", len(sent), testCase.attempts)
+			if len(sent) != 2 || sent[1].Data[categoryKey] != "good" {
+				t.Fatalf("%d requests, want one for the bad message and then the good one", len(sent))
 			}
 			if logged := running.logs.String(); strings.Count(logged, "dropped a push message") != 1 || !strings.Contains(logged, `"category":"bad"`) {
 				t.Fatalf("logged %s", logged)
@@ -299,5 +323,34 @@ func TestMessagesKeepTheirOrderThroughARetry(t *testing.T) {
 		if title := <-delivered; title != strconv.Itoa(number) {
 			t.Fatalf("message %s arrived in place %d", title, number)
 		}
+	}
+}
+
+func TestOnlyTheNewestStateIsSentAfterAnOutage(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "phone"})
+	var away atomic.Bool
+	away.Store(true)
+	arrived := make(chan string, 4)
+	running.fcm.answer = func(sent fcmMessage, _ int) reply {
+		if away.Load() {
+			return reply{status: http.StatusServiceUnavailable}
+		}
+		arrived <- sent.Notification.Title
+		return reply{status: http.StatusOK}
+	}
+	running.start(t)
+	for _, state := range []string{"offline", "online", "offline again", "online again"} {
+		running.push(t, core.Message{Title: state, Key: "device:n2"})
+		eventually(t, "an attempt with the state "+state, func() bool {
+			sent := running.fcm.sent()
+			return len(sent) > 0 && sent[len(sent)-1].Notification.Title == state
+		})
+	}
+	away.Store(false)
+	running.finish(t)
+	if len(arrived) != 1 || <-arrived != "online again" {
+		t.Fatal("the phone does not show the newest state alone")
 	}
 }

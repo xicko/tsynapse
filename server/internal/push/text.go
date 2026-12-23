@@ -1,6 +1,8 @@
 package push
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"unicode/utf8"
 )
@@ -43,4 +45,9 @@ func encodedSize(character rune) int {
 	default:
 		return utf8.RuneLen(character)
 	}
+}
+
+func shortKey(key string) string {
+	digest := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(digest[:16])
 }

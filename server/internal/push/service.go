@@ -14,16 +14,23 @@ import (
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
-const queueSize = 256
+const (
+	queueSize    = 256
+	yieldingSize = 128
+	usefulFor    = 24 * time.Hour
+)
 
 var (
 	errQueueFull = errors.New("the push queue is full")
 	errStopped   = errors.New("push messages are no longer accepted")
+	errPushedOut = errors.New("newer messages needed its place")
+	errExpired   = errors.New("it is no longer useful")
 )
 
 type message struct {
 	core.Message
-	id string
+	id       string
+	attempts int
 }
 
 type Service struct {
@@ -31,8 +38,9 @@ type Service struct {
 	queries      *store.Queries
 	pace         pace
 	fcmAddress   string
-	queue        chan message
+	arrived      chan struct{}
 	mutex        sync.Mutex
+	waiting      line
 	stopped      bool
 }
 
@@ -42,7 +50,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:      store.New(dependencies.Database),
 		pace:         defaultPace,
 		fcmAddress:   fcmAddress,
-		queue:        make(chan message, queueSize),
+		arrived:      make(chan struct{}, 1),
 	}
 }
 
@@ -57,18 +65,27 @@ func (s *Service) Send(_ context.Context, outgoing core.Message) error {
 	outgoing.Title = shortened(outgoing.Title, titleLimit)
 	outgoing.Body = shortened(outgoing.Body, textLimit-encodedLength(outgoing.Title))
 	outgoing.Data = maps.Clone(outgoing.Data)
+	if outgoing.Key == "" {
+		outgoing.Key = id.String()
+	}
+	if outgoing.ExpiresAt.IsZero() {
+		outgoing.ExpiresAt = s.dependencies.Now().Add(usefulFor)
+	}
 
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.stopped {
 		return errStopped
 	}
-	select {
-	case s.queue <- message{Message: outgoing, id: id.String()}:
-		return nil
-	default:
+	pushedOut, accepted := s.waiting.add(message{Message: outgoing, id: id.String()})
+	for _, left := range pushedOut {
+		logDropped(s.dependencies.Logger, target{}, left, errPushedOut)
+	}
+	if !accepted {
 		return errQueueFull
 	}
+	signal(s.arrived)
+	return nil
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -81,7 +98,10 @@ func (s *Service) Run(ctx context.Context) error {
 	if !s.configured() {
 		return nil
 	}
+	accepting, refuse := context.WithCancel(work)
+	defer refuse()
 	stopWatching := context.AfterFunc(ctx, func() {
+		time.AfterFunc(s.pace.lastOrders, refuse)
 		select {
 		case <-time.After(s.pace.drain):
 			abort()
@@ -90,29 +110,59 @@ func (s *Service) Run(ctx context.Context) error {
 	})
 	defer stopWatching()
 
-	for ctx.Err() == nil {
-		select {
-		case next := <-s.queue:
-			courier.dispatch(work, next)
-		case <-ctx.Done():
+	waitsForStore := false
+	for accepting.Err() == nil {
+		next, found := s.next()
+		if !found {
+			select {
+			case <-s.arrived:
+			case <-accepting.Done():
+			}
+			continue
 		}
+		err := courier.dispatch(work, next)
+		if err != nil {
+			if !waitsForStore {
+				s.dependencies.Logger.Warn("push messages wait for the database", "error", err)
+			}
+			s.putBack(next)
+			select {
+			case <-time.After(s.pace.storeDelay):
+			case <-accepting.Done():
+			}
+		}
+		waitsForStore = err != nil
 	}
-	for _, next := range s.stop() {
-		courier.dispatch(work, next)
+	s.stop()
+	for next, found := s.next(); found; next, found = s.next() {
+		if err := courier.dispatch(work, next); err != nil {
+			logDropped(s.dependencies.Logger, target{provider: providerFCM}, next, err)
+		}
 	}
 	courier.lanes.wait()
 	return nil
 }
 
-func (s *Service) stop() []message {
+func (s *Service) next() (message, bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	next, expired, found := s.waiting.take(s.dependencies.Now())
+	for _, late := range expired {
+		logDropped(s.dependencies.Logger, target{}, late, errExpired)
+	}
+	return next, found
+}
+
+func (s *Service) putBack(tried message) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.waiting.putBack(tried, false)
+}
+
+func (s *Service) stop() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.stopped = true
-	remaining := make([]message, 0, len(s.queue))
-	for len(s.queue) > 0 {
-		remaining = append(remaining, <-s.queue)
-	}
-	return remaining
 }
 
 func (s *Service) configured() bool {
@@ -123,14 +173,7 @@ func (s *Service) configured() bool {
 func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*courier, error) {
 	settings := s.dependencies.Config
 	client := newClient(s.pace.timeout)
-	made := &courier{
-		queries:  s.queries,
-		logger:   s.dependencies.Logger,
-		now:      s.dependencies.Now,
-		pace:     s.pace,
-		stopping: stopping,
-		lanes:    newLanes(queueSize),
-	}
+	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, stopping)
 	if settings.FCMCredentialsFile != "" {
 		sender, err := openFCM(work, client, s.fcmAddress, settings.FCMCredentialsFile)
 		if err != nil {

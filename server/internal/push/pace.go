@@ -13,28 +13,40 @@ type pace struct {
 	attempts     int
 	firstDelay   time.Duration
 	longestDelay time.Duration
+	mostPatience time.Duration
+	storeDelay   time.Duration
 	timeout      time.Duration
+	lastOrders   time.Duration
 	drain        time.Duration
 }
 
 var defaultPace = pace{
 	attempts:     4,
 	firstDelay:   10 * time.Second,
-	longestDelay: 10 * time.Minute,
+	longestDelay: 5 * time.Minute,
+	mostPatience: time.Hour,
+	storeDelay:   time.Second,
 	timeout:      15 * time.Second,
+	lastOrders:   time.Second,
 	drain:        10 * time.Second,
 }
 
-func (p pace) next(attempt int, err error, now time.Time) (time.Duration, bool) {
+func (p pace) next(failures int, err error, now time.Time) (time.Duration, bool) {
 	var failed *failure
-	if attempt >= p.attempts || !errors.As(err, &failed) || !failed.temporary() {
+	if !errors.As(err, &failed) || !failed.temporary() {
 		return 0, false
 	}
-	delay := max(p.firstDelay<<(attempt-1), failed.leastDelay, retryAfter(failed.retryAfter, now))
-	if delay > p.longestDelay {
-		return 0, false
+	delay := p.firstDelay
+	for range failures - 1 {
+		delay = min(2*delay, p.longestDelay)
 	}
-	return jittered(delay), true
+	named := max(failed.leastDelay, retryAfter(failed.retryAfter, now))
+	return jittered(max(delay, min(named, p.mostPatience))), true
+}
+
+func (p pace) stepsAside(tried message, err error) bool {
+	var failed *failure
+	return errors.As(err, &failed) && failed.status == http.StatusInternalServerError && tried.attempts%p.attempts == 0
 }
 
 func retryAfter(header string, now time.Time) time.Duration {

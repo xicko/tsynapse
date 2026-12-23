@@ -36,6 +36,10 @@ func (f *failure) temporary() bool {
 	return f.cause != nil || f.outdated || f.status == http.StatusTooManyRequests || f.status >= http.StatusInternalServerError
 }
 
+func (f *failure) namesDelay() bool {
+	return f.retryAfter != "" || f.leastDelay > 0
+}
+
 type answer struct {
 	status     int
 	retryAfter string

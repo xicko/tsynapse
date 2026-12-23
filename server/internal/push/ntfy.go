@@ -9,6 +9,7 @@ import (
 
 const (
 	providerNtfy       = "ntfy"
+	ntfyQuietPriority  = 2
 	ntfyNormalPriority = 3
 	ntfyUrgentPriority = 5
 	ntfyUrgentTag      = "loudspeaker"
@@ -22,11 +23,12 @@ type ntfySender struct {
 }
 
 type ntfyMessage struct {
-	Topic    string   `json:"topic"`
-	Title    string   `json:"title"`
-	Message  string   `json:"message"`
-	Priority int      `json:"priority"`
-	Tags     []string `json:"tags,omitempty"`
+	Topic      string   `json:"topic"`
+	Title      string   `json:"title"`
+	Message    string   `json:"message"`
+	Priority   int      `json:"priority"`
+	Tags       []string `json:"tags,omitempty"`
+	SequenceID string   `json:"sequence_id"`
 }
 
 func openNtfy(client *http.Client, address, topic, token string) (*ntfySender, error) {
@@ -42,10 +44,14 @@ func openNtfy(client *http.Client, address, topic, token string) (*ntfySender, e
 
 func (n *ntfySender) send(ctx context.Context, outgoing message) error {
 	payload := ntfyMessage{
-		Topic:    n.topic,
-		Title:    outgoing.Title,
-		Message:  outgoing.Body,
-		Priority: ntfyNormalPriority,
+		Topic:      n.topic,
+		Title:      outgoing.Title,
+		Message:    outgoing.Body,
+		Priority:   ntfyNormalPriority,
+		SequenceID: shortKey(outgoing.Key),
+	}
+	if outgoing.Quiet {
+		payload.Priority = ntfyQuietPriority
 	}
 	if outgoing.Urgent {
 		payload.Priority = ntfyUrgentPriority

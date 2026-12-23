@@ -1,55 +1,77 @@
 package push
 
-import "sync"
+import (
+	"sync"
+	"time"
+)
 
 type target struct {
 	provider string
 	deviceID string
 }
 
+type lane struct {
+	line
+	alarm chan struct{}
+}
+
 type lanes struct {
-	mutex   sync.Mutex
-	group   sync.WaitGroup
-	size    int
-	waiting map[target][]func()
+	mutex sync.Mutex
+	group sync.WaitGroup
+	open  map[target]*lane
+	serve func(key target, alarm <-chan struct{})
 }
 
-func newLanes(size int) *lanes {
-	return &lanes{size: size, waiting: map[target][]func(){}}
+func newLanes(serve func(key target, alarm <-chan struct{})) *lanes {
+	return &lanes{open: map[target]*lane{}, serve: serve}
 }
 
-func (l *lanes) add(key target, work func()) bool {
+func (l *lanes) add(key target, added message) (pushedOut []message, accepted bool) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	queued, running := l.waiting[key]
-	if len(queued) >= l.size {
-		return false
-	}
-	l.waiting[key] = append(queued, work)
+	waiting, running := l.open[key]
 	if !running {
-		l.group.Go(func() { l.run(key) })
+		waiting = &lane{alarm: make(chan struct{}, 1)}
+		l.open[key] = waiting
 	}
-	return true
+	pushedOut, accepted = waiting.add(added)
+	if !added.GivesWay {
+		signal(waiting.alarm)
+	}
+	if !running {
+		l.group.Go(func() { l.serve(key, waiting.alarm) })
+	}
+	return pushedOut, accepted
 }
 
-func (l *lanes) run(key target) {
-	for work := l.next(key); work != nil; work = l.next(key) {
-		work()
-	}
-}
-
-func (l *lanes) next(key target) func() {
+func (l *lanes) next(key target, now time.Time) (next message, expired []message, found bool) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	queued := l.waiting[key]
-	if len(queued) == 0 {
-		delete(l.waiting, key)
-		return nil
+	waiting := l.open[key]
+	select {
+	case <-waiting.alarm:
+	default:
 	}
-	l.waiting[key] = queued[1:]
-	return queued[0]
+	next, expired, found = waiting.take(now)
+	if !found {
+		delete(l.open, key)
+	}
+	return next, expired, found
+}
+
+func (l *lanes) putBack(key target, tried message, behind bool) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	l.open[key].putBack(tried, behind)
 }
 
 func (l *lanes) wait() {
 	l.group.Wait()
+}
+
+func signal(waiting chan<- struct{}) {
+	select {
+	case waiting <- struct{}{}:
+	default:
+	}
 }

@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -26,6 +27,7 @@ const (
 	fcmScope         = "https://www.googleapis.com/auth/firebase.messaging"
 	fcmUnregistered  = "UNREGISTERED"
 	fcmQuotaDelay    = time.Minute
+	fcmLongestLife   = 28 * 24 * time.Hour
 	channelDefault   = "default"
 	channelUrgent    = "urgent"
 	categoryKey      = "category"
@@ -59,12 +61,14 @@ type fcmNotification struct {
 
 type fcmAndroid struct {
 	Priority     string                 `json:"priority"`
+	TimeToLive   string                 `json:"ttl"`
 	Notification fcmAndroidNotification `json:"notification"`
 }
 
 type fcmAndroidNotification struct {
 	ChannelID string `json:"channel_id"`
 	Tag       string `json:"tag"`
+	EventTime string `json:"event_time,omitempty"`
 }
 
 type fcmApple struct {
@@ -120,12 +124,12 @@ func isPrivateKey(key []byte) bool {
 	return err == nil
 }
 
-func (f *fcmSender) send(ctx context.Context, token string, outgoing message) error {
+func (f *fcmSender) send(ctx context.Context, token string, outgoing message, now time.Time) error {
 	bearer, err := f.bearer(ctx)
 	if err != nil {
 		return err
 	}
-	received, err := post(ctx, f.client, f.address, bearer, fcmRequest{Message: newFCMMessage(token, outgoing)})
+	received, err := post(ctx, f.client, f.address, bearer, fcmRequest{Message: newFCMMessage(token, outgoing, now)})
 	if err != nil {
 		return &failure{provider: providerFCM, cause: err}
 	}
@@ -178,7 +182,7 @@ func signInFailure(err error) error {
 	}
 }
 
-func newFCMMessage(token string, outgoing message) fcmMessage {
+func newFCMMessage(token string, outgoing message, now time.Time) fcmMessage {
 	data := make(map[string]string, len(outgoing.Data)+1)
 	maps.Copy(data, outgoing.Data)
 	data[categoryKey] = outgoing.Category
@@ -189,11 +193,19 @@ func newFCMMessage(token string, outgoing message) fcmMessage {
 		Data:         data,
 		Android: fcmAndroid{
 			Priority:     "NORMAL",
-			Notification: fcmAndroidNotification{ChannelID: channelDefault, Tag: outgoing.id},
+			TimeToLive:   timeToLive(outgoing, now),
+			Notification: fcmAndroidNotification{ChannelID: channelDefault, Tag: outgoing.Key},
 		},
 		Apple: fcmApple{
-			Headers: map[string]string{"apns-priority": appleConsiderate, "apns-collapse-id": outgoing.id},
+			Headers: map[string]string{
+				"apns-priority":    appleConsiderate,
+				"apns-collapse-id": shortKey(outgoing.Key),
+				"apns-expiration":  strconv.FormatInt(outgoing.ExpiresAt.Unix(), 10),
+			},
 		},
+	}
+	if !outgoing.HappenedAt.IsZero() {
+		made.Android.Notification.EventTime = outgoing.HappenedAt.UTC().Format(time.RFC3339Nano)
 	}
 	if outgoing.Urgent {
 		made.Android.Priority = "HIGH"
@@ -202,6 +214,11 @@ func newFCMMessage(token string, outgoing message) fcmMessage {
 		made.Apple.Payload = map[string]any{"aps": map[string]string{"sound": "default"}}
 	}
 	return made
+}
+
+func timeToLive(outgoing message, now time.Time) string {
+	left := min(outgoing.ExpiresAt.Sub(now), fcmLongestLife)
+	return strconv.FormatInt(int64(max(left, time.Second)/time.Second), 10) + "s"
 }
 
 func fcmCode(body []byte) string {

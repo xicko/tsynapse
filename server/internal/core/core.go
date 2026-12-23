@@ -72,7 +72,12 @@ type Message struct {
 	Title           string
 	Body            string
 	Category        string
+	Key             string
 	Urgent          bool
+	Quiet           bool
+	GivesWay        bool
+	HappenedAt      time.Time
+	ExpiresAt       time.Time
 	Data            map[string]string
 	ExcludeDeviceID string
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -32,7 +33,7 @@ func TestLongTextIsCutBetweenCharacters(t *testing.T) {
 func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 	t.Parallel()
 	for _, character := range []string{"a", "é", "漢", "\U0001F600", `"`, "\n", "\x01"} {
-		service := New(core.Dependencies{Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
+		service := New(core.Dependencies{Now: time.Now, Config: config.Hub{NtfyURL: "https://ntfy.example.com", NtfyTopic: "alerts"}})
 		err := service.Send(t.Context(), core.Message{
 			Title:    strings.Repeat(character, 200),
 			Body:     strings.Repeat(character, 4000),
@@ -45,8 +46,8 @@ func TestTheLongestMessageFitsInFourKilobytes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		queued := <-service.queue
-		made := newFCMMessage("", queued)
+		queued, _ := service.next()
+		made := newFCMMessage("", queued, time.Now())
 		var encoded strings.Builder
 		encoder := json.NewEncoder(&encoded)
 		encoder.SetEscapeHTML(false)

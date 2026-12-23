@@ -20,8 +20,8 @@ func TestNothingIsSentWithoutAProvider(t *testing.T) {
 	for range queueSize + 1 {
 		running.push(t, core.Message{Title: "Hello"})
 	}
-	if len(running.queue) != 0 {
-		t.Fatalf("%d messages wait for nobody", len(running.queue))
+	if _, waits := running.next(); waits {
+		t.Fatal("a message waits for nobody")
 	}
 	if err := running.Run(t.Context()); err != nil {
 		t.Fatal(err)

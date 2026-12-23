@@ -17,7 +17,10 @@ var quickPace = pace{
 	attempts:     4,
 	firstDelay:   5 * time.Millisecond,
 	longestDelay: 5 * time.Second,
+	mostPatience: 10 * time.Second,
+	storeDelay:   5 * time.Millisecond,
 	timeout:      5 * time.Second,
+	lastOrders:   20 * time.Millisecond,
 	drain:        5 * time.Second,
 }
 

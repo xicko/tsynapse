@@ -31,36 +31,107 @@ type courier struct {
 	lanes    *lanes
 }
 
-func (c *courier) dispatch(ctx context.Context, outgoing message) {
+func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping}
+	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
+		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
+	})
+	return made
+}
+
+func (c *courier) dispatch(ctx context.Context, outgoing message) error {
+	var registered []store.ListPushTokensRow
+	if c.fcm != nil {
+		var err error
+		wanted := store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceID: outgoing.ExcludeDeviceID}
+		if registered, err = c.listTokens(ctx, wanted); err != nil {
+			return err
+		}
+	}
 	if c.ntfy != nil {
-		c.enqueue(ctx, target{provider: providerNtfy}, outgoing, func() error {
-			return c.ntfy.send(ctx, outgoing)
-		})
-	}
-	if c.fcm == nil {
-		return
-	}
-	registered, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceID: outgoing.ExcludeDeviceID})
-	if err != nil {
-		c.drop(target{provider: providerFCM}, outgoing, 0, err)
-		return
+		c.enqueue(target{provider: providerNtfy}, outgoing)
 	}
 	for _, row := range registered {
-		device := target{provider: providerFCM, deviceID: row.DeviceID}
-		c.enqueue(ctx, device, outgoing, func() error {
-			return c.sendToDevice(ctx, device.deviceID, outgoing)
-		})
+		c.enqueue(target{provider: providerFCM, deviceID: row.DeviceID}, outgoing)
+	}
+	return nil
+}
+
+func (c *courier) enqueue(key target, outgoing message) {
+	pushedOut, accepted := c.lanes.add(key, outgoing)
+	for _, left := range pushedOut {
+		logDropped(c.logger, key, left, errPushedOut)
+	}
+	if !accepted {
+		logDropped(c.logger, key, outgoing, errLaneFull)
 	}
 }
 
-func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {
-	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
-	defer cancel()
-	tokens, err := c.queries.ListPushTokens(ctx, wanted)
-	if err != nil {
-		return nil, fmt.Errorf("list push tokens: %w", err)
+func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, send func(message) error) {
+	failures := 0
+	for {
+		next, expired, found := c.lanes.next(key, c.now())
+		for _, late := range expired {
+			logDropped(c.logger, key, late, errExpired)
+		}
+		if !found {
+			return
+		}
+		next.attempts++
+		err := send(next)
+		if err == nil {
+			failures = 0
+			continue
+		}
+		delay, again := c.pace.next(failures+1, err, c.now())
+		if !again {
+			logDropped(c.logger, key, next, err)
+			continue
+		}
+		failures++
+		if !c.pause(ctx, delay, interruptedBy(alarm, err)) {
+			logDropped(c.logger, key, next, err)
+			continue
+		}
+		c.lanes.putBack(key, next, c.pace.stepsAside(next, err))
 	}
-	return tokens, nil
+}
+
+func interruptedBy(alarm <-chan struct{}, err error) <-chan struct{} {
+	var failed *failure
+	if errors.As(err, &failed) && failed.namesDelay() {
+		return nil
+	}
+	return alarm
+}
+
+func (c *courier) pause(ctx context.Context, delay time.Duration, alarm <-chan struct{}) bool {
+	due := time.Now().Add(delay)
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-alarm:
+		return true
+	case <-c.stopping:
+	}
+	if time.Until(due) > c.pace.drain {
+		return false
+	}
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (c *courier) send(ctx context.Context, key target, outgoing message) error {
+	if key.provider == providerNtfy {
+		return c.ntfy.send(ctx, outgoing)
+	}
+	return c.sendToDevice(ctx, key.deviceID, outgoing)
 }
 
 func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing message) error {
@@ -72,7 +143,7 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 		return errNoToken
 	}
 	token := current[0].Token
-	err = c.fcm.send(ctx, token, outgoing)
+	err = c.fcm.send(ctx, token, outgoing, c.now())
 	var refused *failure
 	if !errors.As(err, &refused) || refused.code != fcmUnregistered {
 		return err
@@ -88,6 +159,16 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	return refused
 }
 
+func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {
+	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	defer cancel()
+	tokens, err := c.queries.ListPushTokens(ctx, wanted)
+	if err != nil {
+		return nil, fmt.Errorf("list push tokens: %w", err)
+	}
+	return tokens, nil
+}
+
 func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
 	defer cancel()
@@ -98,54 +179,13 @@ func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
 	return deleted > 0, nil
 }
 
-func (c *courier) enqueue(ctx context.Context, key target, outgoing message, send func() error) {
-	added := c.lanes.add(key, func() { c.deliver(ctx, key, outgoing, send) })
-	if !added {
-		c.drop(key, outgoing, 0, errLaneFull)
-	}
-}
-
-func (c *courier) deliver(ctx context.Context, key target, outgoing message, send func() error) {
-	for attempt := 1; ; attempt++ {
-		err := send()
-		if err == nil {
-			return
-		}
-		delay, again := c.pace.next(attempt, err, c.now())
-		if !again || !c.pause(ctx, delay) {
-			c.drop(key, outgoing, attempt, err)
-			return
-		}
-	}
-}
-
-func (c *courier) pause(ctx context.Context, delay time.Duration) bool {
-	due := time.Now().Add(delay)
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return true
-	case <-c.stopping:
-	}
-	if time.Until(due) > c.pace.drain {
-		return false
-	}
-	select {
-	case <-timer.C:
-		return true
-	case <-ctx.Done():
-		return false
-	}
-}
-
-func (c *courier) drop(key target, outgoing message, attempts int, err error) {
-	c.logger.Warn("dropped a push message",
+func logDropped(logger *slog.Logger, key target, outgoing message, err error) {
+	logger.Warn("dropped a push message",
 		"provider", key.provider,
 		"device", key.deviceID,
 		"message", outgoing.id,
 		"category", outgoing.Category,
-		"attempts", attempts,
+		"attempts", outgoing.attempts,
 		"error", err,
 	)
 }
