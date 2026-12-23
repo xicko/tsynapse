@@ -4,6 +4,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 
 ## What is different
 
+- **Its own `tsyn`.** The hub gives a Mac the newest program that its system can run, so a Mac on macOS 12 gets the one below. See [setup.md](setup.md).
 - **An older Go.** Programs made with Go 1.27 need macOS 13. `tsyn` for a Mac is therefore built with Go 1.26 and the last Tailscale library that Go 1.26 can build. The code is the same. Only `server/monterey/go.mod` and the `MONTEREY_` lines at the top of `server/Makefile` differ.
 - **A page that stops.** macOS 12 stops a page some minutes after its window is hidden, and an app cannot switch that off before macOS 14. Nothing that must go on may live in the page. Messages come from `tsyn news` instead.
 - **An old WebKit.** The page runs in the WebKit of the system: Safari 15.6 on a Mac without later updates, up to 17.6 with them.
@@ -44,6 +45,8 @@ A Mac on macOS 12 gets no security updates from Apple either.
 | `/usr/bin/id -P` | the login shell | same option and same fields in Apple's source for macOS 12.5 (`shell_cmds-240.100.15`) |
 | `lsof -n -a -u -c -F` | the Tailscale library finds the App Store version of Tailscale with it | same options in Apple's source for macOS 12.5 (`lsof-70`) |
 | `launchctl list` | the Tailscale library explains with it why Tailscale does not answer | not checked, Apple does not publish the source |
+| `launchctl print`, `bootstrap`, `bootout`, `enable`, `kickstart` | `tsyn install` starts the node with them | not tried. Apple added them before macOS 12 |
+| `sw_vers`, `sysctl`, `curl`, `shasum` | the install script picks and checks `tsyn` with them | not tried. The script uses only old options |
 | `adb` | wireless ADB | version 37.0.3 names macOS 11 |
 | `codex` | agents | its documentation names macOS 12 |
 | `claude` | agents | **its documentation names macOS 13**, so it may not start |
