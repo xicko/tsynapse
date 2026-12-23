@@ -77,7 +77,7 @@ function ShellSettings({ shell, state }: DesktopProps) {
       {isElsewhere ? null : <MirrorNotifications shell={shell} state={state} />}
       <DesktopSwitch
         label="Notifications on this computer"
-        note="Shows messages from your other devices while this window is closed or not in front."
+        note="Shows messages from your other devices, except for what this window shows already."
         value={state.notifications}
         change={shell.setNotifications}
       >
