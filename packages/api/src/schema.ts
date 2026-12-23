@@ -1587,6 +1587,11 @@ export interface components {
       /** @enum {string} */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
       /**
+       * Format: int64
+       * @description How many tasks the agent still runs in the background
+       */
+      readonly background?: number;
+      /**
        * @description Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset
        * @enum {string}
        */

@@ -54,6 +54,7 @@ type AgentSession struct {
 	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
 	QuietSince     *time.Time `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
 	Continues      string     `json:"continues,omitempty" enum:"restart,limit" doc:"Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset"`
+	Background     int64      `json:"background,omitempty" doc:"How many tasks the agent still runs in the background"`
 	ContinuesAt    *time.Time `json:"continuesAt,omitempty" doc:"When the usage limit is reset, while continues is limit"`
 	Kept           bool       `json:"kept" required:"false" doc:"The session and its output are never removed because of their age"`
 	RemovedThrough int64      `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`

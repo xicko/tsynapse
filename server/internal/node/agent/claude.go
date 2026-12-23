@@ -98,6 +98,7 @@ type claudeConversation struct {
 	spoke  bool
 	goOn   bool
 	resets int64
+	tasks  claudeTasks
 
 	mutex       sync.Mutex
 	unanswered  map[string]bool
@@ -175,6 +176,7 @@ func (c *claudeConversation) receive(line []byte) {
 			c.retries(line)
 			return
 		}
+		c.tasks.follow(event.Subtype, line, c.report)
 		c.system(event)
 	case "rate_limit_event":
 		c.limited(line)

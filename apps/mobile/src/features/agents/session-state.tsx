@@ -31,13 +31,19 @@ function limitLabel(resetsAt: string | undefined, now: number): string {
     : `Usage limit, goes on at ${comingTime(resetsAt, now)}`;
 }
 
+function idleLabel({ background = 0 }: AgentSession): string {
+  if (background === 0) return states.idle.label;
+  return `${states.idle.label}, ${background} ${background === 1 ? 'task runs' : 'tasks run'} on`;
+}
+
 function stateOf({ session, standstill, now }: SessionStateProps) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
   if (session.continues === 'restart') return interrupted;
   if (session.continues === 'limit') {
     return { label: limitLabel(session.continuesAt, now), color: '$warningText' } as const;
   }
-  return session.state === 'idle' && session.unanswered ? unanswered : states[session.state];
+  if (session.state !== 'idle') return states[session.state];
+  return session.unanswered ? unanswered : { ...states.idle, label: idleLabel(session) };
 }
 
 export function stateLabel(props: SessionStateProps): string {

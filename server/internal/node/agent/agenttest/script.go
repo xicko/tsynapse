@@ -31,6 +31,10 @@ type actor interface {
 	hasFailed() bool
 }
 
+type backgroundWorker interface {
+	background()
+}
+
 type interruptible interface {
 	interrupt(command string)
 }
@@ -61,6 +65,12 @@ func perform(actor actor, script string) {
 			if actor.hasFailed() {
 				return
 			}
+		case "background":
+			working, able := actor.(backgroundWorker)
+			if !able {
+				must(errors.New("this agent has no background work"))
+			}
+			working.background()
 		case "interrupt":
 			stopped, able := actor.(interruptible)
 			if !able {

@@ -128,7 +128,7 @@ The folders for agents are opened anew for each list and start, so a disk that i
 
 `GET /terminal-folders?nodeId=&prefix=` completes a typed path for a terminal. A terminal may start anywhere, so this looks everywhere the account of the node may look, and only for a person who may open terminals.
 
-**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file or a copy of a backup is coming in. A transfer that waits for its sender does not count.
+**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works, waits for an answer or still runs something in the background, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file or a copy of a backup is coming in. A transfer that waits for its sender does not count.
 
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.
 - On battery it does so only above 20 percent, and not at all when the battery cannot be read.
@@ -503,7 +503,7 @@ A page that stays open must not fill the memory of the device that would stop th
 
 The list of agents asks for `order=updated`, so an old session that just finished is on the first page.
 
-A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message. The versions of the installed agents are read again after a minute, not for every request.
+A node runs at most 20 agents. An agent that has been idle for 30 minutes is closed until the next message, and its program gets 5 seconds to end by itself. While something still runs in the background, such as a long import or a server for a look from the phone, the program is kept for up to 24 hours. Claude Code reports these tasks itself, and for Codex they are the commands that started and did not end. `background` of the session counts them. When they end with the program, the timeline says so and one push tells of it. The versions of the installed agents are read again after a minute, not for every request.
 
 A push message is sent when a request waits, when a turn ends, and when a session stops or fails, also when it never started. Events that arrive together cause one message. A computer can cause 30 messages at once and one more every 2 seconds, counted separately for requests and for the rest. What is left out is still in the app.
 

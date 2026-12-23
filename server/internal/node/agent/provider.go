@@ -53,6 +53,7 @@ type reporter interface {
 	resumeWith(token string)
 	working()
 	idle()
+	runsBehind(count int)
 	holds(until time.Time)
 	rests(until time.Time)
 	fail(reason string)

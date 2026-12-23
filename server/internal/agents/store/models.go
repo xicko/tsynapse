@@ -81,4 +81,5 @@ type AgentSession struct {
 	Continues      string
 	ContinueAt     *time.Time
 	ContinueTold   bool
+	Background     int64
 }

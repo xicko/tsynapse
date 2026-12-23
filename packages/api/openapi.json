@@ -380,6 +380,11 @@
             ],
             "type": "string"
           },
+          "background": {
+            "description": "How many tasks the agent still runs in the background",
+            "format": "int64",
+            "type": "integer"
+          },
           "continues": {
             "description": "Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset",
             "enum": [

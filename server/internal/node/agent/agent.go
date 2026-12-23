@@ -65,7 +65,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		logger:       logger,
 		instance:     uuid.NewString(),
 		providers:    providers(),
-		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, halt: defaultHaltLimit},
+		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, work: defaultWorkLimit, halt: defaultHaltLimit},
 		hub:          newHubLink(),
 		versions:     newVersions(),
 		logins:       newLogins(),
@@ -121,7 +121,7 @@ func (e *Executor) lacks(ctx context.Context) error {
 func (e *Executor) Busy() string {
 	for _, running := range e.running() {
 		if running.isBusy() {
-			return "an agent works or waits for an answer"
+			return "an agent works, waits for an answer or still runs something in the background"
 		}
 	}
 	return ""

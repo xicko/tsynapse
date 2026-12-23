@@ -57,3 +57,9 @@ test('a reset that has passed does not name an old time', async () => {
   await agents.open('/agents');
   expect(await screen.findByText('Usage limit reset, goes on soon')).toBeOnTheScreen();
 });
+
+test('a session whose turn ended says what still runs in the background', async () => {
+  const session = agents.session({ state: 'idle', background: 1 });
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByText('Your turn, 1 task runs on')).toBeOnTheScreen();
+});

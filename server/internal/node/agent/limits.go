@@ -42,7 +42,7 @@ func (s *session) holds(until time.Time) {
 	isLong := time.Until(until) > longestHold
 	if isLong {
 		s.enter(stateIdle)
-		s.ending = stateIdle
+		s.ending, s.reason = stateIdle, limitDetail
 	} else {
 		s.add(nodelink.AgentEvent{Kind: "state", State: stateWorking, Detail: limitDetail, WaitsUntil: &until}, true)
 	}

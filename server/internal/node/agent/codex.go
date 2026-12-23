@@ -100,6 +100,7 @@ func (codex) converse(run run, write func(message any) error) conversation {
 		replies:  map[int]codexReply{},
 		asked:    map[string]context.CancelFunc{},
 		changes:  map[string]string{},
+		open:     map[string]bool{},
 		steering: true,
 	}
 	talk.mutex.Lock()
@@ -127,6 +128,8 @@ type codexConversation struct {
 	busy     bool
 	steering bool
 	halting  bool
+	open     map[string]bool
+	behind   openWork
 	queue    []string
 }
 
@@ -302,6 +305,7 @@ func (c *codexConversation) complete(turn codexTurn) {
 
 func (c *codexConversation) rest() {
 	if c.turnID == "" && !c.busy && len(c.queue) == 0 {
+		c.behind.tell(len(c.open), c.run.report)
 		c.run.report.idle()
 	}
 }

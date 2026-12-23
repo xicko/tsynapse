@@ -127,6 +127,9 @@ func (n *notedReport) working()                { n.noted = append(n.noted, "work
 func (n *notedReport) idle()                   { n.noted = append(n.noted, "idle") }
 func (n *notedReport) fail(reason string)      { n.noted = append(n.noted, "fail "+reason) }
 
+func (n *notedReport) runsBehind(count int) {
+	n.noted = append(n.noted, "behind "+strconv.Itoa(count))
+}
 func (n *notedReport) holds(time.Time) { n.noted = append(n.noted, "holds") }
 func (n *notedReport) rests(time.Time) { n.noted = append(n.noted, "rests") }
 

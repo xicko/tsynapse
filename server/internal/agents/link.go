@@ -98,6 +98,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		if !current {
 			return nil
 		}
+		c.countBackground(event)
 		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
 			return err
 		}
@@ -259,6 +260,7 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 			return nil
 		}
 		if session.State == stateIdle && session.ResumeToken != "" {
+			made.loseBackground(lostBackground, made.now)
 			return nil
 		}
 		reason := lostReason

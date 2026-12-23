@@ -67,6 +67,8 @@ type session struct {
 	process      *process
 	conversation conversation
 	idleTimer    *time.Timer
+	idleSince    time.Time
+	background   int64
 	halted       string
 	haltTimer    *time.Timer
 }
@@ -74,6 +76,7 @@ type session struct {
 type timing struct {
 	answer time.Duration
 	idle   time.Duration
+	work   time.Duration
 	halt   time.Duration
 }
 
@@ -191,6 +194,7 @@ func (s *session) conclude(process *process) {
 	if s.missing.Load() {
 		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
 	}
+	s.tellOfLostWork()
 	ending, reason := s.ending, s.reason
 	if ending == "" && s.state != stateIdle {
 		ending, reason = stateFailed, endedReason
@@ -339,6 +343,7 @@ func (s *session) enter(state string) {
 		s.idleTimer.Stop()
 	}
 	if state == stateIdle {
+		s.idleSince = time.Now()
 		s.idleTimer = time.AfterFunc(s.timing.idle, s.closeIdle)
 	}
 }
@@ -346,23 +351,7 @@ func (s *session) enter(state string) {
 func (s *session) isBusy() bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	return s.ending == "" && (s.state == stateWorking || len(s.asking) > 0)
-}
-
-func (s *session) closeIdle() {
-	s.mutex.Lock()
-	stillIdle := s.state == stateIdle && s.ending == ""
-	if stillIdle && len(s.asking) > 0 {
-		stillIdle = false
-		s.idleTimer.Reset(s.timing.idle)
-	}
-	if stillIdle {
-		s.ending = stateIdle
-	}
-	s.mutex.Unlock()
-	if stillIdle {
-		s.end(stateIdle, "")
-	}
+	return s.ending == "" && (s.state == stateWorking || len(s.asking) > 0 || s.background > 0)
 }
 
 func (s *session) halt(tool string) {
@@ -380,7 +369,7 @@ func (s *session) closeHalted() {
 	if isStuck {
 		s.logger.Warn("an agent went on although nobody answered it, so its program ends", "session", s.id, "run", s.run)
 		s.enter(stateIdle)
-		s.ending = stateIdle
+		s.ending, s.reason = stateIdle, "nobody answered"
 	}
 	s.mutex.Unlock()
 	if isStuck {
@@ -410,7 +399,7 @@ func (s *session) shutDown(reason string) {
 	}
 	s.mutex.Unlock()
 	if idle {
-		s.end(stateIdle, "")
+		s.end(stateIdle, reason)
 		return
 	}
 	s.end(stateFailed, reason)

@@ -42,6 +42,7 @@ func (c *codexConversation) itemStarted(encoded json.RawMessage) {
 	report := c.run.report
 	switch item.Type {
 	case "commandExecution":
+		c.follows(item.ID, true)
 		report.tool(codexCommand, clipped(render(filled(field{"command", item.Command}, field{"folder", item.Folder})), outputLimit))
 	case "fileChange":
 		changes := codexChanges(item.Changes)
@@ -67,6 +68,7 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
 	case "agentMessage", "plan":
 		report.message(item.Text)
 	case "commandExecution":
+		c.follows(item.ID, false)
 		output := item.Output
 		if item.ExitCode != nil && *item.ExitCode != 0 {
 			output = strings.TrimRight(output, "\n") + fmt.Sprintf("\nexit code %d", *item.ExitCode)

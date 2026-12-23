@@ -16,6 +16,7 @@ const (
 	stoppedOutcome     = "Stopped"
 	failedOutcome      = "Failed"
 	interruptedOutcome = "Interrupted"
+	lostWorkOutcome    = "Background work ended"
 
 	goesOnLater = ", it goes on by itself when the computer is ready"
 )
