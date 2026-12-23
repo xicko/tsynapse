@@ -7,18 +7,13 @@ import {
   SheetButtons,
   SmoothHeight,
   SteadyCaption,
-  useSheetScrollLimit,
 } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import {
-  ScrollView,
-  SheetManager,
-  type SheetDefinition,
-  type SheetProps,
-} from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { SheetScroll } from '@/components/sheet-scroll';
 import { useHub } from '@/hub/hub-session';
 
 import { bundlesOf, mostInGroup } from './bundles';
@@ -101,7 +96,6 @@ function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps
 export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const { hubUrl } = useHub();
   const engine = useTransferEngine();
-  const maxHeight = useSheetScrollLimit(shareOfScreen);
   const chosen = useChosenFiles(payload?.files ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
@@ -123,56 +117,54 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   return (
     <BottomSheet id={sheetId} title="Upload files" inWideWindow="wide">
       <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
-        <ScrollView style={{ maxHeight }}>
-          <YStack gap="$4" pb="$2">
-            <Reveal open={files.length > 0} follows inGap="$4">
-              <YStack gap="$4">
-                <ChosenList files={files} onRemove={chosen.remove} />
-              </YStack>
-            </Reveal>
-            <ChooseButtons
-              opening={opening}
-              small={files.length > 0}
-              onPress={() => void chosen.open()}
-              onFolder={chosen.openFolder}
-            />
-            <Reveal open={files.length > 0} inGap="$4">
-              <YStack gap="$4">
-                <SendTo
-                  targets={targets}
-                  selected={target}
-                  choice={choice}
-                  firstId={firstId}
-                  waiting={waiting}
-                  onSelect={choose}
-                />
-                <WakeOffer computer={target} inGap="$4" />
-                <KeepFor
-                  label={keepQuestion(target, waiting)}
-                  value={keepSeconds}
-                  onChange={setKeepSeconds}
-                />
-              </YStack>
-            </Reveal>
-            <Reveal open={problem !== undefined} inGap="$4">
-              <Text role="alert" fontSize="$3" color="$dangerText">
-                {problem}
-              </Text>
-            </Reveal>
-            <SheetButtons>
-              <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
-              <SheetButton
-                look="primary"
-                icon={Upload}
-                disabled={!ready}
-                opacity={ready ? 1 : 0.5}
-                onPress={upload}
-              >
-                <SteadyCaption shown={target ? 'Send' : 'Upload'} others={['Send', 'Upload']} />
-              </SheetButton>
-            </SheetButtons>
-          </YStack>
-        </ScrollView>
+        <SheetScroll shareOfScreen={shareOfScreen}>
+          <Reveal open={files.length > 0} follows inGap="$4">
+            <YStack gap="$4">
+              <ChosenList files={files} onRemove={chosen.remove} />
+            </YStack>
+          </Reveal>
+          <ChooseButtons
+            opening={opening}
+            small={files.length > 0}
+            onPress={() => void chosen.open()}
+            onFolder={chosen.openFolder}
+          />
+          <Reveal open={files.length > 0} inGap="$4">
+            <YStack gap="$4">
+              <SendTo
+                targets={targets}
+                selected={target}
+                choice={choice}
+                firstId={firstId}
+                waiting={waiting}
+                onSelect={choose}
+              />
+              <WakeOffer computer={target} inGap="$4" />
+              <KeepFor
+                label={keepQuestion(target, waiting)}
+                value={keepSeconds}
+                onChange={setKeepSeconds}
+              />
+            </YStack>
+          </Reveal>
+          <Reveal open={problem !== undefined} inGap="$4">
+            <Text role="alert" fontSize="$3" color="$dangerText">
+              {problem}
+            </Text>
+          </Reveal>
+          <SheetButtons>
+            <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
+            <SheetButton
+              look="primary"
+              icon={Upload}
+              disabled={!ready}
+              opacity={ready ? 1 : 0.5}
+              onPress={upload}
+            >
+              <SteadyCaption shown={target ? 'Send' : 'Upload'} others={['Send', 'Upload']} />
+            </SheetButton>
+          </SheetButtons>
+        </SheetScroll>
       </DropZone>
     </BottomSheet>
   );

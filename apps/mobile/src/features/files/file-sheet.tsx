@@ -1,10 +1,7 @@
-import { BottomSheet, useSheetScrollLimit } from '@tsynapse/ui';
-import {
-  ScrollView,
-  SheetManager,
-  type SheetDefinition,
-  type SheetProps,
-} from 'react-native-actions-sheet';
+import { BottomSheet } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+
+import { SheetScroll } from '@/components/sheet-scroll';
 
 import { FileDetails } from './file-details';
 
@@ -21,14 +18,13 @@ const close = () => void SheetManager.hide(sheetId);
 const closeAfterwards = () => close;
 
 export function FileSheet({ payload }: SheetProps<'file-sheet'>) {
-  const maxHeight = useSheetScrollLimit(shareOfScreen);
   return (
     <BottomSheet id={sheetId} title="File">
-      <ScrollView style={{ maxHeight }}>
+      <SheetScroll shareOfScreen={shareOfScreen}>
         {payload ? (
           <FileDetails fileId={payload.fileId} onStarted={close} onDelete={closeAfterwards} />
         ) : null}
-      </ScrollView>
+      </SheetScroll>
     </BottomSheet>
   );
 }

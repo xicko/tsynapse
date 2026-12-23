@@ -5,8 +5,10 @@ import { YStack } from 'tamagui';
 
 const focusRing = 4;
 
-export function SheetScroll({ children }: { readonly children: ReactNode }) {
-  const maxHeight = useSheetScrollLimit();
+type SheetScrollProps = { readonly shareOfScreen?: number; readonly children: ReactNode };
+
+export function SheetScroll({ shareOfScreen, children }: SheetScrollProps) {
+  const maxHeight = useSheetScrollLimit(shareOfScreen);
   return (
     <ScrollView style={{ maxHeight, margin: -focusRing }} keyboardShouldPersistTaps="handled">
       <YStack gap="$4" p={focusRing} pb="$2">
