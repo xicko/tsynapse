@@ -83,6 +83,37 @@ func TestALongPasteIntoAProgramThatPrintsMoreThanItReadsArrives(t *testing.T) {
 	}
 }
 
+func (c *client) showWindow() {
+	c.t.Helper()
+	for shown := 0; shown < smallestWindow; {
+		kind, message, err := c.read()
+		if err != nil {
+			c.t.Fatalf("after %d of %d bytes: %v", shown, smallestWindow, err)
+		}
+		if kind == websocket.MessageBinary {
+			shown += len(message)
+		}
+	}
+	c.acknowledge(smallestWindow)
+}
+
+func TestAnEmptyMessageDoesNotWaitForRoom(t *testing.T) {
+	t.Parallel()
+	rig := newRig(t)
+	opened, shell := rig.open()
+	shell.acknowledgeByHand()
+	client, _ := rig.joinWithWindow(opened.ID, smallestWindow)
+	client.send(websocket.MessageBinary, numbered(waitingInput)(0))
+	client.send(websocket.MessageBinary, numbered(waitingInput)(0))
+	client.send(websocket.MessageBinary, "")
+	for range 3 {
+		for range smallestWindow / nodelink.TerminalFrameSize {
+			shell.mustPrint(t, strings.Repeat("x", nodelink.TerminalFrameSize))
+		}
+		client.showWindow()
+	}
+}
+
 func TestTheHubPromisesOnlyTheRoomItHas(t *testing.T) {
 	t.Parallel()
 	const taken = nodelink.TerminalWindow * inputSize

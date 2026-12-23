@@ -28,7 +28,7 @@ func (s *session) enter(ctx context.Context, author *viewer, message []byte) {
 func (s *session) queue(author *viewer, message []byte) (settled bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.viewer != author {
+	if s.viewer != author || len(message) == 0 {
 		return true
 	}
 	if len(s.typed) >= waitingInput {
