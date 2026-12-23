@@ -30,6 +30,9 @@ type fakeHub struct {
 }
 
 func (h *fakeHub) Call(ctx context.Context, method string, parameters, _ any) error {
+	if method == nodelink.MethodNotificationsMirrorBatch {
+		return nodelink.Errorf(nodelink.CodeUnknownMethod, "this hub is older")
+	}
 	sent, found := parameters.(nodelink.MirroredNotification)
 	if method != nodelink.MethodNotificationsMirror || !found {
 		return errors.New("this is not a notification")
@@ -239,9 +242,9 @@ func TestAnErrorOfTheHubDoesNotHoldUpTheOthers(t *testing.T) {
 		defer executor.linkTo(t, hub)()
 		pass(1500 * time.Millisecond)
 		wantTitles(t, hub, "breaks", "two", "three", "breaks")
-		pass(25 * time.Hour)
+		pass(longestWait + time.Hour)
 		if entries := titles(executor.outbox); len(entries) != 0 {
-			t.Fatalf("kept %v for more than a day", entries)
+			t.Fatalf("kept %v for more than %s", entries, longestWait)
 		}
 	})
 }
@@ -272,8 +275,8 @@ func TestAFloodReachesTheHubSlowly(t *testing.T) {
 		if !slices.Contains(hub.titles(), "a real one") {
 			t.Fatalf("the flood hides the message of another app: %q", hub.titles()[mostAtOnce:])
 		}
-		pass(mostWaiting * betweenTurns)
-		if got, want := len(hub.titles()), mostAtOnce+mostWaiting+1; got > want || len(titles(executor.outbox)) != 0 {
+		pass((mostAtOnceOfApp + 2) * betweenTurns)
+		if got, want := len(hub.titles()), mostAtOnce+mostAtOnceOfApp+4; got > want || len(titles(executor.outbox)) != 0 {
 			t.Fatalf("the hub got %d notifications and %d still wait, want at most %d and none", got, len(titles(executor.outbox)), want)
 		}
 	})
@@ -382,12 +385,12 @@ func TestAReaderThatNeverWorksIsNotStartedInALoop(t *testing.T) {
 
 func TestTheOutboxExpiresWithoutAHub(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		executor, _ := loggedExecutor(&scriptedSource{steps: []step{{posts: []string{"one"}, after: 48 * time.Hour}}})
+		executor, _ := loggedExecutor(&scriptedSource{steps: []step{{posts: []string{"one"}, after: 2 * longestWait}}})
 		stop := executor.watching(t)
 		defer stop()
 		pass(longestWait - time.Minute)
 		if len(titles(executor.outbox)) != 1 {
-			t.Fatal("dropped before a day had passed")
+			t.Fatal("dropped too early")
 		}
 		pass(2 * time.Minute)
 		if len(titles(executor.outbox)) != 0 {

@@ -10,68 +10,125 @@ import (
 )
 
 const (
-	callTimeout = 15 * time.Second
+	callTimeout  = 15 * time.Second
+	batchTimeout = 30 * time.Second
 
 	mostAtOnce   = 30
 	betweenTurns = 2 * time.Second
+
+	mostBatchedAtOnce = 5_000
+	betweenBatched    = 200 * time.Millisecond
 )
 
+var errNothingSettled = errors.New("the hub took none of the notifications")
+
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	e.outbox.linkedTo(node.HubOf(hub))
+	deliver, oldHub := e.deliverBatch, false
 	delay := firstDelay
 	problem := ""
-	for {
-		entry := e.waitForNext(ctx)
-		if entry == nil {
-			return nil
-		}
-		err := e.deliver(ctx, hub, entry)
+	for e.waitForWork(ctx) {
+		err := deliver(ctx, hub)
 		if err == nil {
 			delay, problem = firstDelay, ""
 			continue
 		}
+		if nodelink.HasCode(err, nodelink.CodeUnknownMethod) && !oldHub {
+			deliver, oldHub = e.deliverOne, true
+			continue
+		}
 		if ctx.Err() == nil && err.Error() != problem {
 			problem = err.Error()
-			e.logger.Warn("a notification waits for the hub", "error", err)
+			e.logger.Warn("notifications wait for the hub", "error", err)
 		}
 		pause(ctx, delay)
 		delay = min(delay*2, longestDelay)
 	}
-}
-
-func (e *Executor) waitForNext(ctx context.Context) *waiting {
-	for ctx.Err() == nil {
-		if e.outbox.next() == nil {
-			select {
-			case <-ctx.Done():
-			case <-e.outbox.added:
-			}
-			continue
-		}
-		if err := e.turns.Wait(ctx); err != nil {
-			return nil
-		}
-		if entry := e.outbox.next(); entry != nil {
-			return entry
-		}
-	}
 	return nil
 }
 
-func (e *Executor) deliver(ctx context.Context, hub node.Caller, entry *waiting) error {
+func (e *Executor) waitForWork(ctx context.Context) bool {
+	for ctx.Err() == nil {
+		if !e.outbox.isEmpty() {
+			return true
+		}
+		select {
+		case <-ctx.Done():
+		case <-e.outbox.added:
+		}
+	}
+	return false
+}
+
+func (e *Executor) deliverBatch(ctx context.Context, hub node.Caller) error {
+	batch := e.outbox.batch(e.batchSize)
+	if len(batch.Items) == 0 {
+		return nil
+	}
+	if err := e.batched.WaitN(ctx, len(batch.Items)); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, batchTimeout)
+	defer cancel()
+	batch.SentAt = e.outbox.now().UTC()
+	var receipt nodelink.MirrorReceipt
+	if err := hub.Call(ctx, nodelink.MethodNotificationsMirrorBatch, batch, &receipt); err != nil {
+		return e.afterFailure(batch, err)
+	}
+	if receipt.LastSequence < batch.Items[0].Sequence {
+		return errNothingSettled
+	}
+	e.outbox.settle(batch.QueueID, receipt.LastSequence)
+	if receipt.Refused > 0 {
+		e.logger.Warn("the hub refused notifications", "count", receipt.Refused)
+	}
+	e.batchSize = min(e.batchSize*2, mostInBatch)
+	return nil
+}
+
+func (e *Executor) afterFailure(batch nodelink.MirrorBatch, reason error) error {
+	var refusal *nodelink.Error
+	isRefusal := errors.As(reason, &refusal)
+	aboutTheContent := isRefusal && (refusal.Code == nodelink.CodeInvalid || refusal.Code == nodelink.CodeInternal)
+	switch {
+	case isRefusal && !aboutTheContent:
+		return reason
+	case len(batch.Items) == 1:
+		return e.refused(batch, reason)
+	case aboutTheContent:
+		e.batchSize = len(batch.Items) / 2
+		return nil
+	default:
+		e.batchSize = len(batch.Items) / 2
+		return reason
+	}
+}
+
+func (e *Executor) deliverOne(ctx context.Context, hub node.Caller) error {
+	if err := e.turns.Wait(ctx); err != nil {
+		return err
+	}
+	single := e.outbox.batch(1)
+	if len(single.Items) == 0 {
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
-	err := hub.Call(ctx, nodelink.MethodNotificationsMirror, entry.content, nil)
-	var refused *nodelink.Error
-	switch {
-	case err == nil:
-		e.outbox.remove(entry)
-		return nil
-	case nodelink.HasCode(err, nodelink.CodeInvalid):
-		e.outbox.remove(entry)
-		e.logger.Warn("the hub refused a notification", "error", err)
-		return nil
-	case errors.As(err, &refused) && refused.Code == nodelink.CodeInternal:
-		e.outbox.moveBack(entry)
+	if err := hub.Call(ctx, nodelink.MethodNotificationsMirror, single.Items[0].Content, nil); err != nil {
+		return e.refused(single, err)
 	}
-	return err
+	e.outbox.settle(single.QueueID, single.Items[0].Sequence)
+	return nil
+}
+
+func (e *Executor) refused(single nodelink.MirrorBatch, reason error) error {
+	switch {
+	case nodelink.HasCode(reason, nodelink.CodeInvalid):
+		e.outbox.settle(single.QueueID, single.Items[0].Sequence)
+		e.logger.Warn("the hub refused a notification", "error", reason)
+		return nil
+	case nodelink.HasCode(reason, nodelink.CodeInternal):
+		e.outbox.moveBack(single.QueueID, single.Items[0].Sequence)
+	}
+	return reason
 }

@@ -40,6 +40,10 @@ type closer interface {
 	Close()
 }
 
+type optional interface {
+	SwitchedOff()
+}
+
 type Node struct {
 	hub       dialer
 	executors []Executor
@@ -57,6 +61,9 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	}
 	for _, executor := range executors {
 		if !slices.Contains(settings.Capabilities, string(executor.Capability())) {
+			if unwanted, cares := executor.(optional); cares {
+				unwanted.SwitchedOff()
+			}
 			continue
 		}
 		if err := executor.Available(ctx); err != nil {
@@ -101,7 +108,7 @@ func (n *Node) connect(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	hub := &link{}
+	hub := &link{device: device}
 	handlers := map[string]nodelink.Handler{}
 	hello := nodelink.Hello{Version: version.Current(), OS: runtime.GOOS, Arch: runtime.GOARCH, Capabilities: []nodelink.Capability{}}
 	for _, executor := range n.executors {
@@ -128,7 +135,19 @@ func (n *Node) connect(ctx context.Context) error {
 }
 
 type link struct {
-	peer *nodelink.Peer
+	peer   *nodelink.Peer
+	device string
+}
+
+func (l *link) Hub() string {
+	return l.device
+}
+
+func HubOf(caller Caller) string {
+	if known, isNamed := caller.(interface{ Hub() string }); isNamed {
+		return known.Hub()
+	}
+	return ""
 }
 
 func (l *link) Call(ctx context.Context, method string, parameters, result any) error {

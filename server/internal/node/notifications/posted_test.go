@@ -50,7 +50,7 @@ func TestWhatIsLeftOut(t *testing.T) {
 			t.Parallel()
 			executor := newExecutor(nil, nil, nil)
 			executor.accept(test.post)
-			if skipped := executor.outbox.next() == nil; skipped != test.skipped {
+			if skipped := executor.outbox.isEmpty(); skipped != test.skipped {
 				t.Fatalf("skipped = %v, want %v", skipped, test.skipped)
 			}
 		})

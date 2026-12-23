@@ -5,9 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -22,6 +25,8 @@ import (
 type mirroringExecutor struct {
 	sent    chan nodelink.MirroredNotification
 	answers chan error
+	batches chan nodelink.MirrorBatch
+	receipt chan nodelink.MirrorReceipt
 }
 
 func (e mirroringExecutor) Capability() nodelink.Capability {
@@ -37,6 +42,10 @@ func (e mirroringExecutor) Run(ctx context.Context, hub node.Caller) error {
 			return nil
 		case content := <-e.sent:
 			e.answers <- hub.Call(ctx, nodelink.MethodNotificationsMirror, content, nil)
+		case batch := <-e.batches:
+			var receipt nodelink.MirrorReceipt
+			e.answers <- hub.Call(ctx, nodelink.MethodNotificationsMirrorBatch, batch, &receipt)
+			e.receipt <- receipt
 		}
 	}
 }
@@ -79,5 +88,38 @@ func TestALinkedComputerMirrorsAndObeysTheRules(t *testing.T) {
 	found := network.notifications(t, phone)
 	if len(found) != 2 || found[0].Body != longest || found[1].DeviceID != "desk" || found[1].AppID != "org.example.Chat" || found[1].Body != "See you at six" {
 		t.Fatalf("the phone sees %d notifications, want the two of the chat", len(found))
+	}
+}
+
+func TestALinkedComputerHandsOverALargeBatchOnce(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	if _, err := pool.Exec(t.Context(), "INSERT INTO devices (id, name, hostname, os, addresses, online) VALUES ('desk', 'desk.example.ts.net', 'desk', 'linux', '{100.64.0.8}', true)"); err != nil {
+		t.Fatal(err)
+	}
+	computer := identity.Caller{Login: "me@example.com", DeviceID: "desk", DeviceName: "desk.example.ts.net"}
+	settings := config.Hub{Environment: config.Production, NotificationRetention: 14 * 24 * time.Hour}
+	network := tailnet{hub: New(settings, pool, slog.New(slog.DiscardHandler))}
+	executor := mirroringExecutor{answers: make(chan error), batches: make(chan nodelink.MirrorBatch), receipt: make(chan nodelink.MirrorReceipt)}
+	network.link(t, computer, executor)
+
+	batch := nodelink.MirrorBatch{QueueID: uuid.NewString(), SentAt: time.Now(), Remaining: 7}
+	for number := range 100 {
+		batch.Items = append(batch.Items, nodelink.MirroredItem{Sequence: int64(number + 1), Content: nodelink.MirroredNotification{
+			Platform: "linux", AppID: "org.example.Chat", Title: strconv.Itoa(number), Body: strings.Repeat("<", 6_000),
+			PostedAt: time.Now().Add(time.Duration(number-200) * time.Hour),
+		}})
+	}
+	for range 2 {
+		executor.batches <- batch
+		if err := <-executor.answers; err != nil {
+			t.Fatalf("the hub answered %v", err)
+		}
+		if receipt := <-executor.receipt; receipt.LastSequence != 100 || receipt.Refused != 0 {
+			t.Fatalf("receipt = %+v", receipt)
+		}
+	}
+	if found := network.notifications(t, computer); len(found) != 30 || found[0].Title != "99" || found[29].Title != "70" {
+		t.Fatalf("the first page has %d notifications", len(found))
 	}
 }

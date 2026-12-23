@@ -25,13 +25,16 @@ type source interface {
 }
 
 type Executor struct {
-	source   source
-	missing  error
-	platform string
-	outbox   *outbox
-	recent   *recent
-	turns    *rate.Limiter
-	logger   *slog.Logger
+	source    source
+	missing   error
+	platform  string
+	folder    func() (string, error)
+	outbox    *outbox
+	recent    *recent
+	batchSize int
+	batched   *rate.Limiter
+	turns     *rate.Limiter
+	logger    *slog.Logger
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -41,13 +44,16 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 
 func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 	return &Executor{
-		source:   found,
-		missing:  missing,
-		platform: platform,
-		outbox:   newOutbox(wallClock),
-		recent:   newRecent(wallClock),
-		turns:    rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
-		logger:   logger,
+		source:    found,
+		missing:   missing,
+		platform:  platform,
+		folder:    spoolFolder,
+		outbox:    newOutbox(wallClock, logger),
+		recent:    newRecent(wallClock),
+		batchSize: mostInBatch,
+		batched:   rate.NewLimiter(rate.Every(betweenBatched), mostBatchedAtOnce),
+		turns:     rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
+		logger:    logger,
 	}
 }
 
@@ -60,7 +66,35 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(context.Context) error {
-	return e.missing
+	folder, err := e.folder()
+	if err != nil {
+		e.logger.Warn("notifications that wait for the hub are only in memory", "error", err)
+		return e.missing
+	}
+	if e.missing != nil {
+		e.reportLeft((&spool{folder: folder}).removeIfOld(wallClock()))
+		return e.missing
+	}
+	e.outbox.keepIn(folder)
+	return nil
+}
+
+func (e *Executor) SwitchedOff() {
+	folder, err := e.folder()
+	if err == nil {
+		err = (&spool{folder: folder}).remove()
+	}
+	e.reportLeft(err)
+}
+
+func (e *Executor) reportLeft(err error) {
+	if err != nil {
+		e.logger.Warn("notifications of this computer stay on its disk", "error", err)
+	}
+}
+
+func (e *Executor) Close() {
+	e.outbox.close()
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -68,9 +102,10 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 }
 
 func (e *Executor) Watch(ctx context.Context) {
-	var expiring sync.WaitGroup
-	defer expiring.Wait()
-	expiring.Go(func() { e.expireOften(ctx) })
+	var keeping sync.WaitGroup
+	defer keeping.Wait()
+	keeping.Go(func() { e.expireOften(ctx) })
+	keeping.Go(func() { e.outbox.keepSaving(ctx) })
 
 	state := &sourceState{capability: e.Capability(), logger: e.logger}
 	delay := firstDelay
