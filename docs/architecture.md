@@ -131,6 +131,10 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **An address that somebody chose is refused**, by the node and by the hub. Private Wi-Fi addresses and those of virtual machines are chosen by software and change.
 - **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
 - **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
+- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
+- **A packet into a virtual network does not count.** A node sends only through a real card, or through an interface that has a router behind it, like the one of a container.
+- **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
+- **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
 
 ## ADB ports
 
