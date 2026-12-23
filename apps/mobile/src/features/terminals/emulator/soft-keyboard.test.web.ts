@@ -20,7 +20,7 @@ function openPhone(screenReader = false) {
       inputType,
       data,
       bubbles: true,
-      cancelable: true,
+      cancelable: inputType !== 'insertCompositionText',
     });
     if (!field.dispatchEvent(before)) return;
     field.value = value;
@@ -145,6 +145,36 @@ test('several lines from the clipboard of the keyboard are a paste, not typing',
   commit('one\ntwo');
   expect(events.onPaste).toHaveBeenCalledWith('one\ntwo');
   expect(typed()).toEqual([]);
+});
+
+describe('control characters in inserted text', () => {
+  test.each(['echo one\x0f', '\x15\x1b[201~two\x03', '\u009b201~'])(
+    'make it a paste: %j',
+    (text) => {
+      const { commit, events, typed, field } = openPhone();
+      const empty = field.value;
+      commit(text);
+      expect(events.onPaste.mock.calls).toEqual([[text]]);
+      expect(typed()).toEqual([]);
+      expect(field.value).toBe(empty);
+    },
+  );
+
+  test('are left out when the keyboard cannot be stopped', () => {
+    const { compose, composing, typed } = openPhone();
+    composing(true);
+    compose('', 'l\x0fs\x1b');
+    compose('l\x0fs\x1b', 'cd');
+    composing(false);
+    expect(typed()).toEqual(['ls', erase + erase, 'cd']);
+  });
+
+  test('do not include a tab', () => {
+    const { commit, events, typed } = openPhone();
+    commit('\t');
+    expect(typed()).toEqual(['\t']);
+    expect(events.onPaste).not.toHaveBeenCalled();
+  });
 });
 
 describe('other keys of a connected keyboard', () => {

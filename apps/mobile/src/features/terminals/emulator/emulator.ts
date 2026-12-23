@@ -5,6 +5,7 @@ import { Terminal } from '@xterm/xterm';
 import { fromBase64 } from '../connection/bytes';
 
 import type { EmulatorCommand, EmulatorEvents, EmulatorSettings } from './emulator-types';
+import { mayRun } from './inserted-text';
 import { keySequence } from './key-sequence';
 import { limitMarks } from './limit-marks';
 import { limitMemory } from './limit-memory';
@@ -113,6 +114,13 @@ export function createEmulator(
     if (text !== '') events.onPaste(text);
   }
 
+  function onInsert(event: InputEvent) {
+    if (!event.cancelable || !mayRun(event.data ?? '')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    events.onPaste(event.data ?? '');
+  }
+
   terminal.loadAddon(fitter);
   limitMarks(terminal);
   terminal.loadAddon(new WebLinksAddon(onLink));
@@ -141,7 +149,8 @@ export function createEmulator(
   limitMemory(terminal);
   const capturing = { capture: true, signal: listening.signal };
   host.addEventListener('paste', onPaste, capturing);
-  const field = settings.touch ? attachSoftKeyboard(terminal, { onType: type, onInsert: events.onPaste }) : terminal.textarea;
+  host.addEventListener('beforeinput', onInsert, capturing);
+  const field = settings.touch ? attachSoftKeyboard(terminal, type) : terminal.textarea;
   field?.setAttribute('aria-label', settings.label);
   const detachTouch = attachTouch(host, terminal);
   const resizing = new ResizeObserver(fitSoon);

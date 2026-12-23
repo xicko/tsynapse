@@ -1,5 +1,6 @@
 import type { Terminal } from '@xterm/xterm';
 
+import { isEnter } from './inserted-text';
 import { createStrictField } from './strict-field';
 import { guardCharacter, guardLength, textChange } from './text-change';
 
@@ -9,11 +10,6 @@ const leastGuard = 8;
 const longestText = 256;
 const namesOfText = ['Dead', 'Process', 'Unidentified'];
 
-type SoftKeyboardEvents = {
-  readonly onType: (text: string) => void;
-  readonly onInsert: (text: string) => void;
-};
-
 function writesText({ isComposing, key, ctrlKey, altKey, metaKey }: KeyboardEvent) {
   if (isComposing || namesOfText.includes(key)) return true;
   return key.length === 1 && !ctrlKey && !altKey && !metaKey;
@@ -21,7 +17,7 @@ function writesText({ isComposing, key, ctrlKey, altKey, metaKey }: KeyboardEven
 
 export function attachSoftKeyboard(
   terminal: Terminal,
-  { onType, onInsert }: SoftKeyboardEvents,
+  onType: (text: string) => void,
 ): HTMLInputElement | undefined {
   const { element, textarea } = terminal;
   if (!element || !textarea) return undefined;
@@ -54,11 +50,9 @@ export function attachSoftKeyboard(
   function onBeforeInput(event: InputEvent) {
     before = field.value;
     const breaksLine = ['insertLineBreak', 'insertParagraph'].includes(event.inputType);
-    const lines = event.data ?? '';
-    if (!breaksLine && !/[\r\n]/.test(lines)) return;
+    if (!breaksLine && !isEnter(event.data ?? '')) return;
     event.preventDefault();
-    if (breaksLine || /^(\r\n?|\n)$/.test(lines)) onType('\r');
-    else onInsert(lines);
+    onType('\r');
     refill();
   }
 

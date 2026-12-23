@@ -2,12 +2,13 @@ import { confirm, showToast } from '@tsynapse/ui';
 
 import { fold, revealHidden } from '@/features/agents/text/plain-text';
 
+import { withoutControls } from '../emulator/inserted-text';
+
 const largestPaste = 512 * 1024;
 const preview = { lines: 4, characters: 300 };
-const controlCharacters = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 
 export function cleanPaste(text: string): string {
-  return text.replace(/\r\n?/g, '\n').replace(controlCharacters, '');
+  return withoutControls(text.replace(/\r\n?/g, '\n'));
 }
 
 function titleOf(text: string): string {

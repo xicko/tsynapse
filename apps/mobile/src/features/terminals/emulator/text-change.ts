@@ -1,3 +1,5 @@
+import { withoutControls } from './inserted-text';
+
 export const guardCharacter = '\u00a0';
 
 type FieldText = { readonly value: string; readonly caret: number };
@@ -26,7 +28,7 @@ export function textChange(before: string, after: FieldText): TextChange {
   const typed = old.slice(Math.max(kept, guardLength(before)));
   const touchesGuard = kept < Math.min(old.length, guardLength(before));
   return {
-    removed: typed === '' ? Number(touchesGuard) : Array.from(typed).length,
-    inserted: next.slice(kept),
+    removed: typed === '' ? Number(touchesGuard) : Array.from(withoutControls(typed)).length,
+    inserted: withoutControls(next.slice(kept)),
   };
 }
