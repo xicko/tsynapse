@@ -52,6 +52,13 @@ describe('without a terminal', () => {
         { ...desk, id: 'plain', displayName: 'plain', capabilities: [] },
         {
           ...desk,
+          id: 'lacks',
+          displayName: 'lacks',
+          capabilities: [],
+          unavailableCapabilities: [{ capability: 'terminal', reason: 'no shell was found' }],
+        },
+        {
+          ...desk,
           id: 'n-strange',
           displayName: 'strange',
           capabilities: [],
@@ -65,6 +72,7 @@ describe('without a terminal', () => {
     expect(screen.getByText('desk')).toHaveStyle({ flexGrow: 1 });
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
     expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();
+    expect(screen.getByText('No shell was found.')).toBeOnTheScreen();
     expect(screen.getByText(/Add terminal:n-strange to TSYN_TRUSTED_NODES/)).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: /^Open a terminal on/ })).toHaveLength(1);
   });

@@ -4,6 +4,7 @@ import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { Spinner, Text, XStack } from 'tamagui';
 
+import { lackOf, sentence } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 
@@ -24,6 +25,10 @@ function explainMissingNode(connected: readonly Node[]): string {
   for (const { displayName, withheldCapabilities } of connected) {
     const withheld = withheldCapabilities.find(({ capability }) => capability === 'adb');
     if (withheld) return `The hub does not use ADB on ${displayName}: ${withheld.reason}.`;
+  }
+  for (const node of connected) {
+    const lack = lackOf(node, 'adb');
+    if (lack) return `ADB is not available on ${node.displayName}. ${sentence(lack.reason)}`;
   }
   return noAdbNode;
 }

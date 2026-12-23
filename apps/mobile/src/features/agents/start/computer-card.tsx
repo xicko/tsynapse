@@ -4,6 +4,7 @@ import { Button, Card, PlatformIcon, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import type { Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
 import { providerName } from '../names';
@@ -11,7 +12,7 @@ import { PlainText } from '../text/plain-text-view';
 
 import { ChoiceRow } from './choice-row';
 import { firstChoice, type ComputerChoice } from './choices';
-import type { Obstacle, StartOption } from './start-options';
+import type { StartOption } from './start-options';
 
 type ChoiceProps = {
   readonly choice: ComputerChoice;

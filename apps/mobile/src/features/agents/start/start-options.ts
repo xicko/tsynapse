@@ -1,9 +1,7 @@
 import type { AgentProvider, AgentProviderList, Node } from '@tsynapse/api';
 
-import { howToTrust } from '@/features/nodes/node-card';
+import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
-
-export type Obstacle = { readonly title: string; readonly help: string };
 
 export type StartOption = {
   readonly node: Node;
@@ -11,16 +9,11 @@ export type StartOption = {
   readonly obstacle?: Obstacle;
 };
 
-const notConnected: Obstacle = {
-  title: 'Not connected',
-  help: 'Turn it on and check that tsyn node runs there.',
-};
-
 const notOffered: Obstacle = {
   title: 'Does not offer agents',
   help:
-    'Install Claude Code or Codex there, add agent to TSYN_NODE_CAPABILITIES, ' +
-    'name the folders in TSYN_AGENT_ROOTS and start tsyn node again.',
+    'Turn agents on in the desktop app there, or name agent and the folders for it ' +
+    'when you run the install command again.',
 };
 
 const notInstalled: Obstacle = {
@@ -33,11 +26,8 @@ function obstacleOf(
   agents: readonly unknown[],
   problem: string | undefined,
 ): Obstacle | undefined {
-  if (!node.connected) return notConnected;
-  if (node.withheldCapabilities.some(({ capability }) => capability === 'agent')) {
-    return { title: 'Not trusted by the hub', help: howToTrust(node.id, 'agent') };
-  }
-  if (!node.capabilities.includes('agent')) return notOffered;
+  const obstacle = obstacleTo(node, 'agent', notOffered);
+  if (obstacle) return obstacle;
   if (problem !== undefined) return { title: 'Did not answer', help: `It said: ${problem}.` };
   return agents.length === 0 ? notInstalled : undefined;
 }

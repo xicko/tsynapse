@@ -297,6 +297,20 @@ describe('without a computer that runs ADB', () => {
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
   });
 
+  test('a computer without adb says so', async () => {
+    const lacking = {
+      ...adbNode,
+      capabilities: [],
+      unavailableCapabilities: [{ capability: 'adb', reason: 'adb was not found' }],
+    };
+    hub.answer('get', '/nodes', { items: [lacking] });
+    hub.answer('get', '/adb/connections', { items: [] });
+    await openShellTab(hub, 'Terminal');
+    expect(
+      await screen.findByText('ADB is not available on desk. Adb was not found.'),
+    ).toBeOnTheScreen();
+  });
+
   test('the notice comes and goes with the computer', async () => {
     await openShellTab(hub, 'Terminal');
     await hub.connect();

@@ -3,8 +3,9 @@ import { Button, Card, PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import type { Obstacle } from '@/features/nodes/capabilities';
 
-import type { Host, Obstacle } from './hosts';
+import type { Host } from './hosts';
 
 type UnusableHostProps = Pick<Host, 'node'> & { readonly obstacle: Obstacle };
 

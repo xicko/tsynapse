@@ -1,26 +1,13 @@
 import { Text, YStack } from 'tamagui';
 
 import type { NodeReport, ProgramStatus } from '@/desktop/desktop-shell';
+import { capabilityName, type Lack } from '@/features/nodes/capabilities';
 
 import { useWithheld } from './use-withheld';
 
-const capabilityNames: Readonly<Record<string, string>> = {
-  battery: 'battery level',
-  wake: 'waking devices',
-  adb: 'phone control over adb',
-  terminal: 'shell',
-  agent: 'agents',
-  files: 'receiving files',
-  notifications: 'its notifications',
-};
-
-type Lack = NodeReport['missing'][number];
-
-const nameOf = (capability: string) => capabilityNames[capability] ?? capability;
-
 function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
   const working = capabilities.filter((name) => missing.every((lack) => lack.capability !== name));
-  return working.map(nameOf).join(', ') || 'nothing';
+  return working.map(capabilityName).join(', ') || 'nothing';
 }
 
 function describe(status: ProgramStatus, missing: readonly Lack[]): string {
@@ -62,7 +49,7 @@ export function NewsProblem({ status }: { readonly status: ProgramStatus }) {
 function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {
   return lacks.map(({ capability, reason }) => (
     <Text key={capability} fontSize="$2" color="$textMuted" style={{ overflowWrap: 'anywhere' }}>
-      {`${label}: ${nameOf(capability)}. ${reason}`}
+      {`${label}: ${capabilityName(capability)}. ${reason}`}
     </Text>
   ));
 }

@@ -26,7 +26,7 @@ test('says it is loading, then lists the computers', async () => {
   renderWithHub(hub, <NodesScreen />);
   expect(screen.getByText('Loading computers…')).toBeOnTheScreen();
   expect(await screen.findByText('desk')).toBeOnTheScreen();
-  expect(screen.getByText('battery, wake')).toBeOnTheScreen();
+  expect(screen.getByText('battery level, waking devices')).toBeOnTheScreen();
   expect(screen.getByText('Connected')).toBeOnTheScreen();
 });
 
@@ -92,4 +92,23 @@ test('says what the hub does not trust a computer with and how to change it', as
   ).toBeOnTheScreen();
   expect(screen.getByText('Not allowed to open a terminal yet')).toBeOnTheScreen();
   expect(screen.getAllByText(/^Not allowed to/)).toHaveLength(2);
+});
+
+test('says why a computer cannot do something that its owner allowed', async () => {
+  hub.answer('get', '/nodes', {
+    items: [
+      {
+        ...desktop,
+        unavailableCapabilities: [
+          { capability: 'agent', reason: 'no coding agent is installed' },
+          { capability: 'files', reason: 'The disk is away.' },
+        ],
+      },
+    ],
+  });
+  renderWithHub(hub, <NodesScreen />);
+  expect(await screen.findByText('Not available: agents')).toBeOnTheScreen();
+  expect(screen.getByText('No coding agent is installed.')).toBeOnTheScreen();
+  expect(screen.getByText('Not available: receiving files')).toBeOnTheScreen();
+  expect(screen.getByText('The disk is away.')).toBeOnTheScreen();
 });

@@ -211,6 +211,10 @@ describe('what is missing or wrong', () => {
         withheldCapabilities: [{ capability: 'agent', reason }],
       }),
       computer('media', { capabilities: ['battery'] }),
+      computer('bare', {
+        capabilities: ['battery'],
+        unavailableCapabilities: [{ capability: 'agent', reason: 'no coding agent is installed' }],
+      }),
       computer('empty'),
       computer('slow'),
       computer('desk'),
@@ -225,6 +229,7 @@ describe('what is missing or wrong', () => {
       'Not trusted by the hub',
       'Add agent:server to TSYN_TRUSTED_NODES on the hub and start the hub again.',
       'Does not offer agents',
+      'No coding agent is installed.',
       'No agent installed',
       'It said: the computer did not answer in time.',
     ]) {

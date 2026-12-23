@@ -4,6 +4,8 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { timeAgo } from '@/time/format-time';
 
+import { capabilityName, howToTrust, sentence, type Lack } from './capabilities';
+
 function presence({ connected, disconnectedAt }: Node, now: number): string {
   if (connected) return 'Connected';
   if (!disconnectedAt) return 'Not connected';
@@ -18,10 +20,6 @@ const uses: Readonly<Record<WithheldCapability['capability'], string>> = {
 
 type WithheldProps = WithheldCapability & { readonly nodeId: string };
 
-export function howToTrust(nodeId: string, capability: WithheldCapability['capability']): string {
-  return `Add ${capability}:${nodeId} to TSYN_TRUSTED_NODES on the hub and start the hub again.`;
-}
-
 function Withheld({ nodeId, capability, reason }: WithheldProps) {
   return (
     <YStack gap="$1">
@@ -30,6 +28,19 @@ function Withheld({ nodeId, capability, reason }: WithheldProps) {
       </Text>
       <Text fontSize="$2" color="$textMuted" select="text">
         {`${howToTrust(nodeId, capability)} The hub says: ${reason}.`}
+      </Text>
+    </YStack>
+  );
+}
+
+function Unavailable({ capability, reason }: Lack) {
+  return (
+    <YStack gap="$1">
+      <Text fontSize="$2" fontWeight="500" color="$warningText">
+        {`Not available: ${capabilityName(capability)}`}
+      </Text>
+      <Text fontSize="$2" color="$textMuted" select="text">
+        {sentence(reason)}
       </Text>
     </YStack>
   );
@@ -53,10 +64,13 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
         </Text>
       </XStack>
       <Text fontSize="$2" color="$textMuted">
-        {node.capabilities.length > 0 ? node.capabilities.join(', ') : 'Nothing available here'}
+        {node.capabilities.map(capabilityName).join(', ') || 'Nothing available here'}
       </Text>
       {node.withheldCapabilities.map((withheld) => (
         <Withheld key={withheld.capability} nodeId={node.id} {...withheld} />
+      ))}
+      {node.unavailableCapabilities?.map((lack) => (
+        <Unavailable key={lack.capability} {...lack} />
       ))}
     </Card>
   );

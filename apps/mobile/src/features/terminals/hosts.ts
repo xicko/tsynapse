@@ -1,31 +1,17 @@
 import type { Node, Terminal } from '@tsynapse/api';
 
-import { howToTrust } from '@/features/nodes/node-card';
+import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 
-export type Obstacle = { readonly title: string; readonly help: string };
 export type Host = { readonly node: Node; readonly obstacle?: Obstacle };
-
-const notConnected: Obstacle = {
-  title: 'Not connected',
-  help: 'Turn it on and check that tsyn node runs there.',
-};
 
 const notOffered: Obstacle = {
   title: 'Does not offer terminals',
-  help: 'Add terminal to TSYN_NODE_CAPABILITIES there and start tsyn node again.',
+  help: 'Turn the shell on in the desktop app there, or name terminal when you run the install command again.',
 };
-
-function obstacleOf(node: Node): Obstacle | undefined {
-  if (!node.connected) return notConnected;
-  if (node.withheldCapabilities.some(({ capability }) => capability === 'terminal')) {
-    return { title: 'Not trusted by the hub', help: howToTrust(node.id, 'terminal') };
-  }
-  return node.capabilities.includes('terminal') ? undefined : notOffered;
-}
 
 export function hostsOf(nodes: readonly Node[]): readonly Host[] {
   const hosts = nodes.map((node): Host => {
-    const obstacle = obstacleOf(node);
+    const obstacle = obstacleTo(node, 'terminal', notOffered);
     return obstacle ? { node, obstacle } : { node };
   });
   return [
