@@ -6,7 +6,7 @@ import { readSource, trackedFiles } from './files.mjs';
 
 const script = /\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const curly = /\.(go|kt|kts|swift|rs|gradle)$/;
-const hashed = /\.(ya?ml|sh|toml|py|properties)$/;
+const hashed = /\.(ya?ml|sh|ps1|toml|py|properties)$/;
 const directives = [
   /^\/\/go:(build|embed|generate|linkname|noinline)\b/,
   /^\/\/ swift-tools-version:/,
