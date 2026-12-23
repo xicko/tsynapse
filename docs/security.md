@@ -169,9 +169,10 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - **Any page may ask, but not without the key.** The listener allows every origin, because the desktop app and pages of the hub have different ones. There are no cookies, and the key is never in a URL.
 - **The name is a label.** The node removes path parts, control and direction-changing characters, and what Windows reserves, and shortens long names. When the disk refuses what is left, a plainer name follows. A file with the same name gets a number. Nothing is ever replaced.
 - **The content cannot leave the folder**, also not through a symbolic link in it. It is written to a hidden file with access for the owner only, and gets its name after its hash fits. It is never executable.
-- **What the node saves about a file:** the id of the sender, the key of the transfer, the size and hash, the folder, and how far it came. This lies next to the settings with access for the owner only. The name of the file is not in it.
+- **What the node saves about a file:** the id of the sender, the key of the transfer, the size and hash, the folder, and how far it came. This lies next to the settings with access for the owner only. The name of the file is in it only until the hub has heard that a direct one arrived.
 - **Limits:** 64 GiB per file, 32 unfinished files and 16 connections for each device, 64 connections in all, and 1 GiB of the disk stays free. A request without its body ends after 5 seconds, also one without a key. A device that may call the hub can still keep the port open by announcing files again and again.
-- The hub never sees the content of a file that went straight. Keys are never logged.
+- The hub never sees the content of a file that went straight. It sees the name, and keeps it with the size, both devices and the time for 30 days, so that the owner can look up what was sent. Every device that may call the hub can read this list and clear it. Keys and names are never logged.
+- **The page can open the folder for files, but no other one.** The command of the desktop app takes no path. It opens the folder from the settings, and only if it is a folder.
 - **The file is not marked as downloaded.** macOS and Windows do not warn before such a file is opened, as they do for a download of a browser.
 
 ## Requests the hub makes
