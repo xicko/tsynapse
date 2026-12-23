@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { parse } from 'acorn';
-import { fullAncestor } from 'acorn-walk';
+import { fullAncestor, simple } from 'acorn-walk';
 
 import {
   exceptions,
@@ -105,14 +105,35 @@ function findGaps(module, text) {
   ];
 }
 
-function checkScript(text) {
-  let program;
+function parseScript(path) {
+  const text = readFileSync(join(root, path), 'utf8');
   try {
-    program = parse(text, { ecmaVersion: newestLanguage, sourceType: 'script' });
+    return { text, program: parse(text, { ecmaVersion: newestLanguage, sourceType: 'script' }) };
   } catch (error) {
+    return { text, error };
+  }
+}
+
+function membersAddedBy(program) {
+  const added = [];
+  simple(program, {
+    CallExpression({ callee, arguments: [owner, name] }) {
+      if (nameOf(callee) !== 'Object.defineProperty') return;
+      if (owner && nameOf(owner)?.endsWith('.prototype') && name?.type === 'Literal') {
+        added.push(name.value);
+      }
+    },
+  });
+  return added;
+}
+
+function checkScript({ text, program, error }, added) {
+  if (error) {
     return [{ name: `syntax after ES${newestLanguage}`, since: 'unknown', near: error.message }];
   }
-  return program.body.flatMap((module) => findGaps(module, text));
+  return program.body
+    .flatMap((module) => findGaps(module, text))
+    .filter(({ name }) => !added.has(name));
 }
 
 function checkStyles(text) {
@@ -124,8 +145,8 @@ function checkStyles(text) {
 const checked = /\.(?:css|html|js)$/;
 
 function check(path) {
+  if (scripts.has(path)) return checkScript(scripts.get(path), addedMembers);
   const text = readFileSync(join(root, path), 'utf8');
-  if (path.endsWith('.js')) return checkScript(text);
   if (path.endsWith('.css')) return checkStyles(text);
   return checkStyles(
     [...text.matchAll(/<style[^>]*>(.*?)<\/style>/gs)].map(([, css]) => css).join(),
@@ -134,6 +155,12 @@ function check(path) {
 
 let failed = false;
 const paths = readdirSync(root, { recursive: true }).filter((path) => checked.test(path));
+const scripts = new Map(
+  paths.filter((path) => path.endsWith('.js')).map((path) => [path, parseScript(path)]),
+);
+const addedMembers = new Set(
+  [...scripts.values()].flatMap(({ program }) => (program ? membersAddedBy(program) : [])),
+);
 
 for (const path of paths) {
   for (const { name, since, near } of check(path)) {

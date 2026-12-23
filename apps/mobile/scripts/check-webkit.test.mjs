@@ -34,6 +34,14 @@ test('code for the oldest WebKit passes', () => {
   });
 });
 
+test('a method that the scripts add themselves passes in every script', () => {
+  const add = "Object.defineProperty(Array.prototype,'toSpliced',{value:r})";
+  const use = 'const a=g.list.toSpliced(1,1)';
+  passes({ 'layout.js': inModule(add), 'entry.js': inModule(use) });
+  const { status } = check({ 'layout.js': inModule("r('toSpliced')"), 'entry.js': inModule(use) });
+  assert.equal(status, 1);
+});
+
 for (const [name, code] of [
   ['toSorted', 'const a=g.list.toSorted()'],
   ['Object.groupBy', 'globalThis.Object.groupBy(g,r)'],

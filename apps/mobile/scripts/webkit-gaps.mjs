@@ -77,6 +77,11 @@ export const exceptions = [
     reason: 'xterm.js catches the error and measures its font with an element instead',
   },
   {
+    name: 'startViewTransition',
+    module: /catch\(\w+\)\{return \w+\(\),\w+\(\),\w+\(\),null\}/,
+    reason: 'react-dom catches the error and commits without the transition',
+  },
+  {
     name: 'requestIdleCallback',
     module: /enabled:\w+,visible:\w+,children:\w+/,
     reason: 'the Lazy component of expo-router, which none of its navigators renders',
