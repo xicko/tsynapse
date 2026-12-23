@@ -94,13 +94,14 @@ func (s *Service) askNewPhones(ctx context.Context, rested map[string]time.Time)
 	now := time.Now()
 	next := make([]time.Time, len(devices))
 	for index, device := range devices {
-		serial, reachable := serialOf(device)
+		phone, reachable := targetOf(device)
+		serial := phone.serial
 		if !reachable || now.Before(rested[serial]) || device.ADBGuessed || !device.Online || !strings.EqualFold(device.OS, "android") {
 			continue
 		}
 		asking.Go(func() error {
 			next[index] = now.Add(askInterval)
-			if s.askOnce(ctx, target{deviceID: device.ID, serial: serial}) {
+			if s.askOnce(ctx, phone) {
 				next[index] = now.Add(askedFor)
 			}
 			return nil

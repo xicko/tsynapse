@@ -19,21 +19,31 @@ var unlockScript string
 //go:embed typing.sh
 var typingFunctions string
 
-const lockScreenHidden = 3
+const (
+	exitHidden  = 3
+	exitLocked  = 4
+	exitUnknown = 5
 
-const guessedPort = "the hub found this ADB port by trying it, and another app could be the one that answers. Type the port once to confirm it"
+	guessedPort = "the hub found this ADB port by trying it, and another app could be the one that answers. Type the port once to confirm it"
+)
+
+var unlockProblems = map[int]error{
+	exitHidden:  core.Problem(http.StatusBadGateway, hiddenScreen, "The phone did not confirm that its lock screen is in front, so unlocking stopped."),
+	exitLocked:  core.Problem(http.StatusConflict, stillLocked, "Still locked. The PIN was wrong, or the phone makes you wait after several wrong ones."),
+	exitUnknown: core.Problem(http.StatusBadGateway, lockUnknown, "The PIN was sent, but the phone does not say whether it is open."),
+}
 
 type keystrokes struct {
 	arguments []string
 	input     string
-	problems  map[int]string
+	problems  map[int]error
 }
 
 func (s *Service) unlock(ctx context.Context, input *UnlockDeviceInput) (*core.Empty, error) {
 	unlocking := keystrokes{
 		arguments: []string{"shell", unlockScript},
 		input:     input.Body.PIN + "\n",
-		problems:  map[int]string{lockScreenHidden: "the phone did not confirm that its lock screen is in front, so unlocking stopped"},
+		problems:  unlockProblems,
 	}
 	return s.send(ctx, input.DeviceID, "adb.unlock", unlocking)
 }
@@ -53,7 +63,7 @@ func (s *Service) send(ctx context.Context, deviceID, action string, typed keyst
 	}
 	if device.guessed && typed.input != "" {
 		s.record(ctx, action, device.deviceID, core.Refused)
-		return nil, huma.Error409Conflict(guessedPort)
+		return nil, core.Problem(http.StatusConflict, unconfirmed, guessedPort)
 	}
 	err = s.typeOn(ctx, device, typed)
 	s.record(ctx, action, device.deviceID, outcomeOf(err))
@@ -69,21 +79,22 @@ func (s *Service) typeOn(ctx context.Context, device target, typed keystrokes) e
 		return core.NodeError(err)
 	}
 	defer release()
-	nodeID, err := s.ready(ctx, device)
-	if err != nil {
+	_, result, err := s.perform(ctx, device, order{arguments: typed.arguments, input: typed.input, finishes: true})
+	problem, isKnown := typed.problems[result.ExitCode]
+	switch {
+	case err != nil:
 		return err
-	}
-	result, err := s.execute(context.WithoutCancel(ctx), nodeID, device.serial, typed.input, typed.arguments)
-	if err != nil {
-		return err
-	}
-	if result.ExitCode == 0 {
+	case result.TimedOut:
+		return core.Problem(http.StatusGatewayTimeout, unfinished, "The phone did not finish in time, so nobody knows how much of it arrived.")
+	case result.ExitCode == 0:
 		return nil
+	case isLostBefore(result):
+		return errNotReady()
+	case isKnown:
+		return problem
+	default:
+		return huma.NewError(http.StatusBadGateway, "the device did not accept the input")
 	}
-	if problem, known := typed.problems[result.ExitCode]; known {
-		return huma.NewError(http.StatusBadGateway, problem)
-	}
-	return huma.NewError(http.StatusBadGateway, "the device did not accept the input")
 }
 
 func keystrokesFor(input *DeviceInputInput) (keystrokes, string) {

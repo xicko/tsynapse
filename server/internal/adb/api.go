@@ -39,7 +39,8 @@ type ADBResult struct {
 	NodeID    string `json:"nodeId"`
 	ExitCode  int    `json:"exitCode"`
 	Output    string `json:"output"`
-	Truncated bool   `json:"truncated"`
+	Truncated bool   `json:"truncated" doc:"Something in the middle of the output is left out. A node of an older version leaves out the end"`
+	TimedOut  bool   `json:"timedOut,omitempty" doc:"The command was stopped after 30 seconds, and output holds what it printed until then"`
 }
 
 type UnlockDeviceInput struct {

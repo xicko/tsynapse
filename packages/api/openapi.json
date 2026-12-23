@@ -63,7 +63,12 @@
           "output": {
             "type": "string"
           },
+          "timedOut": {
+            "description": "The command was stopped after 30 seconds, and output holds what it printed until then",
+            "type": "boolean"
+          },
           "truncated": {
+            "description": "Something in the middle of the output is left out. A node of an older version leaves out the end",
             "type": "boolean"
           }
         },

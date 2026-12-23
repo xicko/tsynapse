@@ -98,11 +98,10 @@ func (b *batteries) rest(deviceID string, pause time.Duration) {
 }
 
 func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
-	serial, reachable := serialOf(device)
+	phone, reachable := targetOf(device)
 	if !reachable {
 		return nil
 	}
-	phone := target{deviceID: device.ID, serial: serial}
 	connected, found := s.look(ctx, phone)
 	nodeID := connected.nodeID
 	if nodeID == "" {
@@ -114,7 +113,7 @@ func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
 			return err
 		}
 	}
-	result, err := s.execute(ctx, nodeID, serial, "", []string{"shell", "dumpsys", "battery"})
+	result, err := s.execute(ctx, nodeID, phone.serial, "", []string{"shell", "dumpsys", "battery"})
 	if err != nil {
 		return err
 	}

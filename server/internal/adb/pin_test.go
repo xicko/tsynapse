@@ -69,6 +69,7 @@ func TestUnlockTypesThePINWithoutShowingIt(t *testing.T) {
 			t.Parallel()
 			test := servePhone(t, "")
 			test.phone.Keyguard(dump)
+			test.phone.KeyguardAfterPIN(1, keyguard(false, false, false))
 			test.unlock(t, http.StatusNoContent, map[string]any{"pin": secret})
 			if got := test.phone.Inputs(); !slices.Equal(got, unlockSteps) {
 				t.Fatalf("the phone received %q, want %q", got, unlockSteps)
@@ -113,6 +114,41 @@ func TestUnlockStopsOnceTheLockScreenIsNotInFront(t *testing.T) {
 				outcome = core.Failed
 			}
 			wantAudit(t, served.fixture, "adb.unlock", outcome)
+		})
+	}
+}
+
+func TestUnlockSaysWhetherThePhoneIsOpen(t *testing.T) {
+	t.Parallel()
+	open, locked, covered := keyguard(false, false, false), keyguard(true, false, true), keyguard(true, true, true)
+	for name, test := range map[string]struct {
+		later  map[int]string
+		status int
+		kind   string
+	}{
+		"right PIN":              {later: map[int]string{1: open}, status: http.StatusNoContent},
+		"slow phone":             {later: map[int]string{4: open}, status: http.StatusNoContent},
+		"opens behind an app":    {later: map[int]string{1: covered, 3: open}, status: http.StatusNoContent},
+		"wrong PIN":              {status: http.StatusConflict, kind: stillLocked},
+		"covered by an app":      {later: map[int]string{1: covered}, status: http.StatusBadGateway, kind: lockUnknown},
+		"cannot be read anymore": {later: map[int]string{2: "WINDOW MANAGER POLICY STATE"}, status: http.StatusBadGateway, kind: lockUnknown},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			served := servePhone(t, "")
+			served.phone.Keyguard(locked)
+			for second, dump := range test.later {
+				served.phone.KeyguardAfterPIN(second, dump)
+			}
+			response := served.Post("/devices/phone/adb/unlock", map[string]any{"pin": secret})
+			coretest.WantStatus(t, response.Code, test.status)
+			served.wantSecretHidden(t, response.Body.String())
+			if test.kind != "" {
+				wantProblem(t, response, test.kind)
+			}
+			if got := served.phone.Inputs(); !slices.Equal(got, unlockSteps) {
+				t.Fatalf("the phone received %q, a PIN is typed once", got)
+			}
 		})
 	}
 }

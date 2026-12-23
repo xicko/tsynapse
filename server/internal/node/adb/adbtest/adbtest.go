@@ -2,6 +2,7 @@ package adbtest
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -60,6 +61,11 @@ func (p *Phone) Keyguard(dump string) {
 func (p *Phone) KeyguardAfter(command, dump string) {
 	p.t.Helper()
 	p.write("keyguard-after-"+command, dump+"\n")
+}
+
+func (p *Phone) KeyguardAfterPIN(second int, dump string) {
+	p.t.Helper()
+	p.write(fmt.Sprintf("keyguard-after-pin-%d", second), dump+"\n")
 }
 
 func (p *Phone) FailKeyguard() {

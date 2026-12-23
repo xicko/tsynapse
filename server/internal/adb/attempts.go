@@ -8,6 +8,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+const attemptTimeout = 10 * time.Second
+
 type attempt struct {
 	nodeID string
 	device nodelink.ADBDevice
@@ -31,7 +33,7 @@ func (s *Service) attempts(ctx context.Context, nodeIDs []string, phone target) 
 func (s *Service) connectInShare(ctx context.Context, waiting int, nodeID, serial string) (nodelink.ADBDevice, error) {
 	if deadline, limited := ctx.Deadline(); limited {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, time.Until(deadline)/time.Duration(waiting))
+		ctx, cancel = context.WithTimeout(ctx, min(attemptTimeout, time.Until(deadline)/time.Duration(waiting)))
 		defer cancel()
 	}
 	return s.connectOn(ctx, nodeID, serial)

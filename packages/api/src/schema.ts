@@ -1400,6 +1400,9 @@ export interface components {
       readonly exitCode: number;
       readonly nodeId: string;
       readonly output: string;
+      /** @description The command was stopped after 30 seconds, and output holds what it printed until then */
+      readonly timedOut?: boolean;
+      /** @description Something in the middle of the output is left out. A node of an older version leaves out the end */
       readonly truncated: boolean;
     };
     readonly ActivityInputBody: {

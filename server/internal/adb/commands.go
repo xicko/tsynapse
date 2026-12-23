@@ -7,7 +7,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/adb/policy"
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADBResult], error) {
@@ -24,9 +23,9 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 		s.record(ctx, action, device.deviceID, core.Refused)
 		return nil, huma.Error422UnprocessableEntity(refusal.Error())
 	}
-	nodeID, result, err := s.runOn(ctx, device, input.Body.Arguments)
+	nodeID, result, err := s.perform(ctx, device, order{arguments: input.Body.Arguments})
 	outcome := outcomeOf(err)
-	if result.ExitCode != 0 {
+	if result.ExitCode != 0 || result.TimedOut {
 		outcome = core.Failed
 	}
 	s.record(ctx, action, device.deviceID, outcome)
@@ -38,14 +37,6 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 		ExitCode:  result.ExitCode,
 		Output:    result.Output,
 		Truncated: result.Truncated,
+		TimedOut:  result.TimedOut,
 	}}, nil
-}
-
-func (s *Service) runOn(ctx context.Context, device target, arguments []string) (string, nodelink.ADBResult, error) {
-	nodeID, err := s.ready(ctx, device)
-	if err != nil {
-		return "", nodelink.ADBResult{}, err
-	}
-	result, err := s.execute(ctx, nodeID, device.serial, "", arguments)
-	return nodeID, result, err
 }

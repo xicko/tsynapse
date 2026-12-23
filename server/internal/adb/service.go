@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -16,7 +18,7 @@ import (
 
 const (
 	commandTimeout = 30 * time.Second
-	nodeGrace      = 5 * time.Second
+	hubGrace       = 5 * time.Second
 )
 
 type Service struct {
@@ -38,7 +40,26 @@ func New(dependencies core.Dependencies) *Service {
 type target struct {
 	deviceID string
 	serial   string
+	port     int
 	guessed  bool
+	pairs    bool
+	online   bool
+}
+
+func (t target) mayNeedPairing() bool {
+	return t.pairs || t.port != usualPort
+}
+
+func targetOf(device core.Device) (target, bool) {
+	serial, reachable := serialOf(device)
+	return target{
+		deviceID: device.ID,
+		serial:   serial,
+		port:     device.ADBPort,
+		guessed:  device.ADBGuessed,
+		pairs:    device.ADBPairs,
+		online:   device.Online,
+	}, reachable
 }
 
 func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
@@ -49,11 +70,11 @@ func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
 	if err != nil {
 		return target{}, fmt.Errorf("find the device: %w", err)
 	}
-	serial, reachable := serialOf(device)
+	found, reachable := targetOf(device)
 	if !reachable {
-		return target{}, huma.Error409Conflict("no ADB port of this device is known. Open wireless ADB on it, or type the port")
+		return target{}, core.Problem(http.StatusConflict, noPort, "no ADB port of this device is known. Open wireless ADB on it, or type the port")
 	}
-	return target{deviceID: device.ID, serial: serial, guessed: device.ADBGuessed}, nil
+	return found, nil
 }
 
 func serialOf(device core.Device) (string, bool) {
@@ -64,16 +85,19 @@ func serialOf(device core.Device) (string, bool) {
 }
 
 func (s *Service) execute(ctx context.Context, nodeID, serial, input string, arguments []string) (nodelink.ADBResult, error) {
-	ctx, cancel := context.WithTimeout(ctx, commandTimeout)
+	ctx, cancel := context.WithTimeout(ctx, commandTimeout+hubGrace)
 	defer cancel()
 	request := nodelink.ADBRun{
 		Serial:    serial,
 		Arguments: arguments,
 		Input:     input,
-		TimeoutMS: (commandTimeout + nodeGrace).Milliseconds(),
+		TimeoutMS: commandTimeout.Milliseconds(),
 	}
 	var result nodelink.ADBResult
 	err := s.call(ctx, nodeID, nodelink.MethodADBRun, request, &result)
+	if nodelink.HasCode(err, nodelink.CodeUnavailable) && strings.Contains(err.Error(), didNotFinish) {
+		return result, s.errOlderNode(ctx, nodeID)
+	}
 	return result, core.NodeError(err)
 }
 

@@ -1,2 +1,9 @@
 #!/bin/sh
+if [ -f "$FAKE_PHONE/pin-entered" ]; then
+  echo >>"$FAKE_PHONE/pin-entered"
+  second=$(($(wc -l <"$FAKE_PHONE/pin-entered")))
+  if [ -f "$FAKE_PHONE/keyguard-after-pin-$second" ]; then
+    mv "$FAKE_PHONE/keyguard-after-pin-$second" "$FAKE_PHONE/keyguard"
+  fi
+fi
 exit 0

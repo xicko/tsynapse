@@ -11,3 +11,6 @@ fi
 if [ -f "$FAKE_PHONE/keyguard-after-$1" ]; then
   mv "$FAKE_PHONE/keyguard-after-$1" "$FAKE_PHONE/keyguard"
 fi
+if [ "$2" = KEYCODE_ENTER ]; then
+  : >"$FAKE_PHONE/pin-entered"
+fi

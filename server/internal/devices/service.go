@@ -124,6 +124,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		AlertsEnabled: config.AlertsEnabled,
 		ADBPort:       usedADBPort(row),
 		ADBGuessed:    row.AdbPort == nil && row.FoundAdbSource != nil && *row.FoundAdbSource == foundByHub,
+		ADBPairs:      row.AdbPort == nil && row.FoundAdbPort != nil && row.FoundAdbWireless,
 	}
 }
 

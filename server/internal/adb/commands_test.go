@@ -78,24 +78,38 @@ func TestRunRefusesCommandsForTheNode(t *testing.T) {
 	}
 }
 
-func TestRunGivesUpAfterTheTimeout(t *testing.T) {
+func TestRunShowsWhatWasPrintedUntilTheTimeout(t *testing.T) {
+	t.Parallel()
+	node := listing(inState("device"))
+	node.run = func(_ context.Context, request nodelink.ADBRun) (nodelink.ADBResult, error) {
+		if limit := time.Duration(request.TimeoutMS) * time.Millisecond; limit != commandTimeout {
+			t.Errorf("the node stops after %s, want %s", limit, commandTimeout)
+		}
+		return nodelink.ADBResult{ExitCode: -1, Output: "first line\n", TimedOut: true}, nil
+	}
+	api, fixture, _ := serve(t, map[string]*fakeNode{"server": node}, phone)
+	response := api.Post("/devices/phone/adb/commands", map[string]any{"arguments": []string{"logcat"}})
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	want := ADBResult{NodeID: "server", ExitCode: -1, Output: "first line\n", TimedOut: true}
+	if result := coretest.Decode[ADBResult](t, response.Body.Bytes()); result != want {
+		t.Fatalf("result = %+v, want %+v", result, want)
+	}
+	wantAudit(t, fixture, "adb.run.logcat", core.Failed)
+}
+
+func TestANodeThatNeverAnswersIsGivenUp(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		node := listing(inState("device"))
-		var limit time.Duration
-		node.run = func(ctx context.Context, request nodelink.ADBRun) (nodelink.ADBResult, error) {
-			limit = time.Duration(request.TimeoutMS) * time.Millisecond
+		node.run = func(ctx context.Context, _ nodelink.ADBRun) (nodelink.ADBResult, error) {
 			return nodelink.ADBResult{}, hang(ctx)
 		}
 		api, fixture, _ := serve(t, map[string]*fakeNode{"server": node}, phone)
 		started := time.Now()
 		response := api.Post("/devices/phone/adb/commands", map[string]any{"arguments": []string{"logcat"}})
 		coretest.WantStatus(t, response.Code, http.StatusGatewayTimeout)
-		if elapsed := time.Since(started); elapsed != commandTimeout {
-			t.Errorf("gave up after %s, want %s", elapsed, commandTimeout)
-		}
-		if limit <= commandTimeout {
-			t.Errorf("the node stops after %s, before the hub does", limit)
+		if elapsed := time.Since(started); elapsed != commandTimeout+hubGrace {
+			t.Errorf("gave up after %s, want %s", elapsed, commandTimeout+hubGrace)
 		}
 		wantAudit(t, fixture, "adb.run.logcat", core.Failed)
 	})

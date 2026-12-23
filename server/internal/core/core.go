@@ -86,6 +86,7 @@ type Device struct {
 	AlertsEnabled bool
 	ADBPort       int
 	ADBGuessed    bool
+	ADBPairs      bool
 	AppVersion    string
 	HeardAt       time.Time
 	ReceivesFiles bool

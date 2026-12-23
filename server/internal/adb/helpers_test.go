@@ -6,12 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http/httptest"
 	"net/netip"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -206,6 +208,13 @@ func serve(t *testing.T, nodes map[string]*fakeNode, devices ...core.Device) (hu
 	t.Helper()
 	service, fixture, fake := newService(nodes, devices...)
 	return coretest.Serve(t, service, coretest.Caller), fixture, fake
+}
+
+func wantProblem(t *testing.T, response *httptest.ResponseRecorder, kind string) {
+	t.Helper()
+	if problem := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); problem.Type != "urn:tsynapse:"+kind {
+		t.Fatalf("problem = %+v, want the type %s", problem, kind)
+	}
 }
 
 func wantAudit(t *testing.T, fixture *coretest.Fixture, action string, outcome core.Outcome) {
