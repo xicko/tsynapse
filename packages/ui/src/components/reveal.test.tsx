@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import { renderThemed } from '../testing/render';
-import { Reveal } from './reveal';
+import { Reveal, SmoothHeight } from './reveal';
 
 function Note({ openAtFirst }: { readonly openAtFirst: boolean }) {
   const [open, setOpen] = useState(openAtFirst);
@@ -74,4 +74,28 @@ test('a frame with a height does not limit how high its content is measured', ()
   expect(frameNow()).toMatchObject({ height: 0, overflow: 'scroll' });
   measured(40);
   expect(frameNow()).toMatchObject({ height: 40, overflow: 'scroll' });
+});
+
+test('a frame follows what moves inside it, and has a height of its own again afterwards', () => {
+  renderThemed(
+    <SmoothHeight>
+      <Note openAtFirst={false} />
+    </SmoothHeight>,
+  );
+  const outer = () => {
+    const [frame] = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
+    return StyleSheet.flatten([frame?.props['style'] as ViewStyle | undefined])?.height;
+  };
+  const measureOuter = (height: number) =>
+    fireEvent(screen.getByText('Switch').parent?.parent ?? screen.root, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 100, height } },
+    });
+  measureOuter(20);
+  expect(outer()).toBe(20);
+  press();
+  measured(40);
+  expect(outer()).toBeUndefined();
+  measureOuter(60);
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(outer()).toBe(60);
 });

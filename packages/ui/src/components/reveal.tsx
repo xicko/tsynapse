@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
@@ -34,10 +43,45 @@ function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
 
 type FoldProps = RevealProps & { readonly openAtFirst: boolean; readonly duration: number };
 
-function useFoldHeight(open: boolean, isFree: boolean) {
+const InsideMoves = createContext<() => void>(() => undefined);
+
+function useFollowing(duration: number, onSettled: () => void) {
+  const tellAround = use(InsideMoves);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [following, setFollowing] = useState(false);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const follow = useCallback(() => {
+    tellAround();
+    clearTimeout(timer.current);
+    setFollowing(true);
+    timer.current = setTimeout(() => {
+      onSettled();
+      setFollowing(false);
+    }, duration + twoFrames);
+  }, [tellAround, duration, onSettled]);
+
+  return { following, follow, tellAround };
+}
+
+type FoldHeightOptions = {
+  readonly open: boolean;
+  readonly openAtFirst: boolean;
+  readonly isFree: boolean;
+  readonly duration: number;
+};
+
+function useFoldHeight({ open, openAtFirst, isFree, duration }: FoldHeightOptions) {
   const last = useRef(0);
   const [free, setFree] = useState(isFree);
   const [measured, setMeasured] = useState<number>();
+  const settle = useCallback(() => setMeasured(last.current), []);
+  const { following, follow, tellAround } = useFollowing(duration, settle);
+
+  useLayoutEffect(() => {
+    if (!open) tellAround();
+  }, [open, tellAround]);
 
   useEffect(() => {
     if (open || !free) return undefined;
@@ -49,10 +93,16 @@ function useFoldHeight(open: boolean, isFree: boolean) {
   }, [open, free]);
 
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
-    last.current = nativeEvent.layout.height;
-    if (!free) setMeasured(last.current);
+    const { height } = nativeEvent.layout;
+    last.current = height;
+    if (free || following) return;
+    if (measured === undefined ? !openAtFirst : measured !== height) tellAround();
+    setMeasured(height);
   };
-  return { free, measured, measure };
+
+  const unmeasured = openAtFirst ? undefined : 0;
+  const natural = free || following ? undefined : (measured ?? unmeasured);
+  return { height: open ? natural : free ? measured : 0, measure, follow };
 }
 
 function Fold({
@@ -64,10 +114,13 @@ function Fold({
   inGap = '$0',
   children,
 }: FoldProps) {
-  const { free, measured, measure } = useFoldHeight(open, openAtFirst && !follows);
-  const natural = free ? undefined : (measured ?? (openAtFirst ? undefined : 0));
-  const out = open && natural !== 0;
-  const height = open ? natural : free ? measured : 0;
+  const { height, measure, follow } = useFoldHeight({
+    open,
+    openAtFirst,
+    isFree: openAtFirst && !follows,
+    duration,
+  });
+  const out = open && height !== 0;
   const gap = Number(getTokenValue(inGap, 'space'));
   return (
     <Animated.View
@@ -83,7 +136,9 @@ function Fold({
         transitionTimingFunction: curve,
       }}
     >
-      <View onLayout={measure}>{children}</View>
+      <View onLayout={measure}>
+        <InsideMoves value={follow}>{children}</InsideMoves>
+      </View>
     </Animated.View>
   );
 }
