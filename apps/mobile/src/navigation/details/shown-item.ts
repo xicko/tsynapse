@@ -11,6 +11,8 @@ export type ShownItem = {
 
 export const showItem = (itemId: string | undefined) => router.setParams({ show: itemId });
 
+export const showNothing = () => router.setParams({ show: undefined, request: undefined });
+
 export function useShownItem(as: ShownAs = 'show'): ShownItem {
   const itemId = useLocalSearchParams()[as];
   const hasDetails = useHasDetails();

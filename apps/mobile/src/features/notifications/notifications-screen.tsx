@@ -11,6 +11,7 @@ import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { rememberNeighbor } from '@/navigation/details/list-keys';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { hasDetails } from '@/navigation/layout-store';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
@@ -53,6 +54,11 @@ export function NotificationsScreen() {
     const app = await SheetManager.show('notification-sheet', { payload: { notificationId } });
     if (app) showOnly(app);
   };
+  const goOnWithout = (notificationIds: readonly string[]) => {
+    const showNext = rememberNeighbor();
+    putAway(notificationIds);
+    if (shown && notificationIds.includes(shown) && !showNext()) showItem(undefined);
+  };
   useItemToOpen((notificationId) => void open(notificationId));
 
   return (
@@ -90,7 +96,7 @@ export function NotificationsScreen() {
           isShown={isShown}
           onOpen={({ id }) => void open(id)}
           onOnly={showOnly}
-          onAway={putAway}
+          onAway={goOnWithout}
         />
       </View>
     </ListAndDetails>

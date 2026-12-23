@@ -3,7 +3,7 @@ import { showToast } from '@tsynapse/ui';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
-import { rememberNeighbor } from '@/navigation/details/arrows-in-list';
+import { rememberNeighbor } from '@/navigation/details/list-keys';
 import { showItem } from '@/navigation/details/shown-item';
 
 import { AppIcon } from './app-icon';

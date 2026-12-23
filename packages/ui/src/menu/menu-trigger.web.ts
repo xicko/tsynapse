@@ -15,9 +15,21 @@ function placeOf(event: MouseEvent, row: Element) {
   return { x: left, y: bottom };
 }
 
+function isRemovalKey(event: KeyboardEvent): boolean {
+  const { key, altKey, ctrlKey, metaKey, shiftKey, repeat, target, currentTarget } = event;
+  if (altKey || ctrlKey || metaKey || shiftKey || repeat || target !== currentTarget) return false;
+  return key === 'Delete' || key === 'Backspace';
+}
+
 export function menuTrigger(_title: string, items: readonly MenuItem[]): object {
   if (items.length === 0) return {};
+  const removal = items.find(({ danger, blocked }) => danger && blocked === undefined);
   return {
+    onKeyDown: (event: KeyboardEvent) => {
+      if (!removal || !isRemovalKey(event)) return;
+      event.preventDefault();
+      removal.run();
+    },
     onContextMenu: (event: MouseEvent) => {
       const row = event.currentTarget as HTMLElement;
       if (keepsItsOwnMenu(event.target as Element)) return;

@@ -4,7 +4,7 @@ import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
-import { useArrowsInList } from './arrows-in-list';
+import { useListKeys } from './list-keys';
 
 const roomyFrom = 1600;
 const listWidth = 380;
@@ -21,16 +21,16 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
   const { width } = useWindowDimensions();
   const hasDetails = useHasDetails();
   const content = useContentSize();
-  const pane = useArrowsInList(hasDetails, shown);
+  const panes = useListKeys(hasDetails, shown);
   const drawn = useDeferredValue(shown);
   const listPane = width >= roomyFrom ? roomyListWidth : listWidth;
   return (
     <XStack flex={1} bg="$background">
-      <View {...pane} {...(hasDetails ? { width: listPane } : { flex: 1 })}>
+      <View {...panes.list} {...(hasDetails ? { width: listPane } : { flex: 1 })}>
         <PaneWidth value={hasDetails ? listPane : undefined}>{children}</PaneWidth>
       </View>
       {hasDetails ? (
-        <View flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
+        <View {...panes.details} flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
           {shown && drawn ? (
             <PaneWidth value={content.width - listPane}>
               <View key={drawn} flex={1}>

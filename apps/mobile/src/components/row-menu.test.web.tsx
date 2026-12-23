@@ -115,3 +115,12 @@ test('rows without actions, fields and selected text keep the menu of the browse
   getSelection()?.removeAllRanges();
   expect(await rightClick(title)).toBe(true);
 });
+
+test.each(['Delete', 'Backspace'])('%s on a row does what its menu calls Delete', async (key) => {
+  row()?.focus();
+  await press(key);
+  expect(calls).toEqual(['delete']);
+  document.querySelector<HTMLElement>('input')?.focus();
+  await press(key);
+  expect(calls).toEqual(['delete']);
+});

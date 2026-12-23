@@ -40,6 +40,8 @@ function groupsHere(): readonly { readonly title: string; readonly keys: readonl
       keys: [
         { action: 'Search in it', keys: inApp ? `/ or ${shortcutLabel('f')}` : '/' },
         { action: 'Show the next or the previous one beside it', keys: '↑ ↓' },
+        { action: 'Go into what is shown, and back', keys: 'Enter, Esc' },
+        { action: 'Delete the chosen one', keys: shortcutLabel('k') === '⌘K' ? '⌫' : 'Delete' },
         { action: 'Open the menu of a row', keys: 'Shift+F10 or a right click' },
       ],
     },
