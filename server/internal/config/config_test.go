@@ -2,6 +2,7 @@ package config
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -87,4 +88,15 @@ func loadWithAliases(t *testing.T, setting string) (Hub, error) {
 	t.Setenv("TSYN_DATABASE_URL", "postgres://localhost/tsynapse")
 	t.Setenv("TSYN_APP_ALIASES", setting)
 	return LoadHub()
+}
+
+func TestANodeReadsNothingPrivateUnlessItIsToldTo(t *testing.T) {
+	t.Setenv("TSYN_HUB_URL", "http://127.0.0.1:7420")
+	node, err := LoadNode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"battery", "wake", "adb"}; !slices.Equal(node.Capabilities, want) {
+		t.Fatalf("a node starts with %v, want %v", node.Capabilities, want)
+	}
 }

@@ -1,0 +1,144 @@
+package notifications
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	readerSwitch = "TEST_NOTIFICATION_READER"
+	readyLine    = `{"ready":true}`
+	chatLine     = `{"appId":"Example.Chat_abc!App","appName":"Chat","texts":["Ann","Hello","there"],"postedAt":1903867200000}`
+)
+
+func TestMain(m *testing.M) {
+	script := os.Getenv(readerSwitch)
+	if script == "" {
+		os.Exit(m.Run())
+	}
+	os.Exit(standInReader(script))
+}
+
+func standInReader(script string) int {
+	if len(os.Args) != 2 || os.Args[1] != readCommand {
+		fmt.Fprintln(os.Stderr, "started in another way")
+		return 1
+	}
+	switch script {
+	case "works":
+		fmt.Println(readyLine)
+		fmt.Println(chatLine)
+	case "is not allowed":
+		fmt.Fprintln(os.Stderr, "a first line\nWindows does not let this app read notifications")
+		return 1
+	case "crashes":
+		fmt.Println(readyLine)
+		return 7
+	case "ends":
+		return 0
+	case "sends something else":
+		fmt.Println("hello")
+	case "sends too much":
+		fmt.Println(strings.Repeat("a", longestReport+1))
+	case "ignores its input":
+		fmt.Println(readyLine)
+		time.Sleep(time.Hour)
+	}
+	_, _ = io.Copy(io.Discard, os.Stdin)
+	return 0
+}
+
+func watchReader(t *testing.T, script string) (posts []posted, readied int, err error) {
+	t.Helper()
+	t.Setenv(readerSwitch, script)
+	program, lookup := os.Executable()
+	if lookup != nil {
+		t.Fatal(lookup)
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	stopSoon := func() { time.AfterFunc(100*time.Millisecond, stop) }
+	err = reader{path: program}.watch(ctx,
+		func() {
+			readied++
+			if script == "ignores its input" {
+				stop()
+			}
+		},
+		func(post posted) { posts = append(posts, post); stopSoon() })
+	return posts, readied, err
+}
+
+func TestReadsWhatTheReaderSays(t *testing.T) {
+	posts, readied, _ := watchReader(t, "works")
+	want := posted{appID: "Example.Chat_abc!App", appName: "Chat", title: "Ann", body: "Hello\nthere", at: time.UnixMilli(1903867200000)}
+	if readied != 1 || !slices.Equal(posts, []posted{want}) {
+		t.Fatalf("ready %d times with %+v, want %+v", readied, posts, want)
+	}
+}
+
+func TestSaysWhyTheReaderEnded(t *testing.T) {
+	for script, want := range map[string]string{
+		"is not allowed":       "Windows does not let this app read notifications",
+		"crashes":              "the program that reads notifications ended: exit status 7",
+		"ends":                 "the program that reads notifications ended",
+		"sends something else": errReaderGarbled.Error(),
+		"sends too much":       errReaderGarbled.Error(),
+	} {
+		t.Run(script, func(t *testing.T) {
+			started := time.Now()
+			if _, _, err := watchReader(t, script); err == nil || err.Error() != want {
+				t.Fatalf("watch() = %v, want %s", err, want)
+			}
+			if time.Since(started) > readerGrace {
+				t.Fatal("waited for a reader that had already ended or was asked to")
+			}
+		})
+	}
+}
+
+func TestAReaderThatDoesNotStopIsKilled(t *testing.T) {
+	started := time.Now()
+	if _, _, err := watchReader(t, "ignores its input"); err == nil {
+		t.Fatal("watch() = nil")
+	}
+	if waited := time.Since(started); waited < readerGrace || waited > readerGrace+5*time.Second {
+		t.Fatalf("ended after %v, want about %v", waited, readerGrace)
+	}
+}
+
+func TestAMissingReaderIsAnError(t *testing.T) {
+	t.Parallel()
+	err := reader{path: filepath.Join(t.TempDir(), "missing")}.watch(t.Context(), func() {}, func(posted) {})
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("watch() = %v", err)
+	}
+}
+
+func TestTheTextsOfAWindowsNotification(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		texts             []string
+		title, body, site string
+	}{
+		"none":                       {nil, "", "", ""},
+		"a title":                    {[]string{"Ann"}, "Ann", "", ""},
+		"two lines":                  {[]string{"Ann", "Hello"}, "Ann", "Hello", ""},
+		"a page":                     {[]string{"Ann", "Hello", "chat.example.com"}, "Ann", "Hello", "chat.example.com"},
+		"a page with a word":         {[]string{"Ann", "Hello", "via chat.example.com"}, "Ann", "Hello", "chat.example.com"},
+		"a message that is only one": {[]string{"Ann", "chat.example.com"}, "Ann", "chat.example.com", ""},
+	} {
+		got := report{AppID: "app", Texts: test.texts}.posted()
+		if got.title != test.title || got.body != test.body || got.site != test.site {
+			t.Errorf("%s: posted() = %+v", name, got)
+		}
+	}
+}

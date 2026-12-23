@@ -40,6 +40,10 @@ type Executor interface {
 	Run(ctx context.Context, hub Caller) error
 }
 
+type watcher interface {
+	Watch(ctx context.Context)
+}
+
 type closer interface {
 	Close()
 }
@@ -73,6 +77,8 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 }
 
 func (n *Node) Run(ctx context.Context) error {
+	watching := n.watch(ctx)
+	defer watching.Wait()
 	defer n.close()
 	delay := firstDelay
 	for ctx.Err() == nil {
@@ -85,6 +91,16 @@ func (n *Node) Run(ctx context.Context) error {
 		delay = min(delay*2, longestDelay)
 	}
 	return nil
+}
+
+func (n *Node) watch(ctx context.Context) *sync.WaitGroup {
+	var group sync.WaitGroup
+	for _, executor := range n.executors {
+		if running, watches := executor.(watcher); watches {
+			group.Go(func() { running.Watch(ctx) })
+		}
+	}
+	return &group
 }
 
 func (n *Node) close() {
