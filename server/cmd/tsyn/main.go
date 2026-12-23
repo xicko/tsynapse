@@ -19,7 +19,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/node/news"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
-	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 const usage = `tsyn connects the computers and phones on a tailnet.
@@ -79,7 +78,7 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 	case "openapi":
 		return printDocument(output)
 	case "version":
-		_, err := fmt.Fprintln(output, version.Current())
+		_, err := fmt.Fprintln(output, thisProgram.release)
 		return err
 	default:
 		_, err := fmt.Fprint(output, usage)

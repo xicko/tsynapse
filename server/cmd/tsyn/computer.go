@@ -19,6 +19,7 @@ const longestChange = 1 << 20
 type computer struct {
 	output io.Writer
 	logger *slog.Logger
+	care   caretaker
 
 	mutex    sync.Mutex
 	settings config.Node
@@ -79,5 +80,11 @@ func (c *computer) run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	keeping.Go(func() { awake.New(c.busy, battery.Power, c.logger).Run(ctx) })
+	running.Accompany(c.care)
+	keeping.Go(func() {
+		if c.care.Care(ctx, running.Rest) {
+			stop()
+		}
+	})
 	return running.Run(ctx)
 }

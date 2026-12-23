@@ -21,16 +21,22 @@ const (
 	roleSetting    = "TEST_TSYN_ROLE"
 	programRole    = "program"
 	servicesRole   = "services"
+	keeperRole     = "keeper"
 	stateSetting   = "TEST_TSYN_SERVICES"
 	exitAtOnce     = "GORACE=atexit_sleep_ms=0"
 	processName    = "process"
+	keeperName     = "keeper"
+	stoppedName    = "stopped"
 	definitionName = "definition"
 )
 
 func TestMain(m *testing.M) {
 	switch os.Getenv(roleSetting) {
 	case programRole:
+		becomeTheRelease()
 		main()
+	case keeperRole:
+		os.Exit(keepRunning())
 	case servicesRole:
 		os.Exit(pretendToBe(os.Args[1], os.Args[2:]))
 	default:
@@ -77,7 +83,11 @@ func settingsFolder() string {
 }
 
 func runningNode(state string) int {
-	content, err := os.ReadFile(filepath.Join(state, processName))
+	return runningProcess(state, processName)
+}
+
+func runningProcess(state, name string) int {
+	content, err := os.ReadFile(filepath.Join(state, name))
 	if err != nil {
 		return 0
 	}
@@ -89,14 +99,20 @@ func runningNode(state string) int {
 }
 
 func endNode() int {
-	process := runningNode(os.Getenv(stateSetting))
-	if process == 0 {
+	state := os.Getenv(stateSetting)
+	if runningProcess(state, keeperName) == 0 {
 		return 0
 	}
-	_ = syscall.Kill(process, syscall.SIGTERM)
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if runningNode(os.Getenv(stateSetting)) == 0 {
+	if err := os.WriteFile(filepath.Join(state, stoppedName), nil, 0o600); err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if runningProcess(state, keeperName) == 0 {
 			return 0
+		}
+		if process := runningNode(state); process != 0 {
+			_ = syscall.Kill(process, syscall.SIGTERM)
 		}
 	}
 	return 1
@@ -117,24 +133,55 @@ func remember(definition string) int {
 
 func startAgain() int {
 	state := os.Getenv(stateSetting)
-	content, err := os.ReadFile(filepath.Join(state, definitionName))
+	executable, err := os.Executable()
 	if err != nil {
 		fmt.Println(err)
 		return 1
 	}
-	words := wordsOf(string(content))
-	node := exec.CommandContext(context.Background(), words[0], words[1:]...)
-	node.Env = []string{"HOME=" + os.Getenv("HOME"), "PATH=/usr/bin:/bin", roleSetting + "=" + programRole, exitAtOnce}
-	node.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := node.Start(); err != nil {
+	if err := os.Remove(filepath.Join(state, stoppedName)); err != nil && !os.IsNotExist(err) {
 		fmt.Println(err)
 		return 1
 	}
-	if err := os.WriteFile(filepath.Join(state, processName), []byte(strconv.Itoa(node.Process.Pid)), 0o600); err != nil {
+	keeper := exec.CommandContext(context.Background(), executable)
+	keeper.Env = []string{"HOME=" + os.Getenv("HOME"), roleSetting + "=" + keeperRole, stateSetting + "=" + state}
+	keeper.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := keeper.Start(); err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	if err := writeProcess(state, keeperName, keeper.Process.Pid); err != nil {
 		fmt.Println(err)
 		return 1
 	}
 	return 0
+}
+
+func writeProcess(state, name string, process int) error {
+	return os.WriteFile(filepath.Join(state, name), []byte(strconv.Itoa(process)), 0o600)
+}
+
+func keepRunning() int {
+	state := os.Getenv(stateSetting)
+	content, err := os.ReadFile(filepath.Join(state, definitionName))
+	if err != nil {
+		return 1
+	}
+	words := wordsOf(string(content))
+	for {
+		if _, err := os.Stat(filepath.Join(state, stoppedName)); err == nil {
+			return 0
+		}
+		node := exec.CommandContext(context.Background(), words[0], words[1:]...)
+		node.Env = []string{"HOME=" + os.Getenv("HOME"), "PATH=/usr/bin:/bin", roleSetting + "=" + programRole, exitAtOnce}
+		if err := node.Start(); err != nil {
+			return 1
+		}
+		if err := writeProcess(state, processName, node.Process.Pid); err != nil {
+			_ = node.Process.Kill()
+		}
+		_ = node.Wait()
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 func wordsOf(definition string) []string {

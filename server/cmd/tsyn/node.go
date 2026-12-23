@@ -6,39 +6,50 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/node/update"
 )
 
 const logSetting = "TSYN_LOG_FILE"
 
+type nodeStart struct {
+	settingsFile string
+	isTrial      bool
+	input        io.Reader
+	output       io.Writer
+}
+
 func runNode(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
 	options := newOptions("node", output)
-	path := options.String("settings", "", "read the settings from this `file` and not from the environment")
+	started := nodeStart{input: input, output: output}
+	options.StringVar(&started.settingsFile, "settings", "", "read the settings from this `file` and not from the environment")
+	options.BoolVar(&started.isTrial, strings.TrimLeft(update.TrialOption, "-"), false, "used by an update: prove to the node that started this one that it works")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
-	if *path == "" {
+	if started.settingsFile == "" {
 		settings, err := config.LoadNode()
 		if err != nil {
 			return err
 		}
-		return link(ctx, settings, input, output, newLogger(settings.LogLevel, os.Stderr))
+		return started.link(ctx, settings, newLogger(settings.LogLevel, os.Stderr))
 	}
-	values, err := config.ReadFile(*path)
+	values, err := config.ReadFile(started.settingsFile)
 	if err != nil {
 		return err
 	}
-	return linkWith(ctx, values, input, output)
+	return started.linkWith(ctx, values)
 }
 
-func linkWith(ctx context.Context, values map[string]string, input io.Reader, output io.Writer) error {
+func (s nodeStart) linkWith(ctx context.Context, values map[string]string) error {
 	path := values[logSetting]
 	if path == "" {
-		return linkLoggingTo(ctx, values, input, output, func(level slog.Level) *slog.Logger { return newLogger(level, os.Stderr) })
+		return s.linkLoggingTo(ctx, values, func(level slog.Level) *slog.Logger { return newLogger(level, os.Stderr) })
 	}
 	log, err := logfile.Open(path)
 	if err != nil {
@@ -46,14 +57,15 @@ func linkWith(ctx context.Context, values map[string]string, input io.Reader, ou
 	}
 	defer func() { _ = log.Close() }()
 	loggerFor := func(level slog.Level) *slog.Logger { return slog.New(install.NewProgressHandler(log, level)) }
-	if err := linkLoggingTo(ctx, values, input, output, loggerFor); err != nil {
-		loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err.Error())
-		return fmt.Errorf("the node stopped. %s says why", path)
+	err = s.linkLoggingTo(ctx, values, loggerFor)
+	if err == nil || s.isTrial {
+		return err
 	}
-	return nil
+	loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err.Error())
+	return fmt.Errorf("the node stopped. %s says why", path)
 }
 
-func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reader, output io.Writer, loggerFor func(slog.Level) *slog.Logger) error {
+func (s nodeStart) linkLoggingTo(ctx context.Context, values map[string]string, loggerFor func(slog.Level) *slog.Logger) error {
 	settings, err := config.LoadNodeFrom(values)
 	if err != nil {
 		return err
@@ -63,21 +75,40 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 			return fmt.Errorf("TSYN_NODE_PATH: %w", err)
 		}
 	}
-	return link(ctx, settings, input, output, loggerFor(settings.LogLevel))
+	return s.link(ctx, settings, loggerFor(settings.LogLevel))
 }
 
-func link(ctx context.Context, settings config.Node, input io.Reader, output io.Writer, logger *slog.Logger) error {
+func (s nodeStart) link(ctx context.Context, settings config.Node, logger *slog.Logger) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	settings.StateDir = configFolder()
-	here := &computer{settings: settings, output: output, logger: logger}
+	settings.Release = thisProgram.release
+	care, err := s.caretaker(settings, logger)
+	if err != nil {
+		return err
+	}
+	here := &computer{settings: settings, output: s.helperOutput(), logger: logger, care: care}
 	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
 	if settings.StopWithInput {
 		self.Kind = seat.KindApp
 		go func() {
 			defer stop()
-			here.follow(input)
+			here.follow(s.input)
 		}()
 	}
-	return seat.New(configFolder(), self, logger).Run(ctx, here.run)
+	if apprentice, isTried := care.(*update.Apprentice); isTried {
+		go func() {
+			defer stop()
+			apprentice.Listen(s.input)
+		}()
+	}
+	for {
+		if err := seat.New(configFolder(), self, logger).Run(ctx, here.run); err != nil {
+			return err
+		}
+		next, canChange := care.(successor)
+		if !canChange || !next.IsReady() || ctx.Err() != nil || next.Try(ctx) {
+			return nil
+		}
+	}
 }

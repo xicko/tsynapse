@@ -80,8 +80,10 @@ func prepareComputer(t *testing.T, address string) newComputer {
 		}
 	}
 	t.Cleanup(func() {
-		if process := runningNode(machine.state); process != 0 {
-			_ = syscall.Kill(process, syscall.SIGKILL)
+		for _, name := range []string{keeperName, processName} {
+			if process := runningProcess(machine.state, name); process != 0 {
+				_ = syscall.Kill(process, syscall.SIGKILL)
+			}
 		}
 	})
 	return machine
