@@ -35,6 +35,8 @@ internal class MessageShade(private val context: Context) {
       .forEach { notifications.cancel(it.tag, it.id) }
   }
 
+  fun remove(key: String) = notifications.cancel(key, PUSHED)
+
   fun tellAboutLostMessages() = show(
     PushedMessage(
       key = LOST_MESSAGES,
@@ -75,6 +77,7 @@ internal class MessageShade(private val context: Context) {
     message.happenedAt?.let { builder.setWhen(it).setShowWhen(true) }
     message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }
     message.endsIn?.let { builder.setTimeoutAfter(it) }
+    copyAction(context, message)?.let(builder::addAction)
     builder.extras.putString(ID, message.id)
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
     builder.extras.putLong(SENT_AT, message.sentAt)

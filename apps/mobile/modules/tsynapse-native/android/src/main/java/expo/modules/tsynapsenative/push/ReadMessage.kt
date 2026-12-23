@@ -37,17 +37,19 @@ internal fun swipedAwayIntent(context: Context, message: PushedMessage): Pending
 }
 
 internal class SwipedAway : BroadcastReceiver() {
-  override fun onReceive(context: Context, intent: Intent) {
-    val read = takeReadMessage(intent) ?: return
-    val answer = goAsync()
-    CoroutineScope(Dispatchers.IO).launch {
-      try {
-        Services.of(context).messageRead(read)
-      } catch (failure: RuntimeException) {
-        logFailure("telling the hub what was read", failure)
-      } finally {
-        answer?.finish()
-      }
+  override fun onReceive(context: Context, intent: Intent) = tellWhatWasRead(context, intent)
+}
+
+internal fun BroadcastReceiver.tellWhatWasRead(context: Context, intent: Intent) {
+  val read = takeReadMessage(intent) ?: return
+  val answer = goAsync()
+  CoroutineScope(Dispatchers.IO).launch {
+    try {
+      Services.of(context).messageRead(read)
+    } catch (failure: RuntimeException) {
+      logFailure("telling the hub what was read", failure)
+    } finally {
+      answer?.finish()
     }
   }
 }

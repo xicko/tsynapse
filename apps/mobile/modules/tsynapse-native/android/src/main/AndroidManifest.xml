@@ -59,6 +59,10 @@
       android:exported="false" />
 
     <receiver
+      android:name=".push.CopyText"
+      android:exported="false" />
+
+    <receiver
       android:name=".schedule.RestartReceiver"
       android:exported="false">
       <intent-filter>

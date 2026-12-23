@@ -14,6 +14,9 @@
   <string name="tsynapse_channel_quiet">Summaries without a sound</string>
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_channel_transfers">File transfers</string>
+  <string name="tsynapse_copy">Copy</string>
+  <string name="tsynapse_copy_code">Copy %1$s</string>
+  <string name="tsynapse_copied">Copied</string>
   <string name="tsynapse_upload">Upload</string>
   <string name="tsynapse_download">Download</string>
   <string name="tsynapse_transfer_checking">reading the file</string>
