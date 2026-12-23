@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -23,6 +25,7 @@ const (
 	keptDirect = 24 * time.Hour
 	keptForHub = 7 * 24 * time.Hour
 	remembered = 7 * 24 * time.Hour
+	keptUntold = 30 * 24 * time.Hour
 )
 
 type record struct {
@@ -36,6 +39,8 @@ type record struct {
 	HashState []byte    `json:"hashState,omitempty"`
 	ChangedAt time.Time `json:"changedAt,omitzero"`
 	SavedAt   time.Time `json:"savedAt"`
+
+	Untold *nodelink.FileReceived `json:"untold,omitempty"`
 }
 
 func (r record) describes(found fs.FileInfo) bool {
@@ -49,6 +54,8 @@ func (r record) isStored() bool {
 func (r record) isOver(now time.Time) bool {
 	lifetime := remembered
 	switch {
+	case r.Untold != nil:
+		lifetime = keptUntold
 	case r.isStored():
 	case r.Direct:
 		lifetime = keptDirect

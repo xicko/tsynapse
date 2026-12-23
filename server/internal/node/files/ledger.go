@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 var (
@@ -22,7 +24,7 @@ type transfer struct {
 	storedAs  string
 	sum       string
 	sizeBytes int64
-	direct    bool
+	direct    *nodelink.FileReceived
 }
 
 func transferKey(senderID, key string) string {
@@ -198,10 +200,32 @@ func (l *ledger) knowsPart(key, name string) bool {
 }
 
 func (l *ledger) finish(done transfer) {
-	l.remember(record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes})
+	l.remember(record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes, Untold: done.direct})
 	if done.storedAs != done.key {
 		l.forget(done.key)
 		l.forgetSaved(done.key)
+	}
+}
+
+func (l *ledger) untold() []record {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	untold := slices.DeleteFunc(slices.Collect(maps.Values(l.records)), func(entry record) bool { return entry.Untold == nil })
+	slices.SortFunc(untold, func(one, other record) int { return one.SavedAt.Compare(other.SavedAt) })
+	return untold
+}
+
+func (l *ledger) told(entry record) {
+	entry.Untold = nil
+	l.mutex.Lock()
+	known := l.records[entry.Key]
+	current := known.isStored() && known.SavedAt.Equal(entry.SavedAt)
+	if current {
+		l.records[entry.Key] = entry
+	}
+	l.mutex.Unlock()
+	if current {
+		l.warnUnless(l.archive.save(entry))
 	}
 }
 
@@ -262,7 +286,7 @@ func (l *ledger) discardChosen(choose func(idle []record) []record) {
 	}
 }
 
-func discardUnfinished(path string, logger *slog.Logger) error {
+func forgetEverything(path string, logger *slog.Logger) error {
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -274,17 +298,15 @@ func discardUnfinished(path string, logger *slog.Logger) error {
 	found, err := saved.load()
 	left := &ledger{archive: saved, logger: logger}
 	for _, entry := range found {
-		if !entry.isStored() {
-			left.discard(entry)
-		}
+		left.discard(entry)
 	}
 	return err
 }
 
-func DiscardUnfinished(logger *slog.Logger) error {
+func ForgetEverything(logger *slog.Logger) error {
 	path, err := usualArchive()
 	if err != nil {
 		return err
 	}
-	return discardUnfinished(path, logger)
+	return forgetEverything(path, logger)
 }

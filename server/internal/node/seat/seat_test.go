@@ -156,8 +156,14 @@ func TestTheInstalledNodeWinsAgainstTheApp(t *testing.T) {
 	c := newComputer(t)
 	app := c.start("app", KindApp)
 	c.waitFor("the app works", func() bool { return c.works("app") })
+	if ServiceRuns(c.folder) {
+		t.Fatal("the node of the app counts as the service")
+	}
 	service := c.start("service", KindService)
 	c.waitFor("the service works", func() bool { return c.works("service") })
+	if !ServiceRuns(c.folder) {
+		t.Fatal("nobody can see that the service runs")
+	}
 	c.waitFor("the app says why it waits", func() bool {
 		return app.log.count("holder=service hub=http://service.test") == 1
 	})

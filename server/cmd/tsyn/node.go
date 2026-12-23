@@ -26,19 +26,19 @@ func runNode(ctx context.Context, arguments []string, input io.Reader, output io
 		if err != nil {
 			return err
 		}
-		return link(ctx, settings, input, newLogger(settings.LogLevel, os.Stderr))
+		return link(ctx, settings, input, output, newLogger(settings.LogLevel, os.Stderr))
 	}
 	values, err := config.ReadFile(*path)
 	if err != nil {
 		return err
 	}
-	return linkWith(ctx, values, input)
+	return linkWith(ctx, values, input, output)
 }
 
-func linkWith(ctx context.Context, values map[string]string, input io.Reader) error {
+func linkWith(ctx context.Context, values map[string]string, input io.Reader, output io.Writer) error {
 	path := values[logSetting]
 	if path == "" {
-		return linkLoggingTo(ctx, values, input, func(level slog.Level) *slog.Logger { return newLogger(level, os.Stderr) })
+		return linkLoggingTo(ctx, values, input, output, func(level slog.Level) *slog.Logger { return newLogger(level, os.Stderr) })
 	}
 	log, err := logfile.Open(path)
 	if err != nil {
@@ -46,14 +46,14 @@ func linkWith(ctx context.Context, values map[string]string, input io.Reader) er
 	}
 	defer func() { _ = log.Close() }()
 	loggerFor := func(level slog.Level) *slog.Logger { return slog.New(install.NewProgressHandler(log, level)) }
-	if err := linkLoggingTo(ctx, values, input, loggerFor); err != nil {
+	if err := linkLoggingTo(ctx, values, input, output, loggerFor); err != nil {
 		loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err.Error())
 		return fmt.Errorf("the node stopped. %s says why", path)
 	}
 	return nil
 }
 
-func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reader, loggerFor func(slog.Level) *slog.Logger) error {
+func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reader, output io.Writer, loggerFor func(slog.Level) *slog.Logger) error {
 	settings, err := config.LoadNodeFrom(values)
 	if err != nil {
 		return err
@@ -63,13 +63,13 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 			return fmt.Errorf("TSYN_NODE_PATH: %w", err)
 		}
 	}
-	return link(ctx, settings, input, loggerFor(settings.LogLevel))
+	return link(ctx, settings, input, output, loggerFor(settings.LogLevel))
 }
 
-func link(ctx context.Context, settings config.Node, input io.Reader, logger *slog.Logger) error {
+func link(ctx context.Context, settings config.Node, input io.Reader, output io.Writer, logger *slog.Logger) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	here := &computer{settings: settings, logger: logger}
+	here := &computer{settings: settings, output: output, logger: logger}
 	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
 	if settings.StopWithInput {
 		self.Kind = seat.KindApp

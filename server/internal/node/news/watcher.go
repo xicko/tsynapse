@@ -37,7 +37,7 @@ type Watcher struct {
 	logger  *slog.Logger
 }
 
-func New(settings config.Node, memoryFile string, output io.Writer, logger *slog.Logger) (*Watcher, error) {
+func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, output io.Writer, logger *slog.Logger) (*Watcher, error) {
 	hub, err := node.NewHubClient(settings)
 	if err != nil {
 		return nil, err
@@ -46,6 +46,7 @@ func New(settings config.Node, memoryFile string, output io.Writer, logger *slog
 	encoder.SetEscapeHTML(false)
 	show := func(message Message) error { return encoder.Encode(message) }
 	reader := newReader(hub, logger)
+	reader.nodeTellsFiles = nodeTellsFiles
 	shownBefore, err := openMemory(memoryFile)
 	if err != nil {
 		logger.Warn("start without knowing what was shown before", "error", err)

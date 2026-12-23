@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"log/slog"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -14,14 +15,14 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
 
-func executors(settings config.Node, logger *slog.Logger) []node.Executor {
+func executors(settings config.Node, output io.Writer, logger *slog.Logger) []node.Executor {
 	return []node.Executor{
 		battery.New(settings, logger),
 		wake.New(settings, logger),
 		adb.New(settings, logger),
 		terminal.New(settings, logger),
 		agent.New(settings, logger),
-		files.New(settings, logger),
+		files.New(settings, output, logger),
 		notifications.New(settings, logger),
 	}
 }

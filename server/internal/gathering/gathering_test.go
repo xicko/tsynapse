@@ -117,6 +117,7 @@ func TestTheEndSendsWhatIsLeft(t *testing.T) {
 		gatherer.Add("late", one)
 		found.want(t, "sent1", "left1", "late1")
 		time.Sleep(time.Hour)
+		gatherer.End()
 		found.want(t, "sent1", "left1", "late1")
 	})
 }

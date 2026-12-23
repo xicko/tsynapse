@@ -76,6 +76,7 @@ type harness struct {
 	state     string
 	tailnet   *fakeTailnet
 	logs      *syncBuffer
+	told      *syncBuffer
 	*reception
 }
 
@@ -91,7 +92,7 @@ func startIn(t *testing.T, directory, state string) *harness {
 		t.Fatal(err)
 	}
 	received.measure = func(string) (diskspace.Space, error) { return diskspace.Space{Free: plentyOfRoom}, nil }
-	h := &harness{t: t, directory: directory, state: state, tailnet: &fakeTailnet{device: sender}, logs: &syncBuffer{}}
+	h := &harness{t: t, directory: directory, state: state, tailnet: &fakeTailnet{device: sender}, logs: &syncBuffer{}, told: &syncBuffer{}}
 	logger := slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	saved, err := openArchive(state)
 	if err != nil {
@@ -103,14 +104,16 @@ func startIn(t *testing.T, directory, state string) *harness {
 	}
 	life, stop := context.WithCancel(context.Background())
 	h.reception = &reception{
-		life:     life,
-		stop:     stop,
-		folder:   received,
-		tailnet:  h.tailnet,
-		ledger:   kept,
-		patience: usualPatience,
-		logger:   logger,
-		arrivals: map[string]*arrival{},
+		life:      life,
+		stop:      stop,
+		folder:    received,
+		tailnet:   h.tailnet,
+		ledger:    kept,
+		reporter:  &reporter{ledger: kept, news: newBell(), logger: logger},
+		announcer: newAnnouncer(h.told, directory, logger),
+		patience:  usualPatience,
+		logger:    logger,
+		arrivals:  map[string]*arrival{},
 	}
 	t.Cleanup(h.stop)
 	return h
@@ -118,6 +121,7 @@ func startIn(t *testing.T, directory, state string) *harness {
 
 func (h *harness) stop() {
 	h.close()
+	h.announcer.close()
 	h.ledger.archive.close()
 }
 

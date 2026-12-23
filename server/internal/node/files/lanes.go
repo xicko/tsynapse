@@ -12,22 +12,28 @@ import (
 
 const smallFile = 64 << 20
 
+type bell chan struct{}
+
+func newBell() bell {
+	return make(bell, 1)
+}
+
+func (b bell) ring() {
+	select {
+	case b <- struct{}{}:
+	default:
+	}
+}
+
 type lane struct {
 	takes func(sizeBytes int64) bool
-	look  chan struct{}
+	look  bell
 }
 
 func newLanes(smallest int64) []*lane {
 	return []*lane{
-		{takes: func(sizeBytes int64) bool { return sizeBytes <= smallest }, look: make(chan struct{}, 1)},
-		{takes: func(sizeBytes int64) bool { return sizeBytes > smallest }, look: make(chan struct{}, 1)},
-	}
-}
-
-func (l *lane) nudge() {
-	select {
-	case l.look <- struct{}{}:
-	default:
+		{takes: func(sizeBytes int64) bool { return sizeBytes <= smallest }, look: newBell()},
+		{takes: func(sizeBytes int64) bool { return sizeBytes > smallest }, look: newBell()},
 	}
 }
 

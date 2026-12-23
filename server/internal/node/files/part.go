@@ -188,7 +188,7 @@ func (p *part) remember() {
 		Key:       p.key,
 		SHA256:    p.sum,
 		SizeBytes: p.sizeBytes,
-		Direct:    p.direct,
+		Direct:    p.direct != nil,
 		Part:      p.name,
 		Offset:    p.received,
 		HashState: state,
@@ -216,22 +216,23 @@ func (p *part) copyFrom(content io.Reader) error {
 	return err
 }
 
-func (p *part) keep(name string) error {
+func (p *part) keep(name string) (string, error) {
 	if hex.EncodeToString(p.digest.Sum(nil)) != p.sum {
-		return errDamaged
+		return "", errDamaged
 	}
 	if err := p.file.Sync(); err != nil {
-		return storageError(err)
+		return "", storageError(err)
 	}
 	if err := p.close(); err != nil {
-		return storageError(err)
+		return "", storageError(err)
 	}
-	if err := p.place(name); err != nil {
-		return storageError(err)
+	given, err := p.place(name)
+	if err != nil {
+		return "", storageError(err)
 	}
 	p.ledger.finish(p.transfer)
 	p.end()
-	return nil
+	return given, nil
 }
 
 func (p *part) close() error {
@@ -243,23 +244,24 @@ func (p *part) close() error {
 	return err
 }
 
-func (p *part) place(name string) error {
-	var failure error
+func (p *part) place(name string) (given string, failure error) {
 	for _, wanted := range safeNames(name) {
-		if failure = p.placeAs(wanted); failure == nil {
-			return nil
+		if given, failure = p.placeAs(wanted); failure == nil {
+			return given, nil
 		}
 	}
-	return failure
+	return "", failure
 }
 
-func (p *part) placeAs(name string) error {
+func (p *part) placeAs(name string) (string, error) {
 	for number := 1; number <= mostCopies; number++ {
-		if err := p.claim(numbered(name, number)); !errors.Is(err, fs.ErrExist) {
-			return err
+		given := numbered(name, number)
+		if err := p.claim(given); !errors.Is(err, fs.ErrExist) {
+			return given, err
 		}
 	}
-	return p.claim(labelled(name, rand.Text()))
+	given := labelled(name, rand.Text())
+	return given, p.claim(given)
 }
 
 func (p *part) claim(free string) error {

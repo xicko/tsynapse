@@ -58,7 +58,7 @@ func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *
 func watchNews(t *testing.T, hubURL string, logs io.Writer) <-chan news.Message {
 	t.Helper()
 	reading, writing := io.Pipe()
-	watcher, err := news.New(config.Node{HubURL: hubURL}, "", writing, slog.New(slog.NewTextHandler(logs, nil)))
+	watcher, err := news.New(config.Node{HubURL: hubURL}, "", func() bool { return false }, writing, slog.New(slog.NewTextHandler(logs, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/node/news"
+	"github.com/xicko/tsynapse/server/internal/node/seat"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -98,7 +99,8 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
 	log.SetOutput(io.Discard)
-	watcher, err := news.New(settings, newsMemory(settings.HubURL), output, newLogger(settings.LogLevel, os.Stderr))
+	nodeTellsFiles := func() bool { return settings.ReceiveDir != "" && !seat.ServiceRuns(configFolder()) }
+	watcher, err := news.New(settings, newsMemory(settings.HubURL), nodeTellsFiles, output, newLogger(settings.LogLevel, os.Stderr))
 	if err != nil {
 		return err
 	}

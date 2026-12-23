@@ -59,6 +59,10 @@ func New(folder string, self Holder, logger *slog.Logger) *Seat {
 	return &Seat{folder: folder, self: self, logger: logger, pace: usualPace}
 }
 
+func ServiceRuns(folder string) bool {
+	return (&Seat{folder: folder}).serviceRuns()
+}
+
 func (s *Seat) Run(ctx context.Context, work Work) error {
 	if s.self.Kind == KindApp {
 		return s.runAsApp(ctx, work)
@@ -101,7 +105,7 @@ func (s *Seat) runAsApp(ctx context.Context, work Work) error {
 func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 	freeSince := time.Now()
 	for {
-		if s.isHeld(serviceLock) {
+		if s.serviceRuns() {
 			quiet = max(quiet, s.pace.quiet)
 			s.say(serviceLock)
 			freeSince = time.Now()
@@ -115,7 +119,7 @@ func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 }
 
 func (s *Seat) sitUntilServiceComes(ctx context.Context, work Work) (gaveWay bool, err error) {
-	if s.isHeld(serviceLock) {
+	if s.serviceRuns() {
 		return true, nil
 	}
 	ctx, leave := context.WithCancel(ctx)
@@ -123,7 +127,7 @@ func (s *Seat) sitUntilServiceComes(ctx context.Context, work Work) (gaveWay boo
 	go func() {
 		defer leave()
 		for wait(ctx, s.pace.look) {
-			if s.isHeld(serviceLock) {
+			if s.serviceRuns() {
 				noticed <- true
 				return
 			}
@@ -169,8 +173,8 @@ func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
 	return nil, false
 }
 
-func (s *Seat) isHeld(name string) bool {
-	probe, err := s.try(name)
+func (s *Seat) serviceRuns() bool {
+	probe, err := s.try(serviceLock)
 	if err != nil {
 		return errors.Is(err, errHeld)
 	}

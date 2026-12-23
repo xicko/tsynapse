@@ -21,6 +21,8 @@ import (
 
 const patience = 10 * time.Second
 
+func nodeIsSilent() bool { return false }
+
 type liveHub struct {
 	t       *testing.T
 	server  *httptest.Server
@@ -115,7 +117,7 @@ func watch(t *testing.T, settings config.Node) *running {
 	t.Helper()
 	reading, writing := io.Pipe()
 	r := &running{t: t, messages: make(chan Message, 8), logs: &strings.Builder{}, ended: make(chan error, 1)}
-	watcher, err := New(settings, "", writing, slog.New(slog.NewJSONHandler(r.logs, nil)))
+	watcher, err := New(settings, "", nodeIsSilent, writing, slog.New(slog.NewJSONHandler(r.logs, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +217,7 @@ func TestTheWatcherEndsWhenNobodyReadsIt(t *testing.T) {
 	t.Parallel()
 	hub := newLiveHub(t)
 	reading, writing := io.Pipe()
-	watcher, err := New(config.Node{HubURL: hub.server.URL}, "", writing, slog.New(slog.DiscardHandler))
+	watcher, err := New(config.Node{HubURL: hub.server.URL}, "", nodeIsSilent, writing, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +243,7 @@ func TestTheWatcherEndsWhenNobodyReadsIt(t *testing.T) {
 func TestAWrongAddressIsRefusedAtTheStart(t *testing.T) {
 	t.Parallel()
 	for _, address := range []string{"", "ftp://hub.test", "http://hub.test:port"} {
-		if _, err := New(config.Node{HubURL: address}, "", io.Discard, slog.New(slog.DiscardHandler)); err == nil {
+		if _, err := New(config.Node{HubURL: address}, "", nodeIsSilent, io.Discard, slog.New(slog.DiscardHandler)); err == nil {
 			t.Errorf("%q was taken", address)
 		}
 	}

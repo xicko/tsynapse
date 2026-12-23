@@ -97,7 +97,7 @@ func TestANewSmallerFileComesNext(t *testing.T) {
 		own := newLanes(smallFile)[0]
 		source := &announcingHub{fakeHub: hub, announce: func() {
 			hub.store("f3", "c.bin", pattern(10, 3))
-			own.nudge()
+			own.look.ring()
 		}}
 		collected.content = source
 		collected.collect(t.Context(), hub, own)

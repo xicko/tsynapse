@@ -82,7 +82,7 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 		return err
 	}
 	return computer.Uninstall(ctx, output, func() error {
-		return files.DiscardUnfinished(newLogger(slog.LevelWarn, os.Stderr))
+		return files.ForgetEverything(newLogger(slog.LevelWarn, os.Stderr))
 	})
 }
 

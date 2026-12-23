@@ -268,14 +268,17 @@ func TestAnotherFolderKeepsItsLeftoversUntilTheirTimeIsOver(t *testing.T) {
 
 func TestSwitchingOffRemovesTheLeftovers(t *testing.T) {
 	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		h.ledger.finish(transfer{key: "k", storedAs: "k", sum: "s", direct: &nodelink.FileReceived{Key: "k", Name: "contract.pdf"}})
 		hub.store("f1", "a.txt", pattern(100, 1))
 		h.collectUntil(hub, map[string]int64{"f1": 60})
 		h.stop()
-		executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+		executor := New(config.Node{}, io.Discard, slog.New(slog.DiscardHandler))
 		executor.archive = h.state
 		executor.SwitchedOff()
 		h.wantNames()
-		h.wantSettled()
+		if left := h.saved(); len(left) != 0 {
+			t.Fatalf("the records %+v are left", left)
+		}
 		executor.archive = filepath.Join(h.state, "missing")
 		executor.SwitchedOff()
 		if _, err := os.Lstat(executor.archive); err == nil {
@@ -375,7 +378,7 @@ func TestATouchedLeftoverIsReadBeforeASenderContinues(t *testing.T) {
 
 func TestADirectLeftoverGoesAwayAfterADay(t *testing.T) {
 	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
-		direct := transfer{key: "n-sender/request-1", storedAs: "n-sender/request-1", sum: hashOf(pattern(100, 1)), sizeBytes: 100, direct: true}
+		direct := transfer{key: "n-sender/request-1", storedAs: "n-sender/request-1", sum: hashOf(pattern(100, 1)), sizeBytes: 100, direct: &nodelink.FileReceived{}}
 		left, err := h.ledger.take(t.Context(), direct)
 		if err != nil {
 			t.Fatal(err)
@@ -398,7 +401,7 @@ func TestADirectLeftoverGoesAwayAfterADay(t *testing.T) {
 
 func (h *harness) leaveDirect(key string, size int) {
 	h.t.Helper()
-	left, err := h.ledger.take(h.t.Context(), transfer{key: key, storedAs: key, sum: hashOf(nil), sizeBytes: int64(size) + 1, direct: true})
+	left, err := h.ledger.take(h.t.Context(), transfer{key: key, storedAs: key, sum: hashOf(nil), sizeBytes: int64(size) + 1, direct: &nodelink.FileReceived{}})
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -422,7 +425,7 @@ func TestLeftoversOfSendersGiveWayToAFileThatNeedsTheRoom(t *testing.T) {
 		h.folder.measure = func(string) (diskspace.Space, error) {
 			return diskspace.Space{Free: free + 50*int64(4-len(h.parts()))}, nil
 		}
-		wanted := transfer{key: "new", storedAs: "new", sizeBytes: 161, direct: true}
+		wanted := transfer{key: "new", storedAs: "new", sizeBytes: 161, direct: &nodelink.FileReceived{}}
 		if err := h.ledger.makeRoom(wanted, 161); !errors.Is(err, errNoRoom) {
 			t.Fatalf("a file that is too large for all leftovers got %v", err)
 		}

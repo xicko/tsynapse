@@ -3,11 +3,14 @@ package news
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node"
 )
 
 const (
@@ -45,6 +48,14 @@ type file struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	RecipientID string `json:"recipientId"`
+}
+
+type arrival struct {
+	ID          string `json:"id"`
+	SenderID    string `json:"senderId"`
+	RecipientID string `json:"recipientId"`
+	Name        string `json:"name"`
+	Way         string `json:"way"`
 }
 
 type job struct {
@@ -137,7 +148,10 @@ func (r *reader) files() source {
 			if err != nil {
 				return nil, err
 			}
-			foreign = slices.DeleteFunc(foreign, func(item file) bool { return item.RecipientID != "" && item.RecipientID != r.ownID })
+			toldByNode := r.nodeTellsFiles()
+			foreign = slices.DeleteFunc(foreign, func(item file) bool {
+				return item.RecipientID != "" && (item.RecipientID != r.ownID || toldByNode)
+			})
 			names := map[string]string{}
 			if len(foreign) > mostSingly {
 				if names, err = r.deviceNames(ctx); err != nil {
@@ -147,6 +161,39 @@ func (r *reader) files() source {
 			return each(foreign, func(item file) piece {
 				source := cmp.Or(names[item.DeviceID], "New files")
 				return piece{Message: Message{Title: "New file", Body: item.Name}, source: source, noun: "files"}
+			}), nil
+		},
+		usefulFor: aWeek,
+	}
+}
+
+func (r *reader) arrivals() source {
+	history := list[arrival](r.hub, "/file-arrivals", newestItems())
+	return &feed[arrival]{
+		list: func(ctx context.Context) (page[arrival], error) {
+			listed, err := history(ctx)
+			if errors.Is(err, node.ErrUnknownPath) {
+				return page[arrival]{}, nil
+			}
+			return listed, err
+		},
+		idOf: func(item arrival) string { return item.ID },
+		describe: func(ctx context.Context, items []arrival) ([]piece, error) {
+			if r.nodeTellsFiles() {
+				return nil, nil
+			}
+			if err := r.identify(ctx); err != nil {
+				return nil, err
+			}
+			items = slices.DeleteFunc(items, func(item arrival) bool { return item.RecipientID != r.ownID || item.Way != "direct" })
+			if len(items) == 0 {
+				return nil, nil
+			}
+			names := r.deviceNamesIfKnown(ctx)
+			return each(items, func(item arrival) piece {
+				sender := names[item.SenderID]
+				message := Message{Title: join(" from ", item.Name, sender), Body: "It is on this computer now"}
+				return piece{Message: message, source: cmp.Or(sender, "New files"), noun: "files"}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -274,13 +321,21 @@ func (r *reader) deviceNames(ctx context.Context) (map[string]string, error) {
 	return names, nil
 }
 
+func (r *reader) identify(ctx context.Context) error {
+	if r.ownID != "" {
+		return nil
+	}
+	var me sender
+	if err := r.hub.Read(ctx, "/me", nil, &me); err != nil {
+		return err
+	}
+	r.ownID = me.DeviceID
+	return nil
+}
+
 func fromOthers[Item interface{ device() string }](ctx context.Context, r *reader, items []Item) ([]Item, error) {
-	if r.ownID == "" {
-		var me sender
-		if err := r.hub.Read(ctx, "/me", nil, &me); err != nil {
-			return nil, err
-		}
-		r.ownID = me.DeviceID
+	if err := r.identify(ctx); err != nil {
+		return nil, err
 	}
 	var foreign []Item
 	for _, item := range items {

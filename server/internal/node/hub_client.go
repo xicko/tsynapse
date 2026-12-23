@@ -22,6 +22,8 @@ const (
 	largestAnswer  = 16 << 20
 )
 
+var ErrUnknownPath = errors.New("the hub does not know")
+
 type HubClient struct {
 	address  *url.URL
 	events   dialer
@@ -66,6 +68,9 @@ func (c *HubClient) Read(ctx context.Context, path string, query url.Values, res
 		return err
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
+	if response.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("%w %s", ErrUnknownPath, path)
+	}
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("the hub answered %s with %d", path, response.StatusCode)
 	}

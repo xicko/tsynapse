@@ -22,6 +22,8 @@ type fakeHub struct {
 	files     map[string][]byte
 	waiting   []nodelink.WaitingFile
 	delivered []nodelink.FileDelivered
+	received  []nodelink.FileReceived
+	refuses   error
 	mutex     sync.Mutex
 	silent    error
 	asked     int
@@ -69,6 +71,16 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, result any)
 		if report.Problem == "" {
 			h.waiting = slices.DeleteFunc(h.waiting, func(file nodelink.WaitingFile) bool { return file.FileID == report.FileID })
 		}
+		return nil
+	case nodelink.MethodFilesReceived:
+		if h.refuses != nil {
+			return h.refuses
+		}
+		report, valid := parameters.(nodelink.FileReceived)
+		if !valid {
+			return errors.New("this is not a report")
+		}
+		h.received = append(h.received, report)
 		return nil
 	default:
 		return errors.New("the hub does not know " + method)
@@ -122,6 +134,7 @@ func (h *harness) deliveriesFrom(hub *fakeHub) *deliveries {
 	return &deliveries{
 		reception: h.reception,
 		ledger:    h.ledger,
+		announcer: h.announcer,
 		content:   hub,
 		silent:    usualPatience.silent,
 		setbacks:  map[string]setback{},

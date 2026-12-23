@@ -17,6 +17,7 @@ import (
 const longestChange = 1 << 20
 
 type computer struct {
+	output io.Writer
 	logger *slog.Logger
 
 	mutex    sync.Mutex
@@ -43,14 +44,14 @@ func (c *computer) adapt(live config.Live) {
 	defer c.mutex.Unlock()
 	c.settings = c.settings.With(live)
 	if c.running != nil {
-		c.running.Adapt(c.settings, executors(c.settings, c.logger))
+		c.running.Adapt(c.settings, executors(c.settings, c.output, c.logger))
 	}
 }
 
 func (c *computer) start(ctx context.Context) (*node.Node, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	running, err := node.New(ctx, c.settings, executors(c.settings, c.logger), c.logger)
+	running, err := node.New(ctx, c.settings, executors(c.settings, c.output, c.logger), c.logger)
 	if err != nil {
 		return nil, err
 	}

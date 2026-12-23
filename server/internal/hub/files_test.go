@@ -137,7 +137,7 @@ func (c computer) start(t *testing.T) (stop func()) {
 	}))
 	settings := config.Node{HubURL: server.URL, TailscaleSocket: c.socket, ReceiveDir: c.folder, Capabilities: []string{string(nodelink.CapabilityFiles)}}
 	logger := slog.New(slog.DiscardHandler)
-	linked, err := node.New(t.Context(), settings, []node.Executor{nodefiles.New(settings, logger)}, logger)
+	linked, err := node.New(t.Context(), settings, []node.Executor{nodefiles.New(settings, io.Discard, logger)}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,6 +242,22 @@ func (c computer) file(t *testing.T, id string) files.File {
 	return coretest.Decode[files.File](t, got.body)
 }
 
+func (c computer) wantInHistory(t *testing.T, content []byte, ways ...string) {
+	t.Helper()
+	var listed []files.FileArrival
+	eventually(t, "the entry in the history", func() bool {
+		got := c.ask(t, http.MethodGet, "/file-arrivals", "", nil)
+		coretest.WantStatus(t, got.status, http.StatusOK)
+		listed = coretest.Decode[core.Page[files.FileArrival]](t, got.body).Items
+		return len(listed) > 0
+	})
+	arrived := listed[0]
+	if len(listed) != 1 || !slices.Contains(ways, arrived.Way) || arrived.Name != "holiday.mov" || arrived.SizeBytes != int64(len(content)) ||
+		arrived.SenderID != laptop.DeviceID || arrived.RecipientID != desk.DeviceID {
+		t.Fatalf("the history is %+v", listed)
+	}
+}
+
 func (c computer) wantInFolder(t *testing.T, content []byte) {
 	t.Helper()
 	entries, err := os.ReadDir(c.folder)
@@ -298,6 +314,7 @@ func TestAFileGoesStraightBetweenTwoComputers(t *testing.T) {
 	if asked := receiver.taken.content(); len(asked) != 0 {
 		t.Fatalf("the computer took %q from the hub", asked)
 	}
+	sender.wantInHistory(t, content, "direct")
 }
 
 func TestAFileTakesTheHubWhenTheComputerStopsAnswering(t *testing.T) {
@@ -328,6 +345,7 @@ func TestAFileTakesTheHubWhenTheComputerStopsAnswering(t *testing.T) {
 	receiver.start(t)
 	eventually(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
 	receiver.wantInFolder(t, content)
+	sender.wantInHistory(t, content, "hub")
 }
 
 func TestAFileIsStoredOnceWhenBothWaysWereUsed(t *testing.T) {
@@ -349,6 +367,7 @@ func TestAFileIsStoredOnceWhenBothWaysWereUsed(t *testing.T) {
 			id := sender.sendThroughTheHub(t, content, "request-1")
 			eventually(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
 			receiver.wantInFolder(t, content)
+			sender.wantInHistory(t, content, "hub", "direct")
 		})
 	}
 }

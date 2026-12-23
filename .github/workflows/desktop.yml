@@ -19,6 +19,7 @@ on:
       - 'server/internal/config/**'
       - 'server/internal/diskspace/**'
       - 'server/internal/events/**'
+      - 'server/internal/gathering/**'
       - 'server/internal/httperror/**'
       - 'server/internal/identity/**'
       - 'server/internal/node/**'

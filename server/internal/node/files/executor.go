@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"sync"
 	"time"
@@ -20,17 +21,23 @@ const (
 
 type Executor struct {
 	settings   config.Node
+	output     io.Writer
 	logger     *slog.Logger
 	patience   patience
 	reception  *reception
 	deliveries *deliveries
+	reporter   *reporter
 	lanes      []*lane
 	archive    string
 }
 
-func New(settings config.Node, logger *slog.Logger) *Executor {
+func New(settings config.Node, output io.Writer, logger *slog.Logger) *Executor {
+	if !settings.StopWithInput {
+		output = nil
+	}
 	return &Executor{
 		settings: settings,
+		output:   output,
 		logger:   logger.With("capability", nodelink.CapabilityFiles),
 		patience: usualPatience,
 		lanes:    newLanes(smallFile),
@@ -56,21 +63,26 @@ func (e *Executor) Available(context.Context) error {
 		saved.close()
 		return err
 	}
+	announcer := newAnnouncer(e.output, received.path, e.logger)
+	e.reporter = &reporter{ledger: kept, news: newBell(), logger: e.logger}
 	life, stop := context.WithCancel(context.Background())
 	e.reception = &reception{
-		life:     life,
-		stop:     stop,
-		folder:   received,
-		tailnet:  node.NewTailnet(e.settings),
-		port:     e.settings.ReceivePort,
-		ledger:   kept,
-		patience: e.patience,
-		logger:   e.logger,
-		arrivals: map[string]*arrival{},
+		life:      life,
+		stop:      stop,
+		folder:    received,
+		tailnet:   node.NewTailnet(e.settings),
+		port:      e.settings.ReceivePort,
+		ledger:    kept,
+		reporter:  e.reporter,
+		announcer: announcer,
+		patience:  e.patience,
+		logger:    e.logger,
+		arrivals:  map[string]*arrival{},
 	}
 	e.deliveries = &deliveries{
 		reception: e.reception,
 		ledger:    kept,
+		announcer: announcer,
 		content:   requests,
 		silent:    e.patience.silent,
 		setbacks:  map[string]setback{},
@@ -108,10 +120,10 @@ func (e *Executor) archivePath() (string, error) {
 func (e *Executor) SwitchedOff() {
 	path, err := e.archivePath()
 	if err == nil {
-		err = discardUnfinished(path, e.logger)
+		err = forgetEverything(path, e.logger)
 	}
 	if err != nil {
-		e.logger.Warn("remove the unfinished files", "error", err)
+		e.logger.Warn("forget the files that came and the unfinished ones", "error", err)
 	}
 }
 
@@ -120,12 +132,14 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	for _, own := range e.lanes {
 		group.Go(func() { e.deliveries.work(ctx, hub, own) })
 	}
+	group.Go(func() { e.reporter.work(ctx, hub) })
 	group.Wait()
 	return nil
 }
 
 func (e *Executor) Close() {
 	e.reception.close()
+	e.reception.announcer.close()
 	e.reception.ledger.archive.close()
 }
 
@@ -143,7 +157,7 @@ func (e *Executor) expect(ctx context.Context, body json.RawMessage, _ *nodelink
 
 func (e *Executor) lookNow(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
 	for _, own := range e.lanes {
-		own.nudge()
+		own.look.ring()
 	}
 	return struct{}{}, nil
 }

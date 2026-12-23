@@ -42,6 +42,7 @@ type setback struct {
 type deliveries struct {
 	reception *reception
 	ledger    *ledger
+	announcer *announcer
 	content   contentSource
 	silent    time.Duration
 	logger    *slog.Logger
@@ -114,28 +115,29 @@ func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error
 	if d.ledger.has(wanted.key, wanted.sum) || d.ledger.has(wanted.storedAs, wanted.sum) {
 		return nil
 	}
-	resumed, err := d.take(ctx, file, wanted)
+	name, resumed, err := d.take(ctx, file, wanted)
 	if resumed && errors.Is(err, errDamaged) {
 		d.logger.Warn("start a file again, because what was left of it is damaged", "file", file.FileID)
-		_, err = d.take(ctx, file, wanted)
+		name, _, err = d.take(ctx, file, wanted)
 	}
 	if err == nil {
 		d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
+		d.announcer.add(arrived{name: name, senderID: file.SenderID, senderName: file.SenderName})
 	}
 	return err
 }
 
-func (d *deliveries) take(ctx context.Context, file nodelink.WaitingFile, wanted transfer) (resumed bool, err error) {
+func (d *deliveries) take(ctx context.Context, file nodelink.WaitingFile, wanted transfer) (name string, resumed bool, err error) {
 	taken, err := d.ledger.take(ctx, wanted)
 	if err != nil {
-		return false, err
+		return "", false, err
 	}
 	resumed = taken.received > 0
 	if err = d.download(ctx, taken, file); err == nil {
-		err = taken.keep(file.Name)
+		name, err = taken.keep(file.Name)
 	}
 	if err == nil {
-		return resumed, nil
+		return name, resumed, nil
 	}
 	finish := taken.pause
 	if isRefused(err) || errors.Is(err, errGone) {
@@ -147,7 +149,7 @@ func (d *deliveries) take(ctx context.Context, file nodelink.WaitingFile, wanted
 	if problem := finish(); problem != nil {
 		d.logger.Warn("put an unfinished file aside", "file", file.FileID, "error", problem)
 	}
-	return resumed, err
+	return "", resumed, err
 }
 
 func (d *deliveries) download(ctx context.Context, taken *part, file nodelink.WaitingFile) error {

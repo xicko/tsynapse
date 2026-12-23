@@ -135,6 +135,17 @@ func TestWhatFollowsAnAnswerReachesNoLog(t *testing.T) {
 	}
 }
 
+func TestAPathThatTheHubDoesNotKnowIsItsOwnError(t *testing.T) {
+	t.Parallel()
+	for status, unknown := range map[string]bool{"404 Not Found": true, "503 Service Unavailable": false} {
+		client := newClient(t, config.Node{HubURL: answerWith(t, "HTTP/1.1 "+status+"\r\nContent-Length: 0\r\n\r\n").address})
+		err := client.Read(t.Context(), "/file-arrivals", nil, &struct{}{})
+		if err == nil || errors.Is(err, ErrUnknownPath) != unknown {
+			t.Fatalf("Read() = %v after %s", err, status)
+		}
+	}
+}
+
 func TestAnErrorNamesNothingThatTheHubWrote(t *testing.T) {
 	t.Parallel()
 	for name, answer := range map[string]string{

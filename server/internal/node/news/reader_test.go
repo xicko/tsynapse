@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/node"
 )
 
 const (
@@ -22,10 +24,14 @@ const (
 type fakeHub struct {
 	answers map[string]string
 	asked   []string
+	unknown string
 }
 
 func (h *fakeHub) Read(_ context.Context, path string, query url.Values, result any) error {
 	h.asked = append(h.asked, path+"?"+query.Encode())
+	if path == h.unknown {
+		return node.ErrUnknownPath
+	}
 	answer, found := h.answers[path]
 	if !found {
 		return fmt.Errorf("the hub answered %s with 503", path)
@@ -48,6 +54,7 @@ func newDesktop(t *testing.T) *desktop {
 		"/notifications":   empty,
 		"/notes":           empty,
 		"/files":           empty,
+		"/file-arrivals":   empty,
 		"/jobs":            empty,
 		"/agent-approvals": empty,
 		"/agent-sessions":  empty,
@@ -97,6 +104,42 @@ func TestAFileForAnotherComputerIsNotShownHere(t *testing.T) {
 		{"id":"2","deviceId":"phone","recipientId":"desk","name":"for this one.txt"},
 		{"id":"1","deviceId":"phone","name":"for everyone.txt"}]}`
 	d.reads(Message{"New file", "for this one.txt"}, Message{"New file", "for everyone.txt"})
+}
+
+func TestAFileThatTheNodeTakesIsLeftToTheNode(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reader.nodeTellsFiles = func() bool { return true }
+	d.reads()
+	d.hub.answers["/files"] = `{"items":[
+		{"id":"2","deviceId":"phone","recipientId":"desk","name":"for this one.txt"},
+		{"id":"1","deviceId":"phone","name":"for everyone.txt"}]}`
+	d.hub.answers["/file-arrivals"] = `{"items":[{"id":"1","senderId":"phone","recipientId":"desk","name":"straight.txt","way":"direct"}]}`
+	d.reads(Message{"New file", "for everyone.txt"})
+}
+
+func TestAFileThatCameStraightToAnotherNodeIsShown(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	d.hub.answers["/file-arrivals"] = `{"items":[
+		{"id":"4","senderId":"gone","recipientId":"desk","name":"plan.txt","way":"direct"},
+		{"id":"3","senderId":"phone","recipientId":"desk","name":"contract.pdf","way":"direct"},
+		{"id":"2","senderId":"phone","recipientId":"desk","name":"through the hub.txt","way":"hub"},
+		{"id":"1","senderId":"phone","recipientId":"laptop","name":"elsewhere.txt","way":"direct"}]}`
+	d.reads(Message{"plan.txt", "It is on this computer now"}, Message{"contract.pdf from My phone", "It is on this computer now"})
+	d.reads()
+}
+
+func TestAHubWithoutAHistoryIsNoProblem(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	delete(d.hub.answers, "/file-arrivals")
+	d.hub.unknown = "/file-arrivals"
+	d.reads()
+	if d.logs.Len() != 0 {
+		t.Fatalf("it logged %s", d.logs.String())
+	}
 }
 
 func TestNothingIsShownWhileItIsUnknownWhichComputerThisIs(t *testing.T) {

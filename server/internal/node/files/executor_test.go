@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -16,9 +17,10 @@ import (
 )
 
 func newExecutor(h *harness, hub *fakeHub) *Executor {
-	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+	executor := New(config.Node{}, io.Discard, slog.New(slog.DiscardHandler))
 	executor.reception = h.reception
 	executor.deliveries = h.deliveriesFrom(hub)
+	executor.reporter = h.reporter
 	return executor
 }
 
@@ -62,11 +64,11 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 
 func TestReceivingIsOffWithoutAFolder(t *testing.T) {
 	t.Parallel()
-	if err := New(config.Node{HubURL: "http://hub"}, slog.New(slog.DiscardHandler)).Available(t.Context()); !errors.Is(err, errNoFolder) {
+	if err := New(config.Node{HubURL: "http://hub"}, io.Discard, slog.New(slog.DiscardHandler)).Available(t.Context()); !errors.Is(err, errNoFolder) {
 		t.Fatalf("Available() = %v", err)
 	}
 	directory := realDirectory(t)
-	executor := New(config.Node{HubURL: "http://hub", ReceiveDir: directory}, slog.New(slog.DiscardHandler))
+	executor := New(config.Node{HubURL: "http://hub", ReceiveDir: directory}, io.Discard, slog.New(slog.DiscardHandler))
 	executor.archive = filepath.Join(realDirectory(t), "files")
 	if err := executor.Available(t.Context()); err != nil {
 		t.Fatal(err)

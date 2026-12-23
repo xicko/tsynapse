@@ -20,14 +20,16 @@ const (
 	sessions      topic = "sessions"
 	notifications topic = "notifications"
 	files         topic = "files"
+	arrivals      topic = "arrivals"
 )
 
-var topics = []topic{approvals, health, notes, jobs, sessions, notifications, files}
+var topics = []topic{approvals, health, notes, jobs, sessions, notifications, arrivals, files}
 
 var topicsOf = map[events.Type][]topic{
 	events.NotificationCreated:  {notifications},
 	events.NoteCreated:          {notes},
 	events.FileCreated:          {files},
+	events.FileArrived:          {arrivals},
 	events.JobUpdated:           {jobs, health},
 	events.AgentApprovalUpdated: {approvals},
 	events.AgentSessionUpdated:  {sessions},
@@ -58,14 +60,17 @@ type reader struct {
 	logger  *slog.Logger
 	sources map[topic]source
 	ownID   string
+
+	nodeTellsFiles func() bool
 }
 
 func newReader(hub hub, logger *slog.Logger) *reader {
-	r := &reader{hub: hub, logger: logger}
+	r := &reader{hub: hub, logger: logger, nodeTellsFiles: func() bool { return false }}
 	r.sources = map[topic]source{
 		notifications: r.notifications(),
 		notes:         r.notes(),
 		files:         r.files(),
+		arrivals:      r.arrivals(),
 		jobs:          r.jobs(),
 		approvals:     r.approvals(),
 		health:        r.health(),

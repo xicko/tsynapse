@@ -40,6 +40,7 @@ func (g *Gatherer[Tally]) Add(key string, change func(tally *Tally) (settle time
 	}
 	settle := change(&kept.tally)
 	if g.ended {
+		delete(g.open, key)
 		g.send(key, &kept.tally)
 		return
 	}

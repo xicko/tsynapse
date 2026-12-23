@@ -42,6 +42,7 @@ type arrival struct {
 
 	turn chan struct{}
 	part *part
+	name string
 }
 
 func newArrival(key string, expected nodelink.FileExpect) (*arrival, error) {
@@ -53,7 +54,18 @@ func newArrival(key string, expected nodelink.FileExpect) (*arrival, error) {
 }
 
 func (a *arrival) transfer() transfer {
-	return transfer{key: a.key, storedAs: a.key, sum: a.expected.SHA256, sizeBytes: a.expected.SizeBytes, direct: true}
+	return transfer{
+		key:       a.key,
+		storedAs:  a.key,
+		sum:       a.expected.SHA256,
+		sizeBytes: a.expected.SizeBytes,
+		direct: &nodelink.FileReceived{
+			SenderID:  a.expected.SenderID,
+			Key:       a.expected.Key,
+			Name:      a.expected.Name,
+			SizeBytes: a.expected.SizeBytes,
+		},
+	}
 }
 
 func (a *arrival) renew() {
@@ -147,9 +159,11 @@ func (a *arrival) receive(ctx context.Context, stored *ledger, content io.Reader
 		a.received.Store(a.part.received)
 		return err
 	}
-	if err := a.part.keep(a.expected.Name); err != nil {
+	given, err := a.part.keep(a.expected.Name)
+	if err != nil {
 		return err
 	}
+	a.name = given
 	a.finished.Store(true)
 	a.received.Store(a.expected.SizeBytes)
 	return nil
