@@ -3,6 +3,7 @@
 package terminal
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
@@ -24,6 +25,7 @@ const (
 	leftAfterExit  = 1 << 20
 	signalBase     = 128
 	unknownExit    = -1
+	unknownProgram = "a program"
 )
 
 type console struct {
@@ -123,6 +125,26 @@ func (c *console) end() bool {
 	c.ended.Store(true)
 	_ = c.terminal.SetReadDeadline(time.Now().Add(quietAfterExit))
 	return ended
+}
+
+func (c *console) running() string {
+	shell, group := c.command.Process.Pid, 0
+	connection, err := c.terminal.SyscallConn()
+	if err != nil {
+		return ""
+	}
+	_ = connection.Control(func(descriptor uintptr) {
+		group, _ = unix.IoctlGetInt(int(descriptor), unix.TIOCGPGRP)
+	})
+	if group <= 0 || group == shell {
+		return ""
+	}
+	return cmp.Or(programName(group), unknownProgram)
+}
+
+func (c *console) hasOthers() bool {
+	members, err := sessionMembers(c.command.Process.Pid)
+	return err == nil && len(members) > 1
 }
 
 func (c *console) close() {

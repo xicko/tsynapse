@@ -97,6 +97,7 @@ func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	}
 	reached := s.service.trust.judge(node, offered.Capabilities)
 	link.Use(reached.used)
+	s.service.tell(ctx, node.id, reached.used)
 	s.report("a node offers something else", offered, reached)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: s.caller.DeviceID})
 	return struct{}{}, nil
@@ -141,6 +142,7 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	if link.TookOver && s.service.rivals.add(node.id, time.Now()) {
 		s.service.dependencies.Logger.Warn("two nodes of one computer take the link from each other", "node", node.id, "name", s.caller.DeviceName)
 	}
+	s.service.tell(ctx, node.id, reached.used)
 	s.report("node linked", offered, reached, "version", hello.Version)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
 	return nil

@@ -60,7 +60,7 @@ func TestAReturningSocketTakesATerminalThatNobodyShows(t *testing.T) {
 func TestAReturningSocketReplacesTheOneItLost(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits.grace = 2 * time.Second
+	rig.run(2*time.Second, defaultLimits.ping, defaultLimits.silence)
 	opened, shell := rig.open()
 	lost := rig.joinAs(opened.ID, phone)
 	shell.mustPrint(t, "hello")

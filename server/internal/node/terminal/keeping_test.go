@@ -1,0 +1,403 @@
+//go:build darwin || linux
+
+package terminal
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
+)
+
+type fakeHub struct {
+	device string
+	answer nodelink.TerminalSyncResult
+	err    error
+	asked  chan nodelink.TerminalSync
+}
+
+func (h *fakeHub) Hub() string {
+	return h.device
+}
+
+func (h *fakeHub) Call(_ context.Context, method string, parameters, result any) error {
+	report, isReport := parameters.(nodelink.TerminalSync)
+	if method != nodelink.MethodTerminalSync || !isReport {
+		return fmt.Errorf("unexpected %s", method)
+	}
+	h.asked <- report
+	if h.err != nil {
+		return h.err
+	}
+	encoded, err := json.Marshal(h.answer)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(encoded, result)
+}
+
+func newExecutor(t *testing.T) *Executor {
+	t.Helper()
+	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+	executor.limits.look = 20 * time.Millisecond
+	t.Cleanup(executor.Close)
+	return executor
+}
+
+type kept struct {
+	*terminal
+	id    string
+	place nodelink.TerminalPlace
+}
+
+func (l *link) keep(t *testing.T, script string) *kept {
+	t.Helper()
+	id := uuid.NewString()
+	stream, err := l.hub.Open(t.Context(), nodelink.MethodTerminalOpen, nodelink.TerminalOpen{
+		Command: []string{"/bin/sh", "-c", script}, Columns: 80, Rows: 24, KeepAs: id,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened := &kept{terminal: &terminal{t: t, stream: stream}, id: id}
+	opened.wantPlace()
+	return opened
+}
+
+func (l *link) join(t *testing.T, id string, after int64, watched bool) *kept {
+	t.Helper()
+	stream, err := l.hub.Open(t.Context(), nodelink.MethodTerminalJoin, nodelink.TerminalJoin{TerminalID: id, After: after, Watched: watched})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := &kept{terminal: &terminal{t: t, stream: stream}, id: id}
+	joined.wantPlace()
+	return joined
+}
+
+func (k *kept) wantPlace() {
+	k.t.Helper()
+	for {
+		output := k.receive()
+		if output.Kept != nil {
+			k.place = *output.Kept
+			return
+		}
+		if len(output.Data) > 0 {
+			k.t.Fatalf("%d bytes arrived before the computer said where they belong", len(output.Data))
+		}
+	}
+}
+
+func (k *kept) look(watched bool) {
+	k.t.Helper()
+	k.send(nodelink.TerminalInput{Watched: &watched})
+	if watched {
+		k.wantPlace()
+	}
+}
+
+func (e *Executor) wantKept(t *testing.T, count int) {
+	t.Helper()
+	for deadline := time.Now().Add(patience); ; time.Sleep(checkInterval) {
+		e.mutex.Lock()
+		found := len(e.kept)
+		e.mutex.Unlock()
+		if found == count {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d terminals are kept, want %d", found, count)
+		}
+	}
+}
+
+func (e *Executor) sync(t *testing.T, hub *fakeHub) nodelink.TerminalSync {
+	t.Helper()
+	hub.asked = make(chan nodelink.TerminalSync, 1)
+	finished := make(chan struct{})
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		defer close(finished)
+		_ = e.Run(ctx, hub)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-finished
+	})
+	select {
+	case asked := <-hub.asked:
+		return asked
+	case <-time.After(patience):
+		t.Fatal("the hub was not asked")
+		return nodelink.TerminalSync{}
+	}
+}
+
+func TestATerminalOutlivesItsLink(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(t)
+	first := linkTo(t, executor.Handlers(nil))
+	opened := first.keep(t, family+`read line; echo "got $line"; exit 4`)
+	opened.look(true)
+	processes := opened.processes("family", familySize)
+	_ = first.node.CloseNow()
+
+	second := linkTo(t, executor.Handlers(nil))
+	joined := second.join(t, opened.id, int64(opened.shown.Len()), true)
+	if got := joined.place; got.From != int64(opened.shown.Len()) || got.Seen != got.From || got.Modes != "" {
+		t.Fatalf("the computer goes on at %+v, want %d", got, opened.shown.Len())
+	}
+	wantRunning(t, processes)
+	joined.enter("on")
+	if exitCode, err := joined.finish(); err != nil || exitCode != 4 || !strings.Contains(joined.shown.String(), "got on") {
+		t.Fatalf("ended with %d, %v after %q", exitCode, err, joined.shown.String())
+	}
+	wantGone(t, processes)
+}
+
+func TestAProgramRunsToItsEndWhileNobodyLooks(t *testing.T) {
+	t.Parallel()
+	const lines, width = 50_000, 100
+	executor := newExecutor(t)
+	link := linkTo(t, executor.Handlers(nil))
+	opened := link.keep(t, fmt.Sprintf(
+		`stty -opost; printf '\033[?1049h'; awk 'BEGIN { for (line = 0; line < %d; line++) printf "%%0%dd\n", line }'; exit 6`, lines, width-1))
+
+	exitCode, err := opened.finish()
+	if err != nil || exitCode != 6 {
+		t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
+	}
+	joined := link.join(t, opened.id, 0, true)
+	if exitCode, err := joined.finish(); err != nil || exitCode != 6 {
+		t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
+	}
+	total := int64(len("\x1b[?1049h") + lines*width)
+	if want := (nodelink.TerminalPlace{From: total - scrollback.Size, Modes: "\x1b[?1049h"}); joined.place != want {
+		t.Fatalf("the output goes on at %+v, want %+v", joined.place, want)
+	}
+	var want strings.Builder
+	for line := range lines {
+		fmt.Fprintf(&want, "%0*d\n", width-1, line)
+	}
+	wantSame(t, joined.shown.String(), want.String()[want.Len()-scrollback.Size:])
+}
+
+func TestOutputStaysOnTheComputerUntilSomebodyLooks(t *testing.T) {
+	t.Parallel()
+	link := linkTo(t, newExecutor(t).Handlers(nil))
+	opened := link.keep(t, `echo first; read line; echo second; read line`)
+	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer cancel()
+	for {
+		var early nodelink.TerminalOutput
+		if opened.stream.Receive(ctx, &early) != nil {
+			break
+		}
+		if len(early.Data) > 0 {
+			t.Fatalf("%q was sent although nobody looks", early.Data)
+		}
+	}
+	opened.look(true)
+	opened.waitFor("first")
+	opened.look(false)
+	opened.enter("")
+	opened.look(true)
+	if opened.place.From < int64(len("first")) || opened.place.Seen != opened.place.From {
+		t.Fatalf("the output goes on at %+v, after what was seen", opened.place)
+	}
+	opened.waitFor("second")
+}
+
+func TestAReaderThatIsSlowHoldsAKeptProgramBack(t *testing.T) {
+	t.Parallel()
+	const last = 300_000
+	opened := linkTo(t, newExecutor(t).Handlers(nil)).keep(t, fmt.Sprintf(
+		`stty -opost; read line; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
+	opened.look(true)
+	opened.enter("")
+	for frames := 0; frames < nodelink.TerminalWindow; {
+		output := opened.receive()
+		opened.shown.Write(output.Data)
+		if len(output.Data) > 0 {
+			frames++
+		}
+	}
+	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+	if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
+		t.Fatalf("exit code = %d, %v, want 4", exitCode, err)
+	}
+	var want strings.Builder
+	for line := range last {
+		fmt.Fprintf(&want, "%d\n", line+1)
+	}
+	got := opened.shown.String()
+	wantSame(t, got[strings.Index(got, "1\n"):], want.String())
+}
+
+func TestClosingAKeptTerminalEndsEveryProcess(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(t)
+	link := linkTo(t, executor.Handlers(nil))
+	opened := link.keep(t, family+"wait; sleep 600")
+	opened.look(true)
+	processes := opened.processes("family", familySize)
+	opened.stream.Close()
+	joined := link.join(t, opened.id, 0, false)
+	wantRunning(t, processes)
+	for range 2 {
+		if err := link.hub.Call(t.Context(), nodelink.MethodTerminalClose, nodelink.TerminalClose{TerminalID: opened.id}, nil); err != nil {
+			t.Fatal(err)
+		}
+		wantGone(t, processes)
+	}
+	if _, err := joined.finish(); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+		t.Fatalf("the open stream ended with %v, want not found", err)
+	}
+	executor.wantKept(t, 0)
+	request := nodelink.TerminalJoin{TerminalID: opened.id}
+	if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+		t.Fatalf("a closed terminal answered %v, want not found", err)
+	}
+}
+
+func TestTheNodeEndsKeptTerminalsWhenItMayNoLongerOfferThem(t *testing.T) {
+	t.Parallel()
+	for name, end := range map[string]func(*testing.T, *Executor){
+		"the hub does not trust it": func(t *testing.T, executor *Executor) {
+			executor.sync(t, &fakeHub{err: nodelink.Errorf(nodelink.CodeForbidden, "not used")})
+		},
+		"the hub is older": func(t *testing.T, executor *Executor) {
+			executor.sync(t, &fakeHub{err: nodelink.Errorf(nodelink.CodeUnknownMethod, "what?")})
+		},
+		"terminals are turned off": func(_ *testing.T, executor *Executor) { executor.TurnOff() },
+		"the node stops":           func(_ *testing.T, executor *Executor) { executor.Close() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			executor := newExecutor(t)
+			link := linkTo(t, executor.Handlers(nil))
+			opened := link.keep(t, family+"wait; sleep 600")
+			opened.look(true)
+			processes := opened.processes("family", familySize)
+			end(t, executor)
+			wantGone(t, processes)
+			executor.wantKept(t, 0)
+			if _, err := opened.finish(); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+				t.Fatalf("the stream ended with %v, want not found", err)
+			}
+		})
+	}
+}
+
+func TestOnlyWhatTheHubDoesNotKnowIsClosed(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(t)
+	here, elsewhere := &fakeHub{device: "nHUB"}, &fakeHub{device: "nOTHER"}
+	link := linkTo(t, executor.Handlers(here))
+	wanted, unknown := link.keep(t, "sleep 600"), link.keep(t, "sleep 600")
+	foreign := linkTo(t, executor.Handlers(elsewhere)).keep(t, "sleep 600")
+
+	here.answer.Close = []string{unknown.id, foreign.id, "nonsense"}
+	asked := executor.sync(t, here).Terminals
+	slices.Sort(asked)
+	if want := slices.Sorted(slices.Values([]string{wanted.id, unknown.id})); !slices.Equal(asked, want) {
+		t.Fatalf("the hub was told of %v, want only its own %v", asked, want)
+	}
+	executor.wantKept(t, 2)
+	link.join(t, wanted.id, 0, false)
+	request := nodelink.TerminalJoin{TerminalID: foreign.id}
+	if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+		t.Fatalf("a terminal of another hub answered %v, want not found", err)
+	}
+}
+
+func TestATerminalNobodyLooksAtEnds(t *testing.T) {
+	t.Parallel()
+	short := limits{alone: time.Hour, atPrompt: 300 * time.Millisecond, look: 20 * time.Millisecond}
+	for name, testCase := range map[string]struct {
+		script string
+		limits limits
+		stays  bool
+	}{
+		"at a prompt":               {"read line", short, false},
+		"after its end":             {"exit 3", short, false},
+		"with a program":            {"set -m; sleep 600", short, true},
+		"with one in the back":      {"sleep 600 & read line", short, true},
+		"with a program for a day":  {"set -m; sleep 600", limits{alone: 300 * time.Millisecond, atPrompt: time.Hour, look: 20 * time.Millisecond}, false},
+		"that prints now and then":  {"while :; do echo .; read -t 1 line; done", limits{alone: time.Hour, atPrompt: 5 * time.Second, look: 20 * time.Millisecond}, true},
+		"at a prompt after a while": {"set -m; sleep 1; read line", short, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			executor := newExecutor(t)
+			executor.limits = testCase.limits
+			linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
+			if !testCase.stays {
+				executor.wantKept(t, 0)
+				return
+			}
+			time.Sleep(2 * time.Second)
+			executor.wantKept(t, 1)
+		})
+	}
+}
+
+func TestATerminalSomebodyLooksAtStays(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(t)
+	executor.limits = limits{alone: 300 * time.Millisecond, atPrompt: 300 * time.Millisecond, look: 20 * time.Millisecond}
+	link := linkTo(t, executor.Handlers(nil))
+	opened := link.keep(t, "read line")
+	opened.look(true)
+	time.Sleep(time.Second)
+	executor.wantKept(t, 1)
+	_ = link.node.CloseNow()
+	executor.wantKept(t, 0)
+}
+
+func TestTheHubHearsWhatRuns(t *testing.T) {
+	t.Parallel()
+	opened := linkTo(t, newExecutor(t).Handlers(nil)).keep(t, "set -m; read line; sleep 600; read line")
+	wantRunningName := func(want string) {
+		t.Helper()
+		for {
+			if output := opened.receive(); output.Running != nil && *output.Running == want {
+				return
+			}
+		}
+	}
+	opened.enter("")
+	wantRunningName("sleep")
+	opened.send(nodelink.TerminalInput{Data: []byte{3}})
+	wantRunningName("")
+}
+
+func TestAnAbandonedOpenIsNotKept(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	console, err := start(launch{path: "/bin/sh", arguments: []string{"sh", "-c", "sleep 600"}, directory: "/"}, size{columns: 80, rows: 24})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened := newSession(uuid.NewString(), "", console, &executor.usage, executor.logger)
+	go opened.live()
+	if err := executor.keep(ctx, opened); err == nil {
+		t.Fatal("a terminal nobody waits for is kept")
+	}
+	opened.end(errClosed)
+	<-opened.over
+	executor.wantKept(t, 0)
+}

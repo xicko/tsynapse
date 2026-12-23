@@ -1,10 +1,16 @@
 package nodelink
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 const (
 	TerminalWindow    = 64
 	TerminalFrameSize = 8 << 10
+
+	TerminalLifeAlone     = 24 * time.Hour
+	TerminalLifeAtAPrompt = time.Hour
 )
 
 type Window struct {

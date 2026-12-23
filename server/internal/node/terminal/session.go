@@ -2,76 +2,107 @@ package terminal
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"slices"
 	"sync"
-	"sync/atomic"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
 const (
-	readSize         = nodelink.TerminalFrameSize / 2
-	enoughToSend     = nodelink.TerminalFrameSize - readSize
-	pendingReads     = 16
-	acknowledgeAfter = nodelink.TerminalWindow / 4
+	readSize    = 4 << 10
+	unreadLimit = 64 << 10
 )
 
-type session struct {
-	console  *console
-	stream   *nodelink.Stream
-	usage    *usage
-	logger   *slog.Logger
-	window   *nodelink.Window
-	reads    chan []byte
-	typed    chan []byte
-	consumed atomic.Int64
-	sent     chan struct{}
-	exited   chan int
+var errShellEnded = errors.New("the shell ended")
+
+type typed struct {
+	from *line
+	data []byte
 }
 
-func newSession(console *console, stream *nodelink.Stream, usage *usage, logger *slog.Logger) *session {
+type session struct {
+	id      string
+	hub     string
+	console *console
+	usage   *usage
+	logger  *slog.Logger
+
+	alive     context.Context
+	end       context.CancelCauseFunc
+	room      chan struct{}
+	input     chan struct{}
+	over      chan struct{}
+	forgotten chan struct{}
+
+	mutex   sync.Mutex
+	output  scrollback.History
+	typed   []typed
+	line    *line
+	watched bool
+	gap     bool
+	exit    *int
+	running string
+	left    time.Time
+	active  time.Time
+}
+
+func newSession(id, hub string, console *console, usage *usage, logger *slog.Logger) *session {
+	alive, end := context.WithCancelCause(context.Background())
+	now := wallClock()
 	return &session{
-		console: console,
-		stream:  stream,
-		usage:   usage,
-		logger:  logger,
-		window:  nodelink.NewWindow(nodelink.TerminalWindow),
-		reads:   make(chan []byte, pendingReads),
-		typed:   make(chan []byte, nodelink.TerminalWindow),
-		sent:    make(chan struct{}),
-		exited:  make(chan int, 1),
+		id:        id,
+		hub:       hub,
+		console:   console,
+		usage:     usage,
+		logger:    logger,
+		alive:     alive,
+		end:       end,
+		room:      make(chan struct{}, 1),
+		input:     make(chan struct{}, 1),
+		over:      make(chan struct{}),
+		forgotten: make(chan struct{}),
+		watched:   id == "",
+		left:      now,
+		active:    now,
 	}
 }
 
-func (s *session) run(ctx context.Context) (int, error) {
-	ctx, cancel := context.WithCancelCause(ctx)
-	defer cancel(nil)
+func (s *session) isKept() bool {
+	return s.id != ""
+}
+
+func (s *session) live() {
+	defer close(s.over)
+	defer s.usage.open()()
+	defer s.end(errShellEnded)
 	var group sync.WaitGroup
 	defer group.Wait()
 	defer s.console.close()
-	defer cancel(nil)
 
-	s.send(nodelink.TerminalOutput{})
-	go func() { s.exited <- s.console.wait() }()
-	group.Go(func() { s.read(ctx) })
-	group.Go(func() { s.forward(ctx) })
-	group.Go(func() { s.write(ctx) })
-	group.Go(func() { cancel(s.receive(ctx)) })
-
+	exited := make(chan int, 1)
+	emptied := make(chan struct{})
+	go func() { exited <- s.console.wait() }()
+	go s.write()
+	group.Go(func() {
+		defer close(emptied)
+		s.read()
+	})
 	select {
-	case exitCode := <-s.exited:
+	case code := <-exited:
 		s.endProcesses()
 		select {
-		case <-s.sent:
-			return exitCode, nil
-		case <-ctx.Done():
-			return 0, context.Cause(ctx)
+		case <-emptied:
+			s.finish(code)
+		case <-s.alive.Done():
 		}
-	case <-ctx.Done():
+	case <-s.alive.Done():
 		if s.endProcesses() {
-			<-s.exited
+			<-exited
 		}
-		return 0, context.Cause(ctx)
 	}
 }
 
@@ -83,17 +114,23 @@ func (s *session) endProcesses() bool {
 	return ended
 }
 
-func (s *session) read(ctx context.Context) {
-	defer close(s.reads)
+func (s *session) finish(code int) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.exit = &code
+	s.running = ""
+	s.active = wallClock()
+	s.tell()
+}
+
+func (s *session) read() {
 	for {
+		s.waitForRoom()
 		buffer := make([]byte, readSize)
 		count, err := s.console.read(buffer)
 		if count > 0 {
 			s.usage.mark()
-			select {
-			case s.reads <- buffer[:count]:
-			case <-ctx.Done():
-			}
+			s.keep(buffer[:count])
 		}
 		if err != nil {
 			return
@@ -101,73 +138,140 @@ func (s *session) read(ctx context.Context) {
 	}
 }
 
-func (s *session) forward(ctx context.Context) {
-	defer close(s.sent)
-	for output := range s.reads {
-		if s.window.Acquire(ctx) == nil {
-			s.send(nodelink.TerminalOutput{Data: s.gather(output)})
-		}
+func (s *session) keep(output []byte) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.active = wallClock()
+	s.output.Append(output)
+	s.skipUnwatched()
+	s.tell()
+}
+
+func (s *session) skipUnwatched() {
+	if !s.watched && s.output.Skip() {
+		s.gap = true
 	}
 }
 
-func (s *session) gather(output []byte) []byte {
-	for len(output) <= enoughToSend {
+func (s *session) waitForRoom() {
+	for s.isFull() {
 		select {
-		case more, open := <-s.reads:
-			if !open {
-				return output
-			}
-			output = append(output, more...)
-		default:
-			return output
+		case <-s.room:
+		case <-s.alive.Done():
+			return
 		}
 	}
-	return output
 }
 
-func (s *session) receive(ctx context.Context) error {
+func (s *session) isFull() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.watched && s.output.Unread() >= unreadLimit
+}
+
+func (s *session) tell() {
+	if s.line != nil {
+		notify(s.line.news)
+	}
+}
+
+func (s *session) write() {
 	for {
-		var input nodelink.TerminalInput
-		if err := s.stream.Receive(ctx, &input); err != nil {
-			return err
-		}
-		if !s.window.Release(input.Acknowledged) {
-			return nodelink.Errorf(nodelink.CodeInvalid, "more output was acknowledged than was sent")
-		}
-		if input.Columns > 0 && input.Rows > 0 {
-			s.console.resize(size{columns: input.Columns, rows: input.Rows})
-			s.acknowledge()
-		}
-		if len(input.Data) == 0 {
+		next, found := s.nextInput()
+		if found {
+			s.console.write(next.data)
+			next.from.acknowledge()
 			continue
 		}
-		s.usage.mark()
 		select {
-		case s.typed <- input.Data:
-		default:
-			return nodelink.Errorf(nodelink.CodeInvalid, "more input was sent than this terminal accepts")
-		}
-	}
-}
-
-func (s *session) write(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
+		case <-s.input:
+		case <-s.alive.Done():
 			return
-		case input := <-s.typed:
-			s.console.write(input)
-			s.acknowledge()
 		}
 	}
 }
 
-func (s *session) acknowledge() {
-	if s.consumed.Add(1)%acknowledgeAfter == 0 {
-		s.send(nodelink.TerminalOutput{Acknowledged: acknowledgeAfter})
+func (s *session) nextInput() (typed, bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if len(s.typed) == 0 {
+		return typed{}, false
+	}
+	next := s.typed[0]
+	s.typed = s.typed[1:]
+	return next, true
+}
+
+func (s *session) take(from *line, data []byte) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.line != from {
+		return true
+	}
+	if len(s.typed) >= nodelink.TerminalWindow {
+		return false
+	}
+	s.active = wallClock()
+	s.typed = append(s.typed, typed{from: from, data: data})
+	notify(s.input)
+	return true
+}
+
+func (s *session) join(joining *line, after int64, watched bool) {
+	s.mutex.Lock()
+	replaced := s.line
+	s.forgetInput(replaced)
+	s.line = joining
+	s.gap = !s.output.MoveTo(after)
+	s.setWatched(watched)
+	s.mutex.Unlock()
+	if replaced != nil {
+		replaced.leave(errReplaced)
 	}
 }
 
-func (s *session) send(output nodelink.TerminalOutput) {
-	_ = s.stream.Send(context.Background(), output)
+func (s *session) part(leaving *line) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.line != leaving {
+		return
+	}
+	s.line = nil
+	s.forgetInput(leaving)
+	s.setWatched(false)
+}
+
+func (s *session) forgetInput(of *line) {
+	s.typed = slices.DeleteFunc(s.typed, func(waiting typed) bool { return waiting.from == of })
+}
+
+func (s *session) setWatched(watched bool) {
+	if s.watched && !watched {
+		s.left = wallClock()
+	}
+	s.watched = watched
+	s.skipUnwatched()
+	notify(s.room)
+}
+
+func (s *session) watch(by *line, watched bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.line != by {
+		return
+	}
+	s.setWatched(watched)
+	by.isAsked = by.isAsked || watched
+	notify(by.news)
+}
+
+func notify(signal chan struct{}) {
+	select {
+	case signal <- struct{}{}:
+	default:
+	}
+}
+
+func wallClock() time.Time {
+	return time.Now().Round(0)
 }

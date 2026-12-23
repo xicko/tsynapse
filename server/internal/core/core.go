@@ -25,6 +25,10 @@ type LinkModule interface {
 	LinkHandlers(nodeID string) map[string]nodelink.Handler
 }
 
+type NodeWatcher interface {
+	NodeChanged(ctx context.Context, nodeID string, used []nodelink.Capability)
+}
+
 type Dependencies struct {
 	Config   config.Hub
 	Database *pgxpool.Pool

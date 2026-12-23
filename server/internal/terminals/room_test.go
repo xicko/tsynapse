@@ -118,7 +118,7 @@ func TestTheHubPromisesOnlyTheRoomItHas(t *testing.T) {
 	t.Parallel()
 	const taken = nodelink.TerminalWindow * inputSize
 	rig := newRig(t)
-	rig.service.limits = impatient()
+	rig.runImpatiently()
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	first, _ := rig.joinWithWindow(opened.ID, smallestWindow)

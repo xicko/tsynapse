@@ -2401,6 +2401,10 @@
       "Terminal": {
         "additionalProperties": false,
         "properties": {
+          "away": {
+            "description": "The node is not connected, and the terminal waits there",
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -2413,6 +2417,10 @@
             "type": "string"
           },
           "nodeId": {
+            "type": "string"
+          },
+          "running": {
+            "description": "The program in front of the shell. Absent at a prompt and when the node is too old to say",
             "type": "string"
           }
         },

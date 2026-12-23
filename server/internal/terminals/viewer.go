@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -21,12 +23,24 @@ const (
 )
 
 type limits struct {
-	grace   time.Duration
+	alone   time.Duration
+	ended   time.Duration
+	sweep   time.Duration
+	retry   time.Duration
+	catchUp time.Duration
 	ping    time.Duration
 	silence time.Duration
 }
 
-var defaultLimits = limits{grace: 5 * time.Minute, ping: 30 * time.Second, silence: 2 * time.Minute}
+var defaultLimits = limits{
+	alone:   nodelink.TerminalLifeAlone,
+	ended:   nodelink.TerminalLifeAtAPrompt,
+	sweep:   time.Minute,
+	retry:   30 * time.Second,
+	catchUp: 2 * time.Second,
+	ping:    30 * time.Second,
+	silence: 2 * time.Minute,
+}
 
 type goodbye struct {
 	status websocket.StatusCode
@@ -42,8 +56,19 @@ type exitNotice struct {
 	ExitCode int `json:"exitCode"`
 }
 
+type replay struct {
+	Bytes    int    `json:"bytes"`
+	Complete bool   `json:"complete"`
+	Modes    string `json:"modes"`
+	Skipped  int64  `json:"skipped,omitempty"`
+}
+
 type replayNotice struct {
 	Replay replay `json:"replay"`
+}
+
+type nodeNotice struct {
+	Node string `json:"node"`
 }
 
 type inputNotice struct {
@@ -65,8 +90,9 @@ type viewer struct {
 	dismissal  chan goodbye
 	progress   atomic.Uint64
 	allowance  allowance
-	replay     replay
 	promised   int
+	isBehind   bool
+	knowsAway  bool
 	left       bool
 	concluded  bool
 	confirmed  bool
@@ -158,25 +184,29 @@ func (v *viewer) write(ctx context.Context) {
 	defer leave()
 	ticker := time.NewTicker(v.limits.ping)
 	defer ticker.Stop()
-	if v.allowance.limited() && v.announce(ctx, replayNotice{Replay: v.replay}) != nil {
-		return
-	}
+	v.waitForTheNode(ctx)
 	buffer := make([]byte, outputSize)
 	for {
+		next := v.session.next(v, buffer[:v.allowance.left(outputSize)])
+		if next.notice != nil {
+			if v.announce(ctx, next.notice) != nil {
+				return
+			}
+			continue
+		}
 		if room := v.session.promiseRoom(v); room > 0 && v.announce(ctx, inputNotice{Input: room}) != nil {
 			return
 		}
-		count, ended := v.session.next(v, buffer[:v.allowance.left(outputSize)])
-		if count > 0 {
-			v.allowance.spend(count)
-			if v.send(ctx, websocket.MessageBinary, buffer[:count]) != nil {
+		if next.count > 0 {
+			v.allowance.spend(next.count)
+			if v.send(ctx, websocket.MessageBinary, buffer[:next.count]) != nil {
 				return
 			}
-			v.session.delivered(v, count)
+			v.session.delivered(v, next.count)
 			continue
 		}
-		if ended != nil {
-			v.conclude(ctx, *ended)
+		if next.ended != nil {
+			v.conclude(ctx, *next.ended)
 			return
 		}
 		select {
@@ -192,6 +222,20 @@ func (v *viewer) write(ctx context.Context) {
 					leave()
 				}
 			})
+		}
+	}
+}
+
+func (v *viewer) waitForTheNode(ctx context.Context) {
+	enough := time.NewTimer(v.limits.catchUp)
+	defer enough.Stop()
+	for !v.session.isUpToDate() {
+		select {
+		case <-v.news:
+		case <-enough.C:
+			return
+		case <-ctx.Done():
+			return
 		}
 	}
 }
@@ -245,4 +289,11 @@ func (v *viewer) ping(ctx context.Context) error {
 
 func (s windowSize) valid() bool {
 	return s.Columns >= 1 && s.Columns <= largestSide && s.Rows >= 1 && s.Rows <= largestSide
+}
+
+func standing(isAway bool) string {
+	if isAway {
+		return "away"
+	}
+	return "linked"
 }

@@ -3,16 +3,19 @@ package terminals
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
 const (
@@ -26,11 +29,16 @@ const (
 
 type Service struct {
 	dependencies core.Dependencies
+	queries      *store.Queries
 	limits       limits
+
+	restoring  sync.Mutex
+	isRestored bool
 
 	mutex    sync.Mutex
 	stopping bool
 	sessions map[string]*session
+	opening  map[string]string
 	held     map[string]int
 	active   sync.WaitGroup
 }
@@ -38,27 +46,69 @@ type Service struct {
 func New(dependencies core.Dependencies) *Service {
 	return &Service{
 		dependencies: dependencies,
+		queries:      store.New(dependencies.Database),
 		limits:       defaultLimits,
 		sessions:     map[string]*session{},
+		opening:      map[string]string{},
 		held:         map[string]int{},
 	}
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	<-ctx.Done()
+	if err := s.restored(ctx); err != nil {
+		s.dependencies.Logger.Error("the terminals of the last run are looked up again when somebody asks", "error", err)
+	}
+	ticker := time.NewTicker(s.limits.sweep)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			s.leave()
+			return nil
+		case <-ticker.C:
+			s.sweep(s.dependencies.Now())
+		}
+	}
+}
+
+func (s *Service) sweep(now time.Time) {
+	for _, known := range s.all() {
+		if known.abandon(now, s.limits) {
+			s.dismiss(context.Background(), known, "the terminal was left alone")
+		}
+	}
+}
+
+func (s *Service) all() []*session {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	all := make([]*session, 0, len(s.sessions))
+	for _, known := range s.sessions {
+		all = append(all, known)
+	}
+	return all
+}
+
+func (s *Service) leave() {
 	s.mutex.Lock()
 	s.stopping = true
 	remaining := s.sessions
 	s.sessions = map[string]*session{}
 	s.mutex.Unlock()
 	for _, left := range remaining {
-		left.end(context.Background(), "the hub is stopping")
+		farewell := goodbye{status: statusGone, reason: errStopping.Error()}
+		if left.isKept {
+			farewell.status = websocket.StatusServiceRestart
+		}
+		left.end(context.Background(), errStopping, farewell)
 	}
 	s.active.Wait()
-	return nil
 }
 
 func (s *Service) open(ctx context.Context, owner, nodeID string, request nodelink.TerminalOpen) (Terminal, error) {
+	if err := s.restored(ctx); err != nil {
+		return Terminal{}, err
+	}
 	if !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityTerminal), nodeID) {
 		s.record(ctx, openAction, nodeID, core.Refused)
 		return Terminal{}, huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
@@ -69,13 +119,12 @@ func (s *Service) open(ctx context.Context, owner, nodeID string, request nodeli
 	}
 	opened, err := s.start(ctx, owner, nodeID, request)
 	if err != nil {
-		s.release(owner)
+		s.giveBack(owner)
 		s.record(ctx, openAction, nodeID, core.Failed)
 		return Terminal{}, err
 	}
 	s.record(ctx, openAction, nodeID, core.Succeeded)
-	go s.follow(opened)
-	return opened.terminal, nil
+	return opened.describe(), nil
 }
 
 func (s *Service) start(ctx context.Context, owner, nodeID string, request nodelink.TerminalOpen) (*session, error) {
@@ -83,27 +132,53 @@ func (s *Service) start(ctx context.Context, owner, nodeID string, request nodel
 	if err != nil {
 		return nil, err
 	}
+	request.KeepAs = id.String()
+	s.expect(request.KeepAs, nodeID)
+	defer s.expected(request.KeepAs)
 	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), nodeID, nodelink.MethodTerminalOpen, request)
 	if err != nil {
 		return nil, core.NodeError(err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, openTimeout)
-	defer cancel()
-	if err := stream.Receive(ctx, &nodelink.TerminalOutput{}); err != nil {
+	first, err := firstOutput(ctx, stream)
+	if err != nil {
 		stream.Close()
+		s.closeLater(nodeID, request.KeepAs)
 		return nil, core.NodeError(err)
 	}
+	now := s.dependencies.Now()
 	opened := newSession(Terminal{
-		ID:        id.String(),
+		ID:        request.KeepAs,
 		NodeID:    nodeID,
 		Directory: request.Directory,
-		CreatedAt: s.dependencies.Now().UTC(),
-	}, owner, stream)
-	if !s.add(opened) {
+		CreatedAt: now.UTC(),
+	}, owner, first.Kept != nil, now)
+	current := newLine(stream, false)
+	opened.join(current, first)
+	if opened.isKept {
+		if err := s.keep(ctx, opened); err != nil {
+			stream.Close()
+			s.closeLater(nodeID, request.KeepAs)
+			return nil, err
+		}
+	}
+	if !s.add(opened, current) {
 		stream.Close()
-		return nil, huma.Error503ServiceUnavailable("the hub is stopping")
+		s.closeLater(nodeID, request.KeepAs)
+		return nil, huma.Error503ServiceUnavailable(errStopping.Error())
 	}
 	return opened, nil
+}
+
+func (s *Service) expect(terminalID, nodeID string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.opening[terminalID] = nodeID
+}
+
+func (s *Service) expected(terminalID string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	delete(s.opening, terminalID)
 }
 
 func (s *Service) reserve(owner string) bool {
@@ -116,7 +191,7 @@ func (s *Service) reserve(owner string) bool {
 	return true
 }
 
-func (s *Service) release(owner string) {
+func (s *Service) giveBack(owner string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.letGo(owner)
@@ -129,28 +204,35 @@ func (s *Service) letGo(owner string) {
 	}
 }
 
-func (s *Service) add(opened *session) bool {
+func (s *Service) add(opened *session, current *line) bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.stopping {
 		return false
 	}
-	s.active.Add(1)
 	s.sessions[opened.terminal.ID] = opened
-	s.wait(opened, nil)
+	s.active.Go(func() { s.follow(opened, current) })
 	return true
 }
 
-func (s *Service) follow(opened *session) {
-	defer s.active.Done()
+func (s *Service) follow(opened *session, current *line) {
 	defer close(opened.recorded)
-	outcome := core.Succeeded
-	closedBy, err := opened.follow()
-	if err != nil {
-		outcome = core.Failed
-		s.dependencies.Logger.Warn("a terminal was lost", "node", opened.terminal.NodeID, "error", err)
+	defer opened.stop(nil)
+	exit, err := s.keepUp(opened, current)
+	if opened.isKept && errors.Is(err, errStopping) {
+		return
 	}
-	s.record(closedBy, closeAction, opened.terminal.NodeID, outcome)
+	outcome := core.Succeeded
+	if !errors.Is(err, errClosed) && !errors.Is(err, errStopping) {
+		if err != nil {
+			outcome = core.Failed
+			s.dependencies.Logger.Warn("a terminal was lost", "node", opened.terminal.NodeID, "error", err)
+		}
+		if hasViewer := opened.conclude(exit, err); err != nil && !hasViewer {
+			s.forget(opened)
+		}
+	}
+	s.record(opened.whoClosed(), closeAction, opened.terminal.NodeID, outcome)
 }
 
 func (s *Service) record(ctx context.Context, action, nodeID string, outcome core.Outcome) {
@@ -161,20 +243,24 @@ func (s *Service) record(ctx context.Context, action, nodeID string, outcome cor
 	}
 }
 
-func (s *Service) list(owner string) []Terminal {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
+func (s *Service) list(ctx context.Context, owner string) ([]Terminal, error) {
+	if err := s.restored(ctx); err != nil {
+		return nil, err
+	}
 	owned := []Terminal{}
-	for _, session := range s.sessions {
-		if session.owner == owner {
-			owned = append(owned, session.terminal)
+	for _, known := range s.all() {
+		if known.owner == owner {
+			owned = append(owned, known.describe())
 		}
 	}
 	slices.SortFunc(owned, func(a, b Terminal) int { return cmp.Compare(a.ID, b.ID) })
-	return owned
+	return owned, nil
 }
 
-func (s *Service) find(owner string, id string) (*session, error) {
+func (s *Service) find(ctx context.Context, owner, id string) (*session, error) {
+	if err := s.restored(ctx); err != nil {
+		return nil, err
+	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	found, exists := s.sessions[id]
@@ -184,13 +270,12 @@ func (s *Service) find(owner string, id string) (*session, error) {
 	return found, nil
 }
 
-func (s *Service) close(ctx context.Context, owner string, id string) error {
-	closing, err := s.find(owner, id)
+func (s *Service) close(ctx context.Context, owner, id string) error {
+	closing, err := s.find(ctx, owner, id)
 	if err != nil {
 		return err
 	}
-	s.forget(closing)
-	closing.end(ctx, "the terminal was closed")
+	s.dismiss(ctx, closing, errClosed.Error())
 	select {
 	case <-closing.recorded:
 		return nil
@@ -199,20 +284,31 @@ func (s *Service) close(ctx context.Context, owner string, id string) error {
 	}
 }
 
+func (s *Service) dismiss(closedBy context.Context, ending *session, reason string) {
+	ending.end(closedBy, errClosed, goodbye{status: statusGone, reason: reason})
+	s.forget(ending)
+}
+
 func (s *Service) forget(ended *session) {
 	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	if _, listed := s.sessions[ended.terminal.ID]; listed {
+	_, isListed := s.sessions[ended.terminal.ID]
+	if isListed {
 		delete(s.sessions, ended.terminal.ID)
 		s.letGo(ended.owner)
 	}
+	s.mutex.Unlock()
+	if isListed && ended.isKept {
+		s.closeLater(ended.terminal.NodeID, ended.terminal.ID)
+	}
 }
 
-func (s *Service) wait(unattended *session, last *viewer) {
-	unattended.detach(last, s.limits.grace, func() {
-		s.forget(unattended)
-		unattended.end(context.Background(), "the terminal was left alone")
-	})
+func (s *Service) closeLater(nodeID, terminalID string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.stopping {
+		return
+	}
+	s.active.Go(func() { s.closeOnNode(nodeID, terminalID) })
 }
 
 func (s *Service) arrive() bool {

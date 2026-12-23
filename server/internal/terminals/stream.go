@@ -41,7 +41,7 @@ func (s *Service) join(request *http.Request) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.find(owner, chi.URLParam(request, "terminalId"))
+	return s.find(request.Context(), owner, chi.URLParam(request, "terminalId"))
 }
 
 func (s *Service) show(request *http.Request, joined *session, arriving *viewer) {
@@ -53,11 +53,13 @@ func (s *Service) show(request *http.Request, joined *session, arriving *viewer)
 	if replaced != nil {
 		replaced.dismiss(statusReplaced, "the terminal was opened elsewhere")
 	}
-	if arriving.serve(request.Context()) {
+	joined.tellWhetherWatched()
+	if arriving.serve(request.Context()) || joined.isLost() {
 		s.forget(joined)
 		return
 	}
-	s.wait(joined, arriving)
+	joined.detach(arriving, s.dependencies.Now())
+	joined.tellWhetherWatched()
 }
 
 func writeProblem(response http.ResponseWriter, err error) {

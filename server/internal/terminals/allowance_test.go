@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
 func (r *rig) joinWithWindow(id string, window int) (*client, replay) {
@@ -46,14 +47,15 @@ func (c *client) wantNothingButTests(count int) {
 	}
 }
 
-func impatient() limits {
-	return limits{grace: time.Minute, ping: 50 * time.Millisecond, silence: patience}
+func (r *rig) runImpatiently() {
+	r.t.Helper()
+	r.run(time.Minute, 50*time.Millisecond, patience)
 }
 
 func TestOutputWaitsForAcknowledgements(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = impatient()
+	rig.runImpatiently()
 	opened, shell := rig.open()
 	client, _ := rig.joinWithWindow(opened.ID, smallestWindow)
 	printed := shell.printUntilBlocked(t, numbered(nodelink.TerminalFrameSize))
@@ -77,7 +79,7 @@ func TestOutputWaitsForAcknowledgements(t *testing.T) {
 func TestTheExitCodeWaitsForTheOutputBeforeIt(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = impatient()
+	rig.runImpatiently()
 	opened, shell := rig.open()
 	client, _ := rig.joinWithWindow(opened.ID, smallestWindow)
 	output := numbered(smallestWindow + nodelink.TerminalFrameSize)(0)
@@ -171,15 +173,15 @@ func TestTheReplayNoticeNamesWhatWasSeenBefore(t *testing.T) {
 	second.waitFor("before anybody looked and after")
 
 	long := strings.Repeat("x", nodelink.TerminalFrameSize)
-	for range replaySize/len(long) + 1 {
+	for range scrollback.Size/len(long) + 1 {
 		shell.mustPrint(t, long)
 	}
-	second.waitForBytes(replaySize + len(long) + len("before anybody looked and after"))
+	second.waitForBytes(scrollback.Size + len(long) + len("before anybody looked and after"))
 	second.drop()
 	rig.waitUntilAlone(opened.ID)
 	third, notice := rig.joinWithWindow(opened.ID, largestWindow)
-	if want := (replay{Bytes: replaySize}); notice != want {
+	if want := (replay{Bytes: scrollback.Size}); notice != want {
 		t.Fatalf("the third socket was told %+v, want %+v", notice, want)
 	}
-	third.waitForBytes(replaySize)
+	third.waitForBytes(scrollback.Size)
 }

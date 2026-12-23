@@ -7,11 +7,15 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
-const acknowledgeAfter = nodelink.TerminalWindow / 4
-
-var errProtocol = errors.New("the node broke the terminal protocol")
+var (
+	errProtocol = errors.New("the node broke the terminal protocol")
+	errClosed   = errors.New("the terminal was closed")
+	errStopping = errors.New("the hub is stopping")
+	errNotUsed  = errors.New("the hub no longer uses terminals on this node")
+)
 
 type ending struct {
 	exitCode int
@@ -21,108 +25,65 @@ type ending struct {
 type session struct {
 	terminal Terminal
 	owner    string
-	stream   *nodelink.Stream
-	window   *nodelink.Window
+	isKept   bool
 	running  context.Context
-	stop     context.CancelFunc
+	stop     context.CancelCauseFunc
 	recorded chan struct{}
 	input    chan struct{}
+	woken    chan struct{}
 
-	mutex          sync.Mutex
-	typed          []byte
-	resized        *windowSize
-	output         history
-	unacknowledged int
-	ending         *ending
-	viewer         *viewer
-	removed        bool
-	visits         int
-	expiry         *time.Timer
-	closedBy       context.Context
+	mutex     sync.Mutex
+	line      *line
+	typed     []byte
+	resized   *windowSize
+	output    scrollback.History
+	program   string
+	ending    *ending
+	viewer    *viewer
+	removed   bool
+	leftAt    time.Time
+	awaySince time.Time
+	closedBy  context.Context
 }
 
-func newSession(terminal Terminal, owner string, stream *nodelink.Stream) *session {
-	running, stop := context.WithCancel(context.Background())
+func newSession(terminal Terminal, owner string, isKept bool, now time.Time) *session {
+	running, stop := context.WithCancelCause(context.Background())
 	return &session{
 		terminal: terminal,
 		owner:    owner,
-		stream:   stream,
-		window:   nodelink.NewWindow(nodelink.TerminalWindow),
+		isKept:   isKept,
 		running:  running,
 		stop:     stop,
 		recorded: make(chan struct{}),
 		input:    make(chan struct{}, 1),
+		woken:    make(chan struct{}, 1),
+		leftAt:   now,
 		closedBy: context.Background(),
 	}
 }
 
-func (s *session) follow() (closedBy context.Context, err error) {
-	var forwarding sync.WaitGroup
-	defer forwarding.Wait()
-	defer s.stop()
-	forwarding.Go(s.forwardInput)
-	exit, err := s.receive()
+func (s *session) describe() Terminal {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.removed {
-		return s.closedBy, nil
-	}
-	s.ending = &ending{exitCode: exit.ExitCode, lost: err != nil}
-	s.tell()
-	return s.closedBy, err
+	described := s.terminal
+	described.Running = s.program
+	described.Away = s.isAway()
+	return described
 }
 
-func (s *session) receive() (nodelink.TerminalExit, error) {
-	defer s.stream.Close()
-	for {
-		var received nodelink.TerminalOutput
-		err := s.stream.Receive(context.Background(), &received)
-		if errors.Is(err, nodelink.ErrStreamEnded) {
-			break
-		}
-		if err != nil {
-			return nodelink.TerminalExit{}, err
-		}
-		if !s.accept(received) {
-			return nodelink.TerminalExit{}, errProtocol
-		}
-	}
-	var exit nodelink.TerminalExit
-	err := s.stream.Result(context.Background(), &exit)
-	return exit, err
+func (s *session) isAway() bool {
+	return !s.awaySince.IsZero()
 }
 
-func (s *session) accept(received nodelink.TerminalOutput) bool {
-	if len(received.Data) > nodelink.TerminalFrameSize || !s.window.Release(received.Acknowledged) {
-		return false
-	}
-	if len(received.Data) == 0 {
-		return true
-	}
+func (s *session) conclude(exit nodelink.TerminalExit, err error) (hasViewer bool) {
 	s.mutex.Lock()
-	s.output.append(received.Data)
-	s.unacknowledged++
-	withinWindow := s.unacknowledged <= nodelink.TerminalWindow
-	due := s.takeAcknowledgements()
+	defer s.mutex.Unlock()
+	s.ending = &ending{exitCode: exit.ExitCode, lost: err != nil}
+	s.letInputGo()
+	s.program = ""
+	s.awaySince = time.Time{}
 	s.tell()
-	s.mutex.Unlock()
-	s.acknowledge(due)
-	return withinWindow
-}
-
-func (s *session) takeAcknowledgements() int {
-	if s.unacknowledged < acknowledgeAfter || s.output.unseen() > replaySize {
-		return 0
-	}
-	due := s.unacknowledged
-	s.unacknowledged = 0
-	return due
-}
-
-func (s *session) acknowledge(count int) {
-	if count > 0 {
-		_ = s.stream.Send(context.Background(), nodelink.TerminalInput{Acknowledged: count})
-	}
+	return s.viewer != nil
 }
 
 func (s *session) tell() {
@@ -131,27 +92,46 @@ func (s *session) tell() {
 	}
 }
 
-func (s *session) next(reader *viewer, buffer []byte) (int, *ending) {
+type step struct {
+	notice any
+	count  int
+	ended  *ending
+}
+
+func (s *session) next(reader *viewer, buffer []byte) step {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.viewer != reader {
-		return 0, nil
+		return step{}
 	}
-	if s.output.unseen() > 0 {
-		return s.output.peek(buffer), nil
+	if reader.isBehind {
+		reader.isBehind = false
+		told := s.output.Rewind()
+		if reader.allowance.limited() {
+			return step{notice: replayNotice{Replay: replay(told)}}
+		}
 	}
-	return 0, s.ending
+	if away := s.isAway(); away != reader.knowsAway && reader.allowance.limited() {
+		reader.knowsAway = away
+		return step{notice: nodeNotice{Node: standing(away)}}
+	}
+	if s.output.Unread() > 0 {
+		return step{count: s.output.Peek(buffer)}
+	}
+	return step{ended: s.ending}
 }
 
 func (s *session) delivered(reader *viewer, count int) {
 	s.mutex.Lock()
 	due := 0
-	if s.viewer == reader {
-		s.output.advance(count)
+	if s.viewer == reader && !reader.isBehind {
+		s.output.Advance(count)
+		s.output.MarkSeen()
 		due = s.takeAcknowledgements()
 	}
+	current := s.line
 	s.mutex.Unlock()
-	s.acknowledge(due)
+	current.acknowledge(due)
 }
 
 func (s *session) attach(arriving *viewer) (replaced *viewer, refusal *goodbye) {
@@ -163,52 +143,70 @@ func (s *session) attach(arriving *viewer) (replaced *viewer, refusal *goodbye) 
 	if s.viewer != nil && !arriving.arrival.mayReplace(s.viewer.arrival) {
 		return nil, &goodbye{status: statusReplaced, reason: "the terminal is open elsewhere"}
 	}
-	if s.expiry != nil {
-		s.expiry.Stop()
-	}
 	replaced = s.viewer
 	s.viewer = arriving
-	s.visits++
-	arriving.replay = s.output.rewind()
+	arriving.isBehind = true
 	return replaced, nil
 }
 
-func (s *session) detach(leaving *viewer, grace time.Duration, expire func()) {
+func (s *session) detach(leaving *viewer, now time.Time) {
 	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	if s.viewer != leaving || s.removed {
-		return
+	due := 0
+	if s.viewer == leaving {
+		s.viewer = nil
+		s.leftAt = now
+		s.output.Skip()
+		due = s.takeAcknowledgements()
 	}
-	s.viewer = nil
-	visits := s.visits
-	s.expiry = time.AfterFunc(grace, func() {
-		if s.abandon(visits) {
-			expire()
-		}
-	})
+	current := s.line
+	s.mutex.Unlock()
+	current.acknowledge(due)
 }
 
-func (s *session) abandon(visits int) bool {
+func (s *session) isOverdue(now time.Time, limits limits) bool {
+	if s.isAway() && now.Sub(s.awaySince) >= limits.alone {
+		return true
+	}
+	switch {
+	case s.viewer != nil:
+		return false
+	case s.ending != nil:
+		return now.Sub(s.leftAt) >= limits.ended
+	default:
+		return !s.isKept && now.Sub(s.leftAt) >= limits.alone
+	}
+}
+
+func (s *session) abandon(now time.Time, limits limits) bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.viewer != nil || s.visits != visits || s.removed {
+	if s.removed || !s.isOverdue(now, limits) {
 		return false
 	}
 	s.removed = true
 	return true
 }
 
-func (s *session) end(closedBy context.Context, reason string) {
+func (s *session) isLost() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.ending != nil && s.ending.lost
+}
+
+func (s *session) whoClosed() context.Context {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.closedBy
+}
+
+func (s *session) end(closedBy context.Context, reason error, farewell goodbye) {
 	s.mutex.Lock()
 	s.closedBy = closedBy
 	s.removed = true
-	if s.expiry != nil {
-		s.expiry.Stop()
-	}
 	viewer := s.viewer
 	s.mutex.Unlock()
 	if viewer != nil {
-		viewer.dismiss(statusGone, reason)
+		viewer.dismiss(farewell.status, farewell.reason)
 	}
-	s.stream.Close()
+	s.stop(reason)
 }

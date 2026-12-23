@@ -25,6 +25,7 @@ const (
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
 	MethodAgentSync     = "agent.sync"
+	MethodTerminalSync  = "terminal.sync"
 
 	MethodFilesWaiting   = "files.waiting"
 	MethodFilesDelivered = "files.delivered"
@@ -41,6 +42,8 @@ const (
 	MethodADBConnect    = "adb.connect"
 	MethodADBRun        = "adb.run"
 	MethodTerminalOpen  = "terminal.open"
+	MethodTerminalJoin  = "terminal.join"
+	MethodTerminalClose = "terminal.close"
 	MethodAgentStart    = "agent.start"
 	MethodAgentSend     = "agent.send"
 	MethodAgentStop     = "agent.stop"
@@ -190,6 +193,17 @@ type TerminalOpen struct {
 	Directory string   `json:"directory,omitempty"`
 	Columns   uint16   `json:"columns"`
 	Rows      uint16   `json:"rows"`
+	KeepAs    string   `json:"keepAs,omitempty"`
+}
+
+type TerminalJoin struct {
+	TerminalID string `json:"terminalId"`
+	After      int64  `json:"after"`
+	Watched    bool   `json:"watched,omitempty"`
+}
+
+type TerminalClose struct {
+	TerminalID string `json:"terminalId"`
 }
 
 type TerminalInput struct {
@@ -197,11 +211,28 @@ type TerminalInput struct {
 	Columns      uint16 `json:"columns,omitempty"`
 	Rows         uint16 `json:"rows,omitempty"`
 	Acknowledged int    `json:"acknowledged,omitempty"`
+	Watched      *bool  `json:"watched,omitempty"`
 }
 
 type TerminalOutput struct {
-	Data         []byte `json:"data,omitempty"`
-	Acknowledged int    `json:"acknowledged,omitempty"`
+	Data         []byte         `json:"data,omitempty"`
+	Acknowledged int            `json:"acknowledged,omitempty"`
+	Kept         *TerminalPlace `json:"kept,omitempty"`
+	Running      *string        `json:"running,omitempty"`
+}
+
+type TerminalPlace struct {
+	From  int64  `json:"from"`
+	Seen  int64  `json:"seen"`
+	Modes string `json:"modes,omitempty"`
+}
+
+type TerminalSync struct {
+	Terminals []string `json:"terminals"`
+}
+
+type TerminalSyncResult struct {
+	Close []string `json:"close"`
 }
 
 type TerminalExit struct {

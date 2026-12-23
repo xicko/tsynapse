@@ -1807,12 +1807,16 @@ export interface components {
       readonly title?: string;
     };
     readonly Terminal: {
+      /** @description The node is not connected, and the terminal waits there */
+      readonly away?: boolean;
       /** Format: date-time */
       readonly createdAt: string;
       readonly directory?: string;
       /** Format: uuid */
       readonly id: string;
       readonly nodeId: string;
+      /** @description The program in front of the shell. Absent at a prompt and when the node is too old to say */
+      readonly running?: string;
     };
     readonly TerminalList: {
       readonly items: readonly components['schemas']['Terminal'][];

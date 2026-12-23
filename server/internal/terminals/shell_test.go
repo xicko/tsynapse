@@ -104,21 +104,22 @@ wait
 	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 }
 
-func TestADroppedSocketEndsAShellThatReadsNothing(t *testing.T) {
+func TestAShellThatReadsNothingCanBeLeftAndClosed(t *testing.T) {
 	t.Parallel()
 	rig := newShellRig(t, "stty raw -echo\necho shell=$$\nexec sleep 600\n")
-	rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 5 * time.Second}
+	rig.run(time.Minute, 50*time.Millisecond, 5*time.Second)
 	id := rig.openShell()
 	client := rig.join(id)
 	shell := client.process("shell")
 	client.paste(numbered(messageLimit)(0), 4)
 	time.Sleep(200 * time.Millisecond)
-	if !isRunning(shell) {
-		t.Fatal("the shell ended before the socket was dropped")
-	}
 	client.drop()
+	waitUntil(t, "the socket's handler ended", func() bool { return rig.sockets.Load() == 0 })
+	if !isRunning(shell) {
+		t.Fatal("the shell ended with the socket")
+	}
+	rig.request(me, http.MethodDelete, "/terminals/"+id, nil, http.StatusNoContent)
 	waitUntil(t, "the shell is gone", func() bool { return !isRunning(shell) })
-	waitUntil(t, "the terminal is gone", func() bool { return len(rig.list(me)) == 0 })
 }
 
 func TestFiftyMegabytesThroughASlowReader(t *testing.T) {

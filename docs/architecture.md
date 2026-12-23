@@ -74,14 +74,14 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A **stream** is a call that also exchanges data frames until either side ends it. Terminals use this.
 - Closing a call cancels the handler's context on the other side.
 - A reader that falls too far behind loses the stream: 256 frames, or 1 MiB for a terminal and 64 KiB for any other call. A slow reader never blocks the link.
-- Each side serves a limited number of requests at once. The limit counts per method, so a full method never holds up another. It is 256 for `terminal.open` and `agent.approval`, which stay open for long, and 32 for the rest. A request beyond it gets the error `unavailable`, and the caller may try again.
+- Each side serves a limited number of requests at once. The limit counts per method, so a full method never holds up another. It is 256 for `terminal.open`, `terminal.join` and `agent.approval`, which stay open for long, and 32 for the rest. A request beyond it gets the error `unavailable`, and the caller may try again.
 - Bytes count too: the requests that run and the answers that wait to be written. A method that holds 8 MiB of them takes no more requests until some are gone. For `agent.approval`, `agent.start` and `agent.send` it is 32 MiB.
 - A side always goes on reading, also while its own frames wait, so two busy sides cannot block each other. A side that keeps sending requests without reading the answers loses the link.
 - A frame waits for its turn as long as the link moves. It is written in pieces of 32 KiB, and each piece has 10 seconds, so a large frame may take as long as it needs on a slow line. If a piece cannot be written, the link ends, so an answer is never lost on a link that stays open.
 - When not a single byte arrived for 20 seconds, a side tests the link with the request `link.test`. No side serves that method, so the answer is the error `unknown_method`. The link ends when nothing arrives within 10 seconds after the request was written.
 - After sleep the link is tested within 5 seconds, and the answer has 5 seconds. A side knows that it slept when the clock on the wall moved at least 10 seconds further than its own timers.
 - A node without a link tries again after 1, 2, 4 and up to 60 seconds, with up to a fifth more by chance, so not all nodes come back in the same moment. It tries within 5 seconds when the computer woke up, when Tailscale connects, or when it gets other addresses, and then starts with short pauses again. `tsyn news` does the same.
-- A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
+- A terminal that somebody looks at must not lose output, so both sides of `terminal.open` and `terminal.join` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
 The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
 
@@ -92,7 +92,7 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - A look that takes more than 5 seconds does not hold up the link. macOS can ask on the screen before it lets a program open a folder, and nobody may be there to answer.
 - `unavailable` in both messages names what the owner allowed and does not work, with the reason. `GET /nodes` returns it as `unavailableCapabilities`, and the apps show it.
 - When somebody [allows or takes back](security.md#trust-from-the-app) something in the app, the hub changes the open link and tells the node with `node.trust`. The node starts only that part again, so agents that were refused before begin to work. A node that does not know the method links again when it is about agents.
-- A new offer changes the open link, so no terminal ends. The hub judges [trust](security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
+- A new offer changes the open link, so nothing that runs ends. The hub judges [trust](security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
 
 **Only one node of a computer works at a time.** The hub keeps one link for each device, so two nodes would close each other's link for ever, and the second one would end the agents of the first.
 
@@ -231,32 +231,50 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 ## Terminals
 
-`POST /terminals` starts the login shell of the node's account. `GET /terminals/{id}/stream` is its WebSocket, which is not in the OpenAPI document.
+`POST /terminals` starts the login shell of the node's account, which [lives there](#a-terminal-lives-on-its-computer). `GET /terminals/{id}/stream` is its WebSocket, which is not in the OpenAPI document.
 
 - Binary frames are bytes, in both directions. A client sends at most 1 MiB in one frame. The hub sends an empty frame now and then to test the connection.
 - A client sends its size as the text frame `{"columns":80,"rows":24}`, from 1 to 1000 each.
 - When the shell exits, the hub sends the rest of the output and then the text frame `{"exitCode":0}`. A shell that a signal ended reports 128 plus the signal.
-- Every socket starts with a replay of the last 256 KiB, so a client clears its screen when it connects.
+- Every socket starts with a replay of the last 256 KiB, so a client clears its screen when it connects. A replay can come again on the same socket, when a computer was away and printed more than that.
 - With `?window=<bytes>`, from 32768 to 1048576, the hub sends at most that many bytes ahead of the client, which reports what it has shown with the text frame `{"acknowledged":4096}`. A browser cannot pause a WebSocket, so without a window a program that prints a lot fills the memory of a phone. The exit code waits for the output before it.
 - A socket with a window starts with the text frame `{"replay":{"bytes":4096,"complete":true,"modes":""}}`. That many of the first bytes were sent to an earlier socket, so the client does not answer the questions that programs asked the terminal in them.
-- If `complete` is false, the replay starts in the middle of the output. `modes` then holds the escape sequences for what a program had switched on before that: the alternate screen, the mouse, the kind of arrow keys, bracketed paste and the like. The client resets its terminal and writes them first. Colours, the title and a scroll region from before the cut are lost until the program sets them again.
+- If `complete` is false, the replay starts in the middle of the output. `modes` then holds the escape sequences for what a program had switched on before that: the alternate screen, the mouse, the kind of arrow keys, bracketed paste and the like. The client resets its terminal and writes them first. Colours, the title and a scroll region from before the cut are lost until the program sets them again. `skipped` is the number of bytes before the replay that nobody saw and that are gone.
+- A socket with a window gets the text frame `{"node":"away"}` when the computer is not connected, and `{"node":"linked"}` when it is back. The socket stays open. What is typed in between is dropped, because a command that runs hours later would surprise.
 - A socket with a window is told how much it may type: the text frame `{"input":1048576}` adds that many bytes. A client keeps the rest of a long paste until there is room. Otherwise its acknowledgements would wait behind the paste, and the hub and the program would wait for each other.
 - One socket at a time. A newer one takes over. What the older one sent before is typed first, and nothing it sends later.
 - A client that connects again by itself adds `takeover=false`, and then it does not take a terminal that another client shows: the hub closes the socket with 4001. `viewer=<name>`, 1 to 64 letters, digits and hyphens, tells the hub which sockets are of the same client, so a client can always replace the socket it lost.
 - Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A client that keeps to the room it was given never gets there. A new size does not wait behind input.
 - A socket that does not answer a test within 2 minutes is lost, unless the program is still taking input from it. That includes an answer the hub cannot read because the input is full.
-- A terminal without a socket closes after 5 minutes. Its shell waits once 256 KiB of output is unseen.
+- A program is held back only while somebody looks and cannot follow. Without a socket it runs on, and the newest 256 KiB are kept.
 - A login has at most 32 terminals. `POST /terminals` then answers 409 until one is closed.
 
-| Close code | Meaning                                                | Client does                          |
-| ---------- | ------------------------------------------------------ | ------------------------------------ |
-| 1000       | the shell exited                                       | nothing                              |
-| 1008       | a text frame was not valid                             | fixes the frame                      |
-| 4001       | the terminal is open on another socket                 | waits for the person to take it back |
-| 4004       | the terminal is gone: closed, or its node disconnected | opens a new one                      |
-| any other  | the connection failed                                  | connects again                       |
+| Close code | Meaning                                                       | Client does                          |
+| ---------- | ------------------------------------------------------------- | ------------------------------------ |
+| 1000       | the shell exited                                              | nothing                              |
+| 1008       | a text frame was not valid                                    | fixes the frame                      |
+| 4001       | the terminal is open on another socket                        | waits for the person to take it back |
+| 4004       | the terminal is gone: closed, left alone, or its node stopped | opens a new one                      |
+| any other  | the connection failed, also 1012 when the hub starts again    | connects again                       |
 
-A terminal lives in the memory of the hub and as a process of the node. It ends when the hub stops or the node link drops.
+### A terminal lives on its computer
+
+The shell and its newest 256 KiB of output belong to the node (`node/terminal`, `scrollback`). A lost link, a restart of the hub, a closed app or a phone that sleeps ends nothing.
+
+- `terminal.open` with `keepAs`, the id that the hub chose, opens such a terminal. The first frame of the node then has `kept`, the place in the output where the stream goes on. The stream is only a view: when it ends, the shell goes on.
+- `terminal.join` takes the terminal up again after a break. The hub says up to where it has the output, and the node goes on there, or at the oldest that it kept, with the modes of the program.
+- The hub says with `watched` whether somebody looks. Only then does output cross the link, and only then can a slow reader hold the program back. Otherwise the node keeps the newest and says what runs in front of the shell, which `GET /terminals` returns as `running`.
+- The hub stores id, computer, owner and folder in the table `terminals`, and no output. After a restart it lists them as `away` until their computer is back, and joins them again.
+- After each new link the node sends its ids with `terminal.sync`. The hub answers which ones to close: those that were closed while the computer was away, and those that it does not know. A node ends its terminals only after such an answer, never because the hub does not answer.
+
+A terminal ends when:
+
+- somebody closes it. For a computer that is away this happens with its next link.
+- its shell ends. The exit code waits up to an hour for somebody to see it.
+- the node stops, or terminals are turned off on the computer or [taken back in the app](security.md#trust-from-the-app).
+- nobody looked at it for an hour while the shell waits at its prompt, or for 24 hours while a program runs. A job in the background counts as a program. The node measures this with the clock on the wall, so the time in which a laptop sleeps counts. The hub gives up a terminal whose computer is away for 24 hours.
+
+**Older versions.** A node that does not know `keepAs` answers without `kept`. Its terminals end with the link and with the hub, and the hub closes them after 24 hours without a socket. A node that keeps terminals behaves like an older one when the hub does not send `keepAs`. If a hub goes back to a version that does not know `terminal.sync`, the node ends what it kept, because nobody could reach it any more.
 
 ## Files
 

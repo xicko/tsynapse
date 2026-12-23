@@ -22,3 +22,11 @@ func sessionMembers(leader int) ([]int, error) {
 	}
 	return members, nil
 }
+
+func programName(process int) string {
+	details, err := unix.SysctlKinfoProc("kern.proc.pid", process)
+	if err != nil {
+		return ""
+	}
+	return unix.ByteSliceToString(details.Proc.P_comm[:])
+}

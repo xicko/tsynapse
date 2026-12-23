@@ -50,6 +50,11 @@ type link struct {
 
 func connect(t *testing.T, settings config.Node) *link {
 	t.Helper()
+	return linkTo(t, New(settings, slog.New(slog.DiscardHandler)).Handlers(nil))
+}
+
+func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
+	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
 	hubs := make(chan *nodelink.Peer, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -67,7 +72,7 @@ func connect(t *testing.T, settings config.Node) *link {
 	if err != nil {
 		t.Fatal(err)
 	}
-	node := nodelink.NewPeer(connection, "n", New(settings, logger).Handlers(nil), logger)
+	node := nodelink.NewPeer(connection, "n", handlers, logger)
 	ctx, cancel := context.WithCancel(context.Background())
 	finished := make(chan struct{})
 	go func() {

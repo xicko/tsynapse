@@ -91,6 +91,14 @@ func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
 	session.leave()
 }
 
+func (s *Service) tell(ctx context.Context, nodeID string, used []nodelink.Capability) {
+	for _, module := range s.modules {
+		if watcher, watches := module.(core.NodeWatcher); watches {
+			watcher.NodeChanged(ctx, nodeID, used)
+		}
+	}
+}
+
 func (s *Service) handlers(session *session) map[string]nodelink.Handler {
 	handlers := map[string]nodelink.Handler{nodelink.MethodHello: session.hello, nodelink.MethodOffer: session.offer}
 	for _, module := range s.modules {

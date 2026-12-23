@@ -21,6 +21,8 @@ type Terminal struct {
 	NodeID    string    `json:"nodeId"`
 	Directory string    `json:"directory,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
+	Running   string    `json:"running,omitempty" doc:"The program in front of the shell. Absent at a prompt and when the node is too old to say"`
+	Away      bool      `json:"away,omitempty" doc:"The node is not connected, and the terminal waits there"`
 }
 
 type TerminalList struct {
@@ -52,7 +54,11 @@ func (s *Service) listTerminals(ctx context.Context, _ *core.Empty) (*core.Outpu
 	if err != nil {
 		return nil, err
 	}
-	return &core.Output[TerminalList]{Body: TerminalList{Items: s.list(owner)}}, nil
+	items, err := s.list(ctx, owner)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[TerminalList]{Body: TerminalList{Items: items}}, nil
 }
 
 func (s *Service) openTerminal(ctx context.Context, input *OpenTerminalInput) (*core.Created[Terminal], error) {

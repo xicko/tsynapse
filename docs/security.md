@@ -21,7 +21,13 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 - Commands are argument arrays. Nothing is joined into a shell string.
 - A node runs only the capabilities enabled in its own config. `terminal`, `agent` and `notifications` are off by default.
-- A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown. It names the device that closed a terminal. A terminal that ended by itself, was left alone, or was lost with its node or the hub has no such device, so `system` closed it.
+- A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown. It names the device that closed a terminal. A terminal that ended by itself, was left alone, or was lost with its node has no such device, so `system` closed it.
+- A terminal goes on without a link, a hub or a screen, so it is a shell with the owner's rights that waits. This is what keeps it from strangers:
+  - Every return to it checks the login again, and the hub checks on each new link that the computer is still trusted with `terminal`. The terminals of a login that is no longer allowed end when the hub starts.
+  - The node hands it only to the device of the hub that opened it. Another computer that names its id gets nothing, and changes nothing.
+  - Taking `terminal` back ends it at once. If the computer is away, it ends with the next link, or by the limits below.
+  - It ends an hour after somebody last looked when the shell waits at its prompt, and after 24 hours when a program runs, also when the hub never comes back.
+  - Its output is only in the memory of the node and of the hub, at most 256 KiB in each. The database has the id, the computer, the login and the folder. The name of the running program is not stored.
 - Closing a terminal ends every process in its session, also those started with `nohup`. A shell never sees the node's `TSYN_` settings.
 - The app does not trust the output of a terminal:
   - A link opens only after a question that names its real host and shows the whole address, and only for `http` and `https`.
@@ -69,7 +75,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - `TSYN_TRUSTED_NODES` always counts and can only be changed on the hub. The app shows it as set there.
 - The audit log has `node.allow` and `node.withdraw` with the device that asked, also when it was refused. All other devices get an urgent message with the name of the device, so a stolen phone does not do it in silence.
 - The app asks what this means and then for the fingerprint, face or code of the phone.
-- Taking back `terminal` ends the terminals of that computer, and taking back `agent` stops its agents. Other computers notice nothing.
+- Taking back `terminal` ends the terminals of that computer with everything that runs in them, and taking back `agent` stops its agents. Other computers notice nothing.
 
 **What it does not stop.**
 

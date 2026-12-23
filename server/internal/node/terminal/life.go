@@ -1,0 +1,57 @@
+package terminal
+
+import (
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type limits struct {
+	alone    time.Duration
+	atPrompt time.Duration
+	look     time.Duration
+}
+
+var defaultLimits = limits{
+	alone:    nodelink.TerminalLifeAlone,
+	atPrompt: nodelink.TerminalLifeAtAPrompt,
+	look:     2 * time.Second,
+}
+
+func (l limits) isOver(now, left, active time.Time, hasProgram bool) bool {
+	if now.Sub(left) >= l.alone {
+		return true
+	}
+	return !hasProgram && now.Sub(left) >= l.atPrompt && now.Sub(active) >= l.atPrompt
+}
+
+func (s *session) look(now time.Time, limits limits) (isOver bool) {
+	running := ""
+	if s.alive.Err() == nil {
+		running = s.console.running()
+	}
+	s.mutex.Lock()
+	if s.exit == nil && s.running != running {
+		s.running = running
+		s.tell()
+	}
+	if s.running != "" {
+		s.active = now
+	}
+	watched, left, active := s.watched, s.left, s.active
+	s.mutex.Unlock()
+	if watched || !limits.isOver(now, left, active, running != "") {
+		return false
+	}
+	if now.Sub(left) < limits.alone && s.alive.Err() == nil && s.console.hasOthers() {
+		s.touch(now)
+		return false
+	}
+	return true
+}
+
+func (s *session) touch(now time.Time) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.active = now
+}

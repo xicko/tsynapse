@@ -1,4 +1,4 @@
-package terminals
+package scrollback
 
 import (
 	"bytes"

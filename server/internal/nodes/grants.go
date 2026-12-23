@@ -190,12 +190,15 @@ func (t trust) describe(node candidate, grants []store.NodeGrant) *NodeTrust {
 
 func (s *Service) settle(ctx context.Context, node candidate, row store.Node, changed nodelink.Capability) {
 	defer s.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
+	reached := s.trust.judge(node, converted[nodelink.Capability](row.Capabilities))
 	link, linked := s.registry.Link(node.id)
+	if linked {
+		link.Use(reached.used)
+	}
+	s.tell(ctx, node.id, reached.used)
 	if !linked {
 		return
 	}
-	reached := s.trust.judge(node, converted[nodelink.Capability](row.Capabilities))
-	link.Use(reached.used)
 	if !link.Uses(changed) {
 		link.End(changed)
 	}
@@ -206,7 +209,8 @@ func (s *Service) settle(ctx context.Context, node candidate, row store.Node, ch
 		return
 	}
 	s.dependencies.Logger.Info("a node has to link again to learn what it may do", "node", node.id, "reason", err)
-	if changed == nodelink.CapabilityAgent {
+	isOlder := nodelink.HasCode(err, nodelink.CodeUnknownMethod)
+	if changed == nodelink.CapabilityAgent || changed == nodelink.CapabilityTerminal && !isOlder {
 		link.Close()
 	}
 }

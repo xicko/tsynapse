@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
 func TestASlowReaderHoldsTheShellBack(t *testing.T) {
@@ -68,7 +69,7 @@ func TestABlockedPasteDoesNotDelayTheEnd(t *testing.T) {
 func TestASilentSocketIsLeft(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 200 * time.Millisecond}
+	rig.run(2*time.Second, 50*time.Millisecond, 200*time.Millisecond)
 	opened, shell := rig.open()
 	rig.join(opened.ID)
 	shell.wantClosed(t)
@@ -77,7 +78,7 @@ func TestASilentSocketIsLeft(t *testing.T) {
 func TestAQuietSocketIsKept(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 5 * time.Second}
+	rig.run(time.Minute, 20*time.Millisecond, 5*time.Second)
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
 	if kind, message, err := client.read(); err != nil || kind != websocket.MessageBinary || len(message) != 0 {
@@ -94,7 +95,7 @@ func TestAQuietSocketIsKept(t *testing.T) {
 func TestBlockedInputDelaysNoOutput(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 20 * time.Millisecond, silence: 5 * time.Second}
+	rig.run(time.Minute, 20*time.Millisecond, 5*time.Second)
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
@@ -115,7 +116,7 @@ func TestANodeThatIgnoresTheWindowLosesTheTerminal(t *testing.T) {
 	t.Parallel()
 	cases := map[string]func(*shell){
 		"too much output": func(shell *shell) {
-			for range 2*replaySize/nodelink.TerminalFrameSize + 2*nodelink.TerminalWindow {
+			for range 2*scrollback.Size/nodelink.TerminalFrameSize + 2*nodelink.TerminalWindow {
 				_ = shell.stream.Send(t.Context(), nodelink.TerminalOutput{Data: make([]byte, nodelink.TerminalFrameSize)})
 			}
 		},
@@ -129,7 +130,8 @@ func TestANodeThatIgnoresTheWindowLosesTheTerminal(t *testing.T) {
 	for name, misbehave := range cases {
 		t.Run(name, func(t *testing.T) {
 			rig := newRig(t)
-			_, shell := rig.open()
+			opened, shell := rig.open()
+			rig.joinWithWindow(opened.ID, smallestWindow)
 			misbehave(shell)
 			shell.wantClosed(t)
 			rig.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Failed))
@@ -176,7 +178,7 @@ func TestSocketsThatCompeteLoseNothing(t *testing.T) {
 	client := rig.join(opened.ID)
 	client.waitFor(numbered(size)(parts - 1))
 	<-printing
-	if got := client.shown.String(); len(got) < replaySize || !strings.HasSuffix(everything.String(), got) {
+	if got := client.shown.String(); len(got) < scrollback.Size || !strings.HasSuffix(everything.String(), got) {
 		t.Fatalf("the last socket received %d bytes that are not the end of the output", len(got))
 	}
 	shell.wantOpen(t)

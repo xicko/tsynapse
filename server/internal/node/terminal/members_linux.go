@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 func sessionMembers(leader int) ([]int, error) {
@@ -37,4 +38,12 @@ func stateOf(details []byte) byte {
 		return 0
 	}
 	return details[name+2]
+}
+
+func programName(process int) string {
+	name, err := os.ReadFile(filepath.Join("/proc", strconv.Itoa(process), "comm"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(name))
 }

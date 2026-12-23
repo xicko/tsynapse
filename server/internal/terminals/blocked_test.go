@@ -51,7 +51,7 @@ func TestALostSocketIsNoticedWhileItsInputIsBlocked(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			rig := newRig(t)
-			rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 5 * time.Second}
+			rig.run(2*time.Second, 50*time.Millisecond, 5*time.Second)
 			opened, shell := rig.open()
 			shell.acknowledgeByHand()
 			client := rig.join(opened.ID)
@@ -68,7 +68,7 @@ func TestALostSocketIsNoticedWhileItsInputIsBlocked(t *testing.T) {
 func TestASlowProgramKeepsItsSocket(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 50 * time.Millisecond, silence: 4 * time.Second}
+	rig.run(time.Minute, 50*time.Millisecond, 4*time.Second)
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
@@ -132,7 +132,7 @@ func TestAReplacedSocketCannotTypeAnyMore(t *testing.T) {
 func TestOutputDoesNotWaitForAnAnswerToTheTest(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: time.Minute, ping: 100 * time.Millisecond, silence: 8 * time.Second}
+	rig.run(time.Minute, 100*time.Millisecond, 8*time.Second)
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
@@ -154,7 +154,7 @@ func TestTheHubHoldsALimitedAmountOfInput(t *testing.T) {
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	rig.join(opened.ID).paste(numbered(messageLimit)(0), 16)
-	found, err := rig.service.find(me, opened.ID)
+	found, err := rig.service.find(t.Context(), me, opened.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestANewSizeDoesNotWaitBehindBlockedInput(t *testing.T) {
 	shell.waitUntilBlocked(t)
 	client.send(websocket.MessageText, `{"columns":90,"rows":30}`)
 	client.send(websocket.MessageText, `{"columns":120,"rows":40}`)
-	found, err := rig.service.find(me, opened.ID)
+	found, err := rig.service.find(t.Context(), me, opened.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestAReplacedSocketIsToldSoWhileItTypes(t *testing.T) {
 	if got := shell.input(t); string(got.Data) != "before" {
 		t.Fatalf("the shell received %q", got.Data)
 	}
-	found, err := rig.service.find(me, opened.ID)
+	found, err := rig.service.find(t.Context(), me, opened.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

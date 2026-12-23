@@ -31,6 +31,11 @@ func (s *session) queue(author *viewer, message []byte) (settled bool) {
 	if s.viewer != author || len(message) == 0 {
 		return true
 	}
+	if s.line == nil {
+		author.promised = max(0, author.promised-len(message))
+		notify(author.news)
+		return true
+	}
 	if len(s.typed) >= waitingInput {
 		return false
 	}
@@ -68,26 +73,26 @@ func (s *session) resize(author *viewer, size windowSize) {
 	}
 }
 
-func (s *session) forwardInput() {
-	for s.waitForInput() {
-		if s.window.Acquire(s.running) != nil {
+func (s *session) forwardInput(ctx context.Context, to *line) {
+	for s.waitForInput(ctx) {
+		if to.window.Acquire(ctx) != nil {
 			return
 		}
-		if s.stream.Send(context.Background(), s.takeInput()) != nil {
+		if to.stream.Send(context.Background(), s.takeInput()) != nil {
 			return
 		}
 	}
 }
 
-func (s *session) waitForInput() bool {
+func (s *session) waitForInput(ctx context.Context) bool {
 	for !s.hasInput() {
 		select {
 		case <-s.input:
-		case <-s.running.Done():
+		case <-ctx.Done():
 			return false
 		}
 	}
-	return true
+	return ctx.Err() == nil
 }
 
 func (s *session) hasInput() bool {

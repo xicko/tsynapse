@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,6 +23,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -39,14 +39,20 @@ const (
 )
 
 type rig struct {
-	t       *testing.T
-	fixture *coretest.Fixture
-	service *Service
-	address string
-	shells  chan *shell
-	node    *websocket.Conn
-	device  string
-	sockets atomic.Int64
+	t        *testing.T
+	fixture  *coretest.Fixture
+	registry *nodelink.Registry
+	service  *Service
+	address  string
+	shells   chan *shell
+	node     *linkedNode
+	device   string
+	sockets  atomic.Int64
+}
+
+type linkedNode struct {
+	*websocket.Conn
+	peer *nodelink.Peer
 }
 
 func newRig(t *testing.T) *rig {
@@ -58,54 +64,93 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) build(handlers map[string]nodelink.Handler) {
 	r.t.Helper()
-	registry := nodelink.NewRegistry()
-	r.fixture = coretest.New(nil)
-	r.fixture.Dependencies.Nodes = registry
-	r.service = New(r.fixture.Dependencies)
+	r.fixture = coretest.New(databasetest.New(r.t))
+	r.startHub()
+	r.linkNode(handlers)
+}
+
+func (r *rig) startHub() {
+	r.t.Helper()
+	r.registry = nodelink.NewRegistry()
+	r.fixture.Dependencies.Nodes = r.registry
+	registry, service := r.registry, New(r.fixture.Dependencies)
+	r.service = service
+	r.t.Cleanup(service.leave)
 
 	router := chi.NewRouter()
-	router.Get("/link", func(response http.ResponseWriter, request *http.Request) {
+	router.Get("/link/{nodeId}", func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)
 		if err != nil {
 			r.t.Error(err)
 			return
 		}
-		peer := nodelink.NewPeer(connection, "h", nil, slog.New(slog.DiscardHandler))
-		link := registry.Add(nodeID, []nodelink.Capability{nodelink.CapabilityTerminal}, peer)
+		linked := chi.URLParam(request, "nodeId")
+		peer := nodelink.NewPeer(connection, "h", service.LinkHandlers(linked), slog.New(slog.DiscardHandler))
+		link := registry.Add(linked, []nodelink.Capability{nodelink.CapabilityTerminal}, peer)
 		defer registry.Remove(link)
 		_ = peer.Run(request.Context())
 	})
 	router.Group(func(guarded chi.Router) {
 		guarded.Use(identify, r.countSockets)
-		r.service.Register(humachi.New(guarded, huma.DefaultConfig("test", "1")), guarded)
+		service.Register(humachi.New(guarded, huma.DefaultConfig("test", "1")), guarded)
 	})
 	server := httptest.NewServer(router)
 	r.t.Cleanup(server.Close)
 	r.address = server.URL
-	r.linkNode(handlers)
-	waitUntil(r.t, "the node is linked", func() bool {
-		return len(registry.WithCapability(nodelink.CapabilityTerminal)) == 1
-	})
 }
 
-func (r *rig) linkNode(handlers map[string]nodelink.Handler) {
+func (r *rig) run(alone, ping, silence time.Duration) (stop func()) {
 	r.t.Helper()
-	connection, _, err := websocket.Dial(r.t.Context(), r.socket("/link"), nil)
-	if err != nil {
-		r.t.Fatal(err)
+	r.service.limits = limits{
+		alone:   alone,
+		ended:   alone,
+		sweep:   50 * time.Millisecond,
+		retry:   50 * time.Millisecond,
+		catchUp: patience,
+		ping:    ping,
+		silence: silence,
 	}
-	r.node = connection
-	peer := nodelink.NewPeer(connection, "n", handlers, slog.New(slog.DiscardHandler))
 	ctx, cancel := context.WithCancel(context.Background())
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		_ = peer.Run(ctx)
+		_ = r.service.Run(ctx)
+	}()
+	stop = func() {
+		cancel()
+		<-finished
+	}
+	r.t.Cleanup(stop)
+	return stop
+}
+
+func (r *rig) linkNode(handlers map[string]nodelink.Handler) {
+	r.t.Helper()
+	r.node = r.linkAs(nodeID, handlers)
+}
+
+func (r *rig) linkAs(id string, handlers map[string]nodelink.Handler) *linkedNode {
+	r.t.Helper()
+	connection, _, err := websocket.Dial(r.t.Context(), r.socket("/link/"+id), nil)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	linked := &linkedNode{Conn: connection, peer: nodelink.NewPeer(connection, "n", handlers, slog.New(slog.DiscardHandler))}
+	ctx, cancel := context.WithCancel(context.Background())
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		_ = linked.peer.Run(ctx)
 	}()
 	r.t.Cleanup(func() {
 		cancel()
 		<-finished
 	})
+	registry := r.registry
+	waitUntil(r.t, "the node is linked", func() bool {
+		return slices.Contains(registry.WithCapability(nodelink.CapabilityTerminal), id)
+	})
+	return linked
 }
 
 func identify(next http.Handler) http.Handler {
@@ -211,14 +256,27 @@ func (r *rig) join(id string) *client {
 
 func (r *rig) waitUntilAlone(id string) {
 	r.t.Helper()
-	found, err := r.service.find(me, id)
+	found, err := r.service.find(r.t.Context(), me, id)
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	waitUntil(r.t, "a socket came and went", func() bool {
 		found.mutex.Lock()
 		defer found.mutex.Unlock()
-		return found.visits > 0 && found.viewer == nil
+		return found.leftAt.After(found.terminal.CreatedAt) && found.viewer == nil
+	})
+}
+
+func (r *rig) waitUntilReceived(id string, count int) {
+	r.t.Helper()
+	found, err := r.service.find(r.t.Context(), me, id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	waitUntil(r.t, fmt.Sprintf("the hub received %d bytes", count), func() bool {
+		found.mutex.Lock()
+		defer found.mutex.Unlock()
+		return found.output.End() == int64(count)
 	})
 }
 
@@ -306,144 +364,6 @@ func (c *client) send(kind websocket.MessageType, message string) {
 
 func (c *client) drop() {
 	_ = c.connection.CloseNow()
-}
-
-type shell struct {
-	request nodelink.TerminalOpen
-	stream  *nodelink.Stream
-	window  *nodelink.Window
-	inputs  chan nodelink.TerminalInput
-	closed  <-chan struct{}
-	exit    chan int
-	manual  bool
-	mutex   sync.Mutex
-}
-
-func (r *rig) serveShell(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
-	started := &shell{
-		stream: stream,
-		window: nodelink.NewWindow(nodelink.TerminalWindow),
-		inputs: make(chan nodelink.TerminalInput, 4096),
-		closed: ctx.Done(),
-		exit:   make(chan int, 1),
-	}
-	if err := json.Unmarshal(body, &started.request); err != nil {
-		return nil, err
-	}
-	switch started.request.Directory {
-	case "/missing":
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer")
-	case "/slow":
-		r.shells <- started
-		<-ctx.Done()
-		return nil, ctx.Err()
-	}
-	if err := stream.Send(context.Background(), nodelink.TerminalOutput{}); err != nil {
-		return nil, err
-	}
-	r.shells <- started
-	go started.listen(ctx)
-	select {
-	case code := <-started.exit:
-		return nodelink.TerminalExit{ExitCode: code}, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
-}
-
-func (s *shell) listen(ctx context.Context) {
-	for {
-		var input nodelink.TerminalInput
-		if s.stream.Receive(ctx, &input) != nil {
-			return
-		}
-		s.window.Release(input.Acknowledged)
-		if len(input.Data) == 0 && input.Columns == 0 {
-			continue
-		}
-		s.inputs <- input
-		if !s.acknowledgesByHand() {
-			_ = s.stream.Send(context.Background(), nodelink.TerminalOutput{Acknowledged: 1})
-		}
-	}
-}
-
-func (s *shell) acknowledgeByHand() {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	s.manual = true
-}
-
-func (s *shell) acknowledgesByHand() bool {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	return s.manual
-}
-
-func (s *shell) print(ctx context.Context, output string) error {
-	if err := s.window.Acquire(ctx); err != nil {
-		return err
-	}
-	return s.stream.Send(context.Background(), nodelink.TerminalOutput{Data: []byte(output)})
-}
-
-func (s *shell) mustPrint(t *testing.T, output string) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), patience)
-	defer cancel()
-	if err := s.print(ctx, output); err != nil {
-		t.Fatalf("print %d bytes: %v", len(output), err)
-	}
-}
-
-func (s *shell) printUntilBlocked(t *testing.T, part func(int) string) string {
-	t.Helper()
-	var printed strings.Builder
-	for index := 0; ; index++ {
-		ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
-		output := part(index)
-		err := s.print(ctx, output)
-		cancel()
-		if errors.Is(err, context.DeadlineExceeded) {
-			return printed.String()
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		printed.WriteString(output)
-		if printed.Len() > 64<<20 {
-			t.Fatal("the shell was never slowed down")
-		}
-	}
-}
-
-func (s *shell) input(t *testing.T) nodelink.TerminalInput {
-	t.Helper()
-	select {
-	case input := <-s.inputs:
-		return input
-	case <-time.After(patience):
-		t.Fatal("no input arrived")
-		return nodelink.TerminalInput{}
-	}
-}
-
-func (s *shell) wantClosed(t *testing.T) {
-	t.Helper()
-	select {
-	case <-s.closed:
-	case <-time.After(patience):
-		t.Fatal("the shell was not closed")
-	}
-}
-
-func (s *shell) wantOpen(t *testing.T) {
-	t.Helper()
-	select {
-	case <-s.closed:
-		t.Fatal("the shell was closed")
-	default:
-	}
 }
 
 func numbered(size int) func(int) string {

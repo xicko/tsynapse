@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"sync"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -16,11 +19,16 @@ const forgottenAfter = 10 * time.Minute
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
+	limits   limits
 	usage    usage
+
+	mutex  sync.Mutex
+	closed bool
+	kept   map[string]*session
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{settings: settings, logger: logger}
+	return &Executor{settings: settings, logger: logger, limits: defaultLimits, kept: map[string]*session{}}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -42,17 +50,23 @@ func (e *Executor) Busy() string {
 	return ""
 }
 
-func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{nodelink.MethodTerminalOpen: e.open}
+func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodTerminalOpen: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+			return e.open(ctx, hub, body, stream)
+		},
+		nodelink.MethodTerminalJoin: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+			return e.join(ctx, hub, body, stream)
+		},
+		nodelink.MethodTerminalClose: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return nil, e.close(ctx, hub, body)
+		},
+	}
 }
 
-func (e *Executor) Run(context.Context, node.Caller) error {
-	return nil
-}
-
-func (e *Executor) open(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+func (e *Executor) open(ctx context.Context, hub node.Caller, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	var request nodelink.TerminalOpen
-	if err := json.Unmarshal(body, &request); err != nil {
+	if err := json.Unmarshal(body, &request); err != nil || request.KeepAs != "" && uuid.Validate(request.KeepAs) != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
 	}
 	if request.Columns == 0 || request.Rows == 0 {
@@ -67,10 +81,54 @@ func (e *Executor) open(ctx context.Context, body json.RawMessage, stream *nodel
 		e.logger.Error("start a shell", "error", err)
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the shell could not be started")
 	}
-	defer e.usage.open()()
-	exitCode, err := newSession(console, stream, &e.usage, e.logger).run(ctx)
-	if err != nil {
+	opened := newSession(request.KeepAs, node.HubOf(hub), console, &e.usage, e.logger)
+	go opened.live()
+	if !opened.isKept() {
+		return serveOnce(ctx, opened, stream)
+	}
+	if err := e.keep(ctx, opened); err != nil {
+		opened.end(err)
+		<-opened.over
 		return nil, err
 	}
-	return nodelink.TerminalExit{ExitCode: exitCode}, nil
+	return opened.serve(ctx, stream, 0, false)
+}
+
+func serveOnce(ctx context.Context, opened *session, stream *nodelink.Stream) (any, error) {
+	exit, err := opened.serve(ctx, stream, 0, true)
+	if err != nil {
+		opened.end(err)
+	}
+	<-opened.over
+	return exit, err
+}
+
+func (e *Executor) join(ctx context.Context, hub node.Caller, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+	var request nodelink.TerminalJoin
+	if err := json.Unmarshal(body, &request); err != nil || request.After < 0 {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+	}
+	found := e.find(hub, request.TerminalID)
+	if found == nil {
+		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the terminal is not open on this computer")
+	}
+	return found.serve(ctx, stream, request.After, request.Watched)
+}
+
+func (e *Executor) close(ctx context.Context, hub node.Caller, body json.RawMessage) error {
+	var request nodelink.TerminalClose
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+	}
+	closing := e.find(hub, request.TerminalID)
+	if closing == nil {
+		return nil
+	}
+	go e.end(errClosed, closing)
+	select {
+	case <-closing.forgotten:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }

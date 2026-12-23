@@ -14,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
 
 func TestOpenListAndClose(t *testing.T) {
@@ -165,9 +166,9 @@ func TestReconnectReplaysTheLastPart(t *testing.T) {
 	second := rig.join(opened.ID)
 	second.waitForBytes(1)
 	shell.mustPrint(t, "and on")
-	want := printed.String()[printed.Len()-replaySize:] + "and on"
+	want := printed.String()[printed.Len()-scrollback.Size:] + "and on"
 	if got := second.waitForBytes(len(want)); got != want {
-		t.Fatalf("replayed %d bytes that start with %q, want the last %d", len(got), got[:40], replaySize)
+		t.Fatalf("replayed %d bytes that start with %q, want the last %d", len(got), got[:40], scrollback.Size)
 	}
 	second.send(websocket.MessageBinary, "x")
 	if got := shell.input(t); string(got.Data) != "x" {
@@ -175,20 +176,27 @@ func TestReconnectReplaysTheLastPart(t *testing.T) {
 	}
 }
 
-func TestNothingIsLostWhileNobodyLooks(t *testing.T) {
+func TestAProgramIsNotHeldBackWhileNobodyLooks(t *testing.T) {
 	t.Parallel()
+	const parts = 200
 	rig := newRig(t)
 	opened, shell := rig.open()
 	rig.join(opened.ID).drop()
 	rig.waitUntilAlone(opened.ID)
 
-	printed := shell.printUntilBlocked(t, numbered(nodelink.TerminalFrameSize))
-	if len(printed) < replaySize || len(printed) > replaySize+nodelink.TerminalWindow*nodelink.TerminalFrameSize {
-		t.Fatalf("the shell printed %d bytes before it was held back", len(printed))
+	var printed strings.Builder
+	for index := range parts {
+		part := numbered(nodelink.TerminalFrameSize)(index)
+		shell.mustPrint(t, part)
+		printed.WriteString(part)
 	}
-	client := rig.join(opened.ID)
-	if got := client.waitForBytes(len(printed)); got != printed {
-		t.Fatalf("the client received %d bytes, want all %d in order", len(got), len(printed))
+	rig.waitUntilReceived(opened.ID, printed.Len())
+	client, told := rig.joinWithWindow(opened.ID, largestWindow)
+	if want := (replay{Skipped: int64(printed.Len() - scrollback.Size)}); told != want {
+		t.Fatalf("the socket was told %+v, want %+v", told, want)
+	}
+	if got := client.waitForBytes(scrollback.Size); got != printed.String()[printed.Len()-scrollback.Size:] {
+		t.Fatalf("the client received %d bytes that are not the newest", len(got))
 	}
 	shell.mustPrint(t, "awake")
 	client.waitFor("awake")
@@ -225,7 +233,7 @@ func TestAnUnseenEndIsKept(t *testing.T) {
 func TestATerminalLeftAloneIsClosed(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits.grace = 2 * time.Second
+	rig.run(2*time.Second, defaultLimits.ping, defaultLimits.silence)
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
 	time.Sleep(3 * time.Second)
@@ -288,7 +296,7 @@ func TestARequestWithoutAnUpgradeChangesNothing(t *testing.T) {
 func TestTheNewestSocketTakesOver(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits.grace = 2 * time.Second
+	rig.run(2*time.Second, defaultLimits.ping, defaultLimits.silence)
 	opened, shell := rig.open()
 	first := rig.join(opened.ID)
 	shell.mustPrint(t, "hello ")
@@ -351,17 +359,12 @@ func TestALostNodeEndsTheTerminal(t *testing.T) {
 func TestStoppingTheHubEndsEverything(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	ctx, stop := context.WithCancel(t.Context())
-	stopped := make(chan error, 1)
-	go func() { stopped <- rig.service.Run(ctx) }()
+	stop := rig.run(time.Minute, defaultLimits.ping, defaultLimits.silence)
 	opened, watched := rig.open()
 	_, unwatched := rig.open()
 	client := rig.join(opened.ID)
-	stop()
+	go stop()
 	client.wantClosed(statusGone)
-	if err := <-stopped; err != nil {
-		t.Fatal(err)
-	}
 	watched.wantClosed(t)
 	unwatched.wantClosed(t)
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(openAction, core.Succeeded),

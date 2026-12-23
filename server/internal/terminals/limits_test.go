@@ -83,7 +83,7 @@ func TestTerminalsThatNeverOpenedOrEndedDoNotCount(t *testing.T) {
 	rig.wantNothingHeld()
 
 	opened, _ := rig.open()
-	found, err := rig.service.find(me, opened.ID)
+	found, err := rig.service.find(t.Context(), me, opened.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
