@@ -19,6 +19,7 @@ const (
 	settingsName      = "node.env"
 	logName           = "node.log"
 	agentsName        = "agents"
+	filesName         = "files"
 	desktopFolderName = "com.xicko.tsynapse.desktop"
 	cacheName         = "tsynapse-node"
 

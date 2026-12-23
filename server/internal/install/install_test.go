@@ -285,8 +285,15 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			if err := errors.Join(os.MkdirAll(waiting, 0o700), os.WriteFile(filepath.Join(waiting, "notifications.jsonl"), nil, 0o600)); err != nil {
 				t.Fatal(err)
 			}
-			for range 2 {
+			states := filepath.Join(laptop.folder(), filesName)
+			if err := errors.Join(os.MkdirAll(states, 0o700), os.WriteFile(filepath.Join(states, "a.json"), nil, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			for _, unfinished := range []int{1, 0} {
 				laptop.mustUninstall(t)
+				if laptop.discarded != unfinished {
+					t.Fatalf("%d unfinished files were known when they had to be removed, want %d", laptop.discarded, unfinished)
+				}
 				if files := laptop.files(t); !slices.Equal(files, []string{filepath.Join("programs", "another-program")}) {
 					t.Fatalf("left behind: %q", files)
 				}
@@ -338,20 +345,22 @@ func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
 func TestUninstallingKeepsWhatTheDesktopAppUses(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)
-	for _, folder := range []string{filepath.Join(laptop.configs, desktopFolderName), filepath.Join(laptop.folder(), agentsName)} {
-		if err := os.MkdirAll(folder, 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	events := filepath.Join(laptop.folder(), agentsName, "events")
-	if err := os.WriteFile(events, nil, 0o600); err != nil {
+	if err := os.MkdirAll(filepath.Join(laptop.configs, desktopFolderName), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	output := laptop.mustUninstall(t)
-	if files := laptop.files(t); !slices.Equal(files, []string{strings.TrimPrefix(events, laptop.home+string(filepath.Separator))}) {
-		t.Fatalf("left behind: %q", files)
+	var kept []string
+	for _, folder := range []string{agentsName, filesName} {
+		state := filepath.Join(laptop.folder(), folder, "state")
+		if err := errors.Join(os.MkdirAll(filepath.Dir(state), 0o700), os.WriteFile(state, nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, strings.TrimPrefix(state, laptop.home+string(filepath.Separator)))
 	}
-	if strings.Count(output, "the desktop app uses it too") != 1 {
+	output := laptop.mustUninstall(t)
+	if files := laptop.files(t); !slices.Equal(files, kept) || laptop.discarded != 0 {
+		t.Fatalf("left behind: %q, removed %d unfinished files of the desktop app", files, laptop.discarded)
+	}
+	if strings.Count(output, "the desktop app uses it too") != 2 {
 		t.Errorf("output:\n%s", output)
 	}
 }

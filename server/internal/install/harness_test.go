@@ -30,9 +30,10 @@ var (
 
 type machine struct {
 	Computer
-	commands []string
-	answers  map[string]func() (string, error)
-	log      string
+	commands  []string
+	answers   map[string]func() (string, error)
+	log       string
+	discarded int
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -125,7 +126,13 @@ func (m *machine) mustUninstall(t *testing.T) string {
 	t.Helper()
 	m.commands = nil
 	var output bytes.Buffer
-	if err := m.Uninstall(t.Context(), &output); err != nil {
+	m.discarded = 0
+	discardUnfinished := func() error {
+		states, err := filepath.Glob(filepath.Join(m.folder(), filesName, "*"))
+		m.discarded += len(states)
+		return err
+	}
+	if err := m.Uninstall(t.Context(), &output, discardUnfinished); err != nil {
 		t.Fatalf("%v\n%s", err, output.String())
 	}
 	return output.String()

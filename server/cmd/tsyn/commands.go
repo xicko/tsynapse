@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/install"
+	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -73,7 +75,9 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 	if err != nil {
 		return err
 	}
-	return computer.Uninstall(ctx, output)
+	return computer.Uninstall(ctx, output, func() error {
+		return files.DiscardUnfinished(newLogger(slog.LevelWarn, os.Stderr))
+	})
 }
 
 func runMigrate(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
