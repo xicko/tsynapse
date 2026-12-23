@@ -96,7 +96,8 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 - If `complete` is false, the replay starts in the middle of the output. `modes` then holds the escape sequences for what a program had switched on before that: the alternate screen, the mouse, the kind of arrow keys, bracketed paste and the like. The client resets its terminal and writes them first. Colours, the title and a scroll region from before the cut are lost until the program sets them again.
 - A socket with a window is told how much it may type: the text frame `{"input":1048576}` adds that many bytes. A client keeps the rest of a long paste until there is room. Otherwise its acknowledgements would wait behind the paste, and the hub and the program would wait for each other.
 - One socket at a time. A newer one takes over. What the older one sent before is typed first, and nothing it sends later.
-- Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A new size does not wait behind input.
+- A client that connects again by itself adds `takeover=false`, and then it does not take a terminal that another client shows: the hub closes the socket with 4001. `viewer=<name>`, 1 to 64 letters, digits and hyphens, tells the hub which sockets are of the same client, so a client can always replace the socket it lost.
+- Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A client that keeps to the room it was given never gets there. A new size does not wait behind input.
 - A socket that does not answer a test within 2 minutes is lost, unless the program is still taking input from it. That includes an answer the hub cannot read because the input is full.
 - A terminal without a socket closes after 5 minutes. Its shell waits once 256 KiB of output is unseen.
 - A login has at most 32 terminals. `POST /terminals` then answers 409 until one is closed.
@@ -105,7 +106,7 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 | ---------- | ------------------------------------------------------ | ------------------------------------ |
 | 1000       | the shell exited                                       | nothing                              |
 | 1008       | a text frame was not valid                             | fixes the frame                      |
-| 4001       | the terminal was opened on another socket              | waits for the person to take it back |
+| 4001       | the terminal is open on another socket                 | waits for the person to take it back |
 | 4004       | the terminal is gone: closed, or its node disconnected | opens a new one                      |
 | any other  | the connection failed                                  | connects again                       |
 

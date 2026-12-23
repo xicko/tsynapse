@@ -5,7 +5,7 @@ import "testing"
 func TestAnOldTimerCannotCloseAVisitedTerminal(t *testing.T) {
 	visited := newSession(Terminal{}, me, nil)
 	first, second := &viewer{}, &viewer{}
-	if _, attached := visited.attach(first); !attached {
+	if _, refusal := visited.attach(first); refusal != nil {
 		t.Fatal("the first socket was refused")
 	}
 	if visited.abandon(visited.visits) {
@@ -22,7 +22,7 @@ func TestAnOldTimerCannotCloseAVisitedTerminal(t *testing.T) {
 	if !visited.abandon(visited.visits) {
 		t.Fatal("the latest timer did not close the terminal")
 	}
-	if _, attached := visited.attach(first); attached {
+	if _, refusal := visited.attach(first); refusal == nil {
 		t.Fatal("a closed terminal accepted a socket")
 	}
 }

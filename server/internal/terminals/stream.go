@@ -17,7 +17,7 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		writeProblem(response, err)
 		return
 	}
-	window, err := windowOf(request)
+	arriving, err := arrivalOf(request)
 	if err != nil {
 		writeProblem(response, err)
 		return
@@ -33,7 +33,7 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	connection.SetReadLimit(messageLimit)
-	s.show(request, joined, newViewer(joined, connection, s.limits, window))
+	s.show(request, joined, newViewer(joined, connection, s.limits, arriving))
 }
 
 func (s *Service) join(request *http.Request) (*session, error) {
@@ -45,9 +45,9 @@ func (s *Service) join(request *http.Request) (*session, error) {
 }
 
 func (s *Service) show(request *http.Request, joined *session, arriving *viewer) {
-	replaced, attached := joined.attach(arriving)
-	if !attached {
-		_ = arriving.connection.Close(statusGone, "the terminal was closed")
+	replaced, refusal := joined.attach(arriving)
+	if refusal != nil {
+		_ = arriving.connection.Close(refusal.status, refusal.reason)
 		return
 	}
 	if replaced != nil {

@@ -216,8 +216,8 @@ func TestAReplacedSocketIsToldSoWhileItTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replaced, attached := found.attach(newViewer(found, nil, defaultLimits, 0))
-	if !attached || replaced == nil {
+	replaced, refusal := found.attach(newViewer(found, nil, defaultLimits, arrival{}))
+	if refusal != nil || replaced == nil {
 		t.Fatal("the socket was not replaced")
 	}
 	client.send(websocket.MessageBinary, "after")

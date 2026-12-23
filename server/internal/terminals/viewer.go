@@ -55,6 +55,7 @@ type viewer struct {
 	session    *session
 	connection *websocket.Conn
 	limits     limits
+	arrival    arrival
 	news       chan struct{}
 	room       chan struct{}
 	dismissal  chan goodbye
@@ -66,15 +67,16 @@ type viewer struct {
 	confirmed  bool
 }
 
-func newViewer(session *session, connection *websocket.Conn, limits limits, window int) *viewer {
+func newViewer(session *session, connection *websocket.Conn, limits limits, arrival arrival) *viewer {
 	return &viewer{
 		session:    session,
 		connection: connection,
 		limits:     limits,
+		arrival:    arrival,
 		news:       make(chan struct{}, 1),
 		room:       make(chan struct{}, 1),
 		dismissal:  make(chan goodbye, 1),
-		allowance:  allowance{window: window},
+		allowance:  allowance{window: arrival.window},
 	}
 }
 

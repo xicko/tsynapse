@@ -154,11 +154,14 @@ func (s *session) delivered(reader *viewer, count int) {
 	s.acknowledge(due)
 }
 
-func (s *session) attach(arriving *viewer) (replaced *viewer, attached bool) {
+func (s *session) attach(arriving *viewer) (replaced *viewer, refusal *goodbye) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.removed {
-		return nil, false
+		return nil, &goodbye{status: statusGone, reason: "the terminal was closed"}
+	}
+	if s.viewer != nil && !arriving.arrival.mayReplace(s.viewer.arrival) {
+		return nil, &goodbye{status: statusReplaced, reason: "the terminal is open elsewhere"}
 	}
 	if s.expiry != nil {
 		s.expiry.Stop()
@@ -167,7 +170,7 @@ func (s *session) attach(arriving *viewer) (replaced *viewer, attached bool) {
 	s.viewer = arriving
 	s.visits++
 	arriving.replay = s.output.rewind()
-	return replaced, true
+	return replaced, nil
 }
 
 func (s *session) detach(leaving *viewer, grace time.Duration, expire func()) {
