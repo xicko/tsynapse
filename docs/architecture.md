@@ -274,6 +274,16 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
 - **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
 
+### Transfers on Android
+
+`apps/mobile/modules/tsynapse-native` moves the files itself, in `transfers/`. The app only shows the rows of its table and passes on what the person taps. An iPhone, a page and the desktop app use the engine in TypeScript behind the same interface.
+
+- **The row is the truth.** Each step is saved before the next request, so a process that ends in any moment goes on from there. An upload asks the hub for the offset, a download flushes every 64 MiB and reads its part again to know the hash.
+- **Something has to hold the engine:** the visible app, a user-initiated job (Android 14 and newer) or a worker. Without one it stops at once and keeps its place. A job that sees no new byte for 10 minutes gives up its time, and Android starts it again after 30 seconds, then later and later. The app that comes to the front, a network that arrives and a check that reaches the hub start it at once.
+- **A chunk has up to 64 MiB** and is read from the file while it is sent, with a buffer of 256 KiB. A download is one request from the offset to the end.
+- **After a change of the network** a connection that moved nothing for 5 seconds is ended and opened again.
+- **The notification** shows the file or the number of files, percent, speed and time left. It appears after a second and a half, so a small file does not flash. How a transfer ended is told only while the app is not in front.
+
 ### Straight to a computer
 
 A file can be for one computer. If that computer runs a node with `files`, the sender gives it the content directly and the hub only introduces them.
@@ -289,13 +299,11 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 2. The app asks the computer for the offset and sends chunks, with the same requests that the hub takes for `/uploads/{uploadId}`. After the last chunk the computer compares the hash, gives the file its name and only then answers that all of it arrived.
 3. If any step fails, the app uploads the file to the hub with the same `Idempotency-Key` and the computer as `recipientId`. The hub nudges the node with `files.look`, and the node asks for waiting files, fetches them and reports the result. The row of the transfer says which way was used.
 
-- **A computer that has the file does not store it twice.** The key of the introduction is also the key of the upload. When only the last answer was lost, the node recognises the file on the hub and reports it as delivered. It remembers finished files for 7 days, also after a restart.
-- **The way is chosen once per transfer.** After the first failure the app sends the file to the hub, from the first byte, because the hub has none of the content yet. The computer keeps what it has and fetches only the rest.
-- **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. Questions about it are not progress. The port is open only in between. What arrived stays for a day, and the next introduction with the same key goes on there.
-- **A node goes on after a restart, an update or a crash.** Every 64 MiB, and when a transfer stops, it writes the content to disk and then saves the offset and the state of the hash in a file next to its settings. So a crash costs at most the last 64 MiB. This works for several files at once. If the hidden file has another size or time than the saved one, the node reads it again and compares the hash. If the hash of a continued file is wrong at the end, the node fetches the file once more from the first byte.
-- **Leftovers end by themselves.** An unfinished file from the hub is removed 7 days after its last byte, or as soon as the hub does not offer it any more. One that came directly is removed after a day, or earlier when a new file needs the room. When the owner turns receiving off or uninstalls the node, all of them are removed. After a change of the folder, what lies in the old one also ends after that time.
-- **Small files overtake large ones.** The node fetches two files at a time: one of up to 64 MiB and one that is larger. In both groups the one with the least left comes first, and the node asks for the list again when the hub nudges it. Two large files still wait for each other.
-- **The app gives up on a computer** after three failures in a row without a new byte. An answer that keeps only a part of a chunk counts as a failure.
+- **A computer that has the file does not store it twice.** The key of the introduction is also the key of the upload. When only the last answer was lost, the node recognises the file on the hub and reports it as delivered. It remembers finished files for 7 days in memory, so a restart in just that moment can leave a second copy.
+- **The way changes at most once per transfer.** Once the hub is chosen the rest goes there, from the first byte, because the hub has none of the content yet.
+- **A break is not the end of the straight way.** After a break the app asks for a new introduction with the same key, and the computer says at which byte it is. While the hub cannot be reached the app only waits, because then it is most likely the phone that has no network.
+- **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. Questions about it are not progress. The port is open only in between.
+- **The app gives up on a computer** that has nothing yet at the first failure, and on one that has a part after three introductions without a new byte. For a computer that the hub cannot reach and that has 1 GB or a tenth of the file, it waits 10 minutes. The owner can take the hub at any time.
 - **The node takes every waiting file.** The hub offers 100 at a time, and the node asks for the next ones after the last id. A file that cannot be stored after its download is not fetched again for 15 minutes, then twice as long after each failure, up to a day. The reason shows in the details of the file.
 - **A file waits for its computer for 30 days**, or for `keepSeconds` if that is longer. `keepSeconds` starts when the computer has the file. While the computer fetches it, the file stays for at least 7 more days. An `expiresAt` that the client names is a fixed limit instead.
 - **A file that was never delivered is not deleted in silence.** Every device gets a message a day before and one when it is deleted, with what the computer said the last time. A hub that was off in the meantime sends the first one when it is back and waits another day.
@@ -341,7 +349,7 @@ A page that nobody looked at for 10 minutes is closed and its memory given back.
 
 A terminal is drawn by xterm.js in an Expo DOM component: part of the page on the web, a web view with bundled files on a phone. The socket stays on the React Native side and exchanges bytes with the page, which has no address and loads nothing from the network. The app names a window of 256 KiB, confirms what was shown, and starts again from the replay of the hub after each lost connection. What is typed while the connection is lost is not sent later. Only a terminal that the person chooses is taken from another device, never one that the app connects to again by itself.
 
-On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
+On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, moves files, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
 On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app reports the port to the hub. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
 

@@ -234,6 +234,8 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - A phone keeps downloads and the copies of unfinished uploads in the cache folder of the app, which no backup contains.
 - A phone also keeps the first page of its usual lists there for up to 7 days, with the text of notes and notifications and the first prompt of agent sessions. Only the app can read them, and with the app lock they are read after unlocking. Requests for approval, output of agents and terminals are never kept.
 - On Android the app can read a chosen file until its upload has ended or was stopped, and then gives the permission back. What is left over is given back when the app starts.
+- The names and addresses of these files, the keys of unfinished transfers and their hashes are in the database of the native module, which no backup contains. The notification shows the name of a file, also on the lock screen if the phone is set to show content there. The log has only sizes and counts.
+- Transfers on Android use the same guard as the other services: once the hub is known to be on the tailnet, nothing is sent to an address outside it.
 - Files are served only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
 
 ## Reporting
