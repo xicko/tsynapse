@@ -82,7 +82,7 @@ test('goes with one request, and with all its files', async () => {
   await openTrip();
   await confirmDeletion('Delete 3 files?');
   expect(await screen.findByText('Files deleted')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByText('Trip')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Trip')).not.toBeOnTheScreen());
   expect([...files.files.values()].map(({ name }) => name)).toEqual(['single.txt']);
   expect(hub.countOf('post', '/file-deletions')).toBe(1);
   expect(hub.countOf('delete', '/files/{fileId}')).toBe(0);
@@ -157,5 +157,5 @@ test('follows a group that grows and goes', async () => {
   files.groups.delete(id);
   files.files.clear();
   hub.publish({ type: 'file.group.deleted', data: { groupId: id } });
-  await waitFor(() => expect(screen.queryByText('Trip')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Trip')).not.toBeOnTheScreen());
 });
