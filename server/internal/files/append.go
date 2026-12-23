@@ -120,7 +120,7 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 	case err != nil:
 		return progress{}, err
 	}
-	saved, err := s.save(ctx, sender, upload, offset+copied.written, digest)
+	saved, err := s.save(ctx, sender, root, upload, offset+copied.written, digest)
 	if err != nil {
 		return progress{}, err
 	}
@@ -171,11 +171,11 @@ func (s *Service) write(ctx context.Context, root *os.Root, upload store.File, c
 	return copied, nil
 }
 
-func (s *Service) save(ctx context.Context, sender identity.Caller, upload store.File, received int64, digest resumableHash) (progress, error) {
+func (s *Service) save(ctx context.Context, sender identity.Caller, root *os.Root, upload store.File, received int64, digest resumableHash) (progress, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 	defer cancel()
 	if received == upload.SizeBytes {
-		return s.complete(ctx, sender, upload, digest.Sum(nil))
+		return s.complete(ctx, sender, root, upload, digest.Sum(nil))
 	}
 	state, err := digest.MarshalBinary()
 	if err != nil {
@@ -197,7 +197,7 @@ func (s *Service) save(ctx context.Context, sender identity.Caller, upload store
 	return progress{received: received}, nil
 }
 
-func (s *Service) complete(ctx context.Context, sender identity.Caller, upload store.File, sum []byte) (progress, error) {
+func (s *Service) complete(ctx context.Context, sender identity.Caller, root *os.Root, upload store.File, sum []byte) (progress, error) {
 	if upload.Sha256 != nil && !bytes.Equal(upload.Sha256, sum) {
 		if _, err := s.discard(ctx, upload.ID); err != nil {
 			return progress{}, err
@@ -209,6 +209,7 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, upload s
 		ID:            upload.ID,
 		PreviousBytes: upload.ReceivedBytes,
 		Sha256:        sum,
+		ViewType:      s.viewTypeOfArrived(root, upload),
 		ExpiresAt:     keptUntil(now, upload.KeepSeconds, upload.RecipientID, upload.ExpiresAt),
 		Now:           now,
 	})

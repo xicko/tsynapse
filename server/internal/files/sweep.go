@@ -63,7 +63,10 @@ func (s *Service) reconcile(ctx context.Context) error {
 	if err := s.removeOrphans(ctx, root); err != nil {
 		return err
 	}
-	return s.forgetLostFiles(ctx, root)
+	if err := s.forgetLostFiles(ctx, root); err != nil {
+		return err
+	}
+	return s.findViewTypes(ctx, root)
 }
 
 func (s *Service) recognizes(ctx context.Context, root *os.Root) (bool, error) {

@@ -16,21 +16,35 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/deadline"
+	"github.com/xicko/tsynapse/server/internal/files/store"
 )
 
+type presenter func(row store.File, content *os.File) (http.Header, error)
+
 func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*huma.StreamResponse, error) {
-	id, err := uuid.Parse(input.FileID)
-	if err != nil {
-		return nil, errNoFile
-	}
-	row, err := s.find(ctx, id)
+	row, err := s.findByText(ctx, input.FileID)
 	if err != nil {
 		return nil, err
 	}
 	if err := s.keepWhileFetched(ctx, row); err != nil {
 		return nil, err
 	}
-	etag := `"` + hex.EncodeToString(row.Sha256) + `"`
+	return s.stream(ctx, row, input, asAttachment)
+}
+
+func asAttachment(row store.File, _ *os.File) (http.Header, error) {
+	return http.Header{
+		"Content-Disposition": {named("attachment", row.Name)},
+		"Content-Type":        {defaultMediaType},
+	}, nil
+}
+
+func etagOf(row store.File) string {
+	return `"` + hex.EncodeToString(row.Sha256) + `"`
+}
+
+func (s *Service) stream(ctx context.Context, row store.File, input *ContentInput, present presenter) (*huma.StreamResponse, error) {
+	etag := etagOf(row)
 	requested := input.Range
 	if input.IfRange != "" && input.IfRange != etag {
 		requested = ""
@@ -40,16 +54,21 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 		problem := huma.NewError(http.StatusRequestedRangeNotSatisfiable, err.Error())
 		return nil, huma.ErrorWithHeaders(problem, http.Header{"Content-Range": {fmt.Sprintf("bytes */%d", row.SizeBytes)}})
 	}
-	content, err := s.openFile(ctx, id)
+	content, err := s.openFile(ctx, row.ID)
 	if err != nil {
 		return nil, err
 	}
+	header, err := present(row, content)
+	if err != nil {
+		return nil, errors.Join(err, content.Close())
+	}
 	return &huma.StreamResponse{Body: func(response huma.Context) {
 		defer content.Close()
+		for name, values := range header {
+			response.SetHeader(name, values[0])
+		}
 		response.SetHeader("Accept-Ranges", "bytes")
-		response.SetHeader("Content-Disposition", attachment(row.Name))
 		response.SetHeader("Content-Length", strconv.FormatInt(selected.length, 10))
-		response.SetHeader("Content-Type", defaultMediaType)
 		response.SetHeader("ETag", etag)
 		response.SetHeader("X-Content-Type-Options", "nosniff")
 		if partial {
@@ -58,7 +77,7 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 		} else {
 			response.SetStatus(http.StatusOK)
 		}
-		s.send(response, content, selected, id)
+		s.send(response, content, selected, row.ID)
 	}}, nil
 }
 
@@ -99,7 +118,7 @@ func (s *Service) send(response huma.Context, content *os.File, selected section
 	}
 }
 
-func attachment(name string) string {
+func named(disposition, name string) string {
 	plain := strings.Map(func(character rune) rune {
 		if character < ' ' || character > '~' || strings.ContainsRune(`"\/%`, character) {
 			return '_'
@@ -107,5 +126,5 @@ func attachment(name string) string {
 		return character
 	}, name)
 	encoded := strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
-	return fmt.Sprintf(`attachment; filename="%s"; filename*=UTF-8''%s`, plain, encoded)
+	return fmt.Sprintf(`%s; filename="%s"; filename*=UTF-8''%s`, disposition, plain, encoded)
 }

@@ -29,6 +29,8 @@ type File struct {
 	DeliveredAt     *time.Time
 	DeliveryProblem *string
 	WarnedAt        *time.Time
+	ViewType        *string
+	HasThumbnail    *bool
 }
 
 type FileArrival struct {

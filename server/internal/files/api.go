@@ -29,6 +29,9 @@ type File struct {
 	RecipientID     *string    `json:"recipientId,omitempty" doc:"The computer or phone that the file is for. Absent when it is for every device"`
 	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that device had it"`
 	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that device could not take it the last time. It tries again"`
+
+	ViewType     string `json:"viewType,omitempty" doc:"The type with which the hub sends the file to look at it. Absent when it can only be downloaded"`
+	HasThumbnail bool   `json:"hasThumbnail,omitempty" doc:"Whether there is a small picture of it"`
 }
 
 type Upload struct {
@@ -133,11 +136,31 @@ type ContentInput struct {
 	IfRange string `header:"If-Range" doc:"Send the range only if this is still the ETag, otherwise the whole file"`
 }
 
+type ViewInput struct {
+	ContentInput
+	IfNoneMatch string `header:"If-None-Match" doc:"Send nothing if this is still the ETag"`
+}
+
+type ThumbnailInput struct {
+	PathInput
+	RawBody []byte `contentType:"image/jpeg"`
+}
+
+type ThumbnailOutput struct {
+	ContentType  string `header:"Content-Type"`
+	CacheControl string `header:"Cache-Control"`
+	Options      string `header:"X-Content-Type-Options"`
+	Body         []byte
+}
+
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-files", http.MethodGet, "/files", tag, "List files, newest first", http.StatusOK), s.listFiles)
 	huma.Register(api, core.Operation("get-file", http.MethodGet, "/files/{fileId}", tag, "Read a file's details", http.StatusOK), s.getFile)
 	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
 	huma.Register(api, contentOperation(), s.getFileContent)
+	huma.Register(api, viewOperation(), s.getFileView)
+	huma.Register(api, thumbnailOperation(), s.getThumbnail)
+	huma.Register(api, newThumbnailOperation(), s.putThumbnail)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
 	huma.Register(api, core.Operation("list-waiting-files", http.MethodGet, "/waiting-files", tag, "List the files that wait for the calling device, oldest first", http.StatusOK), s.listWaitingFiles)
 	huma.Register(api, core.Operation("report-delivery", http.MethodPut, "/files/{fileId}/delivery", tag, "Report that the calling device has a file that is for it, or why it could not take it", http.StatusNoContent), s.putDelivery)
@@ -156,6 +179,32 @@ func contentOperation() huma.Operation {
 		"200": binaryResponse("The whole file"),
 		"206": binaryResponse("The requested range"),
 	}
+	return operation
+}
+
+func viewOperation() huma.Operation {
+	operation := core.Operation("get-file-view", http.MethodGet, "/files/{fileId}/view", tag, "Look at a picture, a video, a sound, a PDF or a text without downloading it", http.StatusOK)
+	operation.Description = "The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415."
+	operation.Responses = map[string]*huma.Response{
+		"200": binaryResponse("The whole file, with its own type"),
+		"206": binaryResponse("The requested range"),
+		"304": {Description: "The file is still the same"},
+	}
+	return operation
+}
+
+func thumbnailOperation() huma.Operation {
+	operation := core.Operation("get-file-thumbnail", http.MethodGet, "/files/{fileId}/thumbnail", tag, "Get the small picture of a file", http.StatusOK)
+	operation.Responses = map[string]*huma.Response{
+		"200": {Description: "A JPEG picture", Content: binaryContent(thumbnailType)},
+	}
+	return operation
+}
+
+func newThumbnailOperation() huma.Operation {
+	operation := core.Operation("put-file-thumbnail", http.MethodPut, "/files/{fileId}/thumbnail", tag, "Add a small picture of a file that the calling device sends, before its last chunk", http.StatusNoContent)
+	operation.Description = "A JPEG picture with at most 512 pixels on each side. The hub makes one itself for JPEG, PNG, GIF and WebP, so only other pictures and videos need it."
+	operation.MaxBodyBytes = thumbnailLimit
 	return operation
 }
 

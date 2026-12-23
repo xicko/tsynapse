@@ -48,17 +48,19 @@ const completeUpload = `-- name: CompleteUpload :execrows
 UPDATE files
 SET received_bytes = size_bytes,
     sha256 = $1,
+    view_type = $2,
     hash_state = NULL,
-    expires_at = $2::timestamptz,
-    completed_at = $3::timestamptz,
-    updated_at = $3::timestamptz
-WHERE id = $4
+    expires_at = $3::timestamptz,
+    completed_at = $4::timestamptz,
+    updated_at = $4::timestamptz
+WHERE id = $5
   AND completed_at IS NULL
-  AND received_bytes = $5
+  AND received_bytes = $6
 `
 
 type CompleteUploadParams struct {
 	Sha256        []byte
+	ViewType      *string
 	ExpiresAt     *time.Time
 	Now           time.Time
 	ID            uuid.UUID
@@ -68,6 +70,7 @@ type CompleteUploadParams struct {
 func (q *Queries) CompleteUpload(ctx context.Context, arg CompleteUploadParams) (int64, error) {
 	result, err := q.db.Exec(ctx, completeUpload,
 		arg.Sha256,
+		arg.ViewType,
 		arg.ExpiresAt,
 		arg.Now,
 		arg.ID,
@@ -103,7 +106,7 @@ VALUES (
     $7, $8, $9, $10,
     $11, $12, $12
 )
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
 `
 
 type CreateUploadParams struct {
@@ -156,6 +159,8 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
 		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
 	)
 	return i, err
 }
@@ -176,7 +181,7 @@ const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
    OR (completed_at IS NULL AND updated_at <= $2::timestamptz AND id <> ALL($3::uuid[]))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
 `
 
 type DeleteExpiredParams struct {
@@ -213,6 +218,8 @@ func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
 			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
 		); err != nil {
 			return nil, err
 		}
@@ -323,7 +330,7 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 }
 
 const getFile = `-- name: GetFile :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
 WHERE id = $1
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -356,6 +363,8 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
 		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
 	)
 	return i, err
 }
@@ -372,7 +381,7 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 }
 
 const getRepeatedUpload = `-- name: GetRepeatedUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
 WHERE device_id = $1
   AND idempotency_key = $2::text
   AND (completed_at IS NOT NULL OR updated_at > $3::timestamptz)
@@ -415,12 +424,25 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
 		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
 	)
 	return i, err
 }
 
+const getThumbnail = `-- name: GetThumbnail :one
+SELECT content FROM file_thumbnails WHERE file_id = $1
+`
+
+func (q *Queries) GetThumbnail(ctx context.Context, fileID uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getThumbnail, fileID)
+	var content []byte
+	err := row.Scan(&content)
+	return content, err
+}
+
 const getUpload = `-- name: GetUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
 WHERE id = $1
   AND (completed_at IS NOT NULL OR updated_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
@@ -454,6 +476,8 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, err
 		&i.DeliveredAt,
 		&i.DeliveryProblem,
 		&i.WarnedAt,
+		&i.ViewType,
+		&i.HasThumbnail,
 	)
 	return i, err
 }
@@ -467,6 +491,15 @@ func (q *Queries) HasFiles(ctx context.Context) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const haveNoThumbnail = `-- name: HaveNoThumbnail :exec
+UPDATE files SET has_thumbnail = false WHERE id = $1 AND has_thumbnail IS NULL
+`
+
+func (q *Queries) HaveNoThumbnail(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, haveNoThumbnail, id)
+	return err
 }
 
 const listArrivals = `-- name: ListArrivals :many
@@ -540,7 +573,7 @@ func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uui
 }
 
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
 WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $1::timestamptz)
   AND id < $2
@@ -589,6 +622,8 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
 			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
 		); err != nil {
 			return nil, err
 		}
@@ -600,8 +635,42 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 	return items, nil
 }
 
+const listFilesWithoutViewType = `-- name: ListFilesWithoutViewType :many
+SELECT id, name FROM files
+WHERE view_type IS NULL
+  AND completed_at IS NOT NULL
+  AND size_bytes > 0
+ORDER BY id DESC
+LIMIT $1::bigint
+`
+
+type ListFilesWithoutViewTypeRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListFilesWithoutViewType(ctx context.Context, rowLimit int64) ([]ListFilesWithoutViewTypeRow, error) {
+	rows, err := q.db.Query(ctx, listFilesWithoutViewType, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFilesWithoutViewTypeRow{}
+	for rows.Next() {
+		var i ListFilesWithoutViewTypeRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWaitingFiles = `-- name: ListWaitingFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
 WHERE recipient_id = $1::text
   AND id > $2
   AND delivered_at IS NULL
@@ -651,6 +720,8 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
 			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
 		); err != nil {
 			return nil, err
 		}
@@ -759,7 +830,7 @@ WHERE id = $3
   AND completed_at IS NOT NULL
   AND delivered_at IS NULL
   AND ($1::text IS NULL OR delivery_problem IS DISTINCT FROM $1::text)
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
 `
 
 type ReportDeliveryParams struct {
@@ -802,6 +873,8 @@ func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) 
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
 			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
 		); err != nil {
 			return nil, err
 		}
@@ -813,12 +886,49 @@ func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) 
 	return items, nil
 }
 
+const saveThumbnail = `-- name: SaveThumbnail :execrows
+WITH pictured AS (
+    UPDATE files SET has_thumbnail = true WHERE id = $3 RETURNING id
+)
+INSERT INTO file_thumbnails (file_id, content, created_at)
+SELECT pictured.id, $1, $2 FROM pictured
+ON CONFLICT (file_id) DO UPDATE SET content = excluded.content, created_at = excluded.created_at
+`
+
+type SaveThumbnailParams struct {
+	Content []byte
+	Now     time.Time
+	FileID  uuid.UUID
+}
+
+func (q *Queries) SaveThumbnail(ctx context.Context, arg SaveThumbnailParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveThumbnail, arg.Content, arg.Now, arg.FileID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setFileStoreID = `-- name: SetFileStoreID :exec
 UPDATE file_store SET id = $1
 `
 
 func (q *Queries) SetFileStoreID(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, setFileStoreID, id)
+	return err
+}
+
+const setViewType = `-- name: SetViewType :exec
+UPDATE files SET view_type = $1::text WHERE id = $2
+`
+
+type SetViewTypeParams struct {
+	ViewType string
+	ID       uuid.UUID
+}
+
+func (q *Queries) SetViewType(ctx context.Context, arg SetViewTypeParams) error {
+	_, err := q.db.Exec(ctx, setViewType, arg.ViewType, arg.ID)
 	return err
 }
 
@@ -880,7 +990,7 @@ WHERE recipient_id IS NOT NULL
       expires_at > $1::timestamptz
       AND expires_at - completed_at > $2::timestamptz - $1::timestamptz
   ))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
 `
 
 type WarnUndeliveredParams struct {
@@ -916,6 +1026,8 @@ func (q *Queries) WarnUndelivered(ctx context.Context, arg WarnUndeliveredParams
 			&i.DeliveredAt,
 			&i.DeliveryProblem,
 			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
 		); err != nil {
 			return nil, err
 		}

@@ -726,6 +726,47 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/files/{fileId}/thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get the small picture of a file */
+    readonly get: operations['get-file-thumbnail'];
+    /**
+     * Add a small picture of a file that the calling device sends, before its last chunk
+     * @description A JPEG picture with at most 512 pixels on each side. The hub makes one itself for JPEG, PNG, GIF and WebP, so only other pictures and videos need it.
+     */
+    readonly put: operations['put-file-thumbnail'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/files/{fileId}/view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Look at a picture, a video, a sound, a PDF or a text without downloading it
+     * @description The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415.
+     */
+    readonly get: operations['get-file-view'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/hub-proof': {
     readonly parameters: {
       readonly query?: never;
@@ -1671,6 +1712,8 @@ export interface components {
       readonly deviceId: string;
       /** Format: date-time */
       readonly expiresAt?: string;
+      /** @description Whether there is a small picture of it */
+      readonly hasThumbnail?: boolean;
       /** Format: uuid */
       readonly id: string;
       readonly mediaType: string;
@@ -1681,6 +1724,8 @@ export interface components {
       readonly sha256: string;
       /** Format: int64 */
       readonly sizeBytes: number;
+      /** @description The type with which the hub sends the file to look at it. Absent when it can only be downloaded */
+      readonly viewType?: string;
     };
     readonly FileArrival: {
       /** Format: date-time */
@@ -4099,6 +4144,118 @@ export interface operations {
         content: {
           readonly 'application/problem+json': components['schemas']['ErrorModel'];
         };
+      };
+    };
+  };
+  readonly 'get-file-thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A JPEG picture */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly 'Content-Type'?: string;
+          readonly 'X-Content-Type-Options'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'image/jpeg': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'put-file-thumbnail': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'image/jpeg': string;
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-file-view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description One byte range */
+        readonly Range?: string;
+        /** @description Send the range only if this is still the ETag, otherwise the whole file */
+        readonly 'If-Range'?: string;
+        /** @description Send nothing if this is still the ETag */
+        readonly 'If-None-Match'?: string;
+      };
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The whole file, with its own type */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description The requested range */
+      readonly 206: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description The file is still the same */
+      readonly 304: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

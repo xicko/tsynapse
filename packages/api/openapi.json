@@ -1193,6 +1193,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "hasThumbnail": {
+            "description": "Whether there is a small picture of it",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -1214,6 +1218,10 @@
           "sizeBytes": {
             "format": "int64",
             "type": "integer"
+          },
+          "viewType": {
+            "description": "The type with which the hub sends the file to look at it. Absent when it can only be downloaded",
+            "type": "string"
           }
         },
         "required": [
@@ -5607,6 +5615,190 @@
           }
         },
         "summary": "Report that the calling device has a file that is for it, or why it could not take it",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/files/{fileId}/thumbnail": {
+      "get": {
+        "operationId": "get-file-thumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A JPEG picture",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the small picture of a file",
+        "tags": [
+          "files"
+        ]
+      },
+      "put": {
+        "description": "A JPEG picture with at most 512 pixels on each side. The hub makes one itself for JPEG, PNG, GIF and WebP, so only other pictures and videos need it.",
+        "operationId": "put-file-thumbnail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Add a small picture of a file that the calling device sends, before its last chunk",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/files/{fileId}/view": {
+      "get": {
+        "description": "The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415.",
+        "operationId": "get-file-view",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One byte range",
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "description": "One byte range",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the range only if this is still the ETag, otherwise the whole file",
+            "in": "header",
+            "name": "If-Range",
+            "schema": {
+              "description": "Send the range only if this is still the ETag, otherwise the whole file",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send nothing if this is still the ETag",
+            "in": "header",
+            "name": "If-None-Match",
+            "schema": {
+              "description": "Send nothing if this is still the ETag",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The whole file, with its own type"
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The requested range"
+          },
+          "304": {
+            "description": "The file is still the same"
+          }
+        },
+        "summary": "Look at a picture, a video, a sound, a PDF or a text without downloading it",
         "tags": [
           "files"
         ]

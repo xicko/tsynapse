@@ -53,6 +53,7 @@ WHERE id = sqlc.arg('id')
 UPDATE files
 SET received_bytes = size_bytes,
     sha256 = sqlc.arg('sha256'),
+    view_type = sqlc.narg('view_type'),
     hash_state = NULL,
     expires_at = sqlc.narg('expires_at')::timestamptz,
     completed_at = sqlc.arg('now')::timestamptz,
@@ -60,6 +61,31 @@ SET received_bytes = size_bytes,
 WHERE id = sqlc.arg('id')
   AND completed_at IS NULL
   AND received_bytes = sqlc.arg('previous_bytes');
+
+-- name: ListFilesWithoutViewType :many
+SELECT id, name FROM files
+WHERE view_type IS NULL
+  AND completed_at IS NOT NULL
+  AND size_bytes > 0
+ORDER BY id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: SetViewType :exec
+UPDATE files SET view_type = sqlc.arg('view_type')::text WHERE id = sqlc.arg('id');
+
+-- name: GetThumbnail :one
+SELECT content FROM file_thumbnails WHERE file_id = sqlc.arg('file_id');
+
+-- name: SaveThumbnail :execrows
+WITH pictured AS (
+    UPDATE files SET has_thumbnail = true WHERE id = sqlc.arg('file_id') RETURNING id
+)
+INSERT INTO file_thumbnails (file_id, content, created_at)
+SELECT pictured.id, sqlc.arg('content'), sqlc.arg('now') FROM pictured
+ON CONFLICT (file_id) DO UPDATE SET content = excluded.content, created_at = excluded.created_at;
+
+-- name: HaveNoThumbnail :exec
+UPDATE files SET has_thumbnail = false WHERE id = sqlc.arg('id') AND has_thumbnail IS NULL;
 
 -- name: ListWaitingFiles :many
 SELECT * FROM files

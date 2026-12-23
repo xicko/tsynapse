@@ -16,7 +16,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const defaultMediaType = "application/octet-stream"
+const (
+	defaultMediaType = "application/octet-stream"
+	askAgain         = "private, no-cache"
+)
 
 func (s *Service) listFiles(ctx context.Context, input *ListInput) (*core.Output[core.Page[File]], error) {
 	before, err := core.DecodeCursor(input.Cursor)
@@ -40,11 +43,7 @@ func (s *Service) listFiles(ctx context.Context, input *ListInput) (*core.Output
 }
 
 func (s *Service) getFile(ctx context.Context, input *PathInput) (*core.Output[File], error) {
-	id, err := uuid.Parse(input.FileID)
-	if err != nil {
-		return nil, errNoFile
-	}
-	row, err := s.find(ctx, id)
+	row, err := s.findByText(ctx, input.FileID)
 	if err != nil {
 		return nil, err
 	}
@@ -179,6 +178,9 @@ func fileFrom(row store.File) File {
 		RecipientID:     row.RecipientID,
 		DeliveredAt:     row.DeliveredAt,
 		DeliveryProblem: row.DeliveryProblem,
+
+		ViewType:     viewTypeOf(row),
+		HasThumbnail: hasThumbnail(row),
 	}
 }
 

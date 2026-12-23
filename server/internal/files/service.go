@@ -31,6 +31,7 @@ type Service struct {
 	queries      *store.Queries
 	disk         disk
 	leases       *leases
+	drawing      chan struct{}
 	arrived      *gathering.Gatherer[arrivedFiles]
 	expiring     *gathering.Gatherer[undeliveredFiles]
 	expired      *gathering.Gatherer[undeliveredFiles]
@@ -49,6 +50,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:      store.New(dependencies.Database),
 		disk:         disk{directory: dependencies.Config.FilesDir},
 		leases:       newLeases(),
+		drawing:      make(chan struct{}, 1),
 		measure:      diskspace.Measure,
 		idle:         idleTimeout,
 		patience:     idleTimeout + saveTimeout,
@@ -112,6 +114,14 @@ func (s *Service) find(ctx context.Context, id uuid.UUID) (store.File, error) {
 		return store.File{}, fmt.Errorf("read the file: %w", err)
 	}
 	return file, nil
+}
+
+func (s *Service) findByText(ctx context.Context, text string) (store.File, error) {
+	id, err := uuid.Parse(text)
+	if err != nil {
+		return store.File{}, errNoFile
+	}
+	return s.find(ctx, id)
 }
 
 func (s *Service) remove(ctx context.Context, id uuid.UUID) error {
