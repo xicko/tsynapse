@@ -62,6 +62,7 @@ func (d dialer) client(idle time.Duration, reached func(device string)) *http.Cl
 				reached(device)
 				return connection, nil
 			},
+			DisableCompression:    true,
 			DisableKeepAlives:     idle == 0,
 			IdleConnTimeout:       idle,
 			ResponseHeaderTimeout: dialTimeout,

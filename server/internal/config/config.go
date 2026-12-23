@@ -51,6 +51,8 @@ type Node struct {
 	AgentRoots      []string   `env:"AGENT_ROOTS"`
 	ReceiveDir      string     `env:"RECEIVE_DIR"`
 	ReceivePort     uint16     `env:"RECEIVE_PORT"`
+
+	NotificationReader string `env:"NOTIFICATION_READER"`
 }
 
 const prefix = "TSYN_"

@@ -12,12 +12,18 @@ import (
 const trustSetting = "TSYN_TRUSTED_NODES"
 
 var (
-	openCapabilities  = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityFiles}
+	openCapabilities = []nodelink.Capability{
+		nodelink.CapabilityBattery,
+		nodelink.CapabilityFiles,
+		nodelink.CapabilityNotifications,
+		nodelink.CapabilityWake,
+	}
 	knownCapabilities = []nodelink.Capability{
 		nodelink.CapabilityADB,
 		nodelink.CapabilityAgent,
 		nodelink.CapabilityBattery,
 		nodelink.CapabilityFiles,
+		nodelink.CapabilityNotifications,
 		nodelink.CapabilityTerminal,
 		nodelink.CapabilityWake,
 	}

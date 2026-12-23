@@ -25,6 +25,7 @@ export type DesktopState = {
   readonly agent: boolean;
   readonly agentFolders: readonly string[];
   readonly receiveFolder: string | null;
+  readonly mirror: boolean;
   readonly tray: boolean;
   readonly notifications: boolean;
   readonly nodeReport: NodeReport;

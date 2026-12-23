@@ -1184,7 +1184,7 @@ export interface components {
       readonly arch: string;
       /** @description What the hub uses this node for */
       readonly capabilities: readonly (
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files'
+        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications'
       )[];
       readonly connected: boolean;
       /** Format: date-time */

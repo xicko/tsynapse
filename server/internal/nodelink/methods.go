@@ -8,12 +8,13 @@ import (
 type Capability string
 
 const (
-	CapabilityBattery  Capability = "battery"
-	CapabilityWake     Capability = "wake"
-	CapabilityADB      Capability = "adb"
-	CapabilityTerminal Capability = "terminal"
-	CapabilityAgent    Capability = "agent"
-	CapabilityFiles    Capability = "files"
+	CapabilityBattery       Capability = "battery"
+	CapabilityWake          Capability = "wake"
+	CapabilityADB           Capability = "adb"
+	CapabilityTerminal      Capability = "terminal"
+	CapabilityAgent         Capability = "agent"
+	CapabilityFiles         Capability = "files"
+	CapabilityNotifications Capability = "notifications"
 )
 
 const (
@@ -25,6 +26,8 @@ const (
 
 	MethodFilesWaiting   = "files.waiting"
 	MethodFilesDelivered = "files.delivered"
+
+	MethodNotificationsMirror = "notifications.mirror"
 
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"

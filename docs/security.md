@@ -29,7 +29,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
+- Every computer that may call the hub may link as a node, report its battery, mirror its own notifications, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
 - Trust works in both directions. A node that is not listed gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
 - **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.

@@ -83,6 +83,17 @@ func TestANoteOfThisComputerIsNotShownHere(t *testing.T) {
 	d.reads()
 }
 
+func TestAFileForAnotherComputerIsNotShownHere(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	d.hub.answers["/files"] = `{"items":[
+		{"id":"3","deviceId":"phone","recipientId":"laptop","name":"for the laptop.txt"},
+		{"id":"2","deviceId":"phone","recipientId":"desk","name":"for this one.txt"},
+		{"id":"1","deviceId":"phone","name":"for everyone.txt"}]}`
+	d.reads(Message{"New file", "for this one.txt"}, Message{"New file", "for everyone.txt"})
+}
+
 func TestNothingIsShownWhileItIsUnknownWhichComputerThisIs(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)

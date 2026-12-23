@@ -15,7 +15,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 const (
@@ -38,8 +37,8 @@ func NewHubClient(settings config.Node) (*HubClient, error) {
 	if err != nil {
 		return nil, err
 	}
-	hub := dialer{address: sockets.JoinPath("/events").String(), device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))}
-	return &HubClient{address: address.JoinPath("/api/v1"), events: hub, requests: hub.client(func(string) {})}, nil
+	hub := dialer{address: sockets.JoinPath("/events").String(), device: settings.HubDevice, tailnet: NewTailnet(settings)}
+	return &HubClient{address: address.JoinPath("/api/v1"), events: hub, requests: hub.client(0, func(string) {})}, nil
 }
 
 func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error) {

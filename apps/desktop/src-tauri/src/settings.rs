@@ -25,6 +25,7 @@ pub struct Settings {
     pub agent: bool,
     pub agent_folders: Vec<String>,
     pub receive_folder: Option<String>,
+    pub mirror: bool,
     pub tray: bool,
     pub notifications: bool,
 }
@@ -40,6 +41,7 @@ impl Default for Settings {
             agent: false,
             agent_folders: Vec::new(),
             receive_folder: None,
+            mirror: false,
             tray: true,
             notifications: true,
         }
@@ -52,6 +54,7 @@ impl Settings {
             self.terminal = false;
             self.agent = false;
             self.receive_folder = None;
+            self.mirror = false;
             self.hub_device = None;
             self.hub = hub;
         }
@@ -122,6 +125,7 @@ mod tests {
             agent: true,
             agent_folders: vec!["/work/one".into()],
             receive_folder: Some("/work/received".into()),
+            mirror: true,
             tray: false,
             ..Settings::default()
         }
@@ -132,7 +136,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::default());
-        assert!(!settings.terminal && !settings.agent);
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
         assert_eq!(settings.receive_folder, None);
     }
 

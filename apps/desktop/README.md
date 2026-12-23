@@ -50,7 +50,7 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
   - **Linux** works with every desktop that shows notifications over D-Bus, on X11 and on Wayland. It does not work from inside Flatpak, whose bus proxy hides other apps.
   - **Windows** asks for its own consent and then the app checks that it can read a notification, if need be one that it shows itself. If it sees none, the switch stays off and the app says why. See [below](#notifications-on-windows).
   - **macOS** does not let any app read the notifications of other apps. The app says so and shows no switch.
-- **A hub that moves to another computer** under the same address is refused while the shell, agents, receiving files or mirroring are on: "another computer answers at the address of the hub". Switch them off, wait for the connection, and switch them on again.
+- **A hub that moves to another computer** under the same address is refused while the shell, agents, receiving files or mirroring are on, by the node and for messages: "another computer answers at the address of the hub". Switch them off, which needs the switch of the node to be on, wait for the connection, and switch them on again.
 - **Files.** Settings are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
 
 ## Notifications on Windows

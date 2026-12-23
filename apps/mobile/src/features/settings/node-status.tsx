@@ -11,6 +11,7 @@ const capabilityNames: Readonly<Record<string, string>> = {
   terminal: 'shell',
   agent: 'agents',
   files: 'receiving files',
+  notifications: 'its notifications',
 };
 
 type Lack = NodeReport['missing'][number];

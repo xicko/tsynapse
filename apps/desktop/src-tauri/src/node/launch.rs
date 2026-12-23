@@ -17,42 +17,39 @@ const TOOLS_AT_HOME: [&str; 4] = [
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
-    hub: String,
-    hub_device: Option<String>,
-    capabilities: Vec<&'static str>,
-    agent_folders: Vec<String>,
-    receive_folder: Option<String>,
+    command: &'static str,
+    variables: Vec<(&'static str, String)>,
+    reads_notifications: bool,
 }
 
 impl Launch {
     pub fn node(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
-        let mut agent_folders = Vec::new();
-        let receives = settings.receive_folder.is_some();
-        let hub_device = settings
-            .hub_device
-            .clone()
-            .filter(|_| settings.terminal || settings.agent || settings.mirror || receives);
-        let agreed = hub_device.is_some();
-        let receive_folder = settings.receive_folder.clone().filter(|_| agreed);
-        if receive_folder.is_some() {
-            capabilities.push("files");
-        }
-        if agreed && settings.terminal {
-            capabilities.push("terminal");
-        }
-        if agreed && settings.agent && !settings.agent_folders.is_empty() {
-            capabilities.push("agent");
-            agent_folders.clone_from(&settings.agent_folders);
+        let mut variables = Vec::new();
+        let mut reads_notifications = false;
+        if let Some(device) = agreed_device(settings) {
+            if let Some(folder) = &settings.receive_folder {
+                capabilities.push("files");
+                variables.push(("TSYN_RECEIVE_DIR", folder.clone()));
+            }
+            if settings.terminal {
+                capabilities.push("terminal");
+            }
+            if settings.agent && !settings.agent_folders.is_empty() {
+                capabilities.push("agent");
+                variables.push(("TSYN_AGENT_ROOTS", settings.agent_folders.join(",")));
+            }
+            if settings.mirror {
+                capabilities.push("notifications");
+                reads_notifications = true;
+            }
+            variables.push(("TSYN_HUB_DEVICE", device));
         }
         variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
         Some(Self {
-            hub,
-            hub_device,
-            capabilities,
-            agent_folders,
-            receive_folder,
+            reads_notifications,
+            ..Self::new("node", hub, variables)
         })
     }
 
@@ -97,18 +94,16 @@ impl Launch {
         if let Some(app) = app.filter(|_| self.reads_notifications) {
             environment.insert("TSYN_NOTIFICATION_READER".into(), app.into());
         }
-        if let Some(folder) = &self.receive_folder {
-            set("TSYN_RECEIVE_DIR", folder.clone());
-        }
         environment
     }
 }
 
 fn agreed_device(settings: &Settings) -> Option<String> {
+    let receives = settings.receive_folder.is_some();
     settings
         .hub_device
         .clone()
-        .filter(|_| settings.terminal || settings.agent || settings.mirror)
+        .filter(|_| settings.terminal || settings.agent || settings.mirror || receives)
 }
 
 fn belongs_to_tsyn(name: &OsStr) -> bool {
@@ -291,7 +286,7 @@ mod tests {
     #[test]
     fn files_are_only_received_into_a_chosen_folder() {
         let folder = |settings: Settings| {
-            let environment = Launch::plan(&settings).unwrap().environment([], None);
+            let environment = Launch::node(&settings).unwrap().environment([], None, None);
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_RECEIVE_DIR"),
@@ -320,9 +315,9 @@ mod tests {
     }
 
     #[test]
-    fn a_shell_and_agents_are_only_for_the_hub_that_was_agreed_to() {
-        let device = |settings: Settings| {
-            let environment = Launch::plan(&settings).unwrap().environment([], None);
+    fn a_right_is_only_for_the_hub_that_was_agreed_to() {
+        let device = |launch: Option<Launch>| {
+            let environment = launch.unwrap().environment([], None, None);
             value(&environment, "TSYN_HUB_DEVICE")
         };
         let off = settings();

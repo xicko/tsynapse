@@ -1225,7 +1225,8 @@
                 "adb",
                 "terminal",
                 "agent",
-                "files"
+                "files",
+                "notifications"
               ],
               "type": "string"
             },

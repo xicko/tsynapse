@@ -3,6 +3,7 @@ package news
 import (
 	"context"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -31,8 +32,9 @@ type note struct {
 
 type file struct {
 	sender
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	RecipientID string `json:"recipientId"`
 }
 
 type job struct {
@@ -107,7 +109,10 @@ func (r *reader) files() source {
 		idOf: func(item file) string { return item.ID },
 		describe: func(ctx context.Context, items []file) ([]Message, error) {
 			foreign, err := fromOthers(ctx, r, items)
-			return each(foreign, func(item file) Message { return Message{Title: "New file", Body: item.Name} }), err
+			forOthers := func(item file) bool { return item.RecipientID != "" && item.RecipientID != r.ownID }
+			return each(slices.DeleteFunc(foreign, forOthers), func(item file) Message {
+				return Message{Title: "New file", Body: item.Name}
+			}), err
 		},
 	}
 }

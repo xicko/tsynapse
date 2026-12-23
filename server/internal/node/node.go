@@ -52,7 +52,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		return nil, err
 	}
 	node := &Node{
-		hub:    dialer{address: address, device: settings.HubDevice, tailnet: NewTailnet(settings)},
+		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: NewTailnet(settings)},
 		logger: logger,
 	}
 	for _, executor := range executors {
