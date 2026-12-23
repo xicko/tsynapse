@@ -31,7 +31,7 @@ type Executor struct {
 	folder    func() (string, error)
 	outbox    *outbox
 	recent    *recent
-	batchSize int
+	batchSize *batchSize
 	batched   *rate.Limiter
 	turns     *rate.Limiter
 	logger    *slog.Logger
@@ -50,7 +50,7 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		folder:    spoolFolder,
 		outbox:    newOutbox(wallClock, logger),
 		recent:    newRecent(wallClock),
-		batchSize: mostInBatch,
+		batchSize: newBatchSize(),
 		batched:   rate.NewLimiter(rate.Every(betweenBatched), mostBatchedAtOnce),
 		turns:     rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
 		logger:    logger,

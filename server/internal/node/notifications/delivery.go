@@ -61,7 +61,7 @@ func (e *Executor) waitForWork(ctx context.Context) bool {
 }
 
 func (e *Executor) deliverBatch(ctx context.Context, hub node.Caller) error {
-	batch := e.outbox.batch(e.batchSize)
+	batch := e.outbox.batch(e.batchSize.next)
 	if len(batch.Items) == 0 {
 		return nil
 	}
@@ -82,7 +82,7 @@ func (e *Executor) deliverBatch(ctx context.Context, hub node.Caller) error {
 	if receipt.Refused > 0 {
 		e.logger.Warn("the hub refused notifications", "count", receipt.Refused)
 	}
-	e.batchSize = min(e.batchSize*2, mostInBatch)
+	e.batchSize.worked(len(batch.Items))
 	return nil
 }
 
@@ -96,10 +96,10 @@ func (e *Executor) afterFailure(batch nodelink.MirrorBatch, reason error) error 
 	case len(batch.Items) == 1:
 		return e.refused(batch, reason)
 	case aboutTheContent:
-		e.batchSize = len(batch.Items) / 2
+		e.batchSize.takeApart(len(batch.Items))
 		return nil
 	default:
-		e.batchSize = len(batch.Items) / 2
+		e.batchSize.wasTooLarge(len(batch.Items))
 		return reason
 	}
 }
