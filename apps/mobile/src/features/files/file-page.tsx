@@ -10,8 +10,8 @@ const stay = () => undefined;
 export function FilePage({ fileId }: { readonly fileId: string }) {
   return (
     <ScrollView>
-      <PageColumn kind="controls" py={pageEdge}>
-        <FileDetails fileId={fileId} onStarted={stay} onDelete={leaveShown} />
+      <PageColumn kind="text" py={pageEdge}>
+        <FileDetails inRow fileId={fileId} onStarted={stay} onDelete={leaveShown} />
       </PageColumn>
     </ScrollView>
   );

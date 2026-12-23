@@ -1,7 +1,7 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
 import { Button, ErrorState, LoadingState } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useProblem } from '@/queries/use-problem';
@@ -103,12 +103,16 @@ function DeleteButton({ file, onDelete }: DeleteButtonProps) {
   );
 }
 
-type Then = {
+type FileDetailsProps = {
+  readonly inRow?: boolean;
   readonly onStarted: () => void;
   readonly onDelete: () => () => void;
 };
 
-function Details({ file, onStarted, onDelete }: Then & { readonly file: HubFile }) {
+type DetailsProps = FileDetailsProps & { readonly file: HubFile };
+
+function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
+  const Actions = inRow ? XStack : YStack;
   const now = useNow();
   const deviceName = useDeviceName(file.deviceId);
   const delivery = deliveryDetails(file, useDeviceName(file.recipientId), now);
@@ -118,14 +122,14 @@ function Details({ file, onStarted, onDelete }: Then & { readonly file: HubFile 
   return (
     <YStack gap="$4" pb="$2">
       <FileRow name={name} mediaType={mediaType} detail={formatBytes(sizeBytes)} whole />
-      <YStack gap="$3">
+      <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
         {downloadStore ? (
           <PhoneDownload file={file} onStarted={onStarted} />
         ) : (
           <BrowserDownload file={file} onStarted={onStarted} />
         )}
         <DeleteButton file={file} onDelete={onDelete} />
-      </YStack>
+      </Actions>
       <Fact label="Type" value={mediaType} />
       <Fact label="From" value={deviceName} />
       <Fact label="Delivery" value={delivery} />
@@ -136,13 +140,15 @@ function Details({ file, onStarted, onDelete }: Then & { readonly file: HubFile 
   );
 }
 
-export function FileDetails({ fileId, ...then }: Then & { readonly fileId: string }) {
+type FileProps = FileDetailsProps & { readonly fileId: string };
+
+export function FileDetails({ fileId, ...details }: FileProps) {
   const { data, error, refetch } = useFile(fileId);
   const problem = useProblem(error);
   if (isGone(error)) {
     return <ErrorState title="This file is gone" message="It was deleted or it expired." />;
   }
-  if (data) return <Details file={data} {...then} />;
+  if (data) return <Details file={data} {...details} />;
   if (problem) {
     return (
       <ErrorState
