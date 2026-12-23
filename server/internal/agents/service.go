@@ -62,6 +62,7 @@ type Service struct {
 	pushes        *allowances
 	longestAnswer time.Duration
 	presences     presences
+	absences      *absences
 	deliveries    chan struct{}
 	careful       sync.Map
 	mayUse        func(caller identity.Caller) bool
@@ -83,6 +84,7 @@ func New(dependencies core.Dependencies) *Service {
 		waiters:       newWaiters(),
 		pushes:        newAllowances(),
 		longestAnswer: nodelink.LongestAnswer,
+		absences:      newAbsences(),
 		deliveries:    make(chan struct{}, 1),
 		mayUse:        dependencies.StillAllows,
 	}
@@ -110,6 +112,9 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-silences.C:
 			if err := s.tellOfSilence(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("tell of silent agents", "error", err)
+			}
+			if err := s.endAbandoned(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error("end agents of computers that no longer offer them", "error", err)
 			}
 		}
 	}

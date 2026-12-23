@@ -588,6 +588,32 @@ func (q *Queries) ListAgentSessionsWithOldOutput(ctx context.Context, changedBef
 	return items, nil
 }
 
+const listBusyAgentSessions = `-- name: ListBusyAgentSessions :many
+SELECT id FROM agent_sessions
+WHERE node_id = $1 AND state IN ('starting', 'working', 'waiting')
+ORDER BY id
+`
+
+func (q *Queries) ListBusyAgentSessions(ctx context.Context, nodeID string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listBusyAgentSessions, nodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listForgottenAgentApprovals = `-- name: ListForgottenAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals
 WHERE status = 'pending'

@@ -29,6 +29,11 @@ WHERE node_id = sqlc.arg('node_id')
     AND node_instance <> sqlc.arg('node_instance')
 ORDER BY id;
 
+-- name: ListBusyAgentSessions :many
+SELECT id FROM agent_sessions
+WHERE node_id = $1 AND state IN ('starting', 'working', 'waiting')
+ORDER BY id;
+
 -- name: ListWorkingAgentSessions :many
 SELECT * FROM agent_sessions
 WHERE state IN ('starting', 'working')
