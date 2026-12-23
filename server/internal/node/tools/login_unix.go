@@ -27,11 +27,7 @@ const (
 func askLoginShell(ctx context.Context) []string {
 	ctx, cancel := context.WithTimeout(ctx, loginTimeout)
 	defer cancel()
-	shell := account.Shell(ctx)
-	if shell == "" {
-		shell = os.Getenv("SHELL")
-	}
-	return askShell(ctx, shell)
+	return askShell(ctx, account.Shell(ctx))
 }
 
 func askShell(ctx context.Context, shell string) []string {

@@ -32,6 +32,7 @@ type Node struct {
 	context context.Context
 	tailnet Network
 	news    chan struct{}
+	about   func() nodelink.Machine
 	logger  *slog.Logger
 
 	adapting sync.Mutex
@@ -57,6 +58,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		context:  ctx,
 		tailnet:  tailnet,
 		news:     make(chan struct{}, 1),
+		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		logger:   logger,
 		settings: settings,
 		hub:      dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: tailnet},

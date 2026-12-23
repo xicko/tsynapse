@@ -152,6 +152,7 @@ func follow(t *testing.T, hub *fakeHub, executors ...*fakeExecutor) offerBench {
 	if err != nil {
 		t.Fatal(err)
 	}
+	made.about = func() nodelink.Machine { return thisMachine }
 	made.begin()
 	linked := &announcer{node: made, hub: hub, run: func(offer *offer) { offer.do(func() { _ = offer.executor.Run(offer.life, hub) }) }}
 	go func() { _ = linked.keep(t.Context()) }()

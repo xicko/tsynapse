@@ -112,6 +112,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		if err != nil {
 			return nil, err
 		}
+		node.DisplayName = cmp.Or(names[row.ID], node.DisplayName)
 		node.Trust = s.trust.describe(listed, granted[row.ID])
 		node.Trust.Refusal = refusal
 		if refusal == "" && row.ID == caller.DeviceID {
