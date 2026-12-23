@@ -2,7 +2,7 @@ SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 VULN := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
-PLATFORMS := linux/amd64 linux/arm64 darwin/arm64 windows/amd64
+PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 
 MONTEREY_SYSTEM := 12.0
 MONTEREY_GO := 1.26.12
