@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -18,8 +20,7 @@ import (
 
 const (
 	requestTimeout = 20 * time.Second
-	idleTimeout    = 10 * time.Second
-	largestAnswer  = 32 << 20
+	largestAnswer  = 16 << 20
 )
 
 type HubClient struct {
@@ -38,8 +39,7 @@ func NewHubClient(settings config.Node) (*HubClient, error) {
 		return nil, err
 	}
 	hub := dialer{address: sockets.JoinPath("/events").String(), device: settings.HubDevice, tailnet: identity.NewTailscale(tailnetClient(settings))}
-	requests := hub.client(idleTimeout, func(string) {})
-	return &HubClient{address: address.JoinPath("/api/v1"), events: hub, requests: requests}, nil
+	return &HubClient{address: address.JoinPath("/api/v1"), events: hub, requests: hub.client(func(string) {})}, nil
 }
 
 func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error) {
@@ -49,6 +49,9 @@ func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error)
 func (c *HubClient) Read(ctx context.Context, path string, query url.Values, result any) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
+	unreadable := fmt.Errorf("the answer of the hub to %s cannot be read", path)
+	var answered atomic.Bool
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotFirstResponseByte: func() { answered.Store(true) }})
 	address := *c.address
 	address.Path += path
 	address.RawQuery = query.Encode()
@@ -57,19 +60,22 @@ func (c *HubClient) Read(ctx context.Context, path string, query url.Values, res
 		return err
 	}
 	response, err := c.requests.Do(request)
+	if err != nil && answered.Load() {
+		return unreadable
+	}
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("the hub answered %s with %s", path, response.Status)
+		return fmt.Errorf("the hub answered %s with %d", path, response.StatusCode)
 	}
 	content, err := io.ReadAll(io.LimitReader(response.Body, largestAnswer))
 	if err != nil {
 		return fmt.Errorf("read the answer of the hub to %s: %w", path, err)
 	}
 	if json.Unmarshal(content, result) != nil {
-		return fmt.Errorf("the answer of the hub to %s cannot be read", path)
+		return unreadable
 	}
 	return nil
 }

@@ -2,11 +2,6 @@ package news
 
 import "context"
 
-type page[Item any] struct {
-	Items      []Item `json:"items"`
-	NextCursor string `json:"nextCursor"`
-}
-
 type position struct {
 	ids    map[string]bool
 	oldest string

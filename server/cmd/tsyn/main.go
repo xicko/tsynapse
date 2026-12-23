@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -90,6 +91,7 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	}
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
+	log.SetOutput(io.Discard)
 	watcher, err := news.New(settings, output, newLogger(settings.LogLevel))
 	if err != nil {
 		return err

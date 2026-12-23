@@ -1,14 +1,18 @@
 package node
 
 import (
+	"compress/gzip"
 	"errors"
 	"io"
+	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 )
@@ -70,5 +74,115 @@ func TestTheHubAnswersAClient(t *testing.T) {
 	}
 	if elsewhere.Load() != 0 {
 		t.Fatal("the client followed the redirect")
+	}
+}
+
+type rawHub struct {
+	address string
+	callers atomic.Int32
+}
+
+func answerWith(t *testing.T, answer string) *rawHub {
+	t.Helper()
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	hub := &rawHub{address: "http://" + listener.Addr().String()}
+	go func() {
+		for {
+			connection, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			hub.callers.Add(1)
+			t.Cleanup(func() { _ = connection.Close() })
+			go func() {
+				request := make([]byte, 4<<10)
+				for {
+					if _, err := connection.Read(request); err != nil {
+						return
+					}
+					_, _ = io.WriteString(connection, answer)
+				}
+			}()
+		}
+	}()
+	return hub
+}
+
+func TestWhatFollowsAnAnswerReachesNoLog(t *testing.T) {
+	var logged strings.Builder
+	before := log.Writer()
+	log.SetOutput(&logged)
+	defer log.SetOutput(before)
+	const answer = "HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\n" + `{"items":[]}` + `{"body":"a private note"}`
+	hub := answerWith(t, answer)
+	client := newClient(t, config.Node{HubURL: hub.address})
+	for range 3 {
+		var listed struct{ Items []string }
+		if err := client.Read(t.Context(), "/notes", nil, &listed); err != nil {
+			t.Fatalf("Read() = %v", err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if hub.callers.Load() != 3 {
+		t.Errorf("3 answers came over %d connections", hub.callers.Load())
+	}
+	if logged.Len() != 0 {
+		t.Errorf("logged %s", logged.String())
+	}
+}
+
+func TestAnErrorNamesNothingThatTheHubWrote(t *testing.T) {
+	t.Parallel()
+	for name, answer := range map[string]string{
+		"no HTTP":             `{"body":"a private note"}` + "\r\n\r\n",
+		"a header of its own": "HTTP/1.1 200 OK\r\na private note\r\n\r\n",
+		"a status of its own": "HTTP/1.1 403 a private note\r\nContent-Length: 0\r\n\r\n",
+		"a number of its own": "HTTP/1.1 200 OK\r\nContent-Length: a private note\r\n\r\n",
+		"a cut answer":        "HTTP/1.1 200 OK\r\nContent-Length: 14\r\n\r\na private note",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			client := newClient(t, config.Node{HubURL: answerWith(t, answer).address})
+			err := client.Read(t.Context(), "/notes", nil, &struct{}{})
+			if err == nil || !strings.Contains(err.Error(), "/notes") || strings.Contains(err.Error(), "private") {
+				t.Fatalf("Read() = %v", err)
+			}
+		})
+	}
+}
+
+func TestAnAnswerIsNeverUnpackedAndNeverTooLong(t *testing.T) {
+	t.Parallel()
+	var accepted atomic.Value
+	routes := http.NewServeMux()
+	routes.HandleFunc("/api/v1/packed", func(response http.ResponseWriter, request *http.Request) {
+		accepted.Store(request.Header.Get("Accept-Encoding"))
+		response.Header().Set("Content-Encoding", "gzip")
+		packed := gzip.NewWriter(response)
+		_, _ = io.WriteString(packed, `{"items":[]}`)
+		_ = packed.Close()
+	})
+	routes.HandleFunc("/api/v1/long", func(response http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(response, `{"items":["`+strings.Repeat("a", largestAnswer)+`"]}`)
+	})
+	routes.HandleFunc("/api/v1/large", func(response http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(response, `{"items":["`+strings.Repeat("a", largestAnswer-len(`{"items":[""]}`))+`"]}`)
+	})
+	server := httptest.NewServer(routes)
+	defer server.Close()
+	client := newClient(t, config.Node{HubURL: server.URL})
+	var listed struct{ Items []string }
+	if err := client.Read(t.Context(), "/packed", nil, &listed); err == nil || accepted.Load() != "" {
+		t.Errorf("Read(/packed) = %v after asking for %q", err, accepted.Load())
+	}
+	if err := client.Read(t.Context(), "/long", nil, &listed); err == nil {
+		t.Error("an answer over the limit was read")
+	}
+	if err := client.Read(t.Context(), "/large", nil, &listed); err != nil {
+		t.Errorf("Read(/large) = %v", err)
 	}
 }

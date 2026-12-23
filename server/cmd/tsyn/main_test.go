@@ -2,8 +2,10 @@ package main
 
 import (
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +61,26 @@ func TestANodeWithoutThatSettingIgnoresItsInput(t *testing.T) {
 	case err := <-ended:
 		t.Fatalf("the node ended with its input: %v", err)
 	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+func TestNewsLetNoLibraryWriteWhatTheHubSent(t *testing.T) {
+	var logged strings.Builder
+	before := log.Writer()
+	log.SetOutput(&logged)
+	defer log.SetOutput(before)
+	t.Setenv("TSYN_NODE_STOP_WITH_INPUT", "true")
+	ended := start(t, "news", strings.NewReader(""))
+	select {
+	case err := <-ended:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("it did not end")
+	}
+	log.Print("Unsolicited response starting with a private note")
+	if logged.Len() != 0 {
+		t.Fatalf("logged %s", logged.String())
 	}
 }
