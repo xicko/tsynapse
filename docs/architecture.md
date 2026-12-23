@@ -142,6 +142,10 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 `foundAdbPort` in the device says what was found and by whom, also while a typed port hides it.
 
+**Connections open when they are needed.** A command or a PIN connects, and the node closes a connection that it opened itself after 10 minutes without use, because an open one keeps the phone awake. It leaves connections alone that somebody else opened.
+
+**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the first trusted one asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only another press on **Connect** does.
+
 ## Terminals
 
 `POST /terminals` starts the login shell of the node's account. `GET /terminals/{id}/stream` is its WebSocket, which is not in the OpenAPI document.
