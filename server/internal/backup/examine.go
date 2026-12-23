@@ -21,6 +21,9 @@ func (v *Vault) examine(ctx context.Context, name string) ([]Content, error) {
 	}
 	defer func() { _ = file.Close() }()
 	archive, described, err := openArchive(untilCancelled{ctx, file})
+	if errors.Is(err, errForeign) {
+		return nil, fmt.Errorf("%w: its beginning is gone", ErrDamaged)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -59,6 +62,7 @@ func (v *Vault) ExamineBackups(ctx context.Context, now time.Time, isDue func(na
 	if err != nil {
 		return nil, err
 	}
+	var problems []error
 	for _, candidate := range kept {
 		if !isDue(candidate.Name) {
 			continue
@@ -70,11 +74,13 @@ func (v *Vault) ExamineBackups(ctx context.Context, now time.Time, isDue func(na
 			if err := v.setAside(candidate.Name); err != nil {
 				return damaged, err
 			}
+		case ctx.Err() != nil:
+			return damaged, ctx.Err()
 		case err != nil && !errors.Is(err, ErrUnknown):
-			return damaged, err
+			problems = append(problems, fmt.Errorf("check %s: %w", candidate.Name, err))
 		}
 	}
-	return damaged, nil
+	return damaged, errors.Join(problems...)
 }
 
 func (v *Vault) ExamineContents(ctx context.Context, isDue func(checksum string) bool) (damaged []string, err error) {

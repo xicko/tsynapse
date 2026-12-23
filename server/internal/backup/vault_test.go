@@ -1,8 +1,10 @@
 package backup
 
 import (
+	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -224,23 +226,56 @@ func TestADamagedFileIsSetAsideAndNotSavedAgain(t *testing.T) {
 	}
 }
 
+func changeTheLargestPart(content []byte) {
+	source := bytes.NewReader(content)
+	archive := tar.NewReader(source)
+	largest, middle := int64(0), 0
+	for header, err := archive.Next(); err == nil; header, err = archive.Next() {
+		if header.Size > largest {
+			largest, middle = header.Size, len(content)-source.Len()+int(header.Size/2)
+		}
+	}
+	content[middle] ^= 0x20
+}
+
 func TestADamagedBackupDoesNotCountAnyMore(t *testing.T) {
 	t.Parallel()
+	for name, change := range map[string]func(content []byte){
+		"a table is changed":    changeTheLargestPart,
+		"the beginning is gone": func(content []byte) { clear(content[:512]) },
+		"nothing is left":       func(content []byte) { clear(content) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			place := newKeptPlace(t)
+			place.addNote(t, strings.Repeat("a note ", 1000))
+			first, second := place.keep(t, night(0), ""), place.keep(t, night(1), "")
+			place.harm(t, second.Name, change)
+			damaged, err := place.vault.ExamineBackups(t.Context(), night(1), always)
+			if err != nil || !slices.Equal(damaged, []string{second.Name}) {
+				t.Fatalf("ExamineBackups() = %q, %v", damaged, err)
+			}
+			place.wantNames(t, night(1), first.Name)
+			third, fourth := place.keep(t, night(2), ""), place.keep(t, night(3), "")
+			place.tidy(t, 2, night(3))
+			place.wantNames(t, night(3), fourth.Name, third.Name)
+			if left, err := filepath.Glob(filepath.Join(HubVault(place.FilesDir), "*"+damagedSuffix)); err != nil || len(left) > 0 {
+				t.Fatalf("left behind: %q, %v", left, err)
+			}
+		})
+	}
+}
+
+func TestACheckThatIsCancelledFindsNoDamage(t *testing.T) {
+	t.Parallel()
 	place := newKeptPlace(t)
-	place.addNote(t, strings.Repeat("a note ", 1000))
-	first, second := place.keep(t, night(0), ""), place.keep(t, night(1), "")
-	place.damage(t, second.Name)
-	damaged, err := place.vault.ExamineBackups(t.Context(), night(1), always)
-	if err != nil || !slices.Equal(damaged, []string{second.Name}) {
+	kept := place.keep(t, night(0), "")
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if damaged, err := place.vault.ExamineBackups(cancelled, night(0), always); !errors.Is(err, context.Canceled) || len(damaged) > 0 {
 		t.Fatalf("ExamineBackups() = %q, %v", damaged, err)
 	}
-	place.wantNames(t, night(1), first.Name)
-	third, fourth := place.keep(t, night(2), ""), place.keep(t, night(3), "")
-	place.tidy(t, 2, night(3))
-	place.wantNames(t, night(3), fourth.Name, third.Name)
-	if left, err := filepath.Glob(filepath.Join(HubVault(place.FilesDir), "*"+damagedSuffix)); err != nil || len(left) > 0 {
-		t.Fatalf("left behind: %q, %v", left, err)
-	}
+	place.wantNames(t, night(0), kept.Name)
 }
 
 func TestATrialLoadsTheTablesAndLeavesNothing(t *testing.T) {

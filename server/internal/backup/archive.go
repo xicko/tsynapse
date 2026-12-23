@@ -122,6 +122,9 @@ func openArchive(input io.Reader) (*archiveReader, manifest, error) {
 	archive := &archiveReader{input: tar.NewReader(input), checksums: map[string]string{}}
 	var described manifest
 	name, content, err := archive.next()
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, ErrDamaged) {
+		return nil, described, err
+	}
 	if err != nil || name != manifestName {
 		return nil, described, errForeign
 	}

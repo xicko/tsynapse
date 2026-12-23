@@ -126,16 +126,17 @@ func (p keptPlace) content(t *testing.T, id uuid.UUID) string {
 
 func (p keptPlace) damage(t *testing.T, name string) {
 	t.Helper()
+	p.harm(t, name, func(content []byte) { content[len(content)/2] ^= 0x20 })
+}
+
+func (p keptPlace) harm(t *testing.T, name string, change func(content []byte)) {
+	t.Helper()
 	path := filepath.Join(HubVault(p.FilesDir), name)
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	place := len(content) / 2
-	for content[place] == 0 {
-		place++
-	}
-	content[place] ^= 0x20
+	change(content)
 	if err := os.WriteFile(path, content, entryMode); err != nil {
 		t.Fatal(err)
 	}
