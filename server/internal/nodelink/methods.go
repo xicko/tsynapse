@@ -55,6 +55,7 @@ type Hello struct {
 	Capabilities []Capability `json:"capabilities"`
 
 	Unavailable []Unavailable `json:"unavailable,omitempty"`
+	Machine     *Machine      `json:"machine,omitempty"`
 }
 
 type Offer struct {

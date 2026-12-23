@@ -362,6 +362,23 @@ export interface paths {
     readonly patch: operations['update-device-config'];
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/facts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Report what the calling device is */
+    readonly put: operations['report-facts'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/notifications': {
     readonly parameters: {
       readonly query?: never;
@@ -1091,6 +1108,8 @@ export interface components {
       readonly current: boolean;
       /** @description The first label of the MagicDNS name */
       readonly displayName: string;
+      /** @description What the device says about itself. Missing until it did */
+      readonly facts?: components['schemas']['DeviceFacts'];
       /** @description The ADB port that was found automatically. It is used unless config.adbPort is set */
       readonly foundAdbPort?: components['schemas']['FoundADBPort'];
       readonly hostname: string;
@@ -1121,6 +1140,18 @@ export interface components {
       readonly batterySyncEnabled: boolean;
       /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
+    };
+    readonly DeviceFacts: {
+      /** @description The version of tsynapse on it */
+      readonly appVersion?: string;
+      /** @description The name in the settings of the device */
+      readonly chosenName?: string;
+      /** @enum {string} */
+      readonly kind: 'phone' | 'tablet' | 'laptop' | 'desktop' | 'server' | 'unknown';
+      /** @description What the maker calls it */
+      readonly model?: string;
+      /** @description The system with its version, like Android 16 */
+      readonly system?: string;
     };
     readonly DeviceInputInputBody: {
       /** Format: int64 */
@@ -1747,6 +1778,7 @@ export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
 export type Device = components['schemas']['Device'];
 export type DeviceConfig = components['schemas']['DeviceConfig'];
+export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
 export type DeviceList = components['schemas']['DeviceList'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
@@ -2507,6 +2539,39 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['DeviceConfig'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-facts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['DeviceFacts'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

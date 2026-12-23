@@ -150,6 +150,14 @@ func (n *Nodes) Open(context.Context, string, string, any) (*nodelink.Stream, er
 
 type Devices struct {
 	Items []core.Device
+
+	mutex    sync.Mutex
+	machines map[string]ReportedMachine
+}
+
+type ReportedMachine struct {
+	nodelink.Machine
+	AppVersion string
 }
 
 func (d *Devices) Find(_ context.Context, deviceID string) (core.Device, error) {
@@ -167,6 +175,23 @@ func (d *Devices) List(context.Context) ([]core.Device, error) {
 
 func (d *Devices) ReportBattery(context.Context, string, nodelink.BatteryReport) error {
 	return nil
+}
+
+func (d *Devices) ReportMachine(_ context.Context, deviceID string, machine nodelink.Machine, appVersion string) error {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	if d.machines == nil {
+		d.machines = map[string]ReportedMachine{}
+	}
+	d.machines[deviceID] = ReportedMachine{Machine: machine, AppVersion: appVersion}
+	return nil
+}
+
+func (d *Devices) Machine(deviceID string) (ReportedMachine, bool) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	found, known := d.machines[deviceID]
+	return found, known
 }
 
 type Push struct {

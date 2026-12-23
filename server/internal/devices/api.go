@@ -46,6 +46,7 @@ type Device struct {
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
 
+	Facts        *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
 	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
 	LastWake     *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
@@ -104,6 +105,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), s.updateConfig)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
+	huma.Register(api, core.Operation("report-facts", http.MethodPut, "/devices/{deviceId}/facts", tag, "Report what the calling device is", http.StatusNoContent), s.putFacts)
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
 }
 
@@ -224,6 +226,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, cal
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,
 		Config:       toConfig(row),
+		Facts:        toFacts(row),
 		FoundADBPort: toFoundADBPort(row),
 		LastWake:     toWake(row, s.dependencies.Now()),
 		NetworkCards: toCards(cards),

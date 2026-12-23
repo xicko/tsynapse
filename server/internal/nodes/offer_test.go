@@ -46,6 +46,23 @@ func TestANodeSaysWhatItCannotDo(t *testing.T) {
 	h.wantLacks(laptop)
 }
 
+func TestAGreetingSaysWhatTheComputerIs(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.link(laptop)
+	if _, known := h.fixture.Devices.Machine(laptop.DeviceID); known {
+		t.Fatal("an older node said what it is")
+	}
+	machine := nodelink.Machine{Kind: nodelink.KindDesktop, Model: "Mac mini M9", System: "macOS 15.8"}
+	node := h.dial(laptop)
+	if err := node.peer.Call(t.Context(), nodelink.MethodHello, nodelink.Hello{Version: "1.2.3", Machine: &machine}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := h.fixture.Devices.Machine(laptop.DeviceID); got.Machine != machine || got.AppVersion != "1.2.3" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
 func TestAnOfferChangesTheLinkThatIsOpen(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

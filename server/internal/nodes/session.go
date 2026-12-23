@@ -125,11 +125,21 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	if err != nil {
 		return fmt.Errorf("store the node: %w", err)
 	}
+	s.introduce(ctx, hello)
 	reached := s.service.trust.judge(node, hello.Capabilities)
 	s.link.Store(s.service.registry.Add(node.id, reached.used, s.peer))
 	s.report("node linked", offered, reached, "version", hello.Version)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
 	return nil
+}
+
+func (s *session) introduce(ctx context.Context, hello nodelink.Hello) {
+	if hello.Machine == nil {
+		return
+	}
+	if err := s.service.dependencies.Devices.ReportMachine(ctx, s.caller.DeviceID, *hello.Machine, hello.Version); err != nil {
+		s.service.dependencies.Logger.Error("store what a computer is", "node", s.caller.DeviceID, "error", err)
+	}
 }
 
 func (s *session) report(news string, offered nodelink.Offer, reached verdict, details ...any) {

@@ -668,6 +668,10 @@
             "description": "The first label of the MagicDNS name",
             "type": "string"
           },
+          "facts": {
+            "$ref": "#/components/schemas/DeviceFacts",
+            "description": "What the device says about itself. Missing until it did"
+          },
           "foundAdbPort": {
             "$ref": "#/components/schemas/FoundADBPort",
             "description": "The ADB port that was found automatically. It is used unless config.adbPort is set"
@@ -754,6 +758,46 @@
         "required": [
           "batterySyncEnabled",
           "alertsEnabled"
+        ],
+        "type": "object"
+      },
+      "DeviceFacts": {
+        "additionalProperties": false,
+        "properties": {
+          "appVersion": {
+            "description": "The version of tsynapse on it",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "chosenName": {
+            "description": "The name in the settings of the device",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "phone",
+              "tablet",
+              "laptop",
+              "desktop",
+              "server",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "description": "What the maker calls it",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "system": {
+            "description": "The system with its version, like Android 16",
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
         ],
         "type": "object"
       },
@@ -3462,6 +3506,51 @@
           }
         },
         "summary": "Change a device config",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/facts": {
+      "put": {
+        "operationId": "report-facts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceFacts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Report what the calling device is",
         "tags": [
           "devices"
         ]

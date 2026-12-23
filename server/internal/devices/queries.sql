@@ -14,12 +14,18 @@ SELECT sqlc.embed(devices),
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
-    device_adb_ports.found_at AS found_adb_at
+    device_adb_ports.found_at AS found_adb_at,
+    device_facts.kind AS fact_kind,
+    device_facts.model AS fact_model,
+    device_facts.system AS fact_system,
+    device_facts.chosen_name AS fact_chosen_name,
+    device_facts.app_version AS fact_app_version
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
+LEFT JOIN device_facts ON device_facts.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
 
@@ -39,12 +45,18 @@ SELECT sqlc.embed(devices),
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
-    device_adb_ports.found_at AS found_adb_at
+    device_adb_ports.found_at AS found_adb_at,
+    device_facts.kind AS fact_kind,
+    device_facts.model AS fact_model,
+    device_facts.system AS fact_system,
+    device_facts.chosen_name AS fact_chosen_name,
+    device_facts.app_version AS fact_app_version
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
+LEFT JOIN device_facts ON device_facts.device_id = devices.id
 WHERE devices.id = @id AND devices.removed_at IS NULL;
 
 -- name: ListSyncedDevices :many
@@ -186,3 +198,16 @@ WHERE device_id = @device_id AND adb_port = @port::integer;
 
 -- name: GetHubID :one
 SELECT id FROM hub_identity;
+
+-- name: StoreFacts :execrows
+INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, reported_at)
+VALUES (@device_id, @kind, @model, @system, @chosen_name, @app_version, @reported_at)
+ON CONFLICT (device_id) DO UPDATE
+SET kind = excluded.kind,
+    model = excluded.model,
+    system = excluded.system,
+    chosen_name = excluded.chosen_name,
+    app_version = excluded.app_version,
+    reported_at = excluded.reported_at
+WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version)
+    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version);
