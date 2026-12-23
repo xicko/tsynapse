@@ -23,6 +23,7 @@ const tools = {
   uname: 'echo "${FAKE_SYSTEM:-Linux}"',
   tailscale: '[ -z "${FAKE_OFFLINE:-}" ] && echo 100.64.0.1',
   flock: 'exit 0',
+  systemctl: '[ -z "${FAKE_DISABLED:-}" ]',
   docker: `exec '${process.execPath}' '${docker}' "$@"`,
 };
 
@@ -43,6 +44,7 @@ export class Computer {
       unfit: [],
       broken: [],
       security: '[name=seccomp]',
+      engine: '29.1.0',
       running: null,
       data: null,
     };

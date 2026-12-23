@@ -56,7 +56,10 @@ put_in() {
 
 only_one() {
   exec 9>"$home/.lock"
-  flock -w 900 9 || fail 'another hub.sh is still at work'
+  if ! flock -n 9; then
+    say 'waiting for another hub.sh to finish'
+    flock 9
+  fi
 }
 
 open_hub() {
@@ -122,6 +125,11 @@ check_computer() {
   case $security in
     *rootless*) fail 'Docker runs in rootless mode here and hides from the hub which device calls' ;;
   esac
+  engine=$(docker version --format '{{.Server.Version}}')
+  [ "${engine%%.*}" -ge 25 ] 2>/dev/null || fail "Docker 25 or newer is needed, this is $engine"
+  if command -v systemctl >/dev/null 2>&1 && ! systemctl is-enabled --quiet docker.service; then
+    say 'Docker does not start with this computer, and so the hub does not either. Run: sudo systemctl enable docker'
+  fi
   tailscale ip -4 >/dev/null 2>&1 || fail 'Tailscale is not connected, run: sudo tailscale up'
 }
 

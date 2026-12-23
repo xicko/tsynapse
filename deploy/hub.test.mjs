@@ -66,6 +66,7 @@ test('a computer that cannot run a hub is told why', async (t) => {
     [{}, { FAKE_OFFLINE: 'yes' }, /Tailscale is not connected/],
     [{ security: '[name=seccomp name=rootless]' }, {}, /rootless/],
     [{ forbidden: true }, {}, /may not use Docker/],
+    [{ engine: '24.0.9' }, {}, /Docker 25 or newer is needed, this is 24\.0\.9/],
   ];
   for (const [state, environment, reason] of cases) {
     const computer = new Computer(t);
@@ -74,6 +75,15 @@ test('a computer that cannot run a hub is told why', async (t) => {
     refused(computer.run(join(folder, 'hub.sh'), ['install', login], environment), reason);
     assert.equal(existsSync(computer.home), false);
   }
+});
+
+test('a computer that does not start Docker by itself still gets a hub', async (t) => {
+  const computer = new Computer(t);
+  const folder = await computer.release('v1');
+  const disabled = { FAKE_DISABLED: 'yes' };
+  const output = succeeded(computer.run(join(folder, 'hub.sh'), ['install', login], disabled));
+  assert.match(output, /sudo systemctl enable docker/);
+  assert.equal(computer.docker.running, 'v1');
 });
 
 test('installing the same version again changes nothing', async (t) => {
@@ -215,6 +225,7 @@ test('a restore that fails leaves the hub as it was', async (t) => {
   const broken = join(computer.folder, 'broken.tar');
   writeFileSync(broken, 'not a backup');
   refused(computer.hub('restore', broken), /not restored/);
+  assert.equal(computer.docker.running, 'v1');
   computer.change({ failBackup: true });
   refused(computer.hub('restore', broken), /--without-backup/);
   assert.equal(computer.docker.running, 'v1');

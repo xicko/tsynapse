@@ -69,6 +69,8 @@ const [command, action] = words;
 if (command === 'info') {
   if (state.forbidden) stop('permission denied');
   console.log(words.at(-1).includes('Security') ? state.security : 'aarch64');
+} else if (command === 'version') {
+  console.log(state.engine);
 } else if (command === 'build') {
   state.images.push(optionAfter('--tag').split(':')[1]);
 } else if (command === 'image' && action === 'rm') {
