@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 
 import { plan } from './plan.mjs';
-import { capacityOf, runStage } from './schedule.mjs';
+import { capacityOf, gentleCapacity, runStage } from './schedule.mjs';
 
 test('the weaker of processors and memory limits how much runs at once', () => {
   const gibibyte = 1024 ** 3;
@@ -11,6 +11,12 @@ test('the weaker of processors and memory limits how much runs at once', () => {
   assert.equal(capacityOf(10, 8 * gibibyte), 5);
   assert.equal(capacityOf(4, 64 * gibibyte), 4);
   assert.equal(capacityOf(1, gibibyte), 1);
+});
+
+test('a gentle run leaves half of the computer free and still runs', () => {
+  assert.equal(gentleCapacity(10), 5);
+  assert.equal(gentleCapacity(5), 2);
+  assert.equal(gentleCapacity(1), 1);
 });
 
 test('checks run side by side and never above the capacity', async () => {

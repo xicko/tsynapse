@@ -6,6 +6,10 @@ export function capacityOf(processors = availableParallelism(), memory = totalme
   return Math.max(1, Math.min(processors, Math.round(memory / bytesPerUnit)));
 }
 
+export function gentleCapacity(capacity = capacityOf()) {
+  return Math.max(1, Math.floor(capacity / 2));
+}
+
 export async function runStage(checks, { capacity, start }) {
   const waiting = [...checks];
   const running = new Set();
