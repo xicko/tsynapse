@@ -62,8 +62,12 @@ func (w *Watcher) follow(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = connection.CloseNow() }()
 	node.ReportLinked(w.logger, device, []nodelink.Capability{})
+	return w.stay(ctx, connection)
+}
+
+func (w *Watcher) stay(ctx context.Context, connection *websocket.Conn) error {
+	defer func() { _ = connection.CloseNow() }()
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error { return w.listen(ctx, connection) })
 	group.Go(func() error { return keepAlive(ctx, connection) })
