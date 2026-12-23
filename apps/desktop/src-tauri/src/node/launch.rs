@@ -27,11 +27,8 @@ impl Launch {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
         let mut variables = Vec::new();
-        let hub_device = settings
-            .hub_device
-            .clone()
-            .filter(|_| settings.terminal || settings.agent);
-        if let Some(device) = hub_device {
+        let mut reads_notifications = false;
+        if let Some(device) = agreed_device(settings) {
             if settings.terminal {
                 capabilities.push("terminal");
             }
@@ -47,7 +44,8 @@ impl Launch {
 
     pub fn news(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.notifications)?;
-        Some(Self::new("news", hub, Vec::new()))
+        let device = agreed_device(settings).map(|device| ("TSYN_HUB_DEVICE", device));
+        Some(Self::new("news", hub, device.into_iter().collect()))
     }
 
     fn new(command: &'static str, hub: String, mut variables: Vec<(&'static str, String)>) -> Self {
@@ -83,6 +81,13 @@ impl Launch {
         }
         environment
     }
+}
+
+fn agreed_device(settings: &Settings) -> Option<String> {
+    settings
+        .hub_device
+        .clone()
+        .filter(|_| settings.terminal || settings.agent || settings.mirror)
 }
 
 fn belongs_to_tsyn(name: &OsStr) -> bool {
@@ -168,9 +173,8 @@ mod tests {
         assert_eq!(Launch::news(&silent), None);
         let everything_else_changed = Settings {
             node: false,
-            terminal: true,
-            agent: true,
             agent_folders: vec!["/work/one".into()],
+            tray: false,
             ..settings()
         };
         let launch = Launch::news(&settings()).unwrap();
@@ -189,6 +193,19 @@ mod tests {
                 "TSYN_NODE_STOP_WITH_INPUT"
             ]
         );
+    }
+
+    #[test]
+    fn a_second_right_for_the_same_hub_does_not_start_the_news_again() {
+        let one = Settings {
+            terminal: true,
+            ..settings()
+        };
+        let two = Settings {
+            mirror: true,
+            ..one.clone()
+        };
+        assert_eq!(Launch::news(&one), Launch::news(&two));
     }
 
     #[test]
@@ -248,8 +265,8 @@ mod tests {
 
     #[test]
     fn a_right_is_only_for_the_hub_that_was_agreed_to() {
-        let device = |settings: Settings| {
-            let environment = Launch::node(&settings).unwrap().environment([], None);
+        let device = |launch: Option<Launch>| {
+            let environment = launch.unwrap().environment([], None, None);
             value(&environment, "TSYN_HUB_DEVICE")
         };
         let off = settings();
@@ -267,9 +284,12 @@ mod tests {
                 ..off.clone()
             },
         ] {
-            assert_eq!(device(settings).as_deref(), Some("nHUB1CNTRL"));
+            let agreed = Some("nHUB1CNTRL");
+            assert_eq!(device(Launch::news(&settings)).as_deref(), agreed);
+            assert_eq!(device(Launch::node(&settings)).as_deref(), agreed);
         }
-        assert_eq!(device(off), None);
+        assert_eq!(device(Launch::news(&off)), None);
+        assert_eq!(device(Launch::node(&off)), None);
     }
 
     #[test]
