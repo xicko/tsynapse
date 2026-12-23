@@ -156,6 +156,8 @@ func (b *brokenPush) Send(context.Context, core.Message) error {
 
 func (*brokenPush) Withdraw(...string) {}
 
+func (*brokenPush) Nudge(string) {}
+
 type brokenSettings struct{}
 
 func (brokenSettings) Current(context.Context) (core.SettingsValues, error) {

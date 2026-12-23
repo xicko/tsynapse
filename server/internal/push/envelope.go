@@ -115,9 +115,9 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 	return fcmMessage{Token: token, Data: data, Android: newFCMAndroid(outgoing, now)}
 }
 
-func newFCMWithdrawal(token string, outgoing message, now time.Time) fcmMessage {
+func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
 	android := newFCMAndroid(outgoing, now)
-	android.CollapseKey = withdrawalCategory
+	android.CollapseKey = outgoing.Category
 	return fcmMessage{Token: token, Data: outgoing.Data, Android: android}
 }
 

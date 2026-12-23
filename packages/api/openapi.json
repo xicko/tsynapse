@@ -772,7 +772,7 @@
             "type": "string"
           },
           "keepSeconds": {
-            "description": "How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt",
+            "description": "How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt",
             "format": "int64",
             "maximum": 315360000,
             "minimum": 1,
@@ -789,7 +789,7 @@
             "type": "string"
           },
           "recipientId": {
-            "description": "The computer that takes the file from the hub as soon as it can",
+            "description": "The device that takes the file from the hub as soon as it can: a computer with the capability files, or a phone whose facts say receivesFiles",
             "maxLength": 255,
             "type": "string"
           },
@@ -1002,6 +1002,10 @@
             "maxLength": 100,
             "type": "string"
           },
+          "receivesFiles": {
+            "description": "The app on it fetches the files that are for it by itself, so it can be the recipient of an upload",
+            "type": "boolean"
+          },
           "system": {
             "description": "The system with its version, like Android 16",
             "maxLength": 100,
@@ -1174,12 +1178,12 @@
             "type": "string"
           },
           "deliveredAt": {
-            "description": "When that computer had it in its folder",
+            "description": "When that device had it",
             "format": "date-time",
             "type": "string"
           },
           "deliveryProblem": {
-            "description": "Why that computer could not take it the last time. It tries again",
+            "description": "Why that device could not take it the last time. It tries again",
             "type": "string"
           },
           "deviceId": {
@@ -1200,7 +1204,7 @@
             "type": "string"
           },
           "recipientId": {
-            "description": "The computer that the file is for. Absent when it is for every device",
+            "description": "The computer or phone that the file is for. Absent when it is for every device",
             "type": "string"
           },
           "sha256": {
@@ -1239,7 +1243,7 @@
             "type": "string"
           },
           "recipientId": {
-            "description": "The computer that has the file in its folder",
+            "description": "The computer or phone that has the file",
             "type": "string"
           },
           "senderId": {
@@ -1287,7 +1291,7 @@
             "type": "integer"
           },
           "undeliveredSeconds": {
-            "description": "How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte",
+            "description": "How long a file for one device waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte",
             "format": "int64",
             "type": "integer"
           },
@@ -2954,6 +2958,17 @@
         "required": [
           "port"
         ],
+        "type": "object"
+      },
+      "ReportDeliveryInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "description": "Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RunADBInputBody": {
@@ -5253,7 +5268,7 @@
             "description": "Error"
           }
         },
-        "summary": "Forget which files computers received",
+        "summary": "Forget which files devices received",
         "tags": [
           "files"
         ]
@@ -5309,7 +5324,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the files that computers received in the last 30 days, newest first",
+        "summary": "List the files that devices received in the last 30 days, newest first",
         "tags": [
           "files"
         ]
@@ -5547,6 +5562,51 @@
           }
         },
         "summary": "Download a file",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/files/{fileId}/delivery": {
+      "put": {
+        "operationId": "report-delivery",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDeliveryInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Report that the calling device has a file that is for it, or why it could not take it",
         "tags": [
           "files"
         ]
@@ -7415,6 +7475,64 @@
           }
         },
         "summary": "Append a chunk to an upload",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/waiting-files": {
+      "get": {
+        "operationId": "list-waiting-files",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageFile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the files that wait for the calling device, oldest first",
         "tags": [
           "files"
         ]

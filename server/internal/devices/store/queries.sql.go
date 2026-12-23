@@ -150,7 +150,8 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_facts.model AS fact_model,
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
-    device_facts.app_version AS fact_app_version
+    device_facts.app_version AS fact_app_version,
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -183,6 +184,7 @@ type GetDeviceRow struct {
 	FactSystem         *string
 	FactChosenName     *string
 	FactAppVersion     *string
+	ReceivesFiles      bool
 }
 
 func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error) {
@@ -224,6 +226,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.FactSystem,
 		&i.FactChosenName,
 		&i.FactAppVersion,
+		&i.ReceivesFiles,
 	)
 	return i, err
 }
@@ -297,7 +300,8 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_facts.model AS fact_model,
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
-    device_facts.app_version AS fact_app_version
+    device_facts.app_version AS fact_app_version,
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -331,6 +335,7 @@ type ListDevicesRow struct {
 	FactSystem         *string
 	FactChosenName     *string
 	FactAppVersion     *string
+	ReceivesFiles      bool
 }
 
 func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
@@ -378,6 +383,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.FactSystem,
 			&i.FactChosenName,
 			&i.FactAppVersion,
+			&i.ReceivesFiles,
 		); err != nil {
 			return nil, err
 		}
@@ -725,27 +731,29 @@ func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigPa
 }
 
 const storeFacts = `-- name: StoreFacts :execrows
-INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, reported_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, reported_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (device_id) DO UPDATE
 SET kind = excluded.kind,
     model = excluded.model,
     system = excluded.system,
     chosen_name = excluded.chosen_name,
     app_version = excluded.app_version,
+    receives_files = excluded.receives_files,
     reported_at = excluded.reported_at
-WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version)
-    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version)
+WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files)
+    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files)
 `
 
 type StoreFactsParams struct {
-	DeviceID   string
-	Kind       string
-	Model      string
-	System     string
-	ChosenName string
-	AppVersion string
-	ReportedAt time.Time
+	DeviceID      string
+	Kind          string
+	Model         string
+	System        string
+	ChosenName    string
+	AppVersion    string
+	ReceivesFiles bool
+	ReportedAt    time.Time
 }
 
 func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, error) {
@@ -756,6 +764,7 @@ func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, 
 		arg.System,
 		arg.ChosenName,
 		arg.AppVersion,
+		arg.ReceivesFiles,
 		arg.ReportedAt,
 	)
 	if err != nil {

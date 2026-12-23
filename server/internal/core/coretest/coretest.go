@@ -216,6 +216,19 @@ type Push struct {
 	mutex     sync.Mutex
 	messages  []core.Message
 	withdrawn []string
+	nudged    []string
+}
+
+func (p *Push) Nudge(deviceID string) {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	p.nudged = append(p.nudged, deviceID)
+}
+
+func (p *Push) Nudged() []string {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Clone(p.nudged)
 }
 
 func (p *Push) Withdraw(keys ...string) {

@@ -26,9 +26,9 @@ type File struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`
 
-	RecipientID     *string    `json:"recipientId,omitempty" doc:"The computer that the file is for. Absent when it is for every device"`
-	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that computer had it in its folder"`
-	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that computer could not take it the last time. It tries again"`
+	RecipientID     *string    `json:"recipientId,omitempty" doc:"The computer or phone that the file is for. Absent when it is for every device"`
+	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that device had it"`
+	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that device could not take it the last time. It tries again"`
 }
 
 type Upload struct {
@@ -46,13 +46,13 @@ type FileSpace struct {
 	TotalBytes     int64 `json:"totalBytes"`
 
 	UnfinishedBytes    int64 `json:"unfinishedBytes,omitempty" doc:"Used by what arrived of unfinished uploads"`
-	UndeliveredSeconds int64 `json:"undeliveredSeconds,omitempty" doc:"How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte"`
+	UndeliveredSeconds int64 `json:"undeliveredSeconds,omitempty" doc:"How long a file for one device waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte"`
 }
 
 type FileArrival struct {
 	ID          string    `json:"id" format:"uuid"`
 	SenderID    string    `json:"senderId"`
-	RecipientID string    `json:"recipientId" doc:"The computer that has the file in its folder"`
+	RecipientID string    `json:"recipientId" doc:"The computer or phone that has the file"`
 	Name        string    `json:"name" doc:"The name that the sender gave the file"`
 	SizeBytes   int64     `json:"sizeBytes"`
 	Way         string    `json:"way" enum:"direct,hub" doc:"Whether the file went straight to the computer or through the hub"`
@@ -68,6 +68,13 @@ type PathInput struct {
 	FileID string `path:"fileId" format:"uuid"`
 }
 
+type ReportDeliveryInput struct {
+	PathInput
+	Body struct {
+		Problem string `json:"problem,omitempty" maxLength:"300" doc:"Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file"`
+	}
+}
+
 type CreateUploadInput struct {
 	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one upload. The same request sent again with it answers with that upload instead of starting a second one"`
 	Body           struct {
@@ -76,8 +83,8 @@ type CreateUploadInput struct {
 		SizeBytes   int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`
 		SHA256      string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
 		ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the file is deleted, finished or not"`
-		RecipientID string     `json:"recipientId,omitempty" maxLength:"255" doc:"The computer that takes the file from the hub as soon as it can"`
-		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt"`
+		RecipientID string     `json:"recipientId,omitempty" maxLength:"255" doc:"The device that takes the file from the hub as soon as it can: a computer with the capability files, or a phone whose facts say receivesFiles"`
+		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt"`
 	}
 }
 
@@ -132,8 +139,10 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
 	huma.Register(api, contentOperation(), s.getFileContent)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
-	huma.Register(api, core.Operation("list-file-arrivals", http.MethodGet, "/file-arrivals", tag, "List the files that computers received in the last 30 days, newest first", http.StatusOK), s.listArrivals)
-	huma.Register(api, core.Operation("clear-file-arrivals", http.MethodDelete, "/file-arrivals", tag, "Forget which files computers received", http.StatusNoContent), s.clearArrivals)
+	huma.Register(api, core.Operation("list-waiting-files", http.MethodGet, "/waiting-files", tag, "List the files that wait for the calling device, oldest first", http.StatusOK), s.listWaitingFiles)
+	huma.Register(api, core.Operation("report-delivery", http.MethodPut, "/files/{fileId}/delivery", tag, "Report that the calling device has a file that is for it, or why it could not take it", http.StatusNoContent), s.putDelivery)
+	huma.Register(api, core.Operation("list-file-arrivals", http.MethodGet, "/file-arrivals", tag, "List the files that devices received in the last 30 days, newest first", http.StatusOK), s.listArrivals)
+	huma.Register(api, core.Operation("clear-file-arrivals", http.MethodDelete, "/file-arrivals", tag, "Forget which files devices received", http.StatusNoContent), s.clearArrivals)
 	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), s.createUpload)
 	huma.Register(api, core.Operation("introduce-upload", http.MethodPost, "/upload-introductions", tag, "Ask a computer to take a file straight from the caller", http.StatusOK), s.introduceUpload)
 	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), s.getUpload)

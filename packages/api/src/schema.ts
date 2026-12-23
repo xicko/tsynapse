@@ -629,11 +629,11 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the files that computers received in the last 30 days, newest first */
+    /** List the files that devices received in the last 30 days, newest first */
     readonly get: operations['list-file-arrivals'];
     readonly put?: never;
     readonly post?: never;
-    /** Forget which files computers received */
+    /** Forget which files devices received */
     readonly delete: operations['clear-file-arrivals'];
     readonly options?: never;
     readonly head?: never;
@@ -702,6 +702,23 @@ export interface paths {
     /** Download a file */
     readonly get: operations['get-file-content'];
     readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/files/{fileId}/delivery': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Report that the calling device has a file that is for it, or why it could not take it */
+    readonly put: operations['report-delivery'];
     readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
@@ -1214,6 +1231,23 @@ export interface paths {
     readonly patch: operations['append-upload'];
     readonly trace?: never;
   };
+  readonly '/waiting-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the files that wait for the calling device, oldest first */
+    readonly get: operations['list-waiting-files'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1471,13 +1505,13 @@ export interface components {
       readonly expiresAt?: string;
       /**
        * Format: int64
-       * @description How long the finished file is kept, counted from its last byte. With a recipient the time starts when that computer has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt
+       * @description How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt
        */
       readonly keepSeconds?: number;
       /** @default application/octet-stream */
       readonly mediaType: string;
       readonly name: string;
-      /** @description The computer that takes the file from the hub as soon as it can */
+      /** @description The device that takes the file from the hub as soon as it can: a computer with the capability files, or a phone whose facts say receivesFiles */
       readonly recipientId?: string;
       /** @description Checked when the upload completes */
       readonly sha256?: string;
@@ -1551,6 +1585,8 @@ export interface components {
       readonly kind: 'phone' | 'tablet' | 'laptop' | 'desktop' | 'server' | 'unknown';
       /** @description What the maker calls it */
       readonly model?: string;
+      /** @description The app on it fetches the files that are for it by itself, so it can be the recipient of an upload */
+      readonly receivesFiles?: boolean;
       /** @description The system with its version, like Android 16 */
       readonly system?: string;
     };
@@ -1627,10 +1663,10 @@ export interface components {
       readonly createdAt: string;
       /**
        * Format: date-time
-       * @description When that computer had it in its folder
+       * @description When that device had it
        */
       readonly deliveredAt?: string;
-      /** @description Why that computer could not take it the last time. It tries again */
+      /** @description Why that device could not take it the last time. It tries again */
       readonly deliveryProblem?: string;
       readonly deviceId: string;
       /** Format: date-time */
@@ -1639,7 +1675,7 @@ export interface components {
       readonly id: string;
       readonly mediaType: string;
       readonly name: string;
-      /** @description The computer that the file is for. Absent when it is for every device */
+      /** @description The computer or phone that the file is for. Absent when it is for every device */
       readonly recipientId?: string;
       /** @description Lowercase hex */
       readonly sha256: string;
@@ -1653,7 +1689,7 @@ export interface components {
       readonly id: string;
       /** @description The name that the sender gave the file */
       readonly name: string;
-      /** @description The computer that has the file in its folder */
+      /** @description The computer or phone that has the file */
       readonly recipientId: string;
       readonly senderId: string;
       /** Format: int64 */
@@ -1679,7 +1715,7 @@ export interface components {
       readonly totalBytes: number;
       /**
        * Format: int64
-       * @description How long a file for one computer waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte
+       * @description How long a file for one device waits for it at least before it is deleted. An older hub does not say it and counts keepSeconds from the last byte
        */
       readonly undeliveredSeconds?: number;
       /**
@@ -2272,6 +2308,10 @@ export interface components {
       /** @description True for the port of Android's Wireless debugging */
       readonly wirelessDebugging?: boolean;
     };
+    readonly ReportDeliveryInputBody: {
+      /** @description Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file */
+      readonly problem?: string;
+    };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
@@ -2518,6 +2558,7 @@ export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
+export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
@@ -4028,6 +4069,39 @@ export interface operations {
       };
     };
   };
+  readonly 'report-delivery': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReportDeliveryInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'prove-hub': {
     readonly parameters: {
       readonly query: {
@@ -5324,6 +5398,40 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-waiting-files': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageFile'];
+        };
       };
       /** @description Error */
       readonly default: {

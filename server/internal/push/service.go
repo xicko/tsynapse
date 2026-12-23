@@ -34,8 +34,8 @@ type message struct {
 	attempts int
 }
 
-func (m message) isWithdrawal() bool {
-	return m.Category == withdrawalCategory
+func (m message) isShown() bool {
+	return m.Category != withdrawalCategory && m.Category != nudgeCategory
 }
 
 type Service struct {
@@ -52,6 +52,7 @@ type Service struct {
 	mutex        sync.Mutex
 	waiting      line
 	withdrawn    []string
+	nudged       []string
 	stopped      bool
 }
 
@@ -140,6 +141,7 @@ func (s *Service) Run(ctx context.Context) error {
 	waitsForStore := false
 	for accepting.Err() == nil {
 		courier.withdraw(work, s.takeWithdrawn())
+		courier.nudge(s.takeNudged())
 		next, found := s.next()
 		if !found {
 			select {
@@ -163,12 +165,14 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	s.stop()
 	courier.withdraw(work, s.takeWithdrawn())
+	courier.nudge(s.takeNudged())
 	for next, found := s.next(); found; next, found = s.next() {
 		if err := s.dispatchInTime(work, courier, next); err != nil {
 			courier.leave(everyone, next, err)
 		}
 	}
 	courier.withdrawals.gatherer.End()
+	courier.nudges.gatherer.End()
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil

@@ -111,6 +111,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 	}
 	return core.Device{
 		AppVersion:    appVersion,
+		ReceivesFiles: row.ReceivesFiles,
 		ID:            row.Device.ID,
 		Name:          row.Device.Name,
 		OwnName:       config.Name,

@@ -20,7 +20,7 @@ const (
 	undeliveredUsefulFor = 7 * 24 * time.Hour
 	expiringKeyPrefix    = "expiring:"
 	expiredKeyPrefix     = "undelivered:"
-	unknownComputer      = "the computer"
+	unknownDevice        = "the device"
 )
 
 var undeliveredPace = gathering.Pace{Longest: 10 * time.Minute, Keep: time.Hour}
@@ -50,7 +50,7 @@ func (s *Service) keepWhileFetched(ctx context.Context, file store.File) error {
 		Soonest:     s.dependencies.Now().Add(fetchingLifetime),
 	})
 	if err != nil {
-		return fmt.Errorf("keep a file while its computer takes it: %w", err)
+		return fmt.Errorf("keep a file while its device takes it: %w", err)
 	}
 	return nil
 }
@@ -89,9 +89,9 @@ func (s *Service) tellUndelivered(ctx context.Context, told *gathering.Gatherer[
 func (s *Service) nameOf(ctx context.Context, deviceID string) string {
 	device, err := s.dependencies.Devices.Find(ctx, deviceID)
 	if err != nil {
-		return unknownComputer
+		return unknownDevice
 	}
-	return cmp.Or(device.DisplayName(), unknownComputer)
+	return cmp.Or(device.DisplayName(), unknownDevice)
 }
 
 func (u *undeliveredFiles) add(file store.File) {

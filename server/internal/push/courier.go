@@ -37,6 +37,7 @@ type courier struct {
 	outcomes *outcomes
 
 	withdrawals *withdrawals
+	nudges      *nudges
 
 	mutex sync.Mutex
 	left  []leftMessage
@@ -47,9 +48,11 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
-	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, func(deviceID string, outgoing message) {
+	toPhone := func(deviceID string, outgoing message) {
 		made.enqueue(target{provider: providerFCM, deviceID: deviceID}, outgoing)
-	})
+	}
+	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, toPhone)
+	made.nudges = newNudges(pace.nudges, now, toPhone)
 	return made
 }
 
@@ -120,7 +123,7 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 }
 
 func (c *courier) mayBegin(key target, next message) bool {
-	return next.isWithdrawal() || c.withdrawals.ledger.begin(key.deviceID, next.Key)
+	return !next.isShown() || c.withdrawals.ledger.begin(key.deviceID, next.Key)
 }
 
 func (c *courier) leave(key target, outgoing message, err error) {
@@ -181,9 +184,9 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	token := current[0].Token
 	drawsItself := current[0].Accepts == acceptsData
 	switch {
-	case outgoing.isWithdrawal() && drawsItself:
-		err = c.fcm.send(ctx, newFCMWithdrawal(token, outgoing, c.now()))
-	case outgoing.isWithdrawal():
+	case !outgoing.isShown() && drawsItself:
+		err = c.fcm.send(ctx, newFCMSignal(token, outgoing, c.now()))
+	case !outgoing.isShown():
 		return nil
 	case drawsItself:
 		err = c.sendData(ctx, deviceID, token, outgoing)

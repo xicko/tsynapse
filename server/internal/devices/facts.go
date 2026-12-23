@@ -20,6 +20,8 @@ type DeviceFacts struct {
 	System     string `json:"system,omitempty" maxLength:"100" doc:"The system with its version, like Android 16"`
 	ChosenName string `json:"chosenName,omitempty" maxLength:"100" doc:"The name in the settings of the device"`
 	AppVersion string `json:"appVersion,omitempty" maxLength:"100" doc:"The version of tsynapse on it"`
+
+	ReceivesFiles bool `json:"receivesFiles,omitempty" doc:"The app on it fetches the files that are for it by itself, so it can be the recipient of an upload"`
 }
 
 type ReportFactsInput struct {
@@ -28,6 +30,10 @@ type ReportFactsInput struct {
 }
 
 func (s *Service) ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error {
+	return s.storeFacts(ctx, deviceID, machine, appVersion, false)
+}
+
+func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string, receivesFiles bool) error {
 	kind := machine.Kind
 	if !slices.Contains(knownKinds, kind) {
 		kind = nodelink.KindUnknown
@@ -40,6 +46,8 @@ func (s *Service) ReportMachine(ctx context.Context, deviceID string, machine no
 		ChosenName: plainName(machine.ChosenName),
 		AppVersion: plainName(appVersion),
 		ReportedAt: s.dependencies.Now(),
+
+		ReceivesFiles: receivesFiles,
 	})
 	if err != nil {
 		return fmt.Errorf("store what a device is: %w", err)
@@ -60,7 +68,7 @@ func (s *Service) putFacts(ctx context.Context, input *ReportFactsInput) (*core.
 		System:     input.Body.System,
 		ChosenName: input.Body.ChosenName,
 	}
-	return &core.Empty{}, s.ReportMachine(ctx, input.DeviceID, machine, input.Body.AppVersion)
+	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, input.Body.ReceivesFiles)
 }
 
 func toFacts(row store.GetDeviceRow) *DeviceFacts {
@@ -73,5 +81,7 @@ func toFacts(row store.GetDeviceRow) *DeviceFacts {
 		System:     *row.FactSystem,
 		ChosenName: *row.FactChosenName,
 		AppVersion: *row.FactAppVersion,
+
+		ReceivesFiles: row.ReceivesFiles,
 	}
 }

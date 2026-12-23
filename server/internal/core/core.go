@@ -88,6 +88,7 @@ type Device struct {
 	ADBGuessed    bool
 	AppVersion    string
 	HeardAt       time.Time
+	ReceivesFiles bool
 }
 
 type Devices interface {
@@ -117,6 +118,7 @@ type Message struct {
 type Push interface {
 	Send(ctx context.Context, message Message) error
 	Withdraw(keys ...string)
+	Nudge(deviceID string)
 }
 
 type SettingsValues struct {

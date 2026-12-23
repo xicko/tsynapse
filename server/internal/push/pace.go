@@ -19,6 +19,7 @@ type pace struct {
 	lastOrders   time.Duration
 	drain        time.Duration
 	withdrawals  time.Duration
+	nudges       time.Duration
 }
 
 var defaultPace = pace{
@@ -31,6 +32,7 @@ var defaultPace = pace{
 	lastOrders:   time.Second,
 	drain:        10 * time.Second,
 	withdrawals:  2 * time.Second,
+	nudges:       15 * time.Second,
 }
 
 func (p pace) next(failures int, err error, now time.Time) (time.Duration, bool) {

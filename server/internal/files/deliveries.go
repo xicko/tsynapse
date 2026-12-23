@@ -37,6 +37,7 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 
 func (s *Service) nudge(ctx context.Context, recipientID string) {
 	if !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityFiles), recipientID) {
+		s.nudgeApp(ctx, recipientID)
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, nudgeTimeout)
@@ -46,19 +47,25 @@ func (s *Service) nudge(ctx context.Context, recipientID string) {
 	}
 }
 
+func (s *Service) nudgeApp(ctx context.Context, recipientID string) {
+	recipient, err := s.dependencies.Devices.Find(ctx, recipientID)
+	if err != nil {
+		s.dependencies.Logger.Warn("tell a device about a file", "device", recipientID, "error", err)
+		return
+	}
+	if recipient.ReceivesFiles {
+		s.dependencies.Push.Nudge(recipientID)
+	}
+}
+
 func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.RawMessage) (nodelink.WaitingFiles, error) {
 	after, err := readFilesAfter(body)
 	if err != nil {
 		return nodelink.WaitingFiles{}, nodelink.Errorf(nodelink.CodeInvalid, "the request is not valid")
 	}
-	rows, err := s.queries.ListWaitingFiles(ctx, store.ListWaitingFilesParams{
-		RecipientID: recipientID,
-		After:       after,
-		Now:         s.dependencies.Now(),
-		RowLimit:    waitingLimit,
-	})
+	rows, err := s.listWaiting(ctx, recipientID, after, waitingLimit)
 	if err != nil {
-		return nodelink.WaitingFiles{}, fmt.Errorf("list the files for a computer: %w", err)
+		return nodelink.WaitingFiles{}, err
 	}
 	names := s.senderNames(ctx, rows)
 	waiting := nodelink.WaitingFiles{Items: make([]nodelink.WaitingFile, 0, len(rows)), More: len(rows) == waitingLimit}
@@ -77,6 +84,19 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.
 		waiting.Items = append(waiting.Items, file)
 	}
 	return waiting, nil
+}
+
+func (s *Service) listWaiting(ctx context.Context, recipientID string, after uuid.UUID, limit int64) ([]store.File, error) {
+	rows, err := s.queries.ListWaitingFiles(ctx, store.ListWaitingFilesParams{
+		RecipientID: recipientID,
+		After:       after,
+		Now:         s.dependencies.Now(),
+		RowLimit:    limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list the files that wait for a device: %w", err)
+	}
+	return rows, nil
 }
 
 func (s *Service) senderNames(ctx context.Context, rows []store.File) map[string]string {
@@ -112,21 +132,26 @@ func (s *Service) reportDelivery(ctx context.Context, recipientID string, body j
 	if err != nil || !storable(report.Problem) {
 		return nodelink.Errorf(nodelink.CodeInvalid, "the report is not valid")
 	}
+	_, err = s.noteDelivery(ctx, recipientID, id, report.Problem)
+	return err
+}
+
+func (s *Service) noteDelivery(ctx context.Context, recipientID string, id uuid.UUID, problem string) (changed bool, err error) {
 	parameters := store.ReportDeliveryParams{ID: id, RecipientID: recipientID, Now: s.dependencies.Now()}
-	if report.Problem != "" {
-		characters := []rune(report.Problem)
-		problem := string(characters[:min(len(characters), longestProblem)])
-		parameters.Problem = &problem
+	if problem != "" {
+		characters := []rune(problem)
+		shortened := string(characters[:min(len(characters), longestProblem)])
+		parameters.Problem = &shortened
 	}
 	changed, arrived, err := s.storeDelivery(ctx, parameters)
 	if err != nil {
-		return fmt.Errorf("store a delivery: %w", err)
+		return false, fmt.Errorf("store a delivery: %w", err)
 	}
 	if changed {
-		s.dependencies.Events.Publish(events.FileUpdated, events.FileData{FileID: report.FileID})
+		s.dependencies.Events.Publish(events.FileUpdated, events.FileData{FileID: id.String()})
 	}
 	if arrived {
 		s.publishArrived(recipientID)
 	}
-	return nil
+	return changed, nil
 }

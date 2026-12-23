@@ -20,7 +20,8 @@ SELECT sqlc.embed(devices),
     device_facts.model AS fact_model,
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
-    device_facts.app_version AS fact_app_version
+    device_facts.app_version AS fact_app_version,
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -52,7 +53,8 @@ SELECT sqlc.embed(devices),
     device_facts.model AS fact_model,
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
-    device_facts.app_version AS fact_app_version
+    device_facts.app_version AS fact_app_version,
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -204,14 +206,15 @@ WHERE device_id = @device_id AND adb_port = @port::integer;
 SELECT id FROM hub_identity;
 
 -- name: StoreFacts :execrows
-INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, reported_at)
-VALUES (@device_id, @kind, @model, @system, @chosen_name, @app_version, @reported_at)
+INSERT INTO device_facts (device_id, kind, model, system, chosen_name, app_version, receives_files, reported_at)
+VALUES (@device_id, @kind, @model, @system, @chosen_name, @app_version, @receives_files, @reported_at)
 ON CONFLICT (device_id) DO UPDATE
 SET kind = excluded.kind,
     model = excluded.model,
     system = excluded.system,
     chosen_name = excluded.chosen_name,
     app_version = excluded.app_version,
+    receives_files = excluded.receives_files,
     reported_at = excluded.reported_at
-WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version)
-    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version);
+WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files)
+    IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files);

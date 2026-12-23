@@ -34,7 +34,15 @@ func TestReportFacts(t *testing.T) {
 	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
 	bench.wantEvents()
 
-	facts.System = "Android 17"
+	facts.ReceivesFiles = true
+	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
+	bench.wantFacts(laptopID, facts)
+	bench.wantEvents(updated(laptopID))
+	if known, err := bench.service.Find(t.Context(), laptopID); err != nil || !known.ReceivesFiles {
+		t.Fatalf("the hub knows %+v, %v", known, err)
+	}
+
+	facts.System, facts.ReceivesFiles = "Android 17", false
 	coretest.WantStatus(t, report(laptopID, facts), http.StatusNoContent)
 	bench.wantFacts(laptopID, facts)
 	bench.wantEvents(updated(laptopID))
