@@ -19,6 +19,7 @@ const withoutBackup: BackupState = {
   nextAt: hoursAgo(-0.1),
   lostFiles: 0,
   damagedFiles: 0,
+  copies: { asked: false, late: false, keepers: [] },
 };
 let state: BackupState;
 
@@ -39,6 +40,7 @@ beforeEach(() => {
     last: { name: 'tsynapse-a.tar', createdAt: hoursAgo(5.5), sizeBytes: 1_000 },
     nextAt: hoursAgo(-18.5),
   };
+  hub.answer('get', '/nodes', { items: [] });
   hub.answer('get', '/backup-state', () => state);
   hub.answer('patch', '/backup-settings', ({ body }: FakeRequest) => {
     state = { ...state, ...(body as Partial<BackupState>) };
@@ -59,7 +61,7 @@ async function openChoices() {
 
 test('the last good backup and the schedule are shown', async () => {
   renderWithHub(hub, <BackupSection />);
-  expect(screen.getByText('Reading…')).toBeOnTheScreen();
+  expect(screen.getAllByText('Reading…')).toHaveLength(2);
   expect(await screen.findByText('Today, 04:00, checked')).toBeOnTheScreen();
   expect(screen.getByText('Every night at 04:00, keeps 7')).toBeOnTheScreen();
 });

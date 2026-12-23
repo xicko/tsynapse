@@ -5,27 +5,29 @@ import { Text, XStack, YStack } from 'tamagui';
 import { ownerAgrees } from '@/lock/authenticate';
 import { timeAgo } from '@/time/format-time';
 
-import { capabilityName, howToTrust, sentence } from './capabilities';
+import { capabilityName, howToTrust, sentence, type TrustedCapability } from './capabilities';
 import { useTrust } from './trust-queries';
 
-type Capability = WithheldCapability['capability'];
 type Given = NonNullable<Node['trust']>['given'][number];
 
-const uses: Readonly<Record<Capability, string>> = {
+const uses: Readonly<Record<TrustedCapability, string>> = {
   adb: 'control phones',
   terminal: 'open a terminal',
   agent: 'run coding agents',
+  backup: 'keep copies of the backups',
 };
 
-const consequences: Readonly<Record<Capability, string>> = {
+const consequences: Readonly<Record<TrustedCapability, string>> = {
   adb: 'The hub controls your phones through this computer. It then also gets the PIN and the text that you type for a phone.',
   terminal:
     'Everyone who can use this hub can then open a shell on this computer and run any command on it.',
   agent:
     'Everyone who can use this hub can then start coding agents on this computer, in the folders that were chosen there.',
+  backup:
+    'This computer then gets everything that is on the hub: notes, notifications, conversations and files. The copies are not encrypted, so whoever can read its disk can read them.',
 };
 
-async function agrees(name: string, capability: Capability): Promise<boolean> {
+async function agrees(name: string, capability: TrustedCapability): Promise<boolean> {
   const agreed = await confirm({
     title: `Allow ${name} to ${uses[capability]}?`,
     message: consequences[capability],
@@ -34,13 +36,13 @@ async function agrees(name: string, capability: Capability): Promise<boolean> {
   return agreed && (await ownerAgrees(`Allow ${name} to ${uses[capability]}`));
 }
 
-function AllowButton({
-  node,
-  capability,
-}: {
-  readonly node: Node;
-  readonly capability: Capability;
-}) {
+type TrustButtonProps = {
+  readonly node: Pick<Node, 'id' | 'displayName'>;
+  readonly capability: TrustedCapability;
+  readonly label?: string;
+};
+
+export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonProps) {
   const { mutate, isPending } = useTrust(node.id, capability);
   const allow = async () => {
     if (await agrees(node.displayName, capability)) mutate(true);
@@ -53,7 +55,23 @@ function AllowButton({
       aria-label={`Allow ${node.displayName} to ${uses[capability]}`}
       onPress={() => void allow()}
     >
-      Allow
+      {label}
+    </Button>
+  );
+}
+
+export function TakeBackButton({ node, capability, label = 'Take back' }: TrustButtonProps) {
+  const { mutate, isPending } = useTrust(node.id, capability);
+  return (
+    <Button
+      size="$3"
+      minH={44}
+      look="dangerGhost"
+      busy={isPending}
+      aria-label={`${label} ${capabilityName(capability)} from ${node.displayName}`}
+      onPress={() => mutate(false)}
+    >
+      {label}
     </Button>
   );
 }
@@ -94,7 +112,6 @@ type AllowedProps = { readonly node: Node; readonly given: Given; readonly now: 
 
 export function Allowed({ node, given, now }: AllowedProps) {
   const { capability, source } = given;
-  const { mutate, isPending } = useTrust(node.id, capability);
   return (
     <XStack gap="$3" items="center">
       <YStack flex={1} minW={0} gap="$1">
@@ -103,18 +120,7 @@ export function Allowed({ node, given, now }: AllowedProps) {
           {whoAllowed(given, now)}
         </Text>
       </YStack>
-      {source === 'app' ? (
-        <Button
-          size="$3"
-          minH={44}
-          look="dangerGhost"
-          busy={isPending}
-          aria-label={`Take back ${capabilityName(capability)} from ${node.displayName}`}
-          onPress={() => mutate(false)}
-        >
-          Take back
-        </Button>
-      ) : null}
+      {source === 'app' ? <TakeBackButton node={node} capability={capability} /> : null}
     </XStack>
   );
 }

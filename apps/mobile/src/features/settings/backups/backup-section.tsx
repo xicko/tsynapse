@@ -6,8 +6,9 @@ import { Text, YStack } from 'tamagui';
 import { useProblem } from '@/queries/use-problem';
 import { useNow } from '@/time/use-now';
 
-import { choicesOf, lastBackup, type Fact } from './backup-facts';
+import { choicesOf, lastBackup, lastCopy, type Fact } from './backup-facts';
 import { useBackups } from './backup-queries';
+import { CopiesQuestion } from './copies-question';
 
 type FactLineProps = { readonly title: string; readonly fact: Fact };
 
@@ -47,6 +48,10 @@ export function BackupSection() {
       {problem ? <StaleNotice message={problem} onRetry={() => void refetch()} /> : null}
       <Group>
         <FactLine title="Last backup" fact={state ? lastBackup(state, now) : unknown} />
+        <FactLine title="Last copy elsewhere" fact={state ? lastCopy(state, now) : unknown} />
+        {state && !state.copies.asked && state.copies.keepers.length === 0 ? (
+          <CopiesQuestion />
+        ) : null}
         <Row
           title="Backup choices"
           icon={ArchiveRestore}

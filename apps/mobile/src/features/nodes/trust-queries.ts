@@ -1,16 +1,15 @@
-import type { WithheldCapability } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { settingsKeys } from '@/features/settings/keys';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
+import type { TrustedCapability } from './capabilities';
 import { nodeKeys } from './keys';
 
-type Capability = WithheldCapability['capability'];
-
-export function useTrust(nodeId: string, capability: Capability) {
+export function useTrust(nodeId: string, capability: TrustedCapability) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const path = { params: { path: { nodeId, capability } } };
@@ -21,6 +20,11 @@ export function useTrust(nodeId: string, capability: Capability) {
       else await ignoreMissing(api.DELETE('/nodes/{nodeId}/trust/{capability}', path));
     },
     onError: (error, allowed) => showFailure(allowed ? 'Not allowed' : 'Not taken back', error),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: nodeKeys.list }),
+    onSettled: () =>
+      Promise.all(
+        [nodeKeys.list, settingsKeys.backups].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

@@ -11,7 +11,7 @@ const whileRunning = 5_000;
 
 export type BackupChange = Pick<
   UpdateBackupSettingsInputBody,
-  'enabled' | 'hour' | 'timeZone' | 'kept'
+  'enabled' | 'hour' | 'timeZone' | 'kept' | 'copiesAsked'
 >;
 
 export function useBackups() {

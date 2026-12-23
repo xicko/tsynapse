@@ -1,4 +1,4 @@
-import type { BackupState } from '@tsynapse/api';
+import type { BackupKeeper, BackupState } from '@tsynapse/api';
 
 import { clockInZone, clockTime, dayName, deviceTimeZone, timeUntil } from '@/time/format-time';
 
@@ -38,6 +38,28 @@ export function lastBackup(state: BackupState, now: number): Fact {
   else if (!enabled) parts.push('Automatic backups are off');
   else if (nextAt && !last) parts.push(`The first one is made ${timeUntil(nextAt, now)}`);
   return { detail: parts.join('. '), problem: problemOf(state, now) };
+}
+
+function keeperProblem({ copies }: BackupState): string | undefined {
+  const [latest] = copies.keepers;
+  if (!latest) return undefined;
+  const reason = latest.problem && `${latest.name}: ${latest.problem}`;
+  if (!copies.late) return reason;
+  return `There was no copy for more than 7 days. ${reason ?? `Turn on ${latest.name}.`}`;
+}
+
+function firstCopy({ connected, name }: BackupKeeper): string {
+  return connected ? `${name} makes the first one` : `${name} makes the first one when it is on`;
+}
+
+export function lastCopy(state: BackupState, now: number): Fact {
+  const [latest] = state.copies.keepers;
+  if (!latest) return { detail: 'None. The backups are lost when the disk of the hub breaks.' };
+  const { copiedAt, name } = latest;
+  return {
+    detail: copiedAt ? `${whenOf(copiedAt, now)} on ${name}` : `None yet. ${firstCopy(latest)}`,
+    problem: keeperProblem(state),
+  };
 }
 
 export function hourName(hour: number): string {

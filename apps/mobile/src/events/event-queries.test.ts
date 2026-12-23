@@ -53,7 +53,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   heartbeat: [],
   'device.updated': ['devices', 'device', 'nodes', 'senders', 'deviceNames'],
   'devices.synced': ['devices', 'device', 'otherDevice'],
-  'node.updated': ['nodes', 'connections', 'providers', 'terminals'],
+  'node.updated': ['nodes', 'connections', 'providers', 'terminals', 'backups'],
   'notification.created': ['notifications', 'senders'],
   'notification.deleted': ['notifications', 'notification'],
   'notification.dismissed': ['notifications', 'notification'],

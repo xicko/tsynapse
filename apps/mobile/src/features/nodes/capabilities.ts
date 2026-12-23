@@ -8,8 +8,10 @@ const capabilityNames: Readonly<Record<string, string>> = {
   agent: 'agents',
   files: 'receiving files',
   notifications: 'its notifications',
+  backup: 'copies of the backups',
 };
 
+export type TrustedCapability = NonNullable<Node['trust']>['given'][number]['capability'];
 export type Lack = { readonly capability: string; readonly reason: string };
 export type Obstacle = { readonly title: string; readonly help: string };
 

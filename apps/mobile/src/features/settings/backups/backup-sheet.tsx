@@ -20,6 +20,7 @@ import { useNow } from '@/time/use-now';
 
 import { hourName, isInThisZone, lastBackup, withCurrent } from './backup-facts';
 import { useBackups, useChangeBackups, useMakeBackup } from './backup-queries';
+import { CopyKeepers } from './copy-keepers';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -94,6 +95,7 @@ function Choices({ state }: { readonly state: BackupState }) {
           {`Last backup: ${detail}`}
         </Text>
       </YStack>
+      <CopyKeepers state={state} now={now} />
     </SheetScroll>
   );
 }
