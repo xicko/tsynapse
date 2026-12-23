@@ -120,6 +120,7 @@ func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	link.Use(reached.used)
 	s.service.tell(ctx, node.id, reached.used)
 	s.report("a node offers something else", offered, reached)
+	s.service.askAbout(ctx, node.id, reached.withheld)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: s.caller.DeviceID})
 	return struct{}{}, nil
 }
@@ -166,6 +167,7 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	}
 	s.service.tell(ctx, node.id, reached.used)
 	s.report("node linked", offered, reached, "version", hello.Version)
+	s.service.askAbout(ctx, node.id, reached.withheld)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
 	return nil
 }

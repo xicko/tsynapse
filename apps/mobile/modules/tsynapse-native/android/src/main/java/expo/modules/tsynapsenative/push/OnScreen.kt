@@ -14,6 +14,7 @@ internal object OnScreen {
 
   private fun pageOf(category: String?): String? = when (category) {
     "agents" -> "/agents"
+    "computers" -> "/nodes"
     "devices" -> "/devices"
     "files" -> "/storage"
     "jobs" -> "/crons"

@@ -22,7 +22,7 @@ import (
 const (
 	allowAction    = "node.allow"
 	withdrawAction = "node.withdraw"
-	pushCategory   = "devices"
+	pushCategory   = "computers"
 	selfRefusal    = "a computer cannot allow itself, use another device"
 
 	sourceSetting = "setting"
@@ -89,6 +89,7 @@ func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, er
 	if added == 0 {
 		return nil, nil
 	}
+	s.dependencies.Push.Withdraw(questionKey(input.NodeID))
 	node.granted = append(node.granted, capability)
 	s.settle(ctx, node, row, capability)
 	s.announce(ctx, allowAction, input, core.Message{
@@ -117,6 +118,7 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 	if err != nil {
 		return nil, fmt.Errorf("remove what a node may do: %w", err)
 	}
+	s.remember(ctx, row, input.Capability)
 	isFixed := s.trust.objectionOfSetting(node, capability) == ""
 	if removed > 0 {
 		node.granted = slices.DeleteFunc(node.granted, func(granted nodelink.Capability) bool { return granted == capability })

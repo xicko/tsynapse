@@ -70,6 +70,8 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - `TSYN_TRUST_FROM` changes this: `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of device ids. With `none`, what was allowed in the app before no longer counts.
 - Anybody with a login may take back, because that only closes something.
 
+**The computer asks once.** When it offers something that nobody allowed yet, the other devices get one message, such as "desk asks for your permission: it wants to offer a shell", that leads to **Computers**. The message allows nothing by itself. What was asked about once is never asked again, also not after a no or after it was taken back, so a computer cannot wear its owner down. Removing the computer forgets that. While nobody may allow anything, nobody is asked.
+
 **What keeps it honest.**
 
 - It counts for the device id, never for a name. A computer that joins the tailnet again has to be allowed again.

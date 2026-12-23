@@ -36,7 +36,7 @@ internal object Channels {
 
   private fun forCategory(category: String?): String = when (category) {
     "agents" -> AGENTS
-    "devices" -> DEVICES
+    "computers", "devices" -> DEVICES
     "files" -> FILES
     "jobs" -> JOBS
     "note" -> NOTES

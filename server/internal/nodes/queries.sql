@@ -22,7 +22,10 @@ UPDATE nodes SET capabilities = @capabilities, unavailable = @unavailable WHERE 
 UPDATE nodes SET disconnected_at = now() WHERE id = $1;
 
 -- name: RemoveNode :exec
-UPDATE nodes SET removed_at = @removed_at::timestamptz WHERE id = @id;
+UPDATE nodes SET removed_at = @removed_at::timestamptz, asked_about = '{}' WHERE id = @id;
+
+-- name: RememberQuestions :exec
+UPDATE nodes SET asked_about = @asked_about WHERE id = @id;
 
 -- name: RemoveGrantsOfNode :exec
 DELETE FROM node_grants WHERE node_id = $1;

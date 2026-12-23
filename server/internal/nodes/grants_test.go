@@ -109,6 +109,12 @@ func (h *harness) openTerminal(caller identity.Caller) *nodelink.Stream {
 	return stream
 }
 
+func (h *harness) announced() []core.Message {
+	return slices.DeleteFunc(h.fixture.Push.Sent(), func(message core.Message) bool {
+		return strings.HasPrefix(message.Key, questionKey(""))
+	})
+}
+
 func TestAPhoneAllowsAComputerWithoutANewLink(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)
@@ -148,7 +154,7 @@ func TestAPhoneAllowsAComputerWithoutANewLink(t *testing.T) {
 	if entries := h.fixture.Audit.Entries(); !slices.Equal(entries, want) {
 		t.Fatalf("audit = %+v", entries)
 	}
-	sent := h.fixture.Push.Sent()
+	sent := h.announced()
 	if len(sent) != 2 || !sent[0].Urgent || sent[0].ExcludeDeviceID != phone.DeviceID || !strings.Contains(sent[0].Body, "allowed by phone") {
 		t.Fatalf("sent = %+v", sent)
 	}
@@ -161,7 +167,7 @@ func TestWhoAllowedHasTheNameThatTheOwnerChose(t *testing.T) {
 	h.nameDevice(laptop, "Reading corner")
 	h.nameDevice(phone, "Pocket")
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
-	sent := h.fixture.Push.Sent()
+	sent := h.announced()
 	if len(sent) != 1 || sent[0].Title != "Reading corner" || !strings.Contains(sent[0].Body, "allowed by Pocket") {
 		t.Fatalf("sent = %+v", sent)
 	}

@@ -479,7 +479,9 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | files that a computer has not taken    | `expiring:<device id>`  | until they are deleted, a day |
   | files that no computer took in time    | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
-  | a problem of the hub                   | `problem:<kind>:<subject>`, `problems` for several at once | 24 hours |
+  | a problem of the hub                   | `problem:<kind>:<subject>`, `problems` for several at once | 3 days |
+  | a computer that asks for permission    | `question:<device id>`  | 24 hours |
+  | who allowed a computer something       | `trust:<capability>:<device id>` | 24 hours |
   | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
 
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.

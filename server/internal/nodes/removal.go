@@ -47,6 +47,7 @@ func (s *Service) remove(ctx context.Context, input *NodeInput) (*core.Empty, er
 		return nil, err
 	}
 	outcome = core.Succeeded
+	s.dependencies.Push.Withdraw(questionKey(input.NodeID))
 	s.tell(context.WithoutCancel(ctx), input.NodeID, nil)
 	s.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: input.NodeID})
 	return nil, nil

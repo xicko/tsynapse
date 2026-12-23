@@ -16,6 +16,8 @@ export function screenFor(message: OpenedMessage): Href | undefined {
     case 'devices':
       if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
       return { pathname: '/devices/[deviceId]', params: { deviceId } };
+    case 'computers':
+      return '/nodes';
     case 'files':
       return openedIn('/storage', fileId);
     case 'jobs':

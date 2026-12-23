@@ -117,7 +117,7 @@ func (q *Queries) FindClaimedName(ctx context.Context, name string) (string, err
 }
 
 const findNode = `-- name: FindNode :one
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at FROM nodes WHERE id = $1 AND removed_at IS NULL
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about FROM nodes WHERE id = $1 AND removed_at IS NULL
 `
 
 func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
@@ -134,6 +134,7 @@ func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
 		&i.DisconnectedAt,
 		&i.Unavailable,
 		&i.RemovedAt,
+		&i.AskedAbout,
 	)
 	return i, err
 }
@@ -261,7 +262,7 @@ func (q *Queries) ListGrantsOfNode(ctx context.Context, nodeID string) ([]NodeGr
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at FROM nodes WHERE removed_at IS NULL ORDER BY name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about FROM nodes WHERE removed_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -284,6 +285,7 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.DisconnectedAt,
 			&i.Unavailable,
 			&i.RemovedAt,
+			&i.AskedAbout,
 		); err != nil {
 			return nil, err
 		}
@@ -319,6 +321,20 @@ func (q *Queries) ListOpenNodeIDs(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
+const rememberQuestions = `-- name: RememberQuestions :exec
+UPDATE nodes SET asked_about = $1 WHERE id = $2
+`
+
+type RememberQuestionsParams struct {
+	AskedAbout []string
+	ID         string
+}
+
+func (q *Queries) RememberQuestions(ctx context.Context, arg RememberQuestionsParams) error {
+	_, err := q.db.Exec(ctx, rememberQuestions, arg.AskedAbout, arg.ID)
+	return err
+}
+
 const removeGrant = `-- name: RemoveGrant :execrows
 DELETE FROM node_grants WHERE node_id = $1 AND capability = $2
 `
@@ -346,7 +362,7 @@ func (q *Queries) RemoveGrantsOfNode(ctx context.Context, nodeID string) error {
 }
 
 const removeNode = `-- name: RemoveNode :exec
-UPDATE nodes SET removed_at = $1::timestamptz WHERE id = $2
+UPDATE nodes SET removed_at = $1::timestamptz, asked_about = '{}' WHERE id = $2
 `
 
 type RemoveNodeParams struct {
