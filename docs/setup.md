@@ -1,0 +1,135 @@
+# Setup
+
+First the hub, then each computer, then the phone. Everything needs [Tailscale](https://tailscale.com/download), signed in on every device.
+
+## 1. Build a release
+
+On the computer with this repository, after `pnpm install`:
+
+```bash
+pnpm release
+```
+
+It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
+
+## 2. The hub
+
+The hub runs on one Linux computer that is always on. It needs Docker 25 or newer with the compose plugin, and your user must be allowed to use Docker. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
+
+Copy the file to that computer. There, with the login you use for Tailscale:
+
+```bash
+tar -xzf tsynapse-<version>.tar.gz
+tsynapse-<version>/hub.sh install me@example.com
+```
+
+That login is the only one that may use the hub. It is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
+
+The script ends with the address of the hub. Open it in a browser on any of your devices. The unpacked folder can go now, the hub lives in `~/tsynapse`.
+
+## 3. A computer
+
+The hub prints one command for each system. To see them again, run `~/tsynapse/hub.sh computer`. Run the command on the new computer as your own user, never with `sudo`.
+
+| System | Good to know |
+| --- | --- |
+| Linux | The node starts with the computer. If the command asks for `sudo loginctl enable-linger`, it starts only after you log in until you do that |
+| macOS 12 and newer | The node starts when you log in. If `tailscale` is not found, run `alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale` first |
+| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights |
+
+The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
+
+**Choose what the hub may do there.** Without a choice it is `battery,wake,adb`. A shell, coding agents and the notifications of the computer are off until you name them:
+
+```bash
+… | sh -s -- --capabilities battery,wake,terminal,agent --agent-roots ~/code
+```
+
+In PowerShell, put the address of the script in this instead:
+
+```powershell
+& ([scriptblock]::Create((irm http://…/api/v1/install.ps1))) --capabilities battery,wake,terminal
+```
+
+**Allow it on the hub too.** The hub uses `adb`, `terminal` and `agent` only on computers that you trust with them. The command prints the line for this, with the id of the computer. Run it on the computer of the hub:
+
+```bash
+~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL
+```
+
+It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`.
+
+**The desktop app** brings a node of its own. Use the app or this command on a computer, not both.
+
+**To remove everything again,** run `~/.local/bin/tsyn uninstall`. On Windows, as administrator: `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" uninstall`.
+
+## 4. The phone
+
+Connect the phone with USB debugging to the computer with this repository:
+
+```bash
+cd apps/mobile
+npx expo run:android --variant release --device
+```
+
+Open the app and enter the address of the hub. The rest is under **Settings > Background Services**.
+
+For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/`, add this to `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`:
+
+```
+TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>
+```
+
+## Update
+
+Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It saves the data first. If the new version does not fit the data, the old one goes on.
+
+Then run the command from step 3 on each computer. The app shows the version of each node.
+
+## Go back
+
+```bash
+~/tsynapse/hub.sh back
+```
+
+This starts the version before the last update and keeps the data. If the update changed the database, the older version cannot read it. The script says so and changes nothing. Then you can go back together with the data from before the update:
+
+```bash
+~/tsynapse/hub.sh back --restore
+```
+
+**What happened since the update is lost to the hub**, but it is saved in a backup of its own first.
+
+## Backups
+
+```bash
+~/tsynapse/hub.sh backup
+```
+
+This writes one file to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. Set `TSYNAPSE_KEEP_BACKUPS` for another number. For one every night, run `crontab -e` and add:
+
+```
+0 4 * * * $HOME/tsynapse/hub.sh backup
+```
+
+**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. It does not contain `hub.env` and `credentials`, so copy those yourself. Keep a copy on another computer too, for the day this one breaks.
+
+To put a backup back, also on a new computer after step 2:
+
+```bash
+~/tsynapse/hub.sh restore <file>
+```
+
+It checks the whole file before it changes anything, and saves what the hub holds now.
+
+## When something does not work
+
+| You see | Do this |
+| --- | --- |
+| `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
+| `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
+| A capability is listed as withheld | Run `hub.sh trust` as in step 3 |
+| The hub does not start | `~/tsynapse/hub.sh logs` |
+| A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
+
+To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups.

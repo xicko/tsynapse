@@ -4,7 +4,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Who may call
 
-- The hub listens on its Tailscale address, or on loopback in development. Never on `0.0.0.0`.
+- The hub listens on its Tailscale address, or on loopback in development. Never on `0.0.0.0`. `TSYN_LISTEN=tailscale:<port>` finds the address by itself.
 - Every request and socket is resolved with Tailscale `WhoIs` on the peer address. Forwarding headers are ignored.
 - The caller's login must be in `TSYN_ALLOWED_LOGINS`. Tagged machines must be listed in `TSYN_ALLOWED_TAGS`.
 - Routes that report a device's own state (battery, notifications, push tokens) accept only that device.
@@ -45,6 +45,26 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale and ends at a device of the tailnet, or when the hub is on the same computer. Without Tailscale a hub's name or address leads to whatever the network at hand puts there. The check asks the local Tailscale for both ends of the connection, so a network that hands out Tailscale addresses does not pass it.
 - `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
 - A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses. The app does not follow redirects of a computer that receives a file either.
+
+## Installing
+
+A new computer runs a script that it got from the hub over plain HTTP. What makes that safe:
+
+- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub, not a name, and first asks Tailscale whether it is connected. Without that question the same address could belong to somebody else on the network at hand.
+- **Only a caller that the hub knows gets the script or a program,** like every other route.
+- The script contains the SHA-256 of every program and starts nothing that differs. This finds a broken download. It does not protect against the hub itself, but whoever controls the hub controls its nodes anyway.
+- The script does nothing before its last line has arrived, so a download that breaks off runs no half of it.
+- It ties the node to the device id of the hub with `TSYN_HUB_DEVICE`.
+- **A node runs as the user who installed it.** The script and `tsyn install` refuse root. On Windows only the installation needs an administrator, and the task itself runs without those rights.
+- `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
+
+## The hub in Docker
+
+- The container has no capabilities, a read-only file system and the user 10001. Its Tailscale socket gives that user the right to ask, not to change anything, as long as nobody makes 10001 a Tailscale operator.
+- It shares the network of the host, so Docker does not limit what it can reach there. A published port would, but then every caller would have the address of Docker, and Docker opens published ports past the firewall of the host.
+- SELinux labels are off for this one container, because they forbid it the Tailscale socket.
+- Postgres has no network at all, and its socket still needs the password. Nothing has a default password.
+- `~/tsynapse` can only be opened by its owner. Whoever may use Docker on that computer can read everything anyway.
 
 ## Wireless ADB on a rooted phone
 
@@ -170,6 +190,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
+- A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents, push tokens, the audit log. It is not encrypted. The hub script writes it for its owner only, and an encrypted disk or `age` is the way to carry it elsewhere.
 - Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.

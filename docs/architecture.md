@@ -42,6 +42,10 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
+| `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
+| `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
+| `backup`                          | `tsyn backup` and `tsyn restore`                                              |
+| `logfile`                         | the log of a node that runs as a service                                      |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
@@ -214,6 +218,18 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 
 With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 
+## Running it
+
+[setup.md](setup.md) is the guide. This is how the parts work together.
+
+- **A release** is one archive with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit. `deploy/release` reads from each macOS program which macOS it needs. The programs for macOS 12 come from the same source with the older modules in `server/monterey`.
+- **The hub** runs in Docker on a Linux computer. It shares the network of its host, because it has to see the Tailscale address of every caller, and it asks the Tailscale of the host through its socket. It opens one port, on the Tailscale address only. With `TSYN_LISTEN=tailscale:7420` it finds that address itself, and it ends when the address or the name changes or when Tailscale does not answer for 20 seconds. Docker then starts it again with the present ones.
+- **Postgres** has no network. The hub reaches it through a socket in a volume that both share, with a password that the first install makes up.
+- **A new computer** gets the install script from the hub, `GET /api/v1/install.sh` or `install.ps1`. The script picks the program by system, processor and version of macOS, checks its SHA-256 and starts `tsyn install`.
+- **`tsyn install`** copies the program, writes `node.env` and sets up a systemd user unit, a launchd agent or a scheduled task that runs `tsyn node --settings node.env`. Then it reads the log of the node until the node is linked or 30 seconds are over, 90 on Windows. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node loses `terminal`, `agent` and `notifications` until they are named again.
+- **An update** of the hub saves the data, prepares the database with `tsyn migrate` and then changes the version. A hub refuses a database with migrations that it does not know, so an older version never works on data that it cannot read.
+- **A backup** is a tar file: the tables as `COPY` text, the files, and a checksum of each part at the end. Tables and the list of files come from one snapshot. A restore fills a second database with the schema that the backup had, checks everything, migrates it, and only then swaps the databases by name. A backup from an older version works, one from a newer version is refused.
+
 ## Settings
 
-Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. A wrong value stops the program with a message that names the variable.
+Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. A wrong value stops the program with a message that names the variable. A node started with `--settings` reads the same names from that file and ignores the environment.
