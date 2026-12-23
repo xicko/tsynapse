@@ -327,6 +327,16 @@ Each batch also says how the device is: `state` (`ok`, `no-access` or `reader-fa
 - **A device that says nothing at all** gets no push, because the hub cannot tell a phone without the app from one that sleeps. After 26 hours online without a word, the apps say since when nothing was heard.
 - **On the phone itself** a card on Devices and Notifications names the most important thing that is missing, with the button that repairs it. The cross hides that one until it was solved and comes back.
 
+## Home screen widgets
+
+The Android app has two: the other devices with their state and battery, and the requests of agents that wait for an answer. They are native, in `widgets/` of `modules/tsynapse-native`, because they have to change while no JavaScript runs.
+
+- **They read the hub** when a push arrives, with the battery report every 15 minutes, when the app goes to the background, after a tap on their button, and when a request expires. A list is read only if its widget is on the home screen.
+- **The time in the header is the time of the data.** When the hub cannot be reached, the last list stays and a line says so.
+- **Only what they show is stored:** no command of an agent and no reason. The tool and the time that is left are shown, so nobody reads a command over a shoulder.
+- **A tap opens the device or the request** the same way as a tap on a push, with the same checks of the ids.
+- **The layout follows the exact size.** Rows that do not fit become "4 more", and the smallest size keeps the header.
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
