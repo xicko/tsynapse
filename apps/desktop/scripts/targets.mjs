@@ -26,7 +26,24 @@ function olderVersions(montereyModule) {
   return { module: ['-modfile=monterey/go.mod'], toolchain: { GOTOOLCHAIN: `go${version}` } };
 }
 
-export function nodeBuild(triple, binaries, montereyModule) {
+const versionPackage = 'github.com/xicko/tsynapse/server/internal/version';
+const releasePattern = /^[0-9A-Za-z][0-9A-Za-z._-]{0,99}$/;
+
+export function releaseOf(environment, commitName) {
+  const release = environment.TSYN_RELEASE || commitName();
+  if (release === undefined) return undefined;
+  if (!releasePattern.test(release)) throw new Error(`${release} cannot be a version`);
+  const builtAt = environment.TSYN_BUILT_AT;
+  return { name: release, builtAt: /^[1-9]\d*$/.test(builtAt) ? builtAt : undefined };
+}
+
+function settingsOf(release) {
+  if (!release?.builtAt) return '-s -w';
+  const { name, builtAt } = release;
+  return `-s -w -X ${versionPackage}.release=${name} -X ${versionPackage}.builtAt=${builtAt}`;
+}
+
+export function nodeBuild(triple, binaries, montereyModule, release) {
   const go = targets.get(triple);
   if (!go) {
     throw new Error(`tsyn cannot be built for ${triple}. Known: ${[...targets.keys()].join(', ')}`);
@@ -39,7 +56,10 @@ export function nodeBuild(triple, binaries, montereyModule) {
   return {
     output,
     environment: { ...go, ...toolchain, CGO_ENABLED: '0' },
-    arguments: ['build', ...module, '-trimpath', '-ldflags=-s -w', '-o', output, './cmd/tsyn'],
+    arguments: [
+      ...['build', ...module, '-trimpath', `-ldflags=${settingsOf(release)}`],
+      ...['-o', output, './cmd/tsyn'],
+    ],
   };
 }
 

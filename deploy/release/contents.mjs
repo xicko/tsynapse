@@ -16,23 +16,32 @@ async function checksumOf(path) {
 }
 
 async function describe(folder, { name, os, arch, minimumSystem }) {
-  const path = join(folder, name);
   const described = { name, os, arch };
   if (os === 'darwin') {
-    described.minimumSystem = minimumMacOSOf(await readFile(path));
+    described.minimumSystem = minimumMacOSOf(await readFile(join(folder, name)));
     if (minimumSystem && described.minimumSystem !== minimumSystem) {
       throw new Error(`${name} needs macOS ${described.minimumSystem}, not ${minimumSystem}`);
     }
   }
-  const { size } = await stat(path);
-  return { ...described, sizeBytes: size, sha256: await checksumOf(path) };
+  return measured(folder, described);
 }
 
-export async function writeManifest({ folder, version, builtAt, programs, signer }) {
-  const described = [];
-  for (const program of programs) described.push(await describe(folder, program));
-  const signed = signer && signRelease({ version, builtAt, programs: described }, signer);
-  const manifest = JSON.stringify({ version, programs: described, ...signed }, null, 2);
+async function measured(folder, app) {
+  const path = join(folder, app.name);
+  const { size } = await stat(path);
+  return { ...app, sizeBytes: size, sha256: await checksumOf(path) };
+}
+
+export async function writeManifest({ folder, version, builtAt, programs, apps = [], signer }) {
+  if (apps.length > 0 && !signer) throw new Error('apps belong only to a signed release');
+  const release = { version, programs: [] };
+  for (const program of programs) release.programs.push(await describe(folder, program));
+  if (apps.length > 0) {
+    release.apps = [];
+    for (const app of apps) release.apps.push(await measured(folder, app));
+  }
+  const signed = signer && signRelease({ builtAt, ...release }, signer);
+  const manifest = JSON.stringify({ ...release, ...signed }, null, 2);
   await writeFile(join(folder, 'programs.json'), `${manifest}\n`);
 }
 

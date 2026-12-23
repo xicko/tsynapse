@@ -16,7 +16,9 @@ function builtAt(program) {
 
 if (isForMac(triple)) {
   const programs = finishedPrograms({
-    target: fileURLToPath(new URL('../src-tauri/target', import.meta.url)),
+    target:
+      process.env.CARGO_TARGET_DIR ??
+      fileURLToPath(new URL('../src-tauri/target', import.meta.url)),
     triple,
     debug: process.env.TAURI_ENV_DEBUG === 'true',
     builtAt,

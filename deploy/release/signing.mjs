@@ -30,18 +30,21 @@ function outside(folder) {
 
 export async function signingKey(folder) {
   const path = join(folder, keyName);
-  const isNew = await createKey(path);
-  const { mode } = await stat(path);
-  if (platform() !== 'win32' && mode & forOthers) {
-    throw new Error(`other users of this computer may read ${path}. Run: chmod 600 '${path}'`);
-  }
+  const { privateKey } = generateKeyPairSync('ed25519');
+  const isNew = await writeSecret(path, privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  await refuseReadable(path);
   const key = readKey(path, await readFile(path));
   return { key, path, isNew, publicKey: publicKeyOf(key) };
 }
 
-async function createKey(path) {
-  const { privateKey } = generateKeyPairSync('ed25519');
-  const content = privateKey.export({ type: 'pkcs8', format: 'pem' });
+export async function refuseReadable(path) {
+  const { mode } = await stat(path);
+  if (platform() !== 'win32' && mode & forOthers) {
+    throw new Error(`other users of this computer may read ${path}. Run: chmod 600 '${path}'`);
+  }
+}
+
+export async function writeSecret(path, content) {
   try {
     await writeFile(path, content, { flag: 'wx', mode: 0o600, flush: true });
   } catch (error) {
@@ -74,11 +77,12 @@ export function signRelease(release, { key, publicKey }) {
   return { statement, signature, publicKey };
 }
 
-export function adviceOn({ path }) {
+export function adviceOn(folder) {
   return [
-    `A new key signs your releases from now on: ${path}`,
-    'Keep a copy in a safe place, for example in a password manager, and give it to nobody.',
-    'Computers install an update only with this key. If it is lost, or if they were installed',
-    'with another one, the install command has to run once more on each of them.',
+    `New keys sign your releases from now on. They are in ${folder}`,
+    'Keep a copy of that folder in a safe place, for example in a password manager, and give it to',
+    'nobody. Computers, phones and desktop apps install an update only with these keys. If they are',
+    'lost, the install command has to run once more on each computer, and the apps have to be',
+    'installed by hand once more. A phone forgets the settings of the app then.',
   ].join('\n');
 }

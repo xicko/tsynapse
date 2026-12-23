@@ -34,8 +34,8 @@ test('the key is made once, for nobody else to read, and never shown', async (t)
   assert.equal(first.isNew, true);
   assert.equal(statSync(first.path).mode & 0o777, 0o600);
   const secret = readFileSync(first.path, 'utf8');
-  const advice = adviceOn(first);
-  assert.ok(advice.includes(first.path) && advice.includes('copy in a safe place'));
+  const advice = adviceOn(folder);
+  assert.ok(advice.includes(folder) && advice.includes('in a safe place'));
   assert.ok(!secret.split('\n').some((line) => line !== '' && advice.includes(line)));
 
   const again = await signingKey(folder);
@@ -96,6 +96,20 @@ test('the signature covers the release, its time and every program', async (t) =
     verify(null, Buffer.from(purpose + text), key, Buffer.from(manifest.signature, 'base64'));
   assert.ok(isSigned(manifest.statement));
   assert.ok(!isSigned(manifest.statement.replace('1766534400', '1766534401')));
+});
+
+test('the signature covers the apps, and an unsigned release has none', async (t) => {
+  const folder = folderFor(t);
+  const signer = await signingKey(folder);
+  writeFileSync(join(folder, 'tsynapse-android-arm64.apk'), 'an app');
+  const app = { name: 'tsynapse-android-arm64.apk', os: 'android', versionCode: 514834 };
+  const release = { folder, version: '1.2.3', builtAt: 1798070400, programs: [], apps: [app] };
+  await writeManifest({ ...release, signer });
+  const manifest = JSON.parse(readFileSync(join(folder, 'programs.json'), 'utf8'));
+  assert.equal(manifest.apps[0].sizeBytes, 6);
+  assert.match(manifest.apps[0].sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(JSON.parse(manifest.statement).apps, manifest.apps);
+  await assert.rejects(writeManifest(release), /only to a signed release/);
 });
 
 test('a computer checks the same text that is signed here', () => {

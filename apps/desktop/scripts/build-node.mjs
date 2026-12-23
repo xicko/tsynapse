@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { commitName } from '../../../scripts/commit-name.cjs';
 import { checkMinimum } from './minimum.mjs';
-import { isForMac, nodeBuild, targetTriple } from './targets.mjs';
+import { isForMac, nodeBuild, releaseOf, targetTriple } from './targets.mjs';
 
 const triple = targetTriple({
   environment: process.env,
@@ -12,7 +14,12 @@ const triple = targetTriple({
 });
 const server = fileURLToPath(new URL('../../../server', import.meta.url));
 const binaries = fileURLToPath(new URL('../src-tauri/binaries', import.meta.url));
-const build = nodeBuild(triple, binaries, readFileSync(`${server}/monterey/go.mod`, 'utf8'));
+const release = releaseOf(process.env, commitName);
+const monterey = readFileSync(join(server, 'monterey', 'go.mod'), 'utf8');
+const build = nodeBuild(triple, binaries, monterey, release);
+
+mkdirSync(binaries, { recursive: true });
+writeFileSync(join(binaries, 'release'), release?.name ?? '');
 
 console.log(`build tsyn for ${triple}`);
 const { status, error } = spawnSync('go', build.arguments, {

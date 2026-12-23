@@ -3,10 +3,12 @@ name: Android
 on:
   pull_request:
     paths: &paths
+      - 'apps/mobile/app.config.js'
       - 'apps/mobile/app.json'
       - 'apps/mobile/assets/**'
       - 'apps/mobile/modules/**'
       - 'apps/mobile/package.json'
+      - 'apps/mobile/plugins/**'
       - 'pnpm-lock.yaml'
       - '.github/actions/setup-node/**'
       - '.github/workflows/android.yml'

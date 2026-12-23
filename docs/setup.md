@@ -12,7 +12,19 @@ pnpm release
 
 It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
 
-**The first run makes a key** and says where it is: `~/.tsynapse-release/signing-key.pem`. It signs every release, and your computers install an update by themselves only with this signature. Keep a copy in a safe place, such as a password manager, and give it to nobody, not even to the hub. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository.
+**The first run makes the keys** and says where they are: `~/.tsynapse-release`. They sign every release. Your computers, your phone and the desktop app install an update by themselves only with these signatures. Keep a copy of the folder in a safe place, such as a password manager, and give it to nobody, not even to the hub. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository.
+
+| What is in it | What it signs |
+| --- | --- |
+| `signing-key.pem` | the release: the list of all programs and apps with their checksums |
+| `android.keystore`, `android-password` | the Android app |
+| `desktop.key`, `desktop.key.pub` | the desktop app |
+
+**The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with Java 17 or newer. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
+
+**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs). A Mac builds it for Apple silicon and for Intel, after `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, and a Linux computer for itself. Windows is not among them.
+
+The end of the output says which apps are in the release, and why one is not. A release without an app for a device leaves the app there as it is.
 
 ## 2. The hub
 

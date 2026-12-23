@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { finishedPrograms, isForMac, nodeBuild, targetTriple } from './targets.mjs';
+import { finishedPrograms, isForMac, nodeBuild, releaseOf, targetTriple } from './targets.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const monterey = read('../../../server/monterey/go.mod');
@@ -81,4 +81,30 @@ test('the app, the crate and the package have one version', () => {
   const { version } = JSON.parse(read('../package.json'));
   assert.equal(JSON.parse(read('../src-tauri/tauri.conf.json')).version, '../package.json');
   assert.match(read('../src-tauri/Cargo.toml'), new RegExp(`^version = "${version}"$`, 'm'));
+});
+
+test('the app knows the release that it belongs to', () => {
+  const byHand = releaseOf({}, () => '2026-12-24-0123456789ab');
+  assert.deepEqual(byHand, { name: '2026-12-24-0123456789ab', builtAt: undefined });
+  const environment = { TSYN_RELEASE: '1.2.3', TSYN_BUILT_AT: '1798070400' };
+  const released = releaseOf(environment, () => 'another');
+  assert.deepEqual(released, { name: '1.2.3', builtAt: '1798070400' });
+  assert.equal(
+    releaseOf({}, () => undefined),
+    undefined,
+  );
+  assert.throws(() => releaseOf({ TSYN_RELEASE: '1 -X a.b=c' }, () => ''), /cannot be a version/);
+});
+
+test('only the node of a release calls itself one', () => {
+  const settingsWith = (release) =>
+    nodeBuild('x86_64-unknown-linux-gnu', 'binaries', monterey, release).arguments.find((word) =>
+      word.startsWith('-ldflags='),
+    );
+  assert.equal(settingsWith(undefined), '-ldflags=-s -w');
+  assert.equal(settingsWith({ name: '1.2.3' }), '-ldflags=-s -w');
+  assert.match(
+    settingsWith({ name: '1.2.3', builtAt: '1798070400' }),
+    /version\.release=1\.2\.3 -X \S+version\.builtAt=1798070400$/,
+  );
 });
