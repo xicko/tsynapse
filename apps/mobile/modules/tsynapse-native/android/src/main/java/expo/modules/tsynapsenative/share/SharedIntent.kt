@@ -6,12 +6,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.IntentCompat
+import androidx.core.content.pm.ShortcutManagerCompat
 import expo.modules.tsynapsenative.logFailure
 
 private const val MOST_FILES = 100
 private const val LONGEST_TEXT = 100_000
 
-internal data class Shared(val files: List<Uri>, val refused: Int, val text: String?)
+internal data class Shared(
+  val files: List<Uri>,
+  val refused: Int,
+  val text: String?,
+  val targetToken: String? = null,
+)
 
 private val Intent.isShare: Boolean
   get() = action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE
@@ -33,7 +39,10 @@ internal fun takeShared(context: Context, intent: Intent?): Shared? {
 private fun read(context: Context, intent: Intent): Shared? {
   val offered = filesOf(intent)
   val files = offered.filter { mayRead(context, it) }.take(MOST_FILES)
-  if (offered.isNotEmpty()) return Shared(files, offered.size - files.size, null)
+  if (offered.isNotEmpty()) {
+    val targetToken = intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)
+    return Shared(files, offered.size - files.size, null, targetToken)
+  }
   return textOf(intent)?.let { Shared(emptyList(), 0, it) }
 }
 

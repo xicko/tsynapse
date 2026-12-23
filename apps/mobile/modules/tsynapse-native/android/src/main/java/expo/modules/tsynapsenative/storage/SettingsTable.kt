@@ -32,6 +32,7 @@ internal object SettingName {
   const val FETCHES_FILES = "fetches-files"
   const val TAKEN_FILES = "taken-files"
   const val DECLINED_FILES = "declined-files"
+  const val SHARE_TARGETS = "share-targets"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

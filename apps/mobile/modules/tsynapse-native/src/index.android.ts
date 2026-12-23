@@ -65,6 +65,7 @@ declare class DocumentsModule extends NativeModule {
 
 declare class ShareModule extends NativeModule<{ onShared: () => void }> {
   take: ShareTarget['take'];
+  setTargets: ShareTarget['setTargets'];
 }
 
 type TransferEvents = {
@@ -158,6 +159,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   share: {
     take: () => share.take(),
+    setTargets: (targets) => share.setTargets(targets),
     onShared: (listener) => {
       const subscription = share.addListener('onShared', listener);
       return () => subscription.remove();

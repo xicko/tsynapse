@@ -1,9 +1,13 @@
+import type { Node } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { PickedDocument, SharedContent } from 'tsynapse-native';
 
 import { savedDrafts, useDraftStore } from '@/drafts/draft-store';
+import { lastTarget, rememberTarget } from '@/features/files/last-target';
+import * as sending from '@/features/files/send-files';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
@@ -38,6 +42,7 @@ const shareOf = (part: Partial<SharedContent>): SharedContent => ({
   files: [],
   leftOut: 0,
   text: null,
+  target: null,
   ...part,
 });
 
@@ -117,4 +122,74 @@ test('says how many files could not be taken', async () => {
   share({ files: [file('a.jpg')], leftOut: 2 });
   expect(await screen.findByText('2 files were left out')).toBeOnTheScreen();
   expect(await screen.findByText('a.jpg')).toBeOnTheScreen();
+});
+
+const facts = { kind: 'phone', model: '', system: '', chosenName: '', appVersion: '' } as const;
+const fetching = { ...facts, receivesFiles: true, reportedAt: '2026-01-02T03:04:05Z' };
+
+const desk: Node = {
+  id: 'desk',
+  name: 'desk.example.test',
+  displayName: 'Desk',
+  os: 'linux',
+  arch: 'amd64',
+  version: '1',
+  connected: true,
+  connectedAt: '2026-01-02T03:04:05Z',
+  capabilities: ['files'],
+  withheldCapabilities: [],
+};
+
+function answerWithRecipients() {
+  hub.answer('get', '/me', {
+    login: 'someone@example.com',
+    displayName: 'Someone',
+    deviceId: 'phone',
+    deviceName: 'phone.example.test',
+    hubId: '0198c1a2-0000-7000-8000-0000000000a1',
+  });
+  hub.answer('get', '/nodes', { items: [desk] });
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'pixel', displayName: 'Pixel', facts: fetching })],
+  });
+}
+
+test('offers the other devices in the share sheet, the last one first', async () => {
+  answerWithRecipients();
+  rememberTarget(hub.url, 'pixel');
+  useSavedHub();
+  await startApp();
+  await waitFor(() =>
+    expect(phone.directTargets).toEqual([
+      [
+        { id: 'pixel', name: 'Pixel', isPhone: true },
+        { id: 'desk', name: 'Desk', isPhone: false },
+      ],
+    ]),
+  );
+});
+
+test('offers nothing new while the hub cannot be reached', async () => {
+  answerWithRecipients();
+  hub.reachable = false;
+  useSavedHub();
+  await startApp();
+  expect(phone.directTargets).toEqual([]);
+});
+
+test('files for a device in the share sheet are sent without another question', async () => {
+  const send = jest.spyOn(sending, 'sendFiles').mockReturnValue(undefined);
+  useSavedHub();
+  const app = await startApp();
+  share({
+    files: [file('a.jpg'), file('b.jpg')],
+    target: { id: 'pixel', name: 'Pixel', isPhone: true },
+  });
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  const [, files, delivery] = send.mock.calls[0] ?? [];
+  expect(files?.map(({ name }) => name)).toEqual(['a.jpg', 'b.jpg']);
+  expect(delivery?.recipient).toEqual({ id: 'pixel', name: 'Pixel', way: 'hub' });
+  await waitFor(() => expect(app.getPathname()).toBe('/storage'));
+  expect(screen.queryByText('Upload files')).toBeNull();
+  expect(lastTarget(hub.url)).toBe('pixel');
 });

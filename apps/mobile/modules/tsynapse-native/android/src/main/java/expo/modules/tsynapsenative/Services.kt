@@ -31,6 +31,7 @@ import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.ReadMessage
 import expo.modules.tsynapsenative.schedule.WorkSchedule
+import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.RemovalKind
@@ -125,6 +126,7 @@ internal class Services(
   val transfers: Transfers = Transfers(context, database, tailnetGuard, settings, hub, scope, wifi)
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
+  val shareTargets = ShareTargets(context, settings)
   val widgets = Widgets(context, settings, hub)
 
   init {
@@ -134,6 +136,7 @@ internal class Services(
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
       notice.hide()
+      shareTargets.clear()
       widgets.paint()
     }
     start()

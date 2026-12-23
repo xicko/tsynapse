@@ -21,6 +21,7 @@ import expo.modules.tsynapsenative.storage.SettingName.OPENED_SHARE
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
+import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
@@ -46,6 +47,7 @@ private val perHub = listOf(
   FACTS_SENT,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
+  SHARE_TARGETS,
 )
 
 internal class ServiceSettings(
@@ -104,6 +106,12 @@ internal class ServiceSettings(
       Connection.entries.find { it.value == saved } ?: Connection.OK
     }
     set(connection) = write(ANNOUNCED_CONNECTION, connection.value)
+
+  var shareTargets: String?
+    get() = database.readableDatabase.readSetting(SHARE_TARGETS)
+    set(targets) {
+      if (targets == null) database.writableDatabase.forgetSetting(SHARE_TARGETS) else write(SHARE_TARGETS, targets)
+    }
 
   val adbPort: Int?
     get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()

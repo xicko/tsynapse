@@ -5,4 +5,5 @@
   <color name="tsynapse_widget_danger">#B3232F</color>
   <color name="tsynapse_widget_online">#1A7F45</color>
   <color name="tsynapse_widget_line">#848A9E</color>
+  <color name="tsynapse_target_back">#141414</color>
 </resources>

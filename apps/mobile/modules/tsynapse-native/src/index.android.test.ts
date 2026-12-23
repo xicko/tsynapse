@@ -34,6 +34,7 @@ jest.mock('expo', () => {
     allowMobileData: jest.fn(() => Promise.resolve()),
     open: jest.fn(() => Promise.resolve()),
     share: jest.fn(() => Promise.resolve()),
+    setTargets: jest.fn(() => Promise.resolve()),
     setFetchesFiles: jest.fn(),
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
@@ -93,6 +94,9 @@ test('hears of what other apps share until it stops listening', async () => {
   listener();
   expect([name, heard.mock.calls.length]).toEqual(['onShared', 1]);
   expect(await tsynapseNative.share?.take()).toBeNull();
+  const targets = [{ id: 'desk', name: 'Desk', isPhone: false }];
+  await tsynapseNative.share?.setTargets(targets);
+  expect(called('setTargets')?.mock.calls).toEqual([[targets]]);
   stop?.();
   const subscription = called('addListener')?.mock.results[0]?.value as { remove: jest.Mock };
   expect(subscription.remove).toHaveBeenCalledTimes(1);

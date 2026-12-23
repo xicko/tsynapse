@@ -39,6 +39,12 @@ class SharedIntentTest {
   }
 
   @Test
+  fun `files for a target in the share sheet say which one`() {
+    val intent = one(photo(1)).putExtra(Intent.EXTRA_SHORTCUT_ID, "token")
+    assertEquals(Shared(listOf(photo(1)), 0, null, "token"), take(intent))
+  }
+
+  @Test
   fun `takes a hundred files and counts the others`() {
     val shared = checkNotNull(take(many(List(130, ::photo))))
     assertEquals(listOf(100, 30), listOf(shared.files.size, shared.refused))

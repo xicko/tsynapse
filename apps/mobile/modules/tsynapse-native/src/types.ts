@@ -136,15 +136,23 @@ export type Documents = {
   readonly putDown: (uri: string) => Promise<void>;
 };
 
+export type DirectTarget = {
+  readonly id: string;
+  readonly name: string;
+  readonly isPhone: boolean;
+};
+
 export type SharedContent = {
   readonly files: readonly PickedDocument[];
   readonly leftOut: number;
   readonly text: string | null;
+  readonly target: DirectTarget | null;
 };
 
 export type ShareTarget = {
   readonly take: () => Promise<SharedContent | null>;
   readonly onShared: (listener: () => void) => () => void;
+  readonly setTargets: (targets: readonly DirectTarget[]) => Promise<void>;
 };
 
 export type TransferProblem =

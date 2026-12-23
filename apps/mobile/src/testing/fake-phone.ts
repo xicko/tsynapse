@@ -3,6 +3,7 @@ import type {
   OpenedMessage,
   RootResult,
   ServiceState,
+  DirectTarget,
   SharedContent,
   TailnetState,
   TsynapseNative,
@@ -46,6 +47,7 @@ export const phone = {
   openedListeners: new Set<() => void>(),
   shared: [] as SharedContent[],
   sharedListeners: new Set<() => void>(),
+  directTargets: [] as (readonly DirectTarget[])[],
   pageOnScreen: null as string | null,
   calls: [] as string[],
   hasSettingsScreens: true,
@@ -68,6 +70,7 @@ export function resetPhone() {
   phone.openedListeners.clear();
   phone.shared = [];
   phone.sharedListeners.clear();
+  phone.directTargets = [];
   phone.pageOnScreen = null;
   phone.calls = [];
   phone.hasSettingsScreens = true;
@@ -119,6 +122,10 @@ export const tsynapseNative: TsynapseNative = {
     onShared: (listener) => {
       phone.sharedListeners.add(listener);
       return () => phone.sharedListeners.delete(listener);
+    },
+    setTargets: (targets) => {
+      phone.directTargets.push(targets);
+      return Promise.resolve();
     },
   },
   transfers: null,
