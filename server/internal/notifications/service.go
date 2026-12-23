@@ -27,7 +27,10 @@ type Service struct {
 	queries   *store.Queries
 	searches  *store.Queries
 	events    events.Publisher
+	push      core.Push
 	devices   core.Devices
+	nodes     core.Nodes
+	settings  core.Settings
 	apps      *appDirectory
 	aliases   appAliases
 	echoes    *echoes
@@ -48,7 +51,10 @@ func New(dependencies core.Dependencies) *Service {
 		queries:   queries,
 		searches:  store.New(plannedPerQuery{dependencies.Database}),
 		events:    dependencies.Events,
+		push:      dependencies.Push,
 		devices:   dependencies.Devices,
+		nodes:     dependencies.Nodes,
+		settings:  dependencies.Settings,
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   aliases,
 		echoes:    echoes,
@@ -72,18 +78,22 @@ func (s *Service) Run(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		s.expireEvery(ctx, min(longestExpiryInterval, max(shortestExpiryInterval, s.retention)))
+		s.repeat(ctx, min(longestExpiryInterval, max(shortestExpiryInterval, s.retention)), s.expire)
+		return nil
+	})
+	group.Go(func() error {
+		s.repeat(ctx, tellInterval, s.tellAboutSilentSenders)
 		return nil
 	})
 	return group.Wait()
 }
 
-func (s *Service) expireEvery(ctx context.Context, interval time.Duration) {
+func (s *Service) repeat(ctx context.Context, interval time.Duration, work func(ctx context.Context) error) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		if err := s.expire(ctx); err != nil && ctx.Err() == nil {
-			s.logger.Error("delete old notifications", "error", err)
+		if err := work(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("regular work on notifications", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -107,6 +117,9 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ForgetMirrorQueues(ctx, now.Add(-rememberQueuesFor)); err != nil {
 		return fmt.Errorf("forget the queues of devices that are gone: %w", err)
+	}
+	if err := s.queries.ForgetNotificationSenders(ctx, now.Add(-rememberQueuesFor)); err != nil {
+		return fmt.Errorf("forget the state of devices that are gone: %w", err)
 	}
 	return nil
 }

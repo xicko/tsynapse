@@ -30,15 +30,55 @@ INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
 VALUES (sqlc.arg('device_id'), sqlc.arg('queue_id'), sqlc.arg('received_at'))
 ON CONFLICT (device_id, queue_id) DO UPDATE
 SET last_received_at = excluded.last_received_at
-RETURNING last_sequence;
+RETURNING last_sequence, left_out;
 
 -- name: SettleMirrorQueue :exec
 UPDATE mirror_queues
-SET last_sequence = sqlc.arg('last_sequence'), waiting = sqlc.arg('waiting')
+SET last_sequence = sqlc.arg('last_sequence'),
+    waiting = sqlc.arg('waiting'),
+    left_out = greatest(left_out, sqlc.arg('left_out')::bigint)
 WHERE device_id = sqlc.arg('device_id') AND queue_id = sqlc.arg('queue_id');
 
 -- name: ForgetMirrorQueues :exec
 DELETE FROM mirror_queues WHERE last_received_at < sqlc.arg('received_before');
+
+-- name: LockNotificationSender :one
+SELECT * FROM notification_senders WHERE device_id = $1 FOR UPDATE;
+
+-- name: SaveNotificationSender :exec
+INSERT INTO notification_senders (
+    device_id, state, state_since, told_at, waiting, waiting_since,
+    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at
+)
+VALUES (
+    @device_id, @state, @state_since, @told_at, @waiting, @waiting_since,
+    @left_out, @left_out_since, @last_left_out_at, @last_shown_at, @last_heard_at
+)
+ON CONFLICT (device_id) DO UPDATE
+SET state = excluded.state,
+    state_since = excluded.state_since,
+    told_at = excluded.told_at,
+    waiting = excluded.waiting,
+    waiting_since = excluded.waiting_since,
+    left_out = excluded.left_out,
+    left_out_since = excluded.left_out_since,
+    last_left_out_at = excluded.last_left_out_at,
+    last_shown_at = excluded.last_shown_at,
+    last_heard_at = excluded.last_heard_at;
+
+-- name: ListNotificationSenders :many
+SELECT * FROM notification_senders ORDER BY device_id;
+
+-- name: ListSilentSenders :many
+SELECT * FROM notification_senders
+WHERE state = ANY(@states::text[]) AND told_at IS NULL AND state_since <= @silent_before
+ORDER BY device_id;
+
+-- name: MarkSenderTold :exec
+UPDATE notification_senders SET told_at = @told_at::timestamptz WHERE device_id = @device_id;
+
+-- name: ForgetNotificationSenders :exec
+DELETE FROM notification_senders WHERE last_heard_at < @heard_before;
 
 -- name: ListNotifications :many
 SELECT

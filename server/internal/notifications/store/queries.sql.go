@@ -108,6 +108,15 @@ func (q *Queries) ForgetMirrorQueues(ctx context.Context, receivedBefore time.Ti
 	return err
 }
 
+const forgetNotificationSenders = `-- name: ForgetNotificationSenders :exec
+DELETE FROM notification_senders WHERE last_heard_at < $1
+`
+
+func (q *Queries) ForgetNotificationSenders(ctx context.Context, heardBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetNotificationSenders, heardBefore)
+	return err
+}
+
 const forgetRecentNotifications = `-- name: ForgetRecentNotifications :exec
 DELETE FROM recent_notifications WHERE stored_at <= $1
 `
@@ -162,6 +171,42 @@ func (q *Queries) ListNotificationRules(ctx context.Context, arg ListNotificatio
 			&i.Pattern,
 			&i.DeviceID,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationSenders = `-- name: ListNotificationSenders :many
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders ORDER BY device_id
+`
+
+func (q *Queries) ListNotificationSenders(ctx context.Context) ([]NotificationSender, error) {
+	rows, err := q.db.Query(ctx, listNotificationSenders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotificationSender{}
+	for rows.Next() {
+		var i NotificationSender
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.State,
+			&i.StateSince,
+			&i.ToldAt,
+			&i.Waiting,
+			&i.WaitingSince,
+			&i.LeftOut,
+			&i.LeftOutSince,
+			&i.LastLeftOutAt,
+			&i.LastShownAt,
+			&i.LastHeardAt,
 		); err != nil {
 			return nil, err
 		}
@@ -318,12 +363,92 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 	return items, nil
 }
 
+const listSilentSenders = `-- name: ListSilentSenders :many
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders
+WHERE state = ANY($1::text[]) AND told_at IS NULL AND state_since <= $2
+ORDER BY device_id
+`
+
+type ListSilentSendersParams struct {
+	States       []string
+	SilentBefore time.Time
+}
+
+func (q *Queries) ListSilentSenders(ctx context.Context, arg ListSilentSendersParams) ([]NotificationSender, error) {
+	rows, err := q.db.Query(ctx, listSilentSenders, arg.States, arg.SilentBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotificationSender{}
+	for rows.Next() {
+		var i NotificationSender
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.State,
+			&i.StateSince,
+			&i.ToldAt,
+			&i.Waiting,
+			&i.WaitingSince,
+			&i.LeftOut,
+			&i.LeftOutSince,
+			&i.LastLeftOutAt,
+			&i.LastShownAt,
+			&i.LastHeardAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockNotificationSender = `-- name: LockNotificationSender :one
+SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders WHERE device_id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockNotificationSender(ctx context.Context, deviceID string) (NotificationSender, error) {
+	row := q.db.QueryRow(ctx, lockNotificationSender, deviceID)
+	var i NotificationSender
+	err := row.Scan(
+		&i.DeviceID,
+		&i.State,
+		&i.StateSince,
+		&i.ToldAt,
+		&i.Waiting,
+		&i.WaitingSince,
+		&i.LeftOut,
+		&i.LeftOutSince,
+		&i.LastLeftOutAt,
+		&i.LastShownAt,
+		&i.LastHeardAt,
+	)
+	return i, err
+}
+
+const markSenderTold = `-- name: MarkSenderTold :exec
+UPDATE notification_senders SET told_at = $1::timestamptz WHERE device_id = $2
+`
+
+type MarkSenderToldParams struct {
+	ToldAt   time.Time
+	DeviceID string
+}
+
+func (q *Queries) MarkSenderTold(ctx context.Context, arg MarkSenderToldParams) error {
+	_, err := q.db.Exec(ctx, markSenderTold, arg.ToldAt, arg.DeviceID)
+	return err
+}
+
 const openMirrorQueue = `-- name: OpenMirrorQueue :one
 INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
 VALUES ($1, $2, $3)
 ON CONFLICT (device_id, queue_id) DO UPDATE
 SET last_received_at = excluded.last_received_at
-RETURNING last_sequence
+RETURNING last_sequence, left_out
 `
 
 type OpenMirrorQueueParams struct {
@@ -332,11 +457,16 @@ type OpenMirrorQueueParams struct {
 	ReceivedAt time.Time
 }
 
-func (q *Queries) OpenMirrorQueue(ctx context.Context, arg OpenMirrorQueueParams) (int64, error) {
+type OpenMirrorQueueRow struct {
+	LastSequence int64
+	LeftOut      int64
+}
+
+func (q *Queries) OpenMirrorQueue(ctx context.Context, arg OpenMirrorQueueParams) (OpenMirrorQueueRow, error) {
 	row := q.db.QueryRow(ctx, openMirrorQueue, arg.DeviceID, arg.QueueID, arg.ReceivedAt)
-	var last_sequence int64
-	err := row.Scan(&last_sequence)
-	return last_sequence, err
+	var i OpenMirrorQueueRow
+	err := row.Scan(&i.LastSequence, &i.LeftOut)
+	return i, err
 }
 
 const saveApp = `-- name: SaveApp :exec
@@ -365,15 +495,71 @@ func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
 	return err
 }
 
+const saveNotificationSender = `-- name: SaveNotificationSender :exec
+INSERT INTO notification_senders (
+    device_id, state, state_since, told_at, waiting, waiting_since,
+    left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at
+)
+VALUES (
+    $1, $2, $3, $4, $5, $6,
+    $7, $8, $9, $10, $11
+)
+ON CONFLICT (device_id) DO UPDATE
+SET state = excluded.state,
+    state_since = excluded.state_since,
+    told_at = excluded.told_at,
+    waiting = excluded.waiting,
+    waiting_since = excluded.waiting_since,
+    left_out = excluded.left_out,
+    left_out_since = excluded.left_out_since,
+    last_left_out_at = excluded.last_left_out_at,
+    last_shown_at = excluded.last_shown_at,
+    last_heard_at = excluded.last_heard_at
+`
+
+type SaveNotificationSenderParams struct {
+	DeviceID      string
+	State         string
+	StateSince    time.Time
+	ToldAt        *time.Time
+	Waiting       int64
+	WaitingSince  *time.Time
+	LeftOut       int64
+	LeftOutSince  *time.Time
+	LastLeftOutAt *time.Time
+	LastShownAt   *time.Time
+	LastHeardAt   time.Time
+}
+
+func (q *Queries) SaveNotificationSender(ctx context.Context, arg SaveNotificationSenderParams) error {
+	_, err := q.db.Exec(ctx, saveNotificationSender,
+		arg.DeviceID,
+		arg.State,
+		arg.StateSince,
+		arg.ToldAt,
+		arg.Waiting,
+		arg.WaitingSince,
+		arg.LeftOut,
+		arg.LeftOutSince,
+		arg.LastLeftOutAt,
+		arg.LastShownAt,
+		arg.LastHeardAt,
+	)
+	return err
+}
+
 const settleMirrorQueue = `-- name: SettleMirrorQueue :exec
 UPDATE mirror_queues
-SET last_sequence = $1, waiting = $2
-WHERE device_id = $3 AND queue_id = $4
+SET last_sequence = $1,
+    waiting = $2,
+    left_out = greatest(left_out, $3::bigint)
+WHERE device_id = $4 AND queue_id = $5
 `
 
 type SettleMirrorQueueParams struct {
 	LastSequence int64
 	Waiting      int64
+	LeftOut      int64
 	DeviceID     string
 	QueueID      uuid.UUID
 }
@@ -382,6 +568,7 @@ func (q *Queries) SettleMirrorQueue(ctx context.Context, arg SettleMirrorQueuePa
 	_, err := q.db.Exec(ctx, settleMirrorQueue,
 		arg.LastSequence,
 		arg.Waiting,
+		arg.LeftOut,
 		arg.DeviceID,
 		arg.QueueID,
 	)

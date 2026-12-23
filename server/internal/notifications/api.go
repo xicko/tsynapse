@@ -58,7 +58,27 @@ type MirrorBatch struct {
 	QueueID   string            `json:"queueId" format:"uuid" doc:"Names the queue that the sequences belong to. A device that starts counting again makes a new one"`
 	SentAt    time.Time         `json:"sentAt" doc:"The time of this request, by the clock of the device"`
 	Remaining int               `json:"remaining" minimum:"0" doc:"How many wait on the device after these"`
-	Items     []MirrorBatchItem `json:"items" nullable:"false" maxItems:"100" doc:"Oldest first. A text that is too long is cut"`
+	Items     []MirrorBatchItem `json:"items" nullable:"false" maxItems:"100" doc:"Oldest first. A text that is too long is cut. An empty list only reports the state"`
+
+	State        string     `json:"state,omitempty" doc:"Whether the device gets to see its notifications: ok, no-access or reader-failed"`
+	LeftOut      int64      `json:"leftOut,omitempty" minimum:"0" doc:"How many notifications of this queue will never be sent, because they were too old or too many"`
+	WaitingSince *time.Time `json:"waitingSince,omitempty" doc:"When the oldest one that still waits was stored, by the clock of the device"`
+}
+
+type NotificationSender struct {
+	DeviceID     string     `json:"deviceId"`
+	State        string     `json:"state" enum:"ok,off,no-access,reader-failed"`
+	StateSince   time.Time  `json:"stateSince"`
+	Waiting      int64      `json:"waiting" doc:"How many waited on the device after its last request"`
+	WaitingSince *time.Time `json:"waitingSince,omitempty"`
+	LeftOut      int64      `json:"leftOut" doc:"How many were never sent. Zero again when 14 days pass without another one"`
+	LeftOutSince *time.Time `json:"leftOutSince,omitempty"`
+	LastShownAt  *time.Time `json:"lastShownAt,omitempty" doc:"When its last notification was shown"`
+	LastHeardAt  time.Time  `json:"lastHeardAt"`
+}
+
+type NotificationSenderList struct {
+	Items []NotificationSender `json:"items" nullable:"false"`
 }
 
 type MirrorBatchInput struct {
@@ -117,6 +137,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, batchOperation(api), s.mirrorBatch)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)
+	huma.Register(api, core.Operation("list-notification-senders", http.MethodGet, "/notification-senders", tag, "List the devices that send their notifications, and whether they still can", http.StatusOK), s.listSenders)
 	huma.Register(api, core.Operation("list-notification-rules", http.MethodGet, "/notification-rules", tag, "List the block rules", http.StatusOK), s.listRules)
 	huma.Register(api, core.Operation("create-notification-rule", http.MethodPost, "/notification-rules", tag, "Block an app or a text", http.StatusCreated), s.createRule)
 	huma.Register(api, core.Operation("delete-notification-rule", http.MethodDelete, "/notification-rules/{ruleId}", tag, "Delete a block rule", http.StatusNoContent), s.deleteRule)

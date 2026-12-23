@@ -42,6 +42,7 @@ type sentBatch struct {
 	sentAt    time.Time
 	remaining int
 	items     []sentItem
+	report    senderReport
 }
 
 func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*core.Output[MirrorBatchResult], error) {
@@ -53,7 +54,7 @@ func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*co
 	if err != nil {
 		return nil, huma.Error422UnprocessableEntity("the queue has no valid id")
 	}
-	batch := sentBatch{queueID: queueID, sentAt: input.Body.SentAt, remaining: input.Body.Remaining}
+	batch := sentBatch{queueID: queueID, sentAt: input.Body.SentAt, remaining: input.Body.Remaining, report: input.Body.report()}
 	for _, item := range input.Body.Items {
 		content, problem := item.content()
 		batch.items = append(batch.items, sentItem{
@@ -65,6 +66,10 @@ func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*co
 		return nil, huma.Error503ServiceUnavailable("the hub cannot store notifications now, try again later", err)
 	}
 	return &core.Output[MirrorBatchResult]{Body: result}, nil
+}
+
+func (b MirrorBatch) report() senderReport {
+	return senderReport{state: b.State, leftOut: b.LeftOut, waitingSince: b.WaitingSince}
 }
 
 func (i MirrorBatchItem) content() (NotificationContent, error) {
@@ -114,6 +119,9 @@ func (s *Service) settle(ctx context.Context, sender identity.Caller, batch sent
 	if err != nil {
 		return MirrorBatchResult{}, fmt.Errorf("store a batch of notifications: %w", err)
 	}
+	if run.senderChanged {
+		s.publishSender(sender.DeviceID)
+	}
 	s.announce(ctx, arrivals{sender: sender, sentAt: run.now, remaining: batch.remaining, items: run.stored})
 	return run.result, nil
 }
@@ -128,22 +136,24 @@ type settlement struct {
 	now      time.Time
 	insert   inserter
 
-	result MirrorBatchResult
-	stored []arrival
+	result        MirrorBatchResult
+	stored        []arrival
+	lastShownAt   time.Time
+	senderChanged bool
 }
 
 func (r *settlement) carryOut(ctx context.Context) func(transaction pgx.Tx) error {
 	return func(transaction pgx.Tx) error {
 		queries := r.service.queries.WithTx(transaction)
 		r.result = MirrorBatchResult{Results: slices.Clone(r.judged)}
-		r.stored = nil
-		last, err := queries.OpenMirrorQueue(ctx, store.OpenMirrorQueueParams{
+		r.stored, r.lastShownAt, r.senderChanged = nil, time.Time{}, false
+		queue, err := queries.OpenMirrorQueue(ctx, store.OpenMirrorQueueParams{
 			DeviceID: r.deviceID, QueueID: r.batch.queueID, ReceivedAt: r.now,
 		})
 		if err != nil {
 			return fmt.Errorf("open the queue of a device: %w", err)
 		}
-		items, positions := r.fresh(last)
+		items, positions := r.fresh(queue.LastSequence)
 		problems, err := r.insert(ctx, transaction, r.deviceID, r.now, items)
 		if err != nil {
 			return err
@@ -151,12 +161,16 @@ func (r *settlement) carryOut(ctx context.Context) func(transaction pgx.Tx) erro
 		for index, problem := range problems {
 			r.record(positions[index], items[index], problem)
 		}
-		return queries.SettleMirrorQueue(ctx, store.SettleMirrorQueueParams{
+		if err := queries.SettleMirrorQueue(ctx, store.SettleMirrorQueueParams{
 			LastSequence: r.result.LastSequence,
 			Waiting:      int64(r.batch.remaining),
+			LeftOut:      r.batch.report.leftOut,
 			DeviceID:     r.deviceID,
 			QueueID:      r.batch.queueID,
-		})
+		}); err != nil {
+			return fmt.Errorf("settle the queue of a device: %w", err)
+		}
+		return r.reportSender(ctx, queries, queue.LeftOut)
 	}
 }
 
@@ -172,6 +186,9 @@ func (r *settlement) fresh(last int64) (items []incoming, positions []int) {
 		}
 		postedAt := item.content.PostedAt
 		item.content.PostedAt = hubTime(postedAt, r.batch.sentAt, r.now)
+		if item.content.PostedAt.After(r.lastShownAt) {
+			r.lastShownAt = item.content.PostedAt
+		}
 		id := core.OrderedIDAt(item.content.PostedAt, position)
 		items = append(items, incoming{id: &id, content: item.content, postedAt: postedAt, distinct: item.distinct})
 		positions = append(positions, position)

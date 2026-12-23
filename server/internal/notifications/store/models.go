@@ -17,3 +17,17 @@ type NotificationRule struct {
 	DeviceID  *string
 	CreatedAt time.Time
 }
+
+type NotificationSender struct {
+	DeviceID      string
+	State         string
+	StateSince    time.Time
+	ToldAt        *time.Time
+	Waiting       int64
+	WaitingSince  *time.Time
+	LeftOut       int64
+	LeftOutSince  *time.Time
+	LastLeftOutAt *time.Time
+	LastShownAt   *time.Time
+	LastHeardAt   time.Time
+}

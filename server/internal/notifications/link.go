@@ -165,7 +165,8 @@ func batchOf(body json.RawMessage) (sentBatch, error) {
 		QueueID   uuid.UUID `json:"queueId"`
 		SentAt    time.Time `json:"sentAt"`
 		Remaining int       `json:"remaining"`
-		Items     []struct {
+		nodelink.MirrorReport
+		Items []struct {
 			Sequence int64           `json:"sequence"`
 			Content  json.RawMessage `json:"content"`
 		} `json:"items"`
@@ -175,6 +176,7 @@ func batchOf(body json.RawMessage) (sentBatch, error) {
 		return sentBatch{}, errInvalidBatch
 	}
 	batch := sentBatch{queueID: sent.QueueID, sentAt: sent.SentAt, remaining: max(sent.Remaining, 0)}
+	batch.report = senderReport{state: sent.State, leftOut: sent.LeftOut, waitingSince: sent.WaitingSince}
 	for _, item := range sent.Items {
 		if item.Sequence < 1 {
 			return sentBatch{}, errInvalidBatch

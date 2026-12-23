@@ -86,9 +86,18 @@ type WakeCard struct {
 	Router     string       `json:"router,omitempty"`
 }
 
-type WakeNetwork struct {
-	Prefix netip.Prefix `json:"prefix"`
-	Router string       `json:"router,omitempty"`
+type MirrorBatch struct {
+	QueueID   string         `json:"queueId"`
+	SentAt    time.Time      `json:"sentAt"`
+	Remaining int            `json:"remaining"`
+	Items     []MirroredItem `json:"items"`
+	MirrorReport
+}
+
+type MirrorReport struct {
+	State        string     `json:"state,omitempty"`
+	LeftOut      int64      `json:"leftOut,omitempty"`
+	WaitingSince *time.Time `json:"waitingSince,omitempty"`
 }
 
 type WakeCards struct {

@@ -696,6 +696,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/notification-senders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the devices that send their notifications, and whether they still can */
+    readonly get: operations['list-notification-senders'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/notifications': {
     readonly parameters: {
       readonly query?: never;
@@ -1307,8 +1324,13 @@ export interface components {
       readonly login: string;
     };
     readonly MirrorBatch: {
-      /** @description Oldest first. A text that is too long is cut */
+      /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
       readonly items: readonly components['schemas']['MirrorBatchItem'][];
+      /**
+       * Format: int64
+       * @description How many notifications of this queue will never be sent, because they were too old or too many
+       */
+      readonly leftOut?: number;
       /**
        * Format: uuid
        * @description Names the queue that the sequences belong to. A device that starts counting again makes a new one
@@ -1324,6 +1346,13 @@ export interface components {
        * @description The time of this request, by the clock of the device
        */
       readonly sentAt: string;
+      /** @description Whether the device gets to see its notifications: ok, no-access or reader-failed */
+      readonly state?: string;
+      /**
+       * Format: date-time
+       * @description When the oldest one that still waits was stored, by the clock of the device
+       */
+      readonly waitingSince?: string;
     } & {
       readonly [key: string]: unknown;
     };
@@ -1455,6 +1484,37 @@ export interface components {
       /** @enum {string} */
       readonly kind: 'app' | 'text';
       readonly pattern: string;
+    };
+    readonly NotificationSender: {
+      readonly deviceId: string;
+      /** Format: date-time */
+      readonly lastHeardAt: string;
+      /**
+       * Format: date-time
+       * @description When its last notification was shown
+       */
+      readonly lastShownAt?: string;
+      /**
+       * Format: int64
+       * @description How many were never sent. Zero again when 14 days pass without another one
+       */
+      readonly leftOut: number;
+      /** Format: date-time */
+      readonly leftOutSince?: string;
+      /** @enum {string} */
+      readonly state: 'ok' | 'off' | 'no-access' | 'reader-failed';
+      /** Format: date-time */
+      readonly stateSince: string;
+      /**
+       * Format: int64
+       * @description How many waited on the device after its last request
+       */
+      readonly waiting: number;
+      /** Format: date-time */
+      readonly waitingSince?: string;
+    };
+    readonly NotificationSenderList: {
+      readonly items: readonly components['schemas']['NotificationSender'][];
     };
     readonly OpenTerminalInputBody: {
       /**
@@ -1702,6 +1762,8 @@ export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
 export type NotificationRule = components['schemas']['NotificationRule'];
+export type NotificationSender = components['schemas']['NotificationSender'];
+export type NotificationSenderList = components['schemas']['NotificationSenderList'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
@@ -3303,6 +3365,35 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-notification-senders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['NotificationSenderList'];
+        };
       };
       /** @description Error */
       readonly default: {

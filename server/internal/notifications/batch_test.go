@@ -53,9 +53,10 @@ func outcomes(result MirrorBatchResult) string {
 
 func (h *harness) wantTotals(t *testing.T, stored, published, pushed int) {
 	t.Helper()
-	if h.count(t) != stored || len(h.Events.Published()) != published || len(h.Push.Sent()) != pushed {
+	announced := len(h.Events.Published()) - h.changes()
+	if h.count(t) != stored || announced != published || len(h.Push.Sent()) != pushed {
 		t.Fatalf("stored %d, published %d, pushed %d, want %d, %d and %d",
-			h.count(t), len(h.Events.Published()), len(h.Push.Sent()), stored, published, pushed)
+			h.count(t), announced, len(h.Push.Sent()), stored, published, pushed)
 	}
 }
 

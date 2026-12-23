@@ -1253,12 +1253,18 @@
         "additionalProperties": true,
         "properties": {
           "items": {
-            "description": "Oldest first. A text that is too long is cut",
+            "description": "Oldest first. A text that is too long is cut. An empty list only reports the state",
             "items": {
               "$ref": "#/components/schemas/MirrorBatchItem"
             },
             "maxItems": 100,
             "type": "array"
+          },
+          "leftOut": {
+            "description": "How many notifications of this queue will never be sent, because they were too old or too many",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           },
           "queueId": {
             "description": "Names the queue that the sequences belong to. A device that starts counting again makes a new one",
@@ -1273,6 +1279,15 @@
           },
           "sentAt": {
             "description": "The time of this request, by the clock of the device",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "Whether the device gets to see its notifications: ok, no-access or reader-failed",
+            "type": "string"
+          },
+          "waitingSince": {
+            "description": "When the oldest one that still waits was stored, by the clock of the device",
             "format": "date-time",
             "type": "string"
           }
@@ -1695,6 +1710,78 @@
           "kind",
           "pattern",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "NotificationSender": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "lastHeardAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastShownAt": {
+            "description": "When its last notification was shown",
+            "format": "date-time",
+            "type": "string"
+          },
+          "leftOut": {
+            "description": "How many were never sent. Zero again when 14 days pass without another one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "leftOutSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "off",
+              "no-access",
+              "reader-failed"
+            ],
+            "type": "string"
+          },
+          "stateSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "How many waited on the device after its last request",
+            "format": "int64",
+            "type": "integer"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "state",
+          "stateSince",
+          "waiting",
+          "leftOut",
+          "lastHeardAt"
+        ],
+        "type": "object"
+      },
+      "NotificationSenderList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSender"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -4595,6 +4682,37 @@
           }
         },
         "summary": "Delete a block rule",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notification-senders": {
+      "get": {
+        "operationId": "list-notification-senders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSenderList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the devices that send their notifications, and whether they still can",
         "tags": [
           "notifications"
         ]

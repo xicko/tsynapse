@@ -188,7 +188,7 @@ func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		h.service.expireEvery(t.Context(), 10*time.Millisecond)
+		h.service.repeat(t.Context(), 10*time.Millisecond, h.service.expire)
 	}()
 	t.Cleanup(func() { <-finished })
 	eventually(t, "a failure is logged", func() bool { return h.logs.String() != "" })
