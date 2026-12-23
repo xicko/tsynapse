@@ -28,15 +28,17 @@ impl Launch {
     pub fn node(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
-        if settings.receive_folder.is_some() {
-            capabilities.push("files");
-        }
         let mut agent_folders = Vec::new();
+        let receives = settings.receive_folder.is_some();
         let hub_device = settings
             .hub_device
             .clone()
-            .filter(|_| settings.terminal || settings.agent);
+            .filter(|_| settings.terminal || settings.agent || settings.mirror || receives);
         let agreed = hub_device.is_some();
+        let receive_folder = settings.receive_folder.clone().filter(|_| agreed);
+        if receive_folder.is_some() {
+            capabilities.push("files");
+        }
         if agreed && settings.terminal {
             capabilities.push("terminal");
         }
@@ -50,7 +52,7 @@ impl Launch {
             hub_device,
             capabilities,
             agent_folders,
-            receive_folder: settings.receive_folder.clone(),
+            receive_folder,
         })
     }
 
@@ -295,16 +297,25 @@ mod tests {
                 value(&environment, "TSYN_RECEIVE_DIR"),
             )
         };
+        let on = Settings {
+            receive_folder: Some("/work/in, out".into()),
+            ..settings()
+        };
         assert_eq!(folder(settings()), ("battery,wake,adb".into(), None));
         assert_eq!(
-            folder(Settings {
-                receive_folder: Some("/work/in, out".into()),
-                ..settings()
-            }),
+            folder(on.clone()),
             (
                 "battery,wake,adb,files".into(),
                 Some("/work/in, out".into())
             )
+        );
+        assert_eq!(
+            folder(Settings {
+                hub_device: None,
+                ..on
+            }),
+            ("battery,wake,adb".into(), None),
+            "nobody knows which hub was agreed to"
         );
     }
 
@@ -326,6 +337,10 @@ mod tests {
             },
             Settings {
                 mirror: true,
+                ..off.clone()
+            },
+            Settings {
+                receive_folder: Some("/work/received".into()),
                 ..off.clone()
             },
         ] {

@@ -6,8 +6,6 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, Result};
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Theme {
@@ -57,14 +55,6 @@ impl Settings {
             self.hub_device = None;
             self.hub = hub;
         }
-    }
-
-    pub fn receive_into(&mut self, hub: Option<&String>, folder: Option<String>) -> Result<()> {
-        if folder.is_some() && self.hub.as_ref() != hub {
-            return Err(Error::AnotherHub);
-        }
-        self.receive_folder = folder;
-        Ok(())
     }
 
     pub fn add_agent_folder(&mut self, folder: String) {
@@ -198,23 +188,6 @@ mod tests {
         settings.use_hub(None);
         settings.use_hub(Some("http://hub.test:7420".into()));
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
-    }
-
-    #[test]
-    fn a_folder_for_files_counts_only_for_the_hub_it_was_chosen_for() {
-        let mut settings = chosen();
-        let before = settings.hub.clone();
-        settings.use_hub(Some("http://other.test:7420".into()));
-        let refused = settings.receive_into(before.as_ref(), Some("/work/in".into()));
-        assert!(matches!(refused, Err(Error::AnotherHub)));
-        assert_eq!(settings.receive_folder, None);
-        let now = settings.hub.clone();
-        settings
-            .receive_into(now.as_ref(), Some("/work/in".into()))
-            .unwrap();
-        assert_eq!(settings.receive_folder.as_deref(), Some("/work/in"));
-        settings.receive_into(None, None).unwrap();
-        assert_eq!(settings.receive_folder, None);
     }
 
     #[test]

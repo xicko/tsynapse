@@ -154,16 +154,19 @@ pub async fn set_receive(
     window: WebviewWindow,
     on: bool,
 ) -> Result<()> {
-    let hub = desktop.settings().hub;
-    let mut folder = None;
+    let receive_into = |settings: &mut Settings, folder| {
+        settings.receive_folder = folder;
+        Ok(())
+    };
     if on {
         let title = "Choose the folder for files from your devices";
-        folder = permission::choose_folder(&window, &questions, title).await?;
-        if folder.is_none() {
-            return Ok(());
+        let chosen = permission::agree_on_folder(&window, &desktop, &questions, title).await?;
+        if let Some((agreement, folder)) = chosen {
+            agreement.turn_on(&desktop, |settings| receive_into(settings, Some(folder)))?;
         }
+        return Ok(());
     }
-    desktop.change(|settings| settings.receive_into(hub.as_ref(), folder))?;
+    desktop.change(|settings| receive_into(settings, None))?;
     Ok(())
 }
 

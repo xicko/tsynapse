@@ -191,6 +191,28 @@ pub async fn choose_folder(
     title: &str,
 ) -> Result<Option<String>> {
     let _question = questions.begin(Instant::now())?;
+    pick_folder(window, title).await
+}
+
+pub async fn agree_on_folder<'a>(
+    window: &WebviewWindow,
+    desktop: &Desktop,
+    questions: &'a Questions,
+    title: &str,
+) -> Result<Option<(Agreement<'a>, String)>> {
+    let hub = desktop.linked_hub()?;
+    let question = questions.begin(Instant::now())?;
+    let folder = pick_folder(window, title).await?;
+    Ok(folder.map(|folder| {
+        let agreement = Agreement {
+            hub,
+            _question: question,
+        };
+        (agreement, folder)
+    }))
+}
+
+async fn pick_folder(window: &WebviewWindow, title: &str) -> Result<Option<String>> {
     let (sender, mut answers) = channel(1);
     window
         .dialog()
