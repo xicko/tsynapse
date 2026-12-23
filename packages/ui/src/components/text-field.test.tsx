@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { useState } from 'react';
 
 import { renderThemed } from '../testing/render';
 import { TextField } from './text-field';
@@ -17,17 +18,22 @@ test('the input is found by its label', () => {
   expect(onChangeText).toHaveBeenCalledWith('7420');
 });
 
+function NameField() {
+  const [value, setValue] = useState('Desk');
+  return <TextField label="Name" value={value} onChangeText={setValue} />;
+}
+
 test('typed text is known until the field is empty, as before or gone', () => {
-  const field = (value: string) => <TextField label="Name" value={value} />;
-  const { rerender, unmount } = renderThemed(field('Desk'));
+  const { unmount } = renderThemed(<NameField />);
+  const type = (text: string) => fireEvent.changeText(screen.getByLabelText('Name'), text);
   expect(holdsTypedText()).toBe(false);
-  rerender(field('Desk at home'));
+  type('Desk at home');
   expect(holdsTypedText()).toBe(true);
-  rerender(field('  '));
+  type('  ');
   expect(holdsTypedText()).toBe(false);
-  rerender(field('Desk'));
+  type('Desk');
   expect(holdsTypedText()).toBe(false);
-  rerender(field('Other'));
+  type('Other');
   expect(holdsTypedText()).toBe(true);
   unmount();
   expect(holdsTypedText()).toBe(false);
