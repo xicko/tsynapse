@@ -80,6 +80,8 @@ For push messages the app and the hub need a Firebase project, see [the app](../
 TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>
 ```
 
+An iPhone gets push messages through the app of [ntfy](https://ntfy.sh): set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC`. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. With a server of your own that allows more, set `TSYN_NTFY_MIRRORED=all`. `none` leaves them out.
+
 ## Update
 
 Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.

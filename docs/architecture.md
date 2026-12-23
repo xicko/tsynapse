@@ -264,8 +264,8 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **The token is read again before every attempt.** A renewed token gets the messages that were waiting for the old one. A device that deleted its token or left the tailnet gets none of them. When FCM answers `UNREGISTERED`, the hub deletes the token.
 - **Retries:** after a 429, a 5xx or a broken connection the whole line waits, first 10 seconds and then twice as long each time, up to 5 minutes. A longer `Retry-After` counts, up to an hour, and FCM gets a minute after a 429 without one. So one message tests a server that is away, and an outage costs none. A new message that does not give way is tried at once, unless the server named a time. A message that causes four errors of its own (500) goes to the end of the line. What is refused, over or without room is logged without its text.
 - **Files ring once.** The first one of a device is told at once. What follows is counted until nothing came for 5 seconds, at most for a minute, and told without a sound in the same message, such as "200 new files from pixel". After 10 minutes without a file the next one rings again.
-- **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all.
-- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too.
+- **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all. What could not be delivered by then is written to `push_kept` and tried again after the start, with the end it had. Mirrored notifications are not, because the list has them. While the hub runs, messages wait in memory only.
+- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too. ntfy.sh takes 250 messages a day, so of the mirrored notifications 20 at once and one more every 10 minutes go there. `TSYN_NTFY_MIRRORED` changes that to `all` or `none`.
 - Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
 
 | Setting                            | What                                                 |
@@ -273,6 +273,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | `TSYN_FCM_CREDENTIALS_FILE`        | the service account key file of the Firebase project |
 | `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither           |
 | `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
+| `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
 
 With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 
