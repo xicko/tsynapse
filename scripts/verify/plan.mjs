@@ -49,6 +49,13 @@ export function plan({ base, platform }) {
     ],
     [
       {
+        name: 'server-monterey',
+        commands: ['make -C server monterey'],
+        needs: ['make', 'go', 'postgres'],
+      },
+    ],
+    [
+      {
         name: 'desktop',
         commands: [
           `pnpm --filter @tsynapse/desktop app:debug --bundles ${bundles[platform]}`,

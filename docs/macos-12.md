@@ -19,7 +19,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 | `pnpm --filter @tsynapse/desktop app` | the finished app or its `tsyn` names a newer system than `minimumSystemVersion` in `tauri.conf.json` |
 | `pnpm --filter @tsynapse/mobile build` | the web export uses syntax, an API or a style that Safari 15.6 lacks, and does not look for it first |
 
-`make -C server check` runs the first four. Go downloads its older version by itself and installs nothing system wide.
+`make -C server tidy` includes the first check, and `make -C server monterey` is the next three. `make -C server check` and `pnpm verify` run all of them. Go downloads its older version by itself and installs nothing system wide.
 
 The system that a program names is only what its tools promise. It does not prove that every call exists there.
 
