@@ -56,10 +56,10 @@ export function SelectionBar({ selection, actions }: SelectionBarProps) {
         disabled={hasAll}
         onPress={chooseAll}
       />
-      {actions.map(({ name, label, icon: Icon, danger, run }) => (
+      {actions.map(({ name, label, icon: Icon, run }) => (
         <Button
           key={name}
-          look={danger ? 'dangerGhost' : 'ghost'}
+          look="ghost"
           width={44}
           height={44}
           p={0}

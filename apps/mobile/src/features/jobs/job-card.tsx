@@ -71,7 +71,7 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
       <LastRun job={job} now={now} />
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
         <Button
-          look="dangerGhost"
+          look="ghost"
           px="$3"
           aria-label={`Delete ${job.name}`}
           busy={deleting}

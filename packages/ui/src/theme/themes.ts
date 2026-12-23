@@ -76,8 +76,8 @@ function fieldTheme(name: ThemeName) {
 }
 
 const solidStates = {
-  light: { accent: ['#3f4cc8', '#3541b0'], danger: ['#b82b38', '#a0232f'] },
-  dark: { accent: ['#4e5add', '#444fc7'], danger: ['#bb3641', '#a52d38'] },
+  light: { accent: ['#3f4cc8', '#3541b0'], danger: ['#b13025', '#99281e'] },
+  dark: { accent: ['#4e5add', '#444fc7'], danger: ['#b53a32', '#9f3129'] },
 } as const satisfies Record<ThemeName, Record<string, readonly [hover: string, press: string]>>;
 
 function solidTheme(name: ThemeName, tone: 'accent' | 'danger') {
@@ -94,14 +94,14 @@ function solidTheme(name: ThemeName, tone: 'accent' | 'danger') {
   };
 }
 
-const softStates = {
-  light: { accent: ['#dfe2ff', '#d5d9ff'], danger: ['#fbdfe2', '#f9d5d9'] },
-  dark: { accent: ['#292d57', '#2f3464'], danger: ['#461d22', '#502227'] },
-} as const satisfies Record<ThemeName, Record<string, readonly [hover: string, press: string]>>;
+const selectedStates = {
+  light: ['#dfe2ff', '#d5d9ff'],
+  dark: ['#292d57', '#2f3464'],
+} as const satisfies Record<ThemeName, readonly [hover: string, press: string]>;
 
-function softTheme(name: ThemeName, tone: 'accent' | 'danger') {
-  const { text, surface } = tones[name][tone];
-  const [hover, press] = softStates[name][tone];
+function selectedTheme(name: ThemeName) {
+  const { text, surface } = tones[name].accent;
+  const [hover, press] = selectedStates[name];
   return {
     ...baseTheme(name),
     background: surface,
@@ -124,10 +124,8 @@ const parts = {
   dark_accent: solidTheme('dark', 'accent'),
   light_danger: solidTheme('light', 'danger'),
   dark_danger: solidTheme('dark', 'danger'),
-  light_selected: softTheme('light', 'accent'),
-  dark_selected: softTheme('dark', 'accent'),
-  light_softDanger: softTheme('light', 'danger'),
-  dark_softDanger: softTheme('dark', 'danger'),
+  light_selected: selectedTheme('light'),
+  dark_selected: selectedTheme('dark'),
 };
 
 export const themes = {

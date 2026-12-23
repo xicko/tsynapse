@@ -31,7 +31,6 @@ function AppActions({ app, running, onAct }: Pick<AppEntryProps, 'app' | 'runnin
             key={action}
             height={44}
             px="$3"
-            look={action === 'uninstall' ? 'dangerSoft' : 'secondary'}
             aria-label={`${label}: ${name}`}
             busy={running === action}
             disabled={running !== undefined}

@@ -10,8 +10,6 @@ const looks = {
   selected: { theme: 'selected' },
   ghost: { chromeless: true },
   danger: { theme: 'danger' },
-  dangerSoft: { theme: 'softDanger' },
-  dangerGhost: { theme: 'softDanger', chromeless: true },
 } as const;
 
 export type ButtonLook = keyof typeof looks;

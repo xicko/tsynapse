@@ -31,7 +31,7 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
-  test.each(['accent', 'danger', 'selected', 'softDanger', 'neutral', 'Input'] as const)(
+  test.each(['accent', 'danger', 'selected', 'neutral', 'Input'] as const)(
     'has a readable label on %s, also while it is pressed',
     (part) => {
       const { color, background, backgroundHover, backgroundPress } = themes[`${name}_${part}`];

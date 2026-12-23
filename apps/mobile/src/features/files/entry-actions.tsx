@@ -1,6 +1,5 @@
 import { Download, Trash2 } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
-import { Text } from 'tamagui';
 
 import { Failure } from './fact';
 import type { StoredEntry } from './file-entries';
@@ -39,12 +38,11 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
     <>
       <Button
         justify="flex-start"
-        look="dangerSoft"
-        icon={<Trash2 color="$dangerText" />}
+        icon={Trash2}
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete() })}
       >
-        <Text color="$dangerText">{isPending ? 'Deleting…' : 'Delete'}</Text>
+        {isPending ? 'Deleting…' : 'Delete'}
       </Button>
       <Failure error={error} />
     </>

@@ -31,7 +31,6 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
           Keep for ever
         </Button>
         <Button
-          look="dangerSoft"
           icon={Trash2}
           busy={removing}
           disabled={blocked !== undefined}

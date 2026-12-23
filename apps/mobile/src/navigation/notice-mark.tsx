@@ -17,7 +17,7 @@ function Badge({ count }: { readonly count: number }) {
       rounded={9}
       items="center"
       justify="center"
-      bg="$danger"
+      bg="$accent"
     >
       <Text fontSize={11} maxFontSizeMultiplier={largestBadgeScale} fontWeight="700" color="$white">
         {count > mostShown ? `${mostShown}+` : count}

@@ -66,7 +66,7 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
     <Button
       size="$3"
       minH={44}
-      look="dangerGhost"
+      look="ghost"
       busy={isPending}
       aria-label={`${label} ${capabilityName(capability)} from ${node.displayName}`}
       onPress={() => mutate(false)}
