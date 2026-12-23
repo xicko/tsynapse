@@ -54,11 +54,15 @@ class OpenedMessagesTest {
   }
 
   @Test
-  fun `knows the channels of the hub`() {
-    assertEquals("urgent", Channels.forMessage("urgent"))
-    assertEquals("default", Channels.forMessage("default"))
-    assertEquals("quiet", Channels.forMessage("quiet"))
-    assertEquals("default", Channels.forMessage("something new"))
-    assertEquals("default", Channels.forMessage(null))
+  fun `each kind of message has a channel of its own`() {
+    fun channel(category: String?, vararg more: Pair<String, String>) =
+      Channels.forMessage("urgent", listOfNotNull(category?.let { "category" to it }, *more).toMap())
+    assertEquals("approvals", channel("agents", "approvalId" to "a1"))
+    assertEquals(
+      listOf("agents", "notes", "files", "jobs", "devices", "mirrored", "problems"),
+      listOf("agents", "note", "files", "jobs", "devices", "notification", "problems").map { channel(it) },
+    )
+    assertEquals(listOf("default", "default"), listOf("something new", null).map { channel(it) })
+    assertEquals("quiet", Channels.forMessage("quiet", mapOf("category" to "notification")))
   }
 }

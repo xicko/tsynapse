@@ -15,6 +15,7 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.mirror.MirrorListener
+import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.takeOpenedMessage
 import expo.modules.tsynapsenative.push.takeReadMessage
 
@@ -77,6 +78,7 @@ class TsynapseNativeModule : Module() {
 
     AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }
     Function("openNotificationSettings") { screens.openNotificationSettings() }
+    Function("openApprovalSettings") { screens.openChannelSettings(Channels.APPROVALS) }
     Function("openMirrorSettings") { screens.openMirrorSettings() }
     Function("openAppInfo") { screens.openAppInfo() }
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
@@ -116,6 +118,7 @@ class TsynapseNativeModule : Module() {
 
   private fun state(): Map<String, Any?> = services.mirrorState.toMap() + mapOf(
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
+    "approvalsPassDoNotDisturb" to Channels.passesDoNotDisturb(context, Channels.APPROVALS),
     "mirrorAllowed" to MirrorListener.isAllowed(context),
     "batteryUnrestricted" to isBatteryUnrestricted(),
     "tailscaleInstalled" to services.tailscale.isInstalled,

@@ -55,7 +55,7 @@ class PortWatchTest {
     watch.start()
     waitForNotice()
     val shown = notifications.activeNotifications.single().notification
-    assertEquals(Channels.URGENT, shown.channelId)
+    assertEquals(Channels.DEVICES, shown.channelId)
     assertTrue(shown.extras.getString("android.text").orEmpty().contains("${openToAll.localPort}"))
     waitUntil("the watch ends") { !isPlanned() }
   }

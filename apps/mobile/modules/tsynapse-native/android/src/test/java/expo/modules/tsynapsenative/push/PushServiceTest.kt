@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.push
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
@@ -62,7 +63,7 @@ class PushServiceTest {
     service.onMessageReceived(shown("message-1", "sent you a file"))
     val posted = notifications.activeNotifications.single()
     assertEquals("message-1", posted.tag)
-    assertEquals("urgent", posted.notification.channelId)
+    assertEquals("files", posted.notification.channelId)
     assertEquals("desk", posted.notification.extras.getString(Notification.EXTRA_TITLE))
     assertEquals("sent you a file", posted.notification.extras.getString(Notification.EXTRA_TEXT))
   }
@@ -96,7 +97,7 @@ class PushServiceTest {
   @Test
   fun `a message for a channel that this app does not have is still shown`() {
     service.onMessageReceived(shown("message-1", "one", channel = "from a newer hub"))
-    assertEquals("default", notifications.activeNotifications.single().notification.channelId)
+    assertEquals("files", notifications.activeNotifications.single().notification.channelId)
     val declared = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA).metaData
     assertEquals("default", declared.getString("com.google.firebase.messaging.default_notification_channel_id"))
   }
@@ -151,7 +152,7 @@ class PushServiceTest {
   fun `draws a data message with its time`() {
     service.onMessageReceived(data("note:1", "channel" to "urgent", "happenedAt" to "1767323045678"))
     val drawn = posted("note:1")
-    assertEquals("urgent", drawn.channelId)
+    assertEquals("mirrored", drawn.channelId)
     assertEquals("desk", drawn.extras.getString(Notification.EXTRA_TITLE))
     assertEquals("hello", drawn.extras.getString(Notification.EXTRA_TEXT))
     assertEquals(1_767_323_045_678, drawn.`when`)
@@ -192,7 +193,7 @@ class PushServiceTest {
     service.onMessageReceived(data("fresh", urgent, "givesWay" to "true"))
     service.onMessageReceived(data("late", urgent, "givesWay" to "true", sentAt = hourAgo))
     service.onMessageReceived(data("late note", urgent, sentAt = hourAgo))
-    assertEquals(listOf("urgent", "quiet", "urgent"), listOf("fresh", "late", "late note").map { posted(it).channelId })
+    assertEquals(listOf("mirrored", "quiet", "mirrored"), listOf("fresh", "late", "late note").map { posted(it).channelId })
   }
 
   @Test
@@ -257,6 +258,25 @@ class PushServiceTest {
     assertEquals(40, shown.size)
     assertTrue("approval:1" in shown && (0 until 20).all { "note:$it" in shown })
     assertTrue("notification:59" in shown && "notification:0" !in shown)
+  }
+
+  @Test
+  fun `a request has a channel of its own that can pass Do Not Disturb`() {
+    service.onMessageReceived(data("approval:1", "category" to "agents", "approvalId" to "1", "channel" to "urgent"))
+    assertEquals("approvals", posted("approval:1").channelId)
+    assertEquals(NotificationManager.IMPORTANCE_HIGH, notifications.getNotificationChannel("approvals").importance)
+    assertEquals(false, Channels.passesDoNotDisturb(context, Channels.APPROVALS))
+    notifications.getNotificationChannel("approvals").setBypassDnd(true)
+    assertEquals(true, Channels.passesDoNotDisturb(context, Channels.APPROVALS))
+  }
+
+  @Test
+  fun `the channel from before there were kinds goes away`() {
+    notifications.createNotificationChannel(
+      NotificationChannel("urgent", "Urgent", NotificationManager.IMPORTANCE_HIGH)
+    )
+    Channels.create(context)
+    assertNull(notifications.getNotificationChannel("urgent"))
   }
 
   @Test

@@ -51,8 +51,7 @@ function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
 }
 
 function PushSection({ services, state, onChanged }: ServiceSectionProps) {
-  const { notificationsAllowed, pushSetUp } = state;
-  const test = usePushTest();
+  const { notificationsAllowed, pushSetUp, approvalsPassDoNotDisturb } = state;
   const change = () => {
     if (notificationsAllowed) openScreen(services.openNotificationSettings);
     else void services.allowNotifications().then(onChanged, onChanged);
@@ -63,7 +62,16 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         <StatusRow label="Notifications" on={notificationsAllowed} onPress={change}>
           {notificationsAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
-        {notificationsAllowed && pushSetUp ? <PushTestRow test={test} /> : null}
+        {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
+          <StatusRow
+            label="Approvals during Do Not Disturb"
+            on={approvalsPassDoNotDisturb}
+            optional
+            onPress={() => openScreen(services.openApprovalSettings)}
+          >
+            {approvalsPassDoNotDisturb ? 'Allowed' : 'Silenced'}
+          </StatusRow>
+        ) : null}
       </Group>
       <PushTestAnswer test={test} />
       {pushSetUp ? null : (

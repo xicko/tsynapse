@@ -42,6 +42,11 @@ class SystemScreensTest {
         .getStringExtra(Settings.EXTRA_APP_PACKAGE),
     )
     assertEquals(
+      "approvals",
+      assertOpens(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS) { screens.openChannelSettings("approvals") }
+        .getStringExtra(Settings.EXTRA_CHANNEL_ID),
+    )
+    assertEquals(
       MirrorListener.component(context).flattenToString(),
       assertOpens(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS, screens::openMirrorSettings)
         .getStringExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME),

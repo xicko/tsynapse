@@ -1,8 +1,17 @@
 <resources>
   <string name="tsynapse_mirror_label">tsynapse notification mirror</string>
-  <string name="tsynapse_channel_urgent">Urgent</string>
-  <string name="tsynapse_channel_default">Messages</string>
-  <string name="tsynapse_channel_quiet">Summaries</string>
+  <string name="tsynapse_channels_messages">Messages from the hub</string>
+  <string name="tsynapse_channels_this_phone">This phone</string>
+  <string name="tsynapse_channel_approvals">Agents that wait for your approval</string>
+  <string name="tsynapse_channel_agents">Agents that finished or stopped</string>
+  <string name="tsynapse_channel_notes">Notes</string>
+  <string name="tsynapse_channel_files">Files</string>
+  <string name="tsynapse_channel_jobs">Reminders and health checks</string>
+  <string name="tsynapse_channel_devices">Devices</string>
+  <string name="tsynapse_channel_mirrored">Notifications of your other devices</string>
+  <string name="tsynapse_channel_problems">Problems of the hub</string>
+  <string name="tsynapse_channel_default">Everything else</string>
+  <string name="tsynapse_channel_quiet">Summaries without a sound</string>
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_channel_transfers">File transfers</string>
   <string name="tsynapse_upload">Upload</string>

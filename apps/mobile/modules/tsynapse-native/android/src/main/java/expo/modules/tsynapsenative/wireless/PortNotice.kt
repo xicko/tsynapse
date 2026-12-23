@@ -17,7 +17,7 @@ internal class PortNotice(private val context: Context) {
   fun show(port: Int): Boolean {
     if (!mayNotify(context) || !notifications.areNotificationsEnabled()) return false
     val text = context.getString(R.string.tsynapse_adb_open_text, port)
-    val notice = NotificationCompat.Builder(context, Channels.URGENT)
+    val notice = NotificationCompat.Builder(context, Channels.DEVICES)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(context.getString(R.string.tsynapse_adb_open_title))
       .setContentText(text)

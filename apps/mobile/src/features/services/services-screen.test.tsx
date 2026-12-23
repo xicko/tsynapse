@@ -50,6 +50,13 @@ test('shows a permission as soon as it is given', async () => {
   expect(phone.calls).toEqual(['notification settings']);
 });
 
+test('leads to the switch that lets approvals through Do Not Disturb', async () => {
+  open();
+  const label = 'Approvals during Do Not Disturb';
+  fireEvent.press(await screen.findByRole('button', { name: `${label}: Silenced` }));
+  expect(phone.calls).toEqual(['approval settings']);
+});
+
 test('says when a build cannot receive messages and what waits', async () => {
   phone.state = { ...phone.state, pushSetUp: false, waitingNotifications: 3 };
   open();

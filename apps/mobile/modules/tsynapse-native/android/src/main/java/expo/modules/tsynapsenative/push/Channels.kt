@@ -2,31 +2,99 @@ package expo.modules.tsynapsenative.push
 
 import android.content.Context
 import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationChannelGroupCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
 
+private const val MESSAGES = "messages"
+private const val THIS_PHONE = "this-phone"
+private const val BEFORE_THERE_WERE_KINDS = "urgent"
+
 internal object Channels {
-  const val URGENT = "urgent"
+  const val APPROVALS = "approvals"
+  const val DEVICES = "devices"
   const val DEFAULT = "default"
   const val QUIET = "quiet"
   const val CONNECTION = "connection"
   const val TRANSFERS = "transfers"
 
-  private val pushChannels = setOf(URGENT, DEFAULT, QUIET)
+  private const val AGENTS = "agents"
+  private const val NOTES = "notes"
+  private const val FILES = "files"
+  private const val JOBS = "jobs"
+  private const val MIRRORED = "mirrored"
+  private const val PROBLEMS = "problems"
 
-  fun forMessage(requested: String?): String = requested?.takeIf { it in pushChannels } ?: DEFAULT
+  private val loud = setOf(APPROVALS, DEVICES, NOTES, JOBS, MIRRORED)
 
-  fun create(context: Context) {
-    val channels = listOf(
-      channel(context, URGENT, NotificationManagerCompat.IMPORTANCE_HIGH, R.string.tsynapse_channel_urgent),
-      channel(context, DEFAULT, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.tsynapse_channel_default),
-      channel(context, QUIET, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_quiet),
-      channel(context, CONNECTION, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_connection),
-      channel(context, TRANSFERS, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_transfers),
-    )
-    NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels)
+  fun forMessage(requested: String?, data: Map<String, String>): String = when {
+    requested == QUIET -> QUIET
+    "approvalId" in data -> APPROVALS
+    else -> forCategory(data["category"])
   }
 
-  private fun channel(context: Context, id: String, importance: Int, name: Int) =
-    NotificationChannelCompat.Builder(id, importance).setName(context.getString(name)).build()
+  private fun forCategory(category: String?): String = when (category) {
+    "agents" -> AGENTS
+    "devices" -> DEVICES
+    "files" -> FILES
+    "jobs" -> JOBS
+    "note" -> NOTES
+    "notification" -> MIRRORED
+    "problems" -> PROBLEMS
+    else -> DEFAULT
+  }
+
+  fun priorityOf(channel: String): Int = when (channel) {
+    in loud -> NotificationCompat.PRIORITY_HIGH
+    QUIET -> NotificationCompat.PRIORITY_LOW
+    else -> NotificationCompat.PRIORITY_DEFAULT
+  }
+
+  fun create(context: Context) {
+    val notifications = NotificationManagerCompat.from(context)
+    notifications.createNotificationChannelGroupsCompat(
+      listOf(
+        group(context, MESSAGES, R.string.tsynapse_channels_messages),
+        group(context, THIS_PHONE, R.string.tsynapse_channels_this_phone),
+      )
+    )
+    notifications.createNotificationChannelsCompat(
+      listOf(
+        message(context, APPROVALS, R.string.tsynapse_channel_approvals),
+        message(context, AGENTS, R.string.tsynapse_channel_agents),
+        message(context, NOTES, R.string.tsynapse_channel_notes),
+        message(context, FILES, R.string.tsynapse_channel_files),
+        message(context, JOBS, R.string.tsynapse_channel_jobs),
+        message(context, DEVICES, R.string.tsynapse_channel_devices),
+        message(context, MIRRORED, R.string.tsynapse_channel_mirrored),
+        message(context, PROBLEMS, R.string.tsynapse_channel_problems),
+        message(context, DEFAULT, R.string.tsynapse_channel_default),
+        message(context, QUIET, R.string.tsynapse_channel_quiet),
+        ofThisPhone(context, CONNECTION, R.string.tsynapse_channel_connection),
+        ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),
+      )
+    )
+    notifications.deleteNotificationChannel(BEFORE_THERE_WERE_KINDS)
+  }
+
+  fun passesDoNotDisturb(context: Context, channel: String): Boolean? =
+    NotificationManagerCompat.from(context).getNotificationChannelCompat(channel)?.canBypassDnd()
+
+  private fun group(context: Context, id: String, name: Int) =
+    NotificationChannelGroupCompat.Builder(id).setName(context.getString(name)).build()
+
+  private fun message(context: Context, id: String, name: Int) = channel(context, id, name, importanceOf(id), MESSAGES)
+
+  private fun ofThisPhone(context: Context, id: String, name: Int) =
+    channel(context, id, name, NotificationManagerCompat.IMPORTANCE_LOW, THIS_PHONE)
+
+  private fun importanceOf(id: String): Int = when (id) {
+    in loud -> NotificationManagerCompat.IMPORTANCE_HIGH
+    QUIET -> NotificationManagerCompat.IMPORTANCE_LOW
+    else -> NotificationManagerCompat.IMPORTANCE_DEFAULT
+  }
+
+  private fun channel(context: Context, id: String, name: Int, importance: Int, group: String) =
+    NotificationChannelCompat.Builder(id, importance).setName(context.getString(name)).setGroup(group).build()
 }

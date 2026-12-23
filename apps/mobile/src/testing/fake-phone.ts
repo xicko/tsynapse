@@ -10,6 +10,7 @@ import type {
 
 const settled: ServiceState = {
   notificationsAllowed: true,
+  approvalsPassDoNotDisturb: false,
   mirrorAllowed: true,
   batteryUnrestricted: true,
   tailscaleInstalled: true,
@@ -115,6 +116,7 @@ export const tsynapseNative: TsynapseNative = {
       return Promise.resolve();
     },
     openNotificationSettings: () => open('notification settings'),
+    openApprovalSettings: () => open('approval settings'),
     openMirrorSettings: () => open('mirror settings'),
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),

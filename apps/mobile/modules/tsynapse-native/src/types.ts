@@ -12,6 +12,7 @@ export type LeftOut = {
 
 export type ServiceState = {
   readonly notificationsAllowed: boolean;
+  readonly approvalsPassDoNotDisturb: boolean | null;
   readonly mirrorAllowed: boolean;
   readonly batteryUnrestricted: boolean;
   readonly tailscaleInstalled: boolean;
@@ -48,6 +49,7 @@ export type BackgroundServices = {
   readonly letLargeFilesUseMobileData: (enabled: boolean) => void;
   readonly allowNotifications: () => Promise<void>;
   readonly openNotificationSettings: () => boolean;
+  readonly openApprovalSettings: () => boolean;
   readonly openMirrorSettings: () => boolean;
   readonly openAppInfo: () => boolean;
   readonly askForUnrestrictedBattery: () => boolean;

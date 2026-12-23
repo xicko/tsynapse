@@ -18,6 +18,16 @@ internal class SystemScreens(private val context: Context) {
     appInfo(),
   )
 
+  fun openChannelSettings(channel: String): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return openNotificationSettings()
+    return openFirst(
+      Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
+      appInfo(),
+    )
+  }
+
   fun openMirrorSettings(): Boolean {
     val allListeners = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return openFirst(allListeners)

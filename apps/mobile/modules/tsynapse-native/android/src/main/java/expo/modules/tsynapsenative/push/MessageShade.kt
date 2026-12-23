@@ -66,7 +66,7 @@ internal class MessageShade(private val context: Context) {
       .setContentTitle(message.title)
       .setContentText(message.body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(message.body))
-      .setPriority(priorityOf(message.channel))
+      .setPriority(Channels.priorityOf(message.channel))
       .setContentIntent(openAppIntent(context, message.key, message.data, message.messageId) { whenRead(message) })
       .setDeleteIntent(swipedAwayIntent(context, message))
       .setOnlyAlertOnce(repeated)
@@ -79,12 +79,6 @@ internal class MessageShade(private val context: Context) {
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
     builder.extras.putLong(SENT_AT, message.sentAt)
     return builder.build()
-  }
-
-  private fun priorityOf(channel: String) = when (channel) {
-    Channels.URGENT -> NotificationCompat.PRIORITY_HIGH
-    Channels.QUIET -> NotificationCompat.PRIORITY_LOW
-    else -> NotificationCompat.PRIORITY_DEFAULT
   }
 
   private fun periodText(since: Long, until: Long): String {
