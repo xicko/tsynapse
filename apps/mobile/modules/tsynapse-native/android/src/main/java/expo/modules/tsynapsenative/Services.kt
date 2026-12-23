@@ -23,12 +23,17 @@ import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbPort
+import expo.modules.tsynapsenative.wireless.AdbPortCall
+import expo.modules.tsynapsenative.wireless.AdbPortReporter
+import expo.modules.tsynapsenative.wireless.AdbReportSchedule
 import expo.modules.tsynapsenative.wireless.BootModule
 import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
+import expo.modules.tsynapsenative.wireless.WirelessDebugging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,12 +53,13 @@ internal class Services(
   val outbox = Outbox(database)
   val tailscale = Tailscale(context)
 
-  private val hub = HubLink(
-    HubApi(TailnetGuard(tunnel, settings::hubIsOnTailnet)),
-    settings,
-  )
+  private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
+  private val hub = HubLink(HubApi(tailnetGuard), settings)
   private val delivery = Delivery(outbox, hub)
   private val adbPort = AdbPort(settings)
+  private val adbReports = AdbReportSchedule(context)
+  private val announcements = AdbAnnouncements(context)
+  private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow())
 
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
@@ -66,7 +72,9 @@ internal class Services(
     tailnetAddress = tunnel::address,
     look = adbPort::look,
     watch = portWatch,
+    changed = adbReports::now,
   )
+  val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
   val watch = HubWatch(settings, hub, tailscale::connect, notice)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
@@ -88,6 +96,7 @@ internal class Services(
     settings.forgetSentPushToken()
     MirrorListener.bindAgain(context)
     schedule.start(settings.connectionServiceEnabled)
+    adbReports.start()
   }
 
   fun startAfterRestart() {

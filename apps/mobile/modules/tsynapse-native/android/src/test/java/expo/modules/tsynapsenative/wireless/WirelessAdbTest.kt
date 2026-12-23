@@ -28,6 +28,7 @@ class WirelessAdbTest {
   private var address: String? = "100.100.1.2"
   private var access = PortAccess.TAILNET
   private val watching = mutableListOf<Boolean>()
+  private var changes = 0
   private val wish by lazy { folder.root.resolve("wish") }
   private val adb by lazy { adb() }
 
@@ -39,6 +40,7 @@ class WirelessAdbTest {
     { address },
     { SeenPort(fixture.settings.adbPort ?: 5555, access) },
     PortWatch({ error("looks only later") }, PortNotice(context), watching::add),
+    { changes++ },
   )
 
   private fun finds(result: String, vararg facts: String) = su.answers("started", "result=$result", "magisk=yes", *facts)
@@ -53,8 +55,10 @@ class WirelessAdbTest {
     assertEquals(listOf("'sh' '-s' '--' 'open' '100.100.1.2' '5555'"), su.commands)
     assertEquals(WirelessAdbState(SeenPort(5555, PortAccess.TAILNET), "off", otherModule = false), adb.state())
     assertEquals(listOf(true), watching)
+    assertEquals(1, changes)
     adb.close()
     assertEquals(listOf(true, false), watching)
+    assertEquals(2, changes)
   }
 
   @Test

@@ -30,6 +30,7 @@ internal class WirelessAdb(
   private val tailnetAddress: () -> String?,
   private val look: () -> SeenPort,
   private val watch: PortWatch,
+  private val changed: () -> Unit,
 ) {
   private val turn = Mutex()
 
@@ -74,7 +75,7 @@ internal class WirelessAdb(
     if (ask("close") == RootResult.DONE) RootResult.NOT_LIMITED else RootResult.STILL_OPEN
 
   private suspend fun inTurn(change: suspend () -> RootResult): RootResult =
-    withContext(Dispatchers.IO) { turn.withLock { change() } }
+    withContext(Dispatchers.IO) { turn.withLock { change() }.also { if (it == RootResult.DONE) changed() } }
 
   private suspend fun ask(vararg words: String): RootResult {
     val script = module.script() ?: return RootResult.WRONG_MODULE
