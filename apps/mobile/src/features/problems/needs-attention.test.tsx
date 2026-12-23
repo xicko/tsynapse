@@ -68,7 +68,7 @@ test('a muted kind stays in the list and leaves the dot', async () => {
   await cards();
   expect(screen.getByTestId('problem-dot')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: `Mute: ${full.title}` }));
-  await waitFor(() => expect(screen.queryByTestId('problem-dot')).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('problem-dot')).not.toBeOnTheScreen());
   await waitFor(() => expect(hub.countOf('patch', '/problem-kinds/disk')).toBe(1));
   expect(await screen.findByText(/no messages about it/)).toBeOnTheScreen();
   expect(
@@ -94,7 +94,7 @@ test('a problem that is over leaves through its event', async () => {
   await hub.connect();
   list = { ...list, items: [] };
   hub.publish({ type: 'problem.updated', data: undefined });
-  await waitFor(() => expect(screen.queryByText('Needs attention')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Needs attention')).not.toBeOnTheScreen());
   expect(screen.queryByTestId('problem-dot')).toBeNull();
 });
 

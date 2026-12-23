@@ -138,7 +138,7 @@ test('a computer that left the tailnet can be removed', async () => {
     return undefined;
   });
   fireEvent.press(screen.getByRole('button', { name: 'Remove desk' }));
-  await waitFor(() => expect(screen.queryByText('desk')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('desk')).not.toBeOnTheScreen());
   expect(sure.mock.calls[0]?.[0].title).toBe('Remove desk?');
   expect(screen.getByText('laptop')).toBeOnTheScreen();
 });

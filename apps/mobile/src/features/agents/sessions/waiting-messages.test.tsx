@@ -41,7 +41,7 @@ test('a message for a computer that is away waits until it is back', async () =>
 
   waiting = [];
   act(() => hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } }));
-  await waitFor(() => expect(screen.queryByText(heading)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(heading)).not.toBeOnTheScreen());
 });
 
 test('a waiting message can be taken back', async () => {
@@ -53,7 +53,7 @@ test('a waiting message can be taken back', async () => {
   });
   await agents.open(`/agents/${session.id}`);
   fireEvent.press(await screen.findByRole('button', { name: 'Take back: first' }));
-  await waitFor(() => expect(screen.queryByText('first')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
   expect(screen.getByText('second')).toBeOnTheScreen();
 });
 
@@ -67,7 +67,7 @@ test('a message that was delivered in the meantime says so', async () => {
   fireEvent.press(takeBack);
   expect(await screen.findByText('Taking back: failed')).toBeOnTheScreen();
   expect(screen.getByText('no such message waits')).toBeOnTheScreen();
-  await waitFor(() => expect(screen.queryByText('first')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
 });
 
 test('a hub that knows no waiting messages still shows the session', async () => {

@@ -107,10 +107,14 @@ describe('commands that were used before', () => {
     expect(list.queryByRole('button', { name: 'shell a' })).toBeNull();
     fireEvent.press(list.getByRole('button', { name: 'shell b' }));
     await waitFor(() => expect(field().props.value).toBe('shell b'));
-    await waitFor(() => expect(screen.queryByTestId('command-history-sheet')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId('command-history-sheet')).not.toBeOnTheScreen(),
+    );
 
     fireEvent.press((await openList()).getByRole('button', { name: 'Clear history' }));
-    await waitFor(() => expect(screen.queryByTestId('command-history-sheet')).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId('command-history-sheet')).not.toBeOnTheScreen(),
+    );
     expect(screen.queryByRole('button', { name: 'Recent commands' })).toBeNull();
     expect(storage.getString(storageKeys.remoteMemory)).not.toContain('shell');
   });
@@ -139,7 +143,7 @@ describe('a command that restarts the phone', () => {
     run('reboot');
     expect(await screen.findByText('Restart or turn off phone?')).toBeOnTheScreen();
     press('Cancel');
-    await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).not.toBeOnTheScreen());
     expect(field().props.value).toBe('reboot');
     expect(commands()).toEqual([]);
     press('Send command');

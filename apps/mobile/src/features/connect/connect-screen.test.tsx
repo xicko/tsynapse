@@ -85,7 +85,7 @@ describe('the desktop app', () => {
 
   test('only shows the field when nothing was found or the search failed', async () => {
     startWith(() => Promise.reject(new Error('Tailscale is off')));
-    await waitFor(() => expect(screen.queryByText(/Looking for your hub/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Looking for your hub/)).not.toBeOnTheScreen());
     expect(screen.queryByRole('button', { name: /^Connect to/ })).toBeNull();
     expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
   });

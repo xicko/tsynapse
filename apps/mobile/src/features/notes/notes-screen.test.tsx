@@ -130,7 +130,7 @@ test('empties the field at once and shows the note until the hub has it', async 
   type('Note two');
   await waitFor(() => expect(sending.wasReached()).toBe(true));
   sending.open();
-  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Sending…')).not.toBeOnTheScreen());
   expect(screen.getAllByText('Note one')).toHaveLength(1);
   expect(composer()).toHaveProp('value', 'Note two');
 });
@@ -184,7 +184,7 @@ test('notes written without the hub go out in order when it is back, each once',
     'Note two',
     'Note one',
   ]);
-  await waitFor(() => expect(screen.queryByText('Waiting for the hub')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Waiting for the hub')).not.toBeOnTheScreen());
 });
 
 test('a note that waited while the app was closed is sent at the next start', async () => {
@@ -228,7 +228,7 @@ test('a waiting note can be discarded after a question', async () => {
   await chooseFor('Note to forget', 'Discard');
   await screen.findByText('Discard this note?');
   fireEvent.press(button('Discard'));
-  await waitFor(() => expect(screen.queryByText('Note to forget')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Note to forget')).not.toBeOnTheScreen());
   expect(savedWaiting()).toEqual([]);
   await sheetToClose('Discard this note?');
 });

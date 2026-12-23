@@ -135,7 +135,7 @@ describe('after the app was away', () => {
 
     device.authenticateAsync.mockResolvedValue({ success: true });
     fireEvent.press(screen.getByRole('button', { name: 'Unlock' }));
-    await waitFor(() => expect(unlockButton()).toBeNull());
+    await waitFor(() => expect(unlockButton()).not.toBeOnTheScreen());
     expect(life.mock.calls).toEqual([['begins']]);
   });
 

@@ -53,7 +53,9 @@ test('a picture opens large and closes again', async () => {
   await open('photo.jpg', 'a photo', 'image/jpeg');
   fireEvent.press(await button('Show photo.jpg large'));
   fireEvent.press(await button('Close'));
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Close' })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeOnTheScreen(),
+  );
 });
 
 test('a file without a view has only its facts', async () => {

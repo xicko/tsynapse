@@ -92,7 +92,9 @@ describe('one-time codes that Android hides', () => {
     expect(phone.rootCalls).toEqual([]);
     fireEvent.press(button);
     expect(await screen.findByText('One-time codes reach the hub now')).toBeOnTheScreen();
-    await waitFor(() => expect(screen.queryByRole('button', { name: allow })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: allow })).not.toBeOnTheScreen(),
+    );
     expect(phone.rootCalls).toEqual(['show codes']);
   });
 

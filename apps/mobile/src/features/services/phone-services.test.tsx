@@ -233,5 +233,5 @@ test('the phone knows which page is on the screen, but not while the app is away
   appState.change('active');
   expect(phone.pageOnScreen).toBe('/devices');
   act(() => useLockStore.setState({ lockEnabled: true, unlocked: false }));
-  await waitFor(() => expect(phone.pageOnScreen).toBeNull());
+  await waitFor(() => expect(phone.pageOnScreen).toBe(null));
 });

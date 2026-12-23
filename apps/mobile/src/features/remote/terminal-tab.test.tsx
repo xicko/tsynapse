@@ -52,7 +52,7 @@ test('the keyboard corrects nothing in a command and closes with the terminal', 
   expect(field()).toHaveProp('keyboardType', commandKeyboard);
   dismiss.mockClear();
   pressTab('Tools');
-  await waitFor(() => expect(screen.queryByLabelText('ADB command')).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText('ADB command')).not.toBeOnTheScreen());
   expect(dismiss).toHaveBeenCalledTimes(1);
 });
 

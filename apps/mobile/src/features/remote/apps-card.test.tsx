@@ -77,7 +77,7 @@ test('an app is only uninstalled after a yes to a question that names the phone'
   press('Uninstall: Music');
   expect(await screen.findByText(/Music and its data are removed from phone/)).toBeOnTheScreen();
   press('Cancel');
-  await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('confirm-sheet')).not.toBeOnTheScreen());
   expect(actions()).toEqual([]);
 
   press('Uninstall: Music');

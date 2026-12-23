@@ -112,7 +112,7 @@ test('the one computer that can keep copies is allowed from the question', async
 test('a no is remembered on the hub', async () => {
   show();
   fireEvent.press(await button('No, thanks'));
-  await waitFor(() => expect(screen.queryByText(/^Shall/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/^Shall/)).not.toBeOnTheScreen());
   expect(state.copies.asked).toBe(true);
   expect(hub.countOf('put', trustPath)).toBe(0);
 });

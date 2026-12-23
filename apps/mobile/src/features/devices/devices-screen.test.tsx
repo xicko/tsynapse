@@ -119,7 +119,7 @@ test('a list that the hub could not renew says since when', async () => {
   await hub.connect();
   outdated = false;
   hub.publish({ type: 'devices.synced', data: undefined });
-  await waitFor(() => expect(screen.queryByText(/^Not updated since/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/^Not updated since/)).not.toBeOnTheScreen());
 });
 
 test('an empty tailnet says so', async () => {

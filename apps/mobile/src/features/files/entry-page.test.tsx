@@ -34,7 +34,7 @@ test('a file opens beside the list in a wide window, and in a sheet in a narrow 
   expect(await row('film.mp4')).toHaveProp('aria-current', true);
 
   resizeWindow(500);
-  await waitFor(() => expect(screen.queryByText(file.sha256)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(file.sha256)).not.toBeOnTheScreen());
   fireEvent.press(await row('film.mp4'));
   expect(await screen.findByText('File')).toBeOnTheScreen();
 });

@@ -62,7 +62,7 @@ test('a silent phone is opened and closed once in the app', async () => {
   const sheet = await help();
   expect(sheet.getByText(/off and on again/)).toBeOnTheScreen();
   fireEvent.press(sheet.getByRole('button', { name: 'Not now' }));
-  await waitFor(() => expect(screen.queryByTestId('adb-help-sheet')).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('adb-help-sheet')).not.toBeOnTheScreen());
   expect(hub.countOf('post', connectPath)).toBe(1);
 });
 

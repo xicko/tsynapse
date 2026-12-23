@@ -122,7 +122,9 @@ test('the time that an agent waits is chosen here, and only when the hub knows i
   expect(await screen.findByRole('radio', { name: '90 minutes' })).toBeChecked();
   fireEvent.press(screen.getByRole('radio', { name: '24 hours' }));
   await waitFor(() => expect(saved.agentAnswerMinutes).toBe(1_440));
-  await waitFor(() => expect(screen.queryByRole('radio', { name: '90 minutes' })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('radio', { name: '90 minutes' })).not.toBeOnTheScreen(),
+  );
   expect(screen.getByRole('radio', { name: '24 hours' })).toBeChecked();
   expect(hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body)).toEqual([
     { agentAnswerMinutes: 1_440 },
@@ -158,7 +160,7 @@ test('phones ring again at a computer, and an older hub has no such switch', asy
   await waitFor(() => expect(quiet()).not.toBeChecked());
   saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: settings.updatedAt };
   hub.publish({ type: 'settings.updated', data: undefined });
-  await waitFor(() => expect(quiet()).toBeNull());
+  await waitFor(() => expect(quiet()).not.toBeOnTheScreen());
 });
 
 test('a change made on another device arrives through its event', async () => {

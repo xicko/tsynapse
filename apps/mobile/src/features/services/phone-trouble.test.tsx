@@ -46,7 +46,7 @@ test('leads to the setting that is missing and goes away once it is given', asyn
   expect(phone.calls).toEqual(['mirror settings']);
   phone.state = working;
   await comeBack();
-  await waitFor(() => expect(screen.queryByText(noAccess)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(noAccess)).not.toBeOnTheScreen());
 });
 
 test('shows the most important one and counts the others', async () => {

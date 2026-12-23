@@ -45,7 +45,7 @@ test('a change without a network shows at once, says that it waits and goes out 
   expect(kept()).toHaveLength(1);
   setOnline(true);
   await waitFor(() => expect(saved.alertsEnabled).toBe(false));
-  await waitFor(() => expect(screen.queryByText('Waits for the hub')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Waits for the hub')).not.toBeOnTheScreen());
   expect(alerts()).not.toBeChecked();
   expect(kept()).toHaveLength(0);
 });
@@ -132,7 +132,7 @@ test('the line at the top counts what waits, and a deleted note is gone at once'
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
   await screen.findByText('Delete this note?');
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(screen.queryByText('bread')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('bread')).not.toBeOnTheScreen());
   expect(await screen.findByText(/1 change waits\./, {}, { timeout: 8_000 })).toBeOnTheScreen();
   setOnline(true);
   await waitFor(() => expect(changes()).toHaveLength(1));

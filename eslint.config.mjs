@@ -27,6 +27,20 @@ export default defineConfig([
     rules: { 'no-console': 'error' },
   },
   { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
+  {
+    files: ['**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.name='waitFor'] MemberExpression[property.name='toBeNull']",
+          message:
+            'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
+        },
+      ],
+    },
+  },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {
     files: ['**/older-webkit.ts'],

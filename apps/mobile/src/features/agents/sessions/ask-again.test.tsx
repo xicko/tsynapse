@@ -40,7 +40,9 @@ test('a session that nobody answered says so and asks again with a message, neve
   await waitFor(() => expect(sending.wasReached()).toBe(true));
   fireEvent.press(askAgain());
   act(() => sending.open());
-  await waitFor(() => expect(screen.queryByText('Stopped, because nobody answered')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByText('Stopped, because nobody answered')).not.toBeOnTheScreen(),
+  );
   expect(sent()).toHaveLength(1);
   expect(JSON.stringify(sent())).toContain('your request to use Bash');
   expect(decisions()).toEqual([]);
