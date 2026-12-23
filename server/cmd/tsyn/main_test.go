@@ -13,7 +13,7 @@ import (
 func useOwnFolders(t *testing.T) {
 	t.Helper()
 	home := t.TempDir()
-	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "AppData", "LocalAppData"} {
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "AppData", "LocalAppData"} {
 		t.Setenv(name, home)
 	}
 }

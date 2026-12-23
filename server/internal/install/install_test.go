@@ -349,7 +349,14 @@ func TestUninstallingKeepsWhatTheDesktopAppUses(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(laptop.configs, desktopFolderName), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	kept := []string{strings.TrimPrefix(events, laptop.home+string(filepath.Separator))}
+	var kept []string
+	for _, folder := range []string{agentsName, filesName} {
+		state := filepath.Join(laptop.folder(), folder, "state")
+		if err := errors.Join(os.MkdirAll(filepath.Dir(state), 0o700), os.WriteFile(state, nil, 0o600)); err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, strings.TrimPrefix(state, laptop.home+string(filepath.Separator)))
+	}
 	for _, name := range seat.Files {
 		path := filepath.Join(laptop.folder(), name)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
@@ -358,10 +365,6 @@ func TestUninstallingKeepsWhatTheDesktopAppUses(t *testing.T) {
 		kept = append(kept, strings.TrimPrefix(path, laptop.home+string(filepath.Separator)))
 	}
 	slices.Sort(kept)
-	output := laptop.mustUninstall(t)
-	if files := laptop.files(t); !slices.Equal(files, kept) {
-		t.Fatalf("left behind: %q", files)
-	}
 	output := laptop.mustUninstall(t)
 	if files := laptop.files(t); !slices.Equal(files, kept) || laptop.discarded != 0 {
 		t.Fatalf("left behind: %q, removed %d unfinished files of the desktop app", files, laptop.discarded)

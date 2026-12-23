@@ -10,6 +10,14 @@ function offers(capabilities: readonly string[], missing: readonly Lack[]): stri
   return working.map(capabilityName).join(', ') || 'nothing';
 }
 
+function elsewhere({ holder, hub }: Extract<ProgramStatus, { state: 'elsewhere' }>): string {
+  const node =
+    holder === 'service'
+      ? 'the node that the install command set up'
+      : 'the node of another tsynapse app';
+  return `This computer is connected by ${node}${hub ? `, to ${hub}` : ''}. This app takes over when that one stops.`;
+}
+
 function describe(status: ProgramStatus, missing: readonly Lack[]): string {
   switch (status.state) {
     case 'off':
@@ -20,6 +28,8 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
       return `Connected. Offers ${offers(status.capabilities, missing)}.`;
     case 'unlinked':
       return `Not connected, trying again. ${status.reason}`;
+    case 'elsewhere':
+      return elsewhere(status);
     case 'stopped':
       return `Stopped, starts again in ${status.retrySeconds} s. ${status.reason}`;
   }
@@ -28,7 +38,7 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
 const hasProblem = ({ state }: ProgramStatus) => state === 'unlinked' || state === 'stopped';
 
 function colorOf(status: ProgramStatus) {
-  if (status.state === 'linked') return '$successText';
+  if (status.state === 'linked' || status.state === 'elsewhere') return '$successText';
   return hasProblem(status) ? '$dangerText' : '$textMuted';
 }
 

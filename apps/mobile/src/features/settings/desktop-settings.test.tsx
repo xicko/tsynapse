@@ -247,3 +247,19 @@ test('updates are only offered by a build that can update itself', async () => {
   await waitFor(() => expect(shell.calls.installUpdate).toHaveBeenCalledTimes(1));
   expect(screen.getByText('Version 2.0.0 is ready. This is version 1.2.3.')).toBeOnTheScreen();
 });
+
+test('the node that was installed here has the link, so its switches are not shown', async () => {
+  const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
+  await open({ system: 'linux', nodeReport: { status, missing: [] } });
+  expect(
+    screen.getByText(/connected by the node that the install command set up, to http:\/\/hub.test/),
+  ).toBeOnTheScreen();
+  expect(screen.getByText(/run the install command again with --capabilities/)).toBeOnTheScreen();
+  expect(button('Connect this computer to the hub')).toBeChecked();
+  for (const name of ['Shell on this computer', 'Agents on this computer', mirror]) {
+    expect(screen.queryByRole('switch', { name })).toBeNull();
+  }
+
+  await shell.show({ system: 'linux', nodeReport: { status: { state: 'starting' }, missing: [] } });
+  expect(button('Shell on this computer')).toBeOnTheScreen();
+});

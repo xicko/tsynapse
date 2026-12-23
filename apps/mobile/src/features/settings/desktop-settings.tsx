@@ -3,6 +3,7 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 
 import { AgentFolders } from './agent-folders';
+import { ConnectedElsewhere } from './connected-elsewhere';
 import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
 import { MirrorNotifications } from './mirror-notifications';
@@ -52,6 +53,7 @@ function RemoteAccess({ shell, state }: DesktopProps) {
 }
 
 function ShellSettings({ shell, state }: DesktopProps) {
+  const isElsewhere = state.node && state.nodeReport.status.state === 'elsewhere';
   return (
     <>
       <DesktopSwitch
@@ -61,8 +63,9 @@ function ShellSettings({ shell, state }: DesktopProps) {
       >
         <NodeStatusText report={state.nodeReport} />
       </DesktopSwitch>
-      {state.node ? <RemoteAccess shell={shell} state={state} /> : null}
-      <MirrorNotifications shell={shell} state={state} />
+      {isElsewhere ? <ConnectedElsewhere /> : null}
+      {state.node && !isElsewhere ? <RemoteAccess shell={shell} state={state} /> : null}
+      {isElsewhere ? null : <MirrorNotifications shell={shell} state={state} />}
       <DesktopSwitch
         label="Notifications on this computer"
         note="Shows messages from your other devices while this window is closed or not in front."
