@@ -42,12 +42,15 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/idle`                       | when the keyboard or mouse of this computer was last used                     |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
+| `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
+| `installed`                       | where the program of an installed node lies, the one before it and the next one |
+| `release`                         | what is signed about a release, and which program fits a computer             |
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
 | `backups`                         | the feature that makes one every night and sees when that fails               |
 | `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
@@ -124,6 +127,16 @@ Agents get all these folders at the end of their `PATH`.
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.
 - On battery it does so only above 20 percent, and not at all when the battery cannot be read.
 - `TSYN_NODE_STAY_AWAKE=false`, `tsyn install --stay-awake false` or the switch in the desktop app turn it off.
+
+**A computer follows the hub to its version.** The hub names its release in the answer to `node.hello`, and with `node.release` when the switch of the computer changes. `node/update` does the rest, and tells the hub with `node.update` how it goes:
+
+1. It asks `GET /programs` for the signed list, checks the signature with the key in `node.env`, and picks the program for this system by the same rule as `install.sh`. `release.ProgramFor` has that rule, and a test runs `install.sh` against it for every system.
+2. It downloads to `tsyn.part-…`, goes on where a broken connection stopped, checks the SHA-256 and names the file `tsyn.next`. It needs the size of the file and 64 MiB free.
+3. It waits until nothing runs. `Node.Rest` asks every capability what it holds: an open terminal, an agent with an open session, a file or a copy on its way.
+4. It closes its link and starts `tsyn.next node --settings … --trial` as its child. The service manager notices nothing. When the child was linked for a minute, the parent makes `tsyn` to `tsyn.previous` and `tsyn.next` to `tsyn`. Then both end, and the service manager starts the new program.
+5. If the child ends, hangs or does not link, the parent stops it after three starts or 5 minutes and goes on as before. Time in which the parent itself cannot reach the hub does not count. It tries again after an hour, three times for each release.
+
+The program in the place of `tsyn` is therefore always one that has worked. A power cut in the middle starts the old one, and `update.json` beside `node.env` remembers the attempts. When the hub goes back, the node takes `tsyn.previous` the same way, without a download. The node of the desktop app, one that was started by hand and one with `--update false` never replace themselves. What protects all this is in [security.md](security.md#updates-of-the-nodes).
 
 **A computer that left the tailnet** stays in `GET /nodes` with `leftTailnet`, because old agent sessions name it. The apps offer it nowhere, and the list of computers has a button to remove it, also for one that was not seen for a week. `DELETE /nodes/{nodeId}` takes back what was allowed in the app and hides the row until the node links again. The row itself stays, because a device that ever ran a node [may not allow others](security.md#trust-from-the-app). The first owner of a trusted name is kept too.
 
@@ -578,12 +591,13 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 
 [setup.md](setup.md) is the guide. This is how the parts work together.
 
-- **A release** is one archive with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit. `deploy/release` reads from each macOS program which macOS it needs. The programs for macOS 12 come from the same source with the older modules in `server/monterey`.
+- **A release** is one archive with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit. `deploy/release` reads from each macOS program which macOS it needs. The programs for macOS 12 come from the same source with the older modules in `server/monterey`. The list of programs is signed with a key that stays outside of the repository, and only the workflow on GitHub builds with `--unsigned`. `--install` sends the archive through `ssh` and runs `hub.sh install` there.
 - **The hub** runs in Docker on a Linux computer. It shares the network of its host, because it has to see the Tailscale address of every caller, and it asks the Tailscale of the host through its socket. It opens one port, on the Tailscale address only. With `TSYN_LISTEN=tailscale:7420` it finds that address itself, and it ends when the address or the name changes or when Tailscale does not answer for 20 seconds. Docker then starts it again with the present ones.
 - **Postgres** has no network. The hub reaches it through a socket in a volume that both share, with a password that the first install makes up.
 - **A new computer** gets the install script from the hub, `GET /api/v1/install.sh` or `install.ps1`. The script picks the program by system, processor and version of macOS, checks its SHA-256 and starts `tsyn install`.
 - **`tsyn install`** copies the program, writes `node.env` and sets up a systemd user unit, a launchd agent or a scheduled task that runs `tsyn node --settings node.env`. Then it reads the log of the node until the node is linked or 30 seconds are over, 90 on Windows. The node always writes that line, whatever `TSYN_LOG_LEVEL` says. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node loses `terminal`, `agent`, `notifications` and `files` until they are named again.
 - **An update** of the hub stops it, saves the data, prepares the database with `tsyn migrate` and then changes the version. When a step fails or is interrupted, `hub.sh` starts the old version again, with the saved data if the new one had already changed the database. A hub refuses a database with migrations that it does not know, so an older version never works on data that it cannot read.
+- **An open page** remembers the release that the first `ready` of the events named. When a later one differs, the page loads itself again, or offers it while something would be lost. A script of a screen that is gone leads to the same, once the hub answers. The apps for the phone and the desktop bring their own files and ignore this.
 - **A backup** is a tar file: the tables as `COPY` text, the files, and a checksum of each part at the end. Tables and the list of files come from one snapshot. A restore fills a second database with the schema that the backup had, checks everything, migrates it, and only then swaps the databases by name. A backup from an older version works, one from a newer version is refused.
 
 ### Backups

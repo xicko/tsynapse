@@ -12,6 +12,8 @@ pnpm release
 
 It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
 
+**The first run makes a key** and says where it is: `~/.tsynapse-release/signing-key.pem`. It signs every release, and your computers install an update by themselves only with this signature. Keep a copy in a safe place, such as a password manager, and give it to nobody, not even to the hub. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository.
+
 ## 2. The hub
 
 The hub runs on one Linux computer that is always on. It needs Docker 25 or newer with the compose plugin, and your user must be allowed to use Docker. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
@@ -97,9 +99,31 @@ A folder keeps its structure and is one entry in the app, and so are more than 3
 
 ## Update
 
-Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub for some seconds and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.
+On the computer with this repository:
 
-Then run the command from step 3 on each computer. The app shows the version of each node.
+```bash
+pnpm release --install --host <hub>
+```
+
+`<hub>` is the computer of the hub as `ssh` knows it, for example `me@server` or a name in `~/.ssh/config`. It is remembered next to the key, so the next time `pnpm release --install` is enough. `TSYN_RELEASE_HOST` names another one for a single run. The command asks first whether that computer answers, builds, copies the release there and installs it.
+
+Without `ssh`, build a release, copy it to the hub and run `hub.sh install` in it, without a login.
+
+Both ways stop the hub for some seconds and save the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself. If the connection breaks off, `~/tsynapse/hub.sh status` says which version runs.
+
+**The computers follow by themselves.** Each one gets the new `tsyn` when no terminal, no agent and no file transfer runs there. An agent that waits for your answer counts as running. The new program first has to stay linked for a minute, or the old one goes on. **Settings > Computers** shows who waits, who updates and what failed, with a switch for each computer. To forbid it on the computer itself, install the node with `--update false`.
+
+**Run the command from step 3 once more on a computer**
+
+- that has a `tsyn` from before it could update itself,
+- when you lost the key and `pnpm release` made a new one, or
+- when the app says that it does not update by itself. The reason is next to it.
+
+It keeps the settings of the computer. The node of the desktop app changes only with the app.
+
+After an update, macOS may ask again whether `tsyn` may open a folder such as Downloads or find devices on the local network, because it knows a program by its content.
+
+An open page of the web app loads itself again. With typed text, an upload or an open terminal it only offers to.
 
 ## Go back
 
@@ -107,7 +131,7 @@ Then run the command from step 3 on each computer. The app shows the version of 
 ~/tsynapse/hub.sh back
 ```
 
-This starts the version before the last update and keeps the data. If the update changed the database, the older version cannot read it. The script says so and changes nothing. Then you can go back together with the data from before the update:
+This starts the version before the last update and keeps the data. The computers go back too, to the program that each of them kept. If the update changed the database, the older version cannot read it. The script says so and changes nothing. Then you can go back together with the data from before the update:
 
 ```bash
 ~/tsynapse/hub.sh back --restore
@@ -202,6 +226,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status` |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
+| `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
 To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. If you have a line with `hub.sh backup` in `crontab -e`, take it out too.

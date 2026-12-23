@@ -110,11 +110,24 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub, not a name. It first asks Tailscale whether it is connected and whether this address belongs to the device of the hub. Without that, somebody on the network at hand could answer at the same address.
 - **The command uses no proxy,** and neither does the script. A proxy sees and can change everything, and on Windows a network can name one by itself.
 - **Only a caller that the hub knows gets the script or a program,** like every other route.
-- The script contains the SHA-256 of every program and starts nothing that differs. This finds a broken download. It does not protect against the hub itself, but whoever controls the hub controls its nodes anyway.
+- The script contains the SHA-256 of every program and starts nothing that differs. This finds a broken download. It does not protect against the hub itself: whoever controls the hub at the time of the installation chooses the program.
 - The script does nothing before its last line has arrived, so a download that breaks off runs no half of it.
 - It ties the node to the device id of the hub with `TSYN_HUB_DEVICE`. `tsyn install` keeps that id as long as the address stays the same.
 - **A node runs as the user who installed it.** The script and `tsyn install` refuse root. On Windows only the installation needs an administrator, and the task itself runs without those rights.
 - `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
+
+## Updates of the nodes
+
+A node installs a new version of itself. **The hub must not get the power to run code of its choice that way**, because a computer may allow it less than a terminal.
+
+- **Every release is signed** with an Ed25519 key that stays on the computer that builds it, outside of the repository, readable only by its owner. The hub has only the public half and passes the signature on.
+- **The node learns the public key once,** when `tsyn install` writes it to `node.env`. It takes no key from the hub over the link or with a release. Without a key, or with a signature of another one, it changes nothing and says so in the app.
+- **The signature covers** the version, the time of the build and the system, the size and the SHA-256 of each program. The node checks the signature before the download and the content after it.
+- **A node only goes forward.** It takes a release only if it was built later than the one that runs, so nobody can bring back an old one with a known hole. The one way back is `tsyn.previous`, the program that this node ran before and kept itself. A hub that names that version can cause this step and no other.
+- **What a hub in wrong hands can still do:** keep updates from the nodes, or make them go back that one step. It can also give its own key and program to a computer that is installed anew, as described above.
+- **The settings of the computer stay.** A new version gets the same `node.env`, so an update never turns on `terminal` or `agent`.
+- `pnpm release --install` gives `ssh` the name of the hub after `--`, and refuses names that begin with a dash. The hub checks the SHA-256 of the archive that arrives and then runs the `hub.sh` in it.
+- **A lost key** costs one installation on each computer. **A stolen key** alone is not enough, since the thief also needs the hub. Make a new one by moving the old file away, build a release and run the install command on each computer.
 
 ## The hub in Docker
 
