@@ -7,7 +7,10 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 )
@@ -36,17 +39,35 @@ func (e *UnusableError) Error() string {
 	return fmt.Sprintf("%d files of this backup are damaged on the hub, so it was not copied", len(e.Checksums))
 }
 
-func OpenCopies(directory string) (*Vault, error) {
-	vault, err := OpenVault(directory)
+func OpenCopies(base string, hub uuid.UUID) (*Vault, error) {
+	if err := os.MkdirAll(base, folderMode); err != nil {
+		return nil, fmt.Errorf("create the folder of the copies: %w", err)
+	}
+	folder, err := os.OpenRoot(base)
 	if err != nil {
+		return nil, fmt.Errorf("open the folder of the copies: %w", err)
+	}
+	vault, err := openCopies(folder, hub.String())
+	if err := errors.Join(err, folder.Close()); err != nil {
 		return nil, err
 	}
-	space, err := diskspace.Measure(directory)
+	space, err := vault.measure(vault.path)
 	if err != nil {
 		return nil, errors.Join(err, vault.Close())
 	}
 	vault.reserve = min(max(space.Total/copyReserveShare, leastCopyReserve), mostCopyReserve)
 	return vault, nil
+}
+
+func openCopies(base *os.Root, name string) (*Vault, error) {
+	if err := base.MkdirAll(filepath.Join(name, contentsFolder), folderMode); err != nil {
+		return nil, fmt.Errorf("create the folder of the copies of a hub: %w", err)
+	}
+	folder, err := base.OpenRoot(name)
+	if err != nil {
+		return nil, fmt.Errorf("open the folder of the copies of a hub: %w", err)
+	}
+	return &Vault{folder: folder, path: filepath.Join(base.Name(), name), measure: diskspace.Measure}, nil
 }
 
 func (v *Vault) IsWhole(name string) (bool, error) {

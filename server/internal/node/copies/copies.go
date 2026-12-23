@@ -30,7 +30,6 @@ const (
 	quietRetries = 2
 	keptCopies   = 14
 	mostReported = 1000
-	folderMode   = 0o700
 )
 
 type Executor struct {
@@ -159,11 +158,7 @@ func (k *keeper) keep(ctx context.Context, newest backuplink.Newest) (err error)
 	if err != nil {
 		return fmt.Errorf("read the id of the hub: %w", err)
 	}
-	directory := filepath.Join(k.executor.base, hubID.String())
-	if err := os.MkdirAll(directory, folderMode); err != nil {
-		return fmt.Errorf("create the folder for copies: %w", err)
-	}
-	vault, err := backup.OpenCopies(directory)
+	vault, err := backup.OpenCopies(k.executor.base, hubID)
 	if err != nil {
 		return err
 	}

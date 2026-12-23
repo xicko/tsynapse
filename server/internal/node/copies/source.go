@@ -24,16 +24,16 @@ type hubSource struct {
 }
 
 func (s *hubSource) Backup(ctx context.Context, name string, offset int64) (io.ReadCloser, int64, error) {
-	return s.rest(ctx, offset, "backups", name, "content")
+	return s.rest(ctx, "/backups/"+name+"/content", offset)
 }
 
 func (s *hubSource) Content(ctx context.Context, checksum string, offset int64) (io.ReadCloser, int64, error) {
-	return s.rest(ctx, offset, "backup-contents", checksum)
+	return s.rest(ctx, "/backup-contents/"+checksum, offset)
 }
 
-func (s *hubSource) rest(ctx context.Context, offset int64, path ...string) (io.ReadCloser, int64, error) {
+func (s *hubSource) rest(ctx context.Context, path string, offset int64) (io.ReadCloser, int64, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	response, err := s.requests.Rest(ctx, offset, path...)
+	response, err := s.requests.Rest(ctx, path, offset)
 	if err != nil {
 		cancel(nil)
 		return nil, 0, err

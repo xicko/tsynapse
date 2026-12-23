@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"text/tabwriter"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/node/copies"
@@ -18,7 +19,7 @@ const newestCopy = "newest"
 
 type copiedBackup struct {
 	backup.Kept
-	folder  string
+	hub     uuid.UUID
 	isWhole bool
 }
 
@@ -58,15 +59,15 @@ func findCopies() ([]copiedBackup, error) {
 	}
 	var found []copiedBackup
 	for _, hub := range hubs {
-		if !hub.IsDir() {
+		id, err := uuid.Parse(hub.Name())
+		if err != nil || !hub.IsDir() {
 			continue
 		}
-		folder := filepath.Join(base, hub.Name())
-		err := withCopies(folder, func(vault *backup.Vault) error {
+		err = withCopies(id, func(vault *backup.Vault) error {
 			kept, err := vault.List(time.Now())
 			for _, one := range kept {
 				isWhole, wholeErr := vault.IsWhole(one.Name)
-				found = append(found, copiedBackup{Kept: one, folder: folder, isWhole: isWhole && wholeErr == nil})
+				found = append(found, copiedBackup{Kept: one, hub: id, isWhole: isWhole && wholeErr == nil})
 			}
 			return err
 		})
@@ -77,8 +78,12 @@ func findCopies() ([]copiedBackup, error) {
 	return found, nil
 }
 
-func withCopies(folder string, use func(vault *backup.Vault) error) (err error) {
-	vault, err := backup.OpenCopies(folder)
+func withCopies(hub uuid.UUID, use func(vault *backup.Vault) error) (err error) {
+	base, err := copies.Folder()
+	if err != nil {
+		return err
+	}
+	vault, err := backup.OpenCopies(base, hub)
 	if err != nil {
 		return err
 	}
@@ -91,13 +96,16 @@ func listCopies(found []copiedBackup, output io.Writer) error {
 		tell("there are no copies on this computer")
 		return nil
 	}
+	if base, err := copies.Folder(); err == nil {
+		tell("the copies are in %s, one folder for each hub", base)
+	}
 	table := tabwriter.NewWriter(output, 0, 0, 2, ' ', 0)
 	for _, one := range found {
 		state := "complete"
 		if !one.isWhole {
 			state = "files are missing"
 		}
-		if _, err := fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", one.Name, one.CreatedAt.Format(time.RFC1123), state, one.folder); err != nil {
+		if _, err := fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", one.Name, one.CreatedAt.Format(time.RFC1123), state, one.hub); err != nil {
 			return err
 		}
 	}
@@ -105,7 +113,7 @@ func listCopies(found []copiedBackup, output io.Writer) error {
 }
 
 func exportCopy(ctx context.Context, chosen copiedBackup, output io.Writer, withoutMissing bool) error {
-	return withCopies(chosen.folder, func(vault *backup.Vault) error {
+	return withCopies(chosen.hub, func(vault *backup.Vault) error {
 		exported, err := vault.Export(ctx, chosen.Name, output, withoutMissing)
 		if errors.As(err, new(*backup.MissingError)) {
 			return fmt.Errorf("%w. Add --without-missing to write everything else", err)

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/node/copies"
 )
@@ -29,15 +31,16 @@ func TestACopyOnAnotherComputerBringsBackTheHub(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	folder := filepath.Join(base, "0197c0de-0000-7000-8000-000000000001")
-	err = withCopies(folder, func(vault *backup.Vault) error {
+	id := uuid.MustParse("0197c0de-0000-7000-8000-000000000001")
+	folder := filepath.Join(base, id.String())
+	err = withCopies(id, func(vault *backup.Vault) error {
 		_, err := vault.Save(t.Context(), placeOf(old), backup.Request{Version: "test", Now: time.Now()})
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if listed, err := tsyn(t, old, "copies"); err != nil || !strings.Contains(listed, "complete") || !strings.Contains(listed, folder) {
+	if listed, err := tsyn(t, old, "copies"); err != nil || !strings.Contains(listed, "complete") || !strings.Contains(listed, id.String()) {
 		t.Fatalf("copies = %q, %v", listed, err)
 	}
 	if _, err := tsyn(t, old, "copies", "--export", "tsynapse-2001-01-01T000000Z.tar"); err == nil || !strings.Contains(err.Error(), "no backup with this name") {
