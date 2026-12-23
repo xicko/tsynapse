@@ -1,7 +1,7 @@
 import { Button } from '@tsynapse/ui';
 import { FolderDown, Share2 } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text } from 'tamagui';
+import { Text, XStack } from 'tamagui';
 
 import { downloadStore } from '../on-device/downloads';
 import type { DownloadRecord, Transfer } from './transfer';
@@ -44,26 +44,30 @@ export function DownloadActions({ transfer: { record } }: { readonly transfer: T
   };
   return (
     <>
-      {downloadStore?.saveToFolder ? (
+      <XStack gap="$2" flexWrap="wrap">
+        {downloadStore?.saveToFolder ? (
+          <Button
+            grow={1}
+            px="$2"
+            icon={FolderDown}
+            aria-label={`Save ${record.name} to a folder`}
+            disabled={busy}
+            onPress={() => void act(saveToFolder)}
+          >
+            Save to a folder
+          </Button>
+        ) : null}
         <Button
-          justify="flex-start"
-          icon={FolderDown}
-          aria-label={`Save ${record.name} to a folder`}
+          grow={1}
+          px="$2"
+          icon={Share2}
+          aria-label={`Open or share ${record.name}`}
           disabled={busy}
-          onPress={() => void act(saveToFolder)}
+          onPress={() => void act(share)}
         >
-          Save to a folder
+          Open or share
         </Button>
-      ) : null}
-      <Button
-        justify="flex-start"
-        icon={Share2}
-        aria-label={`Open or share ${record.name}`}
-        disabled={busy}
-        onPress={() => void act(share)}
-      >
-        Open or share
-      </Button>
+      </XStack>
       {outcome ? (
         <Text
           role={outcome.failed ? 'alert' : 'status'}
