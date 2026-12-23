@@ -26,6 +26,7 @@ on:
       - 'server/internal/diskspace/**'
       - 'server/internal/events/**'
       - 'server/internal/filelock/**'
+      - 'server/internal/filename/**'
       - 'server/internal/gathering/**'
       - 'server/internal/httperror/**'
       - 'server/internal/hubproof/**'
