@@ -52,7 +52,11 @@
     "shortDescription": "Every device on your tailnet",
     "externalBin": ["binaries/tsyn"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "12.0" },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "windows": { "nsis": { "installMode": "currentUser" } }
   }
 }

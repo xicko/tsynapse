@@ -87,7 +87,7 @@ The updater is built in and off, because it needs a signing key that only the ow
 3. Build with `TAURI_SIGNING_PRIVATE_KEY`, the path of the private key, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` set: `pnpm --filter @tsynapse/desktop app --config src-tauri/tauri.updater.json`.
 4. Put the archive and a [`latest.json`](https://v2.tauri.app/plugin/updater/#static-json-file) with its signature on that server. The app checks the signature before it installs anything.
 
-The app is not signed for macOS or Windows either. macOS refuses a downloaded copy until it is [signed and notarised](https://v2.tauri.app/distribute/sign/macos/) or allowed by hand under Privacy & Security.
+**The app has no certificate, for macOS or for Windows.** On macOS it is signed ad hoc, which only shows that nobody changed it after the build. macOS refuses a copy that came from another computer until you allow it by hand under Privacy & Security, or until the app is [signed and notarised](https://v2.tauri.app/distribute/sign/macos/). Notarising needs the hardened runtime, so take `hardenedRuntime` out of `src-tauri/tauri.conf.json` then.
 
 ## Memory
 
