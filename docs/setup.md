@@ -82,6 +82,18 @@ For push messages the app and the hub need a Firebase project, see [the app](../
 
 An iPhone gets push messages through the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC` on the hub, install that app and subscribe to the same topic in it. Everybody who knows the topic can read the messages, so choose a long random one. A tap on a message opens the item in the browser. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. With a server of your own that allows more, set `TSYN_NTFY_MIRRORED=all`. `none` leaves them out.
 
+## Send files from a computer or a script
+
+`tsyn` is on every computer where you ran the install command, and it knows the hub:
+
+```bash
+tsyn send report.pdf --to desk
+tsyn send *.log
+pg_dump notes | tsyn send - --name notes.sql --keep 7d
+```
+
+Without `--to` every device can fetch the file from the hub. A device is named as in the app, or by its first letters. A file goes straight to a computer that is on, and otherwise waits on the hub. After an interruption the same command goes on where it stopped, and it ends with 0 only when everything arrived. On a computer with only the desktop app, name the hub with `--hub` or `TSYN_HUB_URL`.
+
 ## Update
 
 Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub for some seconds and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.

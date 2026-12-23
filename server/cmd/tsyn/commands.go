@@ -34,6 +34,7 @@ var commands = map[string]command{
 	"health":       runHealth,
 	"status":       runStatus,
 	"find-hub":     runFindHub,
+	"send":         runSend,
 }
 
 var errStrayArgument = errors.New("does not belong here, see --help")

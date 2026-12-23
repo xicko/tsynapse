@@ -3,6 +3,7 @@ package node
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -49,6 +50,30 @@ func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*htt
 	address.Path += path
 	address.RawQuery = url.Values{"offset": {strconv.FormatInt(offset, 10)}}.Encode()
 	return h.get(ctx, address, http.Header{})
+}
+
+type Call struct {
+	Method string
+	Path   string
+	Header http.Header
+	Body   io.Reader
+	Length int64
+}
+
+func (h *HubRequests) Do(ctx context.Context, call Call) (*http.Response, error) {
+	address := *h.address
+	address.Path += call.Path
+	request, err := http.NewRequestWithContext(ctx, call.Method, address.String(), call.Body)
+	if err != nil {
+		return nil, err
+	}
+	if call.Header != nil {
+		request.Header = call.Header
+	}
+	if call.Body != nil {
+		request.ContentLength = call.Length
+	}
+	return h.client.Do(request)
 }
 
 func (h *HubRequests) get(ctx context.Context, address url.URL, header http.Header) (*http.Response, error) {

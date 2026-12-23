@@ -1,0 +1,124 @@
+package send
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"testing"
+
+	"github.com/google/uuid"
+)
+
+const introductions = "POST /api/v1/upload-introductions"
+
+type bench struct {
+	hub, computer *storage
+	sender        *Sender
+	uploadID      uuid.UUID
+	proof         string
+}
+
+func newBench(t *testing.T, size int64) *bench {
+	t.Helper()
+	b := &bench{hub: newStorage(t), computer: newStorage(t), proof: "it is me"}
+	b.computer.proof, b.computer.key = "it is me", "let me in"
+	b.uploadID = b.computer.put(size)
+	next := b.hub.server.Config.Handler
+	b.hub.server.Config.Handler = http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.Method+" "+request.URL.Path != introductions || b.hub.refusalFor(introductions) != 0 {
+			next.ServeHTTP(response, request)
+			return
+		}
+		_ = json.NewEncoder(response).Encode(introduction{
+			ComputerURL: b.computer.server.URL, UploadID: b.uploadID, SenderKey: b.computer.key, ReceiverKey: b.proof,
+		})
+	})
+	b.sender = newSender(t, b.hub)
+	return b
+}
+
+func TestAFileGoesStraightToAComputer(t *testing.T) {
+	t.Parallel()
+	content := someContent(4500)
+	b := newBench(t, 4500)
+	parcel := Parcel{Path: write(t, content), Recipient: Recipient{ID: thisComputer}}
+	if way, err := b.sender.Send(t.Context(), parcel); way != Direct || err != nil {
+		t.Fatalf("Send() = %q, %v", way, err)
+	}
+	if !bytes.Equal(b.computer.only().content.Bytes(), content) || len(b.hub.uploads) != 0 {
+		t.Fatal("the file is not only on the computer")
+	}
+	if way, err := b.sender.Send(t.Context(), parcel); way != Earlier || err != nil {
+		t.Fatalf("the second command gives %q, %v", way, err)
+	}
+}
+
+func TestADirectFileSurvivesInterruptions(t *testing.T) {
+	t.Parallel()
+	content := someContent(4500)
+	b := newBench(t, 4500)
+	b.computer.append = func(count int) (int64, int) {
+		if count%2 == 0 {
+			return 100, http.StatusBadGateway
+		}
+		return 1000, 0
+	}
+	way, err := b.sender.Send(t.Context(), Parcel{Path: write(t, content), Recipient: Recipient{ID: thisComputer}})
+	if way != Direct || err != nil {
+		t.Fatalf("Send() = %q, %v", way, err)
+	}
+	if !bytes.Equal(b.computer.only().content.Bytes(), content) {
+		t.Fatal("something else arrived")
+	}
+}
+
+func TestTheHubTakesWhatDoesNotGetThrough(t *testing.T) {
+	t.Parallel()
+	for name, arrange := range map[string]func(b *bench){
+		"the computer is off":                    func(b *bench) { b.hub.refuse[introductions] = http.StatusServiceUnavailable },
+		"an older computer takes nothing itself": func(b *bench) { b.hub.refuse[introductions] = http.StatusNotFound },
+		"the computer cannot be reached":         func(b *bench) { b.computer.server.Close() },
+		"something else answers there":           func(b *bench) { b.proof = "another one" },
+		"nothing moves": func(b *bench) {
+			b.computer.append = func(int) (int64, int) { return 0, http.StatusBadGateway }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			content := someContent(4500)
+			b := newBench(t, 4500)
+			arrange(b)
+			way, err := b.sender.Send(t.Context(), Parcel{Path: write(t, content), Recipient: Recipient{ID: thisComputer}})
+			if way != Through || err != nil {
+				t.Fatalf("Send() = %q, %v", way, err)
+			}
+			found := b.hub.only()
+			if !bytes.Equal(found.content.Bytes(), content) || found.about["recipientId"] != thisComputer {
+				t.Fatalf("the hub got %v", found.about)
+			}
+			if b.computer.uploads[b.uploadID].ReceivedBytes != 0 {
+				t.Fatal("the computer got a part")
+			}
+		})
+	}
+}
+
+func TestADeviceIsFoundByItsName(t *testing.T) {
+	t.Parallel()
+	sender := newSender(t, newStorage(t))
+	for name, want := range map[string]string{"desk": thisComputer, "DESK": thisComputer, "studio": thisComputer, "de": thisComputer, "pocket": "n4", "n5": "n5"} {
+		if found, err := sender.FindRecipient(t.Context(), name); err != nil || found.ID != want {
+			t.Errorf("%q is %+v, %v", name, found, err)
+		}
+	}
+	for name, reason := range map[string]string{
+		"laptop":    `nothing was sent: there is no device "laptop". Devices that take files: Desk, pocket, pocket two`,
+		"":          `nothing was sent: there is no device "". Devices that take files: Desk, pocket, pocket two`,
+		"old phone": "nothing was sent: old phone does not take files. Devices that take files: Desk, pocket, pocket two",
+		"poc":       `nothing was sent: "poc" can be pocket or pocket two. Write more of the name`,
+	} {
+		if _, err := sender.FindRecipient(t.Context(), name); err == nil || err.Error() != reason {
+			t.Errorf("%q gives %v", name, err)
+		}
+	}
+}
