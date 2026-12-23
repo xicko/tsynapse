@@ -18,11 +18,17 @@ import (
 
 const appRule = "app"
 
-func (s *Service) isBlocked(ctx context.Context, deviceID string, content NotificationContent) (bool, error) {
+type blockRules []store.ListRulesForDeviceRow
+
+func (s *Service) rulesFor(ctx context.Context, deviceID string) (blockRules, error) {
 	rules, err := s.queries.ListRulesForDevice(ctx, deviceID)
 	if err != nil {
-		return false, fmt.Errorf("read the block rules: %w", err)
+		return nil, fmt.Errorf("read the block rules: %w", err)
 	}
+	return rules, nil
+}
+
+func (s *Service) isBlocked(rules blockRules, content NotificationContent) bool {
 	texts := []string{folded(content.Title), folded(content.Body), folded(content.Conversation)}
 	appID := s.aliases.appOf(content.Platform, content.AppID)
 	return slices.ContainsFunc(rules, func(rule store.ListRulesForDeviceRow) bool {
@@ -31,7 +37,7 @@ func (s *Service) isBlocked(ctx context.Context, deviceID string, content Notifi
 		}
 		pattern := folded(rule.Pattern)
 		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, pattern) })
-	}), nil
+	})
 }
 
 func (s *Service) listRules(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[NotificationRule]], error) {

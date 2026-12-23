@@ -1,4 +1,4 @@
--- name: InsertNotification :one
+-- name: InsertNotifications :batchone
 WITH claimed AS (
     INSERT INTO recent_notifications (fingerprint, posted_at, stored_at)
     VALUES (sqlc.arg('fingerprint')::bytea, sqlc.arg('posted_at')::timestamptz, sqlc.arg('created_at')::timestamptz)
@@ -9,9 +9,10 @@ WITH claimed AS (
     RETURNING fingerprint
 )
 INSERT INTO notifications (
-    device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
+    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
 )
 SELECT
+    coalesce(sqlc.narg('id')::uuid, uuidv7()),
     sqlc.arg('device_id')::text,
     sqlc.arg('platform')::text,
     sqlc.arg('app_id')::text,
@@ -19,10 +20,25 @@ SELECT
     sqlc.arg('title')::text,
     sqlc.arg('body')::text,
     sqlc.arg('conversation')::text,
-    sqlc.arg('posted_at')::timestamptz,
+    sqlc.arg('shown_at')::timestamptz,
     sqlc.arg('created_at')::timestamptz
 FROM claimed
 RETURNING id;
+
+-- name: OpenMirrorQueue :one
+INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
+VALUES (sqlc.arg('device_id'), sqlc.arg('queue_id'), sqlc.arg('received_at'))
+ON CONFLICT (device_id, queue_id) DO UPDATE
+SET last_received_at = excluded.last_received_at
+RETURNING last_sequence;
+
+-- name: SettleMirrorQueue :exec
+UPDATE mirror_queues
+SET last_sequence = sqlc.arg('last_sequence'), waiting = sqlc.arg('waiting')
+WHERE device_id = sqlc.arg('device_id') AND queue_id = sqlc.arg('queue_id');
+
+-- name: ForgetMirrorQueues :exec
+DELETE FROM mirror_queues WHERE last_received_at < sqlc.arg('received_before');
 
 -- name: ListNotifications :many
 SELECT

@@ -362,6 +362,26 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/notifications/batch': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Mirror up to 100 notifications from the calling device
+     * @description The body may be compressed with gzip. Sending the same batch again stores nothing twice.
+     */
+    readonly post: operations['mirror-notifications'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/push-tokens/{provider}': {
     readonly parameters: {
       readonly query?: never;
@@ -666,7 +686,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List mirrored notifications, newest first */
+    /** List mirrored notifications, the last shown first */
     readonly get: operations['list-notifications'];
     readonly put?: never;
     readonly post?: never;
@@ -1243,6 +1263,66 @@ export interface components {
       readonly displayName: string;
       readonly login: string;
     };
+    readonly MirrorBatch: {
+      /** @description Oldest first. A text that is too long is cut */
+      readonly items: readonly components['schemas']['MirrorBatchItem'][];
+      /**
+       * Format: uuid
+       * @description Names the queue that the sequences belong to. A device that starts counting again makes a new one
+       */
+      readonly queueId: string;
+      /**
+       * Format: int64
+       * @description How many wait on the device after these
+       */
+      readonly remaining: number;
+      /**
+       * Format: date-time
+       * @description The time of this request, by the clock of the device
+       */
+      readonly sentAt: string;
+    } & {
+      readonly [key: string]: unknown;
+    };
+    readonly MirrorBatchItem: {
+      readonly appId: string;
+      readonly appName?: string;
+      readonly body?: string;
+      readonly conversation?: string;
+      /** @description True when it was already removed on the device */
+      readonly dismissed?: boolean;
+      /** @description True for one message of a conversation, where the same text twice is two messages */
+      readonly distinct?: boolean;
+      /** @description One of android, windows, macos and linux */
+      readonly platform: string;
+      /** @description RFC 3339, by the clock of the device */
+      readonly postedAt: string;
+      /**
+       * Format: int64
+       * @description Grows with every notification of the queue. Gaps are allowed
+       */
+      readonly sequence: number;
+      readonly title?: string;
+    } & {
+      readonly [key: string]: unknown;
+    };
+    readonly MirrorBatchOutcome: {
+      readonly notificationId?: string;
+      /** @enum {string} */
+      readonly outcome: 'stored' | 'duplicate' | 'blocked' | 'refused';
+      /** @description Why it was refused. Sending it again does not help */
+      readonly reason?: string;
+      /** Format: int64 */
+      readonly sequence: number;
+    };
+    readonly MirrorBatchResult: {
+      /**
+       * Format: int64
+       * @description Everything up to this one is settled, and the device can forget it
+       */
+      readonly lastSequence: number;
+      readonly results: readonly components['schemas']['MirrorBatchOutcome'][];
+    };
     readonly MirrorResult: {
       readonly notificationId?: string;
       /** @enum {string} */
@@ -1526,6 +1606,10 @@ export type Job = components['schemas']['Job'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type Me = components['schemas']['Me'];
+export type MirrorBatch = components['schemas']['MirrorBatch'];
+export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
+export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
+export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
@@ -2264,6 +2348,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['MirrorResult'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'mirror-notifications': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['MirrorBatch'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MirrorBatchResult'];
         };
       };
       /** @description Error */

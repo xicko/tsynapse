@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/time/rate"
 
@@ -25,54 +26,62 @@ const (
 
 	mostAtOnce   = 60
 	betweenTurns = 2 * time.Second
+
+	mostBatchedAtOnce = 10_000
+	betweenBatched    = 200 * time.Millisecond
 )
 
 var (
 	computerPlatforms      = []string{"linux", "windows"}
 	passingFailures        = []string{"08", "40", "53", "57", "58"}
 	errInvalidNotification = nodelink.Errorf(nodelink.CodeInvalid, "the notification is not valid")
+	errInvalidBatch        = nodelink.Errorf(nodelink.CodeInvalid, "the batch of notifications is not valid")
 	errTooOften            = nodelink.Errorf(nodelink.CodeUnavailable, "this computer sends too many notifications, try again later")
 	errStorageAway         = nodelink.Errorf(nodelink.CodeUnavailable, "the hub cannot store notifications now, try again later")
 )
 
 type turns struct {
+	every  time.Duration
+	atOnce int
+
 	mutex     sync.Mutex
 	computers map[string]*rate.Limiter
 }
 
-func (t *turns) take(nodeID string, now time.Time) bool {
+func newTurns(every time.Duration, atOnce int) *turns {
+	return &turns{every: every, atOnce: atOnce, computers: map[string]*rate.Limiter{}}
+}
+
+func (t *turns) take(nodeID string, now time.Time, count int) bool {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	if t.computers == nil {
-		t.computers = map[string]*rate.Limiter{}
-	}
 	if t.computers[nodeID] == nil {
-		t.computers[nodeID] = rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce)
+		t.computers[nodeID] = rate.NewLimiter(rate.Every(t.every), t.atOnce)
 	}
-	return t.computers[nodeID].AllowN(now, 1)
+	return t.computers[nodeID].AllowN(now, count)
 }
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{nodelink.MethodNotificationsMirror: s.mirrorHandler(nodeID)}
+	return map[string]nodelink.Handler{
+		nodelink.MethodNotificationsMirror:      s.mirrorHandler(nodeID),
+		nodelink.MethodNotificationsMirrorBatch: s.batchHandler(nodeID),
+	}
 }
 
 func (s *Service) mirrorHandler(nodeID string) nodelink.Handler {
 	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-		if !s.turns.take(nodeID, s.now()) {
+		if !s.singles.take(nodeID, s.now(), 1) {
 			return nil, errTooOften
 		}
 		content, err := contentOf(body)
 		if err != nil {
 			return nil, err
 		}
-		device, err := s.devices.Find(ctx, nodeID)
-		if errors.Is(err, core.ErrNotFound) {
-			return nil, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
-		}
+		sender, err := s.computer(ctx, nodeID)
 		if err != nil {
-			return nil, s.untilLater(fmt.Errorf("find the computer that sent a notification: %w", err))
+			return nil, err
 		}
-		_, err = s.accept(ctx, identity.Caller{DeviceID: device.ID, DeviceName: device.Name}, content)
+		_, err = s.accept(ctx, sender, content)
 		var refused huma.StatusError
 		if errors.As(err, &refused) {
 			return nil, errInvalidNotification
@@ -82,6 +91,44 @@ func (s *Service) mirrorHandler(nodeID string) nodelink.Handler {
 		}
 		return struct{}{}, nil
 	}
+}
+
+func (s *Service) batchHandler(nodeID string) nodelink.Handler {
+	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		batch, err := batchOf(body)
+		if err != nil {
+			return nil, err
+		}
+		if !s.batched.take(nodeID, s.now(), len(batch.items)) {
+			return nil, errTooOften
+		}
+		sender, err := s.computer(ctx, nodeID)
+		if err != nil {
+			return nil, err
+		}
+		result, err := s.settle(ctx, sender, batch)
+		if err != nil {
+			return nil, s.untilLater(err)
+		}
+		receipt := nodelink.MirrorReceipt{LastSequence: result.LastSequence}
+		for _, item := range result.Results {
+			if item.Outcome == outcomeRefused {
+				receipt.Refused++
+			}
+		}
+		return receipt, nil
+	}
+}
+
+func (s *Service) computer(ctx context.Context, nodeID string) (identity.Caller, error) {
+	device, err := s.devices.Find(ctx, nodeID)
+	if errors.Is(err, core.ErrNotFound) {
+		return identity.Caller{}, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
+	}
+	if err != nil {
+		return identity.Caller{}, s.untilLater(fmt.Errorf("find the computer that sent a notification: %w", err))
+	}
+	return identity.Caller{DeviceID: device.ID, DeviceName: device.Name}, nil
 }
 
 func (s *Service) untilLater(err error) error {
@@ -111,4 +158,32 @@ func contentOf(body json.RawMessage) (NotificationContent, error) {
 		Conversation: shortened(sent.Conversation, longestLine),
 		PostedAt:     sent.PostedAt,
 	}, nil
+}
+
+func batchOf(body json.RawMessage) (sentBatch, error) {
+	var sent struct {
+		QueueID   uuid.UUID `json:"queueId"`
+		SentAt    time.Time `json:"sentAt"`
+		Remaining int       `json:"remaining"`
+		Items     []struct {
+			Sequence int64           `json:"sequence"`
+			Content  json.RawMessage `json:"content"`
+		} `json:"items"`
+	}
+	err := json.Unmarshal(body, &sent)
+	if err != nil || sent.QueueID == uuid.Nil || sent.SentAt.IsZero() || len(sent.Items) > mostInBatch {
+		return sentBatch{}, errInvalidBatch
+	}
+	batch := sentBatch{queueID: sent.QueueID, sentAt: sent.SentAt, remaining: max(sent.Remaining, 0)}
+	for _, item := range sent.Items {
+		if item.Sequence < 1 {
+			return sentBatch{}, errInvalidBatch
+		}
+		content, err := contentOf(item.Content)
+		if err == nil {
+			content, err = normalized(content)
+		}
+		batch.items = append(batch.items, sentItem{sequence: item.Sequence, content: content, problem: err})
+	}
+	return batch, nil
 }

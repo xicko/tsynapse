@@ -19,9 +19,11 @@ import (
 const (
 	longestExpiryInterval  = time.Hour
 	shortestExpiryInterval = time.Minute
+	rememberQueuesFor      = 90 * 24 * time.Hour
 )
 
 type Service struct {
+	database  *pgxpool.Pool
 	queries   *store.Queries
 	searches  *store.Queries
 	events    events.Publisher
@@ -30,7 +32,8 @@ type Service struct {
 	apps      *appDirectory
 	aliases   appAliases
 	echoes    *echoes
-	turns     turns
+	singles   *turns
+	batched   *turns
 	retention time.Duration
 	logger    *slog.Logger
 	now       func() time.Time
@@ -39,6 +42,7 @@ type Service struct {
 func New(dependencies core.Dependencies) *Service {
 	queries := store.New(dependencies.Database)
 	return &Service{
+		database:  dependencies.Database,
 		queries:   queries,
 		searches:  store.New(plannedPerQuery{dependencies.Database}),
 		events:    dependencies.Events,
@@ -47,6 +51,8 @@ func New(dependencies core.Dependencies) *Service {
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   newAppAliases(dependencies.Config.AppAliases),
 		echoes:    newEchoes(dependencies.Config.NtfyURL, dependencies.Now),
+		singles:   newTurns(betweenTurns, mostAtOnce),
+		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
@@ -95,6 +101,9 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-resendWindow)); err != nil {
 		return fmt.Errorf("forget notifications that may be sent again: %w", err)
+	}
+	if err := s.queries.ForgetMirrorQueues(ctx, now.Add(-rememberQueuesFor)); err != nil {
+		return fmt.Errorf("forget the queues of devices that are gone: %w", err)
 	}
 	return nil
 }

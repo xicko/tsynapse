@@ -99,6 +99,15 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 	return items, nil
 }
 
+const forgetMirrorQueues = `-- name: ForgetMirrorQueues :exec
+DELETE FROM mirror_queues WHERE last_received_at < $1
+`
+
+func (q *Queries) ForgetMirrorQueues(ctx context.Context, receivedBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetMirrorQueues, receivedBefore)
+	return err
+}
+
 const forgetRecentNotifications = `-- name: ForgetRecentNotifications :exec
 DELETE FROM recent_notifications WHERE stored_at <= $1
 `
@@ -106,68 +115,6 @@ DELETE FROM recent_notifications WHERE stored_at <= $1
 func (q *Queries) ForgetRecentNotifications(ctx context.Context, storedBefore time.Time) error {
 	_, err := q.db.Exec(ctx, forgetRecentNotifications, storedBefore)
 	return err
-}
-
-const insertNotification = `-- name: InsertNotification :one
-WITH claimed AS (
-    INSERT INTO recent_notifications (fingerprint, posted_at, stored_at)
-    VALUES ($10::bytea, $8::timestamptz, $9::timestamptz)
-    ON CONFLICT (fingerprint) DO UPDATE
-    SET posted_at = excluded.posted_at, stored_at = excluded.stored_at
-    WHERE recent_notifications.posted_at <= $11::timestamptz
-       OR recent_notifications.posted_at >= $12::timestamptz
-    RETURNING fingerprint
-)
-INSERT INTO notifications (
-    device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
-)
-SELECT
-    $1::text,
-    $2::text,
-    $3::text,
-    $4::text,
-    $5::text,
-    $6::text,
-    $7::text,
-    $8::timestamptz,
-    $9::timestamptz
-FROM claimed
-RETURNING id
-`
-
-type InsertNotificationParams struct {
-	DeviceID      string
-	Platform      string
-	AppID         string
-	AppName       string
-	Title         string
-	Body          string
-	Conversation  string
-	PostedAt      time.Time
-	CreatedAt     time.Time
-	Fingerprint   []byte
-	RepeatsAfter  time.Time
-	RepeatsBefore time.Time
-}
-
-func (q *Queries) InsertNotification(ctx context.Context, arg InsertNotificationParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertNotification,
-		arg.DeviceID,
-		arg.Platform,
-		arg.AppID,
-		arg.AppName,
-		arg.Title,
-		arg.Body,
-		arg.Conversation,
-		arg.PostedAt,
-		arg.CreatedAt,
-		arg.Fingerprint,
-		arg.RepeatsAfter,
-		arg.RepeatsBefore,
-	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
 }
 
 const isAppCurrent = `-- name: IsAppCurrent :one
@@ -371,6 +318,27 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 	return items, nil
 }
 
+const openMirrorQueue = `-- name: OpenMirrorQueue :one
+INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
+VALUES ($1, $2, $3)
+ON CONFLICT (device_id, queue_id) DO UPDATE
+SET last_received_at = excluded.last_received_at
+RETURNING last_sequence
+`
+
+type OpenMirrorQueueParams struct {
+	DeviceID   string
+	QueueID    uuid.UUID
+	ReceivedAt time.Time
+}
+
+func (q *Queries) OpenMirrorQueue(ctx context.Context, arg OpenMirrorQueueParams) (int64, error) {
+	row := q.db.QueryRow(ctx, openMirrorQueue, arg.DeviceID, arg.QueueID, arg.ReceivedAt)
+	var last_sequence int64
+	err := row.Scan(&last_sequence)
+	return last_sequence, err
+}
+
 const saveApp = `-- name: SaveApp :exec
 INSERT INTO app_icons (app_id, app_name, icon_url, recheck_at)
 VALUES ($1, $2, $3, $4)
@@ -393,6 +361,29 @@ func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
 		arg.AppName,
 		arg.IconUrl,
 		arg.RecheckAt,
+	)
+	return err
+}
+
+const settleMirrorQueue = `-- name: SettleMirrorQueue :exec
+UPDATE mirror_queues
+SET last_sequence = $1, waiting = $2
+WHERE device_id = $3 AND queue_id = $4
+`
+
+type SettleMirrorQueueParams struct {
+	LastSequence int64
+	Waiting      int64
+	DeviceID     string
+	QueueID      uuid.UUID
+}
+
+func (q *Queries) SettleMirrorQueue(ctx context.Context, arg SettleMirrorQueueParams) error {
+	_, err := q.db.Exec(ctx, settleMirrorQueue,
+		arg.LastSequence,
+		arg.Waiting,
+		arg.DeviceID,
+		arg.QueueID,
 	)
 	return err
 }

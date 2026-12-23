@@ -27,7 +27,8 @@ const (
 	MethodFilesWaiting   = "files.waiting"
 	MethodFilesDelivered = "files.delivered"
 
-	MethodNotificationsMirror = "notifications.mirror"
+	MethodNotificationsMirror      = "notifications.mirror"
+	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
 
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"
@@ -64,6 +65,23 @@ type MirroredNotification struct {
 	Body         string    `json:"body,omitempty"`
 	Conversation string    `json:"conversation,omitempty"`
 	PostedAt     time.Time `json:"postedAt"`
+}
+
+type MirroredItem struct {
+	Sequence int64                `json:"sequence"`
+	Content  MirroredNotification `json:"content"`
+}
+
+type MirrorBatch struct {
+	QueueID   string         `json:"queueId"`
+	SentAt    time.Time      `json:"sentAt"`
+	Remaining int            `json:"remaining"`
+	Items     []MirroredItem `json:"items"`
+}
+
+type MirrorReceipt struct {
+	LastSequence int64 `json:"lastSequence"`
+	Refused      int   `json:"refused,omitempty"`
 }
 
 type WakeSend struct {

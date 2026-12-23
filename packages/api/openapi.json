@@ -1190,6 +1190,142 @@
         ],
         "type": "object"
       },
+      "MirrorBatch": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "description": "Oldest first. A text that is too long is cut",
+            "items": {
+              "$ref": "#/components/schemas/MirrorBatchItem"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "queueId": {
+            "description": "Names the queue that the sequences belong to. A device that starts counting again makes a new one",
+            "format": "uuid",
+            "type": "string"
+          },
+          "remaining": {
+            "description": "How many wait on the device after these",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sentAt": {
+            "description": "The time of this request, by the clock of the device",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queueId",
+          "sentAt",
+          "remaining",
+          "items"
+        ],
+        "type": "object"
+      },
+      "MirrorBatchItem": {
+        "additionalProperties": true,
+        "properties": {
+          "appId": {
+            "type": "string"
+          },
+          "appName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "conversation": {
+            "type": "string"
+          },
+          "dismissed": {
+            "description": "True when it was already removed on the device",
+            "type": "boolean"
+          },
+          "distinct": {
+            "description": "True for one message of a conversation, where the same text twice is two messages",
+            "type": "boolean"
+          },
+          "platform": {
+            "description": "One of android, windows, macos and linux",
+            "type": "string"
+          },
+          "postedAt": {
+            "description": "RFC 3339, by the clock of the device",
+            "type": "string"
+          },
+          "sequence": {
+            "description": "Grows with every notification of the queue. Gaps are allowed",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "platform",
+          "appId",
+          "postedAt"
+        ],
+        "type": "object"
+      },
+      "MirrorBatchOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "notificationId": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "stored",
+              "duplicate",
+              "blocked",
+              "refused"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it was refused. Sending it again does not help",
+            "type": "string"
+          },
+          "sequence": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sequence",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "MirrorBatchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "lastSequence": {
+            "description": "Everything up to this one is settled, and the device can forget it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MirrorBatchOutcome"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lastSequence",
+          "results"
+        ],
+        "type": "object"
+      },
       "MirrorResult": {
         "additionalProperties": false,
         "properties": {
@@ -3065,6 +3201,59 @@
         ]
       }
     },
+    "/devices/{deviceId}/notifications/batch": {
+      "post": {
+        "description": "The body may be compressed with gzip. Sending the same batch again stores nothing twice.",
+        "operationId": "mirror-notifications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MirrorBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MirrorBatchResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Mirror up to 100 notifications from the calling device",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/devices/{deviceId}/push-tokens/{provider}": {
       "delete": {
         "operationId": "delete-push-token",
@@ -4330,7 +4519,7 @@
             "description": "Error"
           }
         },
-        "summary": "List mirrored notifications, newest first",
+        "summary": "List mirrored notifications, the last shown first",
         "tags": [
           "notifications"
         ]

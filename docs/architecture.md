@@ -82,6 +82,17 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 
 The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
 
+## Mirrored notifications
+
+A device collects its notifications in a queue and hands them over in batches of up to 100: a phone with `POST /devices/{deviceId}/notifications/batch`, a computer with `notifications.mirrorBatch` over the node link. The calls for a single notification stay for older apps and nodes.
+
+- **A lost answer stores nothing twice, however long it takes.** Every queue has an id and gives each notification the next number. The hub locks the row of the queue, passes over numbers that it has settled, and raises the last number in the transaction that stores the rest. The device forgets everything up to `lastSequence` in the answer. The hub forgets a queue after 90 days of silence.
+- **One bad notification does not hold up the others.** The hub cuts texts that are too long and answers `refused` for one that it cannot read. If Postgres refuses the batch because of what one of them holds, the hub stores them one by one. For any other failure it stores nothing and answers 503, or `unavailable` on the link.
+- **The route takes unknown fields**, unlike all others, so a newer app can say more to an older hub. The body may be compressed with gzip and may expand to 1 MiB.
+- **One batch is one event** and one call for push messages.
+- **The list is in the order in which notifications were shown.** The id of a notification is a UUIDv7 made from that time, so cursors, indexes and older apps need nothing new. The time is corrected when the clock of the device is more than 30 seconds off. A time in the future or more than 30 days ago counts as the time of arrival. A single call says nothing about its clock, so there the id has the posted time only when that is more than a minute old.
+- **The same text within 30 seconds** counts once, unless the device says that it is one message of a conversation.
+
 ## Notifications of a computer
 
 A computer sends its notifications with `notifications.mirror` over the node link. The hub treats them like those of a phone: the same block rules, the same check for repeats, the same list and push. The capability `notifications` is off until it is named in `TSYN_NODE_CAPABILITIES`, which the switch in the desktop app does.

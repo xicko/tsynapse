@@ -1,0 +1,233 @@
+package notifications
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/notifications/store"
+)
+
+const (
+	mostInBatch      = 100
+	batchReadTimeout = 20 * time.Second
+)
+
+var (
+	platforms         = []string{"android", "windows", "macos", "linux"}
+	failuresOfOneItem = []string{"22", "23"}
+	errNotStorable    = errors.New("the database does not take this notification")
+)
+
+type sentItem struct {
+	sequence  int64
+	content   NotificationContent
+	distinct  bool
+	dismissed bool
+	problem   error
+}
+
+type sentBatch struct {
+	queueID   uuid.UUID
+	sentAt    time.Time
+	remaining int
+	items     []sentItem
+}
+
+func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*core.Output[MirrorBatchResult], error) {
+	caller, err := core.RequireSelf(ctx, input.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	queueID, err := uuid.Parse(input.Body.QueueID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity("the queue has no valid id")
+	}
+	batch := sentBatch{queueID: queueID, sentAt: input.Body.SentAt, remaining: input.Body.Remaining}
+	for _, item := range input.Body.Items {
+		content, problem := item.content()
+		batch.items = append(batch.items, sentItem{
+			sequence: item.Sequence, content: content, distinct: item.Distinct, dismissed: item.Dismissed, problem: problem,
+		})
+	}
+	result, err := s.settle(ctx, caller, batch)
+	if err != nil {
+		return nil, huma.Error503ServiceUnavailable("the hub cannot store notifications now, try again later", err)
+	}
+	return &core.Output[MirrorBatchResult]{Body: result}, nil
+}
+
+func (i MirrorBatchItem) content() (NotificationContent, error) {
+	if !slices.Contains(platforms, i.Platform) {
+		return NotificationContent{}, errors.New("the platform is unknown")
+	}
+	postedAt, err := time.Parse(time.RFC3339, i.PostedAt)
+	if err != nil {
+		return NotificationContent{}, errors.New("the notification has no valid time")
+	}
+	return normalized(NotificationContent{
+		Platform:     i.Platform,
+		AppID:        shortened(i.AppID, longestName),
+		AppName:      shortened(i.AppName, longestName),
+		Title:        shortened(i.Title, longestLine),
+		Body:         shortened(i.Body, longestBody),
+		Conversation: shortened(i.Conversation, longestLine),
+		PostedAt:     postedAt,
+	})
+}
+
+func (s *Service) settle(ctx context.Context, sender identity.Caller, batch sentBatch) (MirrorBatchResult, error) {
+	rules, err := s.rulesFor(ctx, sender.DeviceID)
+	if err != nil {
+		return MirrorBatchResult{}, err
+	}
+	slices.SortStableFunc(batch.items, func(one, other sentItem) int { return cmp.Compare(one.sequence, other.sequence) })
+	judged := make([]MirrorBatchOutcome, 0, len(batch.items))
+	for _, item := range batch.items {
+		outcome := MirrorBatchOutcome{Sequence: item.sequence, Outcome: outcomeRefused}
+		if item.problem == nil {
+			outcome.Outcome = s.judge(rules, item.content)
+		} else {
+			outcome.Reason = item.problem.Error()
+		}
+		judged = append(judged, outcome)
+	}
+
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
+	run := settlement{service: s, deviceID: sender.DeviceID, batch: batch, judged: judged, now: s.now(), insert: s.insertTogether}
+	err = pgx.BeginFunc(ctx, s.database, run.carryOut(ctx))
+	if isAboutOneItem(err) {
+		run.insert = s.insertOneByOne
+		err = pgx.BeginFunc(ctx, s.database, run.carryOut(ctx))
+	}
+	if err != nil {
+		return MirrorBatchResult{}, fmt.Errorf("store a batch of notifications: %w", err)
+	}
+	s.announce(ctx, arrivals{sender: sender, sentAt: run.now, remaining: batch.remaining, items: run.stored})
+	return run.result, nil
+}
+
+type inserter func(ctx context.Context, transaction pgx.Tx, deviceID string, now time.Time, items []incoming) ([]error, error)
+
+type settlement struct {
+	service  *Service
+	deviceID string
+	batch    sentBatch
+	judged   []MirrorBatchOutcome
+	now      time.Time
+	insert   inserter
+
+	result MirrorBatchResult
+	stored []arrival
+}
+
+func (r *settlement) carryOut(ctx context.Context) func(transaction pgx.Tx) error {
+	return func(transaction pgx.Tx) error {
+		queries := r.service.queries.WithTx(transaction)
+		r.result = MirrorBatchResult{Results: slices.Clone(r.judged)}
+		r.stored = nil
+		last, err := queries.OpenMirrorQueue(ctx, store.OpenMirrorQueueParams{
+			DeviceID: r.deviceID, QueueID: r.batch.queueID, ReceivedAt: r.now,
+		})
+		if err != nil {
+			return fmt.Errorf("open the queue of a device: %w", err)
+		}
+		items, positions := r.fresh(last)
+		problems, err := r.insert(ctx, transaction, r.deviceID, r.now, items)
+		if err != nil {
+			return err
+		}
+		for index, problem := range problems {
+			r.record(positions[index], items[index], problem)
+		}
+		return queries.SettleMirrorQueue(ctx, store.SettleMirrorQueueParams{
+			LastSequence: r.result.LastSequence,
+			Waiting:      int64(r.batch.remaining),
+			DeviceID:     r.deviceID,
+			QueueID:      r.batch.queueID,
+		})
+	}
+}
+
+func (r *settlement) fresh(last int64) (items []incoming, positions []int) {
+	for position, item := range r.batch.items {
+		if item.sequence <= last {
+			r.result.Results[position] = MirrorBatchOutcome{Sequence: item.sequence, Outcome: outcomeDuplicate}
+			continue
+		}
+		last = item.sequence
+		if r.judged[position].Outcome != outcomeStored {
+			continue
+		}
+		postedAt := item.content.PostedAt
+		item.content.PostedAt = hubTime(postedAt, r.batch.sentAt, r.now)
+		id := core.OrderedIDAt(item.content.PostedAt, position)
+		items = append(items, incoming{id: &id, content: item.content, postedAt: postedAt, distinct: item.distinct})
+		positions = append(positions, position)
+	}
+	r.result.LastSequence = last
+	return items, positions
+}
+
+func (r *settlement) record(position int, item incoming, problem error) {
+	outcome := &r.result.Results[position]
+	switch {
+	case problem == nil:
+		outcome.NotificationID = item.id.String()
+		r.stored = append(r.stored, arrival{id: *item.id, content: item.content, dismissed: r.batch.items[position].dismissed})
+	case errors.Is(problem, pgx.ErrNoRows):
+		outcome.Outcome = outcomeDuplicate
+	default:
+		outcome.Outcome, outcome.Reason = outcomeRefused, problem.Error()
+	}
+}
+
+func (s *Service) insertTogether(ctx context.Context, transaction pgx.Tx, deviceID string, now time.Time, items []incoming) ([]error, error) {
+	problems := make([]error, len(items))
+	var failure error
+	s.insert(ctx, s.queries.WithTx(transaction), deviceID, now, items, func(index int, _ uuid.UUID, err error) {
+		problems[index] = err
+		if failure == nil && err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			failure = err
+		}
+	})
+	return problems, failure
+}
+
+func (s *Service) insertOneByOne(ctx context.Context, transaction pgx.Tx, deviceID string, now time.Time, items []incoming) ([]error, error) {
+	problems := make([]error, len(items))
+	refused := 0
+	for index := range items {
+		err := pgx.BeginFunc(ctx, transaction, func(savepoint pgx.Tx) error {
+			alone, err := s.insertTogether(ctx, savepoint, deviceID, now, items[index:index+1])
+			problems[index] = alone[0]
+			return err
+		})
+		if isAboutOneItem(err) {
+			problems[index] = errNotStorable
+			refused++
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	s.logger.Warn("the database refused notifications of a batch", "device", deviceID, "count", refused)
+	return problems, nil
+}
+
+func isAboutOneItem(err error) bool {
+	var answer *pgconn.PgError
+	return errors.As(err, &answer) && len(answer.Code) > 2 && slices.Contains(failuresOfOneItem, answer.Code[:2])
+}
