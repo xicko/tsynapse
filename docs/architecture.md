@@ -19,7 +19,7 @@ There is one server program, `tsyn`, with two main modes.
 
 A third mode, `tsyn news`, belongs to the desktop app. See [Apps](#apps).
 
-Phones are not nodes. The mobile app talks to the hub like any other client.
+Phones are not nodes. The mobile app talks to the hub like any other client. An Android phone can still be the recipient of a file: it [fetches it by itself](#files-for-a-phone).
 
 ## How a request travels
 
@@ -350,7 +350,28 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **More than 100 MB left waits on a metered network.** The rule is checked when a transfer starts, before each chunk or request, and when the cost of the network changes. A chunk that is on its way is cut, and one short question to the hub or the computer says how much of it arrived. A waiting transfer takes no lane, so smaller ones overtake it.
 - **Two jobs share the work.** One needs any network and ends when nothing may move. The other needs an unmetered network and stays until everything is done, so that Android stops it with the Wi-Fi and starts it again with the next one. Both show the same notification. Older versions of Android have two workers with the same constraints.
 - **"Stop" in the list of active apps** pauses everything. The first thing the engine does in a new process is to read why the last one ended.
-- **The notification** shows the file or the number of files, percent, speed and time left. It appears after a second and a half, so a small file does not flash. How a transfer ended is told only while the app is not in front.
+- **The notification** shows the file or the number of files, percent, speed and time left. It appears after a second and a half, so a small file does not flash. How a transfer ended is told only while the app is not in front. When downloads ended, there is one message for all of them, which opens and shares what arrived.
+- **A finished download goes to the folders of the phone:** pictures to Pictures/tsynapse, videos to Movies/tsynapse, the rest to Download/tsynapse. It arrives in the cache first. After its hash was checked it is copied through MediaStore, and other apps see it only once it is complete. That needs no permission, but twice the room for a moment. A file with the same name is never replaced.
+- **When the folder does not take a file** that somebody asked for, it stays in the app and can be opened, shared and saved from there. Before Android 10 this is always so, because writing to a shared folder needs a permission for all of them there.
+
+### Files for a phone
+
+An Android phone from version 10 on can be chosen like a computer. The sender uploads to the hub, and the phone fetches the file, also while the app is closed.
+
+1. The phone reports `receivesFiles` with its facts. The switch "Fetch files sent to this phone" in Background services turns it off, and then nobody can choose the phone.
+2. When a file for it is complete, the hub sends a push message with nothing but `nudge: files`. The phone shows nothing for it and starts a worker.
+3. The worker asks `GET /waiting-files`, gives each file to the engine and tells the hub with `PUT /files/{fileId}/delivery` that it arrived, or why not. It also looks with the battery report every 15 minutes, so a lost push message only costs time.
+
+- **The list of the hub is the truth.** A file leaves it only with a report, so a report that was lost is sent again with the next look. The phone remembers the last 100 files that it took and those that were stopped on it, so none comes twice.
+- **The usual rules apply:** three files at a time, and one with more than 100 MB left waits for Wi-Fi.
+- **A download that was stopped on the phone** is not started again. The hub hears about it, keeps the file, and the details of the file say so. One that ended with a problem, such as a full phone, is tried again after 6 hours.
+- **An older hub** does not know the path or the fact. The phone then reports its facts without the new one and fetches nothing.
+
+### The share sheet of Android
+
+- **Files of any type, text and links** can be shared to tsynapse. Files open the upload sheet with the device chosen last on top, text and links are added to the note that is being written. Nothing is sent before a press. The files wait until the app is unlocked and a hub is known.
+- **Files are read where they lie.** Android gives the app a permission for each address. Where it lasts, the upload goes on after a restart. Where the other app gives it only for now, the app makes a copy, as for the file picker.
+- **Up to 8 devices are in the top row** as sharing shortcuts, for pictures, videos, sound and documents. A press sends the files at once and opens the Files page, where the transfer can be stopped. The app renews the row when the devices change. Text is not offered there, because a note goes to every device.
 
 ### Straight to a computer
 
@@ -361,7 +382,8 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 | any app: phone, browser, desktop | a connected computer that receives files | straight, else through the hub |
 | any app | such a computer that is not connected | the hub keeps it until the computer is back or the file expires |
 | a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
-| any device | a phone, a browser or every device | through the hub, because nothing listens there |
+| any device | an Android phone that fetches files | through the hub, which wakes the phone |
+| any device | every device | through the hub, and each one takes it by hand |
 
 1. The app sends name, size and SHA-256 to `POST /upload-introductions`. The hub tells the node with `files.expect` who will send what, and answers with the address of the computer, an upload id and two keys. The first key proves the sender, the second one proves the computer.
 2. The app asks the computer for the offset and sends chunks, with the same requests that the hub takes for `/uploads/{uploadId}`. After the last chunk the computer compares the hash, gives the file its name and only then answers that all of it arrived.
@@ -376,11 +398,11 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - **Small files overtake large ones.** The node fetches two files at a time: one of up to 64 MiB and one that is larger. In both groups the one with the least left comes first, and the node asks for the list again when the hub nudges it. Two large files still wait for each other.
 - **The app gives up on a computer** that has nothing yet at the first failure, and on one that has a part after three introductions without a new byte. For a computer that the hub cannot reach and that has 1 GB or a tenth of the file, it waits 10 minutes. The owner can take the hub at any time.
 - **The node takes every waiting file.** The hub offers 100 at a time, and the node asks for the next ones after the last id. A file that cannot be stored after its download is not fetched again for 15 minutes, then twice as long after each failure, up to a day. The reason shows in the details of the file.
-- **A file waits for its computer for 30 days**, or for `keepSeconds` if that is longer. `keepSeconds` starts when the computer has the file. While the computer fetches it, the file stays for at least 7 more days. An `expiresAt` that the client names is a fixed limit instead.
+- **A file waits for its computer or phone for 30 days**, or for `keepSeconds` if that is longer. `keepSeconds` starts when it was delivered. While it is fetched, the file stays for at least 7 more days. An `expiresAt` that the client names is a fixed limit instead.
 - **A file that was never delivered is not deleted in silence.** Every device gets a message a day before and one when it is deleted, with what the computer said the last time. A hub that was off in the meantime sends the first one when it is back and waits another day.
 - **A delivered file stays on the hub** as long as the sender asked for, and other devices see it in the list. It sends no push message.
 - **The computer says what arrived.** Once a file has its final name, the node prints a message for the desktop app, such as "contract.pdf from phone". It waits 2 seconds for more, and sums up more than three. A node that runs as a service prints nothing. The app gives `TSYN_RECEIVE_DIR` to `tsyn news` as well, which then leaves these files to the node. When the installed node works instead, `tsyn news` tells these files itself: one through the hub as soon as the hub has it, and a direct one from the list below.
-- **The hub keeps a list of what computers received**, for 30 days: name, size, sender, computer, time, and which way it went. It has no content. For a file through the hub the report of the delivery adds the entry. For a direct one the node reports `files.received`, and keeps the report with its record of the file until the hub took it. A report that comes twice adds nothing. `GET /file-arrivals` lists them, and `DELETE /file-arrivals` clears the list.
+- **The hub keeps a list of what computers and phones received**, for 30 days: name, size, sender, recipient, time, and which way it went. It has no content. For a file through the hub the report of the delivery adds the entry. For a direct one the node reports `files.received`, and keeps the report with its record of the file until the hub took it. A report that comes twice adds nothing. `GET /file-arrivals` lists them, and `DELETE /file-arrivals` clears the list.
 
 ## Coding agents
 
@@ -429,7 +451,7 @@ A page that nobody looked at for 10 minutes is closed and its memory given back.
 
 A terminal is drawn by xterm.js in an Expo DOM component: part of the page on the web, a web view with bundled files on a phone. The socket stays on the React Native side and exchanges bytes with the page, which has no address and loads nothing from the network. The app names a window of 256 KiB, confirms what was shown, and starts again from the replay of the hub after each lost connection. What is typed while the connection is lost is not sent later. Only a terminal that the person chooses is taken from another device, never one that the app connects to again by itself.
 
-On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, moves files, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
+On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, moves files and fetches those for the phone, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
 On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app reports the port to the hub. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
 
@@ -458,6 +480,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 
 - **The Android app gets data and draws the message itself.** The data has the title, the body, `category`, `key`, `channel` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category. Google keeps up to 100 of these for a phone that is offline.
 - **The app sends its token again once a day,** so a hub that went back to older data finds the phone without anybody opening the app.
+- **A message can only wake the app.** With `nudge` in the data it has no text, and nothing is shown. The app looks for the files that wait for it. Several of them are one, and it has a high priority, because Android otherwise keeps it until the phone is used.
 - **An app says what it can show** when it registers its token: `accepts` is `data` or `notification`. Without it the hub sends a notification that the system draws, as it does for iOS. Google keeps only the newest of those for a phone that is offline.
 - **Room at Google:** when more than 100 messages wait for a phone, Google throws all of them away. So the hub leaves at most 50 mirrored notifications there for each phone, 70 with the quiet ones. Any further one is sent with a life of 0 seconds: it arrives now or never. If messages were thrown away after all, the app says so once.
 - **On the phone** at most 40 messages are shown, because Android refuses new ones above 50. The oldest mirrored ones make room. A mirrored one that was on its way for more than 10 minutes makes no sound, and what has an end, such as a request of an agent, disappears then.
@@ -476,8 +499,8 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
   | a note                                 | `note:<id>`             | 24 hours |
   | new files of a device                  | `files:<device id>`     | 24 hours |
-  | files that a computer has not taken    | `expiring:<device id>`  | until they are deleted, a day |
-  | files that no computer took in time    | `undelivered:<device id>` | 7 days |
+  | files that a device has not taken      | `expiring:<device id>`  | until they are deleted, a day |
+  | files that no device took in time      | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
   | a problem of the hub                   | `problem:<kind>:<subject>`, `problems` for several at once | 3 days |
   | a computer that asks for permission    | `question:<device id>`  | 24 hours |

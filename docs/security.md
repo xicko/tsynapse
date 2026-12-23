@@ -198,6 +198,22 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - **The page can open the folder for files, but no other one.** The command of the desktop app takes no path. It opens the folder from the settings, and only if it is a folder.
 - **The file is not marked as downloaded.** macOS and Windows do not warn before such a file is opened, as they do for a download of a browser.
 
+### On an Android phone
+
+- **The phone fetches, nothing listens.** It asks the hub for the files that are for it, with the same guard for the address of the hub as every other request of the module. A push message only wakes it and names no file.
+- **Any device that may call the hub can send the phone a file**, and it arrives without a question. The owner can turn that off in Background services. The file is checked against its SHA-256 and never opened by itself.
+- **The name is a label here, too.** The same characters are removed as on a computer. Android decides the path from the folder, the name and the type, and an existing file is never replaced.
+- **Pictures, videos and documents land where other apps can read them** if they have the permission of Android for it, and where a backup of the owner's photos takes them. That is what the owner expects of a received file, but it is more open than the cache of the app.
+- **An app package** is not opened directly. The button leads to the downloads of Android, which ask before anything is installed.
+- **Only a caller can report about its own files.** `GET /waiting-files` and `PUT /files/{fileId}/delivery` take the device from Tailscale, never from the request.
+
+### What other apps share
+
+- Every app on the phone can open the share screen of tsynapse, with any address. The app takes only `content://` addresses that belong to another app, so nobody can make it send a file of its own. It takes up to 100 files and 100,000 characters at a time.
+- Nothing is sent without a press on Send, and nothing is shown before the app is unlocked. The only exception is a device in the top row of the share sheet: the press on it is the confirmation, so the files are sent after unlocking.
+- For that reason the top row does not use the ids of the devices. Each one has a random token of 128 bits that only the app and Android know. An app that makes up such an intent without the token gets the usual sheet. The token changes when the device is gone and comes back, and all of them end with the hub address.
+- The names of up to 8 devices are visible in the share sheet and in the menu of the app icon, also while the app is locked.
+
 ## Requests the hub makes
 
 - A health check only uses http and https, follows at most three redirects, ignores proxy settings, gives up after 10 seconds and never reads the body.
@@ -264,7 +280,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - File names from clients are labels only. Paths on disk are generated.
 - The import from tsync cannot write there. Its package for the old side has no call that writes, and a guard ends the program before any other command than a read leaves for the MongoDB. Files are opened for reading inside the storage folder only, links are not followed, and Supabase gets nothing but GET requests.
 - The import takes the address of the old MongoDB from the environment or from a pipe, never from an argument, and removes the password from errors. Its report has counts and ids, never the text of a notification, a rule or a job.
-- A phone keeps downloads and the copies of unfinished uploads in the cache folder of the app, which no backup contains.
+- A phone keeps unfinished downloads and the copies of unfinished uploads in the cache folder of the app, which no backup contains. Finished downloads are there too on an iPhone and before Android 10, or when a folder did not take the file.
 - A phone also keeps the first page of its usual lists there for up to 7 days, with the text of notes and notifications and the first prompt of agent sessions. Only the app can read them, and with the app lock they are read after unlocking. Requests for approval, output of agents and terminals are never kept.
 - The app lock asks again when the app was away for longer than the owner chose: at once, 1, 5 or 30 minutes, with 5 as the usual. The time comes from the clock that counts since the start of the phone, which the settings cannot turn back. Behind the lock transfers, terminals and the connection go on, and a tapped message waits until the owner was recognised.
 - While the lock is on, the list of recent apps shows no picture of the app. Before Android 13 this only works by blocking screenshots, so there it applies only while the app is in the background.
