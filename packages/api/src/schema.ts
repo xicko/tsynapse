@@ -1039,6 +1039,7 @@ export interface components {
       readonly target: string;
     };
     readonly Battery: {
+      /** @description True while the device has power from outside, also when it is full or held at a limit */
       readonly charging: boolean;
       /** Format: int64 */
       readonly level: number;

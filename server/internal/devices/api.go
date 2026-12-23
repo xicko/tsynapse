@@ -19,7 +19,7 @@ const tag = "devices"
 
 type Battery struct {
 	Level      int       `json:"level" minimum:"0" maximum:"100"`
-	Charging   bool      `json:"charging"`
+	Charging   bool      `json:"charging" doc:"True while the device has power from outside, also when it is full or held at a limit"`
 	MeasuredAt time.Time `json:"measuredAt"`
 }
 

@@ -39,6 +39,12 @@ class BatteryTest {
   }
 
   @Test
+  fun `a battery held at a limit on the charger is charging`() {
+    val held = state(80, status = BatteryManager.BATTERY_STATUS_NOT_CHARGING)
+    assertEquals(true, Battery.read(held.putExtra(BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB), 5)?.charging)
+  }
+
+  @Test
   fun `an unknown level is not a measurement`() {
     assertNull(Battery.read(Intent(Intent.ACTION_BATTERY_CHANGED), 5))
     assertNull(Battery.read(state(50, scale = 0), 5))

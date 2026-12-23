@@ -6,9 +6,12 @@ import (
 	"io/fs"
 	"math"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 )
+
+var withPower = []string{"Charging", "Full", "Not charging"}
 
 type supply struct {
 	directory string
@@ -38,7 +41,7 @@ func parsePowerSupplies(files fs.FS) (reading, error) {
 		supplies = append(supplies, supply{
 			directory: entry.Name(),
 			capacity:  min(max(capacity, 0), 100),
-			charging:  readText(files, entry.Name(), "status") == "Charging",
+			charging:  slices.Contains(withPower, readText(files, entry.Name(), "status")),
 		})
 	}
 	if len(supplies) == 0 {

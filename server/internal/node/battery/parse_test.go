@@ -18,8 +18,8 @@ func TestParsePmset(t *testing.T) {
 		"no estimate":      {onBattery + name + "7%; discharging; (no estimate) present: true\n", reading{Level: 7}},
 		"charging":         {onPower + name + "54%; charging; 1:12 remaining present: true\n", reading{Level: 54, Charging: true}},
 		"finishing charge": {onPower + name + "97%; finishing charge; 0:10 remaining present: true\n", reading{Level: 97, Charging: true}},
-		"charged":          {onPower + name + "100%; charged; 0:00 remaining present: true\n", reading{Level: 100}},
-		"held at a limit":  {onPower + name + "80%; AC attached; not charging present: true\n", reading{Level: 80}},
+		"charged":          {onPower + name + "100%; charged; 0:00 remaining present: true\n", reading{Level: 100, Charging: true}},
+		"held at a limit":  {onPower + name + "80%; AC attached; not charging present: true\n", reading{Level: 80, Charging: true}},
 		"with a warning":   {onBattery + name + "4%; discharging; 0:09 remaining present: true\n\tBattery Warning: Early\n", reading{Level: 4}},
 		"next to a UPS": {
 			onPower + " -Back-UPS (id=7654321)\t100%; charging present: true\n" + name + "33%; charging; 2:00 remaining present: true\n",
@@ -61,11 +61,11 @@ func TestParsePowerSupplies(t *testing.T) {
 		},
 		"held at a limit": {
 			[]map[string]string{mains, {"BAT1/type": "Battery", "BAT1/capacity": "80", "BAT1/status": "Not charging"}},
-			reading{Level: 80},
+			reading{Level: 80, Charging: true},
 		},
 		"over full": {
 			[]map[string]string{{"BAT0/type": "Battery", "BAT0/capacity": "103", "BAT0/status": "Full"}},
-			reading{Level: 100},
+			reading{Level: 100, Charging: true},
 		},
 		"two batteries by energy": {
 			[]map[string]string{
@@ -144,7 +144,7 @@ func TestParsePowerStatus(t *testing.T) {
 		"between levels":  {powerStatus{ACLine: 0, BatteryFlag: 0, BatteryLifePercent: 50}, reading{Level: 50}},
 		"charging":        {powerStatus{ACLine: 1, BatteryFlag: 8, BatteryLifePercent: 41}, reading{Level: 41, Charging: true}},
 		"charging low":    {powerStatus{ACLine: 1, BatteryFlag: 10, BatteryLifePercent: 20}, reading{Level: 20, Charging: true}},
-		"full on power":   {powerStatus{ACLine: 1, BatteryFlag: 1, BatteryLifePercent: 100}, reading{Level: 100}},
+		"full on power":   {powerStatus{ACLine: 1, BatteryFlag: 1, BatteryLifePercent: 100}, reading{Level: 100, Charging: true}},
 		"critical, saver": {powerStatus{BatteryFlag: 4, BatteryLifePercent: 3, SystemStatusFlag: 1}, reading{Level: 3}},
 	}
 	for name, test := range tests {

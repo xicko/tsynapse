@@ -3,6 +3,7 @@ package battery
 import "errors"
 
 const (
+	lineOnline      = 1
 	statusCharging  = 1 << 3
 	statusNoBattery = 1 << 7
 	statusUnknown   = 0xff
@@ -26,6 +27,6 @@ func parsePowerStatus(status powerStatus) (reading, error) {
 	}
 	return reading{
 		Level:    min(int(status.BatteryLifePercent), 100),
-		Charging: status.BatteryFlag&statusCharging != 0,
+		Charging: status.ACLine == lineOnline || status.BatteryFlag&statusCharging != 0,
 	}, nil
 }

@@ -26,7 +26,8 @@ internal data class Battery(val level: Int, val charging: Boolean, val measuredA
       if (level < 0 || scale <= 0) return null
       return Battery(
         level = (level * 100 / scale).coerceAtMost(100),
-        charging = state.getIntExtra(BatteryManager.EXTRA_STATUS, -1) in chargingStates,
+        charging = state.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 ||
+          state.getIntExtra(BatteryManager.EXTRA_STATUS, -1) in chargingStates,
         measuredAt = now,
       )
     }

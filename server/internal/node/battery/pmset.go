@@ -21,8 +21,8 @@ func parsePmset(output string) (reading, error) {
 		if err != nil {
 			return reading{}, err
 		}
-		state := strings.TrimSpace(match[2])
-		return reading{Level: min(level, 100), Charging: state == "charging" || state == "finishing charge"}, nil
+		onPower := strings.HasPrefix(output, "Now drawing from 'AC Power'")
+		return reading{Level: min(level, 100), Charging: onPower}, nil
 	}
 	return reading{}, errNoBattery
 }
