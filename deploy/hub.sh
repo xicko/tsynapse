@@ -16,7 +16,7 @@ usage='The tsynapse hub of this computer.
   hub.sh back [--restore]      go back to the version before the last update
   hub.sh remove [--with-data]  remove the hub'
 
-project=${COMPOSE_PROJECT_NAME:-tsynapse}
+project=${TSYNAPSE_PROJECT:-tsynapse}
 port=7420
 here=$(cd "$(dirname "$0")" && pwd)
 home=${TSYNAPSE_HOME:-$HOME/tsynapse}
