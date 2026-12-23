@@ -12,9 +12,10 @@ import { openFile, useFileMenu } from './use-file-menu';
 type FileListRowProps = {
   readonly file: HubFile;
   readonly now: number;
+  readonly shown?: boolean | undefined;
 };
 
-export function FileListRow({ file, now }: FileListRowProps) {
+export function FileListRow({ file, now, shown }: FileListRowProps) {
   const { name, mediaType, sizeBytes, createdAt } = file;
   const from = useDeviceName(file.deviceId);
   const delivery = deliveryOf(file, useDeviceName(file.recipientId));
@@ -35,7 +36,8 @@ export function FileListRow({ file, now }: FileListRowProps) {
           </Text>
         ) : null
       }
-      actions={useFileMenu(file)}
+      shown={shown}
+      actions={useFileMenu(file, shown)}
       onPress={() => openFile(file)}
     />
   );

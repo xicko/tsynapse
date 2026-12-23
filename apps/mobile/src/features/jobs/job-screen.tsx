@@ -21,11 +21,11 @@ function goBack() {
 
 type JobPageProps = {
   readonly jobId: string;
-  readonly onDeleted: () => void;
+  readonly onDelete: () => () => void;
   readonly leave: () => void;
 };
 
-export function JobPage({ jobId, onDeleted, leave }: JobPageProps) {
+export function JobPage({ jobId, onDelete, leave }: JobPageProps) {
   const job = useJob(jobId);
   const now = useNow();
 
@@ -43,7 +43,7 @@ export function JobPage({ jobId, onDeleted, leave }: JobPageProps) {
           <JobRuns
             jobId={jobId}
             now={now}
-            header={<JobCard job={found} now={now} onDeleted={onDeleted} />}
+            header={<JobCard job={found} now={now} onDelete={onDelete} />}
           />
         )}
       </QueryView>
@@ -55,7 +55,7 @@ export function JobScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   return (
     <BesideList list={listPath} itemId={jobId}>
-      <JobPage jobId={jobId} onDeleted={goBack} leave={() => router.replace(listPath)} />
+      <JobPage jobId={jobId} onDelete={() => goBack} leave={() => router.replace(listPath)} />
     </BesideList>
   );
 }

@@ -11,7 +11,7 @@ import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
-import { rememberNeighbor } from '@/navigation/details/list-keys';
+import { leaveShown } from '@/navigation/details/leave-shown';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { hasDetails } from '@/navigation/layout-store';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
@@ -55,9 +55,9 @@ export function NotificationsScreen() {
     if (app) showOnly(app);
   };
   const goOnWithout = (notificationIds: readonly string[]) => {
-    const showNext = rememberNeighbor();
+    const leave = shown && notificationIds.includes(shown) ? leaveShown() : undefined;
     putAway(notificationIds);
-    if (shown && notificationIds.includes(shown) && !showNext()) showItem(undefined);
+    leave?.();
   };
   useItemToOpen((notificationId) => void open(notificationId));
 

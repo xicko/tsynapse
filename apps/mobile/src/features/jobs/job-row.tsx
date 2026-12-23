@@ -42,7 +42,7 @@ export function JobRow({ job, now, shown }: JobRowProps) {
           problem={failureOf(job, now)}
           trailing={null}
           shown={shown}
-          actions={useJobMenu(job)}
+          actions={useJobMenu(job, shown)}
           onPress={() => openJob(job)}
         />
       </View>

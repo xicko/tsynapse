@@ -5,6 +5,9 @@ import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { showFailure } from '@/hub/show-failure';
+import { leaveShown } from '@/navigation/details/leave-shown';
+import { hasDetails } from '@/navigation/layout-store';
+import { openOnTab } from '@/navigation/places';
 
 import { useBrowserDownload, useDeleteFile } from './files-queries';
 import { downloadStore } from './on-device/downloads';
@@ -13,7 +16,8 @@ import { useTransferEngine } from './transfers/use-transfers';
 type NamedFile = Pick<HubFile, 'id' | 'name'>;
 
 export function openFile({ id }: Pick<HubFile, 'id'>): void {
-  void SheetManager.show('file-sheet', { payload: { fileId: id } });
+  if (hasDetails()) openOnTab({ pathname: '/storage', params: { show: id } });
+  else void SheetManager.show('file-sheet', { payload: { fileId: id } });
 }
 
 type After = {
@@ -55,7 +59,7 @@ export function useDownloadWithBrowser({ id, name }: NamedFile) {
   return { download, isPending, error };
 }
 
-export function useFileMenu(file: HubFile): readonly MenuItem[] {
+export function useFileMenu(file: HubFile, shown = false): readonly MenuItem[] {
   const engine = useTransferEngine();
   const { download } = useDownloadWithBrowser(file);
   const { askAndRemove } = useFileRemoval(file);
@@ -79,6 +83,7 @@ export function useFileMenu(file: HubFile): readonly MenuItem[] {
       danger: true,
       run: () =>
         void askAndRemove({
+          ...(shown ? { onSuccess: leaveShown() } : {}),
           onError: (error) => showFailure(`${file.name} was not deleted`, error),
         }),
     },

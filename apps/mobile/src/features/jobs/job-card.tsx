@@ -12,7 +12,7 @@ import { editJob, useJobActions } from './use-job-menu';
 type JobCardProps = {
   readonly job: Job;
   readonly now: number;
-  readonly onDeleted?: () => void;
+  readonly onDelete?: () => () => void;
 };
 
 function nextRun({ enabled, nextRunAt, timeZone }: Job, now: number): string {
@@ -50,7 +50,7 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
   );
 }
 
-export function JobCard({ job, now, onDeleted }: JobCardProps) {
+export function JobCard({ job, now, onDelete }: JobCardProps) {
   const { askAndDelete, deleting, run, running } = useJobActions(job);
 
   return (
@@ -75,7 +75,7 @@ export function JobCard({ job, now, onDeleted }: JobCardProps) {
           px="$3"
           aria-label={`Delete ${job.name}`}
           busy={deleting}
-          onPress={() => void askAndDelete(onDeleted)}
+          onPress={() => void askAndDelete(onDelete?.())}
         >
           Delete
         </Button>

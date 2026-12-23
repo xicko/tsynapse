@@ -3,8 +3,7 @@ import { showToast } from '@tsynapse/ui';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
-import { rememberNeighbor } from '@/navigation/details/list-keys';
-import { showItem } from '@/navigation/details/shown-item';
+import { leaveShown } from '@/navigation/details/leave-shown';
 
 import { AppIcon } from './app-icon';
 import { NotificationActions, NotificationText } from './notification-details';
@@ -15,9 +14,9 @@ import { NotificationView } from './notification-view';
 import { useOneNotification } from './notifications-queries';
 
 function goOnAfterwards() {
-  const showNext = rememberNeighbor();
+  const leave = leaveShown();
   return () => {
-    if (!showNext()) showItem(undefined);
+    leave();
     showToast({ title: 'Notification deleted' });
   };
 }

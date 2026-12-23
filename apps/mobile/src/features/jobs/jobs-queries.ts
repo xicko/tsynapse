@@ -152,11 +152,12 @@ export function useDeleteJob(job: Job) {
   const queryClient = useQueryClient();
   return useSingleMutation({
     mutationKey: jobKeys.remove(job.id),
-    mutationFn: () =>
+    mutationFn: (_goOn: (() => void) | undefined) =>
       ignoreMissing(api.DELETE('/jobs/{jobId}', { params: { path: { jobId: job.id } } })),
-    onSuccess: async () => {
+    onSuccess: async (_, goOn) => {
       await queryClient.cancelQueries({ queryKey: jobKeys.list });
       queryClient.setQueriesData({ queryKey: jobKeys.list }, withoutItem(job.id));
+      goOn?.();
       showToast({ title: `${job.name} deleted` });
     },
     onError: (error) => showFailure(`${job.name} was not deleted`, error),

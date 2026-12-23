@@ -1,28 +1,12 @@
-import type { File as HubFile } from '@tsynapse/api';
-import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, ErrorState, LoadingState, useSheetScrollLimit } from '@tsynapse/ui';
+import { BottomSheet, useSheetScrollLimit } from '@tsynapse/ui';
 import {
   ScrollView,
   SheetManager,
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { Text, YStack } from 'tamagui';
 
-import { failureMessage } from '@/hub/failure';
-import { useProblem } from '@/queries/use-problem';
-import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
-import { useNow } from '@/time/use-now';
-
-import { deliveryDetails, formatBytes } from './file-facts';
-import { FileRow } from './file-row';
-import { useDeviceName, useFile } from './files-queries';
-import { downloadStore } from './on-device/downloads';
-import { DownloadActions } from './transfers/download-actions';
-import { isGone } from './transfers/problems';
-import { isRunning } from './transfers/transfer';
-import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
-import { useDownloadWithBrowser, useFileRemoval } from './use-file-menu';
+import { FileDetails } from './file-details';
 
 const sheetId = 'file-sheet';
 const shareOfScreen = 0.7;
@@ -34,137 +18,16 @@ declare module 'react-native-actions-sheet' {
 }
 
 const close = () => void SheetManager.hide(sheetId);
-
-function Fact({ label, value }: { readonly label: string; readonly value: string | undefined }) {
-  if (!value) return null;
-  return (
-    <YStack gap="$1">
-      <Text fontSize="$2" color="$textMuted">
-        {label}
-      </Text>
-      <Text select="text" wordWrap="break-word">
-        {value}
-      </Text>
-    </YStack>
-  );
-}
-
-function Problem({ error }: { readonly error: unknown }) {
-  if (!error) return null;
-  return (
-    <Text role="alert" fontSize="$3" color="$dangerText">
-      {failureMessage(error)}
-    </Text>
-  );
-}
-
-function BrowserDownload({ file }: { readonly file: HubFile }) {
-  const { download, isPending, error } = useDownloadWithBrowser(file);
-  return (
-    <>
-      <Button
-        justify="flex-start"
-        look="primary"
-        icon={Download}
-        busy={isPending}
-        onPress={() => download({ onSuccess: close })}
-      >
-        Download
-      </Button>
-      <Problem error={error} />
-    </>
-  );
-}
-
-function PhoneDownload({ file }: { readonly file: HubFile }) {
-  const engine = useTransferEngine();
-  const transfer = useDownloadOf(file.id);
-  if (transfer?.phase.name === 'finished') return <DownloadActions transfer={transfer} />;
-  const running = transfer !== undefined && isRunning(transfer);
-  const download = () => {
-    engine.download(file);
-    close();
-  };
-  return (
-    <Button
-      justify="flex-start"
-      look="primary"
-      icon={Download}
-      disabled={running}
-      onPress={download}
-    >
-      {running ? 'Downloading…' : 'Download'}
-    </Button>
-  );
-}
-
-function DeleteButton({ file }: { readonly file: HubFile }) {
-  const { askAndRemove, isPending, error } = useFileRemoval(file);
-  return (
-    <>
-      <Button
-        justify="flex-start"
-        look="dangerSoft"
-        icon={<Trash2 color="$dangerText" />}
-        busy={isPending}
-        onPress={() => void askAndRemove({ onSuccess: close })}
-      >
-        <Text color="$dangerText">{isPending ? 'Deleting…' : 'Delete'}</Text>
-      </Button>
-      <Problem error={error} />
-    </>
-  );
-}
-
-function FileDetails({ file }: { readonly file: HubFile }) {
-  const now = useNow();
-  const deviceName = useDeviceName(file.deviceId);
-  const delivery = deliveryDetails(file, useDeviceName(file.recipientId), now);
-  const { name, mediaType, sizeBytes, sha256, createdAt } = file;
-  const { expiresAt } = file;
-  const expires = expiresAt && `${fullTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
-  return (
-    <YStack gap="$4" pb="$2">
-      <FileRow name={name} mediaType={mediaType} detail={formatBytes(sizeBytes)} whole />
-      <YStack gap="$3">
-        {downloadStore ? <PhoneDownload file={file} /> : <BrowserDownload file={file} />}
-        <DeleteButton file={file} />
-      </YStack>
-      <Fact label="Type" value={mediaType} />
-      <Fact label="From" value={deviceName} />
-      <Fact label="Delivery" value={delivery} />
-      <Fact label="Added" value={`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`} />
-      <Fact label="Expires" value={expires} />
-      <Fact label="SHA-256" value={sha256} />
-    </YStack>
-  );
-}
-
-function FileContent({ fileId }: { readonly fileId: string }) {
-  const { data, error, refetch } = useFile(fileId);
-  const problem = useProblem(error);
-  if (isGone(error)) {
-    return <ErrorState title="This file is gone" message="It was deleted or it expired." />;
-  }
-  if (data) return <FileDetails file={data} />;
-  if (problem) {
-    return (
-      <ErrorState
-        title="Could not load this file"
-        message={problem}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
-  return <LoadingState message="Loading the file…" />;
-}
+const closeAfterwards = () => close;
 
 export function FileSheet({ payload }: SheetProps<'file-sheet'>) {
   const maxHeight = useSheetScrollLimit(shareOfScreen);
   return (
     <BottomSheet id={sheetId} title="File">
       <ScrollView style={{ maxHeight }}>
-        {payload ? <FileContent fileId={payload.fileId} /> : null}
+        {payload ? (
+          <FileDetails fileId={payload.fileId} onStarted={close} onDelete={closeAfterwards} />
+        ) : null}
       </ScrollView>
     </BottomSheet>
   );

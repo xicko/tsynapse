@@ -4,6 +4,7 @@ import { SheetManager } from 'react-native-actions-sheet';
 
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
+import { leaveShown } from '@/navigation/details/leave-shown';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { GroupedList } from '@/queries/grouped-list';
@@ -34,7 +35,7 @@ export function JobsScreen() {
     <ListAndDetails
       shown={shown}
       nothing={noJob}
-      details={(id) => <JobPage jobId={id} onDeleted={showNoJob} leave={showNoJob} />}
+      details={(id) => <JobPage jobId={id} onDelete={leaveShown} leave={showNoJob} />}
     >
       <GroupedList
         query={useJobs()}

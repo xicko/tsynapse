@@ -4,6 +4,7 @@ import { confirm, type MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
+import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
@@ -23,14 +24,14 @@ export function editJob(job: Job): void {
 export function useJobActions(job: Job) {
   const { mutate, isPending } = useDeleteJob(job);
   const run = useRunJob(job);
-  const askAndDelete = async (onDeleted?: () => void) => {
+  const askAndDelete = async (goOn?: () => void) => {
     const agreed = await confirm({
       title: `Delete ${job.name}?`,
       message: 'Its history goes too.',
       confirmLabel: 'Delete',
       destroys: true,
     });
-    if (agreed) mutate(undefined, onDeleted ? { onSuccess: onDeleted } : {});
+    if (agreed) mutate(goOn);
   };
   return {
     askAndDelete,
@@ -40,7 +41,7 @@ export function useJobActions(job: Job) {
   };
 }
 
-export function useJobMenu(job: Job): readonly MenuItem[] {
+export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const { askAndDelete, run, running } = useJobActions(job);
   const { enabled, toggle } = useJobSwitch(job);
   const blocked = running ? 'It is running' : undefined;
@@ -59,7 +60,7 @@ export function useJobMenu(job: Job): readonly MenuItem[] {
       label: 'Delete',
       icon: Trash2,
       danger: true,
-      run: () => void askAndDelete(),
+      run: () => void askAndDelete(shown ? leaveShown() : undefined),
     },
   ];
 }
