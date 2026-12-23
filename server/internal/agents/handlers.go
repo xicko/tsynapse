@@ -88,6 +88,31 @@ func (s *Service) getSession(ctx context.Context, input *PathInput) (*core.Outpu
 	return &core.Output[AgentSession]{Body: toSession(session)}, nil
 }
 
+func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
+	if input.Body.Kept == nil {
+		return s.getSession(ctx, &input.PathInput)
+	}
+	sessionID, err := sessionIDFrom(&input.PathInput)
+	if err != nil {
+		return nil, err
+	}
+	session, err := s.keep(ctx, sessionID, *input.Body.Kept)
+	if err != nil {
+		return nil, problem(err)
+	}
+	return &core.Output[AgentSession]{Body: toSession(session)}, nil
+}
+
+func (s *Service) deleteSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
+	sessionID, err := sessionIDFrom(input)
+	if err != nil {
+		return nil, err
+	}
+	err = s.remove(ctx, sessionID)
+	s.recordOutcome(ctx, deleteAction, sessionID, err)
+	return nil, problem(err)
+}
+
 func (s *Service) stopSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
 	caller, err := callerOf(ctx)
 	if err != nil {
@@ -261,7 +286,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull):
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errNotAsking):
 		return huma.Error503ServiceUnavailable(err.Error())
@@ -285,6 +310,8 @@ func toSession(row store.AgentSession) AgentSession {
 		Unanswered:     row.Unanswered,
 		LastTool:       row.LastTool,
 		QuietSince:     row.QuietSince,
+		Kept:           row.Kept,
+		RemovedThrough: row.RemovedThrough,
 		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,
 		CreatedAt:      row.CreatedAt,

@@ -4,6 +4,7 @@ import { switchState } from '@/changes/switch-state';
 import { useProblem } from '@/queries/use-problem';
 
 import { AnswerTime } from './answer-time';
+import { HistoryTime } from './history-time';
 import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
 
 export function HubSettings() {
@@ -47,6 +48,13 @@ export function HubSettings() {
           onChange={(agentAnswerMinutes) => save({ agentAnswerMinutes })}
         />
       ) : null}
+      {settings?.agentHistoryDays === undefined ? null : (
+        <HistoryTime
+          days={settings.agentHistoryDays}
+          waits={unsaved.agentHistoryDays !== undefined && waits}
+          onChange={(agentHistoryDays) => save({ agentHistoryDays })}
+        />
+      )}
     </>
   );
 }

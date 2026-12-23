@@ -8,6 +8,7 @@ import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
 import { openSession } from '../open-agent';
 import { SessionState, stateLabel } from '../session-state';
+import { useSessionMenu } from '../sessions/use-session-removal';
 import { revealHidden } from '../text/plain-text';
 
 const promptPreview = 300;
@@ -27,12 +28,14 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
     ' · ',
   );
   const when = shortTime(updatedAt, now);
+  const items = useSessionMenu(session, shown);
   return (
     <CardButton
       label={[title, stateLabel({ session, standstill }), place, when, news ? 'new' : '']
         .filter(Boolean)
         .join(', ')}
       shown={shown}
+      menu={{ title: revealHidden(title), items }}
       onPress={() => openSession(session.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">

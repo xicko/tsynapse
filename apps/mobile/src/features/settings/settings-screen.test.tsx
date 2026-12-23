@@ -129,6 +129,16 @@ test('the time that an agent waits is chosen here, and only when the hub knows i
   ]);
 });
 
+test('how long the output of agents is kept is chosen here', async () => {
+  saved = { ...saved, agentHistoryDays: 90 };
+  await open();
+  expect(await screen.findByRole('radio', { name: '90 days' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: 'For ever' }));
+  await waitFor(() => expect(saved.agentHistoryDays).toBe(0));
+  expect(screen.getByRole('radio', { name: 'For ever' })).toBeChecked();
+  expect(screen.getByText(/Nothing goes by itself/)).toBeOnTheScreen();
+});
+
 test('phones ring again at a computer, and an older hub has no such switch', async () => {
   const quiet = () => screen.queryByRole('switch', { name: 'Quiet while a computer is in use' });
   await open();

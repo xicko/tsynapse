@@ -27,21 +27,26 @@ type change struct {
 	touched   bool
 }
 
-func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
-	made := &change{now: s.now()}
-	saving, cancel := context.WithTimeout(ctx, finishTimeout)
+func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {
+	ctx, cancel := context.WithTimeout(ctx, finishTimeout)
 	defer cancel()
-	err := pgx.BeginFunc(saving, s.database, func(tx pgx.Tx) error {
-		ctx := saving
-		made.queries = s.queries.WithTx(tx)
-		session, err := made.queries.LockAgentSession(ctx, sessionID)
+	return pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
+		queries := s.queries.WithTx(tx)
+		session, err := queries.LockAgentSession(ctx, sessionID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errUnknownSession
 		}
 		if err != nil {
 			return fmt.Errorf("lock an agent session: %w", err)
 		}
-		made.session = session
+		return work(ctx, queries, session)
+	})
+}
+
+func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
+	made := &change{now: s.now()}
+	err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
+		made.queries, made.session = queries, session
 		if err := apply(ctx, made); err != nil {
 			return err
 		}

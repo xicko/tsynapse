@@ -13,6 +13,8 @@ import { folderName, policyInShort, providerName } from '../names';
 import { SessionState, stateLabel } from '../session-state';
 import { useDeviceName } from '../use-computers';
 
+import { SessionActions } from './session-actions';
+
 type SessionSummaryProps = {
   readonly session: AgentSession;
   readonly computer: string;
@@ -33,6 +35,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill'>)
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
         <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
       </Facts>
+      <SessionActions session={session} />
     </YStack>
   );
 }

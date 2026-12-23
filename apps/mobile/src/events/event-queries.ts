@@ -60,6 +60,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'file.deleted':
       return [fileKeys.lists, fileKeys.space, fileKeys.detail(event.data.fileId)];
     case 'agent.session.updated':
+    case 'agent.session.deleted':
       return [agentKeys.sessions, agentKeys.session(event.data.sessionId)];
     case 'agent.event.created':
       return [agentKeys.events(event.data.sessionId)];
@@ -79,6 +80,11 @@ export function forgetDeleted(queryClient: QueryClient, event: HubEvent): void {
     queryClient.setQueriesData(
       { queryKey: notificationKeys.lists },
       withoutItem(event.data.notificationId),
+    );
+  } else if (event.type === 'agent.session.deleted') {
+    queryClient.setQueriesData(
+      { queryKey: agentKeys.recentSessions },
+      withoutItem(event.data.sessionId),
     );
   } else if (event.type === 'file.deleted') {
     queryClient.setQueriesData({ queryKey: fileKeys.lists }, withoutItem(event.data.fileId));

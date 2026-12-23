@@ -14,7 +14,7 @@ const saveLimit = 20_000;
 
 export type SettingsChange = Pick<
   UpdateSettingsInputBody,
-  'agentAnswerMinutes' | 'alertsEnabled' | 'quietWhileInUse' | 'wakeEnabled'
+  'agentAnswerMinutes' | 'agentHistoryDays' | 'alertsEnabled' | 'quietWhileInUse' | 'wakeEnabled'
 >;
 
 export function useSettings() {

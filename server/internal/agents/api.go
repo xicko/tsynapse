@@ -45,6 +45,8 @@ type AgentSession struct {
 	LastTool       string     `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`
 	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
 	QuietSince     *time.Time `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
+	Kept           bool       `json:"kept" required:"false" doc:"The session and its output are never removed because of their age"`
+	RemovedThrough int64      `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
@@ -81,6 +83,13 @@ type ListInput struct {
 
 type PathInput struct {
 	SessionID string `path:"sessionId" format:"uuid"`
+}
+
+type ChangeSessionInput struct {
+	PathInput
+	Body struct {
+		Kept *bool `json:"kept,omitempty" doc:"Keep the session and its output, however old they get"`
+	}
 }
 
 type AgentMessageInput struct {
@@ -165,6 +174,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first unless another order is asked for", http.StatusOK), s.listSessions)
 	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)
+	huma.Register(api, core.Operation("change-agent-session", http.MethodPatch, "/agent-sessions/{sessionId}", tag, "Keep an agent session, or let it go with its age", http.StatusOK), s.changeSession)
+	huma.Register(api, core.Operation("delete-agent-session", http.MethodDelete, "/agent-sessions/{sessionId}", tag, "Delete an agent session that does not work, with everything it did", http.StatusNoContent), s.deleteSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
 	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)

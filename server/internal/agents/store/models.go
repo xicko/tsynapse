@@ -76,4 +76,6 @@ type AgentSession struct {
 	ToldAway       bool
 	RequestKey     *string
 	Position       int32
+	Kept           bool
+	RemovedThrough int64
 }

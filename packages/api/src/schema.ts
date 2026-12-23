@@ -118,10 +118,12 @@ export interface paths {
     readonly get: operations['get-agent-session'];
     readonly put?: never;
     readonly post?: never;
-    readonly delete?: never;
+    /** Delete an agent session that does not work, with everything it did */
+    readonly delete: operations['delete-agent-session'];
     readonly options?: never;
     readonly head?: never;
-    readonly patch?: never;
+    /** Keep an agent session, or let it go with its age */
+    readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
   readonly '/agent-sessions/{sessionId}/events': {
@@ -1536,6 +1538,8 @@ export interface components {
       readonly groupId?: string;
       /** Format: uuid */
       readonly id: string;
+      /** @description The session and its output are never removed because of their age */
+      readonly kept?: boolean;
       /**
        * Format: int64
        * @description The sequence of the newest event, 0 before the first one
@@ -1552,6 +1556,11 @@ export interface components {
        * @description Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life
        */
       readonly quietSince?: string;
+      /**
+       * Format: int64
+       * @description The events up to this sequence were removed, because the session did not change for a long time
+       */
+      readonly removedThrough?: number;
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       readonly title: string;
@@ -1668,6 +1677,10 @@ export interface components {
       readonly body: string;
       readonly title: string;
       readonly urgent?: boolean;
+    };
+    readonly ChangeSessionInputBody: {
+      /** @description Keep the session and its output, however old they get */
+      readonly kept?: boolean;
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -2663,6 +2676,11 @@ export interface components {
        * @description How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter
        */
       readonly agentAnswerMinutes?: number;
+      /**
+       * Format: int32
+       * @description How long the output of an agent session is kept after its last change, 0 for ever
+       */
+      readonly agentHistoryDays?: number;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
@@ -2747,6 +2765,8 @@ export interface components {
     readonly UpdateSettingsInputBody: {
       /** Format: int32 */
       readonly agentAnswerMinutes?: number;
+      /** Format: int32 */
+      readonly agentHistoryDays?: number;
       readonly alertsEnabled?: boolean;
       readonly quietWhileInUse?: boolean;
       readonly wakeEnabled?: boolean;
@@ -2868,6 +2888,7 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
+export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
@@ -3215,6 +3236,70 @@ export interface operations {
       readonly cookie?: never;
     };
     readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeSessionInputBody'];
+      };
+    };
     readonly responses: {
       /** @description OK */
       readonly 200: {

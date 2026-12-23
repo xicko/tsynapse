@@ -11,7 +11,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, updated_at FROM settings
+SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, updated_at FROM settings
 `
 
 type GetSettingsRow struct {
@@ -19,6 +19,7 @@ type GetSettingsRow struct {
 	WakeEnabled        bool
 	AgentAnswerMinutes int32
 	QuietWhileInUse    bool
+	AgentHistoryDays   int32
 	UpdatedAt          time.Time
 }
 
@@ -30,6 +31,7 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.WakeEnabled,
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
+		&i.AgentHistoryDays,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -41,8 +43,9 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     wake_enabled = coalesce($2, wake_enabled),
     agent_answer_minutes = coalesce($3, agent_answer_minutes),
     quiet_while_in_use = coalesce($4, quiet_while_in_use),
+    agent_history_days = coalesce($5, agent_history_days),
     updated_at = now()
-RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, updated_at
+RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, updated_at
 `
 
 type UpdateSettingsParams struct {
@@ -50,6 +53,7 @@ type UpdateSettingsParams struct {
 	WakeEnabled        *bool
 	AgentAnswerMinutes *int32
 	QuietWhileInUse    *bool
+	AgentHistoryDays   *int32
 }
 
 type UpdateSettingsRow struct {
@@ -57,6 +61,7 @@ type UpdateSettingsRow struct {
 	WakeEnabled        bool
 	AgentAnswerMinutes int32
 	QuietWhileInUse    bool
+	AgentHistoryDays   int32
 	UpdatedAt          time.Time
 }
 
@@ -66,6 +71,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.WakeEnabled,
 		arg.AgentAnswerMinutes,
 		arg.QuietWhileInUse,
+		arg.AgentHistoryDays,
 	)
 	var i UpdateSettingsRow
 	err := row.Scan(
@@ -73,6 +79,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.WakeEnabled,
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
+		&i.AgentHistoryDays,
 		&i.UpdatedAt,
 	)
 	return i, err

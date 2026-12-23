@@ -69,6 +69,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'file.arrivals.cleared': ['arrivals'],
   'file.deleted': ['files', 'file', 'space'],
   'agent.session.updated': ['runningSessions', 'recentSessions', 'session'],
+  'agent.session.deleted': ['runningSessions', 'recentSessions', 'session'],
   'agent.event.created': ['sessionEvents'],
   'agent.approval.updated': ['approvals', 'approval'],
   'backups.updated': ['backups'],
@@ -114,6 +115,7 @@ test.each([
   ['note.deleted', noteKeys.list],
   ['notification.deleted', notificationKeys.list({ deviceId: 'a' })],
   ['file.deleted', fileKeys.list('photo')],
+  ['agent.session.deleted', agentKeys.recentSessions],
 ] as const)('%s takes the item out of the loaded pages', (type, queryKey) => {
   const queryClient = new QueryClient();
   queryClient.setQueryData(queryKey, pages);

@@ -32,12 +32,14 @@ function keyOf(row: TimelineRow): string {
   return row === 'news' ? row : String(row.sequence);
 }
 
-function EarlierHeader({ available, loading, failed, load }: EarlierEvents) {
+function EarlierHeader({ available, removed, loading, failed, load }: EarlierEvents) {
   if (loading) return <Spinner p="$3" color="$color" />;
   if (!available) {
     return (
       <Text text="center" fontSize="$1" color="$textMuted">
-        The start of the session
+        {removed
+          ? 'What happened before was removed because of its age'
+          : 'The start of the session'}
       </Text>
     );
   }

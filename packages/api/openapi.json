@@ -330,6 +330,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kept": {
+            "description": "The session and its output are never removed because of their age",
+            "type": "boolean"
+          },
           "lastSequence": {
             "description": "The sequence of the newest event, 0 before the first one",
             "format": "int64",
@@ -355,6 +359,11 @@
             "description": "Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life",
             "format": "date-time",
             "type": "string"
+          },
+          "removedThrough": {
+            "description": "The events up to this sequence were removed, because the session did not change for a long time",
+            "format": "int64",
+            "type": "integer"
           },
           "state": {
             "enum": [
@@ -699,6 +708,16 @@
           "title",
           "body"
         ],
+        "type": "object"
+      },
+      "ChangeSessionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kept": {
+            "description": "Keep the session and its output, however old they get",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "Commands": {
@@ -3387,6 +3406,11 @@
             "format": "int32",
             "type": "integer"
           },
+          "agentHistoryDays": {
+            "description": "How long the output of an agent session is kept after its last change, 0 for ever",
+            "format": "int32",
+            "type": "integer"
+          },
           "alertsEnabled": {
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
@@ -3651,6 +3675,12 @@
             "format": "int32",
             "maximum": 1440,
             "minimum": 10,
+            "type": "integer"
+          },
+          "agentHistoryDays": {
+            "format": "int32",
+            "maximum": 3650,
+            "minimum": 0,
             "type": "integer"
           },
           "alertsEnabled": {
@@ -4259,6 +4289,39 @@
       }
     },
     "/agent-sessions/{sessionId}": {
+      "delete": {
+        "operationId": "delete-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete an agent session that does not work, with everything it did",
+        "tags": [
+          "agents"
+        ]
+      },
       "get": {
         "operationId": "get-agent-session",
         "parameters": [
@@ -4295,6 +4358,56 @@
           }
         },
         "summary": "Read an agent session",
+        "tags": [
+          "agents"
+        ]
+      },
+      "patch": {
+        "operationId": "change-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSessionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep an agent session, or let it go with its age",
         "tags": [
           "agents"
         ]

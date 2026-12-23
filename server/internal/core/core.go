@@ -142,6 +142,7 @@ type SettingsValues struct {
 	WakeEnabled     bool
 	AgentAnswer     time.Duration
 	QuietWhileInUse bool
+	AgentHistory    time.Duration
 }
 
 type Settings interface {

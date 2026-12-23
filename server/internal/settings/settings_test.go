@@ -75,3 +75,27 @@ func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
 	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"wakeEnabled": true}).Code, http.StatusOK)
 	wantMinutes(60)
 }
+
+func TestTheOwnerChoosesHowLongAgentsAreRemembered(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	wantDays := func(want int32) {
+		t.Helper()
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown := coretest.Decode[map[string]any](t, api.Get("/settings").Body.Bytes())["agentHistoryDays"]
+		if shown != float64(want) || current.AgentHistory != time.Duration(want)*24*time.Hour {
+			t.Fatalf("output is kept %v days and %s, want %d days", shown, current.AgentHistory, want)
+		}
+	}
+	wantDays(90)
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentHistoryDays": -1}).Code, http.StatusUnprocessableEntity)
+	for _, days := range []int32{30, 0, 365} {
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentHistoryDays": days}).Code, http.StatusOK)
+		wantDays(days)
+	}
+}

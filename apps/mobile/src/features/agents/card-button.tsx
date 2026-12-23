@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, menuTrigger, type MenuItem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
@@ -10,15 +10,24 @@ type CardButtonProps = {
   readonly onPress: () => void;
   readonly urgent?: boolean;
   readonly shown?: boolean | undefined;
+  readonly menu?: { readonly title: string; readonly items: readonly MenuItem[] };
   readonly children: ReactNode;
 };
 
-export function CardButton({ label, onPress, urgent = false, shown, children }: CardButtonProps) {
+export function CardButton({
+  label,
+  onPress,
+  urgent = false,
+  shown,
+  menu,
+  children,
+}: CardButtonProps) {
   const usual = urgent ? '$warningBorder' : '$borderColor';
   return (
     <Button
       aria-label={label}
       {...(shown === undefined ? {} : { 'aria-current': shown })}
+      {...(menu ? menuTrigger(menu.title, menu.items) : {})}
       height="auto"
       justify="flex-start"
       p="$4"

@@ -23,6 +23,7 @@ const (
 	FileArrived           Type = "file.arrived"
 	FileArrivalsCleared   Type = "file.arrivals.cleared"
 	AgentSessionUpdated   Type = "agent.session.updated"
+	AgentSessionDeleted   Type = "agent.session.deleted"
 	AgentEventCreated     Type = "agent.event.created"
 	AgentApprovalUpdated  Type = "agent.approval.updated"
 	BackupsUpdated        Type = "backups.updated"

@@ -33,6 +33,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		WakeEnabled:     row.WakeEnabled,
 		AgentAnswer:     time.Duration(row.AgentAnswerMinutes) * time.Minute,
 		QuietWhileInUse: row.QuietWhileInUse,
+		AgentHistory:    time.Duration(row.AgentHistoryDays) * 24 * time.Hour,
 	}, nil
 }
 

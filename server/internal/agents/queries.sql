@@ -25,7 +25,7 @@ SELECT * FROM agent_sessions WHERE id = $1 FOR UPDATE;
 -- name: ListRunningAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id')
-    AND state IN ('starting', 'working', 'waiting', 'idle')
+    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND resume_token = ''))
     AND node_instance <> sqlc.arg('node_instance')
 ORDER BY id;
 
@@ -73,6 +73,48 @@ SET state = $2,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;
+
+-- name: KeepAgentSession :one
+UPDATE agent_sessions SET kept = $2 WHERE id = $1 RETURNING *;
+
+-- name: DeleteAgentSession :exec
+DELETE FROM agent_sessions WHERE id = $1;
+
+-- name: ListAgentSessionsWithOldOutput :many
+SELECT id FROM agent_sessions
+WHERE updated_at < sqlc.arg('changed_before')
+    AND NOT kept
+    AND state IN ('idle', 'stopped', 'failed')
+    AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
+        OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id))
+ORDER BY updated_at;
+
+-- name: ListForgottenAgentSessions :many
+SELECT id FROM agent_sessions
+WHERE updated_at < sqlc.arg('changed_before')
+    AND NOT kept
+    AND state IN ('idle', 'stopped', 'failed')
+ORDER BY updated_at;
+
+-- name: RemoveAgentEvents :one
+WITH removed AS (
+    DELETE FROM agent_events
+    WHERE agent_events.session_id = sqlc.arg('session_id')
+        AND agent_events.sequence IN (
+            SELECT oldest.sequence FROM agent_events AS oldest
+            WHERE oldest.session_id = sqlc.arg('session_id')
+            ORDER BY oldest.sequence
+            LIMIT sqlc.arg('row_limit')::bigint
+        )
+    RETURNING agent_events.sequence
+)
+SELECT count(*) AS removed, coalesce(max(sequence), 0)::bigint AS last FROM removed;
+
+-- name: NoteRemovedAgentEvents :exec
+UPDATE agent_sessions SET removed_through = $2 WHERE id = $1;
+
+-- name: RemoveAgentApprovals :exec
+DELETE FROM agent_approvals WHERE session_id = $1;
 
 -- name: CreateAgentEvents :copyfrom
 INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at)

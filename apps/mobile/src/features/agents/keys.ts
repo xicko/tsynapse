@@ -20,6 +20,8 @@ export const agentKeys = {
   send: (sessionId: string) => ['agents', 'send', sessionId],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],
+  keep: (sessionId: string) => ['agents', 'keep', sessionId],
+  remove: (sessionId: string) => ['agents', 'remove', sessionId],
   stop: (sessionId: string) => ['agents', 'stop', sessionId],
   decide: (approvalId: string) => ['agents', 'decide', approvalId],
 } as const;

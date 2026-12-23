@@ -62,7 +62,7 @@ func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, t
 		}
 		return core.Message{
 			Body: body,
-			Key:  "session:" + session.ID.String(),
+			Key:  sessionKey(session),
 			Data: map[string]string{"sessionId": session.ID.String()},
 		}
 	})
@@ -72,10 +72,14 @@ func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSessio
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body: "Your message was not delivered to " + computer,
-			Key:  "session:" + session.ID.String(),
+			Key:  sessionKey(session),
 			Data: map[string]string{"sessionId": session.ID.String()},
 		}
 	})
+}
+
+func sessionKey(session store.AgentSession) string {
+	return "session:" + session.ID.String()
 }
 
 func approvalKey(approval store.AgentApproval) string {
@@ -86,7 +90,7 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:            ended.on(computer),
-			Key:             "session:" + session.ID.String(),
+			Key:             sessionKey(session),
 			Data:            map[string]string{"sessionId": session.ID.String()},
 			OnComputers:     true,
 			ExcludeDeviceID: ended.deviceID,
