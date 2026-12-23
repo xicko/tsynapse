@@ -132,7 +132,7 @@ func TestWhatChangedInTsynapseStays(t *testing.T) {
 		t.Fatalf("the import undid a change:\n%s\nwas\n%s", after, before)
 	}
 	for _, kind := range []string{kindRules, kindJobs, kindFiles, kindNotifications} {
-		if gone := w.section(report, kind).Gone; gone != 1 {
+		if gone := report.section(kind).Gone; gone != 1 {
 			t.Errorf("%s: %d imported items are gone, want 1", kind, gone)
 		}
 	}
@@ -199,7 +199,7 @@ func TestAStoppedImportGoesOn(t *testing.T) {
 		t.Fatalf("Run() = %v, finished %t, want a cancellation", err, report.Finished)
 	}
 	stored := w.count("SELECT count(*) FROM notifications")
-	if counted := w.section(report, kindNotifications).Imported; stored == 0 || stored >= more || counted != stored {
+	if counted := report.section(kindNotifications).Imported; stored == 0 || stored >= more || counted != stored {
 		t.Fatalf("%d notifications were stored and %d counted before the stop", stored, counted)
 	}
 	second := countsOf(w.run())[kindNotifications]

@@ -141,6 +141,14 @@ SELECT @kind, @source_id, id::text, 'imported' FROM finished;
 -- name: DropFile :execrows
 DELETE FROM files WHERE id = @id AND completed_at IS NULL;
 
+-- name: ForgetLostFiles :many
+DELETE FROM tsync_imports
+WHERE kind = @kind
+  AND source_id = ANY(@source_ids::text[])
+  AND outcome = 'imported'
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id::text = tsync_imports.target_id)
+RETURNING source_id;
+
 -- name: ImportNotification :one
 WITH stored AS (
     INSERT INTO notifications (id, device_id, platform, app_id, title, body, conversation, posted_at, created_at)

@@ -232,6 +232,11 @@ func (r *run) importAll(ctx context.Context, report *Report) error {
 			return err
 		}
 	}
+	if r.queries != nil {
+		if err := r.repeatLostFiles(ctx, report.section(kindFiles), found.files); err != nil {
+			return err
+		}
+	}
 	return r.checkCounts(ctx, report, before)
 }
 

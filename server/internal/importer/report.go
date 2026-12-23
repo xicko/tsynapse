@@ -44,6 +44,15 @@ type Finding struct {
 	IDs   []string
 }
 
+func (r Report) section(kind string) *Section {
+	for _, section := range r.Sections {
+		if section.Kind == kind {
+			return section
+		}
+	}
+	return &Section{Kind: kind}
+}
+
 func (s *Section) SkippedCount() int {
 	count := 0
 	for _, finding := range s.Skipped {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -57,6 +58,38 @@ func (r *run) takeFile(ctx context.Context, item tsync.File) (verdict, error) {
 		return decision, err
 	}
 	return verdict{}, errSweptAway
+}
+
+func (r *run) repeatLostFiles(ctx context.Context, section *Section, items []tsync.File) error {
+	copied := []string{}
+	for id, when := range r.records[kindFiles] {
+		if when == recordedNow {
+			copied = append(copied, id)
+		}
+	}
+	for range copyAttempts {
+		lost, err := r.queries.ForgetLostFiles(ctx, store.ForgetLostFilesParams{Kind: kindFiles, SourceIds: copied})
+		if err != nil {
+			return fmt.Errorf("look for lost files: %w", err)
+		}
+		if len(lost) == 0 {
+			return nil
+		}
+		for _, item := range items {
+			if !slices.Contains(lost, item.ID) {
+				continue
+			}
+			decision, err := r.takeFile(ctx, item)
+			if err != nil {
+				return fmt.Errorf("import files %s again: %w", item.ID, err)
+			}
+			if decision.outcome != outcomeImported {
+				section.Imported--
+				section.Skipped = noted(section.Skipped, decision.reason, item.ID)
+			}
+		}
+	}
+	return errSweptAway
 }
 
 func (r *run) planFile(ctx context.Context, item tsync.File, expected []byte, room int64, decision verdict) (verdict, error) {

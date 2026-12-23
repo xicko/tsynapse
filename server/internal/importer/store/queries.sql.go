@@ -141,6 +141,40 @@ func (q *Queries) FinishFile(ctx context.Context, arg FinishFileParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const forgetLostFiles = `-- name: ForgetLostFiles :many
+DELETE FROM tsync_imports
+WHERE kind = $1
+  AND source_id = ANY($2::text[])
+  AND outcome = 'imported'
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id::text = tsync_imports.target_id)
+RETURNING source_id
+`
+
+type ForgetLostFilesParams struct {
+	Kind      string
+	SourceIds []string
+}
+
+func (q *Queries) ForgetLostFiles(ctx context.Context, arg ForgetLostFilesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, forgetLostFiles, arg.Kind, arg.SourceIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var source_id string
+		if err := rows.Scan(&source_id); err != nil {
+			return nil, err
+		}
+		items = append(items, source_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFileStoreID = `-- name: GetFileStoreID :one
 SELECT id FROM file_store
 `

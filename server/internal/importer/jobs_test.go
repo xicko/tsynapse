@@ -33,7 +33,7 @@ func TestImportedJobsAreOffAndCanBeSwitchedOn(t *testing.T) {
 	)
 	report := w.run()
 	if got := countsOf(report)[kindJobs]; got != (counts{found: 5, imported: 5}) {
-		t.Fatalf("counted %+v, %+v", got, w.section(report, kindJobs).Skipped)
+		t.Fatalf("counted %+v, %+v", got, report.section(kindJobs).Skipped)
 	}
 	if remarks := strings.Join(report.Remarks, "\n"); !strings.Contains(remarks, "5 of the jobs in this run are switched on in tsync") || !strings.Contains(remarks, "Asia/Tokyo") {
 		t.Errorf("the remarks are %s", remarks)
@@ -102,7 +102,7 @@ func TestJobsThatCannotBeImported(t *testing.T) {
 
 func (w *world) wantReason(report Report, kind, reason string) {
 	w.t.Helper()
-	for _, finding := range w.section(report, kind).Skipped {
+	for _, finding := range report.section(kind).Skipped {
 		if strings.Contains(finding.Text, reason) {
 			return
 		}
@@ -129,6 +129,23 @@ func TestNamesOfJobs(t *testing.T) {
 	}
 	if w.count("SELECT count(*) FROM jobs WHERE char_length(parameters ->> 'message') = 500") != 3 {
 		t.Error("the long messages were not cut to the limit of the API")
+	}
+}
+
+func TestANameThatIsTakenDuringTheImport(t *testing.T) {
+	w := newWorld(t)
+	current, err := w.importer.prepare(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer current.close()
+	w.execute("INSERT INTO jobs (name, kind, schedule) VALUES ('Drink', 'reminder', '0 9 * * *')")
+	decision, err := current.takeJob(t.Context(), tsync.Job{ID: "a", Name: "Drink", Kind: oldReminder, Schedule: "0 9 * * *"})
+	if err != nil || decision.outcome != outcomeImported {
+		t.Fatalf("takeJob() = %+v, %v", decision, err)
+	}
+	if w.count("SELECT count(*) FROM jobs WHERE name = 'Drink (tsync)'") != 1 || w.count("SELECT count(*) FROM jobs") != 2 {
+		t.Error("the job did not get a name of its own")
 	}
 }
 

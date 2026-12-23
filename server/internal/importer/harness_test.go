@@ -237,23 +237,14 @@ func countsOf(report Report) map[string]counts {
 	return all
 }
 
-func (w *world) section(report Report, kind string) *Section {
-	w.t.Helper()
-	index := slices.IndexFunc(report.Sections, func(section *Section) bool { return section.Kind == kind })
-	if index < 0 {
-		w.t.Fatalf("the report has no %s", kind)
-	}
-	return report.Sections[index]
-}
-
 func (w *world) wantSkipped(report Report, kind, id, reason string) {
 	w.t.Helper()
-	w.wantFinding(w.section(report, kind).Skipped, id, reason)
+	w.wantFinding(report.section(kind).Skipped, id, reason)
 }
 
 func (w *world) wantNote(report Report, kind, id, note string) {
 	w.t.Helper()
-	w.wantFinding(w.section(report, kind).Notes, id, note)
+	w.wantFinding(report.section(kind).Notes, id, note)
 }
 
 func (w *world) wantFinding(findings []Finding, id, text string) {

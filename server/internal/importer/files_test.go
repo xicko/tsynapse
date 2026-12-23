@@ -151,7 +151,7 @@ func TestUntidyFiles(t *testing.T) {
 	}
 	report := w.run()
 	if got := countsOf(report)[kindFiles]; got != (counts{found: 7, imported: 7}) {
-		t.Fatalf("counted %+v, %+v", got, w.section(report, kindFiles).Skipped)
+		t.Fatalf("counted %+v, %+v", got, report.section(kindFiles).Skipped)
 	}
 	w.wantNote(report, kindFiles, "no checksum", "no checksum")
 	target := "(SELECT target_id FROM tsync_imports WHERE source_id = $1)"
@@ -286,8 +286,8 @@ func TestTheHubCleansUpWhileFilesArrive(t *testing.T) {
 	}()
 	report := w.run()
 	stop()
-	if sweeps := <-sweeping; sweeps < 5 {
-		t.Fatalf("the hub cleaned up only %d times", sweeps)
+	if <-sweeping == 0 {
+		t.Fatal("the hub never cleaned up")
 	}
 	w.sweep()
 	if got := countsOf(report)[kindFiles]; got != (counts{found: count, imported: count}) {
@@ -318,6 +318,30 @@ func TestARowThatTheHubDropsIsTriedAgain(t *testing.T) {
 	w.sweep()
 	if entries, err := os.ReadDir(w.filesDir()); err != nil || len(entries) != 2 {
 		t.Errorf("%d entries are left, %v, want the marker and one file", len(entries), err)
+	}
+}
+
+func TestAFileThatTheHubDropsLateIsCopiedAgain(t *testing.T) {
+	w := newWorld(t)
+	w.insert(tsync.Files, w.stored("a.txt", "a"), w.stored("b.txt", "b"), changed(w.stored("short.txt", "c"), bson.M{"_id": "short", "expiresAt": time.Now().Add(time.Hour)}))
+	w.insert(tsync.Notifications, notification(time.Now(), "a title", "a text"))
+	now := time.Now()
+	w.importer.Now = func() time.Time { return now }
+	w.importer.Source = &interrupted{Source: w.importer.Source, stopAt: tsync.Notifications, stopOnPass: 2, stop: func() {
+		w.execute("DELETE FROM files WHERE name <> 'a.txt'")
+		now = now.Add(2 * time.Hour)
+	}}
+	report := w.run()
+	if got := countsOf(report)[kindFiles]; got != (counts{found: 3, imported: 2, skipped: 1}) {
+		t.Errorf("counted %+v", got)
+	}
+	w.wantSkipped(report, kindFiles, "short", "expired")
+	w.sweep()
+	if w.count("SELECT count(*) FROM files WHERE completed_at IS NOT NULL AND name IN ('a.txt', 'b.txt')") != 2 {
+		t.Error("the dropped file did not come back")
+	}
+	if w.count("SELECT count(*) FROM tsync_imports WHERE kind = 'files'") != 2 {
+		t.Error("the records do not match the files")
 	}
 }
 

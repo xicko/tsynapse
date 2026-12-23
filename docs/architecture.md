@@ -56,7 +56,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 
 `importer/tsync` is the only package that knows the old system, and it can only read. It reads the live MongoDB, the storage folder and Supabase, and turns untidy documents into plain records. `importer` plans each record in memory. With `--apply` it writes the row and a record of its origin in one statement, so a stop between the two is not possible.
 
-A file is copied to a draft first, which the cleanup of the hub does not touch. Then an unfinished upload is announced, the draft gets the name of that upload, and the upload is completed. At each moment the hub sees either nothing or an upload like any other, so both can run at the same time. The guide is [import-tsync.md](import-tsync.md).
+A file is copied to a draft first, which the cleanup of the hub does not touch. Then an unfinished upload is announced, the draft gets the name of that upload, and the upload is completed. At each moment the hub sees either nothing or an upload like any other, so both can run at the same time. At the end the import looks for files that a cleanup dropped at just the wrong moment, and copies them again. The guide is [import-tsync.md](import-tsync.md).
 
 ## The node link
 
