@@ -31,10 +31,11 @@ internal class Widgets(
     return manager.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null)
   }
 
-  suspend fun refresh() = refreshing.withLock {
+  suspend fun refresh(): Boolean = refreshing.withLock {
     val hubUrl = settings.hubUrl
-    if (hubUrl != null) Source.entries.filter(::isUsed).forEach { fetch(hubUrl, it) }
+    val answered = hubUrl == null || Source.entries.filter(::isUsed).map { fetch(hubUrl, it) }.all { it }
     paint()
+    answered
   }
 
   @Synchronized
@@ -49,11 +50,12 @@ internal class Widgets(
     return firstToExpire.expiresAt - now() + 1_000
   }
 
-  private suspend fun fetch(hubUrl: String, source: Source) {
+  private suspend fun fetch(hubUrl: String, source: Source): Boolean {
     val listing = hub.read(hubUrl, source.path, source.query)?.let { source.take(it, now()) }
       ?: saved(source)?.copy(missed = true)
       ?: Listing(takenAt = 0, items = emptyList(), missed = true)
     settings.rememberListing(hubUrl, source.setting, listing.toJson())
+    return !listing.missed
   }
 
   private fun saved(source: Source): Listing? = settings.listing(source.setting)?.let(Listing::read)

@@ -53,10 +53,7 @@ internal class ConnectionWorker(context: Context, parameters: WorkerParameters) 
 }
 
 internal class WidgetWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
-  override suspend fun run(services: Services): Boolean {
-    services.updateWidgets()
-    return true
-  }
+  override suspend fun run(services: Services): Boolean = services.updateWidgets()
 }
 
 internal class CleanupWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {

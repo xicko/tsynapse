@@ -35,6 +35,7 @@ internal fun Listing.devices(): List<DeviceLine> = items
   .mapNotNull { orNull { readDevice(it) } }
   .sortedWith(
     compareByDescending<DeviceLine> { it.online }
+      .thenByDescending { it.online && it.charge != null }
       .thenByDescending { if (it.online) 0 else it.lastSeenAt ?: 0 }
       .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
   )

@@ -53,6 +53,7 @@ internal class WorkSchedule(context: Context) {
 
   fun refreshWidgets() {
     val request = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
     }

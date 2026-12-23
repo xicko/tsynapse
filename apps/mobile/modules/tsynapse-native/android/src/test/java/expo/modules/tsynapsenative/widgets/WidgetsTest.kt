@@ -1,13 +1,17 @@
 package expo.modules.tsynapsenative.widgets
 
 import android.appwidget.AppWidgetManager
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.work.ListenableWorker.Result
+import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.schedule.WidgetWorker
 import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -25,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowNetwork
 import java.util.concurrent.TimeUnit.HOURS
 import java.util.concurrent.TimeUnit.MINUTES
 
@@ -113,8 +118,9 @@ class WidgetsTest {
     view(id).findViewById<TextView>(R.id.tsynapse_widget_note).takeIf { it.visibility == View.VISIBLE }?.text?.toString()
 
   @Test
-  fun `shows the other devices, first what is on`() {
+  fun `shows the other devices, first what is on and what has a battery`() {
     devices = listOf(
+      device("a server", online = true),
       device("long away", online = false, seenAt = now - HOURS.toMillis(80)),
       device("this phone", online = true, battery = battery(50)),
       device("Tablet", online = true, battery = battery(12)),
@@ -124,10 +130,10 @@ class WidgetsTest {
     services.useHub(test.hub.url)
     val id = add(Source.DEVICES, height = 400f)
     refresh()
-    assertEquals(listOf("laptop", "Tablet", "just gone", "long away"), rows(id).map { it.first() })
+    assertEquals(listOf("laptop", "Tablet", "a server", "just gone", "long away"), rows(id).map { it.first() })
     assertEquals(listOf("laptop", "83%"), rows(id)[0])
-    assertTrue(rows(id)[2][1].startsWith("Seen "))
-    assertEquals("2 online", text(id, R.id.tsynapse_widget_summary))
+    assertTrue(rows(id)[3][1].startsWith("Seen "))
+    assertEquals("3 online", text(id, R.id.tsynapse_widget_summary))
     assertEquals(null, note(id))
   }
 
@@ -188,6 +194,27 @@ class WidgetsTest {
     test.hub.respond = ::answer
     refresh()
     assertEquals(null, note(id))
+  }
+
+  @Test
+  fun `asks again by itself while the hub is away`() = runBlocking {
+    services.useHub(test.hub.url)
+    add(Source.DEVICES)
+    val worker = TestListenableWorkerBuilder<WidgetWorker>(context).build()
+    test.hub.respond = { TestHub.problem(503) }
+    assertEquals(Result.retry(), worker.doWork())
+    test.hub.respond = ::answer
+    assertEquals(Result.success(), worker.doWork())
+  }
+
+  @Test
+  fun `a new network refreshes them`() {
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    devices = listOf(device("laptop", online = true))
+    val networks = shadowOf(context.getSystemService(ConnectivityManager::class.java))
+    networks.networkCallbacks.forEach { it.onAvailable(ShadowNetwork.newInstance(7)) }
+    waitUntil("the widget shows the laptop") { rows(id).size == 1 }
   }
 
   @Test

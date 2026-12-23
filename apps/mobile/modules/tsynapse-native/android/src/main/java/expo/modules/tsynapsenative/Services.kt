@@ -110,7 +110,7 @@ internal class Services(
     deliverLater = schedule::deliver,
   )
   val widgets = Widgets(context, settings, hub)
-  private val network = NetworkWatch(context, mirror::networkArrived)
+  private val network = NetworkWatch(context, ::networkArrived)
 
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
@@ -158,14 +158,20 @@ internal class Services(
     if (widgets.areUsed) schedule.refreshWidgets()
   }
 
-  suspend fun updateWidgets() {
-    widgets.refresh()
+  suspend fun updateWidgets(): Boolean {
+    val answered = widgets.refresh()
     widgets.untilNextChange()?.let(schedule::refreshWidgetsLater)
+    return answered
   }
 
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()
     return push.register() && delivered
+  }
+
+  private fun networkArrived() {
+    mirror.networkArrived()
+    refreshWidgets()
   }
 
   private fun forgetAnnouncement() {
