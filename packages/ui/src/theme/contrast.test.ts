@@ -41,6 +41,12 @@ describe.each(names)('the %s theme', (name) => {
     },
   );
 
+  test('keeps everything in a row readable while its details are shown', () => {
+    const ground = tones[name].accent.surface;
+    const texts = [theme.color, theme.textMuted, tones[name].danger.text, tones[name].success.text];
+    for (const color of texts) expect(between(color, ground)).toBeGreaterThanOrEqual(readable);
+  });
+
   test('shows the edge of a switch and of the keyboard focus', () => {
     for (const ground of [page, surface, raised]) {
       expect(between(theme.borderStrong, ground)).toBeGreaterThanOrEqual(visible);

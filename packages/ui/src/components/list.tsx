@@ -28,7 +28,19 @@ const RowFrame = styled(XStack, {
     outlineWidth: 2,
     outlineOffset: -2,
   },
+  variants: {
+    shown: {
+      true: {
+        bg: '$accentSurface',
+        hoverStyle: { bg: '$accentSurface' },
+        pressStyle: { bg: '$accentSurface' },
+      },
+    },
+  } as const,
 });
+
+const whetherShown = (shown: boolean | undefined) =>
+  shown === undefined ? {} : { 'aria-current': shown, shown };
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const unavailable = 0.45;
@@ -67,16 +79,18 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
 
 type RowButtonProps = {
   readonly title: string;
+  readonly shown?: boolean | undefined;
   readonly onPress: () => void;
   readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
 };
 
-export function RowButton({ title, onPress, actions = [], children }: RowButtonProps) {
+export function RowButton({ title, shown, onPress, actions = [], children }: RowButtonProps) {
   return (
     <RowFrame
       {...reachable}
       {...menuTrigger(title, actions)}
+      {...whetherShown(shown)}
       role="button"
       items="flex-start"
       onPress={onPress}
@@ -127,6 +141,7 @@ type RowProps = RowTextProps & {
   readonly trailing?: ReactNode;
   readonly busy?: boolean;
   readonly disabled?: boolean;
+  readonly shown?: boolean | undefined;
   readonly actions?: readonly MenuItem[];
   readonly onPress: () => void;
   readonly onLongPress?: () => void;
@@ -144,6 +159,7 @@ export function Row({
   trailing = <ChevronRight size={18} color="$textFaint" />,
   busy = false,
   disabled = false,
+  shown,
   actions = [],
   onPress,
   onLongPress,
@@ -154,6 +170,7 @@ export function Row({
   return (
     <RowFrame
       {...reachable}
+      {...whetherShown(shown)}
       role="button"
       aria-label={label ?? [title, problem, detail].filter(Boolean).join(', ')}
       aria-disabled={off}
