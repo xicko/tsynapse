@@ -12,10 +12,12 @@ flowchart LR
   hub -->|push| fcm[FCM and ntfy]
 ```
 
-There is one server program, `tsyn`, with two long-running modes.
+There is one server program, `tsyn`, with two main modes.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
 - **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, drive ADB, open a terminal or run a coding agent. It dials the hub, so a computer never opens a port.
+
+A third mode, `tsyn news`, belongs to the desktop app. See [Apps](#apps).
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
@@ -38,6 +40,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `events`                          | the event catalogue and the socket that delivers it                           |
 | `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
 | `node`                            | the node process; one folder per capability under `node/`                     |
+| `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
@@ -147,13 +150,15 @@ A push message is sent when a request waits, when a turn ends, and when a sessio
 
 ## Apps
 
-`apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
+`apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` and `tsyn news` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
 
-The desktop app holds the hub address, the switches for this computer and the node process in Rust. The page gets that state over one channel and changes it with a fixed list of commands. `src/desktop/shell.web.ts` in `apps/mobile` finds those commands only inside the desktop app; in a browser and on a phone everything built on it is absent, so no control is left that does nothing.
+The desktop app holds the hub address, the switches for this computer and both programs in Rust. The page gets that state over one channel and changes it with a fixed list of commands. `src/desktop/shell.web.ts` in `apps/mobile` finds those commands only inside the desktop app; in a browser and on a phone everything built on it is absent, so no control is left that does nothing.
 
-`TSYN_NODE_STOP_WITH_INPUT` ties a node to the program that started it: the node ends when its standard input closes. The desktop app sets it, so no node is left behind when the app is killed.
+`TSYN_NODE_STOP_WITH_INPUT` ties `tsyn node` and `tsyn news` to the program that started them: they end when their standard input closes. The desktop app sets it, so nothing is left behind when the app is killed.
 
-Its notifications follow the hub's events, but the events only say when to look. The page then reads the newest entries of each list and shows what was not there before. It also looks after every `ready`, so nothing is missed while the socket was closed.
+Its notifications come from `tsyn news`, not from the page, because the system stops a hidden page. The program follows the hub's events, but the events only say when to look. It then reads the newest entries of each list and prints what was not there before, as one line of JSON for each message. It also looks after every `ready`, so nothing is missed while the socket was closed. The app shows a message unless its window is in front. It writes no text of a message to its log.
+
+A page that nobody looked at for 10 minutes is closed and its memory given back. The app first sends it a `beforeunload` event, and a page that would lose something prevents that event. `apps/desktop/src-tauri/src/page.rs` decides when, and `stage.rs` does it.
 
 On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 

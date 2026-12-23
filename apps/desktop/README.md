@@ -1,6 +1,6 @@
 # Desktop app
 
-A Tauri window around the web export of `apps/mobile`, for macOS, Windows and Linux. It adds what a browser cannot do and runs `tsyn node` beside it. The screens themselves live in `apps/mobile`.
+A Tauri window around the web export of `apps/mobile`, for macOS, Windows and Linux. It adds what a browser cannot do and runs `tsyn node` and `tsyn news` beside it. The screens themselves live in `apps/mobile`.
 
 ```bash
 pnpm --filter @tsynapse/desktop dev          # the app on Metro, with reload
@@ -12,14 +12,19 @@ pnpm --filter @tsynapse/desktop rust:check   # fmt, clippy and cargo test
 
 `dev` needs a hub that accepts `http://localhost:8081`, which the development hub does (`pnpm server:hub`).
 
-The app runs on macOS 14 and newer. To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](https://v2.tauri.app/start/prerequisites/). `cargo` alone needs two things that the commands above make first: the node binary (`pnpm --filter @tsynapse/desktop node:build`) and the web export (`pnpm --filter @tsynapse/mobile build`).
+The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsyn` would need a newer system. See [macos-12.md](../../docs/macos-12.md) for what that takes and for the build for an Intel Mac.
+
+To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](https://v2.tauri.app/start/prerequisites/). `cargo` alone needs two things that the commands above make first: the node binary (`pnpm --filter @tsynapse/desktop node:build`) and the web export (`pnpm --filter @tsynapse/mobile build`).
 
 ## Where things are
 
 | Path | What |
 |---|---|
 | `scripts/build-node.mjs` | builds `tsyn` for the target of the app |
-| `src-tauri/src/node/` | starts, watches and ends the node |
+| `scripts/check-minimum.mjs` | reads the oldest macOS out of the finished app and `tsyn` |
+| `src-tauri/src/node/` | starts, watches and ends `tsyn node` and `tsyn news` |
+| `src-tauri/src/notify.rs` | shows a message |
+| `src-tauri/src/page.rs`, `stage.rs` | when a hidden page is closed, and how |
 | `src-tauri/src/desktop.rs` | the settings and the state that the page shows |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
 | `src-tauri/src/permission.rs` | the questions before a shell, agents or mirroring are allowed |
@@ -33,11 +38,11 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 
 ## How it behaves
 
-- **Window.** Closing it hides it, and the app stays in the tray. When the tray icon is hidden, closing quits on Windows and Linux, because nothing would bring the window back. macOS has the Dock. In full screen on a Mac the first close only leaves full screen. Size and position are kept.
+- **Window.** Closing it hides it, and the app stays in the tray. After 10 minutes the page is closed as well to free its memory, and the next click opens it where it was. Typed text, an upload and a download keep it open. The output in the Shell tab, filters and the scroll position do not. When the tray icon is hidden, closing quits on Windows and Linux, because nothing would bring the window back. macOS has the Dock. In full screen on a Mac the first close only leaves full screen. Size and position are kept.
 - **One instance.** Starting the app again shows the window that is there.
-- **Start at login** is off until it is switched on. It starts without a window.
+- **Start at login** is off until it is switched on. It starts without a window and without a page.
 - **Links** to other addresses open in the browser. The window only ever shows the app.
-- **Notifications** come from the hub's events while the window is not in front: mirrored notifications, notes, files, reminders and agent approvals. More than three at once become one. What came while the hub was out of reach shows when it is back. What was already there when the app started does not. Device alerts, broadcasts and health checks only travel by push, so they do not show here yet.
+- **Notifications** come from `tsyn news` and show while the window is not in front, also when the page is closed and when the node is off: mirrored notifications, notes, files, reminders and agent approvals. When the program cannot reach the hub, the settings screen says so under the switch. More than three at once become one. What came while the hub was out of reach shows when it is back. What was already there when the app started does not. Device alerts, broadcasts and health checks only travel by push, so they do not show here yet.
 - **The node** gets the hub of the app and nothing from the environment. It links only through Tailscale, or to a hub on the same computer. It starts again after 1 second, then after 2, 4 and up to 60. It ends when its input closes, so it also ends when the app is killed. It gets 20 seconds for that, because it stops running agents first. The settings screen shows its state, why a capability is missing and what the hub does not use it for.
 - **Shell and agents** are off. Switching one on needs a connection to the hub and asks in a window of the system. Changing the hub switches both off. The hub uses them only when its `TSYN_TRUSTED_NODES` names this computer.
 - **Sending this computer's notifications** is off. Switching it on needs a connection to the hub and asks in a window of the system. Changing the hub switches it off. The rules are in [architecture.md](../../docs/architecture.md#notifications-of-a-computer).

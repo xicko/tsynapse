@@ -88,6 +88,13 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it, and `afterCreate` loses the answer to a new upload.
 
+## The web export on an old Mac
+
+The desktop app shows the export in the WebKit of the system, on macOS 12 as old as Safari 15.6. `scripts/check-webkit.mjs` runs at the end of `build` and names every line of the bundle and of the styles that uses something newer without looking for it first.
+
+- `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
+- When it finds something, use an older way or test for it. `exceptions` is for code that the export contains and never runs on such a Mac, each with its reason.
+
 ## Android background services
 
 `modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.

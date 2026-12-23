@@ -87,12 +87,13 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 ## Desktop app
 
 - The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command.
-- The page can call the commands in `capabilities/main.json` and nothing of Tauri's own, except to ask if notifications are allowed: no files, no processes, no shell. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
+- The page can call the commands in `capabilities/main.json` and nothing of Tauri's own: no files, no processes, no shell, and no notifications. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
 - `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. Return, Escape and Space all say no, because a script could open the dialog while the owner types. There is one question at a time, and after a no the next one waits 30 seconds.
 - The notifications of the computer are off until the owner agrees in the same kind of dialog, because they hold private messages and one-time codes. On Windows the system asks as well, and there the switch turns on only after the app has really read a notification.
 - A yes holds for one hub: another address switches all three off, and the node refuses another device at the same address. For `terminal` and `agent` the hub must also trust this computer, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
 - Folders for agents are only added through the folder picker of the system.
-- The node gets its settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on.
+- The node and `tsyn news` get their settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on.
+- `tsyn news` reads the hub's lists as this computer, checks the hub's address like the node does, and gets only what the hub lets this computer read. It hands messages to the app through a pipe. Neither side logs them, not even a line that cannot be read.
 - A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
 - macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic while Tailscale is connected. The page cannot check that, only the node does. Without Tailscale the page shows what answers at the address of the hub.
 - Updates stay off until the owner adds a signing key. See `apps/desktop/README.md`.
