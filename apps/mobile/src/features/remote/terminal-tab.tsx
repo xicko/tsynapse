@@ -2,10 +2,10 @@ import type { Device } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { YStack } from 'tamagui';
 
 import { Problem } from '@/features/devices/problem';
+import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { CommandCard } from './command-card';
 import { CommandField } from './command-field';
@@ -69,7 +69,7 @@ export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+    <KeyboardFrame>
       <YStack flex={1} width="100%" maxW={maxWidth} self="center" px="$3" pb="$3" gap="$3">
         <LiveViews deviceId={device.id} />
         <ScrollView
@@ -109,6 +109,6 @@ export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
           onClear={settled ? clear : undefined}
         />
       </YStack>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }

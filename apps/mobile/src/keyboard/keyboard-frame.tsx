@@ -1,25 +1,44 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { View, type HostInstance } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import {
-  KeyboardAvoidingView,
   KeyboardController,
   useKeyboardState,
+  useReanimatedKeyboardAnimation,
+  useWindowDimensions,
 } from 'react-native-keyboard-controller';
+import Animated, {
+  measure,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
+
+import { coveredByKeyboard } from './covered-by-keyboard';
+
+const styles = StyleSheet.create({ frame: { flex: 1 } });
 
 export function KeyboardFrame({ children }: { readonly children: ReactNode }) {
-  const frame = useRef<HostInstance>(null);
-  const [above, setAbove] = useState(0);
+  const frame = useAnimatedRef<Animated.View>();
+  const { height: screen } = useWindowDimensions();
+  const { height } = useReanimatedKeyboardAnimation();
+  const layouts = useSharedValue(0);
 
-  const measure = () => {
-    frame.current?.measureInWindow((_left, top) => setAbove(top));
-  };
+  const lifted = useAnimatedStyle(() => {
+    const keyboard = -height.get();
+    const isDrawn = layouts.get() > 0;
+    const place = isDrawn && keyboard > 0 ? measure(frame) : null;
+    return { paddingBottom: coveredByKeyboard(place, keyboard, screen) };
+  });
 
   return (
-    <View ref={frame} style={{ flex: 1 }} onLayout={measure}>
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={above} style={{ flex: 1 }}>
-        {children}
-      </KeyboardAvoidingView>
-    </View>
+    <Animated.View
+      ref={frame}
+      collapsable={false}
+      onLayout={() => layouts.set((count) => count + 1)}
+      style={[styles.frame, lifted]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

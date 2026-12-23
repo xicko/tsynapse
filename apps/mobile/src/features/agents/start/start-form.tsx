@@ -3,13 +3,13 @@ import { Button, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, YStack } from 'tamagui';
 
-import { columnStyle, pageEdge } from '@/components/page-column';
+import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
+import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { sessionHref } from '../agent-routes';
 import { BottomBar } from '../bottom-bar';
@@ -131,11 +131,15 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
 
   if (start.data) return <StartResults sessions={start.data.items} onTryAgain={tryAgain} />;
   return (
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+    <KeyboardFrame>
       <ScrollView
         testID="start-form"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ ...columnStyle('text'), paddingVertical: pageEdge }}
+        contentContainerStyle={{
+          ...columnStyle('text'),
+          paddingTop: pageEdge,
+          paddingBottom: spaceBelow,
+        }}
       >
         <YStack gap="$4">
           <MultilineField
@@ -185,6 +189,6 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
           {start.isPending ? 'Starting…' : startLabel(targets.length)}
         </Button>
       </BottomBar>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }

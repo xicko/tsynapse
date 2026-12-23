@@ -2,11 +2,11 @@ import { Button } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, View, YStack } from 'tamagui';
 
-import { columnStyle, pageEdge } from '@/components/page-column';
+import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
+import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -76,14 +76,18 @@ function ApprovalRequest({ approval, session }: RequestProps) {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+    <KeyboardFrame>
       <PageTitle>Request</PageTitle>
       <ScrollView
         {...scroller}
         {...focusable}
         testID="approval-request"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ ...columnStyle('text'), paddingVertical: pageEdge }}
+        contentContainerStyle={{
+          ...columnStyle('text'),
+          paddingTop: pageEdge,
+          paddingBottom: spaceBelow,
+        }}
       >
         <YStack gap="$4" pb="$4">
           <Facts>
@@ -134,7 +138,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
           tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
         />
       )}
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }
 

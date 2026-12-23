@@ -5,6 +5,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
+import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboard-frame';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { useStream, useStreamAddress } from '../connection/use-stream';
@@ -16,7 +17,6 @@ import { useTerminalExists } from '../terminals-queries';
 import { usesTouch } from '../uses-touch';
 
 import { canReadClipboard, readClipboard, writeClipboard } from './clipboard';
-import { hideKeyboard, KeyboardFrame, useKeyboardShown } from './keyboard-frame';
 import { askToOpen } from './open-link';
 import { PaneNotice } from './pane-notice';
 import { approvePaste } from './paste';

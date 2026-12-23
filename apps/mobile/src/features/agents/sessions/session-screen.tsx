@@ -1,9 +1,9 @@
 import type { AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { View } from 'tamagui';
 
 import { WakeOffer } from '@/features/files/wake-offer';
+import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -39,7 +39,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   const now = useNow();
   const standstill = standstillOf(session, computer, now);
   return (
-    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+    <KeyboardFrame>
       <PageTitle>{revealHidden(session.title)}</PageTitle>
       <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
       <View flex={1}>
@@ -60,7 +60,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
         <WaitingMessages session={session} computer={name} />
         <Composer session={session} computer={name} />
       </BottomBar>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }
 
