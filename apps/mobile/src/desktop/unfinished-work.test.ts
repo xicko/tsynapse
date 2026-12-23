@@ -13,6 +13,11 @@ import {
   until,
 } from '@/features/files/testing/engine-harness';
 import { FakeFiles } from '@/features/files/testing/fake-files';
+import { holdTerminal } from '@/features/terminals/connection/held-terminals';
+import {
+  createTerminalConnection,
+  type ConnectionState,
+} from '@/features/terminals/connection/terminal-connection';
 import { installFakeHub } from '@/testing/fake-hub';
 
 import { useKeepUnfinishedWork } from './unfinished-work';
@@ -89,6 +94,30 @@ test('an upload whose file is gone does not keep the page open', async () => {
   engine.pause(onlyTransfer(engine).record.id);
   dropUnknownSources(new Set());
   expect(phaseOf(engine)).toBe('paused');
+  expect(mayClose()).toBe(true);
+  unmount();
+});
+
+test('an open terminal keeps the page open, because it would close soon after the page', () => {
+  const { unmount } = renderHook(useKeepUnfinishedWork);
+  const connection = createTerminalConnection(() => 'ws://hub.test', {
+    onReplay: () => undefined,
+    onOutput: () => undefined,
+    stillExists: () => Promise.resolve(true),
+  });
+  const show = (kind: Exclude<ConnectionState['kind'], 'exited'>) =>
+    jest.spyOn(connection, 'getState').mockReturnValue({ kind });
+  const letGo = holdTerminal(connection);
+  for (const kind of ['connecting', 'open', 'waiting'] as const) {
+    show(kind);
+    expect(mayClose()).toBe(false);
+  }
+  for (const kind of ['idle', 'replaced', 'gone', 'refused'] as const) {
+    show(kind);
+    expect(mayClose()).toBe(true);
+  }
+  show('open');
+  letGo();
   expect(mayClose()).toBe(true);
   unmount();
 });

@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
 import { useHub } from '@/hub/hub-session';
 
+import { holdTerminal } from './held-terminals';
 import type { ConnectionState, StreamAddress, TerminalConnection } from './terminal-connection';
 import { useLifecycle } from './use-lifecycle';
 import { viewerName } from './viewer-name';
@@ -23,6 +24,7 @@ export function useStream(connection: TerminalConnection, onEnd: () => void): Co
   const reportEnd = useEffectEvent(onEnd);
   useLifecycle(connection);
 
+  useEffect(() => holdTerminal(connection), [connection]);
   useEffect(() => connection.stop, [connection]);
   useEffect(() => {
     if (hasEnded) reportEnd();

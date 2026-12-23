@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { findSource } from '@/features/files/on-device/sources';
 import { savedTransfers } from '@/features/files/transfers/saved-transfers';
+import { holdsTerminal } from '@/features/terminals/connection/held-terminals';
 
 import { hasTypedText } from './typed-text';
 
@@ -11,7 +12,7 @@ function holdsChosenFile(): boolean {
 }
 
 function askBeforeClosing(event: Event) {
-  if (hasTypedText(document) || holdsChosenFile()) event.preventDefault();
+  if (hasTypedText(document) || holdsChosenFile() || holdsTerminal()) event.preventDefault();
 }
 
 export function useKeepUnfinishedWork(): void {
