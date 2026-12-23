@@ -257,8 +257,9 @@ func TestAFileThatBreaksOffIsSkipped(t *testing.T) {
 	w.insert(tsync.Files, changed(w.stored("a.txt", "content"), bson.M{"_id": "a"}))
 	whole := w.importer.Contents.Host
 	w.importer.Contents.Host = failing{Store: whole}
-	report := w.run()
-	w.wantSkipped(report, kindFiles, "a", "stopped in the middle")
+	for _, world := range []*world{w.dry(), w} {
+		w.wantSkipped(world.run(), kindFiles, "a", "stopped in the middle")
+	}
 	if w.drafts() != 0 {
 		t.Error("half a file stayed")
 	}

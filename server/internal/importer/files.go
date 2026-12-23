@@ -72,8 +72,11 @@ func (r *run) planFile(ctx context.Context, item tsync.File, expected []byte, ro
 	} else {
 		problem, err := r.withContent(ctx, item, func(source io.Reader) error {
 			received, err := readAll(ctx, io.Discard, source, room)
+			if err != nil {
+				return err
+			}
 			size = received.size
-			return errors.Join(err, compare(received, item, expected))
+			return compare(received, item, expected)
 		})
 		if problem != "" || err != nil {
 			return skipped(problem), err
