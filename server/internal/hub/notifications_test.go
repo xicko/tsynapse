@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,10 +72,12 @@ func TestALinkedComputerMirrorsAndObeysTheRules(t *testing.T) {
 	executor := mirroringExecutor{sent: make(chan nodelink.MirroredNotification), answers: make(chan error)}
 	network.link(t, computer, executor)
 	executor.mirror(t, "org.example.Bank", "code 123456")
+	longest := strings.Repeat("<", 10_000)
 	executor.mirror(t, "org.example.Chat", "See you at six")
+	executor.mirror(t, "org.example.Chat", longest)
 
 	found := network.notifications(t, phone)
-	if len(found) != 1 || found[0].DeviceID != "desk" || found[0].AppID != "org.example.Chat" || found[0].Body != "See you at six" {
-		t.Fatalf("the phone sees %+v, want the message of the chat only", found)
+	if len(found) != 2 || found[0].Body != longest || found[1].DeviceID != "desk" || found[1].AppID != "org.example.Chat" || found[1].Body != "See you at six" {
+		t.Fatalf("the phone sees %d notifications, want the two of the chat", len(found))
 	}
 }
