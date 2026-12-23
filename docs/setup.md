@@ -61,7 +61,7 @@ You can also do it on the computer of the hub. This always counts, and the app c
 
 It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file says who may allow something in the app: `phones`, `any`, `none` or a list of device ids. See [security.md](security.md#trust-from-the-app).
 
-**A computer stays awake** while an agent works or a terminal is in use, on battery only above 20 percent. To let it sleep anyway, add `--stay-awake false`.
+**A computer stays awake** while an agent works, a terminal is in use or a file arrives, on battery only above 20 percent. To let it sleep anyway, add `--stay-awake false`.
 
 **The desktop app** brings a node of its own. When both are on one computer, the one from this command works and the app says so. The app takes over when you remove it with `tsyn uninstall`.
 

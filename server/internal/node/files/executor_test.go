@@ -82,3 +82,31 @@ func TestReceivingIsOffWithoutAFolder(t *testing.T) {
 		t.Fatalf("a request that is not valid got %v", err)
 	}
 }
+
+func TestAComputerIsBusyWhileAFileArrives(t *testing.T) {
+	t.Parallel()
+	executor := New(config.Node{HubURL: "http://hub", ReceiveDir: realDirectory(t)}, io.Discard, slog.New(slog.DiscardHandler))
+	executor.archive = t.TempDir()
+	if reason := executor.Busy(); reason != "" {
+		t.Fatalf("busy before it began: %s", reason)
+	}
+	if err := executor.Available(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	defer executor.Close()
+	hub := &fakeHub{}
+	hub.store("f1", "a.txt", pattern(100, 1))
+	executor.deliveries.content = &limitedHub{fakeHub: hub, sends: map[string]int64{"f1": 60}}
+	ctx, lose := context.WithCancel(t.Context())
+	left := make(chan struct{})
+	go func() {
+		defer close(left)
+		executor.deliveries.collectAll(ctx, hub)
+	}()
+	eventually(t, "the computer to be busy", func() bool { return executor.Busy() != "" })
+	lose()
+	<-left
+	if reason := executor.Busy(); reason != "" {
+		t.Fatalf("still busy without a file: %s", reason)
+	}
+}

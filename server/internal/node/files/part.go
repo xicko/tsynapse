@@ -212,6 +212,8 @@ func storageError(err error) error {
 }
 
 func (p *part) copyFrom(content io.Reader) error {
+	p.ledger.folder.arriving.Add(1)
+	defer p.ledger.folder.arriving.Add(-1)
 	_, err := io.CopyBuffer(p, content, make([]byte, bufferSize))
 	return err
 }

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -49,6 +50,7 @@ type folder struct {
 	path       string
 	measure    func(directory string) (diskspace.Space, error)
 	flushEvery int64
+	arriving   *atomic.Int64
 
 	mutex    sync.Mutex
 	promised int64
@@ -62,7 +64,7 @@ func openFolder(configured string) (*folder, error) {
 	if err != nil {
 		return nil, fmt.Errorf("TSYN_RECEIVE_DIR: %w", err)
 	}
-	opened := &folder{path: path, measure: diskspace.Measure, flushEvery: flushEvery}
+	opened := &folder{path: path, measure: diskspace.Measure, flushEvery: flushEvery, arriving: new(atomic.Int64)}
 	if err := opened.probe(); err != nil {
 		return nil, fmt.Errorf("TSYN_RECEIVE_DIR: %w", err)
 	}

@@ -110,7 +110,7 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 
 Agents get all these folders at the end of their `PATH`.
 
-**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, or whether an open terminal had input or output in the last 10 minutes.
+**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file is coming in. A transfer that waits for its sender does not count.
 
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.
 - On battery it does so only above 20 percent, and not at all when the battery cannot be read.

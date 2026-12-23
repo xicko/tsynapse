@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -28,6 +29,7 @@ type Executor struct {
 	deliveries *deliveries
 	reporter   *reporter
 	lanes      []*lane
+	arriving   atomic.Int64
 	archive    string
 }
 
@@ -53,6 +55,7 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
+	received.arriving = &e.arriving
 	requests, err := node.NewHubRequests(e.settings)
 	if err != nil {
 		return err
@@ -89,6 +92,13 @@ func (e *Executor) Available(context.Context) error {
 		logger:    e.logger,
 	}
 	return nil
+}
+
+func (e *Executor) Busy() string {
+	if e.arriving.Load() > 0 {
+		return "a file arrives"
+	}
+	return ""
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {

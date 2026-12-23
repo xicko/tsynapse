@@ -24,7 +24,7 @@ const receiveNote =
   'Your other devices can send files straight into a folder that you choose. A file never replaces another one. Changing the hub turns it off.';
 
 const stayAwakeNote =
-  'Keeps this computer from falling asleep while an agent works or a terminal is in use. On battery it does so only above 20%. With a closed lid it sleeps anyway.';
+  'Keeps this computer from falling asleep while an agent works, a terminal is in use or a file arrives. On battery it does so only above 20%. With a closed lid it sleeps anyway.';
 
 function RemoteAccess({ shell, state }: DesktopProps) {
   return (
