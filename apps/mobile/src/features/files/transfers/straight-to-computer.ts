@@ -1,7 +1,7 @@
 import { createApi, type Api, type Introduction } from '@tsynapse/api';
 import { Platform } from 'react-native';
 
-import { hubFetchWithin } from '@/hub/hub-fetch';
+import { fetchWithoutRedirectsWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
 import type { UploadRecord } from './transfer';
@@ -41,7 +41,7 @@ export function introduce(
 }
 
 export function computerApi({ computerUrl, senderKey, receiverKey }: Introduction): Api {
-  const api = createApi({ hubUrl: computerUrl, fetch: hubFetchWithin(answerLimit) });
+  const api = createApi({ hubUrl: computerUrl, fetch: fetchWithoutRedirectsWithin(answerLimit) });
   api.use({
     onRequest: ({ request }) => {
       request.headers.set('Authorization', `Bearer ${senderKey}`);

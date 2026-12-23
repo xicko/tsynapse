@@ -8,7 +8,7 @@ export async function sendFile(options: SendDirect): Promise<void> {
   const { recipientId, way } = record();
   if (recipientId !== undefined && way !== 'hub') {
     if (await arrivesDirectly(options)) return;
-    save({ way: 'hub', doneBytes: 0, idempotencyKey: record().directKey });
+    save({ way: 'hub', doneBytes: 0 });
   }
   await sendUpload(options);
 }

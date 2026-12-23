@@ -178,7 +178,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   }
 
   function forgetFailedUpload(job: Job, record: UploadRecord, error: unknown) {
-    if (isGone(error)) save(job, fromTheStart);
+    if (isGone(error)) save(job, { ...fromTheStart, directKey: record.directKey });
     if (isMismatch(error)) save(job, { ...fromTheStart, sha256: undefined });
     if (error instanceof UnreadableFileError) {
       dropSource(record.id);

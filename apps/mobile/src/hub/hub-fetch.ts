@@ -23,7 +23,7 @@ async function withBody(response: Response): Promise<Response> {
   return new Response(text || null, { status, statusText, headers });
 }
 
-async function send(request: Request, limit: number): Promise<Response> {
+async function send(request: Request, limit: number, init?: RequestInit): Promise<Response> {
   const { signal } = request;
   const controller = new AbortController();
   let end: (reason: string) => void = () => undefined;
@@ -39,7 +39,7 @@ async function send(request: Request, limit: number): Promise<Response> {
   signal.addEventListener('abort', cancel);
   if (signal.aborted) cancel();
   try {
-    const answer = fetch(request, { signal: controller.signal }).then(withBody);
+    const answer = fetch(request, { ...init, signal: controller.signal }).then(withBody);
     const response = await Promise.race([answer, ended]);
     if (!isFileContents(response)) release();
     return response;
@@ -54,6 +54,10 @@ async function send(request: Request, limit: number): Promise<Response> {
 
 export function hubFetchWithin(limit: number) {
   return (request: Request): Promise<Response> => send(request, limit);
+}
+
+export function fetchWithoutRedirectsWithin(limit: number) {
+  return (request: Request): Promise<Response> => send(request, limit, { redirect: 'error' });
 }
 
 export function hubFetch(request: Request): Promise<Response> {

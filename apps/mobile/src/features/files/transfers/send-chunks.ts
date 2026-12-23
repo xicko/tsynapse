@@ -1,7 +1,5 @@
 import type { Api } from '@tsynapse/api';
 
-import { hubFetchWithin } from '@/hub/hub-fetch';
-
 import { throwIfAborted } from '../on-device/aborted';
 import { UnreadableFileError, type UploadSource } from '../on-device/types';
 import { createPace } from './pace';
@@ -22,13 +20,13 @@ type SendChunks = {
   readonly sizeBytes: number;
   readonly signal: AbortSignal;
   readonly patience: Patience;
-  readonly timeLimit: number;
+  readonly fetch: (request: Request) => Promise<Response>;
   readonly ask: (uploadId: string) => Promise<Reached>;
   readonly onReached: (offset: number) => void;
 };
 
 export async function sendChunks(options: SendChunks, from: Reached): Promise<void> {
-  const { api, source, sizeBytes, signal, patience, timeLimit, ask, onReached } = options;
+  const { api, source, sizeBytes, signal, patience, fetch, ask, onReached } = options;
   const { uploadId, limit } = from;
 
   async function append(offset: number, bytes: Uint8Array): Promise<number> {
@@ -38,15 +36,18 @@ export async function sendChunks(options: SendChunks, from: Reached): Promise<vo
       body: '',
       bodySerializer: () => bytes,
       signal,
-      fetch: hubFetchWithin(timeLimit),
+      fetch,
     });
-    const reached = offsetIn(response.headers);
-    if (reached === undefined) throw new Error('The answer does not say how far the upload got.');
+    const reached = offset + bytes.byteLength;
+    if (offsetIn(response.headers) !== reached) {
+      throw new Error('The answer does not say that the whole chunk arrived.');
+    }
     return reached;
   }
 
   const pace = createPace(limit);
   let { offset } = from;
+  let furthest = offset;
   while (offset < sizeBytes) {
     const end = offset + pace.next(sizeBytes - offset);
     const bytes = await source.read(offset, end);
@@ -66,7 +67,10 @@ export async function sendChunks(options: SendChunks, from: Reached): Promise<vo
       if (!moved && !(await patience.canWaitAfter(error))) throw error;
     }
     reached ??= (await ask(uploadId)).offset;
-    if (reached > offset) patience.progressed();
+    if (reached > furthest) {
+      patience.progressed();
+      furthest = reached;
+    }
     offset = reached;
     onReached(offset);
   }

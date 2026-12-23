@@ -215,6 +215,78 @@ describe('a computer that cannot be reached', () => {
     expect(computer.chunks).toEqual([]);
   });
 
+  test('is given up soon when it says that nothing arrives', async () => {
+    computer.beforeAppend = () =>
+      new Response(null, { status: 204, headers: { 'Upload-Offset': '0' } });
+    const { engine } = await send();
+    await until(inPhase(engine, 'finished'), 8_000);
+    expectThroughTheHub(engine);
+    expect(computer.chunks).toEqual([0]);
+  });
+
+  test('is given up soon when it keeps losing what arrived', async () => {
+    computer.beforeAppend = ({ headers }) => {
+      if (headers.get('upload-offset') !== '10000' || !computer.expected) return undefined;
+      computer.expected.content = new Uint8Array(0);
+      return problem(409, {}, { 'Upload-Offset': '0' });
+    };
+    const { engine } = await send();
+    await until(inPhase(engine, 'finished'), 8_000);
+    expectThroughTheHub(engine);
+    expect(computer.chunks).toEqual([0, 10_000, 0, 10_000, 0, 10_000]);
+  });
+
+  test('cannot send its requests somewhere else', async () => {
+    const options: (RequestInit | undefined)[] = [];
+    const { fetch } = computer.address;
+    Object.assign(computer.address, {
+      fetch: (request: Request, init?: RequestInit) => {
+        options.push(init);
+        return fetch(request, init);
+      },
+    });
+    computer.afterAppend = ({ headers }) =>
+      headers.get('upload-offset') === '10000' ? new Promise(() => undefined) : undefined;
+    const { engine } = await send();
+    await until(() => computer.chunks.length === 2);
+    await engine.cancel(onlyTransfer(engine).record.id);
+    const methods = computer.address.requests.map(({ method }) => method);
+    expect(methods).toEqual(['GET', 'PATCH', 'PATCH', 'DELETE']);
+    expect(new Set(options.map((init) => init?.redirect))).toEqual(new Set(['error']));
+  });
+
+  test('is known to the hub by the same key after the hub refused the file once', async () => {
+    computer.afterAppend = ({ headers }) => {
+      if (headers.get('upload-offset') !== '40000') return undefined;
+      computer.address.reachable = false;
+      throw new TypeError('Network request failed');
+    };
+    files.beforeCreate = () => problem(507);
+    const { engine } = await send();
+    await until(inPhase(engine, 'stopped'));
+    expect(problemOf(engine)).toMatch(/The hub has no room/);
+    files.beforeCreate = () => undefined;
+    engine.resume(onlyTransfer(engine).record.id);
+    await until(inPhase(engine, 'finished'));
+    expectThroughTheHub(engine);
+  });
+
+  test('keeps its key when the hub lost the upload', async () => {
+    computer.beforeIntroduction = () => problem(503);
+    files.beforeAppend = () => {
+      files.uploads.clear();
+      files.beforeAppend = () => undefined;
+      return undefined;
+    };
+    const { engine } = await send();
+    await until(inPhase(engine, 'stopped'));
+    computer.beforeIntroduction = () => undefined;
+    engine.resume(onlyTransfer(engine).record.id);
+    await until(inPhase(engine, 'finished'));
+    expect(computer.stored).toEqual([content]);
+    expect(new Set(computer.keys).size).toBe(1);
+  });
+
   test('gets an empty file through the hub', async () => {
     const { engine } = await send(new Uint8Array(0));
     await until(inPhase(engine, 'finished'));

@@ -1,4 +1,9 @@
-import { hubFetch, hubFetchWithin, UnreachableError } from './hub-fetch';
+import {
+  fetchWithoutRedirectsWithin,
+  hubFetch,
+  hubFetchWithin,
+  UnreachableError,
+} from './hub-fetch';
 
 const original = globalThis.fetch;
 const url = 'http://hub.test:7420/api/v1/settings';
@@ -75,6 +80,18 @@ test('a request can have a limit of its own', async () => {
   expect(await Promise.race([failure, Promise.resolve('waiting')])).toBe('waiting');
   await jest.advanceTimersByTimeAsync(1_000);
   expect(await failure).toBeInstanceOf(UnreachableError);
+});
+
+test('a request can refuse to be sent somewhere else', async () => {
+  const redirects: unknown[] = [];
+  globalThis.fetch = ((_: Request, init?: RequestInit) => {
+    redirects.push(init?.redirect);
+    return Promise.reject(new TypeError('It was sent somewhere else.'));
+  }) as typeof fetch;
+  const send = fetchWithoutRedirectsWithin(1_000);
+  expect(await failureOf(send(new Request(url)))).toBeInstanceOf(UnreachableError);
+  await failureOf(hubFetch(new Request(url)));
+  expect(redirects).toEqual(['error', undefined]);
 });
 
 test.each([

@@ -1,6 +1,7 @@
 import { ApiError } from '@tsynapse/api';
 
 import { isUnreachable } from '@/hub/failure';
+import { fetchWithoutRedirectsWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
 import { throwIfAborted } from '../on-device/aborted';
@@ -13,7 +14,7 @@ import type { SendUpload } from './send-upload';
 import { computerApi, introduce, mayReachComputers } from './straight-to-computer';
 import { newId } from './transfer';
 
-const timeLimit = 20_000;
+const fetch = fetchWithoutRedirectsWithin(20_000);
 
 export type SendDirect = SendUpload & { readonly alarm: Alarm };
 
@@ -49,7 +50,7 @@ async function sendToComputer(options: SendDirect, recipientId: string): Promise
     sizeBytes,
     signal,
     patience: shortPatience,
-    timeLimit,
+    fetch,
     ask: (uploadId: string) =>
       untilAnswered(() => askOnce(uploadId), { signal, patience: shortPatience }),
     onReached: (doneBytes: number) => {

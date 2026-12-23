@@ -1,5 +1,6 @@
 import type { Api } from '@tsynapse/api';
 
+import { hubFetchWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
 import { throwIfAborted } from '../on-device/aborted';
@@ -11,7 +12,7 @@ import { FileNeededError, isRefusal } from './problems';
 import { sendChunks, type Reached } from './send-chunks';
 import { newId } from './transfer';
 
-const timeLimit = 90_000;
+const fetch = hubFetchWithin(90_000);
 
 export type SendUpload = CheckSource & {
   readonly api: Api;
@@ -33,7 +34,8 @@ export async function sendUpload(options: SendUpload): Promise<void> {
   }
 
   async function begin(): Promise<Reached> {
-    save({ idempotencyKey: record().idempotencyKey ?? newId('request') });
+    const { idempotencyKey, directKey } = record();
+    save({ idempotencyKey: idempotencyKey ?? directKey ?? newId('request') });
     try {
       const upload = await untilAnswered(() => openUpload(api, record()), { signal, patience });
       save({ uploadId: upload.id, doneBytes: upload.receivedBytes, discardedAt: upload.expiresAt });
@@ -50,7 +52,7 @@ export async function sendUpload(options: SendUpload): Promise<void> {
       save({ doneBytes });
       show({ name: 'moving' });
     };
-    const chunks = { api, source: from, sizeBytes, signal, patience, timeLimit, ask, onReached };
+    const chunks = { api, source: from, sizeBytes, signal, patience, fetch, ask, onReached };
     return sendChunks(chunks, reached);
   }
 
