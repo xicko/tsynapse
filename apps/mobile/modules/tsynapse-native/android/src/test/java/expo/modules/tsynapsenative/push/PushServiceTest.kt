@@ -10,7 +10,9 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,15 +25,18 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class PushServiceTest {
+  private val services = TestServices()
   private val service = Robolectric.buildService(PushService::class.java).get()
   private val notifications = context.getSystemService(NotificationManager::class.java)
 
   @Before
   fun allow() {
-    Channels.create(context)
     RecentWithdrawals.forgetAll()
     shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
   }
+
+  @After
+  fun close() = services.close()
 
   private fun message(vararg values: Pair<String, String>) = RemoteMessage(
     Bundle().apply { values.forEach { (name, value) -> putString(name, value) } }
