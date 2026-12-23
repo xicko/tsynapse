@@ -69,7 +69,7 @@ func TestATailnetThatDoesNotAnswerIsFound(t *testing.T) {
 	if finding := b.look(tailnetKind)[""]; finding.Level != 0 || finding.Keeps != 0 {
 		t.Fatalf("found %+v", finding)
 	}
-	b.clock.advance(outdatedAfter)
+	b.clock.advance(unseenAfter)
 	if finding := b.look(tailnetKind)[""]; finding.Level != 1 {
 		t.Fatalf("found %+v", finding)
 	}

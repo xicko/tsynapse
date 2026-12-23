@@ -62,7 +62,9 @@ type Wake struct {
 }
 
 type DeviceList struct {
-	Items []Device `json:"items" nullable:"false"`
+	Items    []Device   `json:"items" nullable:"false"`
+	SyncedAt *time.Time `json:"syncedAt,omitempty" doc:"When Tailscale last told the hub about the devices"`
+	Outdated bool       `json:"outdated,omitempty" doc:"The hub has not heard from Tailscale for minutes, so what is online may be wrong"`
 }
 
 type PathInput struct {
@@ -147,7 +149,11 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	body := DeviceList{Items: make([]Device, 0, len(rows))}
 	for _, row := range rows {
 		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller))
+		if body.SyncedAt == nil || row.Device.SyncedAt.After(*body.SyncedAt) {
+			body.SyncedAt = &row.Device.SyncedAt
+		}
 	}
+	body.Outdated = body.SyncedAt != nil && s.isOutdated(*body.SyncedAt)
 	return &core.Output[DeviceList]{Body: body}, nil
 }
 

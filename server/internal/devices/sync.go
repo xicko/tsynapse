@@ -15,6 +15,7 @@ import (
 const (
 	syncInterval  = 30 * time.Second
 	statusTimeout = 10 * time.Second
+	outdatedAfter = 2 * time.Minute
 )
 
 type changes struct {
@@ -27,9 +28,10 @@ func (s *Service) Run(ctx context.Context) error {
 	var neighbours sync.WaitGroup
 	defer neighbours.Wait()
 	neighbours.Go(func() { s.followNeighbours(ctx) })
-	problem := ""
+	problem, wasOutdated := "", false
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))
+		wasOutdated = s.announceAge(wasOutdated)
 		if err := s.checkUsualPorts(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Warn("look for open adb ports", "error", err)
 		}
@@ -51,6 +53,22 @@ func (s *Service) logProblem(ctx context.Context, previous string, err error) st
 		return ""
 	}
 	return err.Error()
+}
+
+func (s *Service) isOutdated(syncedAt time.Time) bool {
+	return s.dependencies.Now().Sub(syncedAt) > outdatedAfter
+}
+
+func (s *Service) announceAge(wasOutdated bool) bool {
+	last := s.lastSync()
+	if last.IsZero() {
+		last = s.startedAt
+	}
+	outdated := s.isOutdated(last)
+	if outdated != wasOutdated {
+		s.dependencies.Events.Publish(events.DevicesSynced, nil)
+	}
+	return outdated
 }
 
 func (s *Service) sync(ctx context.Context) error {

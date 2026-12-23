@@ -1518,6 +1518,13 @@ export interface components {
     };
     readonly DeviceList: {
       readonly items: readonly components['schemas']['Device'][];
+      /** @description The hub has not heard from Tailscale for minutes, so what is online may be wrong */
+      readonly outdated?: boolean;
+      /**
+       * Format: date-time
+       * @description When Tailscale last told the hub about the devices
+       */
+      readonly syncedAt?: string;
     };
     readonly ErrorDetail: {
       /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */

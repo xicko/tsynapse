@@ -17,7 +17,7 @@ const (
 	awakeFor       = 2 * time.Hour
 	tailnetKind    = "tailnet"
 	tailnetSubject = "tailnet"
-	outdatedAfter  = 10 * time.Minute
+	unseenAfter    = 10 * time.Minute
 )
 
 func (s *Service) lookAtSilence(ctx context.Context) ([]core.Finding, error) {
@@ -69,7 +69,7 @@ func (s *Service) lookAtTailnet(context.Context) ([]core.Finding, error) {
 		finding.Keeps = 1
 		last = s.startedAt
 	}
-	if s.dependencies.Now().Sub(last) >= outdatedAfter {
+	if s.dependencies.Now().Sub(last) >= unseenAfter {
 		finding.Level = 1
 		finding.Title = "The hub does not see your tailnet"
 		finding.Detail = "Tailscale on the hub does not answer or is not connected to its control server. Which devices are online is not known."

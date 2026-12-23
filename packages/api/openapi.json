@@ -1065,6 +1065,15 @@
               "$ref": "#/components/schemas/Device"
             },
             "type": "array"
+          },
+          "outdated": {
+            "description": "The hub has not heard from Tailscale for minutes, so what is online may be wrong",
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "description": "When Tailscale last told the hub about the devices",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
