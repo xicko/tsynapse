@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node"
 )
@@ -34,21 +35,25 @@ func runNode(ctx context.Context, arguments []string, input io.Reader, output io
 	return linkWith(ctx, values, input)
 }
 
-func linkWith(ctx context.Context, values map[string]string, input io.Reader) (err error) {
-	target := io.Writer(os.Stderr)
-	if values[logSetting] != "" {
-		log, err := logfile.Open(values[logSetting])
-		if err != nil {
-			return err
-		}
-		defer func() { _ = log.Close() }()
-		target = log
+func linkWith(ctx context.Context, values map[string]string, input io.Reader) error {
+	path := values[logSetting]
+	if path == "" {
+		return linkLoggingTo(ctx, values, input, func(level slog.Level) *slog.Logger { return newLogger(level, os.Stderr) })
 	}
-	defer func() {
-		if err != nil {
-			newLogger(slog.LevelError, target).Error("the node stopped", "reason", err.Error())
-		}
-	}()
+	log, err := logfile.Open(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = log.Close() }()
+	loggerFor := func(level slog.Level) *slog.Logger { return slog.New(install.NewProgressHandler(log, level)) }
+	if err := linkLoggingTo(ctx, values, input, loggerFor); err != nil {
+		loggerFor(slog.LevelError).Error(install.MessageStopped, "reason", err.Error())
+		return fmt.Errorf("the node stopped. %s says why", path)
+	}
+	return nil
+}
+
+func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reader, loggerFor func(slog.Level) *slog.Logger) error {
 	settings, err := config.LoadNodeFrom(values)
 	if err != nil {
 		return err
@@ -58,7 +63,7 @@ func linkWith(ctx context.Context, values map[string]string, input io.Reader) (e
 			return fmt.Errorf("TSYN_NODE_PATH: %w", err)
 		}
 	}
-	return link(ctx, settings, input, newLogger(settings.LogLevel, target))
+	return link(ctx, settings, input, loggerFor(settings.LogLevel))
 }
 
 func link(ctx context.Context, settings config.Node, input io.Reader, logger *slog.Logger) error {

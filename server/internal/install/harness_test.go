@@ -77,7 +77,11 @@ func (m *machine) answer(_ context.Context, name string, arguments ...string) (s
 	m.commands = append(m.commands, command)
 	if slices.Contains(arguments, starting[m.system]) || slices.Contains(arguments, "kickstart") {
 		entry := fmt.Sprintf(m.log, time.Now().Format(time.RFC3339Nano)) + "\n"
-		if err := appendTo(m.logFile(), entry); err != nil {
+		values, err := config.ReadFile(m.settingsFile())
+		if err != nil {
+			return "", err
+		}
+		if err := appendTo(values[logSetting], entry); err != nil {
 			return "", err
 		}
 	}

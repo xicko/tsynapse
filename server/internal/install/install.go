@@ -100,12 +100,12 @@ func (c Computer) prepareFolder(ctx context.Context) error {
 }
 
 func (c Computer) confirmLink(ctx context.Context, settings config.Node, started time.Time, say reporter) error {
-	seen := c.waitForLink(ctx, started)
+	seen := c.waitForLink(ctx, settings.LogFile, started)
 	for _, missing := range seen.missing {
 		say("%s is off: %s", missing.Capability, missing.Reason)
 	}
 	if !seen.linked {
-		return fmt.Errorf("the node is installed and keeps trying, but it is not linked to %s yet: %s\nits log is in %s", settings.HubURL, seen.reason, c.logFile())
+		return fmt.Errorf("the node is installed and keeps trying, but it is not linked to %s yet: %s\nits log is in %s", settings.HubURL, seen.reason, settings.LogFile)
 	}
 	say("linked to %s", settings.HubURL)
 	c.explainTrust(ctx, settings, seen, say)

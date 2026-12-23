@@ -1,6 +1,8 @@
 package install
 
 import (
+	"bytes"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -8,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 var ourHub = Options{Hub: hubAddress, HubDevice: hubDevice}
@@ -175,6 +179,47 @@ func TestANodeThatDoesNotLinkSaysWhy(t *testing.T) {
 	laptop.log = `{"time":%q,"msg":"nothing useful"}`
 	if _, err = laptop.install(t, ourHub); err == nil || !strings.Contains(err.Error(), silentNode) {
 		t.Fatalf("Install() = %v", err)
+	}
+}
+
+func TestALogInAnotherPlaceIsRead(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	other := filepath.Join(t.TempDir(), "my node.log")
+	if err := os.Remove(laptop.logFile()); err != nil {
+		t.Fatal(err)
+	}
+	values := laptop.values(t)
+	values[logSetting] = other
+	if err := config.WriteFile(laptop.settingsFile(), values); err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, laptop.mustInstall(t, ourHub), "linked to "+hubAddress)
+	laptop.patience = 500 * time.Millisecond
+	laptop.log = `{"time":%q,"msg":"nothing useful"}`
+	if _, err := laptop.install(t, ourHub); err == nil || !strings.Contains(err.Error(), "its log is in "+other) {
+		t.Fatalf("Install() = %v, want the name of the log", err)
+	}
+}
+
+func TestTheLogAlwaysTellsWhetherTheNodeIsLinked(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "node.log")
+	started := time.Now()
+	var output bytes.Buffer
+	logger := slog.New(NewProgressHandler(&output, slog.LevelError)).With("part", "node").WithGroup("more")
+	logger.Info("another message")
+	logger.Warn("another warning")
+	logger.Warn("a capability is off", "reason", "none")
+	logger.Info("linked to the hub")
+	logger.Error("another error")
+	if err := os.WriteFile(path, output.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if seen := readProgress(path, started); !seen.linked || len(seen.missing) != 1 {
+		t.Fatalf("progress = %+v", seen)
+	}
+	if text := output.String(); strings.Count(text, "\n") != 3 || !strings.Contains(text, "another error") {
+		t.Fatalf("the log has more than was asked for:\n%s", text)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -187,6 +188,53 @@ func TestTheInstallationSaysWhyFilesAreOff(t *testing.T) {
 	}
 	if output := laptop.install(t, ""); strings.Contains(output, "files is off") {
 		t.Fatalf("the folder is there, but files stay off:\n%s", output)
+	}
+}
+
+func TestAnotherLevelAndPlaceOfTheLogDoNotLookLikeAFailure(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a node does not run as root")
+	}
+	laptop := prepareComputer(t, hubWithPrograms(t))
+	laptop.install(t, "--capabilities wake")
+	log := filepath.Join(laptop.home, "a quiet.log")
+	change := fmt.Sprintf(`settings=$(find "$HOME" -name node.env) && grep -v TSYN_LOG_FILE "$settings" >"$settings.new" &&
+		printf 'TSYN_LOG_LEVEL=error\nTSYN_LOG_FILE=%s\n' >>"$settings.new" && mv "$settings.new" "$settings"`, log)
+	if output, err := laptop.run(t, "umask 077; "+change); err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+	if output := laptop.install(t, ""); !strings.Contains(output, "linked to "+laptop.hub) {
+		t.Fatalf("the installation does not see the link:\n%s", output)
+	}
+	if content, err := os.ReadFile(log); err != nil || strings.Contains(string(content), `"level":"DEBUG"`) {
+		t.Fatalf("log = %s, %v", content, err)
+	}
+}
+
+func TestANodeSaysOnceWhyItStopped(t *testing.T) {
+	folder := t.TempDir()
+	settings, log := filepath.Join(folder, "node.env"), filepath.Join(folder, "node.log")
+	const wrong, reason = "TSYN_HUB_URL=ftp://hub.example.ts.net\n", "TSYN_HUB_URL must start with http:// or https://"
+	stop := func(content string) string {
+		if err := os.WriteFile(settings, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		err := runNode(t.Context(), []string{"--settings", settings}, strings.NewReader(""), io.Discard)
+		if err == nil {
+			t.Fatal("a node runs with a wrong address")
+		}
+		return err.Error()
+	}
+	if told := stop(wrong); !strings.Contains(told, reason) {
+		t.Errorf("the node without a log ended with %q", told)
+	}
+	told := stop(wrong + "TSYN_LOG_FILE=" + log + "\n")
+	written, err := os.ReadFile(log)
+	if err != nil || strings.Count(string(written), reason) != 1 {
+		t.Errorf("log = %q, %v", written, err)
+	}
+	if strings.Contains(told, reason) || !strings.Contains(told, log) {
+		t.Errorf("the node with a log ended with %q", told)
 	}
 }
 

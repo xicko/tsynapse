@@ -4,18 +4,49 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
+	"slices"
 	"time"
 )
 
 const (
+	MessageStopped = "the node stopped"
+
 	messageLinked   = "linked to the hub"
 	messageLinkDown = "the hub link is down"
 	messageOff      = "a capability is off"
-	messageStopped  = "the node stopped"
 	progressPause   = 200 * time.Millisecond
 	silentNode      = "it wrote nothing to its log"
 	longestLogLine  = 1 << 20
 )
+
+var progressMessages = []string{messageLinked, messageLinkDown, messageOff, MessageStopped}
+
+type progressHandler struct {
+	slog.Handler
+	level slog.Level
+}
+
+func NewProgressHandler(output io.Writer, level slog.Level) slog.Handler {
+	lowest := min(level, slog.LevelInfo)
+	return progressHandler{Handler: slog.NewJSONHandler(output, &slog.HandlerOptions{Level: lowest}), level: level}
+}
+
+func (h progressHandler) Handle(ctx context.Context, record slog.Record) error {
+	if record.Level < h.level && !slices.Contains(progressMessages, record.Message) {
+		return nil
+	}
+	return h.Handler.Handle(ctx, record)
+}
+
+func (h progressHandler) WithAttrs(attributes []slog.Attr) slog.Handler {
+	return progressHandler{Handler: h.Handler.WithAttrs(attributes), level: h.level}
+}
+
+func (h progressHandler) WithGroup(name string) slog.Handler {
+	return progressHandler{Handler: h.Handler.WithGroup(name), level: h.level}
+}
 
 type logEntry struct {
 	Time       time.Time `json:"time"`
@@ -30,11 +61,11 @@ type progress struct {
 	missing []logEntry
 }
 
-func (c Computer) waitForLink(ctx context.Context, started time.Time) progress {
+func (c Computer) waitForLink(ctx context.Context, log string, started time.Time) progress {
 	ctx, cancel := context.WithTimeout(ctx, c.patience)
 	defer cancel()
 	for {
-		seen := readProgress(c.logFile(), started)
+		seen := readProgress(log, started)
 		if seen.linked {
 			return seen
 		}
@@ -63,7 +94,7 @@ func readProgress(path string, since time.Time) progress {
 		switch entry.Message {
 		case messageLinked:
 			seen.linked = true
-		case messageLinkDown, messageStopped:
+		case messageLinkDown, MessageStopped:
 			seen.linked, seen.reason = false, entry.Reason
 		case messageOff:
 			seen.missing = append(seen.missing, entry)
