@@ -165,3 +165,27 @@ func TestTheShellOfThisAccountAnswers(t *testing.T) {
 		t.Skip("the account that runs this test has no shell")
 	}
 }
+
+func TestAllToolsWithANameAreFoundOnce(t *testing.T) {
+	home, onPath, elsewhere := t.TempDir(), t.TempDir(), t.TempDir()
+	first := place(t, onPath)
+	second := place(t, filepath.Join(home, ".local/bin"))
+	third := place(t, elsewhere)
+	if err := os.MkdirAll(filepath.Join(home, "bin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(first, filepath.Join(home, "bin", tool)); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", onPath)
+	finder := newFinder(home, "linux", noVariable, neverAsk(t))
+	if found := finder.findAll(t.Context(), []string{tool}, []string{elsewhere}); !slices.Equal(found, []string{first, second, third}) {
+		t.Fatalf("found %q", found)
+	}
+	login := t.TempDir()
+	last := script(t, login, "tsynapse-test-login-tool", "exit 0")
+	asking := newFinder(home, "linux", noVariable, func(context.Context) []string { return []string{login} })
+	if found := asking.findAll(t.Context(), []string{"tsynapse-test-login-tool"}, nil); !slices.Equal(found, []string{last}) {
+		t.Fatalf("the login shell found %q", found)
+	}
+}

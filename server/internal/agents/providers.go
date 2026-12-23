@@ -29,7 +29,9 @@ func (s *Service) listProviders(ctx context.Context, _ *core.Empty) (*core.Outpu
 					NodeID:      nodeID,
 					Name:        provider.Name,
 					Version:     provider.Version,
+					Problem:     oneLine(provider.Problem, detailLimit),
 					Directories: append([]string{}, answer.Roots...),
+					Missing:     answer.Missing,
 				})
 			}
 		})

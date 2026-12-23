@@ -15,7 +15,7 @@ export type Choices = Readonly<Record<string, ComputerChoice>>;
 type Started = Pick<AgentSession, 'nodeId' | 'provider' | 'directory' | 'model'>;
 
 export function firstChoice({ agents }: StartOption): ComputerChoice {
-  const [agent] = agents;
+  const agent = agents.find(({ problem }) => !problem) ?? agents[0];
   const [directory] = agent?.directories ?? [];
   return {
     provider: agent?.name ?? '',

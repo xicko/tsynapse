@@ -123,7 +123,7 @@ func TestAHubRestartLosesNothing(t *testing.T) {
 	}
 }
 
-func TestANodeRestartEndsTheRunAndAMessageContinuesIt(t *testing.T) {
+func TestANodeRestartEndsTheRunAndTheSessionGoesOn(t *testing.T) {
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stop := s.startNode("workshop", computer)
@@ -138,12 +138,15 @@ func TestANodeRestartEndsTheRunAndAMessageContinuesIt(t *testing.T) {
 	coretest.WantStatus(t, s.say(id, "say too early"), http.StatusServiceUnavailable)
 
 	s.startNode("workshop", computer)
-	if session := s.waitForState(id, "failed"); !strings.Contains(session.Failure, "send a message to continue") {
-		t.Fatalf("failure = %q", session.Failure)
-	}
-	coretest.WantStatus(t, s.say(id, "say second"), http.StatusAccepted)
+	agenttest.Eventually(t, "the session goes on by itself", func() bool {
+		return slices.ContainsFunc(s.timeline(id), func(event agents.AgentEvent) bool {
+			return event.Kind == "prompt" && event.Detail == "automatic"
+		})
+	})
 	s.waitForState(id, "idle")
-	if got := messages(s.timeline(id)); !slices.Equal(got, []string{"first", "second"}) {
+	coretest.WantStatus(t, s.say(id, "say second"), http.StatusAccepted)
+	agenttest.Eventually(t, "the agent answers", func() bool { return slices.Contains(messages(s.timeline(id)), "second") })
+	if got := messages(s.timeline(id)); got[0] != "first" || got[len(got)-1] != "second" {
 		t.Fatalf("messages = %q", got)
 	}
 }

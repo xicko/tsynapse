@@ -70,6 +70,14 @@ func runClaude(arguments []string) int {
 		fmt.Println(ClaudeVersion + " (Claude Code)")
 		return 0
 	}
+	if slices.Equal(arguments, []string{"auth", "status"}) {
+		if isLoggedOut() {
+			fmt.Println(`{"loggedIn": false, "authMethod": "none", "loginExpiresAt": null}`)
+			return 1
+		}
+		fmt.Println(`{"loggedIn": true, "authMethod": "claude.ai"}`)
+		return 0
+	}
 	flags := flag.NewFlagSet("claude", flag.ContinueOnError)
 	print := flags.Bool("print", false, "")
 	verbose := flags.Bool("verbose", false, "")

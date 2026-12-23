@@ -56,6 +56,8 @@ type Node struct {
 	ADBPath         string     `env:"ADB_PATH" envDefault:"adb"`
 	Shell           string     `env:"NODE_SHELL"`
 	AgentRoots      []string   `env:"AGENT_ROOTS"`
+	ClaudePath      string     `env:"CLAUDE_PATH"`
+	CodexPath       string     `env:"CODEX_PATH"`
 	LogFile         string     `env:"LOG_FILE"`
 	SearchPath      string     `env:"NODE_PATH"`
 	ReceiveDir      string     `env:"RECEIVE_DIR"`

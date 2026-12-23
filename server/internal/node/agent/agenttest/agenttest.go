@@ -21,6 +21,7 @@ const (
 	abandonedFile   = "abandoned"
 	childrenFile    = "children"
 	interruptedFile = "interrupted"
+	loggedOutSuffix = ".loggedout"
 	patience        = 15 * time.Second
 	pause           = 10 * time.Millisecond
 )
@@ -68,6 +69,22 @@ func Install(t *testing.T) *Computer {
 		}
 	}
 	return computer
+}
+
+func (c *Computer) Program(name string) string {
+	return filepath.Join(c.Programs, name)
+}
+
+func (c *Computer) LogOut(program string) {
+	c.t.Helper()
+	if err := os.WriteFile(filepath.Join(c.Programs, program+loggedOutSuffix), nil, 0o600); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+func isLoggedOut() bool {
+	_, err := os.Stat(os.Args[0] + loggedOutSuffix)
+	return err == nil
 }
 
 func (c *Computer) Use() {

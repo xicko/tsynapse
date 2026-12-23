@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,13 @@ func runCodex(arguments []string) int {
 	switch {
 	case len(arguments) == 1 && arguments[0] == "--version":
 		fmt.Println("codex-cli " + CodexVersion)
+		return 0
+	case slices.Equal(arguments, []string{"login", "status"}):
+		if isLoggedOut() {
+			fmt.Fprintln(os.Stderr, "Not logged in")
+			return 1
+		}
+		fmt.Fprintln(os.Stderr, "Logged in using ChatGPT")
 		return 0
 	case len(arguments) != 3 || arguments[0] != "app-server" || arguments[1] != "--config":
 		fmt.Fprintln(os.Stderr, "error: unexpected argument")

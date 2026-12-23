@@ -29,8 +29,7 @@ const (
 )
 
 var (
-	errNoAgent  = errors.New("no coding agent is installed")
-	errNoFolder = errors.New("no folder where agents may work can be opened")
+	errNoAgent = errors.New("no coding agent is installed")
 )
 
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)
@@ -44,31 +43,37 @@ type Executor struct {
 	locate         func(ctx context.Context, name string) (string, error)
 	timing         timing
 	hub            *hubLink
-	versions       *versions
+	versions       versions
+	logins         *answers
+	chosen         map[string]string
 	news           chan struct{}
 
 	mutex    sync.Mutex
 	wanted   []string
 	roots    []string
+	missing  []string
 	closed   bool
 	sessions map[string]*session
 	boxes    map[string]*outbox
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{
+	executor := &Executor{
 		wanted:    settings.AgentRoots,
 		logger:    logger,
 		instance:  uuid.NewString(),
 		providers: providers(),
-		locate:    findProgram,
 		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, halt: defaultHaltLimit},
 		hub:       newHubLink(),
 		versions:  newVersions(),
+		logins:    newLogins(),
+		chosen:    map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
 		news:      make(chan struct{}, 1),
 		sessions:  map[string]*session{},
 		boxes:     map[string]*outbox{},
 	}
+	executor.locate = executor.findProgram
+	return executor
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -76,14 +81,8 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(ctx context.Context) error {
-	wanted := e.wantedRoots()
-	roots, err := openRoots(wanted)
-	if err != nil {
+	if err := e.lacks(ctx); err != nil {
 		return err
-	}
-	e.use(wanted, roots)
-	if !e.hasProvider(ctx) {
-		return errNoAgent
 	}
 	return e.recover()
 }
@@ -92,13 +91,27 @@ func (e *Executor) Check(ctx context.Context) error {
 	if e.isBusy() {
 		return nil
 	}
-	if !e.hasProvider(ctx) {
-		return errNoAgent
+	return e.lacks(ctx)
+}
+
+func (e *Executor) lacks(ctx context.Context) error {
+	if _, err := e.openFolders(); err != nil {
+		return err
 	}
-	if !slices.ContainsFunc(e.allowed(), isFolder) {
-		return errNoFolder
+	var failures []error
+	for _, provider := range e.providers {
+		_, err := e.locate(ctx, provider.name())
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, errNotInstalled) {
+			failures = append(failures, err)
+		}
 	}
-	return nil
+	if len(failures) > 0 {
+		return errors.Join(failures...)
+	}
+	return errNoAgent
 }
 
 func (e *Executor) Busy() string {
@@ -121,13 +134,6 @@ func (e *Executor) isBusy() bool {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	return len(e.sessions)+len(e.boxes) > 0
-}
-
-func (e *Executor) hasProvider(ctx context.Context) bool {
-	return slices.ContainsFunc(e.providers, func(provider provider) bool {
-		_, err := e.locate(ctx, provider.name())
-		return err == nil
-	})
 }
 
 func (e *Executor) recover() error {
@@ -196,12 +202,17 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 }
 
 func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+	_, _ = e.openFolders()
 	found := make([]*nodelink.AgentProvider, len(e.providers))
 	var group sync.WaitGroup
 	for index, provider := range e.providers {
 		group.Go(func() {
 			program, err := e.locate(ctx, provider.name())
+			if errors.Is(err, errNotInstalled) {
+				return
+			}
 			if err != nil {
+				found[index] = &nodelink.AgentProvider{Name: provider.name(), Problem: err.Error()}
 				return
 			}
 			version, err := e.versions.of(ctx, program)
@@ -209,11 +220,11 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 				return
 			}
-			found[index] = &nodelink.AgentProvider{Name: provider.name(), Version: version}
+			found[index] = &nodelink.AgentProvider{Name: provider.name(), Version: version, Problem: e.loginProblem(ctx, provider, program, version)}
 		})
 	}
 	group.Wait()
-	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.allowed()}
+	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.allowed(), Missing: e.absent()}
 	for _, provider := range found {
 		if provider != nil {
 			answer.Providers = append(answer.Providers, *provider)
@@ -235,9 +246,13 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", request.Provider)
 	}
 	program, err := e.locate(ctx, request.Provider)
-	if err != nil {
+	if errors.Is(err, errNotInstalled) {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", request.Provider)
 	}
+	if err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s", err)
+	}
+	_, _ = e.openFolders()
 	directory, err := allowedDirectory(e.allowed(), request.Directory)
 	if err != nil {
 		return nil, err

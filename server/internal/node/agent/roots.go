@@ -11,29 +11,30 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func openRoots(configured []string) ([]string, error) {
-	var roots []string
+func openRoots(configured []string) (roots, missing []string, err error) {
+	var failures []error
 	for _, entry := range configured {
 		if strings.TrimSpace(entry) == "" {
 			continue
 		}
 		root, err := node.ConfiguredDirectory(entry)
 		if err != nil {
-			return nil, fmt.Errorf("TSYN_AGENT_ROOTS: %w", err)
+			missing = append(missing, strings.TrimSpace(entry))
+			failures = append(failures, fmt.Errorf("TSYN_AGENT_ROOTS: %w", err))
+			continue
 		}
 		if !slices.Contains(roots, root) {
 			roots = append(roots, root)
 		}
 	}
-	if len(roots) == 0 {
-		return nil, errors.New("set TSYN_AGENT_ROOTS to the folders where agents may work")
+	switch {
+	case len(roots) > 0:
+		return roots, missing, nil
+	case len(failures) > 0:
+		return nil, missing, errors.Join(failures...)
+	default:
+		return nil, nil, errors.New("set TSYN_AGENT_ROOTS to the folders where agents may work")
 	}
-	return roots, nil
-}
-
-func isFolder(root string) bool {
-	_, err := node.RealDirectory(root)
-	return err == nil
 }
 
 func allowedDirectory(roots []string, directory string) (string, error) {

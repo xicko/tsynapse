@@ -46,6 +46,10 @@ func Find(ctx context.Context, name string) (string, error) {
 	return usual().find(ctx, name)
 }
 
+func FindAll(ctx context.Context, names, more []string) []string {
+	return usual().findAll(ctx, names, more)
+}
+
 func Folders() []string {
 	return usual().known()
 }
@@ -76,6 +80,34 @@ func (f *finder) find(ctx context.Context, name string) (string, error) {
 		return path, nil
 	}
 	return "", fmt.Errorf("%s was not found", name)
+}
+
+func (f *finder) findAll(ctx context.Context, names, more []string) []string {
+	var found []string
+	known := map[string]bool{}
+	for _, folder := range slices.Concat(absolute(os.Getenv("PATH")), f.known(), more) {
+		for _, name := range names {
+			path := in([]string{folder}, name)
+			if path == "" {
+				continue
+			}
+			target, err := filepath.EvalSymlinks(path)
+			if err != nil || known[target] {
+				continue
+			}
+			known[target] = true
+			found = append(found, path)
+		}
+	}
+	for _, name := range names {
+		if len(found) > 0 {
+			break
+		}
+		if path, err := f.find(ctx, name); err == nil {
+			found = append(found, path)
+		}
+	}
+	return found
 }
 
 func (f *finder) mayAsk(name string) bool {

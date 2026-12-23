@@ -277,11 +277,13 @@ type TerminalExit struct {
 type AgentProvider struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
+	Problem string `json:"problem,omitempty"`
 }
 
 type AgentProviders struct {
 	Providers []AgentProvider `json:"providers"`
 	Roots     []string        `json:"roots"`
+	Missing   []string        `json:"missing,omitempty"`
 }
 
 type AgentStart struct {

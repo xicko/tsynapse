@@ -16,7 +16,9 @@ type AgentProvider struct {
 	NodeID      string   `json:"nodeId"`
 	Name        string   `json:"name" doc:"For example claude or codex"`
 	Version     string   `json:"version"`
+	Problem     string   `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
 	Directories []string `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
+	Missing     []string `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 }
 
 type AgentProviderProblem struct {

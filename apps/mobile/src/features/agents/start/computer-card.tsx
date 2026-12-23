@@ -4,10 +4,11 @@ import { Button, Card, PlatformIcon, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-import type { Obstacle } from '@/features/nodes/capabilities';
+import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
 import { providerName } from '../names';
+import { Notice } from '../notice';
 import { PlainText } from '../text/plain-text-view';
 
 import { ChoiceRow } from './choice-row';
@@ -22,6 +23,7 @@ type ChoiceProps = {
 type AgentsProps = ChoiceProps & { readonly agents: readonly Answer<AgentProvider>[] };
 
 type FoldersProps = ChoiceProps & {
+  readonly missing: readonly string[];
   readonly roots: readonly string[];
   readonly recent: readonly string[];
 };
@@ -72,7 +74,7 @@ function OtherFolder({
   );
 }
 
-function FolderChoice({ roots, recent, choice, onChange }: FoldersProps) {
+function FolderChoice({ roots, missing, recent, choice, onChange }: FoldersProps) {
   const { directories } = choice;
   const folders = [...new Set([...roots, ...recent, ...directories])];
   const toggle = (folder: string) =>
@@ -96,6 +98,11 @@ function FolderChoice({ roots, recent, choice, onChange }: FoldersProps) {
           onPress={() => toggle(folder)}
         />
       ))}
+      {missing.length > 0 ? (
+        <PlainText px="$2" fontSize="$2" color="$textMuted">
+          {`Cannot be opened now: ${missing.join(', ')}`}
+        </PlainText>
+      ) : null}
       <MoreOptions choice={choice} onChange={onChange} roots={roots} onAdd={add} />
     </YStack>
   );
@@ -182,8 +189,15 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
           {agents.length > 1 ? (
             <AgentChoice agents={agents} choice={choice} onChange={onChange} />
           ) : null}
+          {agent.problem ? (
+            <Notice
+              title={`${providerName(agent.name)} will probably not start`}
+              message={sentence(agent.problem)}
+            />
+          ) : null}
           <FolderChoice
             roots={agent.directories}
+            missing={agent.missing ?? []}
             recent={recent}
             choice={choice}
             onChange={onChange}

@@ -68,6 +68,31 @@ describe('starting', () => {
     ]);
   });
 
+  test('an agent without a login says so, and one that works is chosen first', async () => {
+    const problem = 'installed, but not logged in. Start it once on this computer and log in';
+    agents.known.providers = {
+      problems: [],
+      items: [
+        { nodeId: 'desk', name: 'claude', version: '2.1.4', directories: ['/code'], problem },
+        {
+          nodeId: 'desk',
+          name: 'codex',
+          version: '0.99.0',
+          directories: ['/code'],
+          missing: ['/Volumes/Work'],
+        },
+      ],
+    };
+    await openStart();
+    pick(/^desk/);
+    expect(choice('radio', /^Codex/)).toBeChecked();
+    expect(screen.getByText('Cannot be opened now: /Volumes/Work')).toBeOnTheScreen();
+    expect(screen.queryByText(/will probably not start/)).toBeNull();
+    fireEvent.press(choice('radio', /^Claude/));
+    expect(screen.getByText('Claude Code will probably not start')).toBeOnTheScreen();
+    expect(screen.getByText(`${problem.replace('installed', 'Installed')}.`)).toBeOnTheScreen();
+  });
+
   test('several computers and folders start together, each with its own outcome', async () => {
     answerStarts((index) =>
       index === 1 ? { state: 'failed', failure: 'codex is not logged in' } : {},

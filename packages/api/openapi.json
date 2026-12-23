@@ -234,11 +234,22 @@
             },
             "type": "array"
           },
+          "missing": {
+            "description": "The folders for agents that cannot be opened now, for example on a disk that is not connected",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "For example claude or codex",
             "type": "string"
           },
           "nodeId": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the agent probably cannot work now, for example because nobody logged in to it",
             "type": "string"
           },
           "version": {

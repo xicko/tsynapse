@@ -18,6 +18,12 @@ func (e *Executor) allowed() []string {
 	return e.roots
 }
 
+func (e *Executor) absent() []string {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	return e.missing
+}
+
 func (e *Executor) wantedRoots() []string {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
@@ -32,13 +38,16 @@ func (e *Executor) want(roots []string) bool {
 	return isNew
 }
 
-func (e *Executor) use(wanted, roots []string) []*session {
+func (e *Executor) use(wanted, roots, missing []string) []*session {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	if !slices.Equal(e.wanted, wanted) {
 		return nil
 	}
-	e.roots = roots
+	if len(missing) > 0 && !slices.Equal(e.missing, missing) {
+		e.logger.Warn("agents cannot work in folders that are missing", "folders", len(missing))
+	}
+	e.roots, e.missing = roots, missing
 	var strayed []*session
 	for _, running := range e.sessions {
 		if !isAllowed(roots, running.directory) {
@@ -52,16 +61,14 @@ func (e *Executor) Adapt(settings config.Node) {
 	if !e.want(settings.AgentRoots) {
 		return
 	}
-	var roots []string
-	for _, entry := range settings.AgentRoots {
-		opened, err := openRoots([]string{entry})
-		if err != nil {
-			e.logger.Warn("agents cannot work in a folder", "error", err)
-			continue
-		}
-		roots = append(roots, opened...)
-	}
-	e.shutDown(e.use(settings.AgentRoots, roots), folderReason)
+	strayed, _ := e.openFolders()
+	e.shutDown(strayed, folderReason)
+}
+
+func (e *Executor) openFolders() ([]*session, error) {
+	wanted := e.wantedRoots()
+	roots, missing, err := openRoots(wanted)
+	return e.use(wanted, roots, missing), err
 }
 
 func (e *Executor) TurnOff() {

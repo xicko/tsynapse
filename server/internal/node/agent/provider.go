@@ -15,6 +15,7 @@ const (
 
 type provider interface {
 	name() string
+	loginProblem(ctx context.Context, program, version string) (string, error)
 	launch(run run) (launch, error)
 	converse(run run, write func(message any) error) conversation
 }

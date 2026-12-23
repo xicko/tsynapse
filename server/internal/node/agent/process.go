@@ -58,7 +58,10 @@ type process struct {
 }
 
 func startProcess(ctx context.Context, options processOptions) (*process, error) {
-	command := newCommand(context.WithoutCancel(ctx), options.program, options.arguments)
+	command, err := commandFor(context.WithoutCancel(ctx), options.program, options.arguments)
+	if err != nil {
+		return nil, err
+	}
 	command.Dir = options.directory
 	command.Env = slices.Concat(options.environment, []string{marker(options.sessionID)})
 	command.WaitDelay = drainTimeout
@@ -97,12 +100,6 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 		close(started.exited)
 	}()
 	return started, nil
-}
-
-func newCommand(ctx context.Context, program string, arguments []string) *exec.Cmd {
-	command := exec.CommandContext(ctx, program)
-	command.Args = append(command.Args, arguments...)
-	return command
 }
 
 func marker(sessionID string) string {

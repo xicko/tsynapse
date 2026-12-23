@@ -115,12 +115,14 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 
 **Tools are found in the same places, whoever starts the node.** `node/tools` looks for `adb`, `claude`, `codex` and the command of a terminal:
 
-1. A full path in `TSYN_ADB_PATH` always wins.
+1. A full path in `TSYN_ADB_PATH`, `TSYN_CLAUDE_PATH` or `TSYN_CODEX_PATH` always wins. For an installed node it goes into the settings file, which a new install keeps.
 2. The `PATH` of the node. The install command keeps the one of its shell in `TSYN_NODE_PATH`.
 3. Known places: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, the SDK folder of Android Studio, `~/.local/bin`, `~/bin`, Homebrew, Bun, Volta, mise, asdf, WinGet and Snap.
 4. On macOS and Linux the `PATH` that the login shell of the account sets. The shell gets no input and 5 seconds. It is asked at most once an hour, and after a minute when a tool that it had named is gone, as after an update of Node.js.
 
-Agents get all these folders at the end of their `PATH`.
+Agents get all these folders at the end of their `PATH`. `claude` and `codex` are also searched where npm, pnpm, nvm, fnm, Scoop and Claude's own installer put them, and the newest version of all that are found is used. On Windows npm installs a `.cmd` file. The node reads which program is behind it and starts that one, never `cmd.exe`, because the arguments contain quotes.
+
+The folders for agents are opened anew for each list and start, so a disk that is missing turns off only itself. `GET /agent-providers` names it in `missing`, and in `problem` why an agent will probably not work: a wrong path, or no login. For the login the node runs `claude auth status` and `codex login status` at most every 10 minutes. Claude Code is asked from version 2.1.317 on, because older ones could sign the user out when such a short command ended.
 
 **A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file or a copy of a backup is coming in. A transfer that waits for its sender does not count.
 

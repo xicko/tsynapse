@@ -76,8 +76,8 @@ func TestListingAgentsDoesNotStartAProgramEachTime(t *testing.T) {
 		})
 	}
 	group.Wait()
-	if count := runs(); count != 1 {
-		t.Fatalf("the program ran %d times", count)
+	if count := runs(); count != 2 {
+		t.Fatalf("the program ran %d times, want once for its version and once for its login", count)
 	}
 }
 

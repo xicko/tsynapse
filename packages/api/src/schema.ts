@@ -1506,9 +1506,13 @@ export interface components {
     readonly AgentProvider: {
       /** @description Where sessions may run on this node */
       readonly directories: readonly string[];
+      /** @description The folders for agents that cannot be opened now, for example on a disk that is not connected */
+      readonly missing?: readonly string[];
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
+      /** @description Why the agent probably cannot work now, for example because nobody logged in to it */
+      readonly problem?: string;
       readonly version: string;
     };
     readonly AgentProviderList: {

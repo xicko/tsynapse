@@ -22,9 +22,9 @@ func (b *bench) goOn() {
 	}
 }
 
-func (b *bench) syncs(instance string) {
+func (b *bench) comesBack() {
 	b.t.Helper()
-	if err := b.link(b.t.Context(), workshop, nodelink.MethodAgentSync, nodelink.AgentSync{Instance: instance, KnowsMessages: true}, nil); err != nil {
+	if err := b.link(b.t.Context(), workshop, nodelink.MethodAgentSync, nodelink.AgentSync{Instance: "second", KnowsMessages: true}, nil); err != nil {
 		b.t.Fatal(err)
 	}
 }
@@ -60,7 +60,7 @@ func TestAnInterruptedAgentGoesOnByItself(t *testing.T) {
 	b := newBench(t)
 	id := b.work()
 	b.deliver(id, interrupted(4, 1, b.clock.read()))
-	b.syncs("second")
+	b.comesBack()
 	if waits := b.wantState(id, stateFailed); waits.Continues != continuesRestart {
 		t.Fatalf("the session does not say that it goes on: %+v", waits)
 	}
@@ -93,7 +93,7 @@ func TestAnAgentThatWasLostInACrashGoesOn(t *testing.T) {
 	b.watch(45 * time.Minute)
 	b.linked(workshop)
 	pushed := len(b.fixture.Push.Sent())
-	b.syncs("second")
+	b.comesBack()
 	b.goOn()
 	b.wantStarts(2)
 	b.wantState(id, stateStarting)
@@ -124,7 +124,7 @@ func TestAnAgentDoesNotGoOnAfterALongTime(t *testing.T) {
 			b := newBench(t)
 			id := b.work()
 			comesBack(b, id)
-			b.syncs("second")
+			b.comesBack()
 			b.goOn()
 			b.wantStarts(1)
 			if ended := b.wantState(id, stateFailed); ended.Continues != "" || ended.Failure == "" {
@@ -167,7 +167,7 @@ func TestAStoppedAgentStaysStopped(t *testing.T) {
 	b.deliver(other, state(1, 1, stateWorking))
 	coretest.WantStatus(t, b.phone.Post("/agent-sessions/"+other+"/stop").Code, http.StatusAccepted)
 	b.deliver(other, interrupted(2, 1, b.clock.read()))
-	b.syncs("second")
+	b.comesBack()
 	b.goOn()
 	b.wantState(id, stateStopped)
 	b.wantState(other, stateStopped)

@@ -131,7 +131,10 @@ func (s *system) startNode(name string, computer *agenttest.Computer) func() {
 	s.t.Helper()
 	server := s.serve(identity.Caller{Login: owner, DeviceID: name, DeviceName: name + ".example.ts.net"})
 	computer.Use()
-	settings := config.Node{HubURL: server.URL, Capabilities: []string{"agent"}, AgentRoots: []string{computer.Root}}
+	settings := config.Node{
+		HubURL: server.URL, Capabilities: []string{"agent"}, AgentRoots: []string{computer.Root},
+		ClaudePath: computer.Program("claude"), CodexPath: computer.Program("codex"),
+	}
 	linked, err := node.New(s.t.Context(), settings, []node.Executor{agent.New(settings, s.logger)}, s.logger)
 	if err != nil {
 		s.t.Fatal(err)
