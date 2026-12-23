@@ -127,12 +127,17 @@ func TestFiftyMegabytesThroughASlowReader(t *testing.T) {
 	const width, lines = 100, 500_000
 	finished := filepath.Join(t.TempDir(), "finished")
 	rig := newShellRig(t, fmt.Sprintf(`
-stty -opost
+stty -opost -echo
+echo ready
+read line
 awk 'BEGIN { for (line = 0; line < %d; line++) printf "%%0%dd\n", line }'
 touch %s
 exit 5
 `, lines, width-1, finished))
 	client := rig.join(rig.openShell())
+	client.waitFor("ready\n")
+	client.shown.Reset()
+	client.send(websocket.MessageBinary, "\n")
 	time.Sleep(2 * time.Second)
 	if _, err := os.Stat(finished); err == nil {
 		t.Fatal("the shell printed everything before anybody read it")
