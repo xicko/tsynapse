@@ -50,6 +50,7 @@ func newDesktop(t *testing.T) *desktop {
 		"/files":           empty,
 		"/jobs":            empty,
 		"/agent-approvals": empty,
+		"/agent-sessions":  empty,
 	}}}
 	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)))
 	return d
@@ -58,9 +59,13 @@ func newDesktop(t *testing.T) *desktop {
 func (d *desktop) reads(want ...Message) {
 	d.t.Helper()
 	messages, failed := d.reader.read(d.t.Context(), topics)
-	if len(failed) != 0 || !slices.Equal(messages, want) {
+	if len(failed) != 0 || !slices.Equal(texts(messages), want) {
 		d.t.Fatalf("read %v and failed %v, want %v", messages, failed, want)
 	}
+}
+
+func texts(pieces []piece) []Message {
+	return each(pieces, func(one piece) Message { return one.Message })
 }
 
 func TestWhatWasThereBeforeIsNotNews(t *testing.T) {
@@ -148,7 +153,7 @@ func TestAnApprovalNamesTheToolAndNotWhatTheAgentWantsToRun(t *testing.T) {
 	d.reads()
 	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"1","tool":"Bash","summary":"curl https://example.com/?key=secret"}]}`
 	d.reads(Message{"An agent needs your approval", "It wants to use Bash"})
-	if last := d.hub.asked[len(d.hub.asked)-1]; last != "/agent-approvals?limit=100&status=pending" {
+	if last := d.hub.asked[len(d.hub.asked)-len(topics)]; last != "/agent-approvals?limit=100&status=pending" {
 		t.Fatalf("asked for %s, want only the pending ones", last)
 	}
 }
@@ -163,7 +168,7 @@ func TestWhatTheHubCannotSayDoesNotHideTheRest(t *testing.T) {
 	delete(d.hub.answers, "/devices")
 	delete(d.hub.answers, "/files")
 	messages, failed := d.reader.read(t.Context(), topics)
-	if !slices.Equal(messages, []Message{{"phone", text}}) || !slices.Equal(failed, []topic{notifications, files}) {
+	if !slices.Equal(texts(messages), []Message{{"phone", text}}) || !slices.Equal(failed, []topic{notifications, files}) {
 		t.Fatalf("read %v and failed %v", messages, failed)
 	}
 	if logged := d.logs.String(); !strings.Contains(logged, "/devices") || strings.Contains(logged, "neighbour") {
@@ -184,7 +189,7 @@ func TestALongMessageStaysOneShortLine(t *testing.T) {
 	}
 	d.hub.answers["/notes"] = string(content)
 	messages, _ := d.reader.read(t.Context(), []topic{notes})
-	line, err := json.Marshal(messages[0])
+	line, err := json.Marshal(messages[0].Message)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,8 +210,8 @@ func newFeed(stored *shelf, refuse *error) *feed[string] {
 	return &feed[string]{
 		list: func(context.Context) (page[string], error) { return stored.page, stored.err },
 		idOf: func(item string) string { return item },
-		describe: func(_ context.Context, items []string) ([]Message, error) {
-			return each(items, func(item string) Message { return Message{Title: item} }), *refuse
+		describe: func(_ context.Context, items []string) ([]piece, error) {
+			return each(items, func(item string) piece { return piece{Message: Message{Title: item}} }), *refuse
 		},
 	}
 }
@@ -232,7 +237,7 @@ func TestAFeedKnowsWhatIsNew(t *testing.T) {
 				t.Fatalf("the first page is news: %v, %v", messages, err)
 			}
 			stored.page = test.after
-			if messages, err := feed.read(t.Context()); err != nil || !slices.Equal(messages, test.want) {
+			if messages, err := feed.read(t.Context()); err != nil || !slices.Equal(texts(messages), test.want) {
 				t.Fatalf("read() = %v, %v, want %v", messages, err, test.want)
 			}
 		})
@@ -257,7 +262,70 @@ func TestWhatCouldNotBeReadOrDescribedStaysNews(t *testing.T) {
 		t.Fatalf("read() = %v", err)
 	}
 	refuse = nil
-	if messages, err := feed.read(t.Context()); err != nil || !slices.Equal(messages, []Message{{Title: "a"}}) {
+	if messages, err := feed.read(t.Context()); err != nil || !slices.Equal(texts(messages), []Message{{Title: "a"}}) {
 		t.Fatalf("read() = %v, %v", messages, err)
+	}
+}
+
+func TestAHealthChangeIsShownOnceAsOnAPhone(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	check := func(run, healthy, message string) {
+		d.hub.answers["/jobs"] = fmt.Sprintf(`{"items":[{"id":"1","name":"Shop","kind":"health_check"%s,
+			"lastRun":{"id":%q,"status":"succeeded","message":%q,"finishedAt":"2026-01-02T03:04:05Z"}}]}`, healthy, run, message)
+	}
+	d.reads()
+	check("run-1", "", "")
+	d.reads()
+	check("run-2", `,"healthy":true`, "answered 200 OK")
+	d.reads()
+	check("run-3", `,"healthy":false`, "answered 503")
+	d.reads(Message{"Shop", "Not healthy: answered 503"})
+	check("run-4", `,"healthy":false`, "answered 503")
+	d.reads()
+	check("run-5", `,"healthy":true`, "answered 200 OK")
+	d.reads(Message{"Shop", "Healthy again: answered 200 OK"})
+}
+
+func TestTheEndOfAnAgentSessionIsShown(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	in := func(state string) {
+		d.hub.answers["/agent-sessions"] = fmt.Sprintf(`{"items":[{"id":"1","nodeId":"phone","title":"Fix the tests","prompt":"secret","state":%q}]}`, state)
+	}
+	in("idle")
+	d.reads()
+	in("working")
+	d.reads()
+	in("idle")
+	d.reads(Message{"Fix the tests", "Finished on My phone"})
+	d.reads()
+	in("working")
+	d.reads()
+	in("stopped")
+	d.reads()
+	in("working")
+	d.reads()
+	in("failed")
+	delete(d.hub.answers, "/devices")
+	if pieces, failed := d.reader.read(t.Context(), topics); len(pieces) != 0 || !slices.Equal(failed, []topic{sessions}) {
+		t.Fatalf("read %v and failed %v", pieces, failed)
+	}
+	d.hub.answers["/devices"] = empty
+	d.reads(Message{"Fix the tests", "Failed"})
+}
+
+func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	var items []string
+	for number := 12; number > 0; number-- {
+		items = append(items, fmt.Sprintf(`{"id":"%02d","deviceId":"phone","name":"%d.jpg"}`, number, number))
+	}
+	d.hub.answers["/files"] = `{"items":[` + strings.Join(items, ",") + `]}`
+	pieces, _ := d.reader.read(t.Context(), topics)
+	if got := digest(pieces); !slices.Equal(got, []Message{{"My phone", "12 new files"}}) {
+		t.Fatalf("shown %v", got)
 	}
 }

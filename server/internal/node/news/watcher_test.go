@@ -96,7 +96,7 @@ func (h *liveHub) publish(connection *websocket.Conn, event string) {
 func (h *liveHub) waitUntilRead() {
 	h.t.Helper()
 	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if h.asked("/api/v1/agent-approvals") > 0 {
+		if h.asked("/api/v1/"+string(topics[len(topics)-1])) > 0 {
 			return
 		}
 	}
@@ -115,7 +115,7 @@ func watch(t *testing.T, settings config.Node) *running {
 	t.Helper()
 	reading, writing := io.Pipe()
 	r := &running{t: t, messages: make(chan Message, 8), logs: &strings.Builder{}, ended: make(chan error, 1)}
-	watcher, err := New(settings, writing, slog.New(slog.NewJSONHandler(r.logs, nil)))
+	watcher, err := New(settings, "", writing, slog.New(slog.NewJSONHandler(r.logs, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestTheWatcherEndsWhenNobodyReadsIt(t *testing.T) {
 	t.Parallel()
 	hub := newLiveHub(t)
 	reading, writing := io.Pipe()
-	watcher, err := New(config.Node{HubURL: hub.server.URL}, writing, slog.New(slog.DiscardHandler))
+	watcher, err := New(config.Node{HubURL: hub.server.URL}, "", writing, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestTheWatcherEndsWhenNobodyReadsIt(t *testing.T) {
 func TestAWrongAddressIsRefusedAtTheStart(t *testing.T) {
 	t.Parallel()
 	for _, address := range []string{"", "ftp://hub.test", "http://hub.test:port"} {
-		if _, err := New(config.Node{HubURL: address}, io.Discard, slog.New(slog.DiscardHandler)); err == nil {
+		if _, err := New(config.Node{HubURL: address}, "", io.Discard, slog.New(slog.DiscardHandler)); err == nil {
 			t.Errorf("%q was taken", address)
 		}
 	}

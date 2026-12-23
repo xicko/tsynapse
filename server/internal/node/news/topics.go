@@ -1,12 +1,22 @@
 package news
 
 import (
+	"cmp"
 	"context"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
+
+const (
+	aWeek          = 7 * 24 * time.Hour
+	halfADay       = 12 * time.Hour
+	recentSessions = "20"
+)
+
+var outcomes = map[string]string{"idle": "Finished", "failed": "Failed"}
 
 type sender struct {
 	DeviceID string `json:"deviceId"`
@@ -44,12 +54,20 @@ type job struct {
 	Parameters struct {
 		Message string `json:"message"`
 	} `json:"parameters"`
+	Healthy *bool `json:"healthy"`
 	LastRun *struct {
 		ID         string     `json:"id"`
 		Status     string     `json:"status"`
 		Message    string     `json:"message"`
 		FinishedAt *time.Time `json:"finishedAt"`
 	} `json:"lastRun"`
+}
+
+type session struct {
+	ID     string `json:"id"`
+	NodeID string `json:"nodeId"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
 }
 
 type approval struct {
@@ -70,7 +88,7 @@ func (r *reader) notifications() source {
 	return &feed[notification]{
 		list: list[notification](r.hub, "/notifications", newestItems()),
 		idOf: func(item notification) string { return item.ID },
-		describe: func(ctx context.Context, items []notification) ([]Message, error) {
+		describe: func(ctx context.Context, items []notification) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
 			if err != nil || len(foreign) == 0 {
 				return nil, err
@@ -79,14 +97,16 @@ func (r *reader) notifications() source {
 			if err != nil {
 				return nil, err
 			}
-			return each(foreign, func(item notification) Message {
+			return each(foreign, func(item notification) piece {
 				app := item.AppName
 				if app == "" {
 					app = item.AppID
 				}
-				return Message{Title: join(": ", names[item.DeviceID], app), Body: join(" · ", item.Title, item.Body)}
+				source := join(": ", names[item.DeviceID], app)
+				return piece{Message: Message{Title: source, Body: join(" · ", item.Title, item.Body)}, source: source, noun: "messages"}
 			}), nil
 		},
+		usefulFor: aWeek,
 	}
 }
 
@@ -94,12 +114,13 @@ func (r *reader) notes() source {
 	return &feed[note]{
 		list: list[note](r.hub, "/notes", newestItems()),
 		idOf: func(item note) string { return item.ID },
-		describe: func(ctx context.Context, items []note) ([]Message, error) {
+		describe: func(ctx context.Context, items []note) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
-			return each(foreign, func(item note) Message {
-				return Message{Title: firstLabel(item.DeviceName), Body: item.Body}
+			return each(foreign, func(item note) piece {
+				return piece{Message: Message{Title: firstLabel(item.DeviceName), Body: item.Body}}
 			}), err
 		},
+		usefulFor: aWeek,
 	}
 }
 
@@ -107,13 +128,24 @@ func (r *reader) files() source {
 	return &feed[file]{
 		list: list[file](r.hub, "/files", newestItems()),
 		idOf: func(item file) string { return item.ID },
-		describe: func(ctx context.Context, items []file) ([]Message, error) {
+		describe: func(ctx context.Context, items []file) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
-			forOthers := func(item file) bool { return item.RecipientID != "" && item.RecipientID != r.ownID }
-			return each(slices.DeleteFunc(foreign, forOthers), func(item file) Message {
-				return Message{Title: "New file", Body: item.Name}
-			}), err
+			if err != nil {
+				return nil, err
+			}
+			foreign = slices.DeleteFunc(foreign, func(item file) bool { return item.RecipientID != "" && item.RecipientID != r.ownID })
+			names := map[string]string{}
+			if len(foreign) > mostSingly {
+				if names, err = r.deviceNames(ctx); err != nil {
+					return nil, err
+				}
+			}
+			return each(foreign, func(item file) piece {
+				source := cmp.Or(names[item.DeviceID], "New files")
+				return piece{Message: Message{Title: "New file", Body: item.Name}, source: source, noun: "files"}
+			}), nil
 		},
+		usefulFor: aWeek,
 	}
 }
 
@@ -132,14 +164,62 @@ func (r *reader) jobs() source {
 			return listed, err
 		},
 		idOf: func(item job) string { return item.LastRun.ID },
-		describe: func(_ context.Context, items []job) ([]Message, error) {
-			var messages []Message
+		describe: func(_ context.Context, items []job) ([]piece, error) {
+			var pieces []piece
 			for _, item := range items {
 				if body := messageOf(item); body != "" {
-					messages = append(messages, Message{Title: item.Name, Body: body})
+					pieces = append(pieces, piece{Message: Message{Title: item.Name, Body: body}})
 				}
 			}
-			return messages, nil
+			return pieces, nil
+		},
+		usefulFor: halfADay,
+	}
+}
+
+func (r *reader) health() source {
+	return &states[job]{
+		list: list[job](r.hub, "/jobs", newestItems()),
+		idOf: func(item job) string { return item.ID },
+		stateOf: func(item job) string {
+			if item.Healthy == nil {
+				return ""
+			}
+			return strconv.FormatBool(*item.Healthy)
+		},
+		describe: func(_ context.Context, changed []job) ([]piece, error) {
+			return each(changed, func(item job) piece {
+				text := "Not healthy"
+				if *item.Healthy {
+					text = "Healthy again"
+				}
+				if item.LastRun != nil {
+					text = join(": ", text, item.LastRun.Message)
+				}
+				return piece{Message: Message{Title: item.Name, Body: text}, urgent: true}
+			}), nil
+		},
+	}
+}
+
+func (r *reader) sessions() source {
+	query := url.Values{"limit": {recentSessions}, "order": {"updated"}}
+	return &states[session]{
+		list:    list[session](r.hub, "/agent-sessions", query),
+		idOf:    func(item session) string { return item.ID },
+		stateOf: func(item session) string { return item.State },
+		describe: func(ctx context.Context, changed []session) ([]piece, error) {
+			changed = slices.DeleteFunc(changed, func(item session) bool { return outcomes[item.State] == "" })
+			if len(changed) == 0 {
+				return nil, nil
+			}
+			names, err := r.deviceNames(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return each(changed, func(item session) piece {
+				return piece{Message: Message{Title: item.Title, Body: join(" on ", outcomes[item.State], names[item.NodeID])}}
+			}), nil
 		},
 	}
 }
@@ -161,11 +241,12 @@ func (r *reader) approvals() source {
 	return &feed[approval]{
 		list: list[approval](r.hub, "/agent-approvals", query),
 		idOf: func(item approval) string { return item.ID },
-		describe: func(_ context.Context, items []approval) ([]Message, error) {
-			return each(items, func(item approval) Message {
-				return Message{Title: "An agent needs your approval", Body: "It wants to use " + item.Tool}
+		describe: func(_ context.Context, items []approval) ([]piece, error) {
+			return each(items, func(item approval) piece {
+				return piece{Message: Message{Title: "An agent needs your approval", Body: "It wants to use " + item.Tool}, urgent: true}
 			}), nil
 		},
+		repeats: true,
 	}
 }
 
@@ -198,12 +279,12 @@ func fromOthers[Item interface{ device() string }](ctx context.Context, r *reade
 	return foreign, nil
 }
 
-func each[Item any](items []Item, describe func(Item) Message) []Message {
-	messages := make([]Message, 0, len(items))
+func each[Item, Made any](items []Item, describe func(Item) Made) []Made {
+	made := make([]Made, 0, len(items))
 	for _, item := range items {
-		messages = append(messages, describe(item))
+		made = append(made, describe(item))
 	}
-	return messages
+	return made
 }
 
 func join(separator string, parts ...string) string {

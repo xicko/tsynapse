@@ -33,7 +33,7 @@ type Watcher struct {
 	logger *slog.Logger
 }
 
-func New(settings config.Node, output io.Writer, logger *slog.Logger) (*Watcher, error) {
+func New(settings config.Node, memoryFile string, output io.Writer, logger *slog.Logger) (*Watcher, error) {
 	hub, err := node.NewHubClient(settings)
 	if err != nil {
 		return nil, err
@@ -41,7 +41,19 @@ func New(settings config.Node, output io.Writer, logger *slog.Logger) (*Watcher,
 	encoder := json.NewEncoder(output)
 	encoder.SetEscapeHTML(false)
 	show := func(message Message) error { return encoder.Encode(message) }
-	return &Watcher{hub: hub, desk: newDesk(newReader(hub, logger).read, show), logger: logger}, nil
+	reader := newReader(hub, logger)
+	shownBefore, err := openMemory(memoryFile)
+	if err != nil {
+		logger.Warn("start without knowing what was shown before", "error", err)
+	}
+	reader.goOnAfter(shownBefore.saved, time.Now())
+	desk := newDesk(reader.read, show)
+	desk.remember = func() {
+		if err := shownBefore.save(reader.shown()); err != nil {
+			logger.Warn("what was shown may be shown again after a restart", "error", err)
+		}
+	}
+	return &Watcher{hub: hub, desk: desk, logger: logger}, nil
 }
 
 func (w *Watcher) Run(ctx context.Context) error {

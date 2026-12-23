@@ -13,7 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 )
 
-type answer func(ctx context.Context, asked []topic) ([]Message, []topic)
+type answer func(ctx context.Context, asked []topic) ([]piece, []topic)
 
 type office struct {
 	desk  *desk
@@ -22,7 +22,7 @@ type office struct {
 
 	mutex  sync.Mutex
 	answer answer
-	stored []Message
+	stored []piece
 	asked  [][]topic
 	shown  []Message
 }
@@ -31,7 +31,7 @@ func openOffice(t *testing.T) *office {
 	t.Helper()
 	o := &office{}
 	o.answer = o.readStored
-	o.desk = newDesk(func(ctx context.Context, asked []topic) ([]Message, []topic) {
+	o.desk = newDesk(func(ctx context.Context, asked []topic) ([]piece, []topic) {
 		o.mutex.Lock()
 		o.asked = append(o.asked, asked)
 		answer := o.answer
@@ -61,7 +61,7 @@ func (o *office) close() {
 	<-o.ended
 }
 
-func (o *office) readStored(context.Context, []topic) ([]Message, []topic) {
+func (o *office) readStored(context.Context, []topic) ([]piece, []topic) {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	messages := o.stored
@@ -77,7 +77,7 @@ func (o *office) answersWith(answer answer) {
 
 func (o *office) store(title string) {
 	o.mutex.Lock()
-	o.stored = append(o.stored, Message{Title: title, Body: "text"})
+	o.stored = append(o.stored, piece{Message: Message{Title: title, Body: "text"}, source: "phone: Chat", noun: "messages"})
 	o.mutex.Unlock()
 	o.desk.receive(events.NoteCreated)
 }
@@ -141,7 +141,7 @@ func TestAFloodBecomesOneMessageAndOneQuestionAtATime(t *testing.T) {
 		if len(o.questions()) > 4 || len(o.messages()) != len(o.questions()) {
 			t.Fatalf("asked %d times and showed %v", len(o.questions()), o.messages())
 		}
-		if want := (Message{Title: "tsynapse", Body: "50 new messages from your devices"}); o.messages()[1] != want {
+		if want := (Message{Title: "phone: Chat", Body: "50 new messages"}); o.messages()[1] != want {
 			t.Fatalf("shown %v, want %v", o.messages()[1], want)
 		}
 	})
@@ -168,7 +168,7 @@ func TestASlowHubIsNotAskedAgainBeforeItAnswered(t *testing.T) {
 		o := openOffice(t)
 		defer o.close()
 		answered := make(chan struct{})
-		o.answersWith(func(context.Context, []topic) ([]Message, []topic) {
+		o.answersWith(func(context.Context, []topic) ([]piece, []topic) {
 			<-answered
 			return nil, nil
 		})
@@ -192,9 +192,9 @@ func TestWhatAHubCouldNotSayIsAskedAgainMoreAndMoreSlowly(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		o := openOffice(t)
 		defer o.close()
-		o.answersWith(func(_ context.Context, asked []topic) ([]Message, []topic) {
+		o.answersWith(func(_ context.Context, asked []topic) ([]piece, []topic) {
 			if slices.Contains(asked, notes) {
-				return []Message{{Title: "job", Body: "done"}}, []topic{notes}
+				return []piece{{Message: Message{Title: "job", Body: "done"}}}, []topic{notes}
 			}
 			return nil, nil
 		})
@@ -222,7 +222,7 @@ func TestAListThatAlwaysFailsDoesNotDelayTheOthers(t *testing.T) {
 		o := openOffice(t)
 		defer o.close()
 		broken := 0
-		o.answersWith(func(ctx context.Context, asked []topic) ([]Message, []topic) {
+		o.answersWith(func(ctx context.Context, asked []topic) ([]piece, []topic) {
 			messages, _ := o.readStored(ctx, asked)
 			if slices.Contains(asked, approvals) {
 				broken++
@@ -251,7 +251,7 @@ func TestANewLinkAsksAgainForWhatFailed(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		o := openOffice(t)
-		o.answersWith(func(_ context.Context, asked []topic) ([]Message, []topic) { return nil, asked })
+		o.answersWith(func(_ context.Context, asked []topic) ([]piece, []topic) { return nil, asked })
 		o.desk.receive(events.Ready)
 		later(10 * time.Minute)
 		o.close()
@@ -295,9 +295,9 @@ func TestWhatWasReadIsShownAlsoWhenTheLinkBreaksMeanwhile(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		o := openOffice(t)
-		o.answersWith(func(ctx context.Context, _ []topic) ([]Message, []topic) {
+		o.answersWith(func(ctx context.Context, _ []topic) ([]piece, []topic) {
 			<-ctx.Done()
-			return []Message{{Title: "already counted as read"}}, []topic{files}
+			return []piece{{Message: Message{Title: "already counted as read"}}}, []topic{files}
 		})
 		o.store("one")
 		later(time.Second)
@@ -312,8 +312,8 @@ func TestADeskWithoutAReaderEnds(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		closed := errors.New("the pipe is closed")
-		desk := newDesk(func(context.Context, []topic) ([]Message, []topic) {
-			return []Message{{Title: "one"}}, nil
+		desk := newDesk(func(context.Context, []topic) ([]piece, []topic) {
+			return []piece{{Message: Message{Title: "one"}}}, nil
 		}, func(Message) error { return closed })
 		desk.receive(events.Ready)
 		if err := desk.run(t.Context()); !errors.Is(err, closed) || !errors.Is(desk.broken, closed) {

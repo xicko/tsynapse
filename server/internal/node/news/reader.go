@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/events"
 )
@@ -12,21 +13,24 @@ import (
 type topic string
 
 const (
-	notifications topic = "notifications"
-	notes         topic = "notes"
-	files         topic = "files"
-	jobs          topic = "jobs"
 	approvals     topic = "approvals"
+	health        topic = "health"
+	notes         topic = "notes"
+	jobs          topic = "jobs"
+	sessions      topic = "sessions"
+	notifications topic = "notifications"
+	files         topic = "files"
 )
 
-var topics = []topic{notifications, notes, files, jobs, approvals}
+var topics = []topic{approvals, health, notes, jobs, sessions, notifications, files}
 
-var topicOf = map[events.Type]topic{
-	events.NotificationCreated:  notifications,
-	events.NoteCreated:          notes,
-	events.FileCreated:          files,
-	events.JobUpdated:           jobs,
-	events.AgentApprovalUpdated: approvals,
+var topicsOf = map[events.Type][]topic{
+	events.NotificationCreated:  {notifications},
+	events.NoteCreated:          {notes},
+	events.FileCreated:          {files},
+	events.JobUpdated:           {jobs, health},
+	events.AgentApprovalUpdated: {approvals},
+	events.AgentSessionUpdated:  {sessions},
 }
 
 const (
@@ -41,7 +45,12 @@ type hub interface {
 }
 
 type source interface {
-	read(ctx context.Context) ([]Message, error)
+	read(ctx context.Context) ([]piece, error)
+}
+
+type remembering interface {
+	goOnAfter(latest string, now time.Time)
+	latest() (id string, known bool)
 }
 
 type reader struct {
@@ -59,11 +68,13 @@ func newReader(hub hub, logger *slog.Logger) *reader {
 		files:         r.files(),
 		jobs:          r.jobs(),
 		approvals:     r.approvals(),
+		health:        r.health(),
+		sessions:      r.sessions(),
 	}
 	return r
 }
 
-func (r *reader) read(ctx context.Context, asked []topic) (messages []Message, failed []topic) {
+func (r *reader) read(ctx context.Context, asked []topic) (pieces []piece, failed []topic) {
 	for _, topic := range asked {
 		found, err := r.sources[topic].read(ctx)
 		if err != nil {
@@ -73,11 +84,33 @@ func (r *reader) read(ctx context.Context, asked []topic) (messages []Message, f
 			}
 			continue
 		}
-		for _, message := range found {
-			messages = append(messages, Message{Title: shorten(message.Title, longestTitle), Body: shorten(message.Body, longestBody)})
+		for _, one := range found {
+			one.Title, one.Body = shorten(one.Title, longestTitle), shorten(one.Body, longestBody)
+			one.source = shorten(one.source, longestTitle)
+			pieces = append(pieces, one)
 		}
 	}
-	return messages, failed
+	return pieces, failed
+}
+
+func (r *reader) goOnAfter(shown map[topic]string, now time.Time) {
+	for topic, latest := range shown {
+		if source, able := r.sources[topic].(remembering); able {
+			source.goOnAfter(latest, now)
+		}
+	}
+}
+
+func (r *reader) shown() map[topic]string {
+	shown := map[topic]string{}
+	for topic, source := range r.sources {
+		if able, remembers := source.(remembering); remembers {
+			if latest, known := able.latest(); known {
+				shown[topic] = latest
+			}
+		}
+	}
+	return shown
 }
 
 func shorten(text string, longest int) string {

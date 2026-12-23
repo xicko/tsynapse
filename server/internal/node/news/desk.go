@@ -15,7 +15,6 @@ const (
 	betweenRounds = 5 * time.Second
 	firstRest     = 5 * time.Second
 	longestRest   = time.Minute
-	mostAtOnce    = 3
 )
 
 type rest struct {
@@ -24,9 +23,10 @@ type rest struct {
 }
 
 type desk struct {
-	read   func(ctx context.Context, topics []topic) (messages []Message, failed []topic)
-	show   func(message Message) error
-	broken error
+	read     func(ctx context.Context, topics []topic) (pieces []piece, failed []topic)
+	show     func(message Message) error
+	remember func()
+	broken   error
 
 	wake    chan struct{}
 	mutex   sync.Mutex
@@ -34,8 +34,8 @@ type desk struct {
 	resting map[topic]rest
 }
 
-func newDesk(read func(context.Context, []topic) ([]Message, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
+func newDesk(read func(context.Context, []topic) ([]piece, []topic), show func(Message) error) *desk {
+	return &desk{read: read, show: show, remember: func() {}, wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
@@ -49,8 +49,10 @@ func (d *desk) receive(event events.Type) {
 		d.ring()
 		return
 	}
-	if about, known := topicOf[event]; known {
-		d.unread[about] = true
+	if about, known := topicsOf[event]; known {
+		for _, topic := range about {
+			d.unread[topic] = true
+		}
 		time.AfterFunc(gathering, d.ring)
 	}
 }
@@ -101,11 +103,12 @@ func (d *desk) run(ctx context.Context) error {
 		if len(asked) == 0 {
 			continue
 		}
-		messages, failed := d.read(ctx, asked)
-		if err := d.tell(messages); err != nil {
+		pieces, failed := d.read(ctx, asked)
+		if err := d.tell(digest(pieces)); err != nil {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken
 		}
+		d.remember()
 		d.putBack(asked, failed)
 		if err := wait(ctx, time.After(betweenRounds)); err != nil {
 			return err
@@ -114,9 +117,6 @@ func (d *desk) run(ctx context.Context) error {
 }
 
 func (d *desk) tell(messages []Message) error {
-	if len(messages) > mostAtOnce {
-		messages = []Message{{Title: "tsynapse", Body: fmt.Sprintf("%d new messages from your devices", len(messages))}}
-	}
 	for _, message := range messages {
 		if err := d.show(message); err != nil {
 			return err

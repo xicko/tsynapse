@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -11,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -95,11 +97,20 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
 	log.SetOutput(io.Discard)
-	watcher, err := news.New(settings, output, newLogger(settings.LogLevel, os.Stderr))
+	watcher, err := news.New(settings, newsMemory(settings.HubURL), output, newLogger(settings.LogLevel, os.Stderr))
 	if err != nil {
 		return err
 	}
 	return watcher.Run(ctx)
+}
+
+func newsMemory(hubURL string) string {
+	folder, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	hub := sha256.Sum256([]byte(hubURL))
+	return filepath.Join(folder, "tsynapse", fmt.Sprintf("news-%x.json", hub[:6]))
 }
 
 func untilInputEnds(ctx context.Context, settings config.Node, input io.Reader) (context.Context, context.CancelFunc) {
