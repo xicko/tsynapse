@@ -100,10 +100,36 @@ export type WirelessAdb = {
   readonly openDeveloperOptions: () => boolean;
 };
 
+export type KeptDocument = {
+  readonly uri: string;
+  readonly sizeBytes: number;
+  readonly modifiedAt: number | null;
+};
+
+export type PickedDocument = KeptDocument & {
+  readonly name: string;
+  readonly mediaType: string | null;
+  readonly lasts: boolean;
+};
+
+export type OpenDocument = {
+  readonly read: (offset: number, length: number) => Promise<Uint8Array<ArrayBuffer>>;
+  readonly close: () => void;
+};
+
+export type Documents = {
+  readonly pick: (multiple: boolean) => Promise<readonly PickedDocument[]>;
+  readonly open: (document: KeptDocument) => OpenDocument;
+  readonly copy: (uri: string, target: string) => Promise<void>;
+  readonly giveBack: (uri: string) => void;
+  readonly giveBackAllBut: (uris: readonly string[]) => void;
+};
+
 export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
   readonly tailscale: Tailscale | null;
   readonly push: PushMessages | null;
   readonly wirelessAdb: WirelessAdb | null;
+  readonly documents: Documents | null;
 };

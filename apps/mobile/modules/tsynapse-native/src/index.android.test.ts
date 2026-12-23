@@ -18,6 +18,11 @@ jest.mock('expo', () => {
     keepAdbPort: jest.fn((port: number) => Promise.resolve(`keep ${port}`)),
     forgetAdbPort: jest.fn(() => Promise.resolve('forget')),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
+    pick: jest.fn(() => Promise.resolve([])),
+    copy: jest.fn(() => Promise.resolve()),
+    giveBack: jest.fn(),
+    giveBackAllBut: jest.fn(),
+    OpenDocument: jest.fn(),
   };
   return { requireNativeModule: () => android };
 });
@@ -66,4 +71,19 @@ test('each root request reaches its own function of the phone', async () => {
   expect(await wirelessAdb?.close()).toBe('close');
   expect(await wirelessAdb?.keepAfterRestart(5556)).toBe('keep 5556');
   expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
+});
+
+test('each request about a chosen file reaches its own function of the phone', async () => {
+  const { documents } = tsynapseNative;
+  const uri = 'content://provider.test/document/1';
+  expect(await documents?.pick(true)).toEqual([]);
+  expect(called('pick')).toHaveBeenCalledWith(true);
+  documents?.open({ uri, sizeBytes: 5, modifiedAt: null });
+  expect(called('OpenDocument')).toHaveBeenCalledWith(uri, 5, null);
+  await documents?.copy(uri, 'file:///copy');
+  expect(called('copy')).toHaveBeenCalledWith(uri, 'file:///copy');
+  documents?.giveBack(uri);
+  expect(called('giveBack')).toHaveBeenCalledWith(uri);
+  documents?.giveBackAllBut([uri]);
+  expect(called('giveBackAllBut')).toHaveBeenCalledWith([uri]);
 });

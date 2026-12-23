@@ -2,7 +2,7 @@ import { ApiError } from '@tsynapse/api';
 
 import { failureMessage, isWorthRetrying } from '@/hub/failure';
 
-import { UnreadableFileError } from '../on-device/types';
+import { FullDeviceError, UnreadableFileError } from '../on-device/types';
 import type { Stop } from './transfer';
 
 export class FileNeededError extends Error {
@@ -23,13 +23,6 @@ export class ShortPieceError extends Error {
   constructor() {
     super('The hub sent less of the file than was asked for.');
     this.name = 'ShortPieceError';
-  }
-}
-
-export class FullDeviceError extends Error {
-  constructor(cause?: unknown) {
-    super('This device has no room for the file.', { cause });
-    this.name = 'FullDeviceError';
   }
 }
 

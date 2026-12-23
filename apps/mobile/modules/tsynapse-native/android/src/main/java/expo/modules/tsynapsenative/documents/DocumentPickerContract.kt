@@ -1,0 +1,25 @@
+package expo.modules.tsynapsenative.documents
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import expo.modules.kotlin.activityresult.AppContextActivityResultContract
+import java.io.Serializable
+
+internal data class PickRequest(val multiple: Boolean) : Serializable
+
+internal class DocumentPickerContract : AppContextActivityResultContract<PickRequest, List<Uri>> {
+  override fun createIntent(context: Context, input: PickRequest): Intent =
+    Intent(Intent.ACTION_OPEN_DOCUMENT)
+      .addCategory(Intent.CATEGORY_OPENABLE)
+      .setType("*/*")
+      .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, input.multiple)
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+
+  override fun parseResult(input: PickRequest, resultCode: Int, intent: Intent?): List<Uri> {
+    if (resultCode != Activity.RESULT_OK || intent == null) return emptyList()
+    val several = intent.clipData?.let { clip -> List(clip.itemCount) { clip.getItemAt(it).uri } }
+    return (several ?: listOf(intent.data)).filterNotNull().distinct()
+  }
+}

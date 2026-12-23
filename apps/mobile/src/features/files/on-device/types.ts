@@ -44,3 +44,10 @@ export class UnreadableFileError extends Error {
     this.name = 'UnreadableFileError';
   }
 }
+
+export class FullDeviceError extends Error {
+  constructor(cause?: unknown) {
+    super('This device has no room for the file.', { cause });
+    this.name = 'FullDeviceError';
+  }
+}

@@ -16,8 +16,8 @@ import { FileRow } from './file-row';
 import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { chooseFiles } from './on-device/sources';
-import type { ChosenFile } from './on-device/types';
-import { goesStraight, keepQuestion, SendTo } from './send-to';
+import { FullDeviceError, type ChosenFile } from './on-device/types';
+import { goesStraight, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
 import { useComputers } from './use-computers';
 import { WakeOffer } from './wake-offer';
@@ -30,6 +30,14 @@ declare module 'react-native-actions-sheet' {
   interface Sheets {
     'upload-sheet': SheetDefinition<{ payload: readonly ChosenFile[] }>;
   }
+}
+
+function tellNotSent({ name }: ChosenFile, error: unknown) {
+  const title =
+    error instanceof FullDeviceError
+      ? 'This phone has no room for a copy of this file'
+      : 'This file could not be opened';
+  showToast({ title, message: name, tone: 'error' });
 }
 
 function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string | undefined {
@@ -135,9 +143,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
     chosen.send();
     void SheetManager.hide(sheetId);
     for (const file of files) {
-      engine.upload(file, keepSeconds, computer).catch(() => {
-        showToast({ title: 'This file could not be opened', message: file.name, tone: 'error' });
-      });
+      engine
+        .upload(file, keepSeconds, computer)
+        .catch((error: unknown) => tellNotSent(file, error));
     }
   };
 

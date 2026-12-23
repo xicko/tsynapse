@@ -85,6 +85,7 @@ export const tsynapseNative: TsynapseNative = {
       phone.hubUrl = hubUrl;
     },
   },
+  documents: null,
   services: {
     start: () => phone.calls.push('start'),
     readState: () => Promise.resolve(phone.state),

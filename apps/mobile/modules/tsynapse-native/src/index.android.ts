@@ -2,6 +2,8 @@ import { requireNativeModule, type NativeModule } from 'expo';
 
 import type {
   CodesResult,
+  Documents,
+  OpenDocument,
   OpenedMessage,
   RootResult,
   ServiceState,
@@ -39,7 +41,20 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   openDeveloperOptions(): boolean;
 }
 
+declare class DocumentsModule extends NativeModule {
+  readonly OpenDocument: new (
+    uri: string,
+    sizeBytes: number,
+    modifiedAt: number | null,
+  ) => OpenDocument;
+  pick: Documents['pick'];
+  copy: Documents['copy'];
+  giveBack: Documents['giveBack'];
+  giveBackAllBut: Documents['giveBackAllBut'];
+}
+
 const android = requireNativeModule<AndroidModule>('TsynapseNative');
+const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 
 async function allowNotifications(): Promise<void> {
   const { granted, canAskAgain } = await android.askForNotifications();
@@ -85,5 +100,13 @@ export const tsynapseNative: TsynapseNative = {
     keepAfterRestart: (port) => android.keepAdbPort(port),
     forgetAfterRestart: () => android.forgetAdbPort(),
     openDeveloperOptions: () => android.openDeveloperOptions(),
+  },
+  documents: {
+    pick: (multiple) => documents.pick(multiple),
+    open: ({ uri, sizeBytes, modifiedAt }) =>
+      new documents.OpenDocument(uri, sizeBytes, modifiedAt),
+    copy: (uri, target) => documents.copy(uri, target),
+    giveBack: (uri) => documents.giveBack(uri),
+    giveBackAllBut: (uris) => documents.giveBackAllBut(uris),
   },
 };

@@ -4,10 +4,10 @@ import { isWorthRetrying } from '@/hub/failure';
 import { UnreachableError } from '@/hub/hub-fetch';
 
 import { endedWithin, throwIfAborted } from '../on-device/aborted';
-import type { DownloadStore } from '../on-device/types';
+import { FullDeviceError, type DownloadStore } from '../on-device/types';
 import { createPace } from './pace';
 import type { Patience } from './patience';
-import { DamagedDownloadError, FullDeviceError, ShortPieceError } from './problems';
+import { DamagedDownloadError, ShortPieceError } from './problems';
 import type { DownloadRecord, Phase } from './transfer';
 
 const pieceLimit = 60_000;

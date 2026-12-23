@@ -1,14 +1,14 @@
-import type { File } from 'expo-file-system';
-
 import { throwIfAborted } from './aborted';
 import { openDigest, type NativeDigest } from './native-digest';
 import { UnreadableFileError, type DigestOptions } from './types';
 
 const pieceSize = 8 << 20;
 
-function open(file: File): NativeDigest {
+type FileToRead = { readonly uri: string; readonly size: number };
+
+function open(uri: string): NativeDigest {
   try {
-    return openDigest(file.uri);
+    return openDigest(uri);
   } catch (cause) {
     throw new UnreadableFileError(cause);
   }
@@ -22,9 +22,11 @@ async function readNext(digest: NativeDigest, hashed: number): Promise<number> {
   return reached;
 }
 
-export async function digestOf(file: File, { signal, onProgress }: DigestOptions): Promise<string> {
-  const { size } = file;
-  const digest = open(file);
+export async function digestOf(
+  { uri, size }: FileToRead,
+  { signal, onProgress }: DigestOptions,
+): Promise<string> {
+  const digest = open(uri);
   try {
     let hashed = 0;
     while (hashed < size) {

@@ -8,4 +8,5 @@ export const tsynapseNative: TsynapseNative = {
   tailscale: null,
   push: null,
   wirelessAdb: null,
+  documents: null,
 };
