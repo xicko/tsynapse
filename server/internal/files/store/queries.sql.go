@@ -485,21 +485,28 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 const listWaitingFiles = `-- name: ListWaitingFiles :many
 SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
 WHERE recipient_id = $1::text
+  AND id > $2
   AND delivered_at IS NULL
   AND completed_at IS NOT NULL
-  AND (expires_at IS NULL OR expires_at > $2::timestamptz)
+  AND (expires_at IS NULL OR expires_at > $3::timestamptz)
 ORDER BY id
-LIMIT $3::bigint
+LIMIT $4::bigint
 `
 
 type ListWaitingFilesParams struct {
 	RecipientID string
+	After       uuid.UUID
 	Now         time.Time
 	RowLimit    int64
 }
 
 func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesParams) ([]File, error) {
-	rows, err := q.db.Query(ctx, listWaitingFiles, arg.RecipientID, arg.Now, arg.RowLimit)
+	rows, err := q.db.Query(ctx, listWaitingFiles,
+		arg.RecipientID,
+		arg.After,
+		arg.Now,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

@@ -1,9 +1,9 @@
 package files
 
 import (
-	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -11,9 +11,12 @@ import (
 
 const (
 	longestName      = 200
+	longestPlainName = 100
 	longestExtension = 20
 	namelessFile     = "file"
 	edges            = ". \t"
+
+	lastBasicCharacter = '\uffff'
 )
 
 var reservedNames = reservedOnWindows()
@@ -27,14 +30,26 @@ func reservedOnWindows() []string {
 }
 
 func safeName(name string) string {
+	return cleaned(name, unicode.MaxRune, longestName)
+}
+
+func safeNames(name string) []string {
+	return slices.Compact([]string{
+		safeName(name),
+		cleaned(name, lastBasicCharacter, longestName),
+		cleaned(name, unicode.MaxASCII, longestPlainName),
+	})
+}
+
+func cleaned(name string, last rune, limit int) string {
 	plain := strings.Map(func(character rune) rune {
-		if isUnsafe(character) {
+		if character > last || isUnsafe(character) {
 			return '_'
 		}
 		return character
 	}, name)
 	stem, extension := split(strings.Trim(plain, edges))
-	if longest := longestName - len(extension); len(stem) > longest {
+	if longest := limit - len(extension); len(stem) > longest {
 		stem = strings.TrimRight(cut(stem, longest), edges)
 	}
 	if stem == "" {
@@ -47,9 +62,9 @@ func safeName(name string) string {
 }
 
 func isUnsafe(character rune) bool {
-	return character == utf8.RuneError ||
-		strings.ContainsRune(`/\:*?"<>|`, character) ||
-		unicode.In(character, unicode.Cc, unicode.Zl, unicode.Zp, unicode.Bidi_Control)
+	known := unicode.IsGraphic(character) || unicode.In(character, unicode.Cf, unicode.Co)
+	return !known || character == utf8.RuneError ||
+		strings.ContainsRune(`/\:*?"<>|`, character) || unicode.Is(unicode.Bidi_Control, character)
 }
 
 func isReserved(stem string) bool {
@@ -77,6 +92,10 @@ func numbered(name string, number int) string {
 	if number == 1 {
 		return name
 	}
+	return labelled(name, strconv.Itoa(number))
+}
+
+func labelled(name, label string) string {
 	stem, extension := split(name)
-	return fmt.Sprintf("%s (%d)%s", stem, number, extension)
+	return stem + " (" + label + ")" + extension
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -25,15 +26,28 @@ func (h *harness) sendToComputer(key string, content []byte) File {
 	return h.file(id)
 }
 
-func (h *harness) waiting(nodeID string) []string {
+func (h *harness) waitingAfter(nodeID, fileID string) (nodelink.WaitingFiles, error) {
 	h.t.Helper()
-	result, err := h.service.LinkHandlers(nodeID)[nodelink.MethodFilesWaiting](h.t.Context(), nil, nil)
+	body, err := json.Marshal(nodelink.FilesAfter{FileID: fileID})
 	if err != nil {
 		h.t.Fatal(err)
+	}
+	result, err := h.service.LinkHandlers(nodeID)[nodelink.MethodFilesWaiting](h.t.Context(), body, nil)
+	if err != nil {
+		return nodelink.WaitingFiles{}, err
 	}
 	waiting, valid := result.(nodelink.WaitingFiles)
 	if !valid {
 		h.t.Fatalf("the hub answered %v", result)
+	}
+	return waiting, nil
+}
+
+func (h *harness) waiting(nodeID string) []string {
+	h.t.Helper()
+	waiting, err := h.waitingAfter(nodeID, "")
+	if err != nil {
+		h.t.Fatal(err)
 	}
 	ids := []string{}
 	for _, file := range waiting.Items {
@@ -71,15 +85,15 @@ func TestAFileForAComputerWaitsForIt(t *testing.T) {
 		t.Fatalf("the file is %+v", file)
 	}
 
-	result, err := h.service.LinkHandlers(computer)[nodelink.MethodFilesWaiting](t.Context(), nil, nil)
+	got, err := h.waitingAfter(computer, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := nodelink.WaitingFiles{Items: []nodelink.WaitingFile{{
 		FileID: file.ID, SenderID: coretest.Caller.DeviceID, Key: requestKey, Name: "a.txt", SizeBytes: 10, SHA256: hashOf(content),
 	}}}
-	if got, _ := result.(nodelink.WaitingFiles); !slices.Equal(got.Items, want.Items) {
-		t.Fatalf("waiting = %+v, want %+v", result, want)
+	if !slices.Equal(got.Items, want.Items) || got.More {
+		t.Fatalf("waiting = %+v, want %+v", got, want)
 	}
 	if others := h.waiting("n3"); len(others) != 0 {
 		t.Fatalf("another computer is told about %q", others)
@@ -91,9 +105,9 @@ func TestAFileForAComputerWaitsForIt(t *testing.T) {
 	}
 	h.clock.advance(time.Minute)
 	h.delivered(computer, file.ID, "")
-	got := h.file(file.ID)
-	if got.DeliveredAt == nil || !got.DeliveredAt.Equal(h.clock.Now()) || got.DeliveryProblem != nil {
-		t.Fatalf("the delivered file is %+v", got)
+	taken := h.file(file.ID)
+	if taken.DeliveredAt == nil || !taken.DeliveredAt.Equal(h.clock.Now()) || taken.DeliveryProblem != nil {
+		t.Fatalf("the delivered file is %+v", taken)
 	}
 	if left := h.waiting(computer); len(left) != 0 {
 		t.Fatalf("still waiting: %q", left)
@@ -105,6 +119,30 @@ func TestAFileForAComputerWaitsForIt(t *testing.T) {
 	}
 	if again := h.file(file.ID); again.DeliveryProblem != nil {
 		t.Fatalf("a delivered file got the problem %q", *again.DeliveryProblem)
+	}
+}
+
+func TestFilesThatCannotBeTakenDoNotHideNewerOnes(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	sent := []string{}
+	for number := range waitingLimit + 1 {
+		file := h.sendToComputer("request-"+strconv.Itoa(number), nil)
+		sent = append(sent, file.ID)
+		if number < waitingLimit {
+			h.delivered(computer, file.ID, "it could not write")
+		}
+	}
+	first, err := h.waitingAfter(computer, "")
+	if err != nil || len(first.Items) != waitingLimit || !first.More {
+		t.Fatalf("the first page has %d files and more = %v, %v", len(first.Items), first.More, err)
+	}
+	rest, err := h.waitingAfter(computer, first.Items[waitingLimit-1].FileID)
+	if err != nil || rest.More || len(rest.Items) != 1 || rest.Items[0].FileID != sent[waitingLimit] {
+		t.Fatalf("the rest is %+v, %v", rest, err)
+	}
+	if _, err := h.waitingAfter(computer, "the newest"); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Fatalf("a page after something that is no file got %v", err)
 	}
 }
 

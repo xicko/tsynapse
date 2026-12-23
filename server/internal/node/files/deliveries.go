@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -16,9 +16,11 @@ import (
 )
 
 const (
-	mostAttempts = 5
-	restBetween  = 2 * time.Second
-	hubSource    = "hub"
+	mostAttempts    = 5
+	restBetween     = 2 * time.Second
+	shortestSetback = 15 * time.Minute
+	longestSetback  = 24 * time.Hour
+	hubSource       = "hub"
 )
 
 var (
@@ -31,11 +33,16 @@ type contentSource interface {
 	FileContent(ctx context.Context, fileID string, offset int64) (*http.Response, error)
 }
 
+type setback struct {
+	delay time.Duration
+	until time.Time
+}
+
 type deliveries struct {
 	reception *reception
 	content   contentSource
 	silent    time.Duration
-	damaged   map[string]bool
+	setbacks  map[string]setback
 	logger    *slog.Logger
 
 	fileID string
@@ -43,36 +50,45 @@ type deliveries struct {
 }
 
 func (d *deliveries) collect(ctx context.Context, hub node.Caller) {
-	waiting, err := listWaiting(ctx, hub)
-	if err != nil {
-		if ctx.Err() == nil && !nodelink.HasCode(err, nodelink.CodeForbidden) {
-			d.logger.Warn("ask the hub for files", "error", err)
-		}
-		return
-	}
-	if !slices.ContainsFunc(waiting, func(file nodelink.WaitingFile) bool { return file.FileID == d.fileID }) {
-		d.drop()
-	}
-	for _, file := range waiting {
-		if ctx.Err() != nil {
+	offered := map[string]bool{}
+	for last, more := "", true; more; {
+		waiting, err := listWaiting(ctx, hub, last)
+		if err != nil {
+			if ctx.Err() == nil && !nodelink.HasCode(err, nodelink.CodeForbidden) {
+				d.logger.Warn("ask the hub for files", "error", err)
+			}
 			return
 		}
-		d.deliver(ctx, hub, file)
+		for _, file := range waiting.Items {
+			if ctx.Err() != nil {
+				return
+			}
+			d.deliver(ctx, hub, file)
+			last = file.FileID
+			offered[last] = true
+		}
+		more = waiting.More && len(waiting.Items) > 0
 	}
+	d.forgetExcept(offered)
 }
 
-func listWaiting(ctx context.Context, hub node.Caller) ([]nodelink.WaitingFile, error) {
+func (d *deliveries) forgetExcept(offered map[string]bool) {
+	if !offered[d.fileID] {
+		d.drop()
+	}
+	maps.DeleteFunc(d.setbacks, func(fileID string, _ setback) bool { return !offered[fileID] })
+}
+
+func listWaiting(ctx context.Context, hub node.Caller, last string) (nodelink.WaitingFiles, error) {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	var waiting nodelink.WaitingFiles
-	if err := hub.Call(ctx, nodelink.MethodFilesWaiting, struct{}{}, &waiting); err != nil {
-		return nil, err
-	}
-	return waiting.Items, nil
+	err := hub.Call(ctx, nodelink.MethodFilesWaiting, nodelink.FilesAfter{FileID: last}, &waiting)
+	return waiting, err
 }
 
 func (d *deliveries) deliver(ctx context.Context, hub node.Caller, file nodelink.WaitingFile) {
-	if d.damaged[file.FileID] {
+	if time.Now().Before(d.setbacks[file.FileID].until) {
 		return
 	}
 	err := d.fetch(ctx, file)
@@ -84,9 +100,6 @@ func (d *deliveries) deliver(ctx context.Context, hub node.Caller, file nodelink
 		d.logger.Warn("take a file from the hub", "file", file.FileID, "error", err)
 		if !isRefused(err) {
 			return
-		}
-		if errors.Is(err, errDamaged) {
-			d.damaged[file.FileID] = true
 		}
 		delivered.Problem = describe(err)
 	}
@@ -106,18 +119,26 @@ func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error
 	}
 	if err := d.download(ctx, file); err != nil {
 		if isRefused(err) || errors.Is(err, errGone) {
-			d.drop()
+			d.giveUpOn(file)
 		}
 		return err
 	}
 	if err := d.part.keep(file.Name, file.SHA256); err != nil {
-		d.drop()
+		d.giveUpOn(file)
 		return err
 	}
 	d.part = nil
 	stored.add(transferKey(hubSource, file.FileID), file.SHA256)
 	d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
 	return nil
+}
+
+func (d *deliveries) giveUpOn(file nodelink.WaitingFile) {
+	if d.part != nil && d.part.received > 0 {
+		delay := min(max(2*d.setbacks[file.FileID].delay, shortestSetback), longestSetback)
+		d.setbacks[file.FileID] = setback{delay: delay, until: time.Now().Add(delay)}
+	}
+	d.drop()
 }
 
 func (d *deliveries) download(ctx context.Context, file nodelink.WaitingFile) error {
@@ -174,7 +195,8 @@ func (d *deliveries) fetchRest(ctx context.Context, file nodelink.WaitingFile) e
 	}
 	silence := time.AfterFunc(d.silent, cancel)
 	defer silence.Stop()
-	return d.part.copyFrom(noisyReader{body: response.Body, heard: func() { silence.Reset(d.silent) }})
+	rest := io.LimitReader(response.Body, file.SizeBytes-offset)
+	return d.part.copyFrom(noisyReader{body: rest, heard: func() { silence.Reset(d.silent) }})
 }
 
 func (d *deliveries) drop() {

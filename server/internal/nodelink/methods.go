@@ -229,8 +229,13 @@ type WaitingFile struct {
 	SHA256    string `json:"sha256"`
 }
 
+type FilesAfter struct {
+	FileID string `json:"fileId,omitempty"`
+}
+
 type WaitingFiles struct {
 	Items []WaitingFile `json:"items"`
+	More  bool          `json:"more,omitempty"`
 }
 
 type FileDelivered struct {

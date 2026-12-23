@@ -61,7 +61,7 @@ func (e *Executor) Available(context.Context) error {
 		reception: e.reception,
 		content:   requests,
 		silent:    e.patience.silent,
-		damaged:   map[string]bool{},
+		setbacks:  map[string]setback{},
 		logger:    e.logger,
 	}
 	return nil

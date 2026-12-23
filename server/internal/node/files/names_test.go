@@ -2,6 +2,7 @@ package files
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -27,6 +28,8 @@ func TestANameIsSafeOnEverySystem(t *testing.T) {
 		".bashrc":                 "bashrc",
 		"trailing. . .":           "trailing",
 		"name .txt":               "name .txt",
+		"new\uffff\U0010ffff.txt": "new__.txt",
+		"👩\u200d🚀 \uf8ff.txt":     "👩\u200d🚀 \uf8ff.txt",
 		"CON":                     "_CON",
 		"con.txt":                 "_con.txt",
 		"Nul.tar.gz":              "_Nul.tar.gz",
@@ -60,6 +63,26 @@ func TestALongNameKeepsItsExtension(t *testing.T) {
 	}
 }
 
+func TestAPlainerNameFollowsOneThatTheDiskRefuses(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string][]string{
+		"report.pdf":     {"report.pdf"},
+		"Résumé.pdf":     {"Résumé.pdf", "R_sum_.pdf"},
+		"履歴書 🚀.docx":     {"履歴書 🚀.docx", "履歴書 _.docx", "___ _.docx"},
+		"🚀":              {"🚀", "_"},
+		"CON é.txt":      {"CON é.txt", "CON _.txt"},
+		"CON\U0001f680.": {"CON🚀", "CON_"},
+	} {
+		if got := safeNames(name); !slices.Equal(got, want) {
+			t.Errorf("safeNames(%q) = %q, want %q", name, got, want)
+		}
+	}
+	long := strings.Repeat("a", 180) + ".txt"
+	if got := safeNames(long); len(got) != 2 || len(got[0]) != len(long) || len(got[1]) != longestPlainName {
+		t.Errorf("safeNames() of a long name = %q", got)
+	}
+}
+
 func TestCopiesAreNumberedBeforeTheExtension(t *testing.T) {
 	t.Parallel()
 	for number, want := range map[int]string{1: "a.tar.gz", 2: "a.tar (2).gz", 11: "a.tar (11).gz"} {
@@ -77,15 +100,21 @@ func FuzzSafeName(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, name string) {
-		got := safeName(name)
-		if got == "" || len(got) > longestName+1 || !utf8.ValidString(got) || !filepath.IsLocal(got) || filepath.Base(got) != got {
-			t.Fatalf("safeName(%q) = %q", name, got)
-		}
-		if strings.ContainsAny(got, `/\:*?"<>|`) || strings.HasPrefix(got, ".") || strings.HasSuffix(got, ".") || strings.HasSuffix(got, " ") {
-			t.Fatalf("safeName(%q) = %q", name, got)
-		}
-		if stem, _, _ := strings.Cut(got, "."); isReserved(stem) {
-			t.Fatalf("safeName(%q) = %q, which Windows reserves", name, got)
+		for _, got := range safeNames(name) {
+			checkSafe(t, name, got)
 		}
 	})
+}
+
+func checkSafe(t *testing.T, name, got string) {
+	t.Helper()
+	if got == "" || len(got) > longestName+1 || !utf8.ValidString(got) || !filepath.IsLocal(got) || filepath.Base(got) != got {
+		t.Fatalf("%q becomes %q", name, got)
+	}
+	if strings.ContainsAny(got, `/\:*?"<>|`) || strings.HasPrefix(got, ".") || strings.HasSuffix(got, ".") || strings.HasSuffix(got, " ") {
+		t.Fatalf("%q becomes %q", name, got)
+	}
+	if stem, _, _ := strings.Cut(got, "."); isReserved(stem) {
+		t.Fatalf("%q becomes %q, which Windows reserves", name, got)
+	}
 }

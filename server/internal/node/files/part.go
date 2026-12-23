@@ -16,7 +16,8 @@ import (
 const (
 	contentMode = 0o600
 	bufferSize  = 256 << 10
-	mostCopies  = 1000
+	flushEvery  = 64 << 20
+	mostCopies  = 100
 )
 
 type part struct {
@@ -26,6 +27,7 @@ type part struct {
 	name     string
 	digest   hash.Hash
 	received int64
+	dirty    int64
 	owed     int64
 	ended    bool
 }
@@ -66,7 +68,19 @@ func (p *part) Write(content []byte) (int, error) {
 	if err != nil {
 		return written, storageError(err)
 	}
-	return written, nil
+	return written, p.flushSometimes(int64(written))
+}
+
+func (p *part) flushSometimes(written int64) error {
+	p.dirty += written
+	if p.dirty < flushEvery {
+		return nil
+	}
+	p.dirty = 0
+	if err := p.file.Sync(); err != nil {
+		return storageError(err)
+	}
+	return nil
 }
 
 func storageError(err error) error {
@@ -99,7 +113,7 @@ func (p *part) keep(name, sum string) error {
 	if err := p.file.Close(); err != nil {
 		return storageError(err)
 	}
-	if err := p.place(safeName(name)); err != nil {
+	if err := p.place(name); err != nil {
 		return storageError(err)
 	}
 	p.end()
@@ -107,21 +121,33 @@ func (p *part) keep(name, sum string) error {
 }
 
 func (p *part) place(name string) error {
-	for number := 1; number <= mostCopies; number++ {
-		free := numbered(name, number)
-		reserved, err := p.root.OpenFile(free, os.O_CREATE|os.O_EXCL|os.O_WRONLY, contentMode)
-		if errors.Is(err, fs.ErrExist) {
-			continue
+	var failure error
+	for _, wanted := range safeNames(name) {
+		if failure = p.placeAs(wanted); failure == nil {
+			return nil
 		}
-		if err != nil {
+	}
+	return failure
+}
+
+func (p *part) placeAs(name string) error {
+	for number := 1; number <= mostCopies; number++ {
+		if err := p.claim(numbered(name, number)); !errors.Is(err, fs.ErrExist) {
 			return err
 		}
-		if err := errors.Join(reserved.Close(), p.root.Rename(p.name, free)); err != nil {
-			return errors.Join(err, p.root.Remove(free))
-		}
-		return nil
 	}
-	return fmt.Errorf("there are %d files with this name", mostCopies)
+	return p.claim(labelled(name, rand.Text()))
+}
+
+func (p *part) claim(free string) error {
+	reserved, err := p.root.OpenFile(free, os.O_CREATE|os.O_EXCL|os.O_WRONLY, contentMode)
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(reserved.Close(), p.root.Rename(p.name, free)); err != nil {
+		return errors.Join(err, p.root.Remove(free))
+	}
+	return nil
 }
 
 func (p *part) drop() error {

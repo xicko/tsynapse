@@ -23,8 +23,8 @@ const (
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodFilesWaiting: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return s.waitingFor(ctx, nodeID)
+		nodelink.MethodFilesWaiting: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return s.waitingFor(ctx, nodeID, body)
 		},
 		nodelink.MethodFilesDelivered: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return struct{}{}, s.reportDelivery(ctx, nodeID, body)
@@ -43,16 +43,21 @@ func (s *Service) nudge(ctx context.Context, recipientID string) {
 	}
 }
 
-func (s *Service) waitingFor(ctx context.Context, recipientID string) (nodelink.WaitingFiles, error) {
+func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.RawMessage) (nodelink.WaitingFiles, error) {
+	after, err := readFilesAfter(body)
+	if err != nil {
+		return nodelink.WaitingFiles{}, nodelink.Errorf(nodelink.CodeInvalid, "the request is not valid")
+	}
 	rows, err := s.queries.ListWaitingFiles(ctx, store.ListWaitingFilesParams{
 		RecipientID: recipientID,
+		After:       after,
 		Now:         s.dependencies.Now(),
 		RowLimit:    waitingLimit,
 	})
 	if err != nil {
 		return nodelink.WaitingFiles{}, fmt.Errorf("list the files for a computer: %w", err)
 	}
-	waiting := nodelink.WaitingFiles{Items: make([]nodelink.WaitingFile, 0, len(rows))}
+	waiting := nodelink.WaitingFiles{Items: make([]nodelink.WaitingFile, 0, len(rows)), More: len(rows) == waitingLimit}
 	for _, row := range rows {
 		file := nodelink.WaitingFile{
 			FileID:    row.ID.String(),
@@ -67,6 +72,14 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string) (nodelink.
 		waiting.Items = append(waiting.Items, file)
 	}
 	return waiting, nil
+}
+
+func readFilesAfter(body json.RawMessage) (uuid.UUID, error) {
+	var after nodelink.FilesAfter
+	if err := json.Unmarshal(body, &after); err != nil || after.FileID == "" {
+		return uuid.Nil, err
+	}
+	return uuid.Parse(after.FileID)
 }
 
 func (s *Service) reportDelivery(ctx context.Context, recipientID string, body json.RawMessage) error {

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -28,6 +29,39 @@ func TestAReceivedFileNeverReplacesAnother(t *testing.T) {
 	h.wantContent("a (5).txt", content)
 	h.wantContent("a.txt", []byte("mine"))
 	h.wantContent("a (2).txt", []byte("outside"))
+}
+
+func TestAFileFindsAFreeNameAmongManyCopies(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	for number := 1; number <= mostCopies; number++ {
+		write(t, filepath.Join(h.directory, numbered("a.txt", number)), "mine")
+	}
+	content := pattern(100, 1)
+	sent := h.introduce(described("a.txt", content))
+	sent.wantAppended(sent.append(0, content), 100, "complete")
+	names := slices.DeleteFunc(h.names(), func(name string) bool {
+		kept, err := os.ReadFile(filepath.Join(h.directory, name))
+		return err == nil && string(kept) == "mine"
+	})
+	if len(h.names()) != mostCopies+1 || len(names) != 1 || !strings.HasPrefix(names[0], "a (") || filepath.Ext(names[0]) != ".txt" {
+		t.Fatalf("among %d files the new one is %q", len(h.names()), names)
+	}
+	h.wantContent(names[0], content)
+}
+
+func TestANameThatTheDiskDoesNotKnowIsReplaced(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	content := pattern(100, 1)
+	newerThanTheDisk := "Résumé \U0001faea.mp4"
+	sent := h.introduce(described(newerThanTheDisk, content))
+	sent.wantAppended(sent.append(0, content), 100, "complete")
+	names := h.names()
+	if len(names) != 1 || !slices.Contains([]string{"Résumé _.mp4", newerThanTheDisk}, names[0]) {
+		t.Fatalf("the folder holds %q", names)
+	}
+	h.wantContent(names[0], content)
 }
 
 func TestAReceivedFileStaysInTheFolder(t *testing.T) {

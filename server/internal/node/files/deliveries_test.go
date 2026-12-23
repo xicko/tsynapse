@@ -26,6 +26,7 @@ type fakeHub struct {
 	silent    error
 	asked     int
 	offsets   []int64
+	pageSize  int
 	answer    func(id string, offset int) *http.Response
 }
 
@@ -56,11 +57,7 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, result any)
 	}
 	switch method {
 	case nodelink.MethodFilesWaiting:
-		body, err := json.Marshal(nodelink.WaitingFiles{Items: h.waiting})
-		if err != nil {
-			return err
-		}
-		return json.Unmarshal(body, result)
+		return h.list(parameters, result)
 	case nodelink.MethodFilesDelivered:
 		report, valid := parameters.(nodelink.FileDelivered)
 		if !valid {
@@ -74,6 +71,23 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, result any)
 	default:
 		return errors.New("the hub does not know " + method)
 	}
+}
+
+func (h *fakeHub) list(parameters, result any) error {
+	after, valid := parameters.(nodelink.FilesAfter)
+	if !valid {
+		return errors.New("this does not say after which file")
+	}
+	items := slices.DeleteFunc(slices.Clone(h.waiting), func(file nodelink.WaitingFile) bool { return file.FileID <= after.FileID })
+	page := nodelink.WaitingFiles{Items: items}
+	if h.pageSize > 0 && len(items) >= h.pageSize {
+		page = nodelink.WaitingFiles{Items: items[:h.pageSize], More: true}
+	}
+	body, err := json.Marshal(page)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(body, result)
 }
 
 func (h *fakeHub) FileContent(_ context.Context, id string, start int64) (*http.Response, error) {
@@ -105,7 +119,7 @@ func (h *harness) deliveriesFrom(hub *fakeHub) *deliveries {
 		reception: h.reception,
 		content:   hub,
 		silent:    usualPatience.silent,
-		damaged:   map[string]bool{},
+		setbacks:  map[string]setback{},
 		logger:    h.logger,
 	}
 	h.t.Cleanup(collected.close)
@@ -295,6 +309,91 @@ func TestADamagedDeliveryIsNotAskedForAgain(t *testing.T) {
 		h.wantNames()
 		h.wantSettled()
 	})
+}
+
+func TestFilesThatCannotBeTakenDoNotHoldOthersBack(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		hub.pageSize = 3
+		for number := range 7 {
+			id := fmt.Sprintf("f%d", number)
+			hub.store(id, id, pattern(10, byte(number)))
+			if number < 6 {
+				hub.files[id] = pattern(10, 99)
+			}
+		}
+		h.deliveriesFrom(hub).collect(t.Context(), hub)
+		h.wantNames("f6")
+		if hub.asked != 3 {
+			t.Fatalf("asked for %d pages, want 3", hub.asked)
+		}
+	})
+}
+
+func TestAFileThatCannotBeStoredIsNotFetchedAgainAndAgain(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		hub.answer = func(string, int) *http.Response {
+			h.allowNewFiles(false)
+			return hub.rest("f1", 0, 100)
+		}
+		collected := h.deliveriesFrom(hub)
+		collect := func(downloads int) {
+			t.Helper()
+			for range 5 {
+				h.allowNewFiles(true)
+				collected.collect(t.Context(), hub)
+			}
+			if len(hub.offsets) != downloads {
+				t.Fatalf("downloaded %d times, want %d", len(hub.offsets), downloads)
+			}
+		}
+		collect(1)
+		if want := []nodelink.FileDelivered{{FileID: "f1", Problem: errStorage.Error()}}; !slices.Equal(hub.delivered, want) {
+			t.Fatalf("delivered = %+v, want %+v", hub.delivered, want)
+		}
+		time.Sleep(shortestSetback)
+		collect(2)
+		time.Sleep(shortestSetback)
+		collect(2)
+		time.Sleep(shortestSetback)
+		collect(3)
+		for range 20 {
+			time.Sleep(longestSetback)
+			collect(len(hub.offsets) + 1)
+		}
+		hub.answer = nil
+		time.Sleep(longestSetback)
+		collect(len(hub.offsets) + 1)
+		h.wantContent("a.txt", content)
+		if len(collected.setbacks) != 0 {
+			t.Fatalf("still remembers %v", collected.setbacks)
+		}
+	})
+}
+
+func TestAHubThatSendsTooMuchCannotFillTheDisk(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		endless := &countingReader{}
+		hub.answer = func(string, int) *http.Response {
+			body := io.MultiReader(bytes.NewReader(content), io.LimitReader(endless, 1<<24))
+			return respond(http.StatusPartialContent, "bytes 0-99/100", io.NopCloser(body))
+		}
+		h.deliveriesFrom(hub).collect(t.Context(), hub)
+		h.wantContent("a.txt", content)
+		if endless.count != 0 {
+			t.Fatalf("read %d bytes more than announced", endless.count)
+		}
+	})
+}
+
+type countingReader struct{ count int }
+
+func (r *countingReader) Read(target []byte) (int, error) {
+	r.count += len(target)
+	return len(target), nil
 }
 
 func TestALostReportDoesNotStoreAFileTwice(t *testing.T) {

@@ -61,6 +61,7 @@ WHERE id = sqlc.arg('id')
 -- name: ListWaitingFiles :many
 SELECT * FROM files
 WHERE recipient_id = sqlc.arg('recipient_id')::text
+  AND id > sqlc.arg('after')
   AND delivered_at IS NULL
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
