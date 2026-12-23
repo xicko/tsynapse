@@ -282,14 +282,14 @@ func TestABackupOfAHubThatGotAMigrationLateIsRestored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const late = 20261222000022
-	if !slices.Contains(all, late) {
-		t.Fatalf("the test needs the migration %d", late)
+	const late, firstThatNeedsIt = 20261222000022, 20261223000011
+	if !slices.Contains(all, late) || !slices.Contains(all, firstThatNeedsIt) {
+		t.Fatalf("the test needs the migrations %d and %d", late, firstThatNeedsIt)
 	}
 	source.run(t, "DROP SCHEMA public CASCADE")
 	source.run(t, "CREATE SCHEMA public")
 	settings := source.pool.Config().ConnConfig
-	before := slices.DeleteFunc(slices.Clone(all), func(version int64) bool { return version == late })
+	before := slices.DeleteFunc(slices.Clone(all), func(version int64) bool { return version == late || version >= firstThatNeedsIt })
 	if err := errors.Join(database.MigrateLike(t.Context(), settings, before), database.MigrateFully(t.Context(), settings)); err != nil {
 		t.Fatal(err)
 	}
