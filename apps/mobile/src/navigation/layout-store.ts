@@ -1,10 +1,11 @@
-import { useWindowDimensions } from 'react-native';
+import { Dimensions, useWindowDimensions } from 'react-native';
 import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
 
 export const sidebarFrom = 700;
 export const namesFrom = 1080;
+export const detailsFrom = 1080;
 export const railWidth = 64;
 export const sidebarWidth = 232;
 
@@ -24,6 +25,12 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
 
 export function useHasSidebar(): boolean {
   return useWindowDimensions().width >= sidebarFrom;
+}
+
+export const hasDetails = () => Dimensions.get('window').width >= detailsFrom;
+
+export function useHasDetails(): boolean {
+  return useWindowDimensions().width >= detailsFrom;
 }
 
 export function useSidebar() {
