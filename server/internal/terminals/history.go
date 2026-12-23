@@ -3,14 +3,16 @@ package terminals
 const replaySize = 256 << 10
 
 type replay struct {
-	Bytes    int  `json:"bytes"`
-	Complete bool `json:"complete"`
+	Bytes    int    `json:"bytes"`
+	Complete bool   `json:"complete"`
+	Modes    string `json:"modes"`
 }
 
 type history struct {
-	kept []byte
-	end  int
-	next int
+	kept   []byte
+	end    int
+	next   int
+	before modes
 }
 
 func (h *history) start() int {
@@ -39,12 +41,18 @@ func (h *history) advance(count int) {
 func (h *history) rewind() replay {
 	seen := h.next
 	h.next = min(h.next, max(h.start(), h.end-replaySize))
-	return replay{Bytes: seen - h.next, Complete: h.next == 0}
+	modes := h.before.clone()
+	skipped := h.next - h.start()
+	modes.follow(h.kept[:skipped])
+	rest := modes.finish(h.kept[skipped:])
+	h.next += rest
+	return replay{Bytes: max(0, seen-h.next), Complete: h.next == 0, Modes: modes.String()}
 }
 
 func (h *history) trim() {
 	surplus := min(h.next, h.end-replaySize) - h.start()
 	if surplus >= replaySize {
+		h.before.follow(h.kept[:surplus])
 		h.kept = append(h.kept[:0], h.kept[surplus:]...)
 	}
 }
