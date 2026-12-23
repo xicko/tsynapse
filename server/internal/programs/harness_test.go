@@ -1,0 +1,108 @@
+package programs
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"tailscale.com/ipn/ipnstate"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const hubDevice = "nHUB1CNTRL"
+
+const recorder = `#!/bin/sh
+{
+  echo "$PROGRAM_NAME"
+  for argument in "$@"; do echo "$argument"; done
+} >"$HOME/ran"
+exit "${PROGRAM_STATUS:-0}"
+`
+
+func program(system, arch, minimum, suffix string) Program {
+	return Program{Name: "tsyn-" + system + "-" + arch + suffix, OS: system, Arch: arch, MinimumSystem: minimum}
+}
+
+func everyProgram() []Program {
+	return []Program{
+		program("darwin", "amd64", "13.0", ""),
+		program("darwin", "amd64", "12.0", "-macos12"),
+		program("darwin", "arm64", "12.0", "-macos12"),
+		program("darwin", "arm64", "13.0", ""),
+		program("linux", "amd64", "", ""),
+		program("linux", "arm64", "", ""),
+		program("windows", "amd64", "", ".exe"),
+	}
+}
+
+func contentOf(name string) []byte {
+	return []byte("#!/bin/sh\nPROGRAM_NAME=" + name + "\n" + recorder[len("#!/bin/sh\n"):])
+}
+
+func release(t *testing.T, programs []Program) string {
+	t.Helper()
+	directory := t.TempDir()
+	for index := range programs {
+		content := contentOf(programs[index].Name)
+		sum := sha256.Sum256(content)
+		programs[index].SHA256 = hex.EncodeToString(sum[:])
+		programs[index].SizeBytes = int64(len(content))
+		write(t, filepath.Join(directory, programs[index].Name), content, 0o644)
+	}
+	writeManifest(t, directory, manifest{Version: "1.2.3", Programs: programs})
+	return directory
+}
+
+func writeManifest(t *testing.T, directory string, described manifest) {
+	t.Helper()
+	encoded, err := json.Marshal(described)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(directory, manifestName), encoded, 0o644)
+}
+
+func write(t *testing.T, path string, content []byte, mode os.FileMode) {
+	t.Helper()
+	if err := os.WriteFile(path, content, mode); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func serveFrom(t *testing.T, directory string) http.Handler {
+	t.Helper()
+	service := New(core.Dependencies{
+		Config:  config.Hub{ProgramsDir: directory},
+		Tailnet: &coretest.Tailnet{Value: &ipnstate.Status{Self: &ipnstate.PeerStatus{ID: hubDevice}}},
+		Logger:  slog.New(slog.DiscardHandler),
+	})
+	handler, _ := httpx.NewRouter(httpx.Options{
+		Version:      "test",
+		Logger:       slog.New(slog.DiscardHandler),
+		Resolver:     identity.Fixed{Caller: coretest.Caller},
+		Policy:       identity.Policy{Logins: []string{coretest.Caller.Login}},
+		AllowedHosts: []string{"127.0.0.1", "hub.example.ts.net", "fd7a:115c:a1e0::1"},
+		Modules:      []core.Module{service},
+	})
+	return handler
+}
+
+func get(t *testing.T, handler http.Handler, host, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, httpx.BasePath+path, nil)
+	request.Host = host
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	return response
+}

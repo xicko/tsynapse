@@ -1,0 +1,98 @@
+#!/bin/sh
+set -eu
+
+fail() {
+  echo "tsynapse: $1" >&2
+  exit 1
+}
+
+find_system() {
+  release=0
+  processor=$(uname -m)
+  case $(uname -s) in
+    Linux) system=linux ;;
+    Darwin)
+      system=darwin
+      release=$(sw_vers -productVersion | cut -d . -f 1)
+      if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
+        processor=arm64
+      fi
+      ;;
+    *) fail "there is no tsyn for $(uname -s)" ;;
+  esac
+  case $processor in
+    x86_64 | amd64) processor=amd64 ;;
+    aarch64 | arm64) processor=arm64 ;;
+    *) fail "there is no tsyn for the processor $processor" ;;
+  esac
+}
+
+choose_program() {
+  chosen=''
+  chosen_minimum=-1
+  oldest=''
+  while read -r name for_system for_processor minimum checksum; do
+    if [ "$for_system" != "$system" ] || [ "$for_processor" != "$processor" ]; then
+      continue
+    fi
+    if [ "$minimum" -gt "$release" ]; then
+      if [ -z "$oldest" ] || [ "$minimum" -lt "$oldest" ]; then
+        oldest=$minimum
+      fi
+      continue
+    fi
+    if [ "$minimum" -gt "$chosen_minimum" ]; then
+      chosen=$name
+      chosen_minimum=$minimum
+      expected=$checksum
+    fi
+  done <<PROGRAMS
+$programs
+PROGRAMS
+  if [ -n "$chosen" ]; then
+    return
+  fi
+  if [ -n "$oldest" ]; then
+    fail "tsyn needs macOS $oldest or newer, this computer has macOS $release"
+  fi
+  fail "this hub has no tsyn for $system on $processor"
+}
+
+fetch() {
+  if command -v curl >/dev/null 2>&1; then
+    curl --fail --silent --show-error --noproxy '*' --output "$2" "$1"
+  elif command -v wget >/dev/null 2>&1; then
+    http_proxy='' wget -q -O "$2" "$1"
+  else
+    fail 'curl or wget is needed'
+  fi
+}
+
+checksum_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum <"$1" | cut -d ' ' -f 1
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 <"$1" | cut -d ' ' -f 1
+  else
+    fail 'sha256sum or shasum is needed to check the download'
+  fi
+}
+
+main() {
+  if [ "$(id -u)" = 0 ]; then
+    fail 'run this as your own user, without sudo. A node must not run as root'
+  fi
+  [ -n "${HOME:-}" ] && [ -d "$HOME" ] || fail 'your home folder was not found'
+  find_system
+  choose_program
+  folder=$(mktemp -d "$HOME/.tsynapse-install.XXXXXX")
+  trap 'rm -rf "$folder"' EXIT
+  trap 'exit 1' HUP INT TERM
+  echo "tsynapse: downloading $chosen $version"
+  fetch "$hub_url/api/v1/programs/$chosen" "$folder/tsyn" || fail 'the download did not finish, run the command again'
+  [ "$(checksum_of "$folder/tsyn")" = "$expected" ] || fail 'the download is damaged, run the command again'
+  chmod 700 "$folder/tsyn"
+  "$folder/tsyn" install --hub "$hub_url" --hub-device "$hub_device" "$@" </dev/null
+}
+
+main "$@"

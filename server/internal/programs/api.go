@@ -1,0 +1,58 @@
+package programs
+
+import (
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+const tag = "programs"
+
+type Program struct {
+	Name          string `json:"name" doc:"The name of the file"`
+	OS            string `json:"os" enum:"darwin,linux,windows"`
+	Arch          string `json:"arch" enum:"amd64,arm64"`
+	MinimumSystem string `json:"minimumSystem,omitempty" doc:"The oldest macOS it runs on, such as 12.0"`
+	SizeBytes     int64  `json:"sizeBytes"`
+	SHA256        string `json:"sha256" doc:"Lowercase hex"`
+}
+
+type ProgramList struct {
+	Version string    `json:"version" doc:"The release that the programs belong to"`
+	Items   []Program `json:"items" nullable:"false"`
+}
+
+type ProgramInput struct {
+	Name string `path:"name" maxLength:"100"`
+}
+
+type ScriptInput struct {
+	host string
+}
+
+func (i *ScriptInput) Resolve(ctx huma.Context) []error {
+	i.host = ctx.Host()
+	return nil
+}
+
+func (s *Service) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("list-programs", http.MethodGet, "/programs", tag, "List the tsyn programs that this hub gives out", http.StatusOK), s.list)
+	huma.Register(api, contentOperation("get-program", "/programs/{name}", "Download a tsyn program", "application/octet-stream"), s.download)
+	for _, script := range scripts {
+		huma.Register(api, contentOperation(script.operation, script.path, script.summary, script.mediaType), s.script(script))
+	}
+}
+
+func contentOperation(id, path, summary, mediaType string) huma.Operation {
+	operation := core.Operation(id, http.MethodGet, path, tag, summary, http.StatusOK)
+	operation.Responses = map[string]*huma.Response{
+		"200": {
+			Description: http.StatusText(http.StatusOK),
+			Content:     map[string]*huma.MediaType{mediaType: {Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}}},
+		},
+	}
+	return operation
+}
