@@ -137,6 +137,10 @@ impl Desktop {
         self.show(|view| view.start_at_login = on);
     }
 
+    pub fn forget_page(&self) {
+        self.lock().watcher = None;
+    }
+
     pub async fn end_programs(&self) {
         tokio::join!(self.node.end(), self.news.end());
     }

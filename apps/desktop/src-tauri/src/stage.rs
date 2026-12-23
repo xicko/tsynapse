@@ -1,0 +1,130 @@
+use std::{
+    sync::{Arc, Mutex, PoisonError},
+    time::Duration,
+};
+
+use tauri::{AppHandle, Manager, Url, WebviewWindow};
+use tokio::{
+    sync::mpsc,
+    time::{sleep, timeout},
+};
+
+use crate::{
+    desktop::Desktop,
+    downloads::Downloads,
+    error::Result,
+    page::Stage,
+    window::{LABEL, bring_forward, create},
+};
+
+const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
+const ANSWER: Duration = Duration::from_secs(10);
+const GONE: Duration = Duration::from_secs(10);
+const NEXT_LOOK: Duration = Duration::from_millis(20);
+
+pub struct MainWindow {
+    app: AppHandle,
+    desktop: Arc<Desktop>,
+    left_at: Mutex<Option<Url>>,
+}
+
+impl MainWindow {
+    pub fn new(app: AppHandle, desktop: Arc<Desktop>) -> Self {
+        Self {
+            app,
+            desktop,
+            left_at: Mutex::default(),
+        }
+    }
+
+    fn window(&self) -> Option<WebviewWindow> {
+        self.app.get_webview_window(LABEL)
+    }
+
+    fn open(&self) -> Result<()> {
+        let window = if let Some(window) = self.window() {
+            window
+        } else {
+            let address = self.left_at(None);
+            create(&self.app, self.desktop.settings().theme, address)?
+        };
+        Ok(bring_forward(&window)?)
+    }
+
+    fn left_at(&self, new: Option<Url>) -> Option<Url> {
+        let mut left_at = self.left_at.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::replace(&mut left_at, new)
+    }
+
+    async fn is_gone(&self) {
+        while self.window().is_some() {
+            sleep(NEXT_LOOK).await;
+        }
+    }
+}
+
+impl Stage for MainWindow {
+    async fn show(&self) {
+        if let Err(error) = self.open() {
+            log::error!("the window could not be shown: {error}");
+        }
+    }
+
+    async fn hide(&self) -> bool {
+        let Some(window) = self.window() else {
+            return false;
+        };
+        let fills_a_mac_screen =
+            cfg!(target_os = "macos") && window.is_fullscreen().unwrap_or_default();
+        let hidden = if fills_a_mac_screen {
+            window.set_fullscreen(false)
+        } else {
+            window.hide()
+        };
+        if let Err(error) = hidden {
+            log::error!("the window could not be hidden: {error}");
+            return false;
+        }
+        !fills_a_mac_screen
+    }
+
+    async fn would_lose_something(&self) -> bool {
+        let Some(window) = self.window() else {
+            return false;
+        };
+        window.is_visible().unwrap_or(true)
+            || self.app.state::<Downloads>().are_running()
+            || !may_leave(&window).await
+    }
+
+    async fn close(&self) {
+        let Some(window) = self.window() else {
+            return;
+        };
+        self.left_at(window.url().ok());
+        self.desktop.forget_page();
+        if let Err(error) = window.destroy() {
+            log::error!("the page could not be closed: {error}");
+            return;
+        }
+        drop(window);
+        if timeout(GONE, self.is_gone()).await.is_err() {
+            log::error!("the page did not close");
+        } else {
+            log::info!("nobody looked at the page, so it was closed until the window opens again");
+        }
+    }
+}
+
+async fn may_leave(window: &WebviewWindow) -> bool {
+    let (sender, mut answers) = mpsc::channel(1);
+    let asked = window.eval_with_callback(MAY_LEAVE, move |answer| {
+        let _ = sender.try_send(answer == "true");
+    });
+    asked.is_ok()
+        && timeout(ANSWER, answers.recv())
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+}

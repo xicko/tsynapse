@@ -1,8 +1,8 @@
 use std::ffi::OsStr;
 
 use tauri::{
-    AppHandle, Manager, RunEvent, Theme as WindowTheme, Url, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent,
+    AppHandle, Manager, RunEvent, Theme as WindowTheme, Url, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
     webview::{Color, NewWindowResponse, PermissionKind, PermissionResponse},
 };
 use tauri_plugin_opener::OpenerExt;
@@ -11,25 +11,30 @@ use crate::{
     address::{Destination, destination},
     downloads::Downloads,
     error::Result,
+    page::Page,
     settings::Theme,
 };
 
 pub const LABEL: &str = "main";
 pub const HIDDEN: &str = "--hidden";
 
-pub fn create(app: &AppHandle, theme: Theme) -> Result<WebviewWindow> {
-    let config = app
+pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<WebviewWindow> {
+    let mut config = app
         .config()
         .app
         .windows
         .iter()
         .find(|window| window.label == LABEL)
+        .cloned()
         .ok_or(tauri::Error::WindowNotFound)?;
     let page = page_address(app)?;
+    if let Some(address) = address.filter(|address| destination(address, &page) == Destination::App)
+    {
+        config.url = WebviewUrl::External(address);
+    }
     let navigating = (app.clone(), page.clone());
     let opening = (app.clone(), page);
-    let downloads = Downloads::default();
-    let window = WebviewWindowBuilder::from_config(app, config)?
+    let window = WebviewWindowBuilder::from_config(app, &config)?
         .theme(Some(window_theme(theme)))
         .background_color(background(theme))
         .on_navigation(move |url| follow(&navigating.0, url, &navigating.1))
@@ -39,8 +44,9 @@ pub fn create(app: &AppHandle, theme: Theme) -> Result<WebviewWindow> {
             }
             NewWindowResponse::Deny
         })
-        .on_download(move |webview, event| {
-            downloads.follow(webview.app_handle(), event);
+        .on_download(|webview, event| {
+            let app = webview.app_handle();
+            app.state::<Downloads>().follow(app, event);
             true
         })
         .on_permission_request(|_, kind| match kind {
@@ -52,32 +58,15 @@ pub fn create(app: &AppHandle, theme: Theme) -> Result<WebviewWindow> {
 }
 
 pub fn show(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
-    let shown = window
-        .show()
-        .and_then(|()| window.unminimize())
-        .and_then(|()| window.set_focus());
-    if let Err(error) = shown {
-        log::error!("the window could not be shown: {error}");
+    if let Some(page) = app.try_state::<Page>() {
+        page.show();
     }
 }
 
-fn hide(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
-    let fills_a_mac_screen =
-        cfg!(target_os = "macos") && window.is_fullscreen().unwrap_or_default();
-    let hidden = if fills_a_mac_screen {
-        window.set_fullscreen(false)
-    } else {
-        window.hide()
-    };
-    if let Err(error) = hidden {
-        log::error!("the window could not be hidden: {error}");
-    }
+pub fn bring_forward(window: &WebviewWindow) -> tauri::Result<()> {
+    window.show()?;
+    window.unminimize()?;
+    window.set_focus()
 }
 
 pub fn set_theme(window: &WebviewWindow, theme: Theme) -> Result<()> {
@@ -118,8 +107,11 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             ..
         } if label == LABEL && !closing_quits(tray(), cfg!(target_os = "macos")) => {
             api.prevent_close();
-            hide(app);
+            app.state::<Page>().hide();
         }
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } if app.state::<Page>().is_resting() => api.prevent_exit(),
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show(app),
         _ => {}

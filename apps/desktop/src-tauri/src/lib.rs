@@ -7,8 +7,10 @@ mod error;
 mod mirror;
 mod node;
 mod notify;
+mod page;
 mod permission;
 mod settings;
+mod stage;
 #[cfg(test)]
 mod testing;
 mod text;
@@ -31,8 +33,11 @@ use tauri_plugin_window_state::StateFlags;
 use crate::{
     comeback::Comeback,
     desktop::{Desktop, Setup},
+    downloads::Downloads,
+    page::Page,
     permission::Questions,
     settings::SettingsFile,
+    stage::MainWindow,
 };
 
 const LARGEST_LOG: u128 = 1_000_000;
@@ -131,13 +136,15 @@ fn set_up(app: &App) -> error::Result<()> {
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();
-    app.manage(desktop);
+    app.manage(Arc::clone(&desktop));
     app.manage(comeback);
     app.manage(Questions::default());
+    app.manage(Downloads::default());
+    app.manage(Page::new(MainWindow::new(app.clone(), desktop)));
     tray::create(app, settings.tray)?;
-    window::create(app, settings.theme)?;
     if comes_back || !window::starts_hidden(env::args_os()) {
-        window::show(app);
+        let window = window::create(app, settings.theme, None)?;
+        window::bring_forward(&window)?;
     }
     Ok(())
 }

@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     path::Path,
-    sync::{Mutex, PoisonError},
+    sync::{Mutex, MutexGuard, PoisonError},
 };
 
 use tauri::{AppHandle, Url, webview::DownloadEvent};
@@ -27,20 +27,20 @@ impl Downloads {
         }
     }
 
+    pub fn are_running(&self) -> bool {
+        !self.names().is_empty()
+    }
+
     fn begin(&self, url: Url, destination: &Path) {
         if let Some(name) = destination.file_name() {
-            self.names
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
+            self.names()
                 .insert(url, name.to_string_lossy().into_owned());
         }
     }
 
     fn finish(&self, url: &Url, success: bool) -> (String, String) {
         let name = self
-            .names
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+            .names()
             .remove(url)
             .unwrap_or_else(|| "The file".into());
         if success {
@@ -51,6 +51,10 @@ impl Downloads {
         } else {
             ("Download failed".into(), format!("{name} was not saved"))
         }
+    }
+
+    fn names(&self) -> MutexGuard<'_, HashMap<Url, String>> {
+        self.names.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -65,8 +69,10 @@ mod tests {
         let two = Url::parse("blob:tauri://localhost/2").unwrap();
         downloads.begin(one.clone(), Path::new("/downloads/one.txt"));
         downloads.begin(two.clone(), Path::new("/downloads/two.txt"));
+        assert!(downloads.are_running());
         assert_eq!(downloads.finish(&two, false).1, "two.txt was not saved");
         assert_eq!(downloads.finish(&one, true).1, "one.txt is in Downloads");
         assert_eq!(downloads.finish(&one, true).1, "The file is in Downloads");
+        assert!(!downloads.are_running());
     }
 }

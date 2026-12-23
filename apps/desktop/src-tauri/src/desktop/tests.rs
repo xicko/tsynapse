@@ -168,6 +168,18 @@ fn the_node_starts_again_with_the_app() {
     block_on(second.end_programs());
 }
 
+#[test]
+fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let gone = watch(&desktop);
+    desktop.forget_page();
+    desktop.set_start_at_login(true);
+    assert!(gone.iter().all(|view| view["startAtLogin"] == false));
+    let next = watch(&desktop);
+    assert_eq!(next.recv().unwrap()["startAtLogin"], true);
+}
+
 #[cfg(unix)]
 mod with_programs {
     use std::os::unix::fs::PermissionsExt;
