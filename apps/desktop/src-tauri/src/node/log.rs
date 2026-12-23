@@ -6,6 +6,7 @@ use crate::text::shorten;
 const LINKED: &str = "linked to the hub";
 const LINK_DOWN: &str = "the hub link is down";
 const CAPABILITY_OFF: &str = "a capability is off";
+const CAPABILITY_ON: &str = "a capability is on again";
 const LONGEST_REASON: usize = 300;
 const LONGEST_LINE: usize = 1000;
 
@@ -52,13 +53,23 @@ impl Reader {
                     reason: shorten(&entry.reason, LONGEST_REASON),
                 };
             }
-            CAPABILITY_OFF => self.report.missing.push(Missing {
-                capability: entry.capability,
-                reason: shorten(&entry.reason, LONGEST_REASON),
-            }),
+            CAPABILITY_OFF => {
+                self.found(&entry.capability);
+                self.report.missing.push(Missing {
+                    capability: entry.capability,
+                    reason: shorten(&entry.reason, LONGEST_REASON),
+                });
+            }
+            CAPABILITY_ON => self.found(&entry.capability),
             _ => return false,
         }
         true
+    }
+
+    fn found(&mut self, capability: &str) {
+        self.report
+            .missing
+            .retain(|missing| missing.capability != capability);
     }
 
     fn read_plain(&mut self, text: &str) {
@@ -120,6 +131,8 @@ mod tests {
     }
 
     const NODE: &str = include_str!("../../../../../server/internal/node/node.go");
+    const NOTIFICATIONS: &str =
+        include_str!("../../../../../server/internal/node/notifications/notifications.go");
 
     #[test]
     fn the_node_still_says_what_is_read_here() {
@@ -130,6 +143,42 @@ mod tests {
         ] {
             assert!(NODE.contains(&words), "{words}");
         }
+        for words in [
+            format!("\"{CAPABILITY_OFF}\", \"capability\", s.capability, \"reason\", "),
+            format!("\"{CAPABILITY_ON}\", \"capability\", s.capability)"),
+        ] {
+            assert!(NOTIFICATIONS.contains(&words), "{words}");
+        }
+    }
+
+    #[test]
+    fn a_capability_that_works_again_is_no_longer_missing() {
+        let off = |capability: &str, reason: &str| {
+            format!(
+                r#"{{"level":"WARN","msg":"a capability is off","capability":"{capability}","reason":"{reason}"}}"#
+            )
+        };
+        let mut reader = Reader::default();
+        for line in [
+            off("adb", "adb was not found"),
+            off("notifications", "the bus closed"),
+            off("notifications", "the bus is away"),
+        ] {
+            assert!(reader.read(&line));
+        }
+        let missing = |capability: &str, reason: &str| Missing {
+            capability: capability.into(),
+            reason: reason.into(),
+        };
+        let adb = missing("adb", "adb was not found");
+        assert_eq!(
+            reader.report.missing,
+            [adb.clone(), missing("notifications", "the bus is away")]
+        );
+        assert!(reader.read(
+            r#"{"level":"INFO","msg":"a capability is on again","capability":"notifications"}"#
+        ));
+        assert_eq!(reader.report.missing, [adb]);
     }
 
     #[test]

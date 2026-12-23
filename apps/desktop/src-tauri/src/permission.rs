@@ -43,6 +43,17 @@ pub fn about_agents(hub: &str) -> Question {
     }
 }
 
+pub fn about_mirror(hub: &str) -> Question {
+    Question {
+        title: "Send the notifications of this computer?",
+        text: format!(
+            "Everyone who can use the hub at {hub} will be able to read the notifications of \
+             this computer on any of their devices, with their full text. That includes private \
+             messages and one-time codes."
+        ),
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 enum Last {
     #[default]
@@ -87,28 +98,46 @@ pub async fn grant(
     desktop: &Desktop,
     questions: &Questions,
     question: impl FnOnce(&str) -> Question,
-    turn_on: impl FnOnce(&mut Settings) -> Result<()>,
+    switch: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
+    match agree(window, desktop, questions, question).await? {
+        Some(hub) => turn_on(desktop, hub, switch),
+        None => Ok(()),
+    }
+}
+
+pub async fn agree(
+    window: &WebviewWindow,
+    desktop: &Desktop,
+    questions: &Questions,
+    question: impl FnOnce(&str) -> Question,
+) -> Result<Option<LinkedHub>> {
     let hub = desktop.linked_hub()?;
     questions.begin(Instant::now())?;
     let allowed = ask(window, question(&hub.address)).await;
     questions.end((!allowed).then(Instant::now));
-    if allowed {
-        desktop.change(|settings| turn_on_for(hub, settings, turn_on))?;
-    }
+    Ok(allowed.then_some(hub))
+}
+
+pub fn turn_on(
+    desktop: &Desktop,
+    hub: LinkedHub,
+    switch: impl FnOnce(&mut Settings) -> Result<()>,
+) -> Result<()> {
+    desktop.change(|settings| turn_on_for(hub, settings, switch))?;
     Ok(())
 }
 
 fn turn_on_for(
     hub: LinkedHub,
     settings: &mut Settings,
-    turn_on: impl FnOnce(&mut Settings) -> Result<()>,
+    switch: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
     if settings.hub.as_ref() != Some(&hub.address) {
         return Err(Error::AnotherHub);
     }
     settings.hub_device = Some(hub.device);
-    turn_on(settings)
+    switch(settings)
 }
 
 async fn ask(window: &WebviewWindow, question: Question) -> bool {
@@ -228,12 +257,13 @@ mod tests {
 
     #[test]
     fn the_question_names_the_hub_and_what_it_allows() {
-        for question in [
-            about_terminal("http://hub.test"),
-            about_agents("http://hub.test"),
+        for (question, power) in [
+            (about_terminal("http://hub.test"), "command"),
+            (about_agents("http://hub.test"), "command"),
+            (about_mirror("http://hub.test"), "one-time codes"),
         ] {
             assert!(question.text.contains("http://hub.test"));
-            assert!(question.text.contains("command"));
+            assert!(question.text.contains(power));
             assert!(!question.text.contains("  "));
         }
     }

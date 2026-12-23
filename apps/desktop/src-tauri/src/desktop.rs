@@ -20,6 +20,7 @@ pub struct View {
     node_report: Report,
     start_at_login: bool,
     updates: bool,
+    system: &'static str,
     version: String,
 }
 
@@ -46,6 +47,7 @@ pub struct Setup {
     pub home: Option<PathBuf>,
     pub start_at_login: bool,
     pub updates: bool,
+    pub system: &'static str,
     pub version: String,
 }
 
@@ -63,6 +65,7 @@ impl Desktop {
                         node_report: Report::default(),
                         start_at_login: setup.start_at_login,
                         updates: setup.updates,
+                        system: setup.system,
                         version: setup.version,
                     },
                     watcher: None,
@@ -172,6 +175,7 @@ mod tests {
             home: None,
             start_at_login: false,
             updates: false,
+            system: "linux",
             version: "1.2.3".into(),
         })
     }

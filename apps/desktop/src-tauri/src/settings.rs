@@ -24,6 +24,7 @@ pub struct Settings {
     pub terminal: bool,
     pub agent: bool,
     pub agent_folders: Vec<String>,
+    pub mirror: bool,
     pub tray: bool,
     pub notifications: bool,
 }
@@ -38,6 +39,7 @@ impl Default for Settings {
             terminal: false,
             agent: false,
             agent_folders: Vec::new(),
+            mirror: false,
             tray: true,
             notifications: true,
         }
@@ -49,6 +51,7 @@ impl Settings {
         if self.hub != hub {
             self.terminal = false;
             self.agent = false;
+            self.mirror = false;
             self.hub_device = None;
             self.hub = hub;
         }
@@ -118,17 +121,18 @@ mod tests {
             terminal: true,
             agent: true,
             agent_folders: vec!["/work/one".into()],
+            mirror: true,
             tray: false,
             ..Settings::default()
         }
     }
 
     #[test]
-    fn a_new_computer_gives_nobody_a_shell() {
+    fn a_new_computer_gives_nobody_a_shell_or_its_notifications() {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::default());
-        assert!(!settings.terminal && !settings.agent);
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
     }
 
     #[test]
@@ -161,16 +165,16 @@ mod tests {
         fs::write(folder.path().join("settings.json"), text).unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
-        assert!(settings.node && settings.tray);
+        assert!(settings.node && settings.tray && !settings.mirror);
     }
 
     #[test]
-    fn another_hub_does_not_inherit_the_right_to_open_a_shell() {
+    fn another_hub_does_not_inherit_a_right() {
         let mut settings = chosen();
         settings.use_hub(Some("http://hub.test:7420".into()));
         assert_eq!(settings, chosen());
         settings.use_hub(Some("http://other.test:7420".into()));
-        assert!(!settings.terminal && !settings.agent);
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
         assert_eq!(settings.hub_device, None);
         assert_eq!(settings.agent_folders, ["/work/one"]);
         assert_eq!(settings.hub.as_deref(), Some("http://other.test:7420"));
@@ -181,7 +185,7 @@ mod tests {
         let mut settings = chosen();
         settings.use_hub(None);
         settings.use_hub(Some("http://hub.test:7420".into()));
-        assert!(!settings.terminal && !settings.agent);
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
     }
 
     #[test]

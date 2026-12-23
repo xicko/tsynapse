@@ -4,6 +4,7 @@ mod commands;
 mod desktop;
 mod downloads;
 mod error;
+mod mirror;
 mod node;
 mod notify;
 mod permission;
@@ -16,6 +17,7 @@ mod window;
 use std::{
     env::{self, consts::EXE_SUFFIX},
     path::PathBuf,
+    process::ExitCode,
     sync::Arc,
 };
 
@@ -33,7 +35,20 @@ use crate::{
 
 const LARGEST_LOG: u128 = 1_000_000;
 
-pub fn run() -> tauri::Result<()> {
+pub fn start() -> ExitCode {
+    if mirror::is_asked_for(env::args_os()) {
+        return mirror::read_aloud();
+    }
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("tsynapse could not start: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> tauri::Result<()> {
     let context = tauri::generate_context!();
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
@@ -83,6 +98,7 @@ pub fn run() -> tauri::Result<()> {
             commands::set_node,
             commands::set_terminal,
             commands::set_agent,
+            commands::set_mirror,
             commands::add_agent_folder,
             commands::remove_agent_folder,
             commands::set_start_at_login,
@@ -108,6 +124,7 @@ fn set_up(app: &App) -> error::Result<()> {
         home: app.path().home_dir().ok(),
         start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
         updates: update::is_configured(app.config()),
+        system: env::consts::OS,
         version: app.package_info().version.to_string(),
     });
     let settings = desktop.settings();

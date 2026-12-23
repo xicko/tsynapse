@@ -11,6 +11,7 @@
     "allow-set-node",
     "allow-set-terminal",
     "allow-set-agent",
+    "allow-set-mirror",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
     "allow-set-start-at-login",

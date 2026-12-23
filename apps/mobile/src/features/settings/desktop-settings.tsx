@@ -5,6 +5,7 @@ import { findShell } from '@/desktop/shell';
 import { AgentFolders } from './agent-folders';
 import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
+import { MirrorNotifications } from './mirror-notifications';
 import { NodeStatusText } from './node-status';
 
 type DesktopProps = {
@@ -49,6 +50,7 @@ function ShellSettings({ shell, state }: DesktopProps) {
         <NodeStatusText report={state.nodeReport} />
       </DesktopSwitch>
       {state.node ? <RemoteAccess shell={shell} state={state} /> : null}
+      <MirrorNotifications shell={shell} state={state} />
       <DesktopSwitch
         label="Notifications on this computer"
         note="Shows messages from your other devices while this window is not in front."

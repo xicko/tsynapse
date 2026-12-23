@@ -20,6 +20,7 @@ const shell: DesktopShell = {
   setNode: (on) => call('set_node', { on }),
   setTerminal: (on) => call('set_terminal', { on }),
   setAgent: (on) => call('set_agent', { on }),
+  setMirror: (on) => call('set_mirror', { on }),
   addAgentFolder: () => call('add_agent_folder'),
   removeAgentFolder: (folder) => call('remove_agent_folder', { folder }),
   setStartAtLogin: (on) => call('set_start_at_login', { on }),

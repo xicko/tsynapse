@@ -69,6 +69,67 @@ test('a shell stays off when the question of the system is answered with no', as
   expect(button('Shell on this computer')).not.toBeChecked();
 });
 
+const mirror = "Send this computer's notifications";
+
+test.each(['windows', 'linux'])(
+  'notifications of a %s computer are off until asked',
+  async (system) => {
+    await open({ system });
+    expect(button(mirror)).not.toBeChecked();
+    expect(screen.getByText(/also private messages and one-time codes/)).toBeOnTheScreen();
+    fireEvent.press(button(mirror));
+    await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(true));
+  },
+);
+
+test('notifications stay off when Windows does not show them to the app', async () => {
+  shell.refuse('setMirror', 'Windows does not let this app read notifications');
+  await open({ system: 'windows' });
+  fireEvent.press(button(mirror));
+  expect(
+    await screen.findByText('Windows does not let this app read notifications'),
+  ).toBeOnTheScreen();
+  expect(button(mirror)).not.toBeChecked();
+});
+
+test('notifications can be switched off again', async () => {
+  await open({ mirror: true });
+  expect(button(mirror)).toBeChecked();
+  fireEvent.press(button(mirror));
+  await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(false));
+});
+
+test.each([true, false])('a Mac says why it cannot send notifications, node %s', async (node) => {
+  await open({ system: 'macos', node });
+  expect(
+    screen.getByText(/macOS does not let any app read the notifications of other apps/),
+  ).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: mirror })).not.toBeOnTheScreen();
+  expect(button('Notifications on this computer')).toBeOnTheScreen();
+});
+
+test('no switch for notifications shows while the computer is not connected to a hub', async () => {
+  await open({ node: false });
+  expect(screen.queryByRole('switch', { name: mirror })).not.toBeOnTheScreen();
+  expect(screen.queryByText(/macOS/)).not.toBeOnTheScreen();
+});
+
+test('notifications that cannot be read are not offered', async () => {
+  const status = {
+    state: 'linked',
+    device: 'hub',
+    capabilities: ['battery', 'notifications'],
+  } as const;
+  await open({ mirror: true, nodeReport: { status, missing: [] } });
+  expect(screen.getByText('Connected. Offers battery level, its notifications.')).toBeOnTheScreen();
+  const reason = 'the session bus closed the connection';
+  await shell.show({
+    nodeReport: { status, missing: [{ capability: 'notifications', reason }] },
+  });
+  expect(screen.getByText('Connected. Offers battery level.')).toBeOnTheScreen();
+  expect(screen.getByText(`Not available: its notifications. ${reason}`)).toBeOnTheScreen();
+});
+
 test('a switch cannot be pressed twice while it changes', async () => {
   const gate = createGate();
   await open();

@@ -17,6 +17,7 @@ use super::{
     child::{NodeProcess, Output},
     log::Reader,
 };
+use crate::mirror;
 
 #[derive(Clone, Copy)]
 struct Pace {
@@ -203,7 +204,8 @@ impl Keeper {
             status: Status::Starting,
             missing: Vec::new(),
         });
-        let environment = launch.environment(env::vars_os(), self.home.as_deref());
+        let app = mirror::program();
+        let environment = launch.environment(env::vars_os(), self.home.as_deref(), app.as_deref());
         let mut process = match NodeProcess::start(&self.binary, environment) {
             Ok(process) => process,
             Err(error) => return ControlFlow::Continue(error.to_string()),

@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "set_node",
     "set_terminal",
     "set_agent",
+    "set_mirror",
     "add_agent_folder",
     "remove_agent_folder",
     "set_start_at_login",

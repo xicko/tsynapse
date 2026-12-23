@@ -8,7 +8,7 @@ use crate::{
     comeback::Comeback,
     desktop::{Desktop, View},
     error::{Error, Result},
-    notify as notification,
+    mirror, notify as notification,
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
@@ -91,6 +91,30 @@ pub async fn set_agent(
     if on {
         let question = permission::about_agents;
         return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_mirror(
+    app: AppHandle,
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.mirror = on;
+        Ok(())
+    };
+    if on {
+        let question = permission::about_mirror;
+        let Some(hub) = permission::agree(&window, &desktop, &questions, question).await? else {
+            return Ok(());
+        };
+        mirror::prove(&app).await?;
+        return permission::turn_on(&desktop, hub, switch);
     }
     desktop.change(switch)?;
     Ok(())

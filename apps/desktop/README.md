@@ -22,7 +22,8 @@ The app runs on macOS 14 and newer. To build it you need Go, Rust 1.94 or newer 
 | `src-tauri/src/node/` | starts, watches and ends the node |
 | `src-tauri/src/desktop.rs` | the settings and the state that the page shows |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
-| `src-tauri/src/permission.rs` | the questions before a shell or agents are allowed |
+| `src-tauri/src/permission.rs` | the questions before a shell, agents or mirroring are allowed |
+| `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
 | `src-tauri/src/update.rs`, `comeback.rs` | the updater, and showing the window again after it |
 | `src-tauri/src/window.rs`, `tray.rs` | the window, its links and the tray icon |
 | `src-tauri/capabilities/main.json` | the commands that the page may call |
@@ -39,8 +40,24 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 - **Notifications** come from the hub's events while the window is not in front: mirrored notifications, notes, files, reminders and agent approvals. More than three at once become one. What came while the hub was out of reach shows when it is back. What was already there when the app started does not. Device alerts, broadcasts and health checks only travel by push, so they do not show here yet.
 - **The node** gets the hub of the app and nothing from the environment. It links only through Tailscale, or to a hub on the same computer. It starts again after 1 second, then after 2, 4 and up to 60. It ends when its input closes, so it also ends when the app is killed. It gets 20 seconds for that, because it stops running agents first. The settings screen shows its state, why a capability is missing and what the hub does not use it for.
 - **Shell and agents** are off. Switching one on needs a connection to the hub and asks in a window of the system. Changing the hub switches both off. The hub uses them only when its `TSYN_TRUSTED_NODES` names this computer.
-- **A hub that moves to another computer** under the same address is refused while the shell or agents are on: "another computer answers at the address of the hub". Switch both off, wait for the connection, and switch them on again.
+- **Sending this computer's notifications** is off. Switching it on needs a connection to the hub and asks in a window of the system. Changing the hub switches it off. The rules are in [architecture.md](../../docs/architecture.md#notifications-of-a-computer).
+  - **Linux** works with every desktop that shows notifications over D-Bus, on X11 and on Wayland. It does not work from inside Flatpak, whose bus proxy hides other apps.
+  - **Windows** asks for its own consent and then the app checks that it can read a notification, if need be one that it shows itself. If it sees none, the switch stays off and the app says why. See [below](#notifications-on-windows).
+  - **macOS** does not let any app read the notifications of other apps. The app says so and shows no switch.
+- **A hub that moves to another computer** under the same address is refused while the shell, agents or mirroring are on: "another computer answers at the address of the hub". Switch them off, wait for the connection, and switch them on again.
 - **Files.** Settings are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
+
+## Notifications on Windows
+
+`UserNotificationListener` is documented for apps with a package and the capability `userNotificationListener` in its manifest. The installer of this app makes no package. Reports differ on what happens then: on some computers the listener works, on others Windows says yes and shows an empty list. The app finds out when the switch is turned on. None of this has run on a real Windows computer yet.
+
+For the computers where it stays empty, this is missing:
+
+1. A certificate that those computers trust.
+2. A [package with an external location](https://learn.microsoft.com/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps) signed with it, whose manifest names `tsynapse.exe` and `uap3:Capability Name="userNotificationListener"`.
+3. An installer that registers this package, and the matching `msix` element in the manifest of `tsynapse.exe`.
+
+The code stays the same.
 
 ## Turning the updater on
 

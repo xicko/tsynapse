@@ -10,18 +10,26 @@ const capabilityNames: Readonly<Record<string, string>> = {
   adb: 'phone control over adb',
   terminal: 'shell',
   agent: 'agents',
+  notifications: 'its notifications',
 };
+
+type Lack = NodeReport['missing'][number];
 
 const nameOf = (capability: string) => capabilityNames[capability] ?? capability;
 
-function describe(status: NodeStatus): string {
+function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
+  const working = capabilities.filter((name) => missing.every((lack) => lack.capability !== name));
+  return working.map(nameOf).join(', ') || 'nothing';
+}
+
+function describe({ status, missing }: NodeReport): string {
   switch (status.state) {
     case 'off':
       return 'This computer offers nothing to the hub.';
     case 'starting':
       return 'Connecting to the hub…';
     case 'linked':
-      return `Connected. Offers ${status.capabilities.map(nameOf).join(', ') || 'nothing'}.`;
+      return `Connected. Offers ${offers(status.capabilities, missing)}.`;
     case 'unlinked':
       return `Not connected, trying again. ${status.reason}`;
     case 'stopped':
@@ -33,8 +41,6 @@ function colorOf({ state }: NodeStatus) {
   if (state === 'linked') return '$green10';
   return state === 'unlinked' || state === 'stopped' ? '$red10' : '$color10';
 }
-
-type Lack = { readonly capability: string; readonly reason: string };
 
 function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {
   return lacks.map(({ capability, reason }) => (
@@ -52,7 +58,7 @@ export function NodeStatusText({ report }: { readonly report: NodeReport }) {
   return (
     <YStack gap="$1">
       <Text fontSize="$2" color={colorOf(report.status)} aria-live="polite">
-        {describe(report.status)}
+        {describe(report)}
       </Text>
       {report.status.state === 'linked' ? <WithheldText /> : null}
       <Lacks label="Not available" lacks={report.missing} />

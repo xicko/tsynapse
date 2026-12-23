@@ -30,6 +30,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setNode: jest.fn((node: boolean) => show({ node })),
     setTerminal: jest.fn((terminal: boolean) => show({ terminal })),
     setAgent: jest.fn((agent: boolean) => show({ agent })),
+    setMirror: jest.fn((mirror: boolean) => show({ mirror })),
     addAgentFolder: jest.fn(() => show({ agentFolders: [...state.agentFolders, '/work/new'] })),
     removeAgentFolder: jest.fn((folder: string) =>
       show({ agentFolders: state.agentFolders.filter((known) => known !== folder) }),

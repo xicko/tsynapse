@@ -6,10 +6,12 @@
   "terminal": false,
   "agent": false,
   "agentFolders": [],
+  "mirror": false,
   "tray": true,
   "notifications": true,
   "nodeReport": { "status": { "state": "off" }, "missing": [] },
   "startAtLogin": false,
   "updates": false,
+  "system": "linux",
   "version": "1.2.3"
 }
