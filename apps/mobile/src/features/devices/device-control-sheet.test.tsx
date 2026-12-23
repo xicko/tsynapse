@@ -47,10 +47,13 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('wake', () => {
-  test('asks once, says how long it takes and closes the sheet', async () => {
+  const startedAt = '2026-01-02T03:04:05Z';
+
+  test('asks once, waits in the open sheet and says when the device is on', async () => {
     const waking = createGate();
     hub.respond('post', '/devices/{deviceId}/wake', async () => {
       await waking.pass();
+      device = { ...desk, lastWake: { startedAt, cameOnline: false, sure: true } };
       return new Response(null, { status: 202 });
     });
     await openControls(desk);
@@ -59,9 +62,47 @@ describe('wake', () => {
     fireEvent.press(button('Waking…'));
     waking.open();
     expect(await screen.findByText('Waking desk')).toBeOnTheScreen();
-    expect(screen.getByText('It can take 30 to 60 seconds.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('Waiting for desk to come online. It can take up to 3 minutes.'),
+    ).toBeOnTheScreen();
+    expect(button('Waking…')).toBeDisabled();
     expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
-    await sheetToClose();
+
+    await hub.connect();
+    const finishedAt = '2026-01-02T03:04:43Z';
+    device = {
+      ...desk,
+      online: true,
+      lastWake: { startedAt, finishedAt, cameOnline: true, sure: true },
+    };
+    hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
+    expect(
+      await screen.findByText('The last wake worked: desk was online after 38 s.'),
+    ).toBeOnTheScreen();
+    expect(button('Wake on LAN')).toBeEnabled();
+  });
+
+  test.each([
+    [true, /^desk did not come online within 3 minutes. The packets were sent on its own network/],
+    [
+      false,
+      /^desk did not come online within 3 minutes. No computer that is on shares its network/,
+    ],
+  ])('says that the device stayed off, sure of its network: %s', async (sure, text) => {
+    await openControls({
+      ...desk,
+      lastWake: { startedAt, finishedAt: '2026-01-02T03:07:05Z', cameOnline: false, sure },
+    });
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(button('Wake on LAN')).toBeEnabled();
+  });
+
+  test('an old hub does not say how it ended', async () => {
+    hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+    await openControls(desk);
+    fireEvent.press(button('Wake on LAN'));
+    expect(await screen.findByText('Waking desk')).toBeOnTheScreen();
+    await waitFor(() => expect(button('Wake on LAN')).toBeEnabled());
   });
 
   test.each([

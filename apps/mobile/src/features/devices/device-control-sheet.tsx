@@ -63,9 +63,7 @@ function ComputerControls({ device }: { readonly device: Device }) {
   const remoteDesktop = remoteDesktopOf(device);
   return (
     <>
-      {macAddress && !device.current ? (
-        <WakeButton device={device} onWoken={() => void hide()} />
-      ) : null}
+      {macAddress && !device.current ? <WakeButton device={device} /> : null}
       {remoteDesktop ? (
         <Row
           title="Open Remote Desktop"
