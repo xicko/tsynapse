@@ -285,7 +285,7 @@ describe('with a real keyboard', () => {
     await waitFor(() => expect(streamsOf('two')).toHaveLength(1));
     connectTo('two');
     const before = focusAsked();
-    await waitFor(() => expect(screen.queryByLabelText('Folder')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Folder')).not.toBeOnTheScreen());
     await waitFor(() => expect(focusAsked()).toBeGreaterThan(before));
   });
 });
@@ -304,7 +304,7 @@ describe('closing', () => {
     await pressLater(/^Close the terminal on laptop/);
     expect(await screen.findByText('Close this terminal?')).toBeOnTheScreen();
     press('Cancel');
-    await waitFor(() => expect(screen.queryByText('Close this terminal?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Close this terminal?')).not.toBeOnTheScreen());
     expect(hub.countOf('delete', '/terminals/two')).toBe(0);
   });
 

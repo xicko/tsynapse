@@ -87,7 +87,7 @@ describe('which device', () => {
       await waitFor(() =>
         expect(screen.queryByTestId('remote-device-sheet')).not.toBeOnTheScreen(),
       );
-      expect(screen.queryByTestId('adb-port-sheet')).toBeNull();
+      expect(screen.queryByTestId('adb-port-sheet')).not.toBeOnTheScreen();
     });
 
     test('and without an answer leaves the device that was controlled', async () => {

@@ -96,7 +96,7 @@ describe('pasting', () => {
     expect(await screen.findByText('Paste 2 lines?')).toBeOnTheScreen();
     expect(screen.getByText(/cd \/srv\s+make/)).toBeOnTheScreen();
     press('Cancel');
-    await waitFor(() => expect(screen.queryByText('Paste 2 lines?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Paste 2 lines?')).not.toBeOnTheScreen());
     expect(pasted()).toEqual([]);
   });
 
@@ -162,7 +162,7 @@ describe('a link in the output', () => {
     emulate(({ onLink }) => onLink('https://example.test/'));
     await screen.findByText('Open this link?');
     press('Cancel');
-    await waitFor(() => expect(screen.queryByText('Open this link?')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Open this link?')).not.toBeOnTheScreen());
     expect(openURL).not.toHaveBeenCalled();
   });
 

@@ -93,7 +93,7 @@ test('the phone tells the hub its port, and the app types nothing', async () => 
   await hub.connect();
   thisPhone = createDevice({ id: 'this-phone', current: true, foundAdbPort });
   hub.publish({ type: 'device.updated', data: { deviceId: 'this-phone' } });
-  await waitFor(() => expect(screen.queryByText(/The hub/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/The hub/)).not.toBeOnTheScreen());
 
   fireEvent.press(screen.getByRole('switch', openSwitch));
   await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
