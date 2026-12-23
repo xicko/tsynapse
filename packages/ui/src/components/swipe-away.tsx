@@ -1,10 +1,24 @@
 import { Trash2 } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Text, XStack } from 'tamagui';
 
+import { motion, settle } from '../theme/motion';
+
 const farEnough = 96;
+const fastEnough = 900;
+const leastOfAFlick = 40;
+const sidewaysAfter = 16;
+const upOrDownAfter = 8;
+const calmly = { duration: motion.standard, easing: Easing.bezier(...settle) };
 
 type SwipeAwayProps = {
   readonly label: string;
@@ -16,7 +30,11 @@ function Behind({ label }: { readonly label: string }) {
   return (
     <XStack
       theme="danger"
-      flex={1}
+      position="absolute"
+      t={0}
+      b={0}
+      l={0}
+      r={0}
       items="center"
       justify="flex-end"
       gap="$2"
@@ -32,17 +50,57 @@ function Behind({ label }: { readonly label: string }) {
   );
 }
 
-export function SwipeAway({ label, onAway, children }: SwipeAwayProps) {
-  if (Platform.OS === 'web') return children;
-  return (
-    <Swipeable
-      friction={1.2}
-      rightThreshold={farEnough}
-      overshootRight
-      renderRightActions={() => <Behind label={label} />}
-      onSwipeableWillOpen={onAway}
-    >
-      {children}
-    </Swipeable>
+function SwipedRow({ label, onAway, children }: SwipeAwayProps) {
+  const size = useSharedValue({ width: 0, height: 0 });
+  const pulled = useSharedValue(0);
+  const left = useSharedValue(1);
+
+  const measure = ({ nativeEvent }: LayoutChangeEvent) => {
+    const { width, height } = nativeEvent.layout;
+    if (left.get() === 1) size.set({ width, height });
+  };
+
+  const pan = usePanGesture({
+    activeOffsetX: -sidewaysAfter,
+    failOffsetX: sidewaysAfter,
+    failOffsetY: [-upOrDownAfter, upOrDownAfter],
+    onUpdate: ({ translationX }) => pulled.set(Math.min(0, translationX)),
+    onDeactivate: ({ translationX, velocityX, canceled }) => {
+      const flicked = velocityX < -fastEnough && translationX < -leastOfAFlick;
+      if (canceled || !(flicked || translationX < -farEnough)) {
+        pulled.set(withTiming(0, calmly));
+        return;
+      }
+      pulled.set(
+        withTiming(-size.get().width, calmly, (isOut) => {
+          if (!isOut) return;
+          left.set(
+            withTiming(0, calmly, (isClosed) => {
+              if (isClosed) scheduleOnRN(onAway);
+            }),
+          );
+        }),
+      );
+    },
+  });
+
+  const closing = useAnimatedStyle(() =>
+    left.get() === 1 ? {} : { height: size.get().height * left.get() },
   );
+  const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: pulled.get() }] }));
+
+  return (
+    <GestureDetector gesture={pan} touchAction="pan-y">
+      <Animated.View onLayout={measure} style={[styles.row, closing]}>
+        <Behind label={label} />
+        <Animated.View style={sliding}>{children}</Animated.View>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+const styles = StyleSheet.create({ row: { overflow: 'hidden' } });
+
+export function SwipeAway(props: SwipeAwayProps) {
+  return Platform.OS === 'web' ? props.children : <SwipedRow {...props} />;
 }

@@ -21,6 +21,7 @@
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-svg": "catalog:",
+    "react-native-worklets": "catalog:",
     "tamagui": "catalog:"
   },
   "dependencies": {
