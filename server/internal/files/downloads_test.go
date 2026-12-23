@@ -218,9 +218,9 @@ func (h *harness) startDownload(id string) net.Conn {
 func TestAnUnreadDownloadEnds(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.service.idle = 300 * time.Millisecond
 	content := pattern(16<<20, 1)
 	file := h.store("a", content)
+	h.service.idle = 300 * time.Millisecond
 	response := h.hear(h.startDownload(file.ID))
 	time.Sleep(time.Second)
 	received, err := io.ReadAll(response.Body)
@@ -233,9 +233,9 @@ func TestAnUnreadDownloadEnds(t *testing.T) {
 func TestASlowDownloadIsNotStalled(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.service.idle = time.Second
 	content := pattern(16<<20, 1)
 	file := h.store("a", content)
+	h.service.idle = time.Second
 	response := h.hear(h.startDownload(file.ID))
 	received := bytes.Buffer{}
 	for range 16 {
@@ -252,8 +252,8 @@ func TestASlowDownloadIsNotStalled(t *testing.T) {
 func TestAConnectionOutlivesADownload(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.service.idle = 200 * time.Millisecond
 	file := h.store("a", []byte("abc"))
+	h.service.idle = 200 * time.Millisecond
 	connection := h.dial()
 	reader := bufio.NewReader(connection)
 	ask := func(path string) string {

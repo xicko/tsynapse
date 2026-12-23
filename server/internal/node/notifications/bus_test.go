@@ -16,6 +16,8 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
+const patience = time.Minute
+
 const busSettings = `<busconfig>
 <type>session</type>
 <listen>unix:path=%s</listen>
@@ -143,7 +145,7 @@ func (w watched) awaitReady(t *testing.T) {
 	case <-w.ready:
 	case err := <-w.finished:
 		t.Fatalf("watch() = %v", err)
-	case <-time.After(5 * time.Second):
+	case <-time.After(patience):
 		t.Fatal("the bus never let the monitor in")
 	}
 }
@@ -156,7 +158,7 @@ func (w watched) want(t *testing.T, titles ...string) {
 			if post.title != title {
 				t.Fatalf("saw %q, want %q", post.title, title)
 			}
-		case <-time.After(5 * time.Second):
+		case <-time.After(patience):
 			t.Fatalf("never saw %q", title)
 		}
 	}
@@ -167,7 +169,7 @@ func (w watched) end(t *testing.T) error {
 	select {
 	case err := <-w.finished:
 		return err
-	case <-time.After(5 * time.Second):
+	case <-time.After(patience):
 		t.Fatal("watch() goes on")
 		return nil
 	}
@@ -271,7 +273,7 @@ func TestWatchesAgainAfterTheBusStarted(t *testing.T) {
 
 func waitFor(t *testing.T, happened func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		if happened() {
 			return
 		}

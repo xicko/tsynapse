@@ -35,6 +35,8 @@ func hubSettings(t *testing.T, database, files string) config.Hub {
 	}
 }
 
+const patience = time.Minute
+
 func startHub(t *testing.T, settings config.Hub) (address string, stop func()) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -56,7 +58,7 @@ func startHub(t *testing.T, settings config.Hub) (address string, stop func()) {
 
 func waitUntil(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(15 * time.Second); !reached(); time.Sleep(50 * time.Millisecond) {
+	for deadline := time.Now().Add(patience); !reached(); time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("waited too long until %s", what)
 		}

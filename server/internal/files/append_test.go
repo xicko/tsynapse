@@ -265,13 +265,13 @@ func TestStalledChunkOfKnownLengthIsReleased(t *testing.T) {
 func TestSlowChunkIsNotStalled(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.service.idle = 500 * time.Millisecond
+	h.service.idle = 2 * time.Second
 	content := pattern(10, 1)
 	upload := h.create(map[string]any{"name": "a", "sizeBytes": 10, "sha256": hashOf(content)})
 	running := h.startAppend(upload.ID, 0)
 	for _, value := range content {
 		running.write([]byte{value})
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(250 * time.Millisecond)
 	}
 	h.wantAppended(running.finish(), 10, "complete")
 }

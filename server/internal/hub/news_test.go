@@ -70,9 +70,12 @@ func watchNews(t *testing.T, hubURL string, logs io.Writer) <-chan news.Message 
 	messages := make(chan news.Message, 16)
 	go func() {
 		for lines := bufio.NewScanner(reading); lines.Scan(); {
-			var message news.Message
-			if json.Unmarshal(lines.Bytes(), &message) == nil {
-				messages <- message
+			var line struct {
+				news.Message
+				Waiting *int `json:"waiting"`
+			}
+			if json.Unmarshal(lines.Bytes(), &line) == nil && line.Waiting == nil {
+				messages <- line.Message
 			}
 		}
 	}()
