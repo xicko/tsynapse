@@ -157,6 +157,8 @@ Tailscale knows the name of a device and the kind of its system, like `android`.
 
 The facts are only shown. Nothing decides by them who may do what, because a device could say anything.
 
+The owner can give each device a name of its own in the app. It is `name` in the config of the device, and `displayName` follows it in every list, push message and notice of a computer. The name on the tailnet, which is also the address, stays as it is.
+
 ## Waking computers
 
 A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.
