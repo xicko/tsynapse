@@ -286,7 +286,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - One device cannot make the others ring without end: of its notifications 5 are pushed at once and one more every 3 seconds, and the rest becomes one quiet message. They also cannot take the place of a request of an agent or an alarm.
 - A device cannot hide the notifications of another one by sending something that looks like a part of them. Only what mostly repeats a push is left out.
 - The database in which macOS keeps its notifications is not read. That would need full access to the disk and is not meant for apps.
-- The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to.
+- The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to. The pictures, videos and sounds that the open app shows are the exception, because the libraries that load them do not know this rule. Such an address holds a random id and no text of a file.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
 - A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents, push tokens, the audit log. It is not encrypted. The backups of the hub are in its data volume, and `hub.sh backup` writes a file that only its owner can read. An encrypted disk or `age` is the way to carry one elsewhere. A computer that [keeps copies](#copies-of-the-backups) has the same data.
