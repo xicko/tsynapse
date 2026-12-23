@@ -2,7 +2,7 @@
   <color name="tsynapse_widget_surface">#181A20</color>
   <color name="tsynapse_widget_text">#F2F3F8</color>
   <color name="tsynapse_widget_muted">#B0B4C4</color>
-  <color name="tsynapse_widget_danger">#FF9BA2</color>
+  <color name="tsynapse_widget_danger">#FF9F94</color>
   <color name="tsynapse_widget_online">#74D69A</color>
   <color name="tsynapse_widget_line">#6D7285</color>
 </resources>
