@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { IdCard, Info, Pencil, ScreenShare, Terminal } from '@tamagui/lucide-icons';
+import { IdCard, Info, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -34,8 +34,8 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
       />
       {address ? (
         <Row
-          title="Open Shell"
-          icon={Terminal}
+          title="Phone control"
+          icon={Smartphone}
           onPress={() => void leave().then(() => openShell(device.id))}
         />
       ) : null}

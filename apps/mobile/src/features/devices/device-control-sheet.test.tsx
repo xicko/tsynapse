@@ -212,7 +212,7 @@ describe('the usual action in the list', () => {
     screen.unmount();
 
     const app = await list(createDevice({ config: { adbPort: 5555 } }));
-    fireEvent.press(await screen.findByRole('button', { name: 'Open the shell of phone' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Phone control of phone' }));
     await waitFor(() => expect(app.getPathname()).toBe('/shell'));
   });
 

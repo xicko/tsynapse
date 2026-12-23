@@ -20,11 +20,11 @@ beforeEach(() => {
 });
 
 async function openShellFromList() {
-  fireEvent.press(await screen.findByRole('button', { name: 'Open the shell of phone' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Phone control of phone' }));
 }
 
 async function openShellFromDetails() {
-  fireEvent.press(await screen.findByRole('button', { name: 'Open Shell' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Phone control' }));
 }
 
 test('the shell opens from the list with that device selected', async () => {

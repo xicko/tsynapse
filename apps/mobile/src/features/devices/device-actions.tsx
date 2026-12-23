@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Power, ScreenShare, SlidersHorizontal, Terminal } from '@tamagui/lucide-icons';
+import { Power, ScreenShare, SlidersHorizontal, Smartphone } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
@@ -35,8 +35,8 @@ export function UsualAction({ device }: DeviceProps) {
   if (isAndroid(device) && online && adbAddress(device)) {
     return (
       <IconButton
-        label={`Open the shell of ${displayName}`}
-        icon={Terminal}
+        label={`Phone control of ${displayName}`}
+        icon={Smartphone}
         onPress={() => openShell(id)}
       />
     );

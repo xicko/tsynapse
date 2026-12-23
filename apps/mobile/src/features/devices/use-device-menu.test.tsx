@@ -32,8 +32,8 @@ const always = {
 };
 
 test('a phone with a port has a shell, but not while it is offline', () => {
-  expect(menuOf({ config: withPort })).toEqual({ ...always, 'Open shell': 'possible' });
-  expect(menuOf({ config: withPort, online: false })).toMatchObject({ 'Open shell': 'Offline' });
+  expect(menuOf({ config: withPort })).toEqual({ ...always, 'Phone control': 'possible' });
+  expect(menuOf({ config: withPort, online: false })).toMatchObject({ 'Phone control': 'Offline' });
   expect(menuOf({})).toEqual(always);
 });
 

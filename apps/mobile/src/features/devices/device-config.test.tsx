@@ -201,7 +201,7 @@ describe('the ADB port', () => {
     save();
     expect(await screen.findByText('ADB port saved')).toBeOnTheScreen();
     expect(changes()).toEqual([{ adbPort: 5555 }]);
-    expect(screen.getByRole('button', { name: 'Open Shell' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Phone control' })).toBeOnTheScreen();
 
     fireEvent.press(screen.getByRole('button', { name: 'ADB port: 5555' }));
     expect(await screen.findByDisplayValue('5555')).toBeOnTheScreen();
@@ -212,7 +212,7 @@ describe('the ADB port', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('ADB port removed')).toBeOnTheScreen();
     expect(changes().at(-1)).toEqual({ adbPort: 0 });
-    expect(screen.queryByRole('button', { name: 'Open Shell' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Phone control' })).toBeNull();
   });
 
   test('a refusal stays next to the field and keeps what was typed', async () => {
@@ -270,7 +270,7 @@ describe('the ADB port', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
     expect(await screen.findByText('ADB port is automatic again')).toBeOnTheScreen();
     expect(await screen.findByRole('button', { name: 'ADB port: 40123' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Open Shell' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Phone control' })).toBeOnTheScreen();
   });
 
   test('offers the ports that a computer already uses for this device', async () => {

@@ -7,7 +7,7 @@ import {
   ScreenShare,
   Send,
   SlidersHorizontal,
-  Terminal,
+  Smartphone,
 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -62,7 +62,7 @@ export function deviceMenu(
   }
   if (isAndroid(device) && adbAddress(device)) {
     const run = () => openShell(id);
-    items.push({ name: 'shell', label: 'Open shell', icon: Terminal, blocked: offline, run });
+    items.push({ name: 'shell', label: 'Phone control', icon: Smartphone, blocked: offline, run });
   }
   if (remoteDesktop) {
     const run = () => void openRemoteDesktop(remoteDesktop);
