@@ -191,6 +191,17 @@ describe('input', () => {
     expect(told().slice(4)).toEqual([fromCharacters('ef'), fromCharacters('gh')]);
   });
 
+  test('waits again on a new connection, whatever room the lost one had', () => {
+    const connection = open();
+    socket().drop();
+    jest.advanceTimersByTime(1_000);
+    replay();
+    connection.send(fromCharacters('ls'));
+    expect(told()).toEqual([size]);
+    allow(100);
+    expect(told()).toEqual([size, fromCharacters('ls')]);
+  });
+
   test('that waited is not typed after the connection was lost', () => {
     const connection = start();
     replay();

@@ -276,6 +276,21 @@ describe('input', () => {
     expect(terminal.typed()).toEqual(['\t', '\r', '\x1b', '\x03']);
   });
 
+  test('reaches the program between two parts of a replay that takes long to read', () => {
+    const { begin, field, run, typed } = openEmulator();
+    let now = 0;
+    const clock = jest.spyOn(performance, 'now').mockImplementation(() => (now += 20));
+    begin(1, 12);
+    for (const base64 of ['old\x1b[c', 'old\x1b[c'].map(btoa))
+      run({ do: 'write', stream: 1, base64 });
+    for (let presses = 0; presses < 8; presses += 1) {
+      pressKey(field, 'Tab', 9);
+      jest.advanceTimersByTime(1);
+    }
+    clock.mockRestore();
+    expect(typed()).toEqual(Array.from({ length: 8 }, () => '\t'));
+  });
+
   test('without a key, such as from a list of emoji, is possible while a replay runs', async () => {
     const { begin, print, field, typed } = openEmulator();
     begin(1, 9);
