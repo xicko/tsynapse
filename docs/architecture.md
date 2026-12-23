@@ -45,7 +45,9 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
-| `backup`                          | `tsyn backup` and `tsyn restore`                                              |
+| `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
+| `backups`                         | the feature that makes one every night and tells when that fails              |
+| `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
 | `gathering`                       | joins what arrives together, so that one message can tell it                  |
 
@@ -288,7 +290,7 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **One chunk at a time.** A second append waits for the first, then hears the right offset. It waits at most 45 seconds, and at most 8 appends wait per upload. The newest goes first, because an older one often belongs to a connection that is already gone.
 - **A download ends** when the client takes less than 64 KiB in 30 seconds or when the hub stops. The client asks for the rest with a range.
 - **Space is promised when an upload starts.** The hub counts what unfinished uploads still need and keeps 1 GiB free. `GET /file-space` reports the rest as `availableBytes`. After an hour without progress an upload loses the promise but keeps its content, and goes on if there is still room.
-- **Space is taken back when it is needed.** When an upload does not fit, the hub discards uploads that stopped more than a day ago, the one that stopped first before the others, and only as many as it needs. If that would not be enough, it discards none. `availableBytes` counts this space as free, and `unfinishedBytes` says how much unfinished uploads hold.
+- **Space is taken back when it is needed.** When an upload does not fit, the hub discards uploads that stopped more than a day ago, the one that stopped first before the others, and only as many as it needs. If that would not be enough, it discards none. If it is still not enough, old backups make room, but never the last two good ones. `availableBytes` counts all this space as free, and `unfinishedBytes` says how much unfinished uploads hold.
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
 - **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
 
@@ -429,6 +431,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | files that a computer has not taken    | `expiring:<device id>`  | until they are deleted, a day |
   | files that no computer took in time    | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
+  | no good backup for 36 hours            | `backups`               | 24 hours |
   | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
 
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.
@@ -460,6 +463,18 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 - **`tsyn install`** copies the program, writes `node.env` and sets up a systemd user unit, a launchd agent or a scheduled task that runs `tsyn node --settings node.env`. Then it reads the log of the node until the node is linked or 30 seconds are over, 90 on Windows. The node always writes that line, whatever `TSYN_LOG_LEVEL` says. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node loses `terminal`, `agent`, `notifications` and `files` until they are named again.
 - **An update** of the hub stops it, saves the data, prepares the database with `tsyn migrate` and then changes the version. When a step fails or is interrupted, `hub.sh` starts the old version again, with the saved data if the new one had already changed the database. A hub refuses a database with migrations that it does not know, so an older version never works on data that it cannot read.
 - **A backup** is a tar file: the tables as `COPY` text, the files, and a checksum of each part at the end. Tables and the list of files come from one snapshot. A restore fills a second database with the schema that the backup had, checks everything, migrates it, and only then swaps the databases by name. A backup from an older version works, one from a newer version is refused.
+
+### Backups
+
+`backup` writes and reads them, `backups` decides when, and `hub.sh` uses the same code through `tsyn`.
+
+- **What is in one:** `backup.json` with the version and the schema, each table as compressed `COPY` text, and a checksum of each part at the end. A complete file, as `tsyn backup` writes it, also has the content of every file. The older format without compression still works.
+- **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there has no contents but a list of them with their SHA-256. `contents/<sha256>` is a hard link to the file of the hub, so it costs nothing until the hub deletes that file, and it is a copy where the disk knows no links. Content of an unfinished upload is left out, because its sender still has it.
+- **A name without `.part` means complete.** A backup is written under another name, brought to the disk, read again and compared, and only then renamed. The same goes for each content. What a crash left behind is removed the next time. One lock file keeps the hub and `hub.sh` from working on the vault at once.
+- **When:** `backups` looks every 5 minutes, the first time 5 minutes after the start. A backup is due when the last good one is older than the last chosen hour, so a night that the hub was off is made up for. After a failure it tries again after 10 minutes, 30 minutes and then every 2 hours.
+- **Checks:** new contents are read again at once and all others once a week, a part each night. A damaged content is set aside, and the next backup saves it again if the hub still has it. A backup that is damaged no longer counts. Once a week the newest one is restored into the database `<name>_trial`, which is deleted again.
+- **Room:** a backup leaves at least 512 MiB of the disk free. Uploads leave 1 GiB, so a disk that uploads filled still has room for one. If it does not fit, the oldest ones go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
+- **An update** saves into the vault too, so the hub stands still only while the database is copied.
 
 ## Settings
 

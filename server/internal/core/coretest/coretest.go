@@ -38,6 +38,7 @@ type Fixture struct {
 	Push         *Push
 	Settings     *Settings
 	Audit        *Audit
+	Backups      *Backups
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -49,6 +50,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Push:     &Push{},
 		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour}},
 		Audit:    &Audit{},
+		Backups:  &Backups{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -59,6 +61,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Push:     fixture.Push,
 		Settings: fixture.Settings,
 		Audit:    fixture.Audit,
+		Backups:  fixture.Backups,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}
@@ -270,4 +273,21 @@ func (a *Audit) Entries() []AuditEntry {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	return slices.Clone(a.entries)
+}
+
+type Backups struct {
+	Spare        int64
+	Released     []int64
+	WhenReleased func()
+}
+
+func (b *Backups) Releasable(context.Context) int64 {
+	return b.Spare
+}
+
+func (b *Backups) Release(_ context.Context, free int64) {
+	b.Released = append(b.Released, free)
+	if b.WhenReleased != nil {
+		b.WhenReleased()
+	}
 }

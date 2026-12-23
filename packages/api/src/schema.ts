@@ -210,6 +210,57 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/backup-settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Change when the hub saves its data */
+    readonly patch: operations['update-backup-settings'];
+    readonly trace?: never;
+  };
+  readonly '/backup-state': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read when the hub saved its data and how it does so */
+    readonly get: operations['get-backup-state'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/backups': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Save the data of the hub now */
+    readonly post: operations['create-backup'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/broadcasts': {
     readonly parameters: {
       readonly query?: never;
@@ -1169,6 +1220,44 @@ export interface components {
       readonly outcome: 'succeeded' | 'failed' | 'refused';
       readonly target: string;
     };
+    readonly BackupProblem: {
+      /** Format: date-time */
+      readonly at: string;
+      readonly reason: string;
+    };
+    readonly BackupState: {
+      /**
+       * Format: int64
+       * @description Saved files that turned out to be damaged in the last week
+       */
+      readonly damagedFiles: number;
+      /** @description Whether the hub saves its data every night */
+      readonly enabled: boolean;
+      /**
+       * Format: int64
+       * @description The hour of the day at which it does so, in timeZone
+       */
+      readonly hour: number;
+      /**
+       * Format: int64
+       * @description How many backups stay
+       */
+      readonly kept: number;
+      /** @description The newest backup that was checked, absent if there is none */
+      readonly last?: components['schemas']['LastBackup'];
+      /**
+       * Format: int64
+       * @description Files on the hub whose content is missing or damaged, so the last backup does not have them
+       */
+      readonly lostFiles: number;
+      /** Format: date-time */
+      readonly nextAt?: string;
+      /** @description Why the last try did not work */
+      readonly problem?: components['schemas']['BackupProblem'];
+      readonly running: boolean;
+      /** @description An IANA time zone, UTC until somebody chose an hour */
+      readonly timeZone: string;
+    };
     readonly Battery: {
       /** @description True while the device has power from outside, also when it is full or held at a limit */
       readonly charging: boolean;
@@ -1524,6 +1613,16 @@ export interface components {
       readonly status: 'running' | 'succeeded' | 'failed';
       /** @enum {string} */
       readonly trigger: 'schedule' | 'manual';
+    };
+    readonly LastBackup: {
+      /** Format: date-time */
+      readonly createdAt: string;
+      readonly name: string;
+      /**
+       * Format: int64
+       * @description The size of the saved database, without the files
+       */
+      readonly sizeBytes: number;
     };
     readonly Me: {
       readonly deviceId: string;
@@ -1937,6 +2036,15 @@ export interface components {
     readonly UnlockDeviceInputBody: {
       readonly pin: string;
     };
+    readonly UpdateBackupSettingsInputBody: {
+      readonly enabled?: boolean;
+      /** Format: int32 */
+      readonly hour?: number;
+      /** Format: int32 */
+      readonly kept?: number;
+      /** @description An IANA time zone, such as Europe/Berlin */
+      readonly timeZone?: string;
+    };
     readonly UpdateDeviceConfigInputBody: {
       /**
        * Format: int64
@@ -2031,6 +2139,8 @@ export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AuditEntry = components['schemas']['AuditEntry'];
+export type BackupProblem = components['schemas']['BackupProblem'];
+export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type Commands = components['schemas']['Commands'];
@@ -2057,6 +2167,7 @@ export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
+export type LastBackup = components['schemas']['LastBackup'];
 export type Me = components['schemas']['Me'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
@@ -2100,6 +2211,7 @@ export type Terminal = components['schemas']['Terminal'];
 export type TerminalList = components['schemas']['TerminalList'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
+export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
@@ -2558,6 +2670,97 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageAuditEntry'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-backup-settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateBackupSettingsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['BackupState'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-backup-state': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['BackupState'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'create-backup': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['BackupState'];
         };
       };
       /** @description Error */

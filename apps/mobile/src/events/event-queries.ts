@@ -58,6 +58,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.events(event.data.sessionId)];
     case 'agent.approval.updated':
       return [agentKeys.approvals];
+    case 'backups.updated':
+      return [settingsKeys.backups];
   }
 }
 

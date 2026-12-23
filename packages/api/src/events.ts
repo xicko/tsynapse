@@ -19,6 +19,7 @@ type EventPayloads = {
   'agent.session.updated': { readonly sessionId: string };
   'agent.event.created': { readonly sessionId: string; readonly sequence: number };
   'agent.approval.updated': { readonly approvalId: string; readonly sessionId: string };
+  'backups.updated': undefined;
 };
 
 export type HubEventType = keyof EventPayloads;
@@ -53,6 +54,7 @@ const eventTypes: Record<HubEventType, true> = {
   'agent.session.updated': true,
   'agent.event.created': true,
   'agent.approval.updated': true,
+  'backups.updated': true,
 };
 
 export const hubEventTypes = Object.keys(eventTypes) as readonly HubEventType[];

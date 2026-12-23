@@ -40,6 +40,7 @@ type Dependencies struct {
 	Push     Push
 	Settings Settings
 	Audit    Audit
+	Backups  Backups
 	Logger   *slog.Logger
 	Now      func() time.Time
 }
@@ -124,4 +125,9 @@ const (
 
 type Audit interface {
 	Record(ctx context.Context, action, target string, outcome Outcome) error
+}
+
+type Backups interface {
+	Releasable(ctx context.Context) int64
+	Release(ctx context.Context, free int64)
 }

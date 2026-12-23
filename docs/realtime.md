@@ -29,7 +29,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `ready`                  | none                         | the socket opens                                                                                      | refetches active queries, since events before it were not delivered |
 | `heartbeat`              | none                         | every 30 seconds on each socket                                                                       | nothing. It shows that the hub is there, so the socket stays        |
-| `device.updated`         | `deviceId`                   | a device's config, battery or online state changes, or whether it still sends its notifications                                                    | refetches that device and the list                                  |
+| `device.updated`         | `deviceId`                   | a device's config, battery or online state changes, or whether it still sends its notifications       | refetches that device and the list                                  |
 | `devices.synced`         | none                         | the tailnet sync adds or removes a device                                                             | refetches the list and open devices                                 |
 | `node.updated`           | `nodeId`                     | a node connects, disconnects or offers something else than before                                     | refetches nodes, ADB connections and the agents that nodes offer    |
 | `notification.created`   | `notificationId`, `deviceId` | mirrored notifications are stored; one message stands for a whole batch and names the last shown      | refetches the first page                                            |
@@ -47,6 +47,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `agent.session.updated`  | `sessionId`                  | an agent session changes state                                                                        | refetches that session                                              |
 | `agent.event.created`    | `sessionId`, `sequence`      | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence                              |
 | `agent.approval.updated` | `approvalId`, `sessionId`    | an approval is requested or decided                                                                   | refetches approvals                                                 |
+| `backups.updated`        | none                         | a backup starts or ends, or when and how backups are made changes                                     | refetches the state of the backups                                  |
 
 A run of a job that starts has no event. The app asks every 2 seconds while a run it knows is not finished.
 

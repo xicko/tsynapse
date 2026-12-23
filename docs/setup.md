@@ -84,7 +84,7 @@ An iPhone gets push messages through the app of [ntfy](https://ntfy.sh). Set `TS
 
 ## Update
 
-Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.
+Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub for some seconds and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.
 
 Then run the command from step 3 on each computer. The app shows the version of each node.
 
@@ -108,25 +108,26 @@ This starts the version before the last update and keeps the data. If the update
 
 ## Backups
 
+**The hub saves its data every night by itself,** at 04:00 UTC until you choose another hour in the app under **Settings > Backup choices**. There you also choose how many backups stay, turn them off, or make one now. The app shows when the last good one was made. If there was none for 36 hours, you get a message with the reason.
+
+Each backup is checked after it was written, and one a week is restored into a database of its own to see that it works. It lies beside the files of the hub and only adds what changed: a compressed copy of the database, and nothing for files that were saved before. When the disk gets full, the oldest ones go first. The last two good ones always stay.
+
+```bash
+~/tsynapse/hub.sh backups
+~/tsynapse/hub.sh restore <name>
+```
+
+The first command lists the backups, the second one puts one back. It checks everything before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it. If the content of a file is damaged or gone, it names the file and stops. Add `--without-missing` to bring back everything else.
+
+**These backups are on the same disk as the hub,** so they do not help when that disk breaks. For one complete file that you can copy to another place:
+
 ```bash
 ~/tsynapse/hub.sh backup
 ```
 
-This writes one file to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number from now on, run `~/tsynapse/hub.sh keep 30` once. For one every night, run `crontab -e` and add:
+This writes it to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number of these files, run `~/tsynapse/hub.sh keep 30` once. `hub.sh restore <file>` puts it back, also on a new computer after step 2.
 
-```
-0 4 * * * $HOME/tsynapse/hub.sh backup
-```
-
-**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. It does not contain `hub.env` and `credentials`, so copy those yourself. Keep a copy on another computer too, for the day this one breaks.
-
-To put a backup back, also on a new computer after step 2:
-
-```bash
-~/tsynapse/hub.sh restore <file>
-```
-
-It checks the whole file before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it.
+**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. It does not contain `hub.env` and `credentials/`, because they hold passwords and keys. Copy those two yourself, to a place that is safe for secrets. A restore names the settings that you have to set again.
 
 ## When something does not work
 
@@ -140,4 +141,4 @@ It checks the whole file before it changes anything, and saves what the hub hold
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
-To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. Take the line for the nightly backup out of `crontab -e` too.
+To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. If you have a line with `hub.sh backup` in `crontab -e`, take it out too.

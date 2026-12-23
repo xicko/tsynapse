@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/adb"
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/audit"
+	"github.com/xicko/tsynapse/server/internal/backups"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/database"
@@ -80,6 +81,8 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Push = pushService
 	devicesService := devices.New(dependencies)
 	dependencies.Devices = devicesService
+	backupsService := backups.New(dependencies)
+	dependencies.Backups = backupsService
 	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
 	notificationsService := notifications.New(dependencies)
@@ -99,6 +102,7 @@ func (h *Hub) buildModules() []core.Module {
 		terminalsService,
 		agentsService,
 		programs.New(dependencies),
+		backupsService,
 	}
 }
 
