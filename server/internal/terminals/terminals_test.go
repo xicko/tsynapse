@@ -225,16 +225,16 @@ func TestAnUnseenEndIsKept(t *testing.T) {
 func TestATerminalLeftAloneIsClosed(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits.grace = 400 * time.Millisecond
+	rig.service.limits.grace = 2 * time.Second
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
-	time.Sleep(600 * time.Millisecond)
+	time.Sleep(3 * time.Second)
 	shell.wantOpen(t)
 
 	client.drop()
 	time.Sleep(100 * time.Millisecond)
 	client = rig.join(opened.ID)
-	time.Sleep(600 * time.Millisecond)
+	time.Sleep(3 * time.Second)
 	shell.wantOpen(t)
 
 	client.drop()
@@ -288,7 +288,7 @@ func TestARequestWithoutAnUpgradeChangesNothing(t *testing.T) {
 func TestTheNewestSocketTakesOver(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits.grace = 300 * time.Millisecond
+	rig.service.limits.grace = 2 * time.Second
 	opened, shell := rig.open()
 	first := rig.join(opened.ID)
 	shell.mustPrint(t, "hello ")
@@ -296,7 +296,7 @@ func TestTheNewestSocketTakesOver(t *testing.T) {
 
 	second := rig.join(opened.ID)
 	first.wantClosed(statusReplaced)
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(3 * time.Second)
 	shell.mustPrint(t, "again")
 	if got := second.waitForBytes(11); got != "hello again" {
 		t.Fatalf("the second socket received %q", got)

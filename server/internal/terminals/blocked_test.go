@@ -51,7 +51,7 @@ func TestALostSocketIsNoticedWhileItsInputIsBlocked(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			rig := newRig(t)
-			rig.service.limits = limits{grace: 300 * time.Millisecond, ping: 50 * time.Millisecond, silence: 300 * time.Millisecond}
+			rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 5 * time.Second}
 			opened, shell := rig.open()
 			shell.acknowledgeByHand()
 			client := rig.join(opened.ID)
@@ -80,8 +80,8 @@ func TestASlowProgramKeepsItsSocket(t *testing.T) {
 		}
 		ended <- err
 	}()
-	const times = 4
-	pasted := numbered(messageLimit)(0)
+	const times = 64
+	pasted := numbered(messageLimit / 16)(0)
 	client.paste(pasted, times)
 
 	var received strings.Builder

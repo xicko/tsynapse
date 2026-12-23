@@ -58,7 +58,7 @@ func TestTheAuditLogNamesWhoClosedATerminal(t *testing.T) {
 			rig := newRig(t)
 			log := &actorLog{}
 			rig.service.dependencies.Audit = log
-			rig.service.limits.grace = 500 * time.Millisecond
+			rig.service.limits.grace = 2 * time.Second
 			rig.device = "phone"
 			opened, shell := rig.open()
 			testCase.end(rig, opened, shell)

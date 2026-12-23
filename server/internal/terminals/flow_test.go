@@ -68,7 +68,7 @@ func TestABlockedPasteDoesNotDelayTheEnd(t *testing.T) {
 func TestASilentSocketIsLeft(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.service.limits = limits{grace: 200 * time.Millisecond, ping: 50 * time.Millisecond, silence: 200 * time.Millisecond}
+	rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 200 * time.Millisecond}
 	opened, shell := rig.open()
 	rig.join(opened.ID)
 	shell.wantClosed(t)

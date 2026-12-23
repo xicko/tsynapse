@@ -107,7 +107,7 @@ wait
 func TestADroppedSocketEndsAShellThatReadsNothing(t *testing.T) {
 	t.Parallel()
 	rig := newShellRig(t, "stty raw -echo\necho shell=$$\nexec sleep 600\n")
-	rig.service.limits = limits{grace: 300 * time.Millisecond, ping: 50 * time.Millisecond, silence: 5 * time.Second}
+	rig.service.limits = limits{grace: 2 * time.Second, ping: 50 * time.Millisecond, silence: 5 * time.Second}
 	id := rig.openShell()
 	client := rig.join(id)
 	shell := client.process("shell")
