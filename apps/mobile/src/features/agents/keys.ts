@@ -3,6 +3,7 @@ export const agentKeys = {
   runningSessions: ['agents', 'sessions', 'running'],
   recentSessions: ['agents', 'sessions', 'recent'],
   session: (sessionId: string) => ['agents', 'session', sessionId],
+  waitingMessages: (sessionId: string) => ['agents', 'session', sessionId, 'waiting-messages'],
   events: (sessionId: string) => ['agents', 'events', sessionId],
   earlierEvents: (sessionId: string, before: number) => [
     'agents',
@@ -17,6 +18,7 @@ export const agentKeys = {
   deviceNames: ['agents', 'device-names'],
   start: ['agents', 'start'],
   send: (sessionId: string) => ['agents', 'send', sessionId],
+  takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],
   stop: (sessionId: string) => ['agents', 'stop', sessionId],
   decide: (approvalId: string) => ['agents', 'decide', approvalId],

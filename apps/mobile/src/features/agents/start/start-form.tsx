@@ -83,7 +83,7 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
   const sessions = useRecentSessions().data ?? [];
-  const { text, setText, forgetIfStill } = useDraft(draftName, prompt);
+  const { text, setText, forgetIfStill, keyFor } = useDraft(draftName, prompt);
   const start = useStart(forgetIfStill);
   const [settings, setSettings] = useState(initial);
   const [tried, setTried] = useState(false);
@@ -106,7 +106,10 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
     if (promptError || targetError || start.isPending) return;
     const { policy } = settings;
     start.mutate(
-      { prompt: text, approvalPolicy: policy, targets },
+      {
+        start: { prompt: text, approvalPolicy: policy, targets },
+        key: keyFor(text, JSON.stringify([policy, targets])),
+      },
       {
         onSuccess: ({ items }) => {
           if (!retrying) remember(hubUrl, { policy, choices });
@@ -120,7 +123,7 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
   };
 
   const tryAgain = (failed: readonly AgentSession[]) => {
-    if (start.variables) setText(start.variables.prompt);
+    if (start.variables) setText(start.variables.start.prompt);
     start.reset();
     setRetrying(true);
     setSettings((before) => ({ ...before, choices: choicesOf(failed) }));

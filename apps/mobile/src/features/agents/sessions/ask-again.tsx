@@ -18,7 +18,7 @@ export function stoppedUnanswered({ state, unanswered }: AgentSession): string |
 }
 
 export function AskAgain({ session, onAsked }: AskAgainProps) {
-  const { mutate, isPending, error } = useAskAgain(session.id, onAsked);
+  const { mutate, isPending, error } = useAskAgain(session, onAsked);
   const tool = stoppedUnanswered(session);
   if (!tool) return null;
   return (

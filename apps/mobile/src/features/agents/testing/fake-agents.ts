@@ -190,6 +190,7 @@ export function installFakeAgents() {
       return pageOf(sessions, query);
     });
     hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
+    hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
       const { after = '0', limit = '200' } = request.query;
       const events = known.events.get(sessionIn(request).id) ?? [];

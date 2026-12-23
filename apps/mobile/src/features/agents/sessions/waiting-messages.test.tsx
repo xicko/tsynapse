@@ -1,0 +1,80 @@
+import type { WaitingMessage } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+const messagesPath = '/agent-sessions/{sessionId}/messages';
+const messagePath = '/agent-sessions/{sessionId}/messages/{messageId}';
+const heading = 'Waits until desk is back, for at most 24 hours';
+let waiting: WaitingMessage[] = [];
+
+const waits = (number: number, text: string): WaitingMessage => ({
+  id: idOf(number),
+  text,
+  createdBy: 'phone',
+  createdAt: new Date().toISOString(),
+});
+
+beforeEach(() => {
+  waiting = [];
+  agents.known.nodes = [computer('desk', { connected: false })];
+  hub.answer('get', messagesPath, () => ({ items: waiting }));
+});
+
+test('a message for a computer that is away waits until it is back', async () => {
+  const session = agents.session({ state: 'idle' });
+  hub.answer('post', messagesPath, () => {
+    waiting = [waits(901, 'Go on')];
+    return { queued: true };
+  });
+  await agents.open(`/agents/${session.id}`);
+  await hub.connect();
+  const field = await screen.findByLabelText('Message to the agent');
+  expect(screen.queryByText(heading)).toBeNull();
+  fireEvent.changeText(field, 'Go on');
+  fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
+  expect(await screen.findByText(heading)).toBeOnTheScreen();
+  expect(screen.getByText('Go on')).toBeOnTheScreen();
+  await waitFor(() => expect(field.props['value']).toBe(''));
+
+  waiting = [];
+  act(() => hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } }));
+  await waitFor(() => expect(screen.queryByText(heading)).toBeNull());
+});
+
+test('a waiting message can be taken back', async () => {
+  const session = agents.session({ state: 'idle' });
+  waiting = [waits(901, 'first'), waits(902, 'second')];
+  hub.answer('delete', messagePath, ({ path }) => {
+    waiting = waiting.filter(({ id }) => !path.endsWith(id));
+    return undefined;
+  });
+  await agents.open(`/agents/${session.id}`);
+  fireEvent.press(await screen.findByRole('button', { name: 'Take back: first' }));
+  await waitFor(() => expect(screen.queryByText('first')).toBeNull());
+  expect(screen.getByText('second')).toBeOnTheScreen();
+});
+
+test('a message that was delivered in the meantime says so', async () => {
+  const session = agents.session({ state: 'idle' });
+  waiting = [waits(901, 'first')];
+  hub.fail('delete', messagePath, 404, { detail: 'no such message waits' });
+  await agents.open(`/agents/${session.id}`);
+  const takeBack = await screen.findByRole('button', { name: 'Take back: first' });
+  waiting = [];
+  fireEvent.press(takeBack);
+  expect(await screen.findByText('Taking back: failed')).toBeOnTheScreen();
+  expect(screen.getByText('no such message waits')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('first')).toBeNull());
+});
+
+test('a hub that knows no waiting messages still shows the session', async () => {
+  const session = agents.session({ state: 'idle' });
+  hub.fail('get', messagesPath, 405, { detail: 'method not allowed' });
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByLabelText('Message to the agent')).toBeOnTheScreen();
+  expect(screen.queryByText(heading)).toBeNull();
+  expect(screen.queryByText('method not allowed')).toBeNull();
+});

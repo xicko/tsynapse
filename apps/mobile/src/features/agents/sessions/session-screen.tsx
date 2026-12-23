@@ -23,6 +23,7 @@ import { Composer } from './composer';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
+import { WaitingMessages } from './waiting-messages';
 
 function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
   const { data } = useWaitingApprovals();
@@ -55,6 +56,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
         ) : null}
         <WaitingApproval sessionId={session.id} />
         <AskAgain session={session} />
+        <WaitingMessages session={session} computer={name} />
         <Composer session={session} computer={name} />
       </BottomBar>
     </KeyboardAvoidingView>

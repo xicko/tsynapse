@@ -2,6 +2,7 @@ import type { AgentSession, StartAgentsInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { savedDrafts } from '@/drafts/draft-store';
+import { problem } from '@/testing/fake-hub';
 import { storage, storageKeys } from '@/storage/storage';
 import { createGate } from '@/testing/gate';
 
@@ -191,6 +192,30 @@ describe('what is missing or wrong', () => {
     press('Start');
     expect(await screen.findByText('Not confirmed')).toBeOnTheScreen();
     expect(screen.getByText(/Look at the list of agents before you start again/)).toBeOnTheScreen();
+  });
+
+  test('pressing again after a lost answer asks for the same agents, not for more', async () => {
+    const keys: (string | null)[] = [];
+    hub.respond('post', '/agent-sessions', ({ headers }) => {
+      keys.push(headers.get('idempotency-key'));
+      return problem(502, { detail: 'the answer got lost' });
+    });
+    const pressStart = async (times: number) => {
+      press('Start');
+      await waitFor(() => expect(keys).toHaveLength(times));
+      expect(await screen.findByText('Not confirmed')).toBeOnTheScreen();
+    };
+    await openStart();
+    fireEvent.changeText(field(), prompt);
+    pick(/^desk/);
+    await pressStart(1);
+    await pressStart(2);
+    fireEvent.changeText(field(), `${prompt} today`);
+    await pressStart(3);
+    const [first, second, third] = keys;
+    expect(first).toMatch(/^[0-9A-Za-z_-]{8,64}$/);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
   });
 
   test('a hub that failed on the way may have started some, so that is said', async () => {

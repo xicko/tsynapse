@@ -6,13 +6,15 @@ const prefix = 'draft/';
 const keptFor = 30 * 24 * 60 * 60 * 1_000;
 const mostDrafts = 50;
 
-type Draft = { readonly text: string; readonly typedAt: number };
+type SentAs = { readonly key: string; readonly to: string };
+type Draft = { readonly text: string; readonly typedAt: number; readonly sentAs?: SentAs };
 type Drafts = Readonly<Record<string, string>>;
 
 type DraftState = {
   readonly texts: Drafts;
   readonly write: (name: string, text: string) => void;
   readonly forget: (name: string) => void;
+  readonly keyFor: (name: string, text: string, to: string) => string;
 };
 
 function isDraft(value: unknown): value is Draft {
@@ -49,6 +51,11 @@ export function savedDrafts(): Drafts {
   return Object.fromEntries(kept.map(({ key, text }) => [key.slice(prefix.length), text]));
 }
 
+function newKey(): string {
+  const part = () => Math.random().toString(36).slice(2, 12);
+  return `${Date.now().toString(36)}-${part()}${part()}`;
+}
+
 export const useDraftStore = create<DraftState>((set) => ({
   texts: savedDrafts(),
   write: (name, text) => {
@@ -59,5 +66,14 @@ export const useDraftStore = create<DraftState>((set) => ({
   forget: (name) => {
     storage.delete(prefix + name);
     set(({ texts: { [name]: _, ...texts } }) => ({ texts }));
+  },
+  keyFor: (name, text, to) => {
+    const kept = read(prefix + name);
+    if (kept?.text === text && kept.sentAs?.to === to) return kept.sentAs.key;
+    const key = newKey();
+    const draft: Draft = { text, typedAt: Date.now(), sentAs: { key, to } };
+    storage.set(prefix + name, JSON.stringify(draft));
+    set(({ texts }) => ({ texts: { ...texts, [name]: text } }));
+    return key;
   },
 }));

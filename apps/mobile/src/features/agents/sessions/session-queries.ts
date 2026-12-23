@@ -1,3 +1,4 @@
+import type { AgentSession } from '@tsynapse/api';
 import { useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -49,17 +50,19 @@ function useSessionChange<Input>({
   });
 }
 
+type Outgoing = { readonly text: string; readonly key: string };
+
 export function useSendMessage(sessionId: string, onSent: (text: string) => void) {
   const { api } = useHub();
   return useSessionChange({
     sessionId,
     mutationKey: agentKeys.send(sessionId),
-    mutationFn: (text: string) =>
+    mutationFn: ({ text, key }: Outgoing) =>
       api.POST('/agent-sessions/{sessionId}/messages', {
-        params: { path: { sessionId } },
+        params: { path: { sessionId }, header: { 'Idempotency-Key': key } },
         body: { text },
       }),
-    onDone: onSent,
+    onDone: ({ text }) => onSent(text),
   });
 }
 
@@ -67,14 +70,17 @@ function askAgain(tool: string): string {
   return `Nobody answered your request to use ${tool} in time, so you were stopped. If you still need it, make the request again and go on from there.`;
 }
 
-export function useAskAgain(sessionId: string, onAsked?: () => void) {
+export function useAskAgain({ id: sessionId, lastSequence }: AgentSession, onAsked?: () => void) {
   const { api } = useHub();
   return useSessionChange({
     sessionId,
     mutationKey: agentKeys.askAgain(sessionId),
     mutationFn: (tool: string) =>
       api.POST('/agent-sessions/{sessionId}/messages', {
-        params: { path: { sessionId } },
+        params: {
+          path: { sessionId },
+          header: { 'Idempotency-Key': `ask-${sessionId}-${lastSequence}` },
+        },
         body: { text: askAgain(tool) },
       }),
     ...(onAsked ? { onDone: onAsked } : {}),

@@ -402,7 +402,7 @@ describe('talking to a session', () => {
     const slow = createGate();
     hub.answer('post', messagePath, async () => {
       await slow.pass();
-      return undefined;
+      return { queued: false };
     });
     await screen.findByLabelText('Message to the agent');
     expect(sendButton()).toBeDisabled();
@@ -434,7 +434,7 @@ describe('talking to a session', () => {
     const slow = createGate();
     hub.answer('post', messagePath, async () => {
       await slow.pass();
-      return undefined;
+      return { queued: false };
     });
     const app = await openSession(one.id);
     fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');

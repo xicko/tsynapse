@@ -3,7 +3,7 @@ import { storage } from '@/storage/storage';
 import { savedDrafts, useDraftStore } from './draft-store';
 
 const day = 24 * 60 * 60 * 1_000;
-const { write, forget } = useDraftStore.getState();
+const { write, forget, keyFor } = useDraftStore.getState();
 
 afterEach(() => jest.useRealTimers());
 
@@ -35,4 +35,20 @@ test('a damaged draft is dropped', () => {
   storage.set('draft/other', '{');
   expect(savedDrafts()).toEqual({});
   expect(storage.getAllKeys()).toEqual([]);
+});
+
+test('the same text to the same place keeps its key until it is changed or forgotten', () => {
+  write('agent/1', 'Go on');
+  const key = keyFor('agent/1', 'Go on', 'desk');
+  expect(key).toMatch(/^[0-9A-Za-z_-]{8,64}$/);
+  expect(keyFor('agent/1', 'Go on', 'desk')).toBe(key);
+  expect(savedDrafts()).toEqual({ 'agent/1': 'Go on' });
+  const elsewhere = keyFor('agent/1', 'Go on', 'laptop');
+  expect(elsewhere).not.toBe(key);
+  write('agent/1', 'Go on!');
+  write('agent/1', 'Go on');
+  const typedAgain = keyFor('agent/1', 'Go on', 'laptop');
+  expect(typedAgain).not.toBe(elsewhere);
+  forget('agent/1');
+  expect(keyFor('agent/1', 'Go on', 'laptop')).not.toBe(typedAgain);
 });

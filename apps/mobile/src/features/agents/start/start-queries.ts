@@ -24,14 +24,21 @@ export function useStartOptions() {
   };
 }
 
+type Order = { readonly start: StartAgentsInputBody; readonly key: string };
+
 export function useStart(onStarted: (prompt: string) => void) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSingleMutation({
     mutationKey: agentKeys.start,
-    mutationFn: (start: StartAgentsInputBody) =>
-      unwrap(api.POST('/agent-sessions', { body: start })),
-    onSuccess: (_, { prompt }) => onStarted(prompt),
+    mutationFn: ({ start, key }: Order) =>
+      unwrap(
+        api.POST('/agent-sessions', {
+          params: { header: { 'Idempotency-Key': key } },
+          body: start,
+        }),
+      ),
+    onSuccess: (_, { start }) => onStarted(start.prompt),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: agentKeys.sessions }),
   });
 }

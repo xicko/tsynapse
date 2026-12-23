@@ -51,7 +51,7 @@ function SquareButton({
 }
 
 export function Composer({ session, computer }: ComposerProps) {
-  const { text, setText, forgetIfStill } = useDraft(`agent/${session.id}`);
+  const { text, setText, forgetIfStill, keyFor } = useDraft(`agent/${session.id}`);
   const message = useSendMessage(session.id, forgetIfStill);
   const stop = useStopSession(session.id);
   const ended = hasEnded(session);
@@ -59,7 +59,7 @@ export function Composer({ session, computer }: ComposerProps) {
 
   const send = () => {
     if (blank || message.isPending) return;
-    message.mutate(text);
+    message.mutate({ text, key: keyFor(text) });
   };
   const askAndStop = async () => {
     const sure = await confirm({

@@ -10,7 +10,9 @@ const messagesPath = '/agent-sessions/{sessionId}/messages';
 
 const askAgain = () => screen.getByRole('button', { name: 'Let it ask again' });
 const sent = () =>
-  hub.requests.filter(({ path }) => path.endsWith('/messages')).map(({ body }) => body);
+  hub.requests
+    .filter(({ method, path }) => method === 'POST' && path.endsWith('/messages'))
+    .map(({ body }) => body);
 const decisions = () => hub.requests.filter(({ path }) => path.endsWith('/decision'));
 
 function stoppedSession(tool = 'Bash') {
@@ -29,7 +31,7 @@ test('a session that nobody answered says so and asks again with a message, neve
   hub.answer('post', messagesPath, async () => {
     await sending.pass();
     agents.change(session, { state: 'working', unanswered: undefined });
-    return undefined;
+    return { queued: false };
   });
   await agents.open(`/agents/${session.id}`);
   expect(await screen.findByText('Stopped, because nobody answered')).toBeOnTheScreen();
@@ -46,7 +48,7 @@ test('a session that nobody answered says so and asks again with a message, neve
 
 test('the request that ran out leads back to the session after asking again', async () => {
   const { session, approval } = stoppedSession();
-  hub.answer('post', messagesPath, () => undefined);
+  hub.answer('post', messagesPath, { queued: false });
   const app = await agents.open(`/agents/approvals/${approval.id}`);
   expect(await screen.findByText('Nobody answered in time, which is a no')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
