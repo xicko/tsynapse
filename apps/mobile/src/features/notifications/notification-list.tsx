@@ -5,7 +5,7 @@ import { Text } from 'tamagui';
 import { FeedList } from '@/queries/feed-list';
 
 import { notificationRows } from './notification-days';
-import type { FilterQuery } from './notification-filter';
+import type { FilterQuery, NotificationApp } from './notification-filter';
 import { NotificationRow } from './notification-row';
 import { useNotifications } from './notifications-queries';
 
@@ -48,6 +48,7 @@ type NotificationListProps = {
   readonly deviceName: (deviceId: string) => string | undefined;
   readonly away: ReadonlySet<string>;
   readonly onOpen: (notification: Notification) => void;
+  readonly onOnly: (app: NotificationApp) => void;
   readonly onAway: (notificationIds: readonly string[]) => void;
 };
 
@@ -57,6 +58,7 @@ export function NotificationList({
   deviceName,
   away,
   onOpen,
+  onOnly,
   onAway,
 }: NotificationListProps) {
   const [opened, setOpened] = useState(nothingOpened);
@@ -93,6 +95,7 @@ export function NotificationList({
             deviceName={ofOneDevice ? undefined : deviceName(row.notification.deviceId)}
             now={now}
             onOpen={onOpen}
+            onOnly={onOnly}
             onUnfold={unfold}
             onFold={fold}
             onAway={onAway}

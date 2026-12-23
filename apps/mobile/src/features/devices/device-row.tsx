@@ -1,14 +1,14 @@
 import type { Device } from '@tsynapse/api';
 import { Row } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
 import { timeAgo } from '@/time/format-time';
 
 import { BatteryMark } from './battery-mark';
-import { showControls, UsualAction } from './device-actions';
+import { UsualAction } from './device-actions';
 import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { DeviceMark } from './device-mark';
+import { openDevice, showControls, useDeviceMenu } from './use-device-menu';
 
 type DeviceRowProps = {
   readonly device: Device;
@@ -30,7 +30,7 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
 
 export function DeviceRow(props: DeviceRowProps) {
   const { device, now } = props;
-  const { id, displayName, battery } = device;
+  const { displayName, battery } = device;
   return (
     <XStack items="center">
       <View flex={1} minW={0}>
@@ -41,7 +41,8 @@ export function DeviceRow(props: DeviceRowProps) {
           label={`${summaryOf(device)}. Show details`}
           leading={<DeviceMark device={device} />}
           trailing={battery ? <BatteryMark battery={battery} now={now} /> : null}
-          onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } })}
+          actions={useDeviceMenu(device)}
+          onPress={() => openDevice(device)}
           onLongPress={() => showControls(device)}
         />
       </View>

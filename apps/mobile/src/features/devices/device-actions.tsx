@@ -2,13 +2,13 @@ import type { Device } from '@tsynapse/api';
 import { Power, ScreenShare, SlidersHorizontal, Terminal } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { openShell } from '@/features/remote/open-shell';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
 import { macAddressOf } from './mac-address';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { showControls } from './use-device-menu';
 import { useWake } from './use-wake';
 
 type DeviceProps = { readonly device: Device };
@@ -19,10 +19,6 @@ type IconButtonProps = Pick<ComponentProps<typeof Button>, 'icon' | 'busy' | 'on
 
 function IconButton({ label, ...rest }: IconButtonProps) {
   return <Button look="ghost" width={44} height={44} p={0} aria-label={label} {...rest} />;
-}
-
-export function showControls({ id }: Pick<Device, 'id'>): void {
-  void SheetManager.show('device-control-sheet', { payload: { deviceId: id } });
 }
 
 function WakeAction({ device }: DeviceProps) {

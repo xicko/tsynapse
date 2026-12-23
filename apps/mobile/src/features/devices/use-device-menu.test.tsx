@@ -1,0 +1,48 @@
+import type { Device } from '@tsynapse/api';
+import { renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { HubSessionProvider } from '@/hub/hub-session';
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub } from '@/testing/fake-hub';
+
+import { useDeviceMenu } from './use-device-menu';
+
+const hub = installFakeHub();
+const withPort = { batterySyncEnabled: true, alertsEnabled: true, adbPort: 5555 };
+const withMac = { batterySyncEnabled: true, alertsEnabled: true, macAddress: '02:00:00:00:00:01' };
+
+function Session({ children }: { readonly children: ReactNode }) {
+  return <HubSessionProvider hubUrl={hub.url}>{children}</HubSessionProvider>;
+}
+
+function menuOf(device: Partial<Device>) {
+  const { result } = renderHook(() => useDeviceMenu(createDevice(device)), { wrapper: Session });
+  return Object.fromEntries(
+    result.current.map(({ label, blocked }) => [label, blocked ?? 'possible']),
+  );
+}
+
+const always = {
+  Details: 'possible',
+  'Copy IP': 'possible',
+  'Copy name': 'possible',
+  Rename: 'possible',
+  'All controls': 'possible',
+};
+
+test('a phone with a port has a shell, but not while it is offline', () => {
+  expect(menuOf({ config: withPort })).toEqual({ ...always, 'Open shell': 'possible' });
+  expect(menuOf({ config: withPort, online: false })).toMatchObject({ 'Open shell': 'Offline' });
+  expect(menuOf({})).toEqual(always);
+});
+
+test('a computer that sleeps can be waked, and one that is on says so', () => {
+  const computer = { os: 'windows', config: withMac };
+  expect(menuOf({ ...computer, online: false })).toMatchObject({
+    Wake: 'possible',
+    'Open screen': 'Offline',
+  });
+  expect(menuOf(computer)).toMatchObject({ Wake: 'It is on', 'Open screen': 'possible' });
+  expect(menuOf({ os: 'windows' })).not.toHaveProperty('Wake');
+});

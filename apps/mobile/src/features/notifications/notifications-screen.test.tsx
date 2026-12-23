@@ -287,7 +287,7 @@ test('the rules for blocking open from the filters', async () => {
 describe('put away with a swipe', () => {
   const swipe = (title: string, label = 'Delete') => {
     const swiped = row(title);
-    expect(swiped.props['accessibilityActions']).toEqual([{ name: 'delete', label }]);
+    expect(swiped.props['accessibilityActions']).toContainEqual({ name: 'delete', label });
     fireEvent(swiped, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
   };
   const deletions = () => hub.countOf('delete', '/notifications/{notificationId}');
@@ -349,6 +349,20 @@ describe('put away with a swipe', () => {
     await act(() => jest.advanceTimersByTimeAsync(100));
     expect(deletions()).toBe(1);
   });
+});
+
+test('the actions of a row copy its text and narrow the list to its app', async () => {
+  await open();
+  const choose = (actionName: string) =>
+    fireEvent(row('Title 1'), 'accessibilityAction', { nativeEvent: { actionName } });
+  choose('copy');
+  expect(copy).toHaveBeenCalledWith(expect.stringContaining('Title 1'));
+  choose('only');
+  expect(
+    await screen.findByRole('button', { name: 'Remove filter App: Example Mail' }),
+  ).toBeOnTheScreen();
+  choose('block');
+  expect(await screen.findByTestId('notification-rule-sheet')).toBeOnTheScreen();
 });
 
 test('narrows the list to the app of a notification', async () => {

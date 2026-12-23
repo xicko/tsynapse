@@ -1,14 +1,6 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
-import {
-  BottomSheet,
-  Button,
-  confirm,
-  ErrorState,
-  LoadingState,
-  showToast,
-  useSheetScrollLimit,
-} from '@tsynapse/ui';
+import { BottomSheet, Button, ErrorState, LoadingState, useSheetScrollLimit } from '@tsynapse/ui';
 import {
   ScrollView,
   SheetManager,
@@ -24,12 +16,13 @@ import { useNow } from '@/time/use-now';
 
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
-import { useBrowserDownload, useDeleteFile, useDeviceName, useFile } from './files-queries';
+import { useDeviceName, useFile } from './files-queries';
 import { downloadStore } from './on-device/downloads';
 import { DownloadActions } from './transfers/download-actions';
 import { isGone } from './transfers/problems';
 import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
+import { useDownloadWithBrowser, useFileRemoval } from './use-file-menu';
 
 const sheetId = 'file-sheet';
 const shareOfScreen = 0.7;
@@ -66,14 +59,7 @@ function Problem({ error }: { readonly error: unknown }) {
 }
 
 function BrowserDownload({ file }: { readonly file: HubFile }) {
-  const { mutate, isPending, error } = useBrowserDownload();
-  const download = () =>
-    mutate(file.id, {
-      onSuccess: () => {
-        close();
-        showToast({ title: 'Your browser downloads the file', message: file.name });
-      },
-    });
+  const { download, isPending, error } = useDownloadWithBrowser(file);
   return (
     <>
       <Button
@@ -81,7 +67,7 @@ function BrowserDownload({ file }: { readonly file: HubFile }) {
         look="primary"
         icon={Download}
         busy={isPending}
-        onPress={download}
+        onPress={() => download({ onSuccess: close })}
       >
         Download
       </Button>
@@ -113,22 +99,7 @@ function PhoneDownload({ file }: { readonly file: HubFile }) {
 }
 
 function DeleteButton({ file }: { readonly file: HubFile }) {
-  const { mutate, isPending, error } = useDeleteFile();
-  const remove = async () => {
-    const sure = await confirm({
-      title: 'Delete this file?',
-      message: `"${file.name}" is deleted from the hub for every device.`,
-      confirmLabel: 'Delete',
-      destroys: true,
-    });
-    if (!sure) return;
-    mutate(file.id, {
-      onSuccess: () => {
-        close();
-        showToast({ title: 'File deleted', message: file.name });
-      },
-    });
-  };
+  const { askAndRemove, isPending, error } = useFileRemoval(file);
   return (
     <>
       <Button
@@ -136,7 +107,7 @@ function DeleteButton({ file }: { readonly file: HubFile }) {
         look="dangerSoft"
         icon={<Trash2 color="$dangerText" />}
         busy={isPending}
-        onPress={() => void remove()}
+        onPress={() => void askAndRemove({ onSuccess: close })}
       >
         <Text color="$dangerText">{isPending ? 'Deleting…' : 'Delete'}</Text>
       </Button>

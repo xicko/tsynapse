@@ -9,6 +9,8 @@ import { timeInDay } from '@/time/format-time';
 
 import { AppIcon, appIconSize } from './app-icon';
 import type { EntryRow } from './notification-days';
+import type { NotificationApp } from './notification-filter';
+import { notificationMenu, textOf } from './notification-menu';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
 import { oneTimeCodeOf, spacedCode } from './one-time-code';
 
@@ -32,6 +34,7 @@ type NotificationRowProps = {
   readonly deviceName: string | undefined;
   readonly now: number;
   readonly onOpen: (notification: Notification) => void;
+  readonly onOnly: (app: NotificationApp) => void;
   readonly onUnfold: (notificationId: string) => void;
   readonly onFold: (notificationIds: readonly string[]) => void;
   readonly onAway: (notificationIds: readonly string[]) => void;
@@ -42,25 +45,33 @@ export const NotificationRow = memo(function NotificationRow({
   deviceName,
   now,
   onOpen,
+  onOnly,
   onUnfold,
   onFold,
   onAway,
 }: NotificationRowProps) {
-  const { id, title, body, iconUrl, postedAt } = notification;
+  const { id, body, iconUrl, postedAt } = notification;
   const conversation = conversationOf(notification);
   const appName = appNameOf(notification);
-  const code = oneTimeCodeOf([title, body].filter(Boolean).join('\n'));
+  const code = oneTimeCodeOf(textOf(notification));
   const canFold = unfolded.length > 0;
-  const remove = {
-    name: 'delete',
-    label: folded.length > 0 ? `Delete ${folded.length + 1}` : 'Delete',
-    run: () => onAway([id, ...folded]),
-  };
+  const open = () => onOpen(notification);
+  const putAway = () => onAway([id, ...folded]);
+  const menu = notificationMenu({
+    notification,
+    alike: folded.length,
+    onOpen: open,
+    onOnly,
+    onAway: putAway,
+  });
   return (
     <GroupPart first={first} last={last}>
-      <SwipeAway label={remove.label} onAway={remove.run}>
+      <SwipeAway
+        label={folded.length > 0 ? `Delete ${folded.length + 1}` : 'Delete'}
+        onAway={putAway}
+      >
         <View bg="$surface">
-          <RowButton actions={[remove]} onPress={() => onOpen(notification)}>
+          <RowButton actions={menu} onPress={open}>
             <AppIcon name={appName} url={iconUrl} />
             <YStack flex={1} minW={0} gap="$0.5">
               <XStack gap="$2" items="center">

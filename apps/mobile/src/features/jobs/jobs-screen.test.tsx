@@ -51,6 +51,25 @@ test('invites to add a job when there are none', async () => {
   expect(button('New job')).toBeOnTheScreen();
 });
 
+test('the actions of a row switch, edit and delete its job', async () => {
+  hub.answer('delete', '/jobs/{jobId}', () => undefined);
+  await open();
+  const actionsOf = (name: RegExp) =>
+    (button(name).props['accessibilityActions'] as { label: string }[]).map(({ label }) => label);
+  const choose = (actionName: string) =>
+    fireEvent(button(/^Stand up/), 'accessibilityAction', { nativeEvent: { actionName } });
+  expect(actionsOf(/^Stand up/)).toEqual(['History', 'Run now', 'Edit', 'Pause', 'Delete']);
+  expect(actionsOf(/^Water/)).toContain('Turn on');
+
+  choose('switch');
+  await waitFor(() => expect(toggle('Stand up').props['aria-checked']).toBe(false));
+  choose('delete');
+  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(hub.countOf('delete', '/jobs/{jobId}')).toBe(1));
+  choose('edit');
+  expect(await screen.findByTestId('job-sheet')).toBeOnTheScreen();
+});
+
 test('puts what fails first and what is off last, each with its plan', async () => {
   const soon = new Date(Date.now() + 3 * 3_600_000).toISOString();
   jobs = [

@@ -1,6 +1,5 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Row } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { shortTime, timeAgo } from '@/time/format-time';
@@ -8,6 +7,7 @@ import { shortTime, timeAgo } from '@/time/format-time';
 import { FileBadge } from './file-badge';
 import { deliveryOf, expiresSoon, expiryOf, formatBytes, timeLeftOf } from './file-facts';
 import { useDeviceName } from './files-queries';
+import { openFile, useFileMenu } from './use-file-menu';
 
 type FileListRowProps = {
   readonly file: HubFile;
@@ -15,7 +15,7 @@ type FileListRowProps = {
 };
 
 export function FileListRow({ file, now }: FileListRowProps) {
-  const { id, name, mediaType, sizeBytes, createdAt } = file;
+  const { name, mediaType, sizeBytes, createdAt } = file;
   const from = useDeviceName(file.deviceId);
   const delivery = deliveryOf(file, useDeviceName(file.recipientId));
   const size = formatBytes(sizeBytes);
@@ -35,7 +35,8 @@ export function FileListRow({ file, now }: FileListRowProps) {
           </Text>
         ) : null
       }
-      onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: id } })}
+      actions={useFileMenu(file)}
+      onPress={() => openFile(file)}
     />
   );
 }

@@ -1,7 +1,6 @@
 import type { Job } from '@tsynapse/api';
 import { Activity, Bell, CalendarDays } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
 import { deviceTimeZone, timeAgo, timeUntil } from '@/time/format-time';
@@ -9,6 +8,7 @@ import { deviceTimeZone, timeAgo, timeUntil } from '@/time/format-time';
 import { JobSwitch } from './job-switch';
 import { isFailing } from './job-text';
 import { describeSchedule } from './schedule/schedule';
+import { openJob, useJobMenu } from './use-job-menu';
 
 const icons = { reminder: Bell, day_count: CalendarDays, health_check: Activity } as const;
 
@@ -35,7 +35,8 @@ export function JobRow({ job, now }: { readonly job: Job; readonly now: number }
           detail={planOf(job, now)}
           problem={failureOf(job, now)}
           trailing={null}
-          onPress={() => router.push({ pathname: '/jobs/[jobId]', params: { jobId: job.id } })}
+          actions={useJobMenu(job)}
+          onPress={() => openJob(job)}
         />
       </View>
       <View px="$2">

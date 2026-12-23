@@ -1,0 +1,74 @@
+import type { Device } from '@tsynapse/api';
+import {
+  Copy,
+  Info,
+  Pencil,
+  Power,
+  ScreenShare,
+  SlidersHorizontal,
+  Terminal,
+} from '@tamagui/lucide-icons';
+import type { MenuItem } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { SheetManager } from 'react-native-actions-sheet';
+
+import { copyText } from '@/components/copy-text';
+import { openShell } from '@/features/remote/open-shell';
+
+import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
+import { macAddressOf } from './mac-address';
+import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { useWake } from './use-wake';
+
+export function openDevice({ id }: Pick<Device, 'id'>): void {
+  router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
+}
+
+export function showControls({ id }: Pick<Device, 'id'>): void {
+  void SheetManager.show('device-control-sheet', { payload: { deviceId: id } });
+}
+
+function whyNotWaked({ current, online }: Device, waking: boolean): string | undefined {
+  if (current || online) return 'It is on';
+  return waking ? 'It is waking' : undefined;
+}
+
+export function useDeviceMenu(device: Device): readonly MenuItem[] {
+  const { id, displayName, online } = device;
+  const { wake, waking } = useWake(device);
+  const address = mainAddress(device);
+  const remoteDesktop = remoteDesktopOf(device);
+  const offline = online ? undefined : 'Offline';
+  const items: MenuItem[] = [
+    { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
+  ];
+  if (isAndroid(device) && adbAddress(device)) {
+    const run = () => openShell(id);
+    items.push({ name: 'shell', label: 'Open shell', icon: Terminal, blocked: offline, run });
+  }
+  if (remoteDesktop) {
+    const run = () => void openRemoteDesktop(remoteDesktop);
+    items.push({ name: 'screen', label: 'Open screen', icon: ScreenShare, blocked: offline, run });
+  }
+  if (isComputer(device) && macAddressOf(device)) {
+    const blocked = whyNotWaked(device, waking);
+    items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
+  }
+  if (address) {
+    const run = () => void copyText(address, 'IP');
+    items.push({ name: 'copy-ip', label: 'Copy IP', icon: Copy, run });
+  }
+  const copyName = () => void copyText(displayName, 'Name');
+  const rename = () => void SheetManager.show('device-name-sheet', { payload: { deviceId: id } });
+  return [
+    ...items,
+    { name: 'copy-name', label: 'Copy name', icon: Copy, run: copyName },
+    { name: 'rename', label: 'Rename', icon: Pencil, run: rename },
+    {
+      name: 'more',
+      label: 'All controls',
+      icon: SlidersHorizontal,
+      run: () => showControls(device),
+    },
+  ];
+}

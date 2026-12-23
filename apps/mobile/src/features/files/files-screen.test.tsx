@@ -113,6 +113,22 @@ describe('the list', () => {
     expect(await screen.findByText('photo.jpg')).toBeOnTheScreen();
   });
 
+  test('the actions of a row delete its file after a question', async () => {
+    files.store('old.txt', contentOf(1));
+    renderWithHub(hub, <FilesScreen />);
+    const old = await screen.findByRole('button', { name: /^old\.txt/ });
+    expect(old.props['accessibilityActions']).toEqual([
+      { name: 'open', label: 'Details' },
+      { name: 'download', label: 'Download' },
+      { name: 'copy-name', label: 'Copy name' },
+      { name: 'delete', label: 'Delete' },
+    ]);
+    fireEvent(old, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('File deleted')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText('old.txt')).not.toBeOnTheScreen());
+  });
+
   test('follows files that come and go on other devices', async () => {
     const first = files.store('first.txt', contentOf(1));
     renderWithHub(hub, <FilesScreen />);

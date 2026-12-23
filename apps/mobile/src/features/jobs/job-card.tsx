@@ -1,14 +1,13 @@
 import type { Job } from '@tsynapse/api';
-import { Button, Card, confirm } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+import { Button, Card } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 
 import { JobSwitch } from './job-switch';
 import { kindLabel, runState, subjectOf } from './job-text';
-import { useDeleteJob, useRunJob } from './jobs-queries';
 import { describeSchedule } from './schedule/schedule';
+import { editJob, useJobActions } from './use-job-menu';
 
 type JobCardProps = {
   readonly job: Job;
@@ -52,19 +51,7 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
 }
 
 export function JobCard({ job, now, onDeleted }: JobCardProps) {
-  const remove = useDeleteJob(job);
-  const run = useRunJob(job);
-  const running = run.isPending || job.lastRun?.status === 'running';
-
-  const askAndDelete = async () => {
-    const agreed = await confirm({
-      title: `Delete ${job.name}?`,
-      message: 'Its history goes too.',
-      confirmLabel: 'Delete',
-      destroys: true,
-    });
-    if (agreed) remove.mutate(undefined, { onSuccess: onDeleted });
-  };
+  const { askAndDelete, deleting, run, running } = useJobActions(job);
 
   return (
     <Card>
@@ -87,17 +74,12 @@ export function JobCard({ job, now, onDeleted }: JobCardProps) {
           look="dangerGhost"
           px="$3"
           aria-label={`Delete ${job.name}`}
-          busy={remove.isPending}
-          onPress={() => void askAndDelete()}
+          busy={deleting}
+          onPress={() => void askAndDelete(onDeleted)}
         >
           Delete
         </Button>
-        <Button
-          look="ghost"
-          px="$3"
-          aria-label={`Edit ${job.name}`}
-          onPress={() => void SheetManager.show('job-sheet', { payload: { job } })}
-        >
+        <Button look="ghost" px="$3" aria-label={`Edit ${job.name}`} onPress={() => editJob(job)}>
           Edit
         </Button>
         <Button
@@ -105,7 +87,7 @@ export function JobCard({ job, now, onDeleted }: JobCardProps) {
           px="$3"
           aria-label={`Run ${job.name} now`}
           busy={running}
-          onPress={running ? undefined : () => run.mutate()}
+          onPress={running ? undefined : run}
         >
           {running ? 'Running…' : 'Run now'}
         </Button>

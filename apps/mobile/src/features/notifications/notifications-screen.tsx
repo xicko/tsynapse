@@ -15,7 +15,7 @@ import { useNow } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
 import { addressOfFilter, filterFromAddress } from './filter-address';
-import { filterQuery, noFilter } from './notification-filter';
+import { filterQuery, noFilter, type NotificationApp } from './notification-filter';
 import { NotificationList } from './notification-list';
 import { SenderProblems } from './sender-problems';
 import { usePutAway } from './use-put-away';
@@ -34,9 +34,10 @@ export function NotificationsScreen() {
     if (chosen) setFilter(chosen);
   };
 
+  const showOnly = (app: NotificationApp) => setFilter({ ...noFilter, app });
   const open = async (notificationId: string) => {
     const app = await SheetManager.show('notification-sheet', { payload: { notificationId } });
-    if (app) setFilter({ ...noFilter, app });
+    if (app) showOnly(app);
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
@@ -69,6 +70,7 @@ export function NotificationsScreen() {
           deviceName={nameOf}
           away={away}
           onOpen={({ id }) => void open(id)}
+          onOnly={showOnly}
           onAway={putAway}
         />
       </View>

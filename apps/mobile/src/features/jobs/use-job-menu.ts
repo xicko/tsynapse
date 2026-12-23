@@ -1,0 +1,59 @@
+import type { Job } from '@tsynapse/api';
+import { History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
+import { confirm, type MenuItem } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { SheetManager } from 'react-native-actions-sheet';
+
+import { useDeleteJob, useJobSwitch, useRunJob } from './jobs-queries';
+
+export function openJob({ id }: Pick<Job, 'id'>): void {
+  router.push({ pathname: '/jobs/[jobId]', params: { jobId: id } });
+}
+
+export function editJob(job: Job): void {
+  void SheetManager.show('job-sheet', { payload: { job } });
+}
+
+export function useJobActions(job: Job) {
+  const { mutate, isPending } = useDeleteJob(job);
+  const run = useRunJob(job);
+  const askAndDelete = async (onDeleted?: () => void) => {
+    const agreed = await confirm({
+      title: `Delete ${job.name}?`,
+      message: 'Its history goes too.',
+      confirmLabel: 'Delete',
+      destroys: true,
+    });
+    if (agreed) mutate(undefined, onDeleted ? { onSuccess: onDeleted } : {});
+  };
+  return {
+    askAndDelete,
+    deleting: isPending,
+    run: () => run.mutate(),
+    running: run.isPending || job.lastRun?.status === 'running',
+  };
+}
+
+export function useJobMenu(job: Job): readonly MenuItem[] {
+  const { askAndDelete, run, running } = useJobActions(job);
+  const { enabled, toggle } = useJobSwitch(job);
+  const blocked = running ? 'It is running' : undefined;
+  return [
+    { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
+    { name: 'run', label: 'Run now', icon: Zap, blocked, run },
+    { name: 'edit', label: 'Edit', icon: Pencil, run: () => editJob(job) },
+    {
+      name: 'switch',
+      label: enabled ? 'Pause' : 'Turn on',
+      icon: enabled ? Pause : Play,
+      run: toggle,
+    },
+    {
+      name: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      danger: true,
+      run: () => void askAndDelete(),
+    },
+  ];
+}

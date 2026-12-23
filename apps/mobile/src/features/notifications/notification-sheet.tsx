@@ -14,6 +14,7 @@ import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
+import { blockApp, textOf } from './notification-menu';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
 import { useDeleteNotification, useNotification } from './notifications-queries';
 
@@ -33,13 +34,13 @@ async function closeDeleted() {
   showToast({ title: 'Notification deleted' });
 }
 
-async function blockApp(appId: string) {
+async function leaveAndBlock(appId: string) {
   await SheetManager.hide(sheetId);
-  await SheetManager.show('notification-rule-sheet', { payload: { kind: 'app', pattern: appId } });
+  await blockApp(appId);
 }
 
 function NotificationDetails({ notification }: { readonly notification: Notification }) {
-  const { id, title, body, appId, postedAt } = notification;
+  const { id, body, appId, postedAt } = notification;
   const now = useNow();
   const { nameOf } = useTailnetDevices();
   const remove = useDeleteNotification(id);
@@ -71,14 +72,14 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
         </Text>
       ) : null}
       <XStack gap="$2" flexWrap="wrap">
-        <CopyButton label="Copy text" text={[title, body].filter(Boolean).join('\n')} />
+        <CopyButton label="Copy text" text={textOf(notification)} />
         <Button
           icon={Filter}
           onPress={() => void SheetManager.hide(sheetId, { payload: { id: appId, name: appName } })}
         >
           Only this app
         </Button>
-        <Button icon={Ban} onPress={() => void blockApp(appId)}>
+        <Button icon={Ban} onPress={() => void leaveAndBlock(appId)}>
           Block this app
         </Button>
         <Button
