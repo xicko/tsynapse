@@ -1,0 +1,239 @@
+use std::{
+    fs,
+    path::Path,
+    sync::mpsc::{Receiver, channel},
+    time::Duration,
+};
+
+use serde_json::Value;
+use tauri::{async_runtime::block_on, ipc::InvokeResponseBody};
+
+use super::*;
+
+const PAGE_STATE: &str = include_str!("../../../../mobile/src/testing/desktop-state.json");
+
+fn start(folder: &Path) -> Arc<Desktop> {
+    start_with(folder, |_| {})
+}
+
+fn start_with(
+    folder: &Path,
+    show_message: impl Fn(Message) + Send + Sync + 'static,
+) -> Arc<Desktop> {
+    Desktop::start(Setup {
+        file: SettingsFile::new(&folder.join("config")),
+        tsyn: folder.join("tsyn"),
+        home: None,
+        start_at_login: false,
+        updates: false,
+        version: "1.2.3".into(),
+        show_message: Box::new(show_message),
+    })
+}
+
+fn watch(desktop: &Desktop) -> Receiver<Value> {
+    let (sender, views) = channel();
+    desktop.watch(Channel::new(move |body| {
+        if let InvokeResponseBody::Json(text) = body {
+            let _ = sender.send(serde_json::from_str(&text)?);
+        }
+        Ok(())
+    }));
+    views
+}
+
+fn until(views: &Receiver<Value>, wanted: impl Fn(&Value) -> bool) -> Value {
+    loop {
+        let view = views.recv_timeout(Duration::from_secs(10)).unwrap();
+        if wanted(&view) {
+            return view;
+        }
+    }
+}
+
+#[test]
+fn the_page_gets_the_state_at_once_and_then_every_change() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let views = watch(&desktop);
+    let known_to_the_page: Value = serde_json::from_str(PAGE_STATE).unwrap();
+    assert_eq!(views.recv().unwrap(), known_to_the_page);
+    desktop
+        .change(|settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+            Ok(())
+        })
+        .unwrap();
+    let stopped = until(&views, |view| {
+        view["nodeReport"]["status"]["state"] == "stopped"
+    });
+    assert_eq!(stopped["hub"], "http://hub.test");
+    assert_eq!(stopped["nodeReport"]["status"]["retrySeconds"], 1);
+    desktop.set_start_at_login(true);
+    until(&views, |view| view["startAtLogin"] == true);
+    block_on(desktop.end_programs());
+}
+
+#[test]
+fn a_page_that_loads_again_replaces_the_old_one() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let old = watch(&desktop);
+    let new = watch(&desktop);
+    desktop.set_start_at_login(true);
+    until(&new, |view| view["startAtLogin"] == true);
+    assert!(old.iter().all(|view| view["startAtLogin"] == false));
+}
+
+#[test]
+fn a_change_that_is_refused_or_cannot_be_saved_changes_nothing() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let refused = desktop.change(|settings| {
+        settings.terminal = true;
+        Err(Error::NoAgentFolder)
+    });
+    assert!(refused.is_err());
+    assert!(!desktop.settings().terminal);
+    fs::write(folder.path().join("config"), "in the way").unwrap();
+    let unsaved = desktop.change(|settings| {
+        settings.terminal = true;
+        Ok(())
+    });
+    assert!(matches!(unsaved, Err(Error::Settings(_))));
+    assert!(!desktop.settings().terminal);
+}
+
+#[test]
+fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let status = |device: &str| Report {
+        status: Status::Linked {
+            device: device.into(),
+            capabilities: Vec::new(),
+        },
+        missing: Vec::new(),
+    };
+    desktop.show(|view| view.node_report = status("nHUB1CNTRL"));
+    assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+    desktop.show(|view| view.settings.hub = Some("http://hub.test".into()));
+    let hub = LinkedHub {
+        address: "http://hub.test".into(),
+        device: "nHUB1CNTRL".into(),
+    };
+    assert_eq!(desktop.linked_hub().unwrap(), hub);
+    for report in [status(""), Report::default()] {
+        desktop.show(|view| view.node_report = report);
+        assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+    }
+}
+
+#[test]
+fn an_update_that_failed_brings_the_node_back() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    desktop
+        .change(|settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+            Ok(())
+        })
+        .unwrap();
+    block_on(desktop.end_programs());
+    let views = watch(&desktop);
+    views.recv().unwrap();
+    desktop.start_programs_again();
+    until(&views, |view| {
+        view["nodeReport"]["status"]["state"] == "starting"
+    });
+    block_on(desktop.end_programs());
+}
+
+#[test]
+fn the_node_starts_again_with_the_app() {
+    let folder = tempfile::tempdir().unwrap();
+    let first = start(folder.path());
+    first
+        .change(|settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+            Ok(())
+        })
+        .unwrap();
+    block_on(first.end_programs());
+    let second = start(folder.path());
+    let views = watch(&second);
+    until(&views, |view| {
+        view["nodeReport"]["status"]["state"] == "stopped"
+    });
+    block_on(second.end_programs());
+}
+
+#[cfg(unix)]
+mod with_programs {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    const TSYN: &str = r#"#!/bin/sh
+echo "$1" >> "$0.starts"
+echo '{"level":"INFO","msg":"linked to the hub","device":"nHUB1CNTRL"}' >&2
+[ "$1" = news ] && echo '{"title":"phone","body":"Buy milk"}'
+cat
+"#;
+
+    fn install(folder: &Path) {
+        let program = folder.join("tsyn");
+        fs::write(&program, TSYN).unwrap();
+        fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    fn starts(folder: &Path, program: &str) -> usize {
+        fs::read_to_string(folder.join("tsyn.starts"))
+            .unwrap_or_default()
+            .lines()
+            .filter(|line| *line == program)
+            .count()
+    }
+
+    fn choose(desktop: &Desktop, edit: impl FnOnce(&mut Settings)) {
+        desktop
+            .change(|settings| {
+                edit(settings);
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn messages_are_shown_without_a_page_and_only_while_they_are_wanted() {
+        let folder = tempfile::tempdir().unwrap();
+        install(folder.path());
+        let (sender, shown) = channel();
+        let desktop = start_with(folder.path(), move |message| {
+            let _ = sender.send(message.body);
+        });
+        choose(&desktop, |settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+        });
+        let soon = Duration::from_secs(10);
+        assert_eq!(shown.recv_timeout(soon).as_deref(), Ok("Buy milk"));
+
+        let views = watch(&desktop);
+        until(&views, |view| {
+            view["newsStatus"]["state"] == "linked"
+                && view["nodeReport"]["status"]["state"] == "linked"
+        });
+        choose(&desktop, |settings| settings.notifications = false);
+        until(&views, |view| view["newsStatus"]["state"] == "off");
+        choose(&desktop, |settings| settings.notifications = true);
+        assert_eq!(shown.recv_timeout(soon).as_deref(), Ok("Buy milk"));
+        choose(&desktop, |settings| settings.node = false);
+        until(&views, |view| {
+            view["nodeReport"]["status"]["state"] == "off"
+                && view["newsStatus"]["state"] == "linked"
+        });
+        block_on(desktop.end_programs());
+        assert_eq!(starts(folder.path(), "news"), 2);
+        assert_eq!(starts(folder.path(), "node"), 1, "it lost its terminals");
+    }
+}

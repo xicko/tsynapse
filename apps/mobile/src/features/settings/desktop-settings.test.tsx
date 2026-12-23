@@ -180,6 +180,14 @@ test('the state of the node is told in words', async () => {
   expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
 });
 
+test('notifications say when they cannot reach the hub, and stay silent otherwise', async () => {
+  const reason = 'reach the hub: connection refused';
+  await open({ newsStatus: { state: 'unlinked', reason } });
+  expect(screen.getByText(`Not connected, trying again. ${reason}`)).toBeOnTheScreen();
+  await shell.show({ newsStatus: { state: 'linked', device: 'hub', capabilities: [] } });
+  expect(screen.queryByText(/^(Not connected|Connected)/)).not.toBeOnTheScreen();
+});
+
 test('what the hub does not use says why, until the hub trusts this computer', async () => {
   const reason = 'TSYN_TRUSTED_NODES has neither adb:desk nor adb:desk.example.ts.net';
   const other = { capability: 'terminal', reason: 'about another computer' } as const;

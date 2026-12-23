@@ -9,6 +9,8 @@ mod node;
 mod notify;
 mod permission;
 mod settings;
+#[cfg(test)]
+mod testing;
 mod text;
 mod tray;
 mod update;
@@ -104,7 +106,6 @@ fn run() -> tauri::Result<()> {
             commands::set_start_at_login,
             commands::set_tray,
             commands::set_notifications,
-            commands::notify,
             commands::check_for_update,
             commands::install_update,
         ])
@@ -120,12 +121,13 @@ fn set_up(app: &App) -> error::Result<()> {
     let comeback = Comeback::new(&folder);
     let desktop = Desktop::start(Setup {
         file: SettingsFile::new(&folder),
-        node: node_binary()?,
+        tsyn: tsyn()?,
         home: app.path().home_dir().ok(),
         start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
         updates: update::is_configured(app.config()),
         system: env::consts::OS,
         version: app.package_info().version.to_string(),
+        show_message: Box::new(notify::about(app.clone())),
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();
@@ -140,7 +142,7 @@ fn set_up(app: &App) -> error::Result<()> {
     Ok(())
 }
 
-fn node_binary() -> std::io::Result<PathBuf> {
+fn tsyn() -> std::io::Result<PathBuf> {
     Ok(env::current_exe()?.with_file_name(format!("tsyn{EXE_SUFFIX}")))
 }
 
@@ -149,7 +151,7 @@ fn handle(app: &AppHandle, event: RunEvent) {
         return;
     };
     if matches!(event, RunEvent::Exit) {
-        block_on(desktop.end_node());
+        block_on(desktop.end_programs());
     }
     window::handle(app, &event, || desktop.settings().tray);
 }

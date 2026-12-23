@@ -1,6 +1,6 @@
 import type { ThemeName } from '@tsynapse/ui';
 
-export type NodeStatus =
+export type ProgramStatus =
   | { readonly state: 'off' }
   | { readonly state: 'starting' }
   | {
@@ -12,7 +12,7 @@ export type NodeStatus =
   | { readonly state: 'stopped'; readonly reason: string; readonly retrySeconds: number };
 
 export type NodeReport = {
-  readonly status: NodeStatus;
+  readonly status: ProgramStatus;
   readonly missing: readonly { readonly capability: string; readonly reason: string }[];
 };
 
@@ -28,6 +28,7 @@ export type DesktopState = {
   readonly tray: boolean;
   readonly notifications: boolean;
   readonly nodeReport: NodeReport;
+  readonly newsStatus: ProgramStatus;
   readonly startAtLogin: boolean;
   readonly updates: boolean;
   readonly system: string;
@@ -52,7 +53,6 @@ export type DesktopShell = {
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;
-  readonly notify: (title: string, body: string) => Promise<void>;
   readonly checkForUpdate: () => Promise<DesktopUpdate | null>;
   readonly installUpdate: () => Promise<void>;
 };

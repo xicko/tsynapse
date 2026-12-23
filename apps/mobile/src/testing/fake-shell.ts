@@ -38,7 +38,6 @@ function createShell(): jest.Mocked<DesktopShell> {
     setStartAtLogin: jest.fn((startAtLogin: boolean) => show({ startAtLogin })),
     setTray: jest.fn((tray: boolean) => show({ tray })),
     setNotifications: jest.fn((notifications: boolean) => show({ notifications })),
-    notify: jest.fn<Promise<void>, [string, string]>(() => Promise.resolve()),
     checkForUpdate: jest.fn(() => Promise.resolve(null)),
     installUpdate: jest.fn(() => Promise.resolve()),
   };

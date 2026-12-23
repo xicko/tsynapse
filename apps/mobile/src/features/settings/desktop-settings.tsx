@@ -5,8 +5,7 @@ import { findShell } from '@/desktop/shell';
 import { AgentFolders } from './agent-folders';
 import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
-import { MirrorNotifications } from './mirror-notifications';
-import { NodeStatusText } from './node-status';
+import { NewsProblem, NodeStatusText } from './node-status';
 
 type DesktopProps = {
   readonly shell: DesktopShell;
@@ -53,10 +52,12 @@ function ShellSettings({ shell, state }: DesktopProps) {
       <MirrorNotifications shell={shell} state={state} />
       <DesktopSwitch
         label="Notifications on this computer"
-        note="Shows messages from your other devices while this window is not in front."
+        note="Shows messages from your other devices while this window is closed or not in front."
         value={state.notifications}
         change={shell.setNotifications}
-      />
+      >
+        <NewsProblem status={state.newsStatus} />
+      </DesktopSwitch>
       <DesktopSwitch
         label="Start at login"
         note="Starts in the background, without a window."

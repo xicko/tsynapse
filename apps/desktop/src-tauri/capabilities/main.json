@@ -17,7 +17,6 @@
     "allow-set-start-at-login",
     "allow-set-tray",
     "allow-set-notifications",
-    "allow-notify",
     "allow-check-for-update",
     "allow-install-update",
     "notification:allow-is-permission-granted"

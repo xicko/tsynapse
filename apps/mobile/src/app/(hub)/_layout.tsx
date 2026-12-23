@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 import { SheetProvider } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DesktopNotifications } from '@/desktop/desktop-notifications';
 import { ConnectionToasts } from '@/events/connection-toasts';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
@@ -37,7 +36,6 @@ export default function HubLayout() {
         <SheetProvider>
           <ConnectionToasts />
           <TransferRunner />
-          <DesktopNotifications />
           <Stack screenOptions={pageOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

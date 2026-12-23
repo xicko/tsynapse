@@ -26,7 +26,6 @@ const shell: DesktopShell = {
   setStartAtLogin: (on) => call('set_start_at_login', { on }),
   setTray: (on) => call('set_tray', { on }),
   setNotifications: (on) => call('set_notifications', { on }),
-  notify: (title, body) => call('notify', { title, body }),
   checkForUpdate: () => call<DesktopUpdate | null>('check_for_update'),
   installUpdate: () => call('install_update'),
 };

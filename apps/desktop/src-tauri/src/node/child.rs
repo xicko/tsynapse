@@ -10,26 +10,32 @@ use tokio::{
 const LAST_LINES: Duration = Duration::from_millis(200);
 const LONGEST_LINE: u64 = 16 * 1024;
 
-pub struct NodeProcess {
+pub struct Process {
     child: Child,
     input: Option<ChildStdin>,
-    lines: mpsc::Receiver<String>,
+    lines: mpsc::Receiver<Output>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum Output {
-    Line(String),
+    Log(String),
+    News(String),
     Ended(String),
 }
 
-impl NodeProcess {
-    pub fn start(binary: &Path, environment: BTreeMap<OsString, OsString>) -> io::Result<Self> {
+impl Process {
+    pub fn start(
+        binary: &Path,
+        command_name: &str,
+        environment: BTreeMap<OsString, OsString>,
+    ) -> io::Result<Self> {
         let mut command = Command::new(binary);
         command
-            .arg("node")
+            .arg(command_name)
             .env_clear()
             .envs(environment)
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
+            .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         #[cfg(windows)]
@@ -37,7 +43,10 @@ impl NodeProcess {
         let mut child = command.spawn()?;
         let (sender, lines) = mpsc::channel(64);
         if let Some(errors) = child.stderr.take() {
-            tokio::spawn(forward(errors, sender));
+            tokio::spawn(forward(errors, sender.clone(), Output::Log));
+        }
+        if let Some(news) = child.stdout.take() {
+            tokio::spawn(forward(news, sender, Output::News));
         }
         Ok(Self {
             input: child.stdin.take(),
@@ -49,9 +58,9 @@ impl NodeProcess {
     pub async fn next(&mut self) -> Output {
         tokio::select! {
             biased;
-            Some(line) = self.lines.recv() => Output::Line(line),
+            Some(line) = self.lines.recv() => line,
             status = self.child.wait() => match timeout(LAST_LINES, self.lines.recv()).await {
-                Ok(Some(line)) => Output::Line(line),
+                Ok(Some(line)) => line,
                 _ => Output::Ended(match status {
                     Ok(status) => status.to_string(),
                     Err(error) => error.to_string(),
@@ -64,15 +73,19 @@ impl NodeProcess {
         drop(self.input.take());
         self.lines.close();
         if timeout(patience, self.child.wait()).await.is_err() {
-            log::warn!("the node did not stop in time and is ended");
+            log::warn!("a program did not stop in time and is ended");
             if let Err(error) = self.child.kill().await {
-                log::error!("the node could not be ended: {error}");
+                log::error!("a program could not be ended: {error}");
             }
         }
     }
 }
 
-async fn forward(output: impl AsyncRead + Unpin, lines: mpsc::Sender<String>) {
+async fn forward(
+    output: impl AsyncRead + Unpin,
+    lines: mpsc::Sender<Output>,
+    kind: fn(String) -> Output,
+) {
     let mut output = BufReader::new(output);
     let mut line = Vec::new();
     let mut goes_on = false;
@@ -83,7 +96,7 @@ async fn forward(output: impl AsyncRead + Unpin, lines: mpsc::Sender<String>) {
         }
         if !goes_on {
             let text = String::from_utf8_lossy(&line).trim_end().to_owned();
-            let _ = lines.send(text).await;
+            let _ = lines.send(kind(text)).await;
         }
         goes_on = !line.ends_with(b"\n");
         line.clear();
@@ -102,8 +115,8 @@ mod tests {
         let (sender, mut lines) = mpsc::channel(64);
         let mut read = Vec::new();
         block_on(async {
-            forward(output.as_bytes(), sender).await;
-            while let Some(line) = lines.recv().await {
+            forward(output.as_bytes(), sender, Output::Log).await;
+            while let Some(Output::Log(line)) = lines.recv().await {
                 read.push(line);
             }
         });

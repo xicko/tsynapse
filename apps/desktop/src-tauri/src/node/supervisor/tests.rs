@@ -22,17 +22,21 @@ const QUICK: Pace = Pace {
 struct Bench {
     supervisor: Supervisor,
     reports: Receiver<Report>,
+    messages: Receiver<Message>,
 }
 
 impl Bench {
     fn new(binary: PathBuf, pace: Pace) -> Self {
-        let (sender, reports) = channel();
-        let supervisor = Supervisor::with_pace(binary, None, pace, move |report| {
-            let _ = sender.send(report);
+        let (report, reports) = channel();
+        let (message, messages) = channel();
+        let supervisor = Supervisor::with_pace(binary, None, pace, move |event| match event {
+            Event::Report(new) => drop(report.send(new)),
+            Event::Message(new) => drop(message.send(new)),
         });
         Self {
             supervisor,
             reports,
+            messages,
         }
     }
 
@@ -49,7 +53,7 @@ impl Bench {
 }
 
 fn launch(hub: &str) -> Option<Launch> {
-    Launch::plan(&Settings {
+    Launch::node(&Settings {
         hub: Some(hub.into()),
         ..Settings::default()
     })
@@ -68,20 +72,25 @@ fn stopped(status: &Status) -> bool {
 }
 
 #[test]
-fn the_real_node_starts_reports_and_ends() {
+fn the_real_programs_start_report_and_end() {
     let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let hub = format!("http://{}", closed.local_addr().unwrap());
-    drop(closed);
-    let bench = Bench::new(sidecar(), QUICK);
-    bench.supervisor.want(launch(&hub));
-    let report = bench.until(|status| matches!(status, Status::Unlinked { .. }));
-    let Status::Unlinked { reason } = report.status else {
-        unreachable!();
+    let settings = Settings {
+        hub: Some(format!("http://{}", closed.local_addr().unwrap())),
+        ..Settings::default()
     };
-    assert!(reason.contains("reach the hub"), "{reason}");
-    let asked = Instant::now();
-    block_on(bench.supervisor.end());
-    assert!(asked.elapsed() < Duration::from_secs(5), "it was killed");
+    drop(closed);
+    for launch in [Launch::node(&settings), Launch::news(&settings)] {
+        let bench = Bench::new(sidecar(), QUICK);
+        bench.supervisor.want(launch);
+        let report = bench.until(|status| matches!(status, Status::Unlinked { .. }));
+        let Status::Unlinked { reason } = report.status else {
+            unreachable!();
+        };
+        assert!(reason.contains("reach the hub"), "{reason}");
+        let asked = Instant::now();
+        block_on(bench.supervisor.end());
+        assert!(asked.elapsed() < Duration::from_secs(5), "it was killed");
+    }
 }
 
 #[test]

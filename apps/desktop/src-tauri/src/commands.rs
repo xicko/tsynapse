@@ -8,7 +8,6 @@ use crate::{
     comeback::Comeback,
     desktop::{Desktop, View},
     error::{Error, Result},
-    mirror, notify as notification,
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
@@ -173,14 +172,6 @@ pub fn set_notifications(desktop: App<'_>, on: bool) -> Result<()> {
         settings.notifications = on;
         Ok(())
     })?;
-    Ok(())
-}
-
-#[tauri::command]
-pub fn notify(app: AppHandle, desktop: App<'_>, title: &str, body: &str) -> Result<()> {
-    if desktop.settings().notifications && !window::is_in_front(&app) {
-        notification::show(&app, title, body)?;
-    }
     Ok(())
 }
 

@@ -13,8 +13,8 @@ use tokio::{
 };
 
 use super::{
-    Launch, Report, Status,
-    child::{NodeProcess, Output},
+    Event, Launch, Message, Report, Status,
+    child::{Output, Process},
     log::Reader,
 };
 use crate::mirror;
@@ -77,23 +77,23 @@ impl Supervisor {
     pub fn new(
         binary: PathBuf,
         home: Option<PathBuf>,
-        report: impl Fn(Report) + Send + Sync + 'static,
+        tell: impl Fn(Event) + Send + Sync + 'static,
     ) -> Self {
-        Self::with_pace(binary, home, PACE, report)
+        Self::with_pace(binary, home, PACE, tell)
     }
 
     fn with_pace(
         binary: PathBuf,
         home: Option<PathBuf>,
         pace: Pace,
-        report: impl Fn(Report) + Send + Sync + 'static,
+        tell: impl Fn(Event) + Send + Sync + 'static,
     ) -> Self {
         let (order, orders) = watch::channel(Order::Rest);
         let keeper = Arc::new(Keeper {
             binary,
             home,
             pace,
-            report: Box::new(report),
+            tell: Box::new(tell),
         });
         Self {
             order,
@@ -142,7 +142,7 @@ struct Keeper {
     binary: PathBuf,
     home: Option<PathBuf>,
     pace: Pace,
-    report: Box<dyn Fn(Report) + Send + Sync>,
+    tell: Box<dyn Fn(Event) + Send + Sync>,
 }
 
 fn follow(keeper: &Arc<Keeper>, orders: watch::Receiver<Order>) -> JoinHandle<()> {
@@ -151,6 +151,13 @@ fn follow(keeper: &Arc<Keeper>, orders: watch::Receiver<Order>) -> JoinHandle<()
 }
 
 impl Keeper {
+    fn report(&self, status: Status) {
+        (self.tell)(Event::Report(Report {
+            status,
+            missing: Vec::new(),
+        }));
+    }
+
     async fn follow(&self, mut orders: watch::Receiver<Order>) {
         loop {
             let order = orders.borrow_and_update().clone();
@@ -163,7 +170,7 @@ impl Keeper {
                     }
                 }
                 Order::Rest => {
-                    (self.report)(Report::default());
+                    self.report(Status::Off);
                     if orders.changed().await.is_err() {
                         return;
                     }
@@ -180,13 +187,11 @@ impl Keeper {
                 return;
             };
             let delay = backoff.after(started.elapsed());
-            log::warn!("the node stopped, next start in {delay:?}: {reason}");
-            (self.report)(Report {
-                status: Status::Stopped {
-                    reason,
-                    retry_seconds: delay.as_secs(),
-                },
-                missing: Vec::new(),
+            let program = launch.command();
+            log::warn!("{program} stopped, next start in {delay:?}: {reason}");
+            self.report(Status::Stopped {
+                reason,
+                retry_seconds: delay.as_secs(),
             });
             tokio::select! {
                 () = sleep(delay) => {}
@@ -200,26 +205,25 @@ impl Keeper {
         launch: &Launch,
         orders: &mut watch::Receiver<Order>,
     ) -> ControlFlow<(), String> {
-        (self.report)(Report {
-            status: Status::Starting,
-            missing: Vec::new(),
-        });
-        let app = mirror::program();
-        let environment = launch.environment(env::vars_os(), self.home.as_deref(), app.as_deref());
-        let mut process = match NodeProcess::start(&self.binary, environment) {
+        self.report(Status::Starting);
+        let environment = launch.environment(env::vars_os(), self.home.as_deref());
+        let mut process = match Process::start(&self.binary, launch.command(), environment) {
             Ok(process) => process,
             Err(error) => return ControlFlow::Continue(error.to_string()),
         };
-        let mut reader = Reader::default();
-        reader.report.status = Status::Starting;
+        let mut reader = Reader::new(launch.command());
         loop {
             tokio::select! {
                 output = process.next() => match output {
-                    Output::Line(line) => {
+                    Output::Log(line) => {
                         if reader.read(&line) {
-                            (self.report)(reader.report.clone());
+                            (self.tell)(Event::Report(reader.report.clone()));
                         }
                     }
+                    Output::News(line) => match serde_json::from_str::<Message>(&line) {
+                        Ok(message) => (self.tell)(Event::Message(message)),
+                        Err(_) => log::warn!("{} sent something unreadable", launch.command()),
+                    },
                     Output::Ended(status) => {
                         return ControlFlow::Continue(reader.last_words().unwrap_or(status));
                     }

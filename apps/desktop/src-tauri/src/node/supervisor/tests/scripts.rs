@@ -3,6 +3,7 @@ use std::{fs, os::unix::fs::PermissionsExt, sync::mpsc::RecvTimeoutError};
 use tempfile::TempDir;
 
 use super::*;
+use crate::testing::written_lines;
 
 const LINKED: &str =
     r#"echo '{"level":"INFO","msg":"linked to the hub","capabilities":["wake"]}' >&2"#;
@@ -116,6 +117,7 @@ fn a_node_ends_with_its_supervisor() {
     let Bench {
         supervisor,
         reports,
+        ..
     } = bench;
     drop(supervisor);
     assert_eq!(
@@ -135,6 +137,7 @@ fn nothing_starts_after_the_end() {
     let Bench {
         supervisor,
         reports,
+        ..
     } = bench;
     drop(supervisor);
     assert!(reports.iter().all(|report| report.status == Status::Off));
@@ -167,4 +170,38 @@ fn a_crash_is_reported_with_its_reason() {
     };
     assert_eq!(reason, "panic: the battery exploded");
     block_on(bench.supervisor.end());
+}
+
+#[test]
+fn messages_come_out_and_never_reach_the_log() {
+    written_lines();
+    let body = r#"[ "$1" = news ] || exit 1
+echo '{"title":"phone","body":"Buy oats"}'
+echo 'the password is not a message'
+echo '{"title":7,"body":"a secret"}'
+echo '{"title":"phone","body":"Buy bread"}'
+echo '{"level":"INFO","msg":"linked to the hub"}' >&2
+cat"#;
+    let (bench, _folder) = script(body, QUICK);
+    bench.supervisor.want(Launch::news(&Settings {
+        hub: Some("http://hub.test".into()),
+        ..Settings::default()
+    }));
+    let bodies: Vec<_> = bench
+        .messages
+        .iter()
+        .take(2)
+        .map(|message| message.body)
+        .collect();
+    assert_eq!(bodies, ["Buy oats", "Buy bread"]);
+    bench.until(linked);
+    block_on(bench.supervisor.end());
+    let log = written_lines();
+    assert!(
+        log.iter()
+            .any(|line| line.contains("news sent something unreadable"))
+    );
+    for private in ["oats", "password", "secret"] {
+        assert!(!log.iter().any(|line| line.contains(private)), "{private}");
+    }
 }

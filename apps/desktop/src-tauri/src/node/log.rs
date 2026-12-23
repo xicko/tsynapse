@@ -21,14 +21,26 @@ struct Entry {
     capabilities: Vec<String>,
 }
 
-#[derive(Default)]
 pub struct Reader {
+    program: &'static str,
     pub report: Report,
     last_words: Option<String>,
     in_plain_text: bool,
 }
 
 impl Reader {
+    pub fn new(program: &'static str) -> Self {
+        Self {
+            program,
+            report: Report {
+                status: Status::Starting,
+                missing: Vec::new(),
+            },
+            last_words: None,
+            in_plain_text: false,
+        }
+    }
+
     pub fn read(&mut self, line: &str) -> bool {
         let Ok(entry) = serde_json::from_str::<Entry>(line) else {
             self.read_plain(line.trim());
@@ -37,9 +49,9 @@ impl Reader {
         self.in_plain_text = false;
         let line = shorten(line, LONGEST_LINE);
         if entry.level == "INFO" {
-            ::log::info!("node: {line}");
+            ::log::info!("{}: {line}", self.program);
         } else {
-            ::log::warn!("node: {line}");
+            ::log::warn!("{}: {line}", self.program);
         }
         match entry.msg.as_str() {
             LINKED => {
@@ -76,7 +88,7 @@ impl Reader {
         if text.is_empty() {
             return;
         }
-        ::log::error!("node: {}", shorten(text, LONGEST_LINE));
+        ::log::error!("{}: {}", self.program, shorten(text, LONGEST_LINE));
         if !self.in_plain_text {
             self.in_plain_text = true;
             self.last_words = Some(shorten(text, LONGEST_REASON));
@@ -90,58 +102,40 @@ impl Reader {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Mutex, Once, PoisonError};
-
-    use ::log::{LevelFilter, Log, Metadata, Record, set_logger, set_max_level};
-
     use super::*;
-
-    struct Written(Mutex<Vec<String>>);
-
-    static WRITTEN: Written = Written(Mutex::new(Vec::new()));
-    static LISTEN: Once = Once::new();
-
-    impl Log for Written {
-        fn enabled(&self, _: &Metadata<'_>) -> bool {
-            true
-        }
-
-        fn log(&self, record: &Record<'_>) {
-            self.0
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(record.args().to_string());
-        }
-
-        fn flush(&self) {}
-    }
+    use crate::testing::written_lines;
 
     fn written(line: &str, words: &str) -> String {
-        LISTEN.call_once(|| {
-            set_logger(&WRITTEN).unwrap();
-            set_max_level(LevelFilter::Info);
-        });
-        Reader::default().read(line);
-        let lines = WRITTEN.0.lock().unwrap_or_else(PoisonError::into_inner);
-        lines
-            .iter()
+        written_lines();
+        Reader::new("node").read(line);
+        written_lines()
+            .into_iter()
             .find(|line| line.contains(words))
-            .cloned()
             .unwrap()
     }
 
     const NODE: &str = include_str!("../../../../../server/internal/node/node.go");
-    const NOTIFICATIONS: &str =
-        include_str!("../../../../../server/internal/node/notifications/notifications.go");
+    const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
 
     #[test]
     fn the_node_still_says_what_is_read_here() {
-        for words in [
-            format!("\"{LINKED}\", \"device\", device, \"capabilities\", "),
-            format!("\"{LINK_DOWN}\", \"retry\", delay, \"reason\", "),
-            format!("\"{CAPABILITY_OFF}\", \"capability\", executor.Capability(), \"reason\", "),
+        for (source, words) in [
+            (
+                LINKS,
+                format!("\"{LINKED}\", \"device\", device, \"capabilities\", "),
+            ),
+            (
+                LINKS,
+                format!("\"{LINK_DOWN}\", \"retry\", delay, \"reason\", "),
+            ),
+            (
+                NODE,
+                format!(
+                    "\"{CAPABILITY_OFF}\", \"capability\", executor.Capability(), \"reason\", "
+                ),
+            ),
         ] {
-            assert!(NODE.contains(&words), "{words}");
+            assert!(source.contains(&words), "{words}");
         }
         for words in [
             format!("\"{CAPABILITY_OFF}\", \"capability\", s.capability, \"reason\", "),
@@ -183,7 +177,7 @@ mod tests {
 
     #[test]
     fn the_state_follows_the_log() {
-        let mut reader = Reader::default();
+        let mut reader = Reader::new("node");
         assert!(reader.read(
             r#"{"level":"WARN","msg":"a capability is off","capability":"adb","reason":"adb was not found"}"#
         ));
@@ -209,7 +203,7 @@ mod tests {
 
     #[test]
     fn a_line_that_is_not_a_log_entry_explains_the_end() {
-        let mut reader = Reader::default();
+        let mut reader = Reader::new("node");
         for line in ["tsyn: read the settings", "", "  ", "{\"msg\":\"bye\"}"] {
             assert!(!reader.read(line));
         }
@@ -221,7 +215,7 @@ mod tests {
 
     #[test]
     fn a_crash_is_explained_by_its_first_line() {
-        let mut reader = Reader::default();
+        let mut reader = Reader::new("node");
         for line in [
             "a warning from long ago",
             r#"{"level":"INFO","msg":"linked to the hub"}"#,

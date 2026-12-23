@@ -1,6 +1,6 @@
 import { Text, YStack } from 'tamagui';
 
-import type { NodeReport, NodeStatus } from '@/desktop/desktop-shell';
+import type { NodeReport, ProgramStatus } from '@/desktop/desktop-shell';
 
 import { useWithheld } from './use-withheld';
 
@@ -17,12 +17,7 @@ type Lack = NodeReport['missing'][number];
 
 const nameOf = (capability: string) => capabilityNames[capability] ?? capability;
 
-function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
-  const working = capabilities.filter((name) => missing.every((lack) => lack.capability !== name));
-  return working.map(nameOf).join(', ') || 'nothing';
-}
-
-function describe({ status, missing }: NodeReport): string {
+function describe(status: ProgramStatus): string {
   switch (status.state) {
     case 'off':
       return 'This computer offers nothing to the hub.';
@@ -37,9 +32,23 @@ function describe({ status, missing }: NodeReport): string {
   }
 }
 
-function colorOf({ state }: NodeStatus) {
-  if (state === 'linked') return '$green10';
-  return state === 'unlinked' || state === 'stopped' ? '$red10' : '$color10';
+const hasProblem = ({ state }: ProgramStatus) => state === 'unlinked' || state === 'stopped';
+
+function colorOf(status: ProgramStatus) {
+  if (status.state === 'linked') return '$green10';
+  return hasProblem(status) ? '$red10' : '$color10';
+}
+
+function StatusText({ status }: { readonly status: ProgramStatus }) {
+  return (
+    <Text fontSize="$2" color={colorOf(status)} aria-live="polite">
+      {describe(status)}
+    </Text>
+  );
+}
+
+export function NewsProblem({ status }: { readonly status: ProgramStatus }) {
+  return hasProblem(status) ? <StatusText status={status} /> : null;
 }
 
 function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {
@@ -57,9 +66,7 @@ function WithheldText() {
 export function NodeStatusText({ report }: { readonly report: NodeReport }) {
   return (
     <YStack gap="$1">
-      <Text fontSize="$2" color={colorOf(report.status)} aria-live="polite">
-        {describe(report)}
-      </Text>
+      <StatusText status={report.status} />
       {report.status.state === 'linked' ? <WithheldText /> : null}
       <Lacks label="Not available" lacks={report.missing} />
     </YStack>

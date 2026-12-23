@@ -18,38 +18,49 @@ const TOOLS_AT_HOME: [&str; 4] = [
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
-    hub: String,
-    hub_device: Option<String>,
-    capabilities: Vec<&'static str>,
-    agent_folders: Vec<String>,
+    command: &'static str,
+    variables: Vec<(&'static str, String)>,
 }
 
 impl Launch {
-    pub fn plan(settings: &Settings) -> Option<Self> {
+    pub fn node(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
-        let mut agent_folders = Vec::new();
+        let mut variables = Vec::new();
         let hub_device = settings
             .hub_device
             .clone()
-            .filter(|_| settings.terminal || settings.agent || settings.mirror);
-        let agreed = hub_device.is_some();
-        if agreed && settings.terminal {
-            capabilities.push("terminal");
+            .filter(|_| settings.terminal || settings.agent);
+        if let Some(device) = hub_device {
+            if settings.terminal {
+                capabilities.push("terminal");
+            }
+            if settings.agent && !settings.agent_folders.is_empty() {
+                capabilities.push("agent");
+                variables.push(("TSYN_AGENT_ROOTS", settings.agent_folders.join(",")));
+            }
+            variables.push(("TSYN_HUB_DEVICE", device));
         }
-        if agreed && settings.agent && !settings.agent_folders.is_empty() {
-            capabilities.push("agent");
-            agent_folders.clone_from(&settings.agent_folders);
-        }
-        if agreed && settings.mirror {
-            capabilities.push(NOTIFICATIONS);
-        }
-        Some(Self {
-            hub,
-            hub_device,
-            capabilities,
-            agent_folders,
-        })
+        variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
+        Some(Self::new("node", hub, variables))
+    }
+
+    pub fn news(settings: &Settings) -> Option<Self> {
+        let hub = settings.hub.clone().filter(|_| settings.notifications)?;
+        Some(Self::new("news", hub, Vec::new()))
+    }
+
+    fn new(command: &'static str, hub: String, mut variables: Vec<(&'static str, String)>) -> Self {
+        variables.extend([
+            ("TSYN_HUB_URL", hub),
+            ("TSYN_NODE_STOP_WITH_INPUT", "true".into()),
+            ("TSYN_LOG_LEVEL", "info".into()),
+        ]);
+        Self { command, variables }
+    }
+
+    pub fn command(&self) -> &'static str {
+        self.command
     }
 
     pub fn environment(
@@ -64,16 +75,8 @@ impl Launch {
             .collect();
         let path = search_path(&environment, home);
         environment.insert(path_name(&environment), path);
-        let mut set = |name: &str, value: String| environment.insert(name.into(), value.into());
-        set("TSYN_HUB_URL", self.hub.clone());
-        set("TSYN_NODE_CAPABILITIES", self.capabilities.join(","));
-        set("TSYN_NODE_STOP_WITH_INPUT", "true".into());
-        set("TSYN_LOG_LEVEL", "info".into());
-        if let Some(device) = &self.hub_device {
-            set("TSYN_HUB_DEVICE", device.clone());
-        }
-        if !self.agent_folders.is_empty() {
-            set("TSYN_AGENT_ROOTS", self.agent_folders.join(","));
+        for (name, value) in &self.variables {
+            environment.insert(name.into(), value.into());
         }
         if let Some(app) = app.filter(|_| self.capabilities.contains(&NOTIFICATIONS)) {
             environment.insert("TSYN_NOTIFICATION_READER".into(), app.into());
@@ -144,21 +147,54 @@ mod tests {
 
     #[test]
     fn the_node_runs_only_with_a_hub_and_the_switch_on() {
-        assert_eq!(Launch::plan(&Settings::default()), None);
+        assert_eq!(Launch::node(&Settings::default()), None);
         assert_eq!(
-            Launch::plan(&Settings {
+            Launch::node(&Settings {
                 node: false,
                 ..settings()
             }),
             None
         );
-        assert!(Launch::plan(&settings()).is_some());
+        assert!(Launch::node(&settings()).is_some());
+    }
+
+    #[test]
+    fn news_come_without_the_node_and_need_only_the_hub() {
+        let silent = Settings {
+            notifications: false,
+            ..settings()
+        };
+        assert_eq!(Launch::news(&Settings::default()), None);
+        assert_eq!(Launch::news(&silent), None);
+        let everything_else_changed = Settings {
+            node: false,
+            terminal: true,
+            agent: true,
+            agent_folders: vec!["/work/one".into()],
+            ..settings()
+        };
+        let launch = Launch::news(&settings()).unwrap();
+        assert_eq!(launch.command(), "news");
+        assert_eq!(Launch::news(&everything_else_changed), Some(launch.clone()));
+        let names: Vec<_> = launch
+            .environment([("TSYN_HUB_DEVICE".into(), "nOTHER9CNTRL".into())], None)
+            .into_keys()
+            .filter(|name| belongs_to_tsyn(name))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "TSYN_HUB_URL",
+                "TSYN_LOG_LEVEL",
+                "TSYN_NODE_STOP_WITH_INPUT"
+            ]
+        );
     }
 
     #[test]
     fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
         let capabilities = |settings: Settings| {
-            let environment = Launch::plan(&settings).unwrap().environment([], None, None);
+            let environment = Launch::node(&settings).unwrap().environment([], None);
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_AGENT_ROOTS"),
@@ -213,7 +249,7 @@ mod tests {
     #[test]
     fn a_right_is_only_for_the_hub_that_was_agreed_to() {
         let device = |settings: Settings| {
-            let environment = Launch::plan(&settings).unwrap().environment([], None, None);
+            let environment = Launch::node(&settings).unwrap().environment([], None);
             value(&environment, "TSYN_HUB_DEVICE")
         };
         let off = settings();
@@ -281,7 +317,7 @@ mod tests {
             ("HOME", "/home/someone"),
         ]
         .map(|(name, value)| (name.into(), value.into()));
-        let environment = Launch::plan(&settings())
+        let environment = Launch::node(&settings())
             .unwrap()
             .environment(inherited, None, None);
         assert_eq!(
@@ -313,10 +349,9 @@ mod tests {
         for name in ["PATH", "Path"] {
             let inherited = [(name, &system), ("ANDROID_HOME", &sdk)]
                 .map(|(name, value)| (name.into(), value.into()));
-            let environment =
-                Launch::plan(&settings())
-                    .unwrap()
-                    .environment(inherited, Some(home.path()), None);
+            let environment = Launch::node(&settings())
+                .unwrap()
+                .environment(inherited, Some(home.path()));
             let paths: Vec<_> = environment
                 .iter()
                 .filter(|(name, _)| name.eq_ignore_ascii_case("PATH"))

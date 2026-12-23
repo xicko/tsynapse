@@ -10,6 +10,7 @@
   "tray": true,
   "notifications": true,
   "nodeReport": { "status": { "state": "off" }, "missing": [] },
+  "newsStatus": { "state": "off" },
   "startAtLogin": false,
   "updates": false,
   "system": "linux",

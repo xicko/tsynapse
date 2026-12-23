@@ -13,7 +13,6 @@ const COMMANDS: &[&str] = &[
     "set_start_at_login",
     "set_tray",
     "set_notifications",
-    "notify",
     "check_for_update",
     "install_update",
 ];

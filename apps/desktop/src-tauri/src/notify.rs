@@ -1,11 +1,25 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, async_runtime::spawn_blocking};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::{error::Result, text::shorten};
+use crate::{error::Result, node::Message, text::shorten, window};
 
 const LONGEST_TITLE: usize = 100;
 const LONGEST_BODY: usize = 400;
 const BODY_IS_MARKUP: bool = cfg!(all(unix, not(target_os = "macos")));
+
+pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
+    move |message| {
+        let app = app.clone();
+        spawn_blocking(move || {
+            if window::is_in_front(&app) {
+                return;
+            }
+            if let Err(error) = show(&app, &message.title, &message.body) {
+                log::error!("a message could not be shown: {error}");
+            }
+        });
+    }
+}
 
 pub fn show(app: &AppHandle, title: &str, body: &str) -> Result<()> {
     app.notification()

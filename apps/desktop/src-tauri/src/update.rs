@@ -55,17 +55,17 @@ pub async fn install(app: &AppHandle, desktop: &Arc<Desktop>, comeback: &Comebac
 
 fn leave(app: &AppHandle, desktop: &Arc<Desktop>) {
     let desktop = Arc::clone(desktop);
-    if thread::spawn(move || block_on(desktop.end_node()))
+    if thread::spawn(move || block_on(desktop.end_programs()))
         .join()
         .is_err()
     {
-        log::error!("the node could not be ended before the update");
+        log::error!("the programs could not be ended before the update");
     }
     show_tray(app, false);
 }
 
 fn stay(app: &AppHandle, desktop: &Desktop) {
-    desktop.start_node_again();
+    desktop.start_programs_again();
     show_tray(app, desktop.settings().tray);
 }
 

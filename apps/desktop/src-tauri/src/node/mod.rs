@@ -6,7 +6,7 @@ mod supervisor;
 pub use launch::Launch;
 pub use supervisor::Supervisor;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(
@@ -41,4 +41,15 @@ pub struct Missing {
 pub struct Report {
     pub status: Status,
     pub missing: Vec<Missing>,
+}
+
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+pub struct Message {
+    pub title: String,
+    pub body: String,
+}
+
+pub enum Event {
+    Report(Report),
+    Message(Message),
 }
