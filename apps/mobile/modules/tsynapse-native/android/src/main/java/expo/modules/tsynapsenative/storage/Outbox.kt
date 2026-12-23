@@ -10,13 +10,18 @@ internal data class NewNotification(
   val body: String,
   val key: String = "",
   val isMessage: Boolean = false,
+  val isSilent: Boolean = false,
+  val isUpdate: Boolean = false,
 )
 
 internal data class WaitingNotification(
   val sequence: Long,
   val body: String,
+  val key: String,
   val isMessage: Boolean,
   val isDismissed: Boolean,
+  val isSilent: Boolean,
+  val isUpdate: Boolean,
 )
 
 internal data class WaitingBatch(
@@ -122,8 +127,9 @@ internal class Outbox(
   fun moveBack(sequence: Long) = database.writableDatabase.transaction {
     execSQL(
       """
-      INSERT INTO waiting (app_id, size, stored_at, shown_key, is_message, is_dismissed, body)
-      SELECT app_id, size, stored_at, shown_key, is_message, is_dismissed, body FROM waiting WHERE id = ?
+      INSERT INTO waiting (app_id, size, stored_at, shown_key, is_message, is_dismissed, is_silent, is_update, body)
+      SELECT app_id, size, stored_at, shown_key, is_message, is_dismissed, is_silent, is_update, body
+      FROM waiting WHERE id = ?
       """.trimIndent(),
       arrayOf(sequence),
     )
@@ -143,7 +149,7 @@ internal class Outbox(
   }
 
   private fun SQLiteDatabase.oldest(mostItems: Int, mostBytes: Int): List<WaitingNotification> = rawQuery(
-    "SELECT id, size, is_message, is_dismissed, body FROM waiting ORDER BY id LIMIT ?",
+    "SELECT id, size, body, shown_key, is_message, is_dismissed, is_silent, is_update FROM waiting ORDER BY id LIMIT ?",
     arrayOf(mostItems.toString()),
   ).use { rows ->
     val items = mutableListOf<WaitingNotification>()
@@ -151,7 +157,15 @@ internal class Outbox(
     while (rows.moveToNext()) {
       bytes += rows.getInt(1)
       if (items.isNotEmpty() && bytes > mostBytes) break
-      items += WaitingNotification(rows.getLong(0), rows.getString(4), rows.getInt(2) != 0, rows.getInt(3) != 0)
+      items += WaitingNotification(
+        sequence = rows.getLong(0),
+        body = rows.getString(2),
+        key = rows.getString(3),
+        isMessage = rows.getInt(4) != 0,
+        isDismissed = rows.getInt(5) != 0,
+        isSilent = rows.getInt(6) != 0,
+        isUpdate = rows.getInt(7) != 0,
+      )
     }
     items
   }
@@ -230,6 +244,8 @@ internal fun SQLiteDatabase.insertWaiting(notification: NewNotification, storedA
     put("stored_at", storedAt)
     put("shown_key", notification.key)
     put("is_message", notification.isMessage)
+    put("is_silent", notification.isSilent)
+    put("is_update", notification.isUpdate)
     put("body", notification.body)
   }
   insertOrThrow("waiting", null, row)

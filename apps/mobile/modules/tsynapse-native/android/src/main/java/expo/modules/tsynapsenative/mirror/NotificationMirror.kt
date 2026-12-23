@@ -3,7 +3,6 @@ package expo.modules.tsynapsenative.mirror
 import android.database.SQLException
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.logFailure
-import expo.modules.tsynapsenative.storage.Outbox
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +16,6 @@ internal class NotificationMirror(
   private val filter: NotificationFilter,
   private val reader: NotificationReader,
   private val keeper: NotificationKeeper,
-  private val outbox: Outbox,
   private val delivery: Delivery,
   private val pause: DeliveryPause,
   private val scope: CoroutineScope,
@@ -41,26 +39,28 @@ internal class NotificationMirror(
         delay(gatheringMillis)
         arrivals.tryReceive()
         pause.end()
-        attempt("looking for waiting notifications") { if (outbox.size > 0) stored.trySend(Unit) }
+        attempt("looking for waiting notifications") { if (delivery.isDue) stored.trySend(Unit) }
       }
     }
   }
 
-  fun posted(notification: StatusBarNotification) {
+  fun posted(notification: StatusBarNotification, isSilent: Boolean = false) {
     if (!filter.accepts(notification)) return
-    scope.launch(inOrder) { attempt("storing a notification") { store(notification) } }
+    scope.launch(inOrder) { attempt("storing a notification") { store(notification, isSilent) } }
   }
 
   fun removed(notification: StatusBarNotification, byOwnerOrApp: Boolean) {
     scope.launch(inOrder) {
-      attempt("removing a notification") { keeper.removed(notification.key, byOwnerOrApp) }
+      attempt("removing a notification") {
+        if (keeper.removed(notification.key, byOwnerOrApp && filter.accepts(notification))) deliverSoon()
+      }
     }
   }
 
-  fun listenerConnected(active: List<StatusBarNotification>) {
+  fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
     scope.launch(inOrder) {
       attempt("catching up") {
-        val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull(::read)
+        val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull { read(it, isSilent(it.key)) }
         keeper.catchUp(seen)
         deliverSoon()
       }
@@ -78,11 +78,11 @@ internal class NotificationMirror(
     arrivals.trySend(Unit)
   }
 
-  private fun read(notification: StatusBarNotification): SeenNotification? =
-    reader.read(notification)?.let { SeenNotification(notification, it) }
+  private fun read(notification: StatusBarNotification, isSilent: Boolean): SeenNotification? =
+    reader.read(notification)?.let { SeenNotification(notification, it, isSilent) }
 
-  private fun store(notification: StatusBarNotification) {
-    notStored += read(notification) ?: return
+  private fun store(notification: StatusBarNotification, isSilent: Boolean) {
+    notStored += read(notification, isSilent) ?: return
     if (notStored.size > MOST_IN_MEMORY) notStored.removeFirst()
     var hasNews = false
     while (notStored.isNotEmpty()) {

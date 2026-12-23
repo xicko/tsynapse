@@ -16,6 +16,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.takeOpenedMessage
+import expo.modules.tsynapsenative.push.takeReadMessage
 
 private const val MESSAGE_OPENED = "onMessageOpened"
 private const val TAILNET_CHANGED = "onTailnetChanged"
@@ -108,8 +109,10 @@ class TsynapseNativeModule : Module() {
     }
   }
 
-  private fun takeOpened(intent: Intent?): Map<String, String>? =
-    takeOpenedMessage(intent, services.settings::rememberOpenedMessage)
+  private fun takeOpened(intent: Intent?): Map<String, String>? {
+    val read = takeReadMessage(intent)
+    return takeOpenedMessage(intent, services.settings::rememberOpenedMessage)?.also { read?.let(services::messageRead) }
+  }
 
   private fun state(): Map<String, Any?> = services.mirrorState.toMap() + mapOf(
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),

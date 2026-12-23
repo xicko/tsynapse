@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.RemovalKind
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.ReceivedRequest
@@ -37,6 +38,7 @@ class DeliveryTest {
     outbox,
     fixture.link,
     SentReport(fixture.database, now = { clock }),
+    fixture.report,
     state = { state },
     pause = pause,
     uptime = { uptime },
@@ -77,6 +79,45 @@ class DeliveryTest {
     assertTrue(second.getBoolean("distinct"))
     assertFalse(second.has("dismissed"))
     assertTrue(hub.mirrored.single().json.getString("sentAt").endsWith("Z"))
+  }
+
+  @Test
+  fun `says where it is shown and what made no sound or only changed`() {
+    outbox.add(waiting("a", key = "one").copy(isSilent = true))
+    outbox.add(waiting("b", key = "one").copy(isUpdate = true))
+    assertTrue(deliver())
+    val (silent, update) = hub.stored
+    assertEquals(listOf("one", "one"), hub.storedText("shownAs"))
+    assertTrue(silent.getBoolean("silent") && !silent.has("update"))
+    assertTrue(update.getBoolean("update") && !update.has("silent"))
+  }
+
+  private fun told(path: String) = hub.requests.filter { it.path.endsWith(path) }.map { it.json.getJSONArray("items") }
+
+  @Test
+  fun `tells what was removed after everything that waits`() {
+    outbox.add("a")
+    repeat(120) { fixture.removals.add(RemovalKind.SHOWN, "key $it") }
+    fixture.removals.add(RemovalKind.PUSHED, "note:1", "message-1")
+    assertTrue(deliver())
+    assertTrue(hub.requests.first { it.path.endsWith("/notifications/batch") || "removals" in it.path }.isBatch)
+    assertEquals(listOf(100, 20), told("/notification-removals").map { it.length() })
+    val first = told("/notification-removals").first().getJSONObject(0)
+    assertEquals("key 0", first.getString("shownAs"))
+    assertTrue(first.getString("removedAt").endsWith("Z"))
+    assertEquals("""[{"key":"note:1","id":"message-1"}]""", told("/read-messages").single().toString())
+    assertFalse(delivery.isDue)
+  }
+
+  @Test
+  fun `keeps what was removed until the hub answers, unless it is too old to know`() {
+    fixture.removals.add(RemovalKind.SHOWN, "a")
+    hub.respond = { if ("removals" in it.path) TestHub.problem(503) else null }
+    assertFalse(deliver())
+    assertTrue(delivery.isDue)
+    hub.respond = { if ("removals" in it.path) TestHub.problem(404) else null }
+    assertTrue(deliver())
+    assertFalse(delivery.isDue)
   }
 
   private fun reports() = hub.requests.filter { it.isBatch }.map { it.json }

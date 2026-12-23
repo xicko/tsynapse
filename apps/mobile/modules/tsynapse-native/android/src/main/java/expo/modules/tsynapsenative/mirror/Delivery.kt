@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 private const val HUB_FAILED = 500
 
-private val unknownRoute = setOf(404, 405)
+internal val unknownRoute = setOf(404, 405)
 private val untilTheHubIsNewer = TimeUnit.HOURS.toMillis(1)
 
 private enum class Step { MORE, DONE, FAILED }
@@ -22,6 +22,7 @@ internal class Delivery(
   private val outbox: Outbox,
   private val hub: HubLink,
   private val sent: SentReport,
+  private val removals: RemovalReport,
   private val state: () -> String,
   private val pause: DeliveryPause = DeliveryPause(),
   private val now: () -> Long = System::currentTimeMillis,
@@ -31,8 +32,11 @@ internal class Delivery(
   private val batchSize = BatchSize()
   private var oneByOneUntil = Long.MIN_VALUE
 
+  val isDue: Boolean
+    get() = outbox.size > 0 || removals.isDue
+
   suspend fun deliverAll(): Boolean = turn.withLock {
-    val delivered = deliverWhatWaits()
+    val delivered = deliverWhatWaits() && removals.send()
     if (delivered) pause.end() else pause.begin()
     if (delivered) report()
     delivered

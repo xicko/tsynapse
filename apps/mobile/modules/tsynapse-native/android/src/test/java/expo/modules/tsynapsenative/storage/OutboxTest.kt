@@ -1,11 +1,11 @@
 package expo.modules.tsynapsenative.storage
 
 import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.goBackTo
 import expo.modules.tsynapsenative.testing.titles
 import expo.modules.tsynapsenative.testing.waiting
 import org.junit.After
@@ -202,9 +202,7 @@ class OutboxTest {
   @Test
   fun `an update keeps the hub, the settings and what waits`() {
     settings.rememberAdbPort(5555)
-    database.close()
-    val file = File(context.noBackupFilesDir, "tsynapse-services.db")
-    SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
+    database.goBackTo(version = 1) { old ->
       for (table in listOf("waiting", "dropped", "shown", "seen_messages")) old.execSQL("DROP TABLE $table")
       old.execSQL(
         "CREATE TABLE waiting (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, " +
@@ -218,7 +216,6 @@ class OutboxTest {
         }
         old.insertOrThrow("waiting", null, row)
       }
-      old.version = 1
     }
 
     ServiceDatabase(context).use { updated ->

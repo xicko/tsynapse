@@ -77,7 +77,7 @@ internal class DeliveryWorker(context: Context, parameters: WorkerParameters) : 
   override suspend fun run(services: Services): Boolean = services.deliver()
 
   override fun gaveUp(services: Services) {
-    if (services.outbox.size > 0) WorkSchedule(applicationContext).deliverLate()
+    if (services.hasNews) WorkSchedule(applicationContext).deliverLate()
   }
 }
 

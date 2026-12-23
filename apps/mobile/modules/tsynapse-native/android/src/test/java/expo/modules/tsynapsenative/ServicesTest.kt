@@ -5,6 +5,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.PushService
@@ -65,6 +66,22 @@ class ServicesTest {
     listener.onNotificationPosted(posted(text = "end", id = 9))
     waitUntil("the last one arrives") { bodies().lastOrNull() == "end" }
     assertEquals(listOf("Lunch?", "Lunch?", "end"), bodies())
+  }
+
+  @Test
+  fun `the hub hears what the owner removed, and nothing of the apps it does not know`() {
+    services.settings.useHub(hub.url)
+    val listener = Robolectric.buildService(MirrorListener::class.java).get()
+    listener.onNotificationPosted(posted())
+    waitUntil("it arrives") { bodies().isNotEmpty() }
+    listener.onNotificationRemoved(posted(app = context.packageName), null, NotificationListenerService.REASON_CANCEL)
+    listener.onNotificationRemoved(posted(id = 2), null, NotificationListenerService.REASON_TIMEOUT)
+    listener.onNotificationRemoved(posted(), null, NotificationListenerService.REASON_CLICK)
+    val told = { hub.requests.filter { it.path.endsWith("/notification-removals") } }
+    waitUntil("the hub hears of it") { told().isNotEmpty() }
+    val removed = told().single().json.getJSONArray("items")
+    assertEquals(1, removed.length())
+    assertEquals(hub.storedText("shownAs").single(), removed.getJSONObject(0).getString("shownAs"))
   }
 
   @Test

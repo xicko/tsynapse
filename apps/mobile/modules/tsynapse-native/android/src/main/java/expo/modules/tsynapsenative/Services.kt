@@ -25,12 +25,16 @@ import expo.modules.tsynapsenative.mirror.NotificationKeeper
 import expo.modules.tsynapsenative.mirror.NotificationMirror
 import expo.modules.tsynapsenative.mirror.NotificationReader
 import expo.modules.tsynapsenative.mirror.OneTimeCodes
+import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
+import expo.modules.tsynapsenative.push.ReadMessage
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
+import expo.modules.tsynapsenative.storage.RemovalKind
+import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
@@ -72,10 +76,12 @@ internal class Services(
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
   private val hub = HubLink(HubApi(tailnetGuard), settings)
   private val pause = DeliveryPause()
+  private val removals = Removals(database)
   private val delivery = Delivery(
     outbox = outbox,
     hub = hub,
     sent = SentReport(database),
+    removals = RemovalReport(removals, hub),
     state = { if (MirrorListener.isAllowed(context)) "ok" else "no-access" },
     pause = pause,
   )
@@ -106,8 +112,7 @@ internal class Services(
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
-    keeper = NotificationKeeper(ShownNotifications(database), outbox),
-    outbox = outbox,
+    keeper = NotificationKeeper(ShownNotifications(database), outbox, removals),
     delivery = delivery,
     pause = pause,
     scope = scope,
@@ -137,10 +142,17 @@ internal class Services(
     transfers.look()
   }
 
-  fun listenerConnected(active: List<StatusBarNotification>) {
+  fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
     network.start()
-    mirror.listenerConnected(active)
+    mirror.listenerConnected(active, isSilent)
   }
+
+  fun messageRead(message: ReadMessage) {
+    if (removals.add(RemovalKind.PUSHED, message.key, message.id)) schedule.deliver()
+  }
+
+  val hasNews: Boolean
+    get() = delivery.isDue
 
   fun keepListening() = MirrorListener.bindIfAway(context)
 

@@ -6,6 +6,7 @@ import androidx.core.app.Person
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.Outbox
+import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
@@ -34,7 +35,7 @@ class NotificationKeeperTest {
   private var now = NOON
   private var database = ServiceDatabase(context)
   private var outbox = Outbox(database, { now })
-  private var keeper = NotificationKeeper(ShownNotifications(database), outbox) { now }
+  private var keeper = NotificationKeeper(ShownNotifications(database), outbox, Removals(database)) { now }
   private val reader = NotificationReader(context.packageManager)
 
   @Before
@@ -49,7 +50,7 @@ class NotificationKeeperTest {
     database.close()
     database = ServiceDatabase(context)
     outbox = Outbox(database, { now })
-    keeper = NotificationKeeper(ShownNotifications(database), outbox) { now }
+    keeper = NotificationKeeper(ShownNotifications(database), outbox, Removals(database)) { now }
   }
 
   private fun seen(posted: StatusBarNotification) = SeenNotification(posted, checkNotNull(reader.read(posted)))
@@ -177,5 +178,28 @@ class NotificationKeeperTest {
     keeper.removed(posted(id = 2).key, byOwnerOrApp = false)
     assertEquals(listOf(true, false), outbox.nextBatch(mostItems = 9)?.items?.map { it.isDismissed })
     assertTrue("it came back", keep(posted(text = "read", id = 1)))
+  }
+
+  @Test
+  fun `the hub hears only of what was removed by the owner or the app`() {
+    val removals = Removals(database)
+    assertFalse(keeper.removed(posted(id = 1).key, byOwnerOrApp = false))
+    assertEquals(0, removals.size)
+    keep(posted(id = 2))
+    assertTrue(keeper.removed(posted(id = 2).key, byOwnerOrApp = true))
+    assertEquals(outbox.nextBatch(mostItems = 1)?.items?.single()?.key, removals.next()?.items?.single()?.key)
+  }
+
+  @Test
+  fun `an update is told apart from news`() {
+    fun delivery(text: String, isQuiet: Boolean) = posted(text = text) { setOnlyAlertOnce(isQuiet) }
+    keep(delivery("6 stops away", isQuiet = true))
+    keep(delivery("5 stops away", isQuiet = true))
+    keep(posted(text = "Downloading") { setProgress(100, 40, false) })
+    keep(delivery("At the door", isQuiet = false))
+    keep(chat(Sent("Hi", NOON), id = 2))
+    keep(chat(Sent("Hi", NOON), Sent("Hello?", NOON + 1), id = 2))
+    val updates = outbox.nextBatch(mostItems = 9)?.items?.map { it.isUpdate }
+    assertEquals(listOf(false, true, true, false, false, false), updates)
   }
 }

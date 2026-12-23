@@ -1,8 +1,8 @@
 package expo.modules.tsynapsenative.storage
 
-import android.database.sqlite.SQLiteDatabase
 import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.goBackTo
 import expo.modules.tsynapsenative.testing.titles
 import expo.modules.tsynapsenative.transfers.Direction
 import expo.modules.tsynapsenative.transfers.Problem
@@ -19,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class TransferTableTest {
@@ -85,12 +84,7 @@ class TransferTableTest {
   fun `an update keeps the queue of notifications and adds the table`() {
     ServiceSettings(database).useHub("http://hub.test")
     Outbox(database).add("waiting")
-    database.close()
-    val file = File(context.noBackupFilesDir, "tsynapse-services.db")
-    SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
-      old.execSQL("DROP TABLE transfers")
-      old.version = 2
-    }
+    database.goBackTo(version = 2) { it.execSQL("DROP TABLE transfers") }
     ServiceDatabase(context).use { updated ->
       assertEquals(listOf("waiting"), Outbox(updated).titles())
       assertTrue(TransferTable(updated).add(full))
@@ -100,12 +94,7 @@ class TransferTableTest {
   @Test
   fun `an update keeps the transfers that wait on this phone`() {
     table.add(full)
-    database.close()
-    val file = File(context.noBackupFilesDir, "tsynapse-services.db")
-    SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
-      old.execSQL("ALTER TABLE transfers DROP COLUMN uses_mobile_data")
-      old.version = 3
-    }
+    database.goBackTo(version = 3) { it.execSQL("ALTER TABLE transfers DROP COLUMN uses_mobile_data") }
     ServiceDatabase(context).use { updated ->
       assertEquals(listOf(full.copy(usesMobileData = false)), TransferTable(updated).all())
     }

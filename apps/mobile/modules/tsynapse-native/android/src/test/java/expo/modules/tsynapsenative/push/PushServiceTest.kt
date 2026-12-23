@@ -10,11 +10,15 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.tsynapsenative.storage.Removals
+import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -108,6 +112,8 @@ class PushServiceTest {
     )
     service.onMessageReceived(shown("message-1", "sent you a file"))
     val intent = shadowOf(notifications.activeNotifications.single().notification.contentIntent).savedIntent
+    assertEquals(ReadMessage("message-1", "id-of-message-1"), takeReadMessage(intent))
+    assertNull(takeReadMessage(intent))
     val opened = mutableListOf<String>()
     assertEquals(mapOf("category" to "files", "fileId" to "file-1"), takeOpenedMessage(intent, opened::add))
     assertEquals(listOf("id-of-message-1"), opened)
@@ -209,6 +215,20 @@ class PushServiceTest {
 
     service.onMessageReceived(data("note:3", sentAt = now + 1))
     assertEquals("a message that Google delivers after its withdrawal", 1, notifications.activeNotifications.size)
+  }
+
+  private fun toldAsRead(): List<String> = Removals(ServiceDatabase(context)).next()?.items.orEmpty().map { "${it.key} ${it.messageId}" }
+
+  @Test
+  fun `what is swiped away here is told to the hub, a request is not`() {
+    services.current.settings.useHub(services.hub.url)
+    service.onMessageReceived(data("note:1"))
+    service.onMessageReceived(data("approval:1", "approvalId" to "1"))
+    service.onDeletedMessages()
+    assertNull(posted("approval:1").deleteIntent)
+    assertNull(posted("lost-messages").deleteIntent)
+    SwipedAway().onReceive(context, shadowOf(posted("note:1").deleteIntent).savedIntent)
+    waitUntil("it is noted") { toldAsRead() == listOf("note:1 id-of-note:1") }
   }
 
   @Test

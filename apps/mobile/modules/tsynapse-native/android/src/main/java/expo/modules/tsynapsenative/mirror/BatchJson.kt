@@ -16,5 +16,8 @@ private fun WaitingNotification.toJson(): String = buildString {
   append("""{"sequence":$sequence,""")
   if (isMessage) append(""""distinct":true,""")
   if (isDismissed) append(""""dismissed":true,""")
+  if (isSilent) append(""""silent":true,""")
+  if (isUpdate) append(""""update":true,""")
+  if (key.isNotEmpty()) append(""""shownAs":"$key",""")
   append(body, 1, body.length)
 }

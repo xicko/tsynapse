@@ -15,10 +15,12 @@ internal fun openAppIntent(
   tag: String,
   data: Map<String, String> = emptyMap(),
   messageId: String? = null,
+  change: Intent.() -> Unit = {},
 ): PendingIntent? {
   val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
   data.filterKeys { it in messageKeys }.forEach { (name, value) -> intent.putExtra(name, value) }
   messageId?.let { intent.putExtra(MESSAGE_ID, it) }
+  intent.change()
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
   return PendingIntent.getActivity(context, tag.hashCode(), intent, flags)
 }

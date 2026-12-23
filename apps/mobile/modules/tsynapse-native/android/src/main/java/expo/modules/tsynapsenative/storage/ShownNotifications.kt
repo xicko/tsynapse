@@ -9,14 +9,16 @@ private const val MOST_SHOWN = 500
 private const val MOST_MESSAGES = 2_000
 private const val FINGERPRINT_BYTES = 16
 
+internal enum class ShownChange { NONE, NEW, UPDATED }
+
 internal class ShownNotifications(private val database: ServiceDatabase) {
   var mirrorsSince: Long?
     get() = database.readableDatabase.readSetting(SettingName.MIRRORS_SINCE)?.toLongOrNull()
     set(moment) = database.writableDatabase.saveSetting(SettingName.MIRRORS_SINCE, moment.toString())
 
-  fun isNew(key: String, content: String): Boolean = database.writableDatabase.transaction {
-    val isNew = contentOf(key) != content
-    if (isNew) {
+  fun change(key: String, content: String): ShownChange = database.writableDatabase.transaction {
+    val before = contentOf(key)
+    if (before != content) {
       val row = ContentValues(2).apply {
         put("shown_key", key)
         put("content", content)
@@ -24,7 +26,11 @@ internal class ShownNotifications(private val database: ServiceDatabase) {
       insertWithOnConflict("shown", null, row, SQLiteDatabase.CONFLICT_REPLACE)
       keepNewest("shown", MOST_SHOWN)
     }
-    isNew
+    when (before) {
+      content -> ShownChange.NONE
+      null -> ShownChange.NEW
+      else -> ShownChange.UPDATED
+    }
   }
 
   fun isNewMessage(fingerprint: String): Boolean = database.writableDatabase.transaction {

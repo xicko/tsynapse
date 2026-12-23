@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 4
+private const val VERSION = 5
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -47,6 +47,22 @@ private const val TRANSFERS = """
 private const val MOBILE_DATA_SINCE_VERSION_FOUR =
   "ALTER TABLE transfers ADD COLUMN uses_mobile_data INTEGER NOT NULL DEFAULT 0"
 
+private val sinceVersionFive = listOf(
+  "ALTER TABLE waiting ADD COLUMN is_silent INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE waiting ADD COLUMN is_update INTEGER NOT NULL DEFAULT 0",
+)
+
+private const val REMOVALS = """
+  CREATE TABLE removals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    removed_at INTEGER NOT NULL,
+    UNIQUE (kind, item_key)
+  )
+"""
+
 internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
 
@@ -70,11 +86,16 @@ internal class ServiceDatabase(private val context: Context) :
 
   override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     if (oldVersion < 2) keepQueueOfVersionOne(database)
-    if (oldVersion < 3) createTransfers(database) else database.execSQL(MOBILE_DATA_SINCE_VERSION_FOUR)
+    if (oldVersion < 3) createTransfers(database)
+    if (oldVersion == 3) database.execSQL(MOBILE_DATA_SINCE_VERSION_FOUR)
+    if (oldVersion in 2..4) {
+      sinceVersionFive.forEach(database::execSQL)
+      database.execSQL(REMOVALS.trimIndent())
+    }
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-    for (table in listOf("waiting", "dropped", "shown", "seen_messages")) database.execSQL("DROP TABLE IF EXISTS $table")
+    for (table in listOf("waiting", "dropped", "shown", "seen_messages", "removals")) database.execSQL("DROP TABLE IF EXISTS $table")
     createQueue(database)
     createTransfers(database)
   }
@@ -96,6 +117,8 @@ internal class ServiceDatabase(private val context: Context) :
       shown_key TEXT NOT NULL,
       is_message INTEGER NOT NULL,
       is_dismissed INTEGER NOT NULL DEFAULT 0,
+      is_silent INTEGER NOT NULL DEFAULT 0,
+      is_update INTEGER NOT NULL DEFAULT 0,
       body TEXT NOT NULL
     )
     """,
@@ -112,6 +135,7 @@ internal class ServiceDatabase(private val context: Context) :
     """,
     "CREATE TABLE shown (id INTEGER PRIMARY KEY AUTOINCREMENT, shown_key TEXT NOT NULL UNIQUE, content TEXT NOT NULL)",
     "CREATE TABLE seen_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE)",
+    REMOVALS,
   ).forEach { database.execSQL(it.trimIndent()) }
 
   private fun createTransfers(database: SQLiteDatabase) {

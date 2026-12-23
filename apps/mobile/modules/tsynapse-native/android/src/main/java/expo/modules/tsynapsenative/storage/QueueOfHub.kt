@@ -45,6 +45,7 @@ internal fun SQLiteDatabase.giveQueueTo(hubId: String?, now: Long) {
 private fun SQLiteDatabase.emptyQueue(through: Long, now: Long) {
   delete("waiting", "id <= ?", arrayOf(through.toString()))
   delete("dropped", null, null)
+  delete("removals", null, null)
   if (readSetting(MIRRORS_SINCE) != null) saveSetting(MIRRORS_SINCE, now.toString())
   beginQueue()
 }

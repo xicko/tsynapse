@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.service.notification.NotificationListenerService
@@ -11,11 +12,14 @@ import expo.modules.tsynapsenative.logFailure
 internal class MirrorListener : NotificationListenerService() {
   override fun onListenerConnected() {
     isConnected = true
-    Services.of(this).listenerConnected(shownNow())
+    val ranking = currentRanking
+    Services.of(this).listenerConnected(shownNow()) { key -> isSilent(key, ranking) }
   }
 
-  override fun onNotificationPosted(notification: StatusBarNotification?) {
-    if (notification != null) Services.of(this).mirror.posted(notification)
+  override fun onNotificationPosted(notification: StatusBarNotification?) = onNotificationPosted(notification, null)
+
+  override fun onNotificationPosted(notification: StatusBarNotification?, ranking: RankingMap?) {
+    if (notification != null) Services.of(this).mirror.posted(notification, isSilent(notification.key, ranking))
   }
 
   override fun onNotificationRemoved(notification: StatusBarNotification?) {
@@ -37,6 +41,11 @@ internal class MirrorListener : NotificationListenerService() {
     super.onDestroy()
   }
 
+  private fun isSilent(key: String, ranking: RankingMap?): Boolean {
+    val rank = Ranking()
+    return ranking != null && ranking.getRanking(key, rank) && rank.importance in silentImportances
+  }
+
   private fun shownNow(): List<StatusBarNotification> = try {
     activeNotifications?.filterNotNull().orEmpty()
   } catch (failure: RuntimeException) {
@@ -45,6 +54,8 @@ internal class MirrorListener : NotificationListenerService() {
   }
 
   companion object {
+    private val silentImportances = NotificationManager.IMPORTANCE_MIN..NotificationManager.IMPORTANCE_LOW
+
     private val dismissals = setOf(
       REASON_CLICK,
       REASON_CANCEL,

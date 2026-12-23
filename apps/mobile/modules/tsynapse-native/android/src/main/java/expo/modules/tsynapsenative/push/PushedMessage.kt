@@ -17,7 +17,10 @@ internal data class PushedMessage(
   val messageId: String? = null,
   val sentAt: Long = 0,
   val data: Map<String, String> = emptyMap(),
-)
+) {
+  val isGoneOnceRead: Boolean
+    get() = id != null && "approvalId" !in data
+}
 
 internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
   val shown = message.notification ?: return readData(message, now)
