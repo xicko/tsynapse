@@ -13,6 +13,7 @@ import type { FeedView } from './use-feed';
 import { useManualRefresh } from './use-manual-refresh';
 
 const spareEnd = 160;
+const besideField = 12;
 
 type FeedListProps<Item, FeedRow> = {
   readonly feed: FeedView<Item>;
@@ -96,6 +97,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
               ...(column ? columnStyle(column) : {}),
               flexGrow: 1,
               gap,
+              paddingTop: upwards ? besideField : 0,
               paddingBottom: upwards ? 0 : spareEnd,
             }}
             keyboardShouldPersistTaps="handled"

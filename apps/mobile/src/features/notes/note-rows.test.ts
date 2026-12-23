@@ -1,0 +1,38 @@
+import type { Note } from '@tsynapse/api';
+
+import { noteRows } from './note-rows';
+
+const now = new Date(2026, 5, 10, 12).getTime();
+
+function note(id: string, deviceId: string, minutesAgo: number): Note {
+  const createdAt = new Date(now - minutesAgo * 60_000).toISOString();
+  return { id, deviceId, deviceName: deviceId, body: id, createdAt };
+}
+
+const summary = (notes: readonly Note[]) =>
+  noteRows(notes, now).map((row) => {
+    if ('day' in row) return row.day;
+    if (!('note' in row)) return 'waiting';
+    return `${row.startsRun ? '[' : ''}${row.note.id}${row.endsRun ? ']' : ''}`;
+  });
+
+test('notes of one device close together are one run, newest first', () => {
+  expect(
+    summary([
+      note('5', 'phone', 1),
+      note('4', 'phone', 5),
+      note('3', 'desk', 6),
+      note('2', 'desk', 90),
+    ]),
+  ).toEqual(['5]', '[4', '[3]', '[2]', 'Today']);
+});
+
+test('each day has its name above its oldest note', () => {
+  expect(
+    summary([note('3', 'phone', 5), note('2', 'phone', 24 * 60), note('1', 'phone', 24 * 60 + 5)]),
+  ).toEqual(['[3]', 'Today', '2]', '[1', 'Yesterday']);
+});
+
+test('no notes, no rows', () => {
+  expect(noteRows([], now)).toEqual([]);
+});

@@ -1,0 +1,46 @@
+import { Copy, ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
+import type { MenuItem } from '@tsynapse/ui';
+import { Platform, Share } from 'react-native';
+import { SheetManager } from 'react-native-actions-sheet';
+
+import { copyText } from '@/components/copy-text';
+
+import { linksOf } from './note-parts';
+import { openAddress } from './open-address';
+
+const mostLinks = 3;
+
+export const copyNote = (body: string): void => void copyText(body, 'Note');
+
+function onlyOnPhones(body: string): readonly MenuItem[] {
+  if (Platform.OS === 'web') return [];
+  return [
+    {
+      name: 'select',
+      label: 'Select a part',
+      icon: TextSelect,
+      run: () => void SheetManager.show('note-text-sheet', { payload: { body } }),
+    },
+    {
+      name: 'share',
+      label: 'Share',
+      icon: Share2,
+      run: () => void Share.share({ message: body }),
+    },
+  ];
+}
+
+export function noteMenu(body: string, others: readonly MenuItem[]): readonly MenuItem[] {
+  const links = linksOf(body).slice(0, mostLinks);
+  return [
+    ...links.map((link) => ({
+      name: `open ${link}`,
+      label: links.length > 1 ? `Open ${new URL(link).host}` : 'Open the link',
+      icon: ExternalLink,
+      run: () => void openAddress(link),
+    })),
+    { name: 'copy', label: 'Copy', icon: Copy, run: () => copyNote(body) },
+    ...onlyOnPhones(body),
+    ...others,
+  ];
+}

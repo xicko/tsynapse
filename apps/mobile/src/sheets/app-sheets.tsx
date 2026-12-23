@@ -9,6 +9,7 @@ import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
+import { NoteTextSheet } from '@/features/notes/note-text-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
 import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
@@ -32,6 +33,7 @@ export const sheets = {
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
   'more-sheet': MoreSheet,
+  'note-text-sheet': NoteTextSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-rules-sheet': NotificationRulesSheet,

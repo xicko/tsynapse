@@ -1,6 +1,5 @@
-import type { Note } from '@tsynapse/api';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
@@ -11,11 +10,26 @@ import { useNow } from '@/time/use-now';
 
 import { NoteComposer } from './note-composer';
 import { NoteRow } from './note-row';
+import { noteRows, waitingRows, type NoteListRow } from './note-rows';
 import { useNotes } from './notes-queries';
 import { WaitingRow } from './waiting/waiting-row';
-import { mostWaiting, useWaitingStore, type WaitingNote } from './waiting/waiting-store';
+import { mostWaiting, useWaitingStore } from './waiting/waiting-store';
 
-type Row = { readonly id: string } & ({ readonly waiting: WaitingNote } | { readonly note: Note });
+function DayName({ children }: { readonly children: string }) {
+  return (
+    <Text
+      role="heading"
+      pt="$4"
+      pb="$1"
+      text="center"
+      fontSize="$2"
+      fontWeight="600"
+      color="$textMuted"
+    >
+      {children}
+    </Text>
+  );
+}
 
 export function NotesScreen() {
   const { hubUrl } = useHub();
@@ -24,14 +38,31 @@ export function NotesScreen() {
   const waiting = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
   const { current, devices } = useTailnetDevices();
   const now = useNow();
-  const rowsOf = (items: readonly Note[]): readonly Row[] => [
-    ...waiting.map((note) => ({ id: note.id, waiting: note })).reverse(),
-    ...items.map((note) => ({ id: note.id, note })),
-  ];
+  const nameOf = (deviceId: string) => devices.find(({ id }) => id === deviceId)?.displayName;
+
   const send = (body: string) => {
     useWaitingStore.getState().add(hubUrl, body);
     setText('');
     notes.showNewest();
+  };
+  const editAgain = (body: string) => setText(text ? `${body}\n${text}` : body);
+
+  const renderRow = (row: NoteListRow) => {
+    if ('day' in row) return <DayName>{row.day}</DayName>;
+    if ('waiting' in row) {
+      return <WaitingRow note={row.waiting} endsRun={row.endsRun} onEdit={editAgain} />;
+    }
+    const { note, startsRun, endsRun } = row;
+    return (
+      <NoteRow
+        note={note}
+        sender={nameOf(note.deviceId)}
+        own={note.deviceId === current?.id}
+        startsRun={startsRun}
+        endsRun={endsRun}
+        now={now}
+      />
+    );
   };
 
   return (
@@ -43,7 +74,7 @@ export function NotesScreen() {
       >
         <View
           flex={1}
-          mb="$4"
+          mb="$3"
           rounded="$5"
           borderWidth={1}
           borderColor="$borderColor"
@@ -59,26 +90,11 @@ export function NotesScreen() {
               title: 'No notes yet',
               message: 'What you write here reaches every device on your tailnet.',
             }}
-            countNew={(waiting) => `${waiting} new note${waiting === 1 ? '' : 's'}`}
+            countNew={(count) => `${count} new note${count === 1 ? '' : 's'}`}
             gap={0}
-            rowsOf={rowsOf}
-            keyOf={({ id }) => id}
-            renderRow={(row) =>
-              'waiting' in row ? (
-                <WaitingRow
-                  note={row.waiting}
-                  sender={current?.displayName}
-                  onEdit={(body) => setText(text ? `${body}\n${text}` : body)}
-                />
-              ) : (
-                <NoteRow
-                  note={row.note}
-                  sender={devices.find(({ id }) => id === row.note.deviceId)?.displayName}
-                  own={row.note.deviceId === current?.id}
-                  now={now}
-                />
-              )
-            }
+            rowsOf={(items) => [...waitingRows(waiting), ...noteRows(items, now)]}
+            keyOf={({ key }) => key}
+            renderRow={renderRow}
           />
         </View>
         <NoteComposer

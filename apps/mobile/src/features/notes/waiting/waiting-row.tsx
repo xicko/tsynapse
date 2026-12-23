@@ -1,22 +1,22 @@
+import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, confirm } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { CopyButton } from '@/features/devices/copy-button';
 
 import { BinButton } from '../bin-button';
-import { NoteCard } from '../note-card';
+import { NoteBubble } from '../note-bubble';
+import { noteMenu } from '../note-menu';
 
 import { useWaitingStore, type WaitingNote } from './waiting-store';
 
 type WaitingRowProps = {
   readonly note: WaitingNote;
-  readonly sender: string | undefined;
+  readonly endsRun: boolean;
   readonly onEdit: (body: string) => void;
 };
 
-function stateOf(problem: string | undefined, away: boolean): string {
-  if (problem) return 'Not sent';
-  return away ? 'Waiting for the hub' : 'Sending…';
-}
-
-export function WaitingRow({ note, sender, onEdit }: WaitingRowProps) {
+export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
   const { id, body, problem } = note;
   const away = useWaitingStore((state) => state.away);
   const { remove, tryAgain } = useWaitingStore.getState();
@@ -34,29 +34,46 @@ export function WaitingRow({ note, sender, onEdit }: WaitingRowProps) {
     onEdit(body);
     remove(id);
   };
+  const others = [
+    { name: 'edit', label: 'Edit', icon: Pencil, run: edit },
+    {
+      name: 'discard',
+      label: 'Discard',
+      icon: Trash2,
+      danger: true,
+      run: () => void discard(),
+    },
+  ];
 
   return (
-    <NoteCard
-      sender={sender ?? 'This device'}
-      own
-      state={stateOf(problem, away)}
+    <NoteBubble
       body={body}
-      problem={problem}
-      actions={
+      own
+      sender="You"
+      startsRun={false}
+      endsRun={endsRun || problem !== undefined}
+      foot={endsRun && !problem ? (away ? 'Waiting for the hub' : 'Sending…') : undefined}
+      menu={noteMenu(body, others)}
+      tools={
         <>
-          {problem ? (
-            <>
-              <Button look="ghost" onPress={() => tryAgain(id)}>
-                Try again
-              </Button>
-              <Button look="ghost" onPress={edit}>
-                Edit
-              </Button>
-            </>
-          ) : null}
+          <CopyButton iconOnly label="Copy note" text={body} />
           <BinButton label="Discard note" onPress={() => void discard()} />
         </>
       }
-    />
+    >
+      {problem ? (
+        <YStack items="flex-end" gap="$1">
+          <Text role="alert" fontSize="$2" color="$dangerText" text="right">
+            {`Not sent. ${problem}`}
+          </Text>
+          <XStack gap="$2">
+            <Button look="ghost" onPress={edit}>
+              Edit
+            </Button>
+            <Button onPress={() => tryAgain(id)}>Try again</Button>
+          </XStack>
+        </YStack>
+      ) : null}
+    </NoteBubble>
   );
 }
