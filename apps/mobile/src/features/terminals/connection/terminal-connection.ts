@@ -1,4 +1,5 @@
 import type { Bytes } from './bytes';
+import { createInputQueue } from './input-queue';
 import { parseNotice, type Replay } from './notices';
 
 const readyTimeout = 10_000;
@@ -7,7 +8,6 @@ const staleAfter = 35_000;
 const firstDelay = 1_000;
 const longestDelay = 30_000;
 const redrawDelay = 150;
-const largestMessage = 64 * 1024;
 const largestSide = 1000;
 
 const invalidMessage = 1008;
@@ -23,6 +23,8 @@ export type ConnectionState =
     }
   | { readonly kind: 'exited'; readonly exitCode: number };
 
+export type StreamAddress = (options: { readonly takeover: boolean }) => string;
+
 type Handlers = {
   readonly onReplay: (stream: number, replay: Replay) => void;
   readonly onOutput: (stream: number, bytes: Uint8Array) => void;
@@ -30,7 +32,7 @@ type Handlers = {
 };
 
 export type TerminalConnection = {
-  readonly start: (size: TerminalSize) => void;
+  readonly start: (size: TerminalSize, options?: { readonly takeover: boolean }) => void;
   readonly stop: () => void;
   readonly refresh: () => void;
   readonly setActive: (active: boolean) => void;
@@ -57,7 +59,10 @@ function clamp({ columns, rows }: TerminalSize): TerminalSize {
   return { columns: clampSide(columns), rows: clampSide(rows) };
 }
 
-export function createTerminalConnection(url: string, handlers: Handlers): TerminalConnection {
+export function createTerminalConnection(
+  addressOf: StreamAddress,
+  handlers: Handlers,
+): TerminalConnection {
   const listeners = new Set<() => void>();
   let state: ConnectionState = { kind: 'idle' };
   let socket: WebSocket | undefined;
@@ -67,7 +72,10 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
   let failures = 0;
   let heardAt = 0;
   let active = true;
+  let takeover = true;
   let size: TerminalSize = { columns: 80, rows: 24 };
+
+  const input = createInputQueue((part) => socket?.send(part));
 
   const isLive = () => ['connecting', 'open', 'waiting'].includes(state.kind);
 
@@ -82,6 +90,7 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
     clearTimeout(redraw);
     const released = socket;
     socket = undefined;
+    input.clear();
     released?.close();
   }
 
@@ -125,17 +134,20 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
     timer = setTimeout(() => (active ? connect() : lose()), quietLimit);
   }
 
+  function open(replay: Replay) {
+    failures = 0;
+    takeover = false;
+    become({ kind: 'open' });
+    handlers.onReplay(stream, replay);
+    if (replay.complete) tell(size);
+    else askForRedraw();
+  }
+
   function receiveText(text: string) {
     const notice = parseNotice(text);
-    if (notice?.exitCode !== undefined) {
-      finish({ kind: 'exited', exitCode: notice.exitCode });
-    } else if (notice) {
-      failures = 0;
-      become({ kind: 'open' });
-      handlers.onReplay(stream, notice.replay);
-      if (notice.replay.complete) tell(size);
-      else askForRedraw();
-    }
+    if (notice?.kind === 'exit') finish({ kind: 'exited', exitCode: notice.exitCode });
+    else if (notice?.kind === 'input') input.allow(notice.room);
+    else if (notice) open(notice.replay);
   }
 
   function end(code: number | undefined) {
@@ -151,7 +163,7 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
     become({ kind: 'connecting' });
     let opened: WebSocket;
     try {
-      opened = new WebSocket(url);
+      opened = new WebSocket(addressOf({ takeover }));
     } catch {
       lose();
       return;
@@ -173,8 +185,9 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
   }
 
   return {
-    start: (first) => {
+    start: (first, options) => {
       size = clamp(first);
+      if (state.kind === 'idle') takeover = options?.takeover ?? true;
       if (state.kind === 'idle' || isLive()) connect();
     },
     stop: () => {
@@ -187,6 +200,7 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
     setActive: (next) => {
       if (active === next) return;
       active = next;
+      if (!active) takeover = false;
       if (!isLive()) return;
       if (active) connect();
       else if (state.kind !== 'open') lose();
@@ -199,13 +213,13 @@ export function createTerminalConnection(url: string, handlers: Handlers): Termi
       if (state.kind === 'connecting' || state.kind === 'open') lose();
     },
     takeBack: () => {
-      if (isLive() || state.kind === 'replaced' || state.kind === 'refused') connect();
+      if (!isLive() && state.kind !== 'replaced' && state.kind !== 'refused') return;
+      takeover = true;
+      connect();
     },
     send: (bytes) => {
       if (state.kind !== 'open') return false;
-      for (let start = 0; start < bytes.length; start += largestMessage) {
-        socket?.send(bytes.slice(start, start + largestMessage));
-      }
+      input.add(bytes);
       return true;
     },
     resize: (next) => {

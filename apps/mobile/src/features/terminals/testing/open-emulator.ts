@@ -56,8 +56,12 @@ export function openEmulator(host = createHost(), chosen: Partial<EmulatorSettin
     field,
     run,
     settle,
-    begin: (stream: number, bytes = 0, complete = true) =>
-      run({ do: 'begin', stream, replay: { bytes, complete } }),
+    begin: (stream: number, bytes = 0, modes?: string) =>
+      run({
+        do: 'begin',
+        stream,
+        replay: { bytes, complete: modes === undefined, modes: modes ?? '' },
+      }),
     print: async (stream: number, text: string) => {
       run({ do: 'write', stream, base64: encode(text) });
       await settle();

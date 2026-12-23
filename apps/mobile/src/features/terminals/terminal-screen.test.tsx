@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { Dimensions } from 'react-native';
 
+import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 
@@ -33,6 +34,7 @@ const two = createTerminal('two', { nodeId: laptop.id, directory: '/srv/site' })
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const pressLater = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
+const pressTab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
 const header = (name: string) => screen.findByRole('button', { name: `Terminal: ${name}` });
 
 beforeEach(() => {
@@ -100,8 +102,8 @@ describe('opening', () => {
       columns: 47,
       rows: 30,
     });
-    expect(streamOf('one').url).toBe(
-      'ws://hub.test:7420/api/v1/terminals/one/stream?window=262144',
+    expect(streamOf('one').url).toMatch(
+      /^ws:\/\/hub\.test:7420\/api\/v1\/terminals\/one\/stream\?window=262144&viewer=app-[a-z\d]+&takeover=true$/,
     );
   });
 
@@ -154,6 +156,7 @@ describe('opening', () => {
 });
 
 describe('several terminals', () => {
+  const appState = installFakeAppState();
   beforeEach(() => answerTerminals(hub, [one, two]));
 
   test('keep running while another one is shown', async () => {
@@ -181,9 +184,30 @@ describe('several terminals', () => {
     }
     expect(emulators()).toHaveLength(3);
     expect(streamsOf('a').map(({ closed }) => closed)).toEqual([true, false]);
+    expect(streamOf('a').url).toMatch(/&takeover=false$/);
     connectTo('a');
     act(() => streamOf('a').receive(new Uint8Array(4096).buffer));
     expect(streamOf('a').sent).toContain('{"acknowledged":4096}');
+  });
+
+  test('are not taken from another device when the app comes back', async () => {
+    await openTerminalTab(hub, 'one');
+    fireEvent.press(await header('desk'));
+    await pressLater(/^laptop, since/);
+    await header('laptop');
+    connectTo('two');
+    pressTab('Devices');
+    appState.change('background');
+    appState.change('active');
+    for (const id of ['one', 'two']) {
+      expect(streamsOf(id)).toHaveLength(2);
+      expect(streamOf(id).url).toMatch(/&takeover=false$/);
+    }
+    act(() => streamOf('two').end(4001));
+    pressTab('Terminals');
+    expect(await screen.findByText('Open somewhere else')).toBeOnTheScreen();
+    press('Take it back');
+    expect(streamOf('two').url).toMatch(/&takeover=true$/);
   });
 
   test('that one ended is read again from the hub', async () => {

@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { fromCharacters, toBase64 } from '../connection/bytes';
 import {
   createTerminalConnection,
+  type StreamAddress,
   type TerminalConnection,
   type TerminalSize,
 } from '../connection/terminal-connection';
@@ -13,7 +14,7 @@ import { createHolds, takeModifiers, type HoldsStore } from '../key-bar/holds';
 const encoder = new TextEncoder();
 
 type SessionOptions = {
-  readonly url: string;
+  readonly addressOf: StreamAddress;
   readonly stillExists: () => Promise<boolean>;
 };
 
@@ -29,14 +30,14 @@ export type TerminalSession = {
   readonly receiveBinary: (characters: string) => void;
 };
 
-export function createTerminalSession({ url, stillExists }: SessionOptions): TerminalSession {
+export function createTerminalSession({ addressOf, stillExists }: SessionOptions): TerminalSession {
   const view: RefObject<EmulatorHandle | null> = { current: null };
   const holds = createHolds();
   let ready = false;
   const run = (command: EmulatorCommand) => {
     if (ready) view.current?.run(command);
   };
-  const connection = createTerminalConnection(url, {
+  const connection = createTerminalConnection(addressOf, {
     stillExists,
     onReplay: (stream, replay) => run({ do: 'begin', stream, replay }),
     onOutput: (stream, bytes) => run({ do: 'write', stream, base64: toBase64(bytes) }),

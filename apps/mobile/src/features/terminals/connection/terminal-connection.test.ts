@@ -3,7 +3,8 @@ import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 import { fromCharacters } from './bytes';
 import { createTerminalConnection } from './terminal-connection';
 
-const url = 'ws://hub.test:7420/api/v1/terminals/one/stream';
+const addressOf = ({ takeover }: { readonly takeover: boolean }) =>
+  `ws://hub.test:7420/api/v1/terminals/one/stream?takeover=${takeover}`;
 const size = { columns: 80, rows: 24 };
 const original = globalThis.WebSocket;
 const handlers = {
@@ -14,15 +15,16 @@ const handlers = {
 
 const socket = () => lastSocket('/terminals/one/stream');
 const sockets = () => FakeSocket.opened.length;
-const replay = (bytes = 0, complete = true) =>
-  socket().receive(JSON.stringify({ replay: { bytes, complete } }));
+const replay = (bytes = 0, complete = true, modes = '') =>
+  socket().receive(JSON.stringify({ replay: { bytes, complete, modes } }));
+const allow = (input: number) => socket().receive(JSON.stringify({ input }));
 const output = (text: string) => socket().receive(fromCharacters(text).buffer);
 const told = () =>
   socket().sent.map((sent): unknown => (typeof sent === 'string' ? JSON.parse(sent) : sent));
 const settle = () => jest.advanceTimersByTimeAsync(0);
 
 function start() {
-  const connection = createTerminalConnection(url, handlers);
+  const connection = createTerminalConnection(addressOf, handlers);
   connection.start(size);
   return connection;
 }
@@ -30,6 +32,7 @@ function start() {
 function open() {
   const connection = start();
   replay();
+  allow(1_048_576);
   return connection;
 }
 
@@ -55,7 +58,7 @@ describe('opening', () => {
     expect(told()).toEqual([]);
     replay(12);
     expect(connection.getState()).toEqual({ kind: 'open' });
-    expect(handlers.onReplay).toHaveBeenCalledWith(1, { bytes: 12, complete: true });
+    expect(handlers.onReplay).toHaveBeenCalledWith(1, { bytes: 12, complete: true, modes: '' });
     expect(told()).toEqual([size]);
   });
 
@@ -170,6 +173,34 @@ describe('input', () => {
     expect(parts.map(({ length }) => length)).toEqual([65_536, 65_536, 65_536, 3_392]);
     expect(parts.flatMap((part) => [...part])).toEqual([...pasted]);
   });
+
+  test('waits in the app until the hub has room, and does not hold up anything else', () => {
+    const connection = start();
+    replay();
+    expect(connection.send(fromCharacters('abcdef'))).toBe(true);
+    connection.send(fromCharacters('gh'));
+    expect(told()).toEqual([size]);
+    output('drawn');
+    connection.acknowledge(1, 5);
+    connection.resize({ columns: 100, rows: 30 });
+    const others = [size, { acknowledged: 5 }, { columns: 100, rows: 30 }];
+    expect(told()).toEqual(others);
+    allow(4);
+    expect(told()).toEqual([...others, fromCharacters('abcd')]);
+    allow(100);
+    expect(told().slice(4)).toEqual([fromCharacters('ef'), fromCharacters('gh')]);
+  });
+
+  test('that waited is not typed after the connection was lost', () => {
+    const connection = start();
+    replay();
+    connection.send(fromCharacters('rm'));
+    socket().drop();
+    jest.advanceTimersByTime(1_000);
+    replay();
+    allow(100);
+    expect(told()).toEqual([size]);
+  });
 });
 
 describe('the size', () => {
@@ -256,6 +287,55 @@ describe('a lost connection', () => {
     connection.setActive(false);
     connection.setActive(true);
     expect(sockets()).toBe(2);
+  });
+});
+
+describe('a terminal that may be in use on another device', () => {
+  const takesOver = () => socket().url.endsWith('takeover=true');
+
+  test('is taken when it was chosen here, and by no connection after that', () => {
+    const connection = start();
+    expect(takesOver()).toBe(true);
+    socket().drop();
+    jest.advanceTimersByTime(1_000);
+    expect(takesOver()).toBe(true);
+    replay();
+    connection.refresh();
+    expect(takesOver()).toBe(false);
+    replay();
+    socket().drop();
+    jest.advanceTimersByTime(1_000);
+    expect(takesOver()).toBe(false);
+    connection.start({ columns: 40, rows: 12 });
+    expect(takesOver()).toBe(false);
+  });
+
+  test('stays there when the app comes back, until the person takes it', () => {
+    const connection = open();
+    connection.setActive(false);
+    connection.setActive(true);
+    expect(sockets()).toBe(2);
+    expect(takesOver()).toBe(false);
+    socket().end(4001);
+    expect(connection.getState()).toEqual({ kind: 'replaced' });
+    connection.takeBack();
+    expect(takesOver()).toBe(true);
+    replay();
+    connection.checkNow();
+    connection.refresh();
+    expect(takesOver()).toBe(false);
+  });
+
+  test('is not taken by a choice from before the app was away', () => {
+    const connection = start();
+    connection.setActive(false);
+    connection.setActive(true);
+    expect(takesOver()).toBe(false);
+  });
+
+  test('is not taken by a connection that only keeps it open', () => {
+    createTerminalConnection(addressOf, handlers).start(size, { takeover: false });
+    expect(takesOver()).toBe(false);
   });
 });
 
@@ -364,7 +444,12 @@ test('an emulator that starts again gets the replay again', () => {
 
 test('text the hub never sends is ignored', () => {
   const connection = start();
-  for (const text of ['', '{', 'null', '[]', '{"replay":{}}', '{"replay":{"bytes":"1"}}', '{}']) {
+  const replays = [
+    '{"replay":{}}',
+    '{"replay":{"bytes":"1"}}',
+    '{"replay":{"bytes":1,"complete":true}}',
+  ];
+  for (const text of ['', '{', 'null', '[]', '{}', '{"input":"1"}', ...replays]) {
     socket().receive(text);
   }
   expect(connection.getState()).toEqual({ kind: 'connecting' });

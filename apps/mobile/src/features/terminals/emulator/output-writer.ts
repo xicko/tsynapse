@@ -5,14 +5,12 @@ import type { Replay } from '../connection/notices';
 const reportAfter = 32 * 1024;
 const escapeByte = 0x1b;
 const newlineByte = 0x0a;
-const encoder = new TextEncoder();
-const reset = encoder.encode('\x1bc');
-const clear = encoder.encode('\x18\x1b[m\x1b[H\x1b[2J\x1b[3J');
+const reset = '\x1bc';
 
 type OutputWriter = {
   readonly begin: (stream: number, replay: Replay) => void;
   readonly write: (stream: number, bytes: Uint8Array) => void;
-  readonly isReplaying: () => boolean;
+  readonly readsOldOutput: () => boolean;
 };
 
 function withoutBrokenStart(bytes: Uint8Array): Uint8Array {
@@ -27,8 +25,16 @@ export function createOutputWriter(
   let current = 0;
   let seenBefore = 0;
   let isCut = false;
-  let replaying = false;
+  let old = false;
   let unreported = 0;
+
+  function writeOld(output: string | Uint8Array, onDone?: () => void) {
+    terminal.write('', () => (old = true));
+    terminal.write(output, () => {
+      old = false;
+      onDone?.();
+    });
+  }
 
   function report(stream: number, count: number) {
     if (stream !== current) return;
@@ -38,32 +44,24 @@ export function createOutputWriter(
     unreported = 0;
   }
 
-  function put(stream: number, bytes: Uint8Array, endsReplay: boolean) {
-    const shown = isCut ? withoutBrokenStart(bytes) : bytes;
-    isCut = false;
-    terminal.write(shown, () => {
-      if (stream === current && endsReplay) replaying = false;
-      report(stream, bytes.length);
-    });
-  }
-
   return {
-    begin: (stream, { bytes, complete }) => {
+    begin: (stream, { bytes, complete, modes }) => {
       current = stream;
       seenBefore = bytes;
       isCut = !complete;
       unreported = 0;
-      terminal.write(complete ? reset : clear, () => {
-        if (stream === current) replaying = bytes > 0;
-      });
+      writeOld(reset + modes);
     },
     write: (stream, bytes) => {
       if (stream !== current) return;
-      const old = Math.min(seenBefore, bytes.length);
-      seenBefore -= old;
-      if (old > 0) put(stream, bytes.subarray(0, old), seenBefore === 0);
-      if (old < bytes.length) put(stream, bytes.subarray(old), false);
+      const shown = isCut ? withoutBrokenStart(bytes) : bytes;
+      const dropped = bytes.length - shown.length;
+      const seen = Math.max(0, Math.min(seenBefore, bytes.length) - dropped);
+      isCut = false;
+      seenBefore -= Math.min(seenBefore, bytes.length);
+      if (seen > 0) writeOld(shown.subarray(0, seen));
+      terminal.write(shown.subarray(seen), () => report(stream, bytes.length));
     },
-    isReplaying: () => replaying,
+    readsOldOutput: () => old,
   };
 }

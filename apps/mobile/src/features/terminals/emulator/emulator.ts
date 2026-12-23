@@ -53,6 +53,7 @@ export function createEmulator(
   const writer = createOutputWriter(terminal, events.onWritten);
   const listening = new AbortController();
   let source: 'keys' | 'typed' | 'exact' = 'keys';
+  let pressed = false;
   let ready = false;
   let selected = false;
   let settling: ReturnType<typeof setTimeout> | undefined;
@@ -117,9 +118,11 @@ export function createEmulator(
   terminal.loadAddon(new WebLinksAddon(onLink));
   terminal.attachCustomKeyEventHandler(onShortcut);
   terminal.onBinary(events.onBinary);
+  terminal.onKey(() => (pressed = true));
   terminal.onData((text) => {
-    if (source === 'keys' && writer.isReplaying()) return;
-    events.onInput(text, source !== 'exact');
+    const isOldAnswer = source === 'keys' && !pressed && writer.readsOldOutput();
+    pressed = false;
+    if (!isOldAnswer) events.onInput(text, source !== 'exact');
   });
   terminal.onSelectionChange(() => {
     if (selected === terminal.hasSelection()) return;

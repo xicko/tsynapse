@@ -25,7 +25,10 @@ export const streamsOf = (terminalId: string) =>
   FakeSocket.opened.filter(({ url }) => url.includes(`/terminals/${terminalId}/stream`));
 
 export function connectTo(terminalId: string) {
-  act(() => streamOf(terminalId).receive('{"replay":{"bytes":0,"complete":true}}'));
+  act(() => {
+    streamOf(terminalId).receive('{"replay":{"bytes":0,"complete":true,"modes":""}}');
+    streamOf(terminalId).receive('{"input":1048576}');
+  });
 }
 
 export function textSentTo(terminalId: string): readonly string[] {

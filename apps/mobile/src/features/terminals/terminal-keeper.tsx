@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { createTerminalConnection } from './connection/terminal-connection';
-import { useStream, useStreamUrl } from './connection/use-stream';
+import { useStream, useStreamAddress } from './connection/use-stream';
 import { likelySize } from './terminal-store';
 import { useTerminalExists } from './terminals-queries';
 
@@ -13,18 +13,18 @@ type TerminalKeeperProps = {
 };
 
 export function TerminalKeeper({ terminalId, onEnd }: TerminalKeeperProps) {
-  const url = useStreamUrl(terminalId);
+  const addressOf = useStreamAddress(terminalId);
   const stillExists = useTerminalExists(terminalId);
   const window = useWindowDimensions();
   const [connection] = useState(() => {
-    const kept = createTerminalConnection(url, {
+    const kept = createTerminalConnection(addressOf, {
       stillExists,
       onReplay: () => undefined,
       onOutput: (stream, bytes) => kept.acknowledge(stream, bytes.length),
     });
     return kept;
   });
-  const start = useEffectEvent(() => connection.start(likelySize(window)));
+  const start = useEffectEvent(() => connection.start(likelySize(window), { takeover: false }));
   useStream(connection, onEnd);
 
   useEffect(() => start(), []);

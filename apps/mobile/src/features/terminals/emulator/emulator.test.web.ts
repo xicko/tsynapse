@@ -85,15 +85,25 @@ describe('a new stream', () => {
     expect(terminal.typed()).toEqual(['\x1b[A']);
   });
 
-  test('that was cut keeps the modes and starts at the first whole sequence', async () => {
-    const terminal = openEmulator();
-    terminal.begin(1);
-    await terminal.print(1, '\x1b[?1hold');
-    terminal.begin(2, 14, false);
-    await terminal.print(2, '8;5;12mnew\nnext');
+  test('that was cut has the modes of the program and starts at the first whole sequence', async () => {
+    const terminal = openEmulator(createHost(), { touch: true });
+    terminal.begin(1, 14, '\x1b[?1049h\x1b[?1h\x1b[?2004h');
+    await terminal.print(1, '8;5;12mnew\nnext');
     expect(terminal.screen()).toEqual(['next']);
     terminal.run({ do: 'press', key: 'up', modifiers: noModifiers });
-    expect(terminal.typed()).toEqual(['\x1bOA']);
+    terminal.run({ do: 'paste', text: 'one\ntwo' });
+    expect(terminal.typed()).toEqual(['\x1bOA', '\x1b[200~one\rtwo\x1b[201~']);
+  });
+
+  test('that was cut forgets the modes that a program has left meanwhile', async () => {
+    const terminal = openEmulator();
+    terminal.begin(1);
+    await terminal.print(1, '\x1b[?1h\x1b[?1049hfull screen');
+    terminal.begin(2, 9, '');
+    await terminal.print(2, '\nthe shell');
+    expect(terminal.screen()).toEqual(['the shell']);
+    terminal.run({ do: 'press', key: 'up', modifiers: noModifiers });
+    expect(terminal.typed()).toEqual(['\x1b[A']);
   });
 });
 
@@ -125,6 +135,16 @@ describe('questions of programs', () => {
     expect(terminal.typed()).toEqual([]);
     await terminal.print(1, question);
     expect(terminal.typed()).toEqual([answer]);
+  });
+
+  test('are not answered for modes that were set before a replay that was cut', async () => {
+    const terminal = openEmulator();
+    terminal.run({ do: 'focus' });
+    terminal.begin(1, 0, '\x1b[?1004h');
+    await terminal.settle();
+    expect(terminal.typed()).toEqual([]);
+    terminal.run({ do: 'blur' });
+    expect(terminal.typed()).toEqual(['\x1b[O']);
   });
 
   test('are answered again after a replay that never came to its end', async () => {
@@ -244,11 +264,24 @@ describe('input', () => {
     expect(events.onInput).not.toHaveBeenCalled();
   });
 
-  test('is still possible while a replay runs', () => {
-    const terminal = openEmulator();
-    terminal.begin(1, 6);
+  test.each([false, true])('is still possible while a replay runs, touch: %s', async (touch) => {
+    const terminal = openEmulator(createHost(), { touch });
+    terminal.begin(1, 9);
+    pressKey(terminal.field, 'Tab', 9);
+    await terminal.print(1, 'old');
+    pressKey(terminal.field, 'Enter', 13);
     terminal.run({ do: 'press', key: 'escape', modifiers: noModifiers });
-    expect(terminal.typed()).toEqual(['\x1b']);
+    await terminal.print(1, 'old');
+    pressKey(terminal.field, 'c', 67, { ctrlKey: true });
+    expect(terminal.typed()).toEqual(['\t', '\r', '\x1b', '\x03']);
+  });
+
+  test('without a key, such as from a list of emoji, is possible while a replay runs', async () => {
+    const { begin, print, field, typed } = openEmulator();
+    begin(1, 9);
+    await print(1, 'old');
+    field.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: '😀' }));
+    expect(typed()).toEqual(['😀']);
   });
 });
 
@@ -287,7 +320,7 @@ test('the text field has the name of the terminal', () => {
 
 test('after it was disposed nothing is reported any more', async () => {
   const { host, emulator, events, run, settle } = openEmulator();
-  run({ do: 'begin', stream: 1, replay: { bytes: 0, complete: true } });
+  run({ do: 'begin', stream: 1, replay: { bytes: 0, complete: true, modes: '' } });
   run({ do: 'write', stream: 1, base64: btoa('x'.repeat(40_000)) });
   emulator.dispose();
   resizeHost(host, 20, 20);

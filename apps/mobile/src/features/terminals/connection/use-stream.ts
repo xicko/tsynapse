@@ -3,14 +3,18 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
 import { useHub } from '@/hub/hub-session';
 
-import type { ConnectionState, TerminalConnection } from './terminal-connection';
+import type { ConnectionState, StreamAddress, TerminalConnection } from './terminal-connection';
 import { useLifecycle } from './use-lifecycle';
+import { viewerName } from './viewer-name';
 
 const outputWindow = 256 * 1024;
 
-export function useStreamUrl(terminalId: string): string {
+export function useStreamAddress(terminalId: string): StreamAddress {
   const { hubUrl } = useHub();
-  return socketUrl(hubUrl, `/terminals/${terminalId}/stream?window=${outputWindow}`);
+  return ({ takeover }) => {
+    const options = `window=${outputWindow}&viewer=${viewerName}&takeover=${takeover}`;
+    return socketUrl(hubUrl, `/terminals/${terminalId}/stream?${options}`);
+  };
 }
 
 export function useStream(connection: TerminalConnection, onEnd: () => void): ConnectionState {

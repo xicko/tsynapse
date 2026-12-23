@@ -7,7 +7,7 @@ import { View } from 'tamagui';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { useStream, useStreamUrl } from '../connection/use-stream';
+import { useStream, useStreamAddress } from '../connection/use-stream';
 import { emulatorTheme } from '../emulator/emulator-theme';
 import EmulatorView from '../emulator/emulator-view';
 import { KeyBar } from '../key-bar/key-bar';
@@ -66,9 +66,9 @@ export function TerminalPane({
   onLeave,
   onFocusOut,
 }: TerminalPaneProps) {
-  const url = useStreamUrl(terminal.id);
+  const addressOf = useStreamAddress(terminal.id);
   const stillExists = useTerminalExists(terminal.id);
-  const [session] = useState(() => createTerminalSession({ url, stillExists }));
+  const [session] = useState(() => createTerminalSession({ addressOf, stillExists }));
   const { connection, holds, view, run } = session;
   const state = useStream(connection, onEnd);
   const themeName = useThemeStore(({ theme }) => theme);

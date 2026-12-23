@@ -5,13 +5,13 @@ import { pressModifier } from '../key-bar/holds';
 
 import { createTerminalSession } from './terminal-session';
 
-const url = 'ws://hub.test:7420/api/v1/terminals/one/stream';
+const addressOf = () => 'ws://hub.test:7420/api/v1/terminals/one/stream';
 const size = { columns: 80, rows: 24 };
 const original = globalThis.WebSocket;
 const run = jest.fn();
 
 function openSession() {
-  const session = createTerminalSession({ url, stillExists: () => Promise.resolve(true) });
+  const session = createTerminalSession({ addressOf, stillExists: () => Promise.resolve(true) });
   session.view.current = { run };
   return session;
 }
@@ -19,7 +19,8 @@ function openSession() {
 function start() {
   const session = openSession();
   session.start(size);
-  lastSocket('/stream').receive('{"replay":{"bytes":0,"complete":true}}');
+  lastSocket('/stream').receive('{"replay":{"bytes":0,"complete":true,"modes":""}}');
+  lastSocket('/stream').receive('{"input":1048576}');
   run.mockClear();
   return session;
 }
