@@ -1,6 +1,8 @@
-import type { BackgroundServices, ServiceState } from 'tsynapse-native';
+import type { ServiceState } from 'tsynapse-native';
 
 import { clockTime } from '@/time/format-time';
+
+import { allowAccess, allowBattery, allowMessages, type Repair, sendWaiting } from './repairs';
 
 const longWait = 15 * 60_000;
 
@@ -11,7 +13,7 @@ export type Trouble = {
   readonly title: string;
   readonly reason: string;
   readonly action: string;
-  readonly repair: (services: BackgroundServices) => boolean | Promise<void> | undefined;
+  readonly repair: Repair;
 };
 
 export function troublesOf(state: ServiceState, now: number): readonly Trouble[] {
@@ -23,7 +25,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       title: 'This phone does not send its notifications',
       reason: 'Android does not let tsynapse read them.',
       action: 'Allow access',
-      repair: (services) => services.openMirrorSettings(),
+      repair: allowAccess,
     });
   }
   if (waiting > 0 && waitingSince !== null && now - waitingSince > longWait) {
@@ -32,10 +34,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       title: `${waiting} ${waiting === 1 ? 'notification waits' : 'notifications wait'} since ${clockTime(waitingSince, now)}`,
       reason: 'The phone tries again by itself.',
       action: 'Send now',
-      repair: (services) => {
-        services.sendWaiting();
-        return undefined;
-      },
+      repair: sendWaiting,
     });
   }
   if (!state.notificationsAllowed) {
@@ -44,7 +43,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       title: 'Messages cannot appear on this phone',
       reason: 'Android does not let tsynapse show notifications.',
       action: 'Allow messages',
-      repair: (services) => services.allowNotifications(),
+      repair: allowMessages,
     });
   }
   if (!state.batteryUnrestricted) {
@@ -53,7 +52,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       title: 'Android may stop tsynapse in the background',
       reason: 'Notifications arrive late while the phone sleeps.',
       action: 'Allow it',
-      repair: (services) => services.askForUnrestrictedBattery(),
+      repair: allowBattery,
     });
   }
   return troubles;

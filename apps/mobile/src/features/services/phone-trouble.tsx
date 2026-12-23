@@ -8,8 +8,8 @@ import { pageEdge } from '@/components/page-column';
 import { useNow } from '@/time/use-now';
 
 import { useHiddenTroubles } from './hidden-troubles';
-import { openScreen } from './open-screen';
 import { troublesOf, type Trouble } from './phone-troubles';
+import { runRepair } from './repairs';
 import { useOccasionalServiceState } from './service-state';
 
 type TroubleCardProps = {
@@ -71,16 +71,11 @@ function Watched({ services }: { readonly services: BackgroundServices }) {
   const [first] = shown;
   if (!first) return null;
 
-  const repair = () => {
-    const result = first.repair(services);
-    if (typeof result === 'boolean') openScreen(() => result);
-    else void Promise.resolve(result).then(refresh, refresh);
-  };
   return (
     <TroubleCard
       trouble={first}
       more={shown.length - 1}
-      onRepair={repair}
+      onRepair={() => runRepair(first.repair, services, refresh)}
       onHide={() => hide(first.kind)}
     />
   );

@@ -1,0 +1,69 @@
+import { Button, LoadingState } from '@tsynapse/ui';
+import { Redirect, router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, Text } from 'tamagui';
+import { tsynapseNative, type BackgroundServices, type ServiceState } from 'tsynapse-native';
+
+import { PageColumn, pageEdge } from '@/components/page-column';
+import { lastTab } from '@/navigation/last-tab';
+
+import { useServiceState } from '../service-state';
+import { finishSetup, firstSteps, isSetUp } from './first-steps';
+import { StepCard } from './step-card';
+
+function Leave() {
+  const focused = useIsFocused();
+  useEffect(finishSetup, []);
+  return focused ? <Redirect href={`/${lastTab()}`} /> : null;
+}
+
+type StepsProps = {
+  readonly services: BackgroundServices;
+  readonly state: ServiceState;
+  readonly onChanged: () => void;
+};
+
+function Steps({ services, state, onChanged }: StepsProps) {
+  const [wasSetUp] = useState(() => isSetUp(state));
+  if (wasSetUp) return <Leave />;
+  const next = firstSteps.find(({ isDone }) => !isDone(state));
+  const goOn = () => {
+    finishSetup();
+    router.replace(`/${lastTab()}`);
+  };
+  return (
+    <ScrollView bg="$background">
+      <PageColumn kind="text" py={pageEdge} gap="$4">
+        <Text color="$textMuted">
+          This phone is connected. Android asks for each of these once, and you can change them
+          later in Settings, Background Services.
+        </Text>
+        {firstSteps.map((step) => (
+          <StepCard
+            key={step.title}
+            step={step}
+            services={services}
+            done={step.isDone(state)}
+            next={step === next}
+            onChanged={onChanged}
+          />
+        ))}
+        <Button look={next ? 'ghost' : 'primary'} onPress={goOn}>
+          {next ? 'Not now' : 'Start'}
+        </Button>
+      </PageColumn>
+    </ScrollView>
+  );
+}
+
+function Setup({ services }: { readonly services: BackgroundServices }) {
+  const { data: state, error, refresh } = useServiceState(services);
+  if (state) return <Steps services={services} state={state} onChanged={refresh} />;
+  if (error) return <Leave />;
+  return <LoadingState message="Reading the settings of this phone…" />;
+}
+
+export function SetupScreen() {
+  const { services } = tsynapseNative;
+  return services ? <Setup services={services} /> : <Leave />;
+}

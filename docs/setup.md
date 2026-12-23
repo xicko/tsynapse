@@ -76,7 +76,7 @@ cd apps/mobile
 npx expo run:android --variant release --device
 ```
 
-Turn on Tailscale on the phone. On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The rest is under **Settings > Background Services**.
+Turn on Tailscale on the phone. On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The app then leads once through the three permissions it needs. They stay under **Settings > Background Services**.
 
 For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`. The hub finds the key by itself. With several keys in that folder it uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
