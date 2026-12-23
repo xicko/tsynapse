@@ -1,0 +1,188 @@
+import type { Terminal } from '@tsynapse/api';
+import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
+import { HeaderButton } from '@tsynapse/ui';
+import { router, Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useRef, useState, type Ref } from 'react';
+import { ScrollView, useWindowDimensions, type View as NativeView } from 'react-native';
+import { Button, Text, View, XStack } from 'tamagui';
+
+import { useComputers } from '@/features/agents/use-computers';
+import { showFailure } from '@/hub/show-failure';
+import { QueryView } from '@/queries/query-view';
+
+import { TerminalPane } from './pane/terminal-pane';
+import { changePane, dropPane, showPane, type Pane } from './panes';
+import { TerminalChoices } from './terminal-choices';
+import { askForFolder } from './terminal-folder-sheet';
+import { showOptions } from './terminal-options-sheet';
+import { likelySize } from './terminal-store';
+import { chooseTerminal } from './terminals-sheet';
+import { useOpenTerminal, useTerminals } from './terminals-queries';
+
+const widestList = 640;
+
+type SelectorProps = {
+  readonly ref: Ref<NativeView>;
+  readonly name: string;
+  readonly onPress: () => void;
+};
+
+function TerminalSelector({ ref, name, onPress }: SelectorProps) {
+  return (
+    <Button
+      ref={ref}
+      chromeless
+      height={44}
+      px="$3"
+      maxW="100%"
+      aria-label={`Terminal: ${name}`}
+      onPress={onPress}
+    >
+      <XStack items="center" gap="$2" maxW="100%">
+        <Text shrink={1} fontWeight="600" numberOfLines={1}>
+          {name}
+        </Text>
+        <View shrink={0}>
+          <ChevronDown size={16} />
+        </View>
+      </XStack>
+    </Button>
+  );
+}
+
+function showTerminal(id: string | undefined) {
+  router.setParams({ id });
+}
+
+type TerminalsProps = {
+  readonly terminals: readonly Terminal[];
+  readonly activeId: string | undefined;
+};
+
+function Terminals({ terminals, activeId }: TerminalsProps) {
+  const [panes, setPanes] = useState<readonly Pane[]>([]);
+  const [returns, setReturns] = useState(0);
+  const selector = useRef<NativeView>(null);
+  const window = useWindowDimensions();
+  const computers = useComputers();
+  const open = useOpenTerminal();
+  const openingOn = open.isPending ? open.variables?.nodeId : undefined;
+
+  const wanted = terminals.find(({ id }) => id === activeId);
+  const next = wanted ? showPane(panes, wanted) : panes;
+  if (next !== panes) setPanes(next);
+  const active = next.find(({ terminal }) => terminal.id === activeId);
+  const titles = Object.fromEntries(next.map(({ terminal, title }) => [terminal.id, title]));
+
+  const leave = (terminalId: string) => {
+    setPanes((current) => dropPane(current, terminalId));
+    if (terminalId === activeId) showTerminal(undefined);
+  };
+
+  const openOn = (nodeId: string) =>
+    open.mutate(
+      { nodeId, ...likelySize(window) },
+      {
+        onSuccess: ({ id }) => showTerminal(id),
+        onError: (error) =>
+          showFailure(`Could not open a terminal on ${computers.nameOf(nodeId)}`, error),
+      },
+    );
+
+  const openInFolder = (nodeId: string) =>
+    askForFolder({ nodeId, computer: computers.nameOf(nodeId), onOpened: showTerminal });
+
+  const choose = async () => {
+    const choice = await chooseTerminal({ activeId, titles });
+    if (choice?.kind === 'show') showTerminal(choice.terminalId);
+    else if (choice?.kind === 'closed') leave(choice.terminalId);
+    else if (choice?.kind === 'open') openOn(choice.nodeId);
+    else if (choice?.kind === 'folder') openInFolder(choice.nodeId);
+    setReturns((count) => count + 1);
+  };
+
+  const showActiveOptions = async ({ terminal }: Pane) => {
+    const computer = computers.nameOf(terminal.nodeId);
+    if ((await showOptions({ terminalId: terminal.id, computer })) === 'closed') leave(terminal.id);
+    setReturns((count) => count + 1);
+  };
+
+  const nameOf = ({ terminal, title }: Pane) =>
+    [computers.nameOf(terminal.nodeId), title].filter(Boolean).join(' · ');
+
+  return (
+    <>
+      <Tabs.Screen
+        options={
+          active
+            ? {
+                headerTitle: () => (
+                  <TerminalSelector
+                    ref={selector}
+                    name={openingOn ? `Opening on ${computers.nameOf(openingOn)}…` : nameOf(active)}
+                    onPress={() => void choose()}
+                  />
+                ),
+                headerRight: () => (
+                  <HeaderButton
+                    label="Terminal options"
+                    icon={Settings2}
+                    onPress={() => void showActiveOptions(active)}
+                  />
+                ),
+              }
+            : { headerTitle: undefined, headerRight: undefined }
+        }
+      />
+      {active ? null : (
+        <ScrollView contentContainerStyle={{ padding: 13, alignItems: 'center' }}>
+          <View width="100%" maxW={widestList}>
+            <TerminalChoices
+              terminals={terminals}
+              titles={titles}
+              openingOn={openingOn}
+              onShow={showTerminal}
+              onClosed={leave}
+              onOpen={openOn}
+              onChooseFolder={openInFolder}
+            />
+          </View>
+        </ScrollView>
+      )}
+      {[...next]
+        .sort((a, b) => a.terminal.id.localeCompare(b.terminal.id))
+        .map((pane) => {
+          const { id, nodeId } = pane.terminal;
+          return (
+            <TerminalPane
+              key={id}
+              terminal={pane.terminal}
+              computer={computers.nameOf(nodeId)}
+              shown={pane === active}
+              returns={returns}
+              onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
+              onEnd={() => setPanes((current) => changePane(current, id, { ended: true }))}
+              onReplace={() => openOn(nodeId)}
+              onLeave={() => leave(id)}
+              onFocusOut={() => selector.current?.focus()}
+            />
+          );
+        })}
+    </>
+  );
+}
+
+export function TerminalScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return (
+    <View flex={1} bg="$background">
+      <QueryView
+        query={useTerminals(useIsFocused())}
+        loading="Looking for your terminals…"
+        failed="Could not load your terminals"
+      >
+        {(terminals) => <Terminals terminals={terminals} activeId={id} />}
+      </QueryView>
+    </View>
+  );
+}

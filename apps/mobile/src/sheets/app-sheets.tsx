@@ -13,6 +13,9 @@ import { NotificationRulesSheet } from '@/features/notifications/notification-ru
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
+import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
+import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
+import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
 import { MoreTabsSheet } from '@/navigation/more-tabs-sheet';
 
 const sheets = {
@@ -29,6 +32,9 @@ const sheets = {
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'remote-device-sheet': RemoteDeviceSheet,
+  'terminal-folder-sheet': TerminalFolderSheet,
+  'terminal-options-sheet': TerminalOptionsSheet,
+  'terminals-sheet': TerminalsSheet,
   'upload-sheet': UploadSheet,
 };
 

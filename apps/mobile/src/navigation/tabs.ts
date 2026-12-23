@@ -6,6 +6,7 @@ import {
   Layers2,
   MessageCircle,
   MonitorSmartphone,
+  Terminal,
   TerminalSquare,
 } from '@tamagui/lucide-icons';
 
@@ -15,6 +16,7 @@ export const tabs = [
   { name: 'app-control', title: 'App Control', icon: Layers2 },
   { name: 'agents', title: 'Agents', icon: Bot },
   { name: 'shell', title: 'Shell', icon: TerminalSquare },
+  { name: 'terminal', title: 'Terminal', icon: Terminal },
   { name: 'message', title: 'Message', icon: MessageCircle },
   { name: 'storage', title: 'Storage', icon: Box },
   { name: 'crons', title: 'Crons', icon: Clock },

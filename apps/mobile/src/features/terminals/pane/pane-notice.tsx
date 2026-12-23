@@ -1,0 +1,116 @@
+import type { Node } from '@tsynapse/api';
+import { Button, Text, XStack, YStack } from 'tamagui';
+
+import { useOffline } from '@/hub/use-offline';
+
+import type { ConnectionState } from '../connection/terminal-connection';
+
+type Action = { readonly label: string; readonly onPress: () => void };
+type Notice = {
+  readonly title: string;
+  readonly message?: string;
+  readonly actions?: readonly Action[];
+};
+
+type PaneNoticeProps = {
+  readonly state: ConnectionState;
+  readonly computer: Node['name'];
+  readonly onRetry: () => void;
+  readonly onTakeBack: () => void;
+  readonly onReplace: () => void;
+  readonly onLeave: () => void;
+};
+
+function noticeOf(
+  { state, computer, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
+  offline: boolean,
+): Notice | undefined {
+  const endings = [
+    { label: 'Open a new one', onPress: onReplace },
+    { label: 'Leave', onPress: onLeave },
+  ];
+  switch (state.kind) {
+    case 'open':
+      return undefined;
+    case 'idle':
+    case 'connecting':
+      return { title: `Connecting to ${computer}…` };
+    case 'waiting':
+      return {
+        title: offline ? 'This device is offline' : 'Connection lost, trying again…',
+        message: 'What you type now is not sent.',
+        actions: [{ label: 'Try now', onPress: onRetry }],
+      };
+    case 'replaced':
+      return {
+        title: 'Open somewhere else',
+        message: 'Another window or device shows this terminal now.',
+        actions: [
+          { label: 'Take it back', onPress: onTakeBack },
+          { label: 'Leave', onPress: onLeave },
+        ],
+      };
+    case 'refused':
+      return {
+        title: 'The hub did not accept this app',
+        message: 'Update the app and the hub to the same version.',
+        actions: [
+          { label: 'Try again', onPress: onTakeBack },
+          { label: 'Leave', onPress: onLeave },
+        ],
+      };
+    case 'gone':
+      return {
+        title: 'This terminal is gone',
+        message:
+          'It was closed, the computer or the hub went away, ' +
+          'or nobody looked at it for 5 minutes.',
+        actions: endings,
+      };
+    case 'exited':
+      return {
+        title:
+          state.exitCode === 0 ? 'The shell ended' : `The shell ended with code ${state.exitCode}`,
+        actions: endings,
+      };
+  }
+}
+
+export function PaneNotice(props: PaneNoticeProps) {
+  const notice = noticeOf(props, useOffline());
+  if (!notice) return null;
+  const { title, message, actions = [] } = notice;
+  return (
+    <YStack
+      role="status"
+      position="absolute"
+      t="$2"
+      l="$2"
+      r="$2"
+      maxW={520}
+      mx="auto"
+      gap="$2"
+      p="$3"
+      rounded="$4"
+      borderWidth={1}
+      borderColor="$borderColor"
+      bg="$background"
+    >
+      <Text fontWeight="600">{title}</Text>
+      {message ? (
+        <Text fontSize="$2" color="$color10">
+          {message}
+        </Text>
+      ) : null}
+      {actions.length > 0 ? (
+        <XStack gap="$2" flexWrap="wrap">
+          {actions.map(({ label, onPress }, index) => (
+            <Button key={label} height={44} themeInverse={index === 0} onPress={onPress}>
+              {label}
+            </Button>
+          ))}
+        </XStack>
+      ) : null}
+    </YStack>
+  );
+}

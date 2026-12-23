@@ -10,6 +10,7 @@ import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
+import { terminalKeys } from '@/features/terminals/keys';
 import { withoutItem } from '@/queries/pages';
 
 export function staleQueries(event: HubEvent): readonly QueryKey[] {
@@ -21,7 +22,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'devices.synced':
       return [deviceKeys.list, deviceKeys.details];
     case 'node.updated':
-      return [nodeKeys.list, remoteKeys.connections, agentKeys.providers];
+      return [nodeKeys.list, remoteKeys.connections, agentKeys.providers, terminalKeys.list];
     case 'notification.created':
       return [notificationKeys.lists];
     case 'note.created':

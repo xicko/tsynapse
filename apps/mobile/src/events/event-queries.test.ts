@@ -10,6 +10,7 @@ import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
+import { terminalKeys } from '@/features/terminals/keys';
 import type { Page } from '@/queries/pages';
 
 import { forgetDeleted, staleQueries } from './event-queries';
@@ -39,13 +40,14 @@ const everyKey = {
   approvals: agentKeys.waitingApprovals,
   approval: agentKeys.approval('a'),
   providers: agentKeys.providers,
+  terminals: terminalKeys.list,
 } satisfies Record<string, QueryKey>;
 
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
   'device.updated': ['devices', 'device'],
   'devices.synced': ['devices', 'device', 'otherDevice'],
-  'node.updated': ['nodes', 'connections', 'providers'],
+  'node.updated': ['nodes', 'connections', 'providers', 'terminals'],
   'notification.created': ['notifications'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],

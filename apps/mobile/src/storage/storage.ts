@@ -8,4 +8,6 @@ export const storageKeys = {
   biometricLock: 'biometric-lock',
   agentsSeen: 'agents-seen',
   agentsLastStart: 'agents-last-start',
+  terminalTextSize: 'terminal-text-size',
+  terminalScreenReader: 'terminal-screen-reader',
 } as const;

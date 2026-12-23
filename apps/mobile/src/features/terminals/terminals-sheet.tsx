@@ -1,0 +1,50 @@
+import { BottomSheet } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+
+import { SheetScroll } from '@/components/sheet-scroll';
+
+import { TerminalChoices, type TerminalTitles } from './terminal-choices';
+import { useTerminals } from './terminals-queries';
+
+const sheetId = 'terminals-sheet';
+
+type TerminalChoice =
+  | { readonly kind: 'show' | 'closed'; readonly terminalId: string }
+  | { readonly kind: 'open' | 'folder'; readonly nodeId: string };
+
+type TerminalsRequest = { readonly activeId: string | undefined; readonly titles: TerminalTitles };
+
+declare module 'react-native-actions-sheet' {
+  interface Sheets {
+    'terminals-sheet': SheetDefinition<{
+      payload: TerminalsRequest;
+      returnValue: TerminalChoice | undefined;
+    }>;
+  }
+}
+
+export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoice | undefined> {
+  return SheetManager.show(sheetId, { payload: request });
+}
+
+export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
+  const terminals = useTerminals(true).data ?? [];
+  const answer = (choice: TerminalChoice) => void SheetManager.hide(sheetId, { payload: choice });
+  return (
+    <BottomSheet id={sheetId} title="Terminals">
+      <SheetScroll>
+        <TerminalChoices
+          terminals={terminals}
+          titles={payload?.titles ?? {}}
+          activeId={payload?.activeId}
+          onShow={(terminalId) => answer({ kind: 'show', terminalId })}
+          onClosed={(terminalId) => {
+            if (terminalId === payload?.activeId) answer({ kind: 'closed', terminalId });
+          }}
+          onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
+          onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
+        />
+      </SheetScroll>
+    </BottomSheet>
+  );
+}

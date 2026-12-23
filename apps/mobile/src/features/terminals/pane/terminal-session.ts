@@ -1,0 +1,63 @@
+import type { RefObject } from 'react';
+
+import { fromCharacters, toBase64 } from '../connection/bytes';
+import {
+  createTerminalConnection,
+  type TerminalConnection,
+  type TerminalSize,
+} from '../connection/terminal-connection';
+import type { EmulatorCommand, EmulatorHandle } from '../emulator/emulator-types';
+import { isOneCharacter, withModifiers, type SpecialKey } from '../emulator/key-sequence';
+import { createHolds, takeModifiers, type HoldsStore } from '../key-bar/holds';
+
+const encoder = new TextEncoder();
+
+type SessionOptions = {
+  readonly url: string;
+  readonly stillExists: () => Promise<boolean>;
+};
+
+export type TerminalSession = {
+  readonly view: RefObject<EmulatorHandle | null>;
+  readonly connection: TerminalConnection;
+  readonly holds: HoldsStore;
+  readonly run: (command: EmulatorCommand) => void;
+  readonly start: (size: TerminalSize) => void;
+  readonly press: (key: SpecialKey, shift?: boolean) => void;
+  readonly insert: (text: string) => void;
+  readonly receiveInput: (text: string, typed: boolean) => void;
+  readonly receiveBinary: (characters: string) => void;
+};
+
+export function createTerminalSession({ url, stillExists }: SessionOptions): TerminalSession {
+  const view: RefObject<EmulatorHandle | null> = { current: null };
+  const holds = createHolds();
+  let ready = false;
+  const run = (command: EmulatorCommand) => {
+    if (ready) view.current?.run(command);
+  };
+  const connection = createTerminalConnection(url, {
+    stillExists,
+    onReplay: (stream, replay) => run({ do: 'begin', stream, replay }),
+    onOutput: (stream, bytes) => run({ do: 'write', stream, base64: toBase64(bytes) }),
+  });
+  return {
+    view,
+    connection,
+    holds,
+    run,
+    start: (size) => {
+      ready = true;
+      connection.start(size);
+    },
+    press: (key, shift = false) =>
+      run({ do: 'press', key, modifiers: { ...takeModifiers(holds), shift } }),
+    insert: (text) => run({ do: 'insert', text: withModifiers(text, takeModifiers(holds)) }),
+    receiveInput: (text, typed) => {
+      const input =
+        typed && isOneCharacter(text) ? withModifiers(text, takeModifiers(holds)) : text;
+      connection.send(new Uint8Array(encoder.encode(input)));
+    },
+    receiveBinary: (characters) => connection.send(fromCharacters(characters)),
+  };
+}
