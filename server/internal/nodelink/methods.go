@@ -259,6 +259,7 @@ type AgentStart struct {
 	ApprovalPolicy string `json:"approvalPolicy"`
 	ResumeToken    string `json:"resumeToken,omitempty"`
 	LastEvent      int64  `json:"lastEvent"`
+	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 }
 
 type AgentStarted struct {
@@ -304,11 +305,14 @@ type AgentApproval struct {
 	Run       int64  `json:"run"`
 	Tool      string `json:"tool"`
 	Summary   string `json:"summary"`
+
+	AnswerSeconds int64 `json:"answerSeconds,omitempty"`
 }
 
 type AgentDecision struct {
 	Allowed bool   `json:"allowed"`
 	Reason  string `json:"reason,omitempty"`
+	Expired bool   `json:"expired,omitempty"`
 }
 
 type AgentRun struct {

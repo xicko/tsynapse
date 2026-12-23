@@ -143,7 +143,7 @@ func (s *Service) listApprovals(ctx context.Context, input *ApprovalsInput) (*co
 	if err != nil {
 		return nil, fmt.Errorf("list agent approvals: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, s.toApproval, func(row store.AgentApproval) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, toApproval, func(row store.AgentApproval) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AgentApproval]]{Body: page}, nil
 }
 
@@ -156,7 +156,7 @@ func (s *Service) getApproval(ctx context.Context, input *ApprovalPathInput) (*c
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentApproval]{Body: s.toApproval(approval)}, nil
+	return &core.Output[AgentApproval]{Body: toApproval(approval)}, nil
 }
 
 func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput) (*core.Output[AgentApproval], error) {
@@ -172,7 +172,7 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentApproval]{Body: s.toApproval(approval)}, nil
+	return &core.Output[AgentApproval]{Body: toApproval(approval)}, nil
 }
 
 func (s *Service) recordOutcome(ctx context.Context, action string, sessionID uuid.UUID, err error) {
@@ -237,6 +237,7 @@ func toSession(row store.AgentSession) AgentSession {
 		ApprovalPolicy: row.ApprovalPolicy,
 		State:          row.State,
 		Failure:        row.Failure,
+		Unanswered:     row.Unanswered,
 		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,
 		CreatedAt:      row.CreatedAt,
@@ -253,7 +254,7 @@ func toEvent(row store.AgentEvent) AgentEvent {
 	return AgentEvent{Sequence: row.Sequence, Kind: row.Kind, Text: row.Body, Tool: row.Tool, Detail: row.Detail, At: row.At}
 }
 
-func (s *Service) toApproval(row store.AgentApproval) AgentApproval {
+func toApproval(row store.AgentApproval) AgentApproval {
 	return AgentApproval{
 		ID:        row.ID.String(),
 		SessionID: row.SessionID.String(),
@@ -263,7 +264,7 @@ func (s *Service) toApproval(row store.AgentApproval) AgentApproval {
 		Reason:    row.Reason,
 		DecidedBy: row.DecidedBy,
 		CreatedAt: row.CreatedAt,
-		ExpiresAt: s.expiryOf(row),
+		ExpiresAt: row.ExpiresAt,
 		DecidedAt: row.DecidedAt,
 	}
 }

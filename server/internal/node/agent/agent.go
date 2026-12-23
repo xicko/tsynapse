@@ -25,6 +25,7 @@ import (
 const (
 	sessionLimit     = 20
 	defaultIdleLimit = 30 * time.Minute
+	defaultHaltLimit = 20 * time.Second
 )
 
 var (
@@ -61,7 +62,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		instance:  uuid.NewString(),
 		providers: providers(),
 		locate:    findProgram,
-		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit},
+		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, halt: defaultHaltLimit},
 		hub:       newHubLink(),
 		versions:  newVersions(),
 		news:      make(chan struct{}, 1),
@@ -313,8 +314,9 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 		e.boxes[request.SessionID] = box
 	}
 	box.startAfter(request.LastEvent)
-	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing, e.logger)
+	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing.with(request.AnswerSeconds), e.logger)
 	opened.directory = directory
+	opened.answerSeconds = request.AnswerSeconds
 	e.sessions[request.SessionID] = opened
 	return opened, nil
 }
@@ -352,7 +354,7 @@ func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Str
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
 	err := running.send(request.Text)
-	if err != nil {
+	if err != nil && !errors.Is(err, errHalting) {
 		running.problem("the agent did not take the last message")
 	}
 	return nil, err

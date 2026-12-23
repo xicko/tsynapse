@@ -79,6 +79,15 @@ type session struct {
 	NodeID string `json:"nodeId"`
 	Title  string `json:"title"`
 	State  string `json:"state"`
+
+	Unanswered string `json:"unanswered"`
+}
+
+func (s session) outcome(device string) string {
+	if s.State == "idle" && s.Unanswered != "" {
+		return join(" on ", "Stopped", device) + ", because nobody answered: " + s.Unanswered
+	}
+	return join(" on ", outcomes[s.State], device)
 }
 
 type approval struct {
@@ -269,7 +278,7 @@ func (r *reader) sessions() source {
 				return nil, err
 			}
 			return each(changed, func(item session) piece {
-				return piece{Message: Message{Title: item.Title, Body: join(" on ", outcomes[item.State], names[item.NodeID])}}
+				return piece{Message: Message{Title: item.Title, Body: item.outcome(names[item.NodeID])}}
 			}), nil
 		},
 	}

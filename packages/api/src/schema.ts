@@ -1007,7 +1007,7 @@ export interface components {
       readonly decidedBy?: string;
       /**
        * Format: date-time
-       * @description Without an answer until then, the answer is no
+       * @description Without an answer until then, the answer is no and the agent stops its turn
        */
       readonly expiresAt: string;
       /** Format: uuid */
@@ -1084,6 +1084,8 @@ export interface components {
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       readonly title: string;
+      /** @description The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again */
+      readonly unanswered?: string;
       /** Format: date-time */
       readonly updatedAt: string;
     };
@@ -1788,6 +1790,11 @@ export interface components {
       readonly arguments: readonly string[] | null;
     };
     readonly Settings: {
+      /**
+       * Format: int32
+       * @description How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter
+       */
+      readonly agentAnswerMinutes?: number;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
       /** Format: date-time */
@@ -1852,6 +1859,8 @@ export interface components {
       readonly timeZone?: string;
     };
     readonly UpdateSettingsInputBody: {
+      /** Format: int32 */
+      readonly agentAnswerMinutes?: number;
       readonly alertsEnabled?: boolean;
       readonly wakeEnabled?: boolean;
     };

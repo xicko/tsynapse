@@ -241,6 +241,9 @@ func (c *claudeConversation) finish(result claudeResult) {
 	spoke := c.spoke
 	c.spoke = false
 	if result.IsError || result.Subtype != "success" {
+		c.mutex.Lock()
+		clear(c.unanswered)
+		c.mutex.Unlock()
 		c.report.fail(claudeFailure(result))
 		return
 	}

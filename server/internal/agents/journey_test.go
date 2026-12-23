@@ -77,11 +77,21 @@ func TestARequestExpiresOnTheComputerToo(t *testing.T) {
 	s.startHub()
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
-	folder := computer.Folder("app")
-	id := s.start(`use Bash {"command":"make"}`, target("workshop", "claude", folder))[0].ID
-	s.waitForState(id, "idle")
-	if agenttest.Used(t, folder, "Bash") {
-		t.Fatal("the tool ran without an answer")
+	for provider, tool := range map[string]string{"claude": "Bash", "codex": "command"} {
+		folder := computer.Folder(provider)
+		id := s.start("use Bash {\"command\":\"make\"}\nsay I found another way", target("workshop", provider, folder))[0].ID
+		session := s.waitForState(id, "idle")
+		if session.Unanswered != tool || agenttest.Used(t, folder, "Bash") {
+			t.Fatalf("%s: the tool ran without an answer, or the session says that nobody answered %q", provider, session.Unanswered)
+		}
+		if said := messages(s.timeline(id)); len(said) > 0 {
+			t.Fatalf("%s worked around the missing answer: %q", provider, said)
+		}
+		coretest.WantStatus(t, s.say(id, "say again"), http.StatusAccepted)
+		agenttest.Eventually(t, provider+" goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "again") })
+		if session := s.waitForState(id, "idle"); session.Unanswered != "" {
+			t.Fatalf("%s: a finished turn still says that nobody answered", provider)
+		}
 	}
 }
 

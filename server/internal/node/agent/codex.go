@@ -126,6 +126,7 @@ type codexConversation struct {
 	finished string
 	busy     bool
 	steering bool
+	halting  bool
 	queue    []string
 }
 
@@ -274,6 +275,8 @@ func (c *codexConversation) complete(turn codexTurn) {
 	c.finished = turn.ID
 	c.turnID = ""
 	c.steering = true
+	halted := c.halting
+	c.halting = false
 	if turn.Status == "failed" {
 		reason := "codex ended the turn with an error"
 		if turn.Error != nil && turn.Error.Message != "" {
@@ -282,8 +285,11 @@ func (c *codexConversation) complete(turn codexTurn) {
 		c.run.report.fail(reason)
 		return
 	}
-	if turn.Status == "interrupted" {
+	if turn.Status == "interrupted" && !halted {
 		c.run.report.problem("the turn was interrupted")
+	}
+	if halted {
+		c.run.report.idle()
 	}
 	c.advance()
 	c.rest()
@@ -378,7 +384,7 @@ func (c *codexConversation) refuse(id json.RawMessage) {
 }
 
 func (c *codexConversation) steerAfter(decision nodelink.AgentDecision) {
-	if decision.Allowed || decision.Reason == "" {
+	if decision.Allowed || decision.Expired || decision.Reason == "" {
 		return
 	}
 	c.mutex.Lock()

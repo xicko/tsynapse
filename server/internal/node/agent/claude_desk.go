@@ -19,7 +19,6 @@ import (
 const (
 	deskPath        = "/permission"
 	deskVariable    = "AGENT_APPROVAL_TOKEN"
-	deskTimeout     = 11 * time.Minute
 	deskBodyLimit   = 8 << 20
 	permissionEvent = "PermissionRequest"
 )
@@ -58,7 +57,7 @@ func (d *desk) hooks() map[string]any {
 	return map[string]any{permissionEvent: []any{map[string]any{"hooks": []any{map[string]any{
 		"type":           "http",
 		"url":            "http://" + d.host + deskPath,
-		"timeout":        int(deskTimeout.Seconds()),
+		"timeout":        int((d.run.patience + answerMargin).Seconds()),
 		"headers":        map[string]string{"Authorization": "Bearer $" + deskVariable},
 		"allowedEnvVars": []string{deskVariable},
 		"onFailure":      "block",
@@ -83,6 +82,8 @@ type permissionOutput struct {
 type permissionDecision struct {
 	Behavior string `json:"behavior"`
 	Message  string `json:"message,omitempty"`
+
+	Interrupt bool `json:"interrupt,omitempty"`
 }
 
 func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
@@ -116,7 +117,7 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 func answerFor(decision nodelink.AgentDecision) permissionAnswer {
 	answer := permissionAnswer{Output: permissionOutput{Event: permissionEvent, Decision: permissionDecision{Behavior: "allow"}}}
 	if !decision.Allowed {
-		answer.Output.Decision = permissionDecision{Behavior: "deny", Message: denial(decision.Reason)}
+		answer.Output.Decision = permissionDecision{Behavior: "deny", Message: denial(decision.Reason), Interrupt: decision.Expired}
 	}
 	return answer
 }

@@ -11,6 +11,8 @@ const (
 
 	TerminalLifeAlone     = 24 * time.Hour
 	TerminalLifeAtAPrompt = time.Hour
+
+	LongestAnswer = 24 * time.Hour
 )
 
 type Window struct {

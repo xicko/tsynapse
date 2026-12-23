@@ -35,7 +35,7 @@ func TestAnotherDeviceDecides(t *testing.T) {
 			}
 			coretest.WantStatus(t, b.decide(b.phone, asked.id, decision, " keep it "), http.StatusOK)
 			answer := asked.wait(t)
-			if answer.Allowed != (decision == "allow") || answer.Reason != "keep it" {
+			if answer.Allowed != (decision == "allow") || answer.Expired || answer.Reason != "keep it" {
 				t.Fatalf("the agent received %+v", answer)
 			}
 			decided := b.approvals("")[0]
@@ -131,7 +131,7 @@ func TestSilenceIsANo(t *testing.T) {
 	}
 	b.clock.advance(time.Second)
 	coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusConflict)
-	if decision := asked.wait(t); decision.Allowed || decision.Reason != unansweredReason {
+	if decision := asked.wait(t); decision.Allowed || !decision.Expired || decision.Reason != unansweredReason {
 		t.Fatalf("the late answer gave %+v", decision)
 	}
 	if err := b.service.expireOverdue(t.Context()); err != nil {
@@ -149,7 +149,7 @@ func TestSilenceIsANo(t *testing.T) {
 func TestARequestExpiresByItself(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
-	b.service.answerWindow = 50 * time.Millisecond
+	b.service.longestAnswer = 50 * time.Millisecond
 	b.fixture.Dependencies.Now = time.Now
 	asked := b.ask(b.startOne().ID)
 	if decision := asked.wait(t); decision.Allowed || decision.Reason != unansweredReason {
@@ -194,9 +194,10 @@ func TestARestartedHubStillTakesTheAnswer(t *testing.T) {
 	if !again.wait(t).Allowed {
 		t.Fatal("the answer after the restart did not arrive")
 	}
-	if len(b.approvals("")) != 1 || len(b.fixture.Push.Sent()) != 1 {
+	if len(b.approvals("")) != 1 {
 		t.Fatal("asking again made a second request")
 	}
+	b.wantPushed(firstBody, "Answered from phone")
 }
 
 func TestANoIsTakenWithoutTheComputer(t *testing.T) {
@@ -304,11 +305,12 @@ func TestPushMessagesNameTheSessionButNothingPrivate(t *testing.T) {
 
 	sent := b.fixture.Push.Sent()
 	ends := sent[0].EndsAt
-	if left := time.Until(ends); left <= 0 || left > b.service.answerWindow {
-		t.Errorf("the request can be answered for %v, its push message says %v", b.service.answerWindow, left)
+	if !ends.Equal(b.approval(asked.id).ExpiresAt) {
+		t.Errorf("the request ends at %v, its push message says %v", b.approval(asked.id).ExpiresAt, ends)
 	}
 	want := []core.Message{
 		{Title: "claude in app", Body: "workshop waits for your answer: Bash", Category: pushCategory, Key: "approval:" + asked.id, Urgent: true, EndsAt: ends, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
+		{Title: "claude in app", Body: "Answered from phone", Category: pushCategory, Key: "approval:" + asked.id, Quiet: true, ExpiresAt: ends, EndsAt: sent[1].EndsAt, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
 		{Title: "claude in app", Body: "Finished on workshop", Category: pushCategory, Key: "session:" + id, Data: map[string]string{"sessionId": id}},
 		{Title: "claude in app", Body: "Failed on workshop", Category: pushCategory, Key: "session:" + id, Data: map[string]string{"sessionId": id}},
 		{Title: "claude in app", Body: "Stopped on workshop", Category: pushCategory, Key: "session:" + stopped, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},

@@ -154,6 +154,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt
 		ApprovalPolicy: session.ApprovalPolicy,
 		ResumeToken:    session.ResumeToken,
 		LastEvent:      session.NodeEvent,
+		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -263,7 +264,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, text st
 		made.session.AgentIdle = false
 		made.session.State = stateStarting
 		made.session.NodeInstance = ""
-		made.session.Failure = ""
+		made.session.Failure, made.session.Unanswered = "", ""
 		made.session.EndedAt = nil
 		return nil
 	})
@@ -291,6 +292,7 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 		made.session.AgentIdle = before.AgentIdle
 		made.session.State = before.State
 		made.session.Failure = before.Failure
+		made.session.Unanswered = before.Unanswered
 		made.session.EndedAt = before.EndedAt
 		return nil
 	})

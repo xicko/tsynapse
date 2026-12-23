@@ -13,7 +13,8 @@ import (
 )
 
 const (
-	defaultAnswerTimeout = 10*time.Minute + 30*time.Second
+	defaultAnswerTimeout = 10*time.Minute + answerMargin
+	answerMargin         = 30 * time.Second
 	askAgainAfter        = time.Second
 	askingLimit          = 10
 )

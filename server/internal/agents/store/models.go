@@ -20,6 +20,8 @@ type AgentApproval struct {
 	DecidedBy string
 	CreatedAt time.Time
 	DecidedAt *time.Time
+	ExpiresAt time.Time
+	Reminded  int32
 }
 
 type AgentEvent struct {
@@ -54,4 +56,5 @@ type AgentSession struct {
 	NodeEvent      int64
 	LastSequence   int64
 	AgentIdle      bool
+	Unanswered     string
 }

@@ -204,7 +204,9 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 | `edit`      | mode `acceptEdits`                                                                                               | sandbox that may write in the folder, asks on request |
 | `read_only` | mode `plan` with the tools that read files and the web, no shell and no MCP tools, and what would ask is refused | read-only sandbox, never asks                         |
 
-- No answer is a no. That covers silence for 10 minutes, a lost link, a stopped session and a request the node cannot read. A yes counts only while the node waits for it.
+- No answer is a no. That covers silence for as long as the owner chose, 10 minutes to 24 hours and 8 hours at first, a stopped session, a request the node cannot read and a node that ended. A yes counts only while the node waits for it.
+- The end of a request is fixed when it is asked. A later change of the setting does not make it longer, and an answer after the end is refused. "Let it ask again" is a message to the agent, which then makes a new request that has to be read and answered like any other.
+- After silence the agent stops its turn. It does not get the chance to reach the same thing in a way that needs no answer.
 - The request shows every argument, the command first, and says when one is empty. Invisible, blank and direction-changing characters are written out. When a request is too long to show, its first line says how much is missing.
 - The app offers a yes only on the page of the request, behind the app lock, after its last line was on the screen and while it is known which computer asks. Neither answer works in the first second, so the second tap of a double tap that opened the page decides nothing. The app recognises the first line of a request that was cut and then offers only a no. The sentence is written by `node/agent/render.go` and read by `features/agents/approvals/request.ts`, so change both together.
 - Whatever an agent, its tools or a prompt wrote is shown by the app as plain text: no HTML, no links, no pictures. Invisible and direction-changing characters are written out there too.
@@ -213,7 +215,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - Any device that may call the hub can answer, also the computer the agent runs on. A command that somebody allowed can therefore reach the hub as that computer. Allow commands with that in mind.
 - The agent gets a short list of environment variables: the user, paths, locale and where the agent keeps its settings. It gets no `TSYN_` variable and no other secret from the node's environment, also no API key. The agent has to be logged in by itself.
 - Claude Code asks through an endpoint on loopback that exists while the session runs. It needs a random token, refuses browsers, and can only ask.
-- Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. The list of an agent's process ids is kept next to them on macOS. They are never logged and never part of an event or a push message. A push message names the session, the computer and the tool. Nothing deletes old sessions yet.
+- Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. The list of an agent's process ids is kept next to them on macOS. They are never logged and never part of an event or a push message. A push message names the session, the computer, the tool and the device that answered. Nothing deletes old sessions yet.
 
 ## Data
 

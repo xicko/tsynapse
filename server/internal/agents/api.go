@@ -41,6 +41,7 @@ type AgentSession struct {
 	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
+	Unanswered     string     `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
 	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
@@ -114,7 +115,7 @@ type AgentApproval struct {
 	Reason    string     `json:"reason,omitempty"`
 	DecidedBy string     `json:"decidedBy,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`
-	ExpiresAt time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no"`
+	ExpiresAt time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no and the agent stops its turn"`
 	DecidedAt *time.Time `json:"decidedAt,omitempty"`
 }
 

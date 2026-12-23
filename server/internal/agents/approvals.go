@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -49,7 +50,7 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 	if err != nil {
 		return nodelink.AgentDecision{}, err
 	}
-	deadline := time.NewTimer(s.expiryOf(approval).Sub(s.now()))
+	deadline := time.NewTimer(approval.ExpiresAt.Sub(s.now()))
 	defer deadline.Stop()
 	for approval.Status == statusPending {
 		select {
@@ -66,7 +67,11 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 			return nodelink.AgentDecision{}, fmt.Errorf("wait for an answer: %w", err)
 		}
 	}
-	return nodelink.AgentDecision{Allowed: approval.Status == statusAllowed, Reason: approval.Reason}, nil
+	return nodelink.AgentDecision{
+		Allowed: approval.Status == statusAllowed,
+		Reason:  approval.Reason,
+		Expired: approval.Status == statusExpired,
+	}, nil
 }
 
 func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, asked nodelink.AgentApproval) (store.AgentApproval, error) {
@@ -77,6 +82,12 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	tool, summary := oneLine(asked.Tool, toolLimit), storable(asked.Summary)
 	if tool == "" || len(summary) > summaryLimit {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the request needs a tool and a summary of at most %d bytes", summaryLimit)
+	}
+	window := s.answerWindow(ctx)
+	if asked.AnswerSeconds > 0 {
+		window = min(window, time.Duration(min(asked.AnswerSeconds, int64(nodelink.LongestAnswer/time.Second)))*time.Second)
+	} else {
+		window = min(window, olderAnswerWindow)
 	}
 	var approval store.AgentApproval
 	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
@@ -96,7 +107,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
-		approval, err = made.ask(ctx, approvalID, tool, summary)
+		approval, err = made.ask(ctx, approvalID, tool, summary, window)
 		return err
 	})
 	if errors.Is(err, errUnknownSession) {
@@ -105,7 +116,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	return approval, err
 }
 
-func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary string) (store.AgentApproval, error) {
+func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary string, window time.Duration) (store.AgentApproval, error) {
 	pending, err := c.queries.ListPendingAgentApprovals(ctx, c.session.ID)
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("list pending agent approvals: %w", err)
@@ -119,6 +130,7 @@ func (c *change) ask(ctx context.Context, approvalID uuid.UUID, tool, summary st
 		Tool:      tool,
 		Summary:   summary,
 		CreatedAt: c.now,
+		ExpiresAt: c.now.Add(window),
 	})
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("store an agent approval: %w", err)
@@ -208,7 +220,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		case current.Status != statusPending:
 			refusal = errDecided
 			return nil
-		case s.isOverdue(current, made.now):
+		case !made.now.Before(current.ExpiresAt):
 			refusal = errTooLate
 			approval, err = made.expire(ctx, current)
 			return err
@@ -220,17 +232,18 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		if err != nil {
 			return err
 		}
+		made.settled = append(made.settled, settled{approval: approval, by: given.by})
 		return made.proceed(ctx, current.Tool, given.detail())
 	})
 	return approval, errors.Join(err, refusal)
 }
 
-func (s *Service) isOverdue(approval store.AgentApproval, now time.Time) bool {
-	return !now.Before(s.expiryOf(approval))
-}
-
-func (s *Service) expiryOf(approval store.AgentApproval) time.Time {
-	return approval.CreatedAt.Add(s.answerWindow)
+func (s *Service) answerWindow(ctx context.Context) time.Duration {
+	settings, err := s.settings.Current(ctx)
+	if err != nil {
+		s.logger.Error("read how long agents wait for an answer", "error", err)
+	}
+	return min(cmp.Or(settings.AgentAnswer, defaultAnswerWindow), s.longestAnswer)
 }
 
 func (c *change) proceed(ctx context.Context, tool, detail string) error {
@@ -257,7 +270,14 @@ func (c *change) expire(ctx context.Context, approval store.AgentApproval) (stor
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
-	return expired, c.proceed(ctx, approval.Tool, unansweredReason)
+	waited := c.session.State == stateWaiting
+	if err := c.proceed(ctx, approval.Tool, unansweredReason); err != nil {
+		return store.AgentApproval{}, err
+	}
+	if waited && c.session.State == stateIdle {
+		c.session.Unanswered = approval.Tool
+	}
+	return expired, nil
 }
 
 func (s *Service) expire(ctx context.Context, asked store.AgentApproval) (store.AgentApproval, error) {
@@ -278,7 +298,7 @@ func (s *Service) expire(ctx context.Context, asked store.AgentApproval) (store.
 }
 
 func (s *Service) expireOverdue(ctx context.Context) error {
-	overdue, err := s.queries.ListOverdueAgentApprovals(ctx, s.now().Add(-s.answerWindow))
+	overdue, err := s.queries.ListOverdueAgentApprovals(ctx, s.now())
 	if err != nil {
 		return fmt.Errorf("list overdue agent approvals: %w", err)
 	}

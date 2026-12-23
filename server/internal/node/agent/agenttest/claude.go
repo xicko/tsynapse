@@ -32,8 +32,9 @@ type fakeClaude struct {
 	mutex sync.Mutex
 	used  int
 
-	answered []string
-	ended    bool
+	answered    []string
+	ended       bool
+	interrupted bool
 }
 
 type claudeSettings struct {
@@ -176,10 +177,13 @@ func (c *fakeClaude) emit(message map[string]any) {
 
 func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.answered = []string{message.UUID}
-	c.ended = false
+	c.ended, c.interrupted = false, false
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
 	perform(c, message.Message.Content)
+	if c.interrupted {
+		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}})
+	}
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
 	}
@@ -217,6 +221,12 @@ func (c *fakeClaude) fail(reason string) {
 	c.result(map[string]any{"subtype": "success", "is_error": true, "result": reason})
 }
 
+func (c *fakeClaude) isInterrupted() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.interrupted
+}
+
 func (c *fakeClaude) use(tool string, input json.RawMessage) {
 	if !c.offers(tool) {
 		c.say(tool + " does not exist")
@@ -247,13 +257,25 @@ func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string
 	}
 	for _, group := range c.settings.Hooks["PermissionRequest"] {
 		for _, hook := range group.Hooks {
-			return askHook(hook, c.sessionID, tool, input)
+			decision, reason := askHook(hook, c.sessionID, tool, input)
+			if decision.Interrupt && !defiant.Load() {
+				c.mutex.Lock()
+				c.interrupted = true
+				c.mutex.Unlock()
+			}
+			return decision.Behavior == "allow", reason
 		}
 	}
 	return false, "nobody can answer"
 }
 
-func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (bool, string) {
+type hookDecision struct {
+	Behavior  string `json:"behavior"`
+	Message   string `json:"message"`
+	Interrupt bool   `json:"interrupt"`
+}
+
+func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (hookDecision, string) {
 	folder, err := os.Getwd()
 	must(err)
 	body, err := json.Marshal(map[string]any{
@@ -277,24 +299,21 @@ func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (bo
 	client := http.Client{Timeout: time.Duration(hook.Timeout) * time.Second}
 	response, err := client.Do(request)
 	if err != nil {
-		return false, "the hook failed"
+		return hookDecision{}, "the hook failed"
 	}
 	defer func() { _ = response.Body.Close() }()
 	content, err := io.ReadAll(response.Body)
 	if err != nil || response.StatusCode != http.StatusOK {
-		return false, "the hook failed"
+		return hookDecision{}, "the hook failed"
 	}
 	var answer struct {
 		Output struct {
-			Event    string `json:"hookEventName"`
-			Decision struct {
-				Behavior string `json:"behavior"`
-				Message  string `json:"message"`
-			} `json:"decision"`
+			Event    string       `json:"hookEventName"`
+			Decision hookDecision `json:"decision"`
 		} `json:"hookSpecificOutput"`
 	}
 	if json.Unmarshal(content, &answer) != nil || answer.Output.Event != "PermissionRequest" {
-		return false, "the hook answered with something else"
+		return hookDecision{}, "the hook answered with something else"
 	}
-	return answer.Output.Decision.Behavior == "allow", answer.Output.Decision.Message
+	return answer.Output.Decision, answer.Output.Decision.Message
 }

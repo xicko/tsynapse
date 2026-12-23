@@ -37,6 +37,8 @@ type bench struct {
 	phone   humatest.TestAPI
 	clock   *clock
 	node    *scriptedNode
+
+	patience int64
 }
 
 type clock struct {
@@ -107,7 +109,7 @@ func newBench(t *testing.T) *bench {
 	t.Helper()
 	fixture := coretest.New(databasetest.New(t))
 	fixture.Devices.Items = []core.Device{{ID: workshop, Name: "workshop.example.ts.net"}}
-	b := &bench{t: t, fixture: fixture, clock: &clock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}}
+	b := &bench{t: t, fixture: fixture, clock: &clock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}, patience: int64(nodelink.LongestAnswer / time.Second)}
 	fixture.Dependencies.Now = b.clock.read
 	fixture.Dependencies.Nodes = answeringNodes{fixture.Nodes}
 	fixture.Nodes.Handlers = b.node.handlers()
@@ -249,7 +251,7 @@ func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
 	go func() {
 		var decision nodelink.AgentDecision
 		err := b.link(ctx, workshop, nodelink.MethodAgentApproval, nodelink.AgentApproval{
-			ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build",
+			ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build", AnswerSeconds: b.patience,
 		}, &decision)
 		if err != nil {
 			asked.failed <- err

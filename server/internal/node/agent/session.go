@@ -25,19 +25,23 @@ const (
 	reasonLimit  = 500
 	nameLimit    = 200
 
-	endedReason     = "the agent ended unexpectedly"
-	shutdownReason  = "the node on this computer was shut down, send a message to continue"
-	turnedOffReason = "agents were turned off on this computer"
-	folderReason    = "agents may no longer work in this folder"
-	untrustedReason = "the hub stopped using agents on this computer, send a message to continue"
-	missingReason   = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
+	endedReason      = "the agent ended unexpectedly"
+	shutdownReason   = "the node on this computer was shut down, send a message to continue"
+	turnedOffReason  = "agents were turned off on this computer"
+	folderReason     = "agents may no longer work in this folder"
+	untrustedReason  = "the hub stopped using agents on this computer, send a message to continue"
+	unansweredDetail = "stopped, because nobody answered"
+	missingReason    = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
 )
+
+var errHalting = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is stopping, because nobody answered it, try again in a moment")
 
 type session struct {
 	id  string
 	run int64
 
-	directory string
+	directory     string
+	answerSeconds int64
 
 	box     *outbox
 	hub     *hubLink
@@ -56,11 +60,22 @@ type session struct {
 	process      *process
 	conversation conversation
 	idleTimer    *time.Timer
+	halted       string
+	haltTimer    *time.Timer
 }
 
 type timing struct {
 	answer time.Duration
 	idle   time.Duration
+	halt   time.Duration
+}
+
+func (t timing) with(answerSeconds int64) timing {
+	if answerSeconds > 0 {
+		longest := int64(nodelink.LongestAnswer / time.Second)
+		t.answer = time.Duration(min(answerSeconds, longest))*time.Second + answerMargin
+	}
+	return t
 }
 
 func newSession(id string, number int64, box *outbox, hub *hubLink, timing timing, logger *slog.Logger) *session {
@@ -87,6 +102,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		model:       request.Model,
 		policy:      request.ApprovalPolicy,
 		resumeToken: request.ResumeToken,
+		patience:    s.timing.answer,
 		report:      s,
 		decide:      s.decide,
 	}
@@ -154,8 +170,14 @@ func (s *session) follow(process *process, release func()) {
 func (s *session) conclude(process *process) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	if s.halted != "" && s.ending == "" {
+		s.enter(stateIdle)
+	}
 	if s.idleTimer != nil {
 		s.idleTimer.Stop()
+	}
+	if s.haltTimer != nil {
+		s.haltTimer.Stop()
 	}
 	if s.missing.Load() {
 		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
@@ -189,6 +211,10 @@ func (s *session) send(text string) error {
 	if s.ending != "" || s.conversation == nil {
 		s.mutex.Unlock()
 		return nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+	}
+	if s.halted != "" {
+		s.mutex.Unlock()
+		return errHalting
 	}
 	talk := s.conversation
 	s.add(nodelink.AgentEvent{Kind: "prompt", Text: text}, true)
@@ -267,7 +293,13 @@ func (s *session) enter(state string) {
 		return
 	}
 	s.state = state
-	s.add(nodelink.AgentEvent{Kind: "state", State: state}, true)
+	event := nodelink.AgentEvent{Kind: "state", State: state}
+	if state == stateIdle && s.halted != "" {
+		event.Tool, event.Detail = s.halted, unansweredDetail
+		s.halted = ""
+		s.haltTimer.Stop()
+	}
+	s.add(event, true)
 	if s.idleTimer != nil {
 		s.idleTimer.Stop()
 	}
@@ -298,8 +330,36 @@ func (s *session) closeIdle() {
 	}
 }
 
+func (s *session) halt(tool string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.ending == "" && s.halted == "" && s.state == stateWorking {
+		s.halted = tool
+		s.haltTimer = time.AfterFunc(s.timing.halt, s.closeHalted)
+	}
+}
+
+func (s *session) closeHalted() {
+	s.mutex.Lock()
+	isStuck := s.ending == "" && s.halted != ""
+	if isStuck {
+		s.logger.Warn("an agent went on although nobody answered it, so its program ends", "session", s.id, "run", s.run)
+		s.enter(stateIdle)
+		s.ending = stateIdle
+	}
+	s.mutex.Unlock()
+	if isStuck {
+		s.end(stateIdle, "")
+	}
+}
+
 func (s *session) fail(reason string) {
 	s.mutex.Lock()
+	if s.halted != "" {
+		s.enter(stateIdle)
+		s.mutex.Unlock()
+		return
+	}
 	if s.ending == "" {
 		s.ending, s.reason = stateFailed, clipped(reason, reasonLimit)
 	}
@@ -336,11 +396,20 @@ func (s *session) decide(ctx context.Context, tool, summary string) nodelink.Age
 	if err != nil {
 		return nodelink.AgentDecision{Reason: "the request could not be sent"}
 	}
-	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: summary})
+	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
+		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: summary, AnswerSeconds: s.answerSeconds,
+	})
 	if err == nil {
+		if decision.Expired {
+			s.halt(tool)
+		}
 		return decision
 	}
 	s.logger.Warn("a request of an agent was denied without an answer", "session", s.id, "error", err)
 	s.add(nodelink.AgentEvent{Kind: "state", ApprovalID: approvalID}, true)
-	return nodelink.AgentDecision{Reason: "no answer reached this computer"}
+	isSilence := errors.Is(ctx.Err(), context.DeadlineExceeded)
+	if isSilence {
+		s.halt(tool)
+	}
+	return nodelink.AgentDecision{Reason: "no answer reached this computer", Expired: isSilence}
 }

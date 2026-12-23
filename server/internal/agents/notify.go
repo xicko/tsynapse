@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -11,36 +12,70 @@ const (
 	pushCategory = "agents"
 	pushLimit    = 200
 
+	settledShownFor = time.Minute
+
 	finishedOutcome = "Finished"
 	stoppedOutcome  = "Stopped"
 	failedOutcome   = "Failed"
 )
 
 type outcome struct {
-	text     string
-	deviceID string
+	text       string
+	unanswered string
+	deviceID   string
+}
+
+func (o outcome) on(computer string) string {
+	body := o.text + " on " + computer
+	if o.unanswered != "" {
+		body += ", because nobody answered: " + o.unanswered
+	}
+	return body
 }
 
 func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
+	s.pushWaiting(ctx, session, asked, " waits for your answer: ")
+}
+
+func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
+	s.pushWaiting(ctx, session, asked, " still waits for your answer: ")
+}
+
+func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, waits string) {
 	s.sendPush(ctx, session, func(computer string) core.Message {
-		return core.Message{
-			Body:   computer + " waits for your answer: " + asked.Tool,
-			Key:    approvalKey(asked),
-			Urgent: true,
-			EndsAt: s.expiryOf(asked),
-			Data:   map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
-		}
+		message := aboutApproval(asked)
+		message.Body = computer + waits + asked.Tool
+		message.Urgent = true
+		message.EndsAt = asked.ExpiresAt
+		return message
 	})
 }
 
-func approvalKey(approval store.AgentApproval) string {
-	return "approval:" + approval.ID.String()
+func (s *Service) pushSettled(ctx context.Context, session store.AgentSession, ended settled) {
+	s.sendPush(ctx, session, func(computer string) core.Message {
+		message := aboutApproval(ended.approval)
+		message.Body = computer + " no longer waits for an answer"
+		if ended.by != "" {
+			message.Body = "Answered from " + ended.by
+		}
+		message.Quiet = true
+		message.EndsAt = s.now().Add(settledShownFor)
+		message.ExpiresAt = ended.approval.ExpiresAt
+		return message
+	})
+}
+
+func aboutApproval(approval store.AgentApproval) core.Message {
+	return core.Message{
+		Key:  "approval:" + approval.ID.String(),
+		Data: map[string]string{"sessionId": approval.SessionID.String(), "approvalId": approval.ID.String()},
+	}
 }
 
 func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
-			Body:            ended.text + " on " + computer,
+			Body:            ended.on(computer),
 			Key:             "session:" + session.ID.String(),
 			Data:            map[string]string{"sessionId": session.ID.String()},
 			ExcludeDeviceID: ended.deviceID,

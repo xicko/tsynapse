@@ -49,7 +49,8 @@ SET state = $2,
     last_sequence = $8,
     updated_at = $9,
     ended_at = $10,
-    agent_idle = $11
+    agent_idle = $11,
+    unanswered = $12
 WHERE id = $1
 RETURNING *;
 
@@ -76,8 +77,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: DecideAgentApproval :one
@@ -93,5 +94,15 @@ ORDER BY id;
 
 -- name: ListOverdueAgentApprovals :many
 SELECT * FROM agent_approvals
-WHERE status = 'pending' AND created_at <= sqlc.arg('asked_before')
+WHERE status = 'pending' AND expires_at <= sqlc.arg('now')
 ORDER BY id;
+
+-- name: ListForgottenAgentApprovals :many
+SELECT * FROM agent_approvals
+WHERE status = 'pending'
+    AND expires_at > sqlc.arg('expires_after')
+    AND ((reminded < 1 AND created_at <= sqlc.arg('asked_before_first')) OR (reminded < 2 AND created_at <= sqlc.arg('asked_before_second')))
+ORDER BY id;
+
+-- name: RemindOfAgentApproval :one
+UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING *;

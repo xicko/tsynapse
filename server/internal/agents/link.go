@@ -24,6 +24,8 @@ const (
 	eventToolDetail = 17 << 10
 	askingBodyLimit = 128 << 10
 
+	stoppedUnanswered = "stopped, because nobody answered"
+
 	lostReason     = "the agent stopped because its node restarted"
 	lostWithResume = lostReason + ", send a message to continue"
 )
@@ -93,7 +95,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		if !current {
 			return nil
 		}
-		return c.follow(ctx, event.State, oneLine(event.Detail, detailLimit))
+		return c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit))
 	}
 	if !slices.Contains(eventKinds, event.Kind) {
 		return nil
@@ -119,10 +121,11 @@ func (c *change) moment(at time.Time) time.Time {
 	return at
 }
 
-func (c *change) follow(ctx context.Context, state, detail string) error {
+func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 	switch state {
 	case stateWorking:
 		c.session.AgentIdle = false
+		c.session.Unanswered = ""
 		c.outcome = outcome{}
 		if c.session.State != stateWaiting && c.session.State != stateWorking {
 			c.note(stateWorking, "", detail)
@@ -132,9 +135,13 @@ func (c *change) follow(ctx context.Context, state, detail string) error {
 			return nil
 		}
 		c.session.AgentIdle = true
+		c.session.Unanswered = tool
 		c.outcome = outcome{text: finishedOutcome}
+		if tool != "" {
+			c.outcome, detail = outcome{text: stoppedOutcome, unanswered: tool}, stoppedUnanswered
+		}
 		if c.session.State != stateWaiting {
-			c.note(stateIdle, "", detail)
+			c.note(stateIdle, tool, detail)
 		}
 	case stateStopped, stateFailed:
 		return c.end(ctx, state, detail)
@@ -153,9 +160,11 @@ func (c *change) withdraw(ctx context.Context, approvalID uuid.UUID) error {
 	if approval.SessionID != c.session.ID || approval.Status != statusPending {
 		return nil
 	}
-	if _, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", ""); err != nil {
+	closed, err := c.settle(ctx, approval.ID, statusDenied, "the agent no longer waits for this answer", "")
+	if err != nil {
 		return err
 	}
+	c.settled = append(c.settled, settled{approval: closed})
 	return c.proceed(ctx, approval.Tool, "the agent no longer waits for this answer")
 }
 

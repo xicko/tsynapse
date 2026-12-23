@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -36,6 +37,7 @@ type run struct {
 	model       string
 	policy      string
 	resumeToken string
+	patience    time.Duration
 	report      reporter
 	decide      func(ctx context.Context, tool, summary string) nodelink.AgentDecision
 }

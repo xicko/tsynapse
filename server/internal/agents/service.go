@@ -15,7 +15,8 @@ import (
 )
 
 const (
-	defaultAnswerWindow = 10 * time.Minute
+	defaultAnswerWindow = 8 * time.Hour
+	olderAnswerWindow   = 10 * time.Minute
 	sweepInterval       = 5 * time.Second
 	finishTimeout       = 10 * time.Second
 	startTimeout        = 20 * time.Second
@@ -43,36 +44,38 @@ const (
 )
 
 type Service struct {
-	database     *pgxpool.Pool
-	queries      *store.Queries
-	events       events.Publisher
-	nodes        core.Nodes
-	devices      core.Devices
-	push         core.Push
-	audit        core.Audit
-	logger       *slog.Logger
-	now          func() time.Time
-	locks        *locks
-	waiters      *waiters
-	pushes       *allowances
-	answerWindow time.Duration
+	database      *pgxpool.Pool
+	queries       *store.Queries
+	events        events.Publisher
+	nodes         core.Nodes
+	devices       core.Devices
+	push          core.Push
+	settings      core.Settings
+	audit         core.Audit
+	logger        *slog.Logger
+	now           func() time.Time
+	locks         *locks
+	waiters       *waiters
+	pushes        *allowances
+	longestAnswer time.Duration
 }
 
 func New(dependencies core.Dependencies) *Service {
 	return &Service{
-		database:     dependencies.Database,
-		queries:      store.New(dependencies.Database),
-		events:       dependencies.Events,
-		nodes:        dependencies.Nodes,
-		devices:      dependencies.Devices,
-		push:         dependencies.Push,
-		audit:        dependencies.Audit,
-		logger:       dependencies.Logger,
-		now:          dependencies.Now,
-		locks:        newLocks(),
-		waiters:      newWaiters(),
-		pushes:       newAllowances(),
-		answerWindow: defaultAnswerWindow,
+		database:      dependencies.Database,
+		queries:       store.New(dependencies.Database),
+		events:        dependencies.Events,
+		nodes:         dependencies.Nodes,
+		devices:       dependencies.Devices,
+		push:          dependencies.Push,
+		settings:      dependencies.Settings,
+		audit:         dependencies.Audit,
+		logger:        dependencies.Logger,
+		now:           dependencies.Now,
+		locks:         newLocks(),
+		waiters:       newWaiters(),
+		pushes:        newAllowances(),
+		longestAnswer: nodelink.LongestAnswer,
 	}
 }
 
@@ -82,6 +85,9 @@ func (s *Service) Run(ctx context.Context) error {
 	for {
 		if err := s.expireOverdue(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("expire agent approvals", "error", err)
+		}
+		if err := s.remindOfWaiting(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("remind of agent approvals", "error", err)
 		}
 		select {
 		case <-ctx.Done():

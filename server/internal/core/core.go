@@ -99,6 +99,7 @@ type Push interface {
 type SettingsValues struct {
 	AlertsEnabled bool
 	WakeEnabled   bool
+	AgentAnswer   time.Duration
 }
 
 type Settings interface {

@@ -132,6 +132,9 @@ func TestOnlyAClearYesAllowsATool(t *testing.T) {
 		"broken": func(nodelink.AgentApproval) (nodelink.AgentDecision, error) {
 			return nodelink.AgentDecision{Allowed: true}, errors.New("write to the link: closed")
 		},
+		"expired": func(nodelink.AgentApproval) (nodelink.AgentDecision, error) {
+			return nodelink.AgentDecision{Expired: true}, nil
+		},
 		"silent": nil,
 	}
 	for _, name := range names {
@@ -155,7 +158,7 @@ func TestOnlyAClearYesAllowsATool(t *testing.T) {
 				withdrawn := slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool {
 					return event.ApprovalID != "" && event.ApprovalID == b.hub.requests()[0].ID
 				})
-				if withdrawn == (kind == "denied") {
+				if withdrawn == (kind == "denied" || kind == "expired") {
 					t.Fatalf("withdrawn = %v after %s", withdrawn, kind)
 				}
 			})

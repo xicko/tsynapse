@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
@@ -38,4 +39,34 @@ func TestSettings(t *testing.T) {
 
 	response = api.Patch("/settings", map[string]any{"unknown": true})
 	coretest.WantStatus(t, response.Code, http.StatusUnprocessableEntity)
+}
+
+func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	wantMinutes := func(want int32) {
+		t.Helper()
+		response := api.Get("/settings")
+		coretest.WantStatus(t, response.Code, http.StatusOK)
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := coretest.Decode[Settings](t, response.Body.Bytes()).AgentAnswerMinutes; got != want || current.AgentAnswer != time.Duration(want)*time.Minute {
+			t.Fatalf("an agent waits %d minutes and %s, want %d minutes", got, current.AgentAnswer, want)
+		}
+	}
+	wantMinutes(480)
+	for _, minutes := range []int{-1, 0, 9, 1441} {
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentAnswerMinutes": minutes}).Code, http.StatusUnprocessableEntity)
+	}
+	wantMinutes(480)
+	for _, minutes := range []int32{10, 1440, 60} {
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentAnswerMinutes": minutes}).Code, http.StatusOK)
+		wantMinutes(minutes)
+	}
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"wakeEnabled": true}).Code, http.StatusOK)
+	wantMinutes(60)
 }

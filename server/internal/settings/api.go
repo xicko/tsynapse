@@ -9,20 +9,23 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/settings/store"
 )
 
 const tag = "settings"
 
 type Settings struct {
-	AlertsEnabled bool      `json:"alertsEnabled" doc:"Send push alerts when devices come and go"`
-	WakeEnabled   bool      `json:"wakeEnabled" doc:"Allow wake-on-LAN"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	AlertsEnabled      bool      `json:"alertsEnabled" doc:"Send push alerts when devices come and go"`
+	WakeEnabled        bool      `json:"wakeEnabled" doc:"Allow wake-on-LAN"`
+	AgentAnswerMinutes int32     `json:"agentAnswerMinutes,omitempty" doc:"How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter"`
+	UpdatedAt          time.Time `json:"updatedAt"`
 }
 
 type UpdateSettingsInput struct {
 	Body struct {
-		AlertsEnabled *bool `json:"alertsEnabled,omitempty"`
-		WakeEnabled   *bool `json:"wakeEnabled,omitempty"`
+		AlertsEnabled      *bool  `json:"alertsEnabled,omitempty"`
+		WakeEnabled        *bool  `json:"wakeEnabled,omitempty"`
+		AgentAnswerMinutes *int32 `json:"agentAnswerMinutes,omitempty" minimum:"10" maximum:"1440"`
 	}
 }
 
@@ -40,7 +43,11 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[Settings
 }
 
 func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core.Output[Settings], error) {
-	updated, err := s.change(ctx, input.Body.AlertsEnabled, input.Body.WakeEnabled)
+	updated, err := s.change(ctx, store.UpdateSettingsParams{
+		AlertsEnabled:      input.Body.AlertsEnabled,
+		WakeEnabled:        input.Body.WakeEnabled,
+		AgentAnswerMinutes: input.Body.AgentAnswerMinutes,
+	})
 	if err != nil {
 		return nil, err
 	}

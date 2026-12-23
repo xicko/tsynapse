@@ -13,9 +13,9 @@ import (
 )
 
 const createAgentApproval = `-- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded
 `
 
 type CreateAgentApprovalParams struct {
@@ -24,6 +24,7 @@ type CreateAgentApprovalParams struct {
 	Tool      string
 	Summary   string
 	CreatedAt time.Time
+	ExpiresAt time.Time
 }
 
 func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprovalParams) (AgentApproval, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprov
 		arg.Tool,
 		arg.Summary,
 		arg.CreatedAt,
+		arg.ExpiresAt,
 	)
 	var i AgentApproval
 	err := row.Scan(
@@ -45,6 +47,8 @@ func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprov
 		&i.DecidedBy,
 		&i.CreatedAt,
 		&i.DecidedAt,
+		&i.ExpiresAt,
+		&i.Reminded,
 	)
 	return i, err
 }
@@ -66,7 +70,7 @@ INSERT INTO agent_sessions (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, 'starting', $10, $11, $11
 )
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered
 `
 
 type CreateAgentSessionParams struct {
@@ -120,6 +124,7 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.NodeEvent,
 		&i.LastSequence,
 		&i.AgentIdle,
+		&i.Unanswered,
 	)
 	return i, err
 }
@@ -128,7 +133,7 @@ const decideAgentApproval = `-- name: DecideAgentApproval :one
 UPDATE agent_approvals
 SET status = $2, reason = $3, decided_by = $4, decided_at = $5
 WHERE id = $1 AND status = 'pending'
-RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at
+RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded
 `
 
 type DecideAgentApprovalParams struct {
@@ -158,12 +163,14 @@ func (q *Queries) DecideAgentApproval(ctx context.Context, arg DecideAgentApprov
 		&i.DecidedBy,
 		&i.CreatedAt,
 		&i.DecidedAt,
+		&i.ExpiresAt,
+		&i.Reminded,
 	)
 	return i, err
 }
 
 const getAgentApproval = `-- name: GetAgentApproval :one
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals WHERE id = $1
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals WHERE id = $1
 `
 
 func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentApproval, error) {
@@ -179,12 +186,14 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 		&i.DecidedBy,
 		&i.CreatedAt,
 		&i.DecidedAt,
+		&i.ExpiresAt,
+		&i.Reminded,
 	)
 	return i, err
 }
 
 const getAgentSession = `-- name: GetAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions WHERE id = $1
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered FROM agent_sessions WHERE id = $1
 `
 
 func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -212,12 +221,13 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.NodeEvent,
 		&i.LastSequence,
 		&i.AgentIdle,
+		&i.Unanswered,
 	)
 	return i, err
 }
 
 const listAgentApprovals = `-- name: ListAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (
         SELECT earlier.created_at, earlier.id FROM agent_approvals AS earlier WHERE earlier.id = $1::uuid
     ))
@@ -251,6 +261,8 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 			&i.DecidedBy,
 			&i.CreatedAt,
 			&i.DecidedAt,
+			&i.ExpiresAt,
+			&i.Reminded,
 		); err != nil {
 			return nil, err
 		}
@@ -304,7 +316,7 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 }
 
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered FROM agent_sessions
 WHERE id < $1
     AND ($2::text = '' OR state = $2::text)
     AND ($3::uuid IS NULL OR group_id = $3::uuid)
@@ -355,6 +367,7 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.NodeEvent,
 			&i.LastSequence,
 			&i.AgentIdle,
+			&i.Unanswered,
 		); err != nil {
 			return nil, err
 		}
@@ -366,14 +379,22 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 	return items, nil
 }
 
-const listOverdueAgentApprovals = `-- name: ListOverdueAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
-WHERE status = 'pending' AND created_at <= $1
+const listForgottenAgentApprovals = `-- name: ListForgottenAgentApprovals :many
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals
+WHERE status = 'pending'
+    AND expires_at > $1
+    AND ((reminded < 1 AND created_at <= $2) OR (reminded < 2 AND created_at <= $3))
 ORDER BY id
 `
 
-func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, askedBefore time.Time) ([]AgentApproval, error) {
-	rows, err := q.db.Query(ctx, listOverdueAgentApprovals, askedBefore)
+type ListForgottenAgentApprovalsParams struct {
+	ExpiresAfter      time.Time
+	AskedBeforeFirst  time.Time
+	AskedBeforeSecond time.Time
+}
+
+func (q *Queries) ListForgottenAgentApprovals(ctx context.Context, arg ListForgottenAgentApprovalsParams) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listForgottenAgentApprovals, arg.ExpiresAfter, arg.AskedBeforeFirst, arg.AskedBeforeSecond)
 	if err != nil {
 		return nil, err
 	}
@@ -391,6 +412,46 @@ func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, askedBefore tim
 			&i.DecidedBy,
 			&i.CreatedAt,
 			&i.DecidedAt,
+			&i.ExpiresAt,
+			&i.Reminded,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOverdueAgentApprovals = `-- name: ListOverdueAgentApprovals :many
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals
+WHERE status = 'pending' AND expires_at <= $1
+ORDER BY id
+`
+
+func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, now time.Time) ([]AgentApproval, error) {
+	rows, err := q.db.Query(ctx, listOverdueAgentApprovals, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentApproval{}
+	for rows.Next() {
+		var i AgentApproval
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Tool,
+			&i.Summary,
+			&i.Status,
+			&i.Reason,
+			&i.DecidedBy,
+			&i.CreatedAt,
+			&i.DecidedAt,
+			&i.ExpiresAt,
+			&i.Reminded,
 		); err != nil {
 			return nil, err
 		}
@@ -403,7 +464,7 @@ func (q *Queries) ListOverdueAgentApprovals(ctx context.Context, askedBefore tim
 }
 
 const listPendingAgentApprovals = `-- name: ListPendingAgentApprovals :many
-SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at FROM agent_approvals
+SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded FROM agent_approvals
 WHERE session_id = $1 AND status = 'pending'
 ORDER BY id
 `
@@ -427,6 +488,8 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 			&i.DecidedBy,
 			&i.CreatedAt,
 			&i.DecidedAt,
+			&i.ExpiresAt,
+			&i.Reminded,
 		); err != nil {
 			return nil, err
 		}
@@ -439,7 +502,7 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 }
 
 const listRecentAgentSessions = `-- name: ListRecentAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered FROM agent_sessions
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
         SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $1::uuid
     ))
@@ -492,6 +555,7 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 			&i.NodeEvent,
 			&i.LastSequence,
 			&i.AgentIdle,
+			&i.Unanswered,
 		); err != nil {
 			return nil, err
 		}
@@ -537,7 +601,7 @@ func (q *Queries) ListRunningAgentSessions(ctx context.Context, arg ListRunningA
 }
 
 const lockAgentSession = `-- name: LockAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle FROM agent_sessions WHERE id = $1 FOR UPDATE
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered FROM agent_sessions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -565,6 +629,35 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 		&i.NodeEvent,
 		&i.LastSequence,
 		&i.AgentIdle,
+		&i.Unanswered,
+	)
+	return i, err
+}
+
+const remindOfAgentApproval = `-- name: RemindOfAgentApproval :one
+UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded
+`
+
+type RemindOfAgentApprovalParams struct {
+	ID       uuid.UUID
+	Reminded int32
+}
+
+func (q *Queries) RemindOfAgentApproval(ctx context.Context, arg RemindOfAgentApprovalParams) (AgentApproval, error) {
+	row := q.db.QueryRow(ctx, remindOfAgentApproval, arg.ID, arg.Reminded)
+	var i AgentApproval
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Tool,
+		&i.Summary,
+		&i.Status,
+		&i.Reason,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.DecidedAt,
+		&i.ExpiresAt,
+		&i.Reminded,
 	)
 	return i, err
 }
@@ -580,9 +673,10 @@ SET state = $2,
     last_sequence = $8,
     updated_at = $9,
     ended_at = $10,
-    agent_idle = $11
+    agent_idle = $11,
+    unanswered = $12
 WHERE id = $1
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered
 `
 
 type SaveAgentSessionParams struct {
@@ -597,6 +691,7 @@ type SaveAgentSessionParams struct {
 	UpdatedAt    time.Time
 	EndedAt      *time.Time
 	AgentIdle    bool
+	Unanswered   string
 }
 
 func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionParams) (AgentSession, error) {
@@ -612,6 +707,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		arg.UpdatedAt,
 		arg.EndedAt,
 		arg.AgentIdle,
+		arg.Unanswered,
 	)
 	var i AgentSession
 	err := row.Scan(
@@ -636,6 +732,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.NodeEvent,
 		&i.LastSequence,
 		&i.AgentIdle,
+		&i.Unanswered,
 	)
 	return i, err
 }

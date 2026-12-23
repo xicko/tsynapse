@@ -11,19 +11,25 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT alerts_enabled, wake_enabled, updated_at FROM settings
+SELECT alerts_enabled, wake_enabled, agent_answer_minutes, updated_at FROM settings
 `
 
 type GetSettingsRow struct {
-	AlertsEnabled bool
-	WakeEnabled   bool
-	UpdatedAt     time.Time
+	AlertsEnabled      bool
+	WakeEnabled        bool
+	AgentAnswerMinutes int32
+	UpdatedAt          time.Time
 }
 
 func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 	row := q.db.QueryRow(ctx, getSettings)
 	var i GetSettingsRow
-	err := row.Scan(&i.AlertsEnabled, &i.WakeEnabled, &i.UpdatedAt)
+	err := row.Scan(
+		&i.AlertsEnabled,
+		&i.WakeEnabled,
+		&i.AgentAnswerMinutes,
+		&i.UpdatedAt,
+	)
 	return i, err
 }
 
@@ -31,24 +37,32 @@ const updateSettings = `-- name: UpdateSettings :one
 UPDATE settings
 SET alerts_enabled = coalesce($1, alerts_enabled),
     wake_enabled = coalesce($2, wake_enabled),
+    agent_answer_minutes = coalesce($3, agent_answer_minutes),
     updated_at = now()
-RETURNING alerts_enabled, wake_enabled, updated_at
+RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, updated_at
 `
 
 type UpdateSettingsParams struct {
-	AlertsEnabled *bool
-	WakeEnabled   *bool
+	AlertsEnabled      *bool
+	WakeEnabled        *bool
+	AgentAnswerMinutes *int32
 }
 
 type UpdateSettingsRow struct {
-	AlertsEnabled bool
-	WakeEnabled   bool
-	UpdatedAt     time.Time
+	AlertsEnabled      bool
+	WakeEnabled        bool
+	AgentAnswerMinutes int32
+	UpdatedAt          time.Time
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
-	row := q.db.QueryRow(ctx, updateSettings, arg.AlertsEnabled, arg.WakeEnabled)
+	row := q.db.QueryRow(ctx, updateSettings, arg.AlertsEnabled, arg.WakeEnabled, arg.AgentAnswerMinutes)
 	var i UpdateSettingsRow
-	err := row.Scan(&i.AlertsEnabled, &i.WakeEnabled, &i.UpdatedAt)
+	err := row.Scan(
+		&i.AlertsEnabled,
+		&i.WakeEnabled,
+		&i.AgentAnswerMinutes,
+		&i.UpdatedAt,
+	)
 	return i, err
 }

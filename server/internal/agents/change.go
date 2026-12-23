@@ -22,8 +22,15 @@ type change struct {
 	entries   []store.CreateAgentEventsParams
 	approvals []store.AgentApproval
 	asked     *store.AgentApproval
+	reminded  *store.AgentApproval
+	settled   []settled
 	outcome   outcome
 	touched   bool
+}
+
+type settled struct {
+	approval store.AgentApproval
+	by       string
 }
 
 func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
@@ -62,7 +69,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 	if c.session == before {
 		return nil
 	}
-	c.touched = c.session.State != before.State || c.session.Failure != before.Failure
+	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -75,6 +82,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		UpdatedAt:    c.now,
 		EndedAt:      c.session.EndedAt,
 		AgentIdle:    c.session.AgentIdle,
+		Unanswered:   c.session.Unanswered,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -101,7 +109,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	}
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
-	c.session.Failure = ""
+	c.session.Failure, c.session.Unanswered = "", ""
 	c.outcome = outcome{text: stoppedOutcome}
 	if state == stateFailed {
 		c.session.Failure = detail
@@ -116,9 +124,11 @@ func (c *change) closeApprovals(ctx context.Context, reason string) error {
 		return fmt.Errorf("list pending agent approvals: %w", err)
 	}
 	for _, approval := range pending {
-		if _, err := c.settle(ctx, approval.ID, statusDenied, reason, ""); err != nil {
+		closed, err := c.settle(ctx, approval.ID, statusDenied, reason, "")
+		if err != nil {
 			return err
 		}
+		c.settled = append(c.settled, settled{approval: closed})
 	}
 	return nil
 }
@@ -155,6 +165,12 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if made.asked != nil {
 		s.pushRequest(ctx, made.session, *made.asked)
+	}
+	if made.reminded != nil {
+		s.pushReminder(ctx, made.session, *made.reminded)
+	}
+	for _, ended := range made.settled {
+		s.pushSettled(ctx, made.session, ended)
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)

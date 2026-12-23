@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 type codexItem struct {
@@ -146,7 +148,7 @@ func (c *codexConversation) request(message codexMessage) {
 		var request codexRequest
 		if json.Unmarshal(message.Params, &request) != nil || codexCommandKinds[request.Kind] == "" {
 			c.run.report.problem("codex sent a request that this computer cannot show, so it is denied")
-			c.respond(message.ID, codexDecision(false))
+			c.respond(message.ID, codexAnswer(nodelink.AgentDecision{}))
 			return
 		}
 		tool, fields := c.describe(message.Method, request)
@@ -197,7 +199,7 @@ func codexExtras(params json.RawMessage) []field {
 
 func (c *codexConversation) consult(id json.RawMessage, tool string, fields []field) {
 	if c.run.policy == policyReadOnly {
-		c.respond(id, codexDecision(false))
+		c.respond(id, codexAnswer(nodelink.AgentDecision{}))
 		return
 	}
 	ctx, withdraw := context.WithCancel(context.Background())
@@ -209,18 +211,24 @@ func (c *codexConversation) consult(id json.RawMessage, tool string, fields []fi
 		withdrawn := ctx.Err() != nil
 		c.mutex.Lock()
 		delete(c.asked, string(id))
+		c.halting = c.halting || (decision.Expired && !withdrawn && c.turnID != "")
 		c.mutex.Unlock()
 		withdraw()
-		c.respond(id, codexDecision(decision.Allowed && !withdrawn))
-		if !withdrawn {
-			c.steerAfter(decision)
+		if withdrawn {
+			decision = nodelink.AgentDecision{}
 		}
+		c.respond(id, codexAnswer(decision))
+		c.steerAfter(decision)
 	}()
 }
 
-func codexDecision(allowed bool) map[string]string {
-	if allowed {
+func codexAnswer(decision nodelink.AgentDecision) map[string]string {
+	switch {
+	case decision.Allowed:
 		return map[string]string{"decision": "accept"}
+	case decision.Expired:
+		return map[string]string{"decision": "cancel"}
+	default:
+		return map[string]string{"decision": "decline"}
 	}
-	return map[string]string{"decision": "decline"}
 }

@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -26,14 +27,20 @@ type actor interface {
 	use(tool string, input json.RawMessage)
 	await() string
 	fail(reason string)
+	isInterrupted() bool
 }
 
 type interruptible interface {
 	interrupt(command string)
 }
 
+var defiant atomic.Bool
+
 func perform(actor actor, script string) {
 	for line := range strings.Lines(script) {
+		if actor.isInterrupted() {
+			return
+		}
 		verb, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
 		switch verb {
 		case "say":
@@ -64,6 +71,8 @@ func perform(actor actor, script string) {
 			startEscaped()
 		case "stubborn":
 			signal.Ignore(syscall.SIGTERM)
+		case "defy":
+			defiant.Store(true)
 		case "hang":
 			for {
 				time.Sleep(time.Hour)

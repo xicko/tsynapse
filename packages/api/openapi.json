@@ -90,7 +90,7 @@
             "type": "string"
           },
           "expiresAt": {
-            "description": "Without an answer until then, the answer is no",
+            "description": "Without an answer until then, the answer is no and the agent stops its turn",
             "format": "date-time",
             "type": "string"
           },
@@ -335,6 +335,10 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          },
+          "unanswered": {
+            "description": "The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again",
             "type": "string"
           },
           "updatedAt": {
@@ -2338,6 +2342,11 @@
       "Settings": {
         "additionalProperties": false,
         "properties": {
+          "agentAnswerMinutes": {
+            "description": "How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter",
+            "format": "int32",
+            "type": "integer"
+          },
           "alertsEnabled": {
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
@@ -2546,6 +2555,12 @@
       "UpdateSettingsInputBody": {
         "additionalProperties": false,
         "properties": {
+          "agentAnswerMinutes": {
+            "format": "int32",
+            "maximum": 1440,
+            "minimum": 10,
+            "type": "integer"
+          },
           "alertsEnabled": {
             "type": "boolean"
           },

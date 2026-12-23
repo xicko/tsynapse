@@ -12,6 +12,28 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
+func TestAShortMessageStillReachesAPhoneThatWasAway(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	service := New(coretest.New(nil).Dependencies)
+	service.dependencies.Config.NtfyURL, service.dependencies.Config.NtfyTopic = "http://127.0.0.1", "test"
+	for name, test := range map[string]struct {
+		expires, ends, want time.Time
+	}{
+		"ends":                    {time.Time{}, now.Add(time.Minute), now.Add(time.Minute)},
+		"ends after a day":        {time.Time{}, now.Add(48 * time.Hour), now.Add(usefulFor)},
+		"ends soon after it came": {now.Add(8 * time.Hour), now.Add(time.Minute), now.Add(8 * time.Hour)},
+	} {
+		if err := service.Send(t.Context(), core.Message{Title: "desk", ExpiresAt: test.expires, EndsAt: test.ends}); err != nil {
+			t.Fatal(err)
+		}
+		queued, _ := service.next()
+		if off := queued.ExpiresAt.Sub(test.want).Abs(); off > time.Minute/2 {
+			t.Errorf("%s: it expires at %s, want %s", name, queued.ExpiresAt, test.want)
+		}
+	}
+}
+
 func TestAnAppThatDrawsItselfGetsData(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)

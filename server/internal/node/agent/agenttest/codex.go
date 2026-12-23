@@ -155,7 +155,9 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 }
 
 func (c *fakeCodex) turn(turnID, script string) {
+	c.mutex.Lock()
 	c.failure, c.stopped = "", false
+	c.mutex.Unlock()
 	perform(c, script)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -181,6 +183,12 @@ func (c *fakeCodex) say(text string) {
 
 func (c *fakeCodex) await() string {
 	return <-c.steered
+}
+
+func (c *fakeCodex) isInterrupted() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.stopped
 }
 
 func (c *fakeCodex) fail(reason string) {
@@ -248,6 +256,11 @@ func (c *fakeCodex) permitted(tool, itemID string, edits bool, command string) b
 		Decision string `json:"decision"`
 	}
 	must(json.Unmarshal(c.ask(method, params), &answer))
+	if answer.Decision == "cancel" && !defiant.Load() {
+		c.mutex.Lock()
+		c.stopped = true
+		c.mutex.Unlock()
+	}
 	return strings.HasPrefix(answer.Decision, "accept")
 }
 

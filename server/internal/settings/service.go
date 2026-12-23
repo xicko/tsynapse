@@ -3,6 +3,7 @@ package settings
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -27,14 +28,15 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 	if err != nil {
 		return core.SettingsValues{}, fmt.Errorf("read settings: %w", err)
 	}
-	return core.SettingsValues{AlertsEnabled: row.AlertsEnabled, WakeEnabled: row.WakeEnabled}, nil
+	return core.SettingsValues{
+		AlertsEnabled: row.AlertsEnabled,
+		WakeEnabled:   row.WakeEnabled,
+		AgentAnswer:   time.Duration(row.AgentAnswerMinutes) * time.Minute,
+	}, nil
 }
 
-func (s *Service) change(ctx context.Context, alertsEnabled, wakeEnabled *bool) (Settings, error) {
-	row, err := s.queries.UpdateSettings(ctx, store.UpdateSettingsParams{
-		AlertsEnabled: alertsEnabled,
-		WakeEnabled:   wakeEnabled,
-	})
+func (s *Service) change(ctx context.Context, wanted store.UpdateSettingsParams) (Settings, error) {
+	row, err := s.queries.UpdateSettings(ctx, wanted)
 	if err != nil {
 		return Settings{}, fmt.Errorf("update settings: %w", err)
 	}
