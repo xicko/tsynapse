@@ -2,11 +2,11 @@ import type { Job } from '@tsynapse/api';
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { screen } from 'expo-router/testing-library';
-import { Dimensions } from 'react-native';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { paintedText } from '@/testing/painted-text';
 import { storage, storageKeys } from '@/storage/storage';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { railWidth, sidebarWidth, useLayoutStore } from './layout-store';
@@ -14,7 +14,6 @@ import { ownPages } from './places';
 import { tabs } from './tabs';
 
 const agents = installFakeAgents();
-const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 const readable = 4.5;
 const failing: Job = {
   id: '0198c1a2-0000-7000-8000-000000000009',
@@ -34,11 +33,6 @@ const failing: Job = {
   },
 };
 
-function resize(width: number) {
-  const size = { width, height: 800, scale: 2, fontScale: 1 };
-  act(() => Dimensions.set({ window: size, screen: size }));
-}
-
 const sidebar = () => within(screen.getByTestId('sidebar'));
 const link = (name: string | RegExp) => sidebar().getByRole('link', { name });
 const currentLinks = () =>
@@ -55,21 +49,21 @@ beforeEach(() => {
   agents.approval(session);
 });
 
-afterEach(() => act(() => Dimensions.set(original)));
+afterEach(restoreWindow);
 
 test.each([
   [699, false],
   [700, true],
   [1280, true],
 ])('a window of %i pixels has the sidebar: %s', async (windowWidth, has) => {
-  resize(windowWidth);
+  resizeWindow(windowWidth);
   await agents.open('/devices');
   expect(screen.queryAllByTestId('sidebar')).toHaveLength(has ? 1 : 0);
   expect(screen.queryAllByTestId('tab-list')).toHaveLength(has ? 0 : 1);
 });
 
 describe('in a wide window', () => {
-  beforeEach(() => resize(1280));
+  beforeEach(() => resizeWindow(1280));
 
   test('every page has a link, and the open one is marked', async () => {
     const app = await agents.open('/devices');
@@ -121,7 +115,7 @@ describe('in a wide window', () => {
 });
 
 test('between a phone and a wide window there are only the symbols, with their names', async () => {
-  resize(800);
+  resizeWindow(800);
   await agents.open('/notifications');
   expect(frame()).toHaveStyle({ width: railWidth });
   expect(currentLinks()).toEqual(['Notifications']);
@@ -129,18 +123,18 @@ test('between a phone and a wide window there are only the symbols, with their n
 });
 
 test('the open page stays while the window changes its form', async () => {
-  resize(1280);
+  resizeWindow(1280);
   const app = await agents.open('/devices');
   fireEvent.press(link(/^Schedules/));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
-  resize(390);
+  resizeWindow(390);
   expect(app.getPathname()).toBe('/crons');
   expect(screen.getByRole('button', { name: /^More, Schedules is open/ })).toBeOnTheScreen();
 });
 
 test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
-  resize(1280);
+  resizeWindow(1280);
   await agents.open('/devices');
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'sidebar');
   expect(texts.map(({ text }) => text)).toEqual(

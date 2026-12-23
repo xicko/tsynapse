@@ -2,18 +2,17 @@ import type { Job } from '@tsynapse/api';
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { screen } from 'expo-router/testing-library';
-import { Dimensions } from 'react-native';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { closeSheet } from '@/testing/open-shell-tab';
 import { paintedText } from '@/testing/painted-text';
 import { storage, storageKeys } from '@/storage/storage';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { tabs } from './tabs';
 
 const agents = installFakeAgents();
-const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 const readable = 4.5;
 const failing: Job = {
   id: '0198c1a2-0000-7000-8000-000000000009',
@@ -32,11 +31,6 @@ const failing: Job = {
     startedAt: '2026-01-02T03:04:05Z',
   },
 };
-
-function resize(width: number, fontScale = 1) {
-  const size = { width, height: 800, scale: 2, fontScale };
-  act(() => Dimensions.set({ window: size, screen: size }));
-}
 
 function measureLabel(title: string, width: number) {
   const ruler = screen.getByTestId(`ruler ${title}`, { includeHiddenElements: true });
@@ -81,13 +75,13 @@ beforeEach(() => {
   agents.approval(session);
 });
 
-afterEach(() => act(() => Dimensions.set(original)));
+afterEach(restoreWindow);
 
 describe.each([320, 390])('on a phone of %i pixels', (width) => {
   test.each(tabs.map(({ name, title }) => [title, name] as const))(
     '%s is named on the bar, and no other place moves',
     async (title, name) => {
-      resize(width);
+      resizeWindow(width);
       await agents.open(`/${name}`);
       const waiting = await within(bar()).findByRole('tab', { name: 'Agents, 2 requests wait' });
       expect(within(waiting).getByText('2')).toBeOnTheScreen();
@@ -98,7 +92,7 @@ describe.each([320, 390])('on a phone of %i pixels', (width) => {
 });
 
 describe('More', () => {
-  beforeEach(() => resize(390));
+  beforeEach(() => resizeWindow(390));
 
   test('has the other pages, the computers and the settings, each with its purpose', async () => {
     await agents.open('/devices');
@@ -156,7 +150,7 @@ describe('More', () => {
   test('a choice still opens after the window became wide', async () => {
     const app = await agents.open('/devices');
     await openMore();
-    resize(1280);
+    resizeWindow(1280);
     fireEvent.press(choice(/^Schedules/));
     await waitFor(() => expect(app.getPathname()).toBe('/crons'));
     await sheetClosed();
@@ -173,7 +167,7 @@ describe('a schedule that fails', () => {
   beforeEach(() => agents.hub.answer('get', '/jobs', { items: [failing] }));
 
   test('marks More and is named in it', async () => {
-    resize(390);
+    resizeWindow(390);
     await agents.open('/devices');
     expect(await screen.findByRole('button', { name: 'More, 1 schedule fails' })).toBeOnTheScreen();
     expect(within(moreButton()).getByTestId('problem-dot')).toBeOnTheScreen();
@@ -184,14 +178,14 @@ describe('a schedule that fails', () => {
 
 describe('large text', () => {
   test('leaves fewer pages from the first picture on', async () => {
-    resize(320, 2);
+    resizeWindow(320, 2);
     await agents.open('/notifications');
     expect(namesOnBar()).toEqual(['Devices', 'Notifications', 'Agents']);
     expectOpen('Notifications');
   });
 
   test('that grows while the notes are open moves them behind More', async () => {
-    resize(390);
+    resizeWindow(390);
     await agents.open('/message');
     expect(namesOnBar()).toEqual(daily);
     for (const { title } of tabs) measureLabel(title, title.length * 9);
@@ -202,7 +196,7 @@ describe('large text', () => {
 
 test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
-  resize(320);
+  resizeWindow(320);
   await agents.open('/devices');
   await waitFor(() => expect(within(bar()).getByText('2')).toBeOnTheScreen());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'tab-list');
@@ -211,7 +205,7 @@ test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', 
 });
 
 test('the bar works while the hub does not say what waits', async () => {
-  resize(390);
+  resizeWindow(390);
   agents.hub.fail('get', '/agent-approvals', 500);
   agents.hub.fail('get', '/jobs', 500);
   const app = await agents.open('/crons');
