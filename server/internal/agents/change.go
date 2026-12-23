@@ -25,6 +25,7 @@ type change struct {
 	reminded  *store.AgentApproval
 	outcome   outcome
 	mayGoOn   bool
+	limited   bool
 	touched   bool
 }
 
@@ -70,7 +71,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		return nil
 	}
 	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
-		before.QuietSince != nil || c.session.Continues != before.Continues
+		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt)
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -96,6 +97,10 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 	}
 	c.session = saved
 	return nil
+}
+
+func sameMoment(left, right *time.Time) bool {
+	return left == right || left != nil && right != nil && left.Equal(*right)
 }
 
 func (c *change) add(entry store.CreateAgentEventsParams) {
@@ -179,6 +184,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if made.reminded != nil {
 		s.pushReminder(ctx, made.session, *made.reminded)
+	}
+	if made.limited && isHeld(made.session, made.now) && s.limitPushes.isNews(made.session, *made.session.ContinueAt) {
+		made.outcome = limitOutcome(*made.session.ContinueAt, made.now)
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)

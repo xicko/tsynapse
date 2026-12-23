@@ -1,5 +1,6 @@
 import {
   clockTime,
+  comingTime,
   dayName,
   exactTime,
   fullTime,
@@ -85,6 +86,13 @@ test.each([
   [local(2025, 12, 31, 12, 0), 'Wed 31 Dec 2025'],
 ])('%s belongs to the day %s', (at, day) => {
   expect(dayName(at, now)).toBe(day);
+});
+
+test('a time to come names its day only when it is not within a day', () => {
+  expect(comingTime(new Date(now + 60_000).toISOString(), now)).toMatch(/^\d\d:\d\d$/);
+  expect(comingTime(new Date(now + 20 * 3_600_000).toISOString(), now)).toMatch(/^\d\d:\d\d$/);
+  expect(comingTime(local(2026, 3, 15, 4, 0), now)).toBe('Sun 04:00');
+  expect(comingTime(local(2026, 3, 19, 4, 0), now)).toBe('19 Mar 04:00');
 });
 
 test('a time under the heading of its day does not name the day', () => {

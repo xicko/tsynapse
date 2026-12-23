@@ -43,7 +43,7 @@ export function HubSettings() {
         {settings?.agentsGoOn === undefined ? null : (
           <SwitchRow
             label="Agents go on by themselves"
-            hint="After their computer restarted in the middle of the work"
+            hint="After a restart of their computer, and when a usage limit is reset"
             value={settings.agentsGoOn}
             {...switchState(unsaved.agentsGoOn !== undefined, waits)}
             onChange={(agentsGoOn) => save({ agentsGoOn })}

@@ -72,12 +72,18 @@ type silence struct {
 
 func (p *presences) silenceOf(session store.AgentSession, now time.Time) (silence, bool) {
 	node := p.of(session.NodeID)
+	if isHeld(session, now) {
+		return silence{}, false
+	}
 	if !node.linked {
 		return silence{away: true, since: node.since}, !session.ToldAway && now.Sub(node.since) >= awayAfter
 	}
 	heard := session.UpdatedAt
 	if node.since.After(heard) {
 		heard = node.since
+	}
+	if session.Continues == continuesLimit && session.ContinueAt.After(heard) {
+		heard = *session.ContinueAt
 	}
 	return silence{since: heard}, session.QuietSince == nil && now.Sub(heard) >= quietAfter
 }

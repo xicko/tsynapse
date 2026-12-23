@@ -139,8 +139,9 @@ type codexMessage struct {
 }
 
 type codexError struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
+	Code    int             `json:"code"`
+	Message string          `json:"message"`
+	Info    json.RawMessage `json:"codexErrorInfo,omitempty"`
 }
 
 type codexTurn struct {
@@ -281,6 +282,10 @@ func (c *codexConversation) complete(turn codexTurn) {
 		reason := "codex ended the turn with an error"
 		if turn.Error != nil && turn.Error.Message != "" {
 			reason = turn.Error.Message
+		}
+		if c.isLimited(turn) {
+			c.restUntilReset(reason)
+			return
 		}
 		c.run.report.fail(reason)
 		return

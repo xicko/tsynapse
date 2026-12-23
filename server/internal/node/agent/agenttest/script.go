@@ -28,6 +28,7 @@ type actor interface {
 	await() string
 	fail(reason string)
 	isInterrupted() bool
+	hasFailed() bool
 }
 
 type interruptible interface {
@@ -55,6 +56,11 @@ func perform(actor actor, script string) {
 		case "fail":
 			actor.fail(rest)
 			return
+		case "limit":
+			reachLimit(actor, rest)
+			if actor.hasFailed() {
+				return
+			}
 		case "interrupt":
 			stopped, able := actor.(interruptible)
 			if !able {

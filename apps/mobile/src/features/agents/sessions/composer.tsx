@@ -55,6 +55,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const message = useSendMessage(session.id, forgetIfStill);
   const stop = useStopSession(session.id);
   const ended = hasEnded(session);
+  const waits = session.continues !== undefined;
   const blank = text.trim() === '';
 
   const send = () => {
@@ -63,9 +64,11 @@ export function Composer({ session, computer }: ComposerProps) {
   };
   const askAndStop = async () => {
     const sure = await confirm({
-      title: 'Stop this agent?',
-      message: `What it does on ${computer} ends at once. A message can start it again later.`,
-      confirmLabel: 'Stop',
+      title: waits ? 'Do not wait?' : 'Stop this agent?',
+      message: waits
+        ? 'The agent does not go on by itself. A message can start it again later.'
+        : `What it does on ${computer} ends at once. A message can start it again later.`,
+      confirmLabel: waits ? 'Do not wait' : 'Stop',
     });
     if (sure) stop.mutate(undefined);
   };
@@ -84,7 +87,7 @@ export function Composer({ session, computer }: ComposerProps) {
           />
         ) : (
           <SquareButton
-            label="Stop the agent"
+            label={waits ? 'Do not wait' : 'Stop the agent'}
             icon={Square}
             busy={stop.isPending}
             onPress={() => void askAndStop()}

@@ -229,6 +229,10 @@ func (c *fakeClaude) fail(reason string) {
 	c.result(map[string]any{"subtype": "success", "is_error": true, "result": reason})
 }
 
+func (c *fakeClaude) hasFailed() bool {
+	return c.ended
+}
+
 func (c *fakeClaude) isInterrupted() bool {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

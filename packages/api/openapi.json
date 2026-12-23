@@ -388,6 +388,11 @@
             ],
             "type": "string"
           },
+          "continuesAt": {
+            "description": "When the usage limit is reset, while continues is limit",
+            "format": "date-time",
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"

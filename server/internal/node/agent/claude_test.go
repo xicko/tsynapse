@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -125,6 +127,9 @@ func (n *notedReport) working()                { n.noted = append(n.noted, "work
 func (n *notedReport) idle()                   { n.noted = append(n.noted, "idle") }
 func (n *notedReport) fail(reason string)      { n.noted = append(n.noted, "fail "+reason) }
 
+func (n *notedReport) holds(time.Time) { n.noted = append(n.noted, "holds") }
+func (n *notedReport) rests(time.Time) { n.noted = append(n.noted, "rests") }
+
 func wantNoted(t *testing.T, report *notedReport, want ...string) {
 	t.Helper()
 	if !slices.Equal(report.noted, want) {
@@ -137,7 +142,7 @@ func converseWithClaude(t *testing.T) (*notedReport, *claudeConversation, func()
 	t.Helper()
 	report := &notedReport{}
 	var written bytes.Buffer
-	talk, matches := claude{}.converse(run{report: report}, func(message any) error { return json.NewEncoder(&written).Encode(message) }).(*claudeConversation)
+	talk, matches := claude{}.converse(run{report: report, goOn: true}, func(message any) error { return json.NewEncoder(&written).Encode(message) }).(*claudeConversation)
 	if !matches {
 		t.Fatal("claude has another conversation")
 	}
@@ -231,5 +236,33 @@ func TestClaudeDoesNotWaitForAMessageItNeverGot(t *testing.T) {
 	conversation, _ := talk.(*claudeConversation)
 	if len(conversation.unanswered) != 1 {
 		t.Fatalf("%d messages wait for an answer", len(conversation.unanswered))
+	}
+}
+
+func TestOnlyALimitThatIsResetIsWaitedFor(t *testing.T) {
+	t.Parallel()
+	resets := strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+	rejected := `{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":` + resets + `}}`
+	failed := `{"type":"result","subtype":"success","is_error":true,"api_error_status":429,"result":"limit"}`
+	for name, test := range map[string]struct {
+		lines []string
+		want  string
+	}{
+		"a session limit":       {[]string{rejected, failed}, "rests"},
+		"no reset is named":     {[]string{failed}, "fail limit"},
+		"credits are needed":    {[]string{strings.Replace(rejected, `"status"`, `"errorCode":"credits_required","status"`, 1), failed}, "fail limit"},
+		"another error":         {[]string{rejected, strings.Replace(failed, "429", "500", 1)}, "fail limit"},
+		"it was lifted since":   {[]string{rejected, strings.Replace(rejected, "rejected", "allowed", 1), failed}, "fail limit"},
+		"the turn went on":      {[]string{rejected, `{"type":"result","subtype":"success","result":"fine","user_message_uuid":"x"}`, failed}, "message fine,idle,fail limit"},
+		"a busy service":        {[]string{rejected, `{"type":"system","subtype":"api_retry","error":"overloaded"}`, failed}, "rests"},
+		"a retry with no reset": {[]string{`{"type":"system","subtype":"api_retry","error":"rate_limit"}`, failed}, "fail limit"},
+	} {
+		report, talk, _ := converseWithClaude(t)
+		for _, line := range test.lines {
+			talk.receive([]byte(line))
+		}
+		if noted := strings.Join(report.noted, ","); noted != test.want {
+			t.Errorf("%s: noted %q, want %q", name, noted, test.want)
+		}
 	}
 }

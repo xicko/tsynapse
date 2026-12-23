@@ -55,6 +55,9 @@ func (claude) launch(run run) (launch, error) {
 		variables = append(variables, desk.variable())
 		release = desk.close
 	}
+	if run.goOn {
+		variables = append(variables, claudeWaits...)
+	}
 	encoded, err := json.Marshal(settings)
 	if err != nil {
 		release()
@@ -85,7 +88,7 @@ func (claude) launch(run run) (launch, error) {
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {
-	return &claudeConversation{report: run.report, write: write, unanswered: map[string]bool{}, tools: map[string]string{}}
+	return &claudeConversation{report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]string{}}
 }
 
 type claudeConversation struct {
@@ -93,6 +96,8 @@ type claudeConversation struct {
 	write  func(message any) error
 	tools  map[string]string
 	spoke  bool
+	goOn   bool
+	resets int64
 
 	mutex       sync.Mutex
 	unanswered  map[string]bool
@@ -140,6 +145,7 @@ type claudeResult struct {
 	IsError   bool     `json:"is_error"`
 	Result    string   `json:"result"`
 	Errors    []string `json:"errors"`
+	Status    *int     `json:"api_error_status"`
 	Answered  string   `json:"user_message_uuid"`
 	AnswerIDs []string `json:"user_message_uuids"`
 	Origin    struct {
@@ -165,7 +171,13 @@ func (c *claudeConversation) receive(line []byte) {
 	}
 	switch event.Type {
 	case "system":
+		if event.Subtype == "api_retry" {
+			c.retries(line)
+			return
+		}
 		c.system(event)
+	case "rate_limit_event":
+		c.limited(line)
 	case "assistant", "user":
 		c.content(event)
 	case "result":
@@ -244,9 +256,13 @@ func (c *claudeConversation) finish(result claudeResult) {
 		c.mutex.Lock()
 		clear(c.unanswered)
 		c.mutex.Unlock()
+		if c.restsAfter(result) {
+			return
+		}
 		c.report.fail(claudeFailure(result))
 		return
 	}
+	c.resets = 0
 	if !spoke {
 		c.report.message(result.Result)
 	}

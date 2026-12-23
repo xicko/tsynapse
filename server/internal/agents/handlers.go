@@ -319,6 +319,9 @@ func toSession(row store.AgentSession) AgentSession {
 		UpdatedAt:      row.UpdatedAt,
 		EndedAt:        row.EndedAt,
 	}
+	if row.Continues == continuesLimit {
+		session.ContinuesAt = row.ContinueAt
+	}
 	if row.GroupID != nil {
 		session.GroupID = row.GroupID.String()
 	}

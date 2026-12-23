@@ -192,6 +192,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		LastEvent:      session.NodeEvent,
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
 		MessageID:      asked.messageID,
+		GoOn:           s.agentsGoOn(ctx),
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -265,23 +266,23 @@ func (s *Service) send(ctx context.Context, sessionID uuid.UUID, text string) er
 	if err != nil {
 		return err
 	}
-	return clientError(s.pass(context.WithoutCancel(ctx), session, text, ""))
+	return clientError(s.pass(context.WithoutCancel(ctx), session, request{text: text}))
 }
 
-func (s *Service) pass(ctx context.Context, session store.AgentSession, text, messageID string) error {
+func (s *Service) pass(ctx context.Context, session store.AgentSession, asked request) error {
 	if isActive(session.State) {
 		err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, nodelink.AgentSend{
 			SessionID: session.ID.String(),
 			Run:       session.Run,
-			Text:      text,
-			MessageID: messageID,
+			Text:      asked.text,
+			MessageID: asked.messageID,
 		}, nil)
 		var refused *nodelink.Error
 		if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {
 			return err
 		}
 	}
-	return s.resume(ctx, session, request{text: text, messageID: messageID})
+	return s.resume(ctx, session, asked)
 }
 
 func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {

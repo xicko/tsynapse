@@ -4,29 +4,115 @@ package agent
 
 import (
 	"slices"
-	"strings"
+	"strconv"
 	"testing"
+	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func TestAToolNameIsNeverTooLongForTheLink(t *testing.T) {
+func (b *bench) patient(provider, folder, prompt string) nodelink.AgentStart {
+	request := b.request(provider, folder, prompt)
+	request.GoOn = true
+	return request
+}
+
+func (b *bench) waitsUntil(sessionID, state string, after time.Duration) nodelink.AgentEvent {
+	b.t.Helper()
+	isWait := func(event nodelink.AgentEvent) bool { return event.WaitsUntil != nil }
+	events := b.waitFor(sessionID, "a wait for the usage limit", isWait)
+	wait := events[slices.IndexFunc(events, isWait)]
+	if off := time.Until(*wait.WaitsUntil) - after; wait.State != state || wait.Detail != limitDetail || off.Abs() > time.Minute {
+		b.t.Fatalf("the wait is %+v until %s, want %s in %s", wait, wait.WaitsUntil, state, after)
+	}
+	return wait
+}
+
+func inHours(hours int) string {
+	return "limit " + strconv.Itoa(hours*3600)
+}
+
+func TestClaudeWaitsForTheUsageLimitItself(t *testing.T) {
 	t.Parallel()
-	b := startBench(t, nil)
-	long := strings.Repeat("a", nameLimit) + "b"
-	name := "mcp__" + long
-	id := b.start(b.request(claudeName, b.computer.Folder("app"), "use "+name+" {}"))
-	events := b.waitForState(id, stateIdle)
-	if len(b.hub.requests()) != 0 {
-		t.Fatal("a request without a readable name reached the hub")
+	for name, suffix := range map[string]string{"new": "", "old": " old"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			folder := b.computer.Folder("app")
+			id := b.start(b.patient(claudeName, folder, inHours(3)+suffix+"\nsay done"))
+			b.waitsUntil(id, stateWorking, 3*time.Hour)
+			agenttest.Lift(t, folder)
+			events := b.waitForState(id, stateIdle)
+			waits, goesOn := 0, false
+			for _, event := range events {
+				if event.WaitsUntil != nil {
+					waits++
+				}
+				goesOn = goesOn || waits > 0 && event.State == stateWorking && event.WaitsUntil == nil
+			}
+			if waits != 1 || !goesOn {
+				t.Fatalf("the agent told of %d waits, and that it goes on = %t: %+v", waits, goesOn, events)
+			}
+		})
 	}
-	refused := slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.Kind == "result" && event.Detail == "failed" })
-	if !refused {
-		t.Fatalf("the tool was not refused: %q", outline(events))
+}
+
+func TestAnAgentRestsUntilTheUsageLimitIsReset(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct{ provider, script string }{
+		"claude, far away":              {claudeName, inHours(30)},
+		"claude, far away, old version": {claudeName, inHours(30) + " old"},
+		"codex":                         {codexName, inHours(30)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			request := b.patient(test.provider, b.computer.Folder("app"), "say begun\n"+test.script+"\nsay never")
+			id := b.start(request)
+			b.waitsUntil(id, stateIdle, 30*time.Hour)
+			events := b.waitForState(id, stateIdle)
+			if slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.State == stateFailed || event.Text == "never" }) {
+				t.Fatalf("the agent failed or went on: %+v", events)
+			}
+		})
 	}
-	for _, event := range events {
-		if len(event.Tool) > nameLimit {
-			t.Fatalf("an event names a tool with %d bytes", len(event.Tool))
+}
+
+func TestAnAgentThatMayNotGoOnFailsAtTheUsageLimit(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			id := b.start(b.request(name, b.computer.Folder("app"), inHours(3)))
+			events := b.waitForState(id, stateFailed)
+			if last := events[len(events)-1]; last.Detail != "You've hit your session limit" || last.WaitsUntil != nil {
+				t.Fatalf("the last event is %+v", last)
+			}
+		})
+	}
+}
+
+func TestOnlyALimitWithAResetIsWaitedFor(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	for name, test := range map[string]struct {
+		seconds int64
+		known   bool
+	}{
+		"none":      {0, false},
+		"next week": {now.Add(6 * 24 * time.Hour).Unix(), true},
+		"next year": {now.Add(365 * 24 * time.Hour).Unix(), false},
+		"just now":  {now.Add(-time.Minute).Unix(), true},
+		"long ago":  {now.Add(-48 * time.Hour).Unix(), false},
+	} {
+		if _, known := resetAt(test.seconds); known != test.known {
+			t.Errorf("%s: known = %t", name, known)
 		}
+	}
+	free := codexLimit{Primary: &codexWindow{Used: 99, ResetsAt: now.Add(time.Hour).Unix()}}
+	if _, known := free.reset(); known {
+		t.Error("a window that is not used up is waited for")
 	}
 }

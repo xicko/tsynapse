@@ -1591,6 +1591,11 @@ export interface components {
        * @enum {string}
        */
       readonly continues?: 'restart' | 'limit';
+      /**
+       * Format: date-time
+       * @description When the usage limit is reset, while continues is limit
+       */
+      readonly continuesAt?: string;
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;

@@ -327,6 +327,7 @@ type AgentStart struct {
 	LastEvent      int64  `json:"lastEvent"`
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 	MessageID      string `json:"messageId,omitempty"`
+	GoOn           bool   `json:"goOn,omitempty"`
 }
 
 type AgentStarted struct {
@@ -346,17 +347,18 @@ type AgentStop struct {
 }
 
 type AgentEvent struct {
-	Number      int64     `json:"number"`
-	Run         int64     `json:"run"`
-	Kind        string    `json:"kind"`
-	Text        string    `json:"text,omitempty"`
-	Tool        string    `json:"tool,omitempty"`
-	Detail      string    `json:"detail,omitempty"`
-	State       string    `json:"state,omitempty"`
-	ResumeToken string    `json:"resumeToken,omitempty"`
-	ApprovalID  string    `json:"approvalId,omitempty"`
-	Interrupted bool      `json:"interrupted,omitempty"`
-	At          time.Time `json:"at"`
+	Number      int64      `json:"number"`
+	Run         int64      `json:"run"`
+	Kind        string     `json:"kind"`
+	Text        string     `json:"text,omitempty"`
+	Tool        string     `json:"tool,omitempty"`
+	Detail      string     `json:"detail,omitempty"`
+	State       string     `json:"state,omitempty"`
+	ResumeToken string     `json:"resumeToken,omitempty"`
+	ApprovalID  string     `json:"approvalId,omitempty"`
+	Interrupted bool       `json:"interrupted,omitempty"`
+	WaitsUntil  *time.Time `json:"waitsUntil,omitempty"`
+	At          time.Time  `json:"at"`
 }
 
 type AgentEvents struct {

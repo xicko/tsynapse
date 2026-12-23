@@ -40,6 +40,7 @@ type run struct {
 	policy      string
 	resumeToken string
 	patience    time.Duration
+	goOn        bool
 	report      reporter
 	decide      func(ctx context.Context, tool, summary string) nodelink.AgentDecision
 }
@@ -52,6 +53,8 @@ type reporter interface {
 	resumeWith(token string)
 	working()
 	idle()
+	holds(until time.Time)
+	rests(until time.Time)
 	fail(reason string)
 }
 

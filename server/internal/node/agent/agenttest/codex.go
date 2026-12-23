@@ -45,6 +45,7 @@ type fakeCodex struct {
 	steered  chan string
 	answers  map[string]chan json.RawMessage
 	failure  string
+	resets   int64
 	stopped  bool
 	trust    map[string]string
 }
@@ -116,6 +117,8 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "initialize":
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
 	case "initialized":
+	case "account/rateLimits/read":
+		c.emit(map[string]any{"id": frame.ID, "result": c.rateLimits()})
 	case "model/list":
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"nextCursor": nil, "data": []map[string]any{
 			{"id": "gpt-fake", "model": "gpt-fake", "displayName": "GPT Fake", "hidden": false, "isDefault": true},
@@ -178,7 +181,7 @@ func (c *fakeCodex) turn(turnID, script string) {
 	turn := map[string]any{"id": turnID, "status": "completed"}
 	if c.failure != "" {
 		turn["status"] = "failed"
-		turn["error"] = map[string]any{"message": c.failure}
+		turn["error"] = map[string]any{"message": c.failure, "codexErrorInfo": c.reason()}
 	}
 	if c.stopped {
 		turn["status"] = "interrupted"
@@ -197,6 +200,10 @@ func (c *fakeCodex) say(text string) {
 
 func (c *fakeCodex) await() string {
 	return <-c.steered
+}
+
+func (c *fakeCodex) hasFailed() bool {
+	return c.failure != ""
 }
 
 func (c *fakeCodex) isInterrupted() bool {

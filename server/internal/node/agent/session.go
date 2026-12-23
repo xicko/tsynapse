@@ -63,6 +63,7 @@ type session struct {
 	ending       string
 	reason       string
 	interrupted  bool
+	limited      time.Time
 	process      *process
 	conversation conversation
 	idleTimer    *time.Timer
@@ -110,6 +111,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		policy:      request.ApprovalPolicy,
 		resumeToken: request.ResumeToken,
 		patience:    s.timing.answer,
+		goOn:        request.GoOn,
 		report:      s,
 		decide:      s.decide,
 	}
@@ -272,11 +274,13 @@ func (s *session) add(event nodelink.AgentEvent, always bool) {
 
 func (s *session) message(text string) {
 	if strings.TrimSpace(text) != "" {
+		s.goesOn()
 		s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false)
 	}
 }
 
 func (s *session) tool(name, arguments string) {
+	s.goesOn()
 	s.add(nodelink.AgentEvent{Kind: "tool", Tool: cut(name, nameLimit), Detail: arguments}, false)
 }
 
@@ -320,6 +324,11 @@ func (s *session) enter(state string) {
 	}
 	s.state = state
 	event := nodelink.AgentEvent{Kind: "state", State: state}
+	if state == stateIdle && s.halted == "" && !s.limited.IsZero() {
+		until := s.limited
+		event.Detail, event.WaitsUntil = limitDetail, &until
+	}
+	s.limited = time.Time{}
 	if state == stateIdle && s.halted != "" {
 		event.Tool, event.Detail = s.halted, unansweredDetail
 		s.halted = ""

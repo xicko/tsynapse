@@ -101,6 +101,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
 			return err
 		}
+		c.heedLimit(event)
 		if event.Interrupted && event.State == stateFailed {
 			c.goOnAfterRestart(c.moment(event.At))
 		}

@@ -62,6 +62,7 @@ type Service struct {
 	pushes        *allowances
 	longestAnswer time.Duration
 	presences     presences
+	limitPushes   limitPushes
 	absences      *absences
 	deliveries    chan struct{}
 	careful       sync.Map

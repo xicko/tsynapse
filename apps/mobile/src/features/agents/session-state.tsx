@@ -1,6 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Text, View, XStack } from 'tamagui';
 
+import { comingTime } from '@/time/format-time';
+
 const states = {
   starting: { label: 'Starting', color: '$infoText' },
   working: { label: 'Working', color: '$infoText' },
@@ -20,11 +22,21 @@ const interrupted = { label: 'Interrupted, goes on by itself', color: '$warningT
 type SessionStateProps = {
   readonly session: AgentSession;
   readonly standstill: string | undefined;
+  readonly now: number;
 };
 
-function stateOf({ session, standstill }: SessionStateProps) {
+function limitLabel(resetsAt: string | undefined, now: number): string {
+  return !resetsAt || Date.parse(resetsAt) <= now
+    ? 'Usage limit reset, goes on soon'
+    : `Usage limit, goes on at ${comingTime(resetsAt, now)}`;
+}
+
+function stateOf({ session, standstill, now }: SessionStateProps) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
   if (session.continues === 'restart') return interrupted;
+  if (session.continues === 'limit') {
+    return { label: limitLabel(session.continuesAt, now), color: '$warningText' } as const;
+  }
   return session.state === 'idle' && session.unanswered ? unanswered : states[session.state];
 }
 

@@ -160,7 +160,7 @@ func (s *Service) deliverNext(ctx context.Context, sessionID, askedFor uuid.UUID
 	if !s.isLinked(session.NodeID) {
 		return false, nil
 	}
-	refusal := s.pass(ctx, session, message.Body, message.ID.String())
+	refusal := s.pass(ctx, session, request{text: message.Body, messageID: message.ID.String()})
 	switch {
 	case refusal == nil:
 		_, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})

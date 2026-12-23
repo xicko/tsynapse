@@ -31,7 +31,7 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
   const items = useSessionMenu(session, shown);
   return (
     <CardButton
-      label={[title, stateLabel({ session, standstill }), place, when, news ? 'new' : '']
+      label={[title, stateLabel({ session, standstill, now }), place, when, news ? 'new' : '']
         .filter(Boolean)
         .join(', ')}
       shown={shown}
@@ -39,7 +39,7 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
       onPress={() => openSession(session.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">
-        <SessionState session={session} standstill={standstill} />
+        <SessionState session={session} standstill={standstill} now={now} />
         <XStack items="center" gap="$2" shrink={1}>
           {news ? <Badge tone="accent">New</Badge> : null}
           <Text fontSize="$2" color="$textMuted">

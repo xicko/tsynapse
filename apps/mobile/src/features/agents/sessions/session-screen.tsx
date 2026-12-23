@@ -36,11 +36,12 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);
   const away = computer?.connected === false && !hasEnded(session);
-  const standstill = standstillOf(session, computer, useNow());
+  const now = useNow();
+  const standstill = standstillOf(session, computer, now);
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
       <PageTitle>{revealHidden(session.title)}</PageTitle>
-      <SessionSummary session={session} computer={name} standstill={standstill} />
+      <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
       <View flex={1}>
         <SessionTimeline session={session} />
       </View>

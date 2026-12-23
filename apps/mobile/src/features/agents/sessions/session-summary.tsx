@@ -19,9 +19,10 @@ type SessionSummaryProps = {
   readonly session: AgentSession;
   readonly computer: string;
   readonly standstill: string | undefined;
+  readonly now: number;
 };
 
-function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill'>) {
+function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
   const device = useDeviceName(session.createdBy);
   const now = useNow();
   const agent = [providerName(session.provider), session.model].filter(Boolean).join(', ');
@@ -40,7 +41,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill'>)
   );
 }
 
-export function SessionSummary({ session, computer, standstill }: SessionSummaryProps) {
+export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronUp : ChevronDown;
   const place = `${computer} · ${folderName(session.directory)}`;
@@ -54,12 +55,12 @@ export function SessionSummary({ session, computer, standstill }: SessionSummary
           minH={44}
           px="$4"
           justify="flex-start"
-          aria-label={`${action}. ${stateLabel({ session, standstill })}, ${place}`}
+          aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
           aria-expanded={open}
           onPress={() => setOpen(!open)}
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
-            <SessionState session={session} standstill={standstill} />
+            <SessionState session={session} standstill={standstill} now={now} />
             <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
               {place}
             </Text>

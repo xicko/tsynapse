@@ -15,22 +15,43 @@ import (
 
 const (
 	continuesRestart = "restart"
+	continuesLimit   = "limit"
 
 	automaticPrompt = "automatic"
 	restartPrompt   = "The computer restarted while you worked. Look at what is already done and go on."
 	restartNote     = "Continued after a restart"
+	limitPrompt     = "The usage limit is reset. Go on."
+	limitReset      = "Continued after the usage limit was reset"
 
 	interruptedFor  = time.Hour
 	restartsAnHour  = 2
+	limitedFor      = 24 * time.Hour
+	limitsADay      = 3
 	failureHeldBack = time.Minute
 
 	awayTooLong     = "the computer was away for more than an hour"
 	interruptedMore = "it was interrupted several times within an hour"
+	awayAllDay      = "the computer was away for more than a day after the usage limit was reset"
+	limitedMore     = "it reached the usage limit several times within a day"
 	switchedOff     = "going on by itself was turned off"
 )
 
+type continuation struct {
+	prompt   string
+	note     string
+	within   time.Duration
+	most     int64
+	tooLate  string
+	tooOften string
+}
+
+var continuations = map[string]continuation{
+	continuesRestart: {prompt: restartPrompt, note: restartNote, within: interruptedFor, most: restartsAnHour, tooLate: awayTooLong, tooOften: interruptedMore},
+	continuesLimit:   {prompt: limitPrompt, note: limitReset, within: limitedFor, most: limitsADay, tooLate: awayAllDay, tooOften: limitedMore},
+}
+
 func isAutomatic(prompt string) bool {
-	return prompt == restartPrompt
+	return prompt == restartPrompt || prompt == limitPrompt
 }
 
 func (c *change) goOnAfterRestart(interruptedAt time.Time) {
@@ -81,7 +102,7 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if session.Continues == "" || session.ContinueAt == nil || !isResting(session.State) {
+	if session.Continues == "" || session.ContinueAt == nil || !isResting(session.State) || s.now().Before(dueAt(session)) {
 		return nil
 	}
 	obstacle, err := s.whyNot(ctx, session)
@@ -98,24 +119,42 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if len(waiting) > 0 || !s.isLinked(session.NodeID) {
 		return s.tellInterrupted(ctx, sessionID)
 	}
-	refusal := s.resume(ctx, session, request{text: restartPrompt, because: restartNote})
+	kind := continuations[session.Continues]
+	asked := request{text: kind.prompt, because: kind.note}
+	if session.Continues == continuesLimit {
+		asked.messageID = limitMessageID(session)
+	}
+	refusal := s.pass(ctx, session, asked)
 	if errors.Is(refusal, errChanged) || nodelink.HasCode(refusal, nodelink.CodeUnavailable) {
 		return s.tellInterrupted(ctx, sessionID)
 	}
 	if refusal != nil && !isAway(refusal) {
 		return s.continueNever(ctx, sessionID, explain(refusal))
 	}
+	if refusal != nil && session.Continues == continuesLimit {
+		return s.tellInterrupted(ctx, sessionID)
+	}
 	note := store.NoteAgentContinuationParams{SessionID: sessionID, Reason: session.Continues, At: s.now()}
 	if err := s.queries.NoteAgentContinuation(ctx, note); err != nil {
 		return fmt.Errorf("note that an agent went on: %w", err)
 	}
-	return nil
+	return s.forgetWait(ctx, session)
+}
+
+func (s *Service) forgetWait(ctx context.Context, before store.AgentSession) error {
+	_, err := s.change(ctx, before.ID, func(_ context.Context, made *change) error {
+		if made.session.Continues == before.Continues && sameMoment(made.session.ContinueAt, before.ContinueAt) {
+			made.goOnNever()
+		}
+		return nil
+	})
+	return err
 }
 
 func (s *Service) whyNot(ctx context.Context, session store.AgentSession) (string, error) {
-	now := s.now()
-	if now.Sub(*session.ContinueAt) > interruptedFor {
-		return awayTooLong, nil
+	now, kind := s.now(), continuations[session.Continues]
+	if now.Sub(*session.ContinueAt) > kind.within {
+		return kind.tooLate, nil
 	}
 	if !s.agentsGoOn(ctx) {
 		return switchedOff, nil
@@ -123,13 +162,13 @@ func (s *Service) whyNot(ctx context.Context, session store.AgentSession) (strin
 	earlier, err := s.queries.CountAgentContinuations(ctx, store.CountAgentContinuationsParams{
 		SessionID: session.ID,
 		Reason:    session.Continues,
-		After:     now.Add(-interruptedFor),
+		After:     now.Add(-kind.within),
 	})
 	if err != nil {
 		return "", fmt.Errorf("count how often an agent went on: %w", err)
 	}
-	if earlier >= restartsAnHour {
-		return interruptedMore, nil
+	if earlier >= kind.most {
+		return kind.tooOften, nil
 	}
 	return "", nil
 }
@@ -139,7 +178,10 @@ func (s *Service) continueNever(ctx context.Context, sessionID uuid.UUID, reason
 		if made.session.Continues == "" {
 			return nil
 		}
-		if !made.session.ContinueTold {
+		switch {
+		case made.session.Continues == continuesLimit:
+			made.outcome = outcome{text: stoppedOutcome, then: ", it did not go on by itself"}
+		case !made.session.ContinueTold:
 			made.outcome = outcome{text: failedOutcome}
 		}
 		made.goOnNever()
@@ -151,11 +193,18 @@ func (s *Service) continueNever(ctx context.Context, sessionID uuid.UUID, reason
 
 func (s *Service) tellInterrupted(ctx context.Context, sessionID uuid.UUID) error {
 	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
-		if made.session.Continues == "" || made.session.ContinueTold || made.now.Sub(made.session.UpdatedAt) < failureHeldBack {
+		if made.session.Continues == "" || made.session.ContinueTold {
+			return nil
+		}
+		since, told := made.session.UpdatedAt, outcome{text: interruptedOutcome, then: goesOnLater}
+		if made.session.Continues == continuesLimit {
+			since, told = dueAt(made.session), outcome{text: "Still waits", then: goesOnLater}
+		}
+		if made.now.Sub(since) < failureHeldBack {
 			return nil
 		}
 		made.session.ContinueTold = true
-		made.outcome = outcome{text: interruptedOutcome, then: goesOnLater}
+		made.outcome = told
 		return nil
 	})
 	return err
