@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	namesInterval = 15 * time.Second
-	namesPatience = time.Minute
+	namesInterval = 5 * time.Second
+	namesPatience = 20 * time.Second
 )
 
 func watchNames(ctx context.Context, names []string, ask func(context.Context) ([]string, error), interval, patience time.Duration) error {
