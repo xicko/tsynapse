@@ -35,7 +35,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 test('a large file that waits for Wi-Fi can use mobile data', async () => {
   openPanel();
   shows({ phase: 'waiting-for-wifi' });
-  expect(await screen.findByText('Waits for Wi-Fi, 380 B of 1.46 KB')).toBeOnTheScreen();
+  expect(await screen.findByText('Waits for Wi-Fi, 380 B of 1.5 KB')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Pause holiday.mp4' })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', useMobileData));
   expect(calls.allowMobileData).toHaveBeenCalledWith('upload-1');

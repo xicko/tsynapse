@@ -60,13 +60,13 @@ test('says how fast a file moves and how long it still takes', () => {
   const engine = start();
   fakePhone.shows({
     phase: 'moving',
-    sizeBytes: 1_000 * 1024 ** 2,
-    phaseBytes: 400 * 1024 ** 2,
-    doneBytes: 384 * 1024 ** 2,
-    bytesPerSecond: 5 * 1024 ** 2,
+    sizeBytes: 1_000 * 1000 ** 2,
+    phaseBytes: 400 * 1000 ** 2,
+    doneBytes: 384 * 1000 ** 2,
+    bytesPerSecond: 5 * 1000 ** 2,
   });
   const [transfer] = engine.store.getState().transfers;
-  expect(transfer && describeTransfer(transfer, 0)).toBe('Uploading, 400 MB of 1000 MB');
+  expect(transfer && describeTransfer(transfer, 0)).toBe('Uploading, 400 MB of 1 GB');
   expect(transfer && describePace(transfer, 0)).toBe('5 MB/s, 2 min left');
 });
 
@@ -97,7 +97,7 @@ test.each([
   ],
 ] as const)('says why a transfer does not move: %j', (change, text) => {
   const engine = start();
-  fakePhone.shows({ sizeBytes: 1.46 * 1024 ** 3, doneBytes: 380 * 1024 ** 2, ...change });
+  fakePhone.shows({ sizeBytes: 1.46 * 1000 ** 3, doneBytes: 380 * 1000 ** 2, ...change });
   const [transfer] = engine.store.getState().transfers;
   expect(transfer && describeTransfer(transfer, 0)).toBe(text);
 });

@@ -15,7 +15,7 @@ type Interrupt = (request: ReceivedRequest) => Promise<Response | undefined> | R
 
 const createdAt = '2026-01-02T03:04:05Z';
 const maxChunkBytes = 64 << 20;
-const reservedBytes = 1024 ** 3;
+const reservedBytes = 1000 ** 3;
 
 const lastPart = (path: string) => path.split('/').at(-1) ?? '';
 const at = (offset: number) => ({ 'Upload-Offset': String(offset) });
@@ -28,7 +28,7 @@ export class FakeFiles {
   readonly ranges: string[] = [];
   arrivals: FileArrival[] = [];
   arrivalsPerPage = 50;
-  availableBytes = 10 * 1024 ** 3;
+  availableBytes = 10 * 1000 ** 3;
   unfinishedBytes: number | undefined;
   undeliveredSeconds: number | undefined = 30 * 24 * 60 * 60;
   uploadLimit = maxChunkBytes;
@@ -43,12 +43,13 @@ export class FakeFiles {
     hub.respond('get', '/files/{fileId}', ({ path }) => this.find(lastPart(path)));
     hub.respond('delete', '/files/{fileId}', ({ path }) => this.remove(lastPart(path)));
     hub.respond('get', '/files/{fileId}/content', (request) => this.read(request));
+    hub.respond('get', '/files/{fileId}/view', (request) => this.read(request));
     hub.respond('get', '/file-space', () =>
       json(200, {
         usedBytes: 0,
         freeBytes: this.availableBytes + reservedBytes,
         availableBytes: this.availableBytes,
-        totalBytes: 100 * 1024 ** 3,
+        totalBytes: 100 * 1000 ** 3,
         unfinishedBytes: this.unfinishedBytes,
         undeliveredSeconds: this.undeliveredSeconds,
       }),
@@ -88,7 +89,7 @@ export class FakeFiles {
       senderId: 'phone',
       recipientId: 'desk',
       name,
-      sizeBytes: 1_024,
+      sizeBytes: 1_000,
       way: 'direct',
       arrivedAt: createdAt,
       ...details,

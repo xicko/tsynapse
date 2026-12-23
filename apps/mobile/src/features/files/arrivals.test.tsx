@@ -50,7 +50,7 @@ async function openHistory() {
 }
 
 test('the screen names the last one, and the sheet all of them by day', async () => {
-  files.arrive('old.zip', { arrivedAt: ago(day), way: 'hub', sizeBytes: 2_048 });
+  files.arrive('old.zip', { arrivedAt: ago(day), way: 'hub', sizeBytes: 2_000 });
   files.arrive('contract.pdf', { arrivedAt: ago(5 * minute) });
   const sheet = await openHistory();
   expect(await screen.findByText('Last one to Desk, 5 min ago')).toBeOnTheScreen();

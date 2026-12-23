@@ -44,7 +44,7 @@ async function upload(name: string, content = contentOf(100)) {
 describe('the list', () => {
   test('says it is loading, then shows each file with its size, age and expiry', async () => {
     const day = 24 * 60 * 60 * 1_000;
-    files.store('notes.txt', contentOf(2_048), {
+    files.store('notes.txt', contentOf(2_000), {
       createdAt: new Date(Date.now() - 3 * day).toISOString(),
       expiresAt: new Date(Date.now() + 2.5 * day).toISOString(),
     });
@@ -59,7 +59,7 @@ describe('the list', () => {
   });
 
   test('says how much unfinished uploads hold', async () => {
-    files.unfinishedBytes = 3 * 1024 ** 3;
+    files.unfinishedBytes = 3 * 1000 ** 3;
     renderWithHub(hub, <FilesScreen />);
     expect(await screen.findByText('Files: 0 B · Unfinished: 3 GB')).toBeOnTheScreen();
   });
@@ -171,13 +171,13 @@ describe('uploading', () => {
   test('does not send what the hub has no room for', async () => {
     files.availableBytes = 1_000;
     renderWithHub(hub, <FilesScreen />);
-    await screen.findByText('1000 B free of 100 GB');
+    await screen.findByText('1 KB free of 100 GB');
     press('Upload files');
     await screen.findByText('Choose files');
-    nextPick('large.bin', contentOf(2_048));
+    nextPick('large.bin', contentOf(2_000));
     press('Choose files');
     expect(
-      await screen.findByText('This needs 2 KB, and the hub has 1000 B free.'),
+      await screen.findByText('This needs 2 KB, and the hub has 1 KB free.'),
     ).toBeOnTheScreen();
     expect(button('Upload')).toBeDisabled();
     press('Leave out large.bin');

@@ -89,7 +89,7 @@ describe('a computer that can be reached', () => {
     };
     const { engine } = await send();
     await until(() => computer.chunks.length === 2);
-    expect(textOf(engine)).toBe('Sending straight to desk, 9.77 KB of 48.83 KB');
+    expect(textOf(engine)).toBe('Sending straight to desk, 10 KB of 50 KB');
     gate.open();
     await until(inPhase(engine, 'finished'));
   });
@@ -183,7 +183,7 @@ describe('a connection that is away for a while', () => {
   test('does not send a file over the hub that was on its straight way', async () => {
     const { engine } = await loseAfterTwoChunks();
     await settle(20 * 60_000);
-    expect(textOf(engine)).toMatch(/^Waiting for the connection to desk at 19.53 KB/);
+    expect(textOf(engine)).toMatch(/^Waiting for the connection to desk at 20 KB/);
     computer.address.reachable = true;
     hub.reachable = true;
     engine.wake();
