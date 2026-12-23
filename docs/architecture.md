@@ -132,6 +132,16 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
 - **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
 
+## ADB ports
+
+The ADB feature needs one number for each phone. It comes from the first of these that is known:
+
+1. **Typed** in the app, in the config of the device.
+2. **Reported by the phone.** The Android app looks when it starts, every 15 minutes and after each change that it made itself. It reports the port that its firewall limits to the tailnet. Otherwise, while Wireless debugging is on, it looks for `_adb-tls-connect._tcp` with mDNS and takes the port only if exactly one is announced from an address of this phone. A port that is open to every network is not reported, because any app could have opened it. The section for wireless ADB lets root check it first.
+3. **Found by the hub.** Every 10 minutes the hub tries port 5555 of each Android device that is online and has no other port. This finds a TV or tablet without the app.
+
+`foundAdbPort` in the device says what was found and by whom, also while a typed port hides it.
+
 ## Terminals
 
 `POST /terminals` starts the login shell of the node's account. `GET /terminals/{id}/stream` is its WebSocket, which is not in the OpenAPI document.
@@ -240,7 +250,7 @@ A terminal is drawn by xterm.js in an Expo DOM component: part of the page on th
 
 On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
-On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app then writes the port into the config of its device, where the ADB feature reads it. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
+On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app reports the port to the hub. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
 
 ## Push
 
