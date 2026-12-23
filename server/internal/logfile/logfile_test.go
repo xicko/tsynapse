@@ -1,6 +1,7 @@
 package logfile
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -94,6 +95,38 @@ func TestALargeEntryAfterARestartStillRotates(t *testing.T) {
 		t.Fatal(err)
 	}
 	if content, err := os.ReadFile(path); err != nil || string(content) != "new\n" {
+		t.Fatalf("content = %q, %v", content, err)
+	}
+}
+
+func TestALogThatCouldNotBeOpenedOnceGoesOn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "node.log")
+	if err := os.WriteFile(path, make([]byte, limit), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	log, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inTheWay := filepath.Join(path+previousSuffix, "a folder")
+	if err := errors.Join(os.MkdirAll(inTheWay, 0o700), os.Remove(path), os.Mkdir(path, 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := log.Write([]byte("lost\n")); err == nil {
+		t.Fatal("wrote to a log that cannot be opened")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{"first\n", "second\n"} {
+		if _, err := log.Write([]byte(entry)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := log.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if content, err := os.ReadFile(path); err != nil || string(content) != "first\nsecond\n" {
 		t.Fatalf("content = %q, %v", content, err)
 	}
 }

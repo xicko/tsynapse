@@ -50,8 +50,11 @@ func (f *File) open() error {
 func (f *File) Write(entry []byte) (int, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
-	if f.size > 0 && f.size+int64(len(entry)) > limit {
-		if err := f.rotate(); err != nil {
+	if f.file != nil && f.size > 0 && f.size+int64(len(entry)) > limit {
+		f.retire()
+	}
+	if f.file == nil {
+		if err := f.open(); err != nil {
 			return 0, err
 		}
 	}
@@ -60,16 +63,17 @@ func (f *File) Write(entry []byte) (int, error) {
 	return count, err
 }
 
-func (f *File) rotate() error {
-	if err := f.file.Close(); err != nil {
-		return fmt.Errorf("close the full log: %w", err)
-	}
+func (f *File) retire() {
+	_ = f.file.Close()
+	f.file = nil
 	_ = f.folder.Rename(f.name, f.name+previousSuffix)
-	return f.open()
 }
 
 func (f *File) Close() error {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
+	if f.file == nil {
+		return f.folder.Close()
+	}
 	return errors.Join(f.file.Close(), f.folder.Close())
 }
