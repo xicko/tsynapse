@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLateFailure } from '@/components/use-late-failure';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
 import { withoutItem, type Page } from '@/queries/pages';
@@ -30,7 +31,7 @@ export function useNotifications(filter: FilterQuery) {
   });
 }
 
-export function useNotification(notificationId: string) {
+function useNotification(notificationId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
@@ -51,6 +52,14 @@ export function useNotification(notificationId: string) {
     initialDataUpdatedAt: 0,
   });
 }
+
+export function useOneNotification(notificationId: string) {
+  const { data, error, refetch } = useNotification(notificationId);
+  const gone = isMissing(error);
+  return { notification: gone ? undefined : data, gone, error, refetch };
+}
+
+export type OneNotification = ReturnType<typeof useOneNotification>;
 
 export function useDeleteNotification(notificationId: string) {
   const { api } = useHub();

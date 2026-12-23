@@ -47,6 +47,7 @@ type NotificationListProps = {
   readonly now: number;
   readonly deviceName: (deviceId: string) => string | undefined;
   readonly away: ReadonlySet<string>;
+  readonly isShown: (notificationId: string) => boolean | undefined;
   readonly onOpen: (notification: Notification) => void;
   readonly onOnly: (app: NotificationApp) => void;
   readonly onAway: (notificationIds: readonly string[]) => void;
@@ -57,6 +58,7 @@ export function NotificationList({
   now,
   deviceName,
   away,
+  isShown,
   onOpen,
   onOnly,
   onAway,
@@ -94,6 +96,7 @@ export function NotificationList({
             row={row}
             deviceName={ofOneDevice ? undefined : deviceName(row.notification.deviceId)}
             now={now}
+            shown={isShown(row.notification.id)}
             onOpen={onOpen}
             onOnly={onOnly}
             onUnfold={unfold}

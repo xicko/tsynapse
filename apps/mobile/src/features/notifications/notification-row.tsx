@@ -33,6 +33,7 @@ type NotificationRowProps = {
   readonly row: EntryRow;
   readonly deviceName: string | undefined;
   readonly now: number;
+  readonly shown?: boolean | undefined;
   readonly onOpen: (notification: Notification) => void;
   readonly onOnly: (app: NotificationApp) => void;
   readonly onUnfold: (notificationId: string) => void;
@@ -44,6 +45,7 @@ export const NotificationRow = memo(function NotificationRow({
   row: { notification, folded, unfolded, first, last },
   deviceName,
   now,
+  shown,
   onOpen,
   onOnly,
   onUnfold,
@@ -70,8 +72,8 @@ export const NotificationRow = memo(function NotificationRow({
         label={folded.length > 0 ? `Delete ${folded.length + 1}` : 'Delete'}
         onAway={putAway}
       >
-        <View bg="$surface">
-          <RowButton title={headingOf(notification)} actions={menu} onPress={open}>
+        <View bg={shown ? '$accentSurface' : '$surface'}>
+          <RowButton title={headingOf(notification)} shown={shown} actions={menu} onPress={open}>
             <AppIcon name={appName} url={iconUrl} />
             <YStack flex={1} minW={0} gap="$0.5">
               <XStack gap="$2" items="center">

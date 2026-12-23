@@ -10,6 +10,9 @@ import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
+import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { showItem, useShownItem } from '@/navigation/details/shown-item';
+import { hasDetails } from '@/navigation/layout-store';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
@@ -17,8 +20,14 @@ import { ActiveFilters } from './active-filters';
 import { addressOfFilter, filterFromAddress } from './filter-address';
 import { filterQuery, noFilter, type NotificationApp } from './notification-filter';
 import { NotificationList } from './notification-list';
+import { NotificationPage } from './notification-page';
 import { SenderProblems } from './sender-problems';
 import { usePutAway } from './use-put-away';
+
+const noNotification = {
+  title: 'Choose a notification',
+  message: 'Its whole text appears here. The arrow keys move through the list.',
+};
 
 export function NotificationsScreen() {
   const address = useLocalSearchParams();
@@ -35,14 +44,23 @@ export function NotificationsScreen() {
   };
 
   const showOnly = (app: NotificationApp) => setFilter({ ...noFilter, app });
+  const { shown, isShown } = useShownItem();
   const open = async (notificationId: string) => {
+    if (hasDetails()) {
+      showItem(notificationId);
+      return;
+    }
     const app = await SheetManager.show('notification-sheet', { payload: { notificationId } });
     if (app) showOnly(app);
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
   return (
-    <View flex={1} bg="$background">
+    <ListAndDetails
+      shown={shown && away.has(shown) ? undefined : shown}
+      nothing={noNotification}
+      details={(id) => <NotificationPage notificationId={id} onOnly={showOnly} />}
+    >
       <PhoneTrouble />
       <View flex={1} gap="$2">
         <PageColumn kind="list" gap="$2">
@@ -69,11 +87,12 @@ export function NotificationsScreen() {
           now={now}
           deviceName={nameOf}
           away={away}
+          isShown={isShown}
           onOpen={({ id }) => void open(id)}
           onOnly={showOnly}
           onAway={putAway}
         />
       </View>
-    </View>
+    </ListAndDetails>
   );
 }
