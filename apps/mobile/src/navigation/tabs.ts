@@ -20,7 +20,7 @@ export const dailyTabs = [
 
 export const otherTabs = [
   { name: 'terminal', title: 'Terminals', icon: SquareTerminal },
-  { name: 'shell', title: 'Phone control', icon: Smartphone },
+  { name: 'shell', title: 'Phone control', short: 'Phone', icon: Smartphone },
   { name: 'crons', title: 'Schedules', icon: Clock },
   { name: 'nodes', title: 'Computers', icon: Server },
 ] as const;

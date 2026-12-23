@@ -33,6 +33,7 @@ const failing: Job = {
 };
 
 const usual = tabs.map(({ title }) => title);
+const captions = tabs.map((tab) => ('short' in tab ? tab.short : tab.title));
 const bar = () => screen.getByTestId('tab-list');
 const tabsOnBar = () => within(bar()).getAllByRole('tab');
 const namesOnBar = () => tabsOnBar().map((tab) => String(tab.props['aria-label']).split(',')[0]);
@@ -166,7 +167,7 @@ test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', 
   await agents.open('/devices');
   await waitFor(() => expect(within(bar()).getByText('2')).toBeOnTheScreen());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'tab-list');
-  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...usual, '2']));
+  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...captions, '2']));
   expect(texts.filter(({ contrast }) => contrast < readable)).toEqual([]);
 });
 

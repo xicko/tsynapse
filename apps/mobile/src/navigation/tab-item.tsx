@@ -13,6 +13,7 @@ const largestScale = 2;
 type TabItemProps = {
   readonly role: 'tab' | 'button';
   readonly title: string;
+  readonly caption: string;
   readonly icon: typeof X;
   readonly width: number;
   readonly active: boolean;
@@ -43,6 +44,7 @@ function ActiveMark({ active }: { readonly active: boolean }) {
 export function TabItem({
   role,
   title,
+  caption,
   icon: Icon,
   width,
   active,
@@ -76,7 +78,7 @@ export function TabItem({
         fontWeight="600"
         color={color}
       >
-        {title}
+        {caption}
       </Text>
     </BarButton>
   );
