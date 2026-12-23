@@ -34,7 +34,7 @@ func (s *Service) usage(ctx context.Context) (FileSpace, error) {
 	return FileSpace{
 		UsedBytes:          stored,
 		FreeBytes:          measured.Free,
-		AvailableBytes:     max(0, spare(measured, unfinished.Promised)+unfinished.Reclaimable),
+		AvailableBytes:     max(0, spare(measured, unfinished.Promised)+unfinished.Reclaimable+s.dependencies.Backups.Releasable(ctx)),
 		TotalBytes:         measured.Total,
 		UnfinishedBytes:    unfinished.Received,
 		UndeliveredSeconds: int64(undeliveredLifetime / time.Second),
@@ -76,16 +76,23 @@ func (s *Service) makeRoom(ctx context.Context, root *os.Root, size, promised in
 	if missing <= 0 {
 		return nil
 	}
-	if err := s.reclaim(ctx, root, missing); err != nil {
-		return err
+	needed := size + promised + reservedBytes
+	for _, giveBack := range []func(missing int64) error{
+		func(missing int64) error { return s.reclaim(ctx, root, missing) },
+		func(int64) error { s.dependencies.Backups.Release(ctx, needed); return nil },
+		func(missing int64) error { return s.reclaim(ctx, root, missing) },
+	} {
+		if err := giveBack(missing); err != nil {
+			return err
+		}
+		if measured, err = s.measure(s.disk.directory); err != nil {
+			return err
+		}
+		if missing = needed - measured.Free; missing <= 0 {
+			return nil
+		}
 	}
-	if measured, err = s.measure(s.disk.directory); err != nil {
-		return err
-	}
-	if size > spare(measured, promised) {
-		return errNoRoom
-	}
-	return nil
+	return errNoRoom
 }
 
 func (s *Service) reclaim(ctx context.Context, root *os.Root, missing int64) error {
