@@ -45,10 +45,10 @@ The command ends with `linked to http://…`, or says what is wrong. Run it agai
 … | sh -s -- --capabilities battery,wake,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
 ```
 
-In PowerShell, put the address of the script in this instead:
+In PowerShell, the options go before the last `}`:
 
 ```powershell
-& ([scriptblock]::Create((irm http://…/api/v1/install.ps1))) --capabilities battery,wake,terminal
+… 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,terminal }
 ```
 
 **Allow it on the hub too.** The hub uses `adb`, `terminal` and `agent` only on computers that you trust with them. The command prints the line for this, with the id of the computer. Run it on the computer of the hub:
@@ -82,7 +82,7 @@ TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>
 
 ## Update
 
-Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It saves the data first. If the new version does not fit the data, the old one goes on.
+Build a release, copy it to the hub and run `hub.sh install` in it, without a login. It stops the hub and saves the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself.
 
 Then run the command from step 3 on each computer. The app shows the version of each node.
 
@@ -106,7 +106,7 @@ This starts the version before the last update and keeps the data. If the update
 ~/tsynapse/hub.sh backup
 ```
 
-This writes one file to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. Set `TSYNAPSE_KEEP_BACKUPS` for another number. For one every night, run `crontab -e` and add:
+This writes one file to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number from now on, run `~/tsynapse/hub.sh keep 30` once. For one every night, run `crontab -e` and add:
 
 ```
 0 4 * * * $HOME/tsynapse/hub.sh backup
@@ -120,14 +120,16 @@ To put a backup back, also on a new computer after step 2:
 ~/tsynapse/hub.sh restore <file>
 ```
 
-It checks the whole file before it changes anything, and saves what the hub holds now.
+It checks the whole file before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it.
 
 ## When something does not work
 
 | You see | Do this |
 | --- | --- |
+| The command from step 3 ends without a word | Tailscale is off on that computer, or signed in to another tailnet than the hub |
 | `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
+| `another computer answers at the address of the hub` | You moved the hub to another computer. Run the command from step 3 again |
 | A capability is listed as withheld | Run `hub.sh trust` as in step 3 |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |

@@ -50,11 +50,12 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 A new computer runs a script that it got from the hub over plain HTTP. What makes that safe:
 
-- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub, not a name, and first asks Tailscale whether it is connected. Without that question the same address could belong to somebody else on the network at hand.
+- **Tailscale encrypts the way and proves the address.** The command names the Tailscale address of the hub, not a name. It first asks Tailscale whether it is connected and whether this address belongs to the device of the hub. Without that, somebody on the network at hand could answer at the same address.
+- **The command uses no proxy,** and neither does the script. A proxy sees and can change everything, and on Windows a network can name one by itself.
 - **Only a caller that the hub knows gets the script or a program,** like every other route.
 - The script contains the SHA-256 of every program and starts nothing that differs. This finds a broken download. It does not protect against the hub itself, but whoever controls the hub controls its nodes anyway.
 - The script does nothing before its last line has arrived, so a download that breaks off runs no half of it.
-- It ties the node to the device id of the hub with `TSYN_HUB_DEVICE`.
+- It ties the node to the device id of the hub with `TSYN_HUB_DEVICE`. `tsyn install` keeps that id as long as the address stays the same.
 - **A node runs as the user who installed it.** The script and `tsyn install` refuse root. On Windows only the installation needs an administrator, and the task itself runs without those rights.
 - `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
 
@@ -63,6 +64,7 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - The container has no capabilities, a read-only file system and the user 10001. Its Tailscale socket gives that user the right to ask, not to change anything, as long as nobody makes 10001 a Tailscale operator.
 - It shares the network of the host, so Docker does not limit what it can reach there. A published port would, but then every caller would have the address of Docker, and Docker opens published ports past the firewall of the host.
 - SELinux labels are off for this one container, because they forbid it the Tailscale socket.
+- Docker keeps no log of single commands such as `tsyn backup`, because a backup goes through the output of its container.
 - Postgres has no network at all, and its socket still needs the password. Nothing has a default password.
 - `~/tsynapse` can only be opened by its owner. Whoever may use Docker on that computer can read everything anyway.
 
