@@ -15,16 +15,19 @@ import expo.modules.tsynapsenative.hub.TailscaleTunnel
 import expo.modules.tsynapsenative.mirror.Delivery
 import expo.modules.tsynapsenative.mirror.DeliveryPause
 import expo.modules.tsynapsenative.mirror.MirrorListener
+import expo.modules.tsynapsenative.mirror.MirrorState
 import expo.modules.tsynapsenative.mirror.NotificationFilter
 import expo.modules.tsynapsenative.mirror.NotificationKeeper
 import expo.modules.tsynapsenative.mirror.NotificationMirror
 import expo.modules.tsynapsenative.mirror.NotificationReader
+import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
+import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
@@ -37,11 +40,10 @@ import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
-import expo.modules.tsynapsenative.wireless.WirelessDebugging
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import java.io.File
 
 internal class Services(
   private val context: Context,
@@ -62,18 +64,27 @@ internal class Services(
     settings,
   )
   private val pause = DeliveryPause()
-  private val delivery = Delivery(outbox, hub, pause)
+  private val delivery = Delivery(
+    outbox = outbox,
+    hub = hub,
+    sent = SentReport(database),
+    state = { if (MirrorListener.isAllowed(context)) "ok" else "no-access" },
+    pause = pause,
+  )
+  private val root = RootShell()
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
   private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow())
 
+  val oneTimeCodes = OneTimeCodes(context, root)
+  val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
     settings = settings,
-    root = RootShell(),
+    root = root,
     module = BootModule(context),
     wish = File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "adb-after-restart"),
     tailnetAddress = tunnel::address,
@@ -132,6 +143,8 @@ internal class Services(
     settings.connectionNoticesEnabled = enabled
     if (!enabled) forgetAnnouncement()
   }
+
+  fun sendNow() = mirror.sendNow()
 
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()

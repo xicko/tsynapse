@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.mirror
 
 import android.app.Notification
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.os.Bundle
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat.MessagingStyle
@@ -11,18 +12,24 @@ import java.util.concurrent.TimeUnit
 internal data class ChatMessage(val content: MirroredNotification, val sender: String, val sentAt: Long)
 
 internal sealed interface Reading {
-  data class Whole(val content: MirroredNotification) : Reading
+  data class Whole(val content: MirroredNotification, val isHidden: Boolean = false) : Reading
 
   data class Chat(val messages: List<ChatMessage>) : Reading
 }
 
 private val fastestClock = TimeUnit.MINUTES.toMillis(1)
 
-internal class NotificationReader(private val packages: PackageManager) {
+private const val HIDDEN_TEXT = "Text hidden by Android"
+
+internal class NotificationReader(
+  private val packages: PackageManager,
+  private val replacementText: String? = textInPlaceOfCodes(),
+) {
   fun read(posted: StatusBarNotification): Reading? {
     val whole = readWhole(posted)
     val messages = readMessages(posted, whole)
     return when {
+      whole.body == replacementText -> Reading.Whole(whole.copy(body = HIDDEN_TEXT), isHidden = true)
       messages.isNotEmpty() -> Reading.Chat(messages)
       whole.title.isEmpty() && whole.body.isEmpty() -> null
       else -> Reading.Whole(whole)
@@ -33,7 +40,7 @@ internal class NotificationReader(private val packages: PackageManager) {
     val extras = posted.notification.extras
     return MirroredNotification(
       appId = posted.packageName,
-      appName = appName(posted.packageName),
+      appName = packages.nameOf(posted.packageName),
       title = extras.text(Notification.EXTRA_TITLE, Notification.EXTRA_TITLE_BIG),
       body = extras.text(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_TEXT).ifEmpty { extras.lines() },
       conversation = extras.text(Notification.EXTRA_CONVERSATION_TITLE),
@@ -80,12 +87,6 @@ internal class NotificationReader(private val packages: PackageManager) {
     else -> "File"
   }
 
-  private fun appName(packageName: String): String = try {
-    packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0)).toString()
-  } catch (_: PackageManager.NameNotFoundException) {
-    ""
-  }
-
   private fun Bundle.text(vararg names: String): String =
     names.firstNotNullOfOrNull { name ->
       getCharSequence(name)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
@@ -93,4 +94,10 @@ internal class NotificationReader(private val packages: PackageManager) {
 
   private fun Bundle.lines(): String =
     getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.filterNotNull()?.joinToString("\n")?.trim().orEmpty()
+}
+
+private fun textInPlaceOfCodes(): String? {
+  val texts = Resources.getSystem()
+  val id = texts.getIdentifier("redacted_notification_message", "string", "android")
+  return if (id == 0) null else texts.getString(id)
 }

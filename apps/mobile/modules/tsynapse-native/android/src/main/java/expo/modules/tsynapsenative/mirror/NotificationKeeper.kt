@@ -50,7 +50,8 @@ internal class NotificationKeeper(
   private fun newOnes(seen: SeenNotification, since: Long): List<NewNotification> = when (val reading = seen.reading) {
     is Reading.Whole -> {
       val isNew = shown.isNew(seen.key, reading.content.fingerprint(seen.shownTime))
-      if (isNew) listOf(NewNotification(reading.content.appId, reading.content.toJson(), seen.key)) else emptyList()
+      val news = NewNotification(reading.content.appId, reading.content.toJson(), seen.key, isMessage = reading.isHidden)
+      if (isNew) listOf(news) else emptyList()
     }
     is Reading.Chat -> reading.messages
       .filter { shown.isNewMessage(it.fingerprint()) && it.content.postedAt >= since }

@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.TestHub
@@ -36,7 +37,7 @@ class NotificationMirrorTest {
     reader = NotificationReader(context.packageManager),
     keeper = NotificationKeeper(ShownNotifications(fixture.database), outbox),
     outbox = outbox,
-    delivery = Delivery(outbox, fixture.link, pause),
+    delivery = Delivery(outbox, fixture.link, SentReport(fixture.database), { "ok" }, pause),
     pause = pause,
     scope = scope,
     inOrder = Dispatchers.IO.limitedParallelism(1),

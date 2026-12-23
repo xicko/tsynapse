@@ -24,6 +24,8 @@ internal data class WaitingBatch(
   val queueId: String,
   val items: List<WaitingNotification>,
   val remaining: Int,
+  val waitingSince: Long?,
+  val leftOut: Long,
 )
 
 internal data class LeftOut(val appId: String, val count: Int, val firstAt: Long, val lastAt: Long)
@@ -49,6 +51,12 @@ internal class Outbox(
       rows.getInt(0)
     }
 
+  val waitingSince: Long?
+    get() = database.readableDatabase.waitingSince()
+
+  val leftOutInAll: Long
+    get() = database.readableDatabase.leftOutInAll()
+
   val leftOut: List<LeftOut>
     get() = database.readableDatabase.rawQuery(
       "SELECT app_id, count, first_at, last_at FROM dropped ORDER BY count DESC, app_id",
@@ -72,16 +80,27 @@ internal class Outbox(
   }
 
   fun nextBatch(mostItems: Int, mostBytes: Int = MOST_BYTES_IN_BATCH): WaitingBatch? =
-    database.writableDatabase.transaction {
-      dropExpired()
-      val hubUrl = readSetting(SettingName.HUB_URL)
-      val items = if (queueWaitsForHubId) emptyList() else oldest(mostItems, mostBytes)
-      if (hubUrl == null || items.isEmpty()) {
-        null
-      } else {
-        WaitingBatch(hubUrl, queueId, items, remaining = countAfter(items.last().sequence))
-      }
+    batch(mostItems, mostBytes)?.takeIf { it.items.isNotEmpty() }
+
+  fun emptyBatch(): WaitingBatch? = batch(mostItems = 0, mostBytes = 0)
+
+  private fun batch(mostItems: Int, mostBytes: Int): WaitingBatch? = database.writableDatabase.transaction {
+    dropExpired()
+    val hubUrl = readSetting(SettingName.HUB_URL)
+    if (hubUrl == null || queueWaitsForHubId) {
+      null
+    } else {
+      val items = oldest(mostItems, mostBytes)
+      WaitingBatch(
+        hubUrl = hubUrl,
+        queueId = queueId,
+        items = items,
+        remaining = countAfter(items.lastOrNull()?.sequence ?: 0),
+        waitingSince = waitingSince(),
+        leftOut = leftOutInAll(),
+      )
     }
+  }
 
   fun settle(batch: WaitingBatch, settledThrough: Long): Boolean = database.writableDatabase.transaction {
     when {
@@ -136,6 +155,17 @@ internal class Outbox(
     }
     items
   }
+
+  private fun SQLiteDatabase.waitingSince(): Long? =
+    rawQuery("SELECT min(stored_at) FROM waiting", null).use { rows ->
+      if (rows.moveToFirst() && !rows.isNull(0)) rows.getLong(0) else null
+    }
+
+  private fun SQLiteDatabase.leftOutInAll(): Long =
+    rawQuery("SELECT coalesce(sum(count), 0) FROM dropped", null).use { rows ->
+      rows.moveToFirst()
+      rows.getLong(0)
+    }
 
   private fun SQLiteDatabase.countAfter(sequence: Long): Int =
     rawQuery("SELECT count(*) FROM waiting WHERE id > ?", arrayOf(sequence.toString())).use { rows ->

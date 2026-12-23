@@ -1,6 +1,7 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
 import type {
+  CodesResult,
   OpenedMessage,
   RootResult,
   ServiceState,
@@ -22,6 +23,8 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   openMirrorSettings(): boolean;
   openAppInfo(): boolean;
   askForUnrestrictedBattery(): boolean;
+  sendWaiting(): void;
+  showOneTimeCodes(): Promise<CodesResult>;
   openTailscale(): boolean;
   connectTailscale(): void;
   disconnectTailscale(): void;
@@ -58,6 +61,8 @@ export const tsynapseNative: TsynapseNative = {
     openMirrorSettings: () => android.openMirrorSettings(),
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),
+    sendWaiting: () => android.sendWaiting(),
+    showOneTimeCodes: () => android.showOneTimeCodes(),
   },
   tailscale: {
     open: () => android.openTailscale(),

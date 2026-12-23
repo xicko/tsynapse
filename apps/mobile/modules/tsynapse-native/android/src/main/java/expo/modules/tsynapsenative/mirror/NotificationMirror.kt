@@ -61,9 +61,17 @@ internal class NotificationMirror(
     scope.launch(inOrder) {
       attempt("catching up") {
         val seen = active.filter(filter::accepts).sortedBy { it.postTime }.mapNotNull(::read)
-        if (keeper.catchUp(seen)) deliverSoon()
+        keeper.catchUp(seen)
+        deliverSoon()
       }
     }
+  }
+
+  fun listenerDisconnected() = deliverSoon()
+
+  fun sendNow() {
+    pause.end()
+    stored.trySend(Unit)
   }
 
   fun networkArrived() {

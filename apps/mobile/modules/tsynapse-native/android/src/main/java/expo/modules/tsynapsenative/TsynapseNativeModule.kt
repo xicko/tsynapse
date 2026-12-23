@@ -57,6 +57,9 @@ class TsynapseNativeModule : Module() {
     Function("openAppInfo") { screens.openAppInfo() }
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
 
+    AsyncFunction("showOneTimeCodes") Coroutine { -> services.oneTimeCodes.showWithRoot() }
+    Function("sendWaiting") { services.sendNow() }
+
     Function("openTailscale") { services.tailscale.open() }
     Function("connectTailscale") { services.tailscale.connect() }
     Function("disconnectTailscale") { services.tailscale.disconnect() }
@@ -80,7 +83,7 @@ class TsynapseNativeModule : Module() {
   private fun takeOpened(intent: Intent?): Map<String, String>? =
     takeOpenedMessage(intent, services.settings::rememberOpenedMessage)
 
-  private fun state(): Map<String, Any> = mapOf(
+  private fun state(): Map<String, Any?> = services.mirrorState.toMap() + mapOf(
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
     "mirrorAllowed" to MirrorListener.isAllowed(context),
     "batteryUnrestricted" to isBatteryUnrestricted(),
@@ -88,7 +91,7 @@ class TsynapseNativeModule : Module() {
     "pushSetUp" to services.push.isSetUp,
     "connectionService" to services.settings.connectionServiceEnabled,
     "connectionNotices" to services.settings.connectionNoticesEnabled,
-    "waitingNotifications" to services.outbox.size,
+    "packageName" to context.packageName,
   )
 
   private fun isBatteryUnrestricted(): Boolean =

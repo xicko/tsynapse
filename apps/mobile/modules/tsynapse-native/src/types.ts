@@ -3,6 +3,13 @@ export type HubAddressStore = {
   readonly set: (hubUrl: string) => void;
 };
 
+export type LeftOut = {
+  readonly appName: string;
+  readonly count: number;
+  readonly firstAt: number;
+  readonly lastAt: number;
+};
+
 export type ServiceState = {
   readonly notificationsAllowed: boolean;
   readonly mirrorAllowed: boolean;
@@ -12,7 +19,14 @@ export type ServiceState = {
   readonly connectionService: boolean;
   readonly connectionNotices: boolean;
   readonly waitingNotifications: number;
+  readonly waitingSince: number | null;
+  readonly leftOut: readonly LeftOut[];
+  readonly oneTimeCodesHidden: boolean;
+  readonly rootCanShowCodes: boolean;
+  readonly packageName: string;
 };
+
+export type CodesResult = 'done' | 'refused' | 'no-answer' | 'failed';
 
 export type OpenedMessage = {
   readonly category: string;
@@ -35,6 +49,8 @@ export type BackgroundServices = {
   readonly openMirrorSettings: () => boolean;
   readonly openAppInfo: () => boolean;
   readonly askForUnrestrictedBattery: () => boolean;
+  readonly sendWaiting: () => void;
+  readonly showOneTimeCodes: () => Promise<CodesResult>;
 };
 
 export type Tailscale = {

@@ -13,6 +13,7 @@ import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
+import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 
 internal enum class Connection(val value: String) {
   OK("ok"),
@@ -22,7 +23,7 @@ internal enum class Connection(val value: String) {
 
 private const val MOST_OPENED_MESSAGES = 100
 
-private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT)
+private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT, REPORT_SENT)
 
 internal class ServiceSettings(
   private val database: ServiceDatabase,

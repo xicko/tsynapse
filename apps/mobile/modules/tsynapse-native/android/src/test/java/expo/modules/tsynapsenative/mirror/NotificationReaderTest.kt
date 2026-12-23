@@ -10,7 +10,9 @@ import expo.modules.tsynapsenative.testing.CHAT
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,6 +47,15 @@ class NotificationReaderTest {
   @Test
   fun `an app that cannot be looked up has no name`() {
     assertEquals("", whole(posted(app = "org.example.hidden"))?.appName)
+  }
+
+  @Test
+  fun `does not pass on the words of Android as if the app had written them`() {
+    val careful = NotificationReader(context.packageManager, replacementText = "Sensitive content hidden")
+    val hidden = careful.read(posted(title = "Bank", text = "Sensitive content hidden")) as Reading.Whole
+    assertTrue(hidden.isHidden)
+    assertEquals("Bank: Text hidden by Android", "${hidden.content.title}: ${hidden.content.body}")
+    assertFalse((careful.read(posted()) as Reading.Whole).isHidden)
   }
 
   @Test

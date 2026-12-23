@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.mirror
 
+import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
@@ -29,8 +30,17 @@ class DeliveryTest {
   private val hub = fixture.hub
   private val outbox = fixture.outbox
   private var uptime = 0L
+  private var clock = 1_767_323_045_678
+  private var state = "ok"
   private val pause = DeliveryPause { uptime }
-  private val delivery = Delivery(outbox, fixture.link, pause, uptime = { uptime })
+  private val delivery = Delivery(
+    outbox,
+    fixture.link,
+    SentReport(fixture.database, now = { clock }),
+    state = { state },
+    pause = pause,
+    uptime = { uptime },
+  )
 
   @After
   fun close() = fixture.close()
@@ -69,10 +79,54 @@ class DeliveryTest {
     assertTrue(hub.mirrored.single().json.getString("sentAt").endsWith("Z"))
   }
 
+  private fun reports() = hub.requests.filter { it.isBatch }.map { it.json }
+
   @Test
-  fun `has nothing to do when nothing waits`() {
+  fun `says how it is once, and again when that changes or half a day has passed`() {
+    repeat(3) { assertTrue(deliver()) }
+    assertEquals(listOf("ok"), reports().map { it.getString("state") })
+    assertEquals(0, reports().single().getInt("remaining"))
+    assertFalse(reports().single().has("waitingSince"))
+
+    state = "no-access"
+    repeat(3) { assertTrue(deliver()) }
+    assertEquals(listOf("ok", "no-access"), reports().map { it.getString("state") })
+
+    clock += TimeUnit.HOURS.toMillis(12) - 1
     assertTrue(deliver())
-    assertTrue(hub.requests.isEmpty())
+    assertEquals(2, reports().size)
+    clock += 1
+    assertTrue(deliver())
+    assertEquals(3, reports().size)
+  }
+
+  @Test
+  fun `notifications carry the report with them`() {
+    outbox.add("a", "b")
+    outbox.leaveOut(1)
+    assertTrue(deliver())
+    val report = reports().single()
+    assertEquals("ok", report.getString("state"))
+    assertEquals(1, report.getInt("leftOut"))
+    assertTrue(report.getString("waitingSince").endsWith("Z"))
+    assertEquals(listOf("b"), stored())
+  }
+
+  @Test
+  fun `an older hub gets no report and is not asked all the time`() {
+    hub.takesBatches = false
+    repeat(5) { assertTrue(deliver()) }
+    assertEquals(1, reports().size)
+  }
+
+  @Test
+  fun `a report that does not arrive is no failed delivery`() {
+    hub.respond = { TestHub.problem(503) }
+    assertTrue(deliver())
+    hub.respond = { null }
+    hub.requests.clear()
+    assertTrue(deliver())
+    assertEquals(1, reports().size)
   }
 
   @Test

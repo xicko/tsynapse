@@ -5,6 +5,7 @@ import expo.modules.tsynapsenative.hub.HubAnswer
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.logInfo
 import expo.modules.tsynapsenative.storage.Outbox
+import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.WaitingBatch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +21,8 @@ private enum class Step { MORE, DONE, FAILED }
 internal class Delivery(
   private val outbox: Outbox,
   private val hub: HubLink,
+  private val sent: SentReport,
+  private val state: () -> String,
   private val pause: DeliveryPause = DeliveryPause(),
   private val now: () -> Long = System::currentTimeMillis,
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
@@ -31,6 +34,7 @@ internal class Delivery(
   suspend fun deliverAll(): Boolean = turn.withLock {
     val delivered = deliverWhatWaits()
     if (delivered) pause.end() else pause.begin()
+    if (delivered) report()
     delivered
   }
 
@@ -48,7 +52,7 @@ internal class Delivery(
 
   private suspend fun deliverBatch(): Step {
     val batch = outbox.nextBatch(batchSize.next) ?: return whenNothingIsReady()
-    val answer = hub.asDevice(batch.hubUrl) { hubUrl, deviceId -> mirrorBatch(hubUrl, deviceId, batch.toJson(now())) }
+    val answer = send(batch)
     return when {
       answer is HubAnswer.Accepted -> {
         batchSize.worked(batch.items.size)
@@ -66,6 +70,20 @@ internal class Delivery(
       }
       else -> Step.FAILED
     }
+  }
+
+  private suspend fun report() {
+    if (uptime() < oneByOneUntil || !sent.isDue(state(), outbox.leftOutInAll) || !hub.knowsThisDevice()) return
+    val answer = send(outbox.emptyBatch() ?: return)
+    if (answer is HubAnswer.Refused && answer.status in unknownRoute) oneByOneUntil = uptime() + untilTheHubIsNewer
+  }
+
+  private suspend fun send(batch: WaitingBatch): HubAnswer {
+    val state = state()
+    val body = batch.toJson(now(), state)
+    val answer = hub.asDevice(batch.hubUrl) { hubUrl, deviceId -> mirrorBatch(hubUrl, deviceId, body) }
+    if (answer is HubAnswer.Accepted) sent.remember(batch.hubUrl, state, batch.leftOut)
+    return answer
   }
 
   private suspend fun deliverOne(): Step {

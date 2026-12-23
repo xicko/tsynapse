@@ -29,6 +29,7 @@ internal class MirrorListener : NotificationListenerService() {
   override fun onListenerDisconnected() {
     isConnected = false
     bindAgain(this)
+    Services.of(this).mirror.listenerDisconnected()
   }
 
   override fun onDestroy() {
