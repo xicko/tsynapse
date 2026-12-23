@@ -13,7 +13,7 @@ import {
   tablet,
 } from '@/testing/open-shell-tab';
 
-import { noAdbNode } from './missing-node';
+import { noAdbNode, noComputer } from './missing-node';
 import { resting } from './phone-connection';
 
 const hub = installFakeHub();
@@ -239,15 +239,15 @@ describe('a phone that is gone', () => {
 });
 
 describe('without a computer that runs ADB', () => {
-  test.each<[string, Node[]]>([
-    ['no computer at all', []],
-    ['one that is not connected', [{ ...adbNode, connected: false }]],
-    ['one that does something else', [{ ...adbNode, capabilities: ['wake'] }]],
-  ])('%s is explained', async (_, items) => {
+  test.each<[string, Node[], string]>([
+    ['no computer at all', [], noComputer],
+    ['one that is not connected', [{ ...adbNode, connected: false }], noComputer],
+    ['one that does something else', [{ ...adbNode, capabilities: ['wake'] }], noAdbNode],
+  ])('%s is explained', async (_, items, text) => {
     hub.answer('get', '/nodes', { items });
     hub.answer('get', connections, { items: [] });
     await openShellTab(hub, 'Actions');
-    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(await screen.findByText(text)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Computers' })).toBeOnTheScreen();
     expect(connects()).toBe(0);
   });
@@ -292,12 +292,12 @@ describe('without a computer that runs ADB', () => {
     hub.answer('get', '/nodes', { items: [{ ...adbNode, connected: false }] });
     hub.answer('get', connections, { items: [] });
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
-    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(await screen.findByText(noComputer)).toBeOnTheScreen();
 
     answerAsConnected(hub);
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
-    expect(screen.queryByText(noAdbNode)).toBeNull();
+    expect(screen.queryByText(noComputer)).toBeNull();
   });
 
   const loseNode = () => {
@@ -312,7 +312,7 @@ describe('without a computer that runs ADB', () => {
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
     await hub.connect();
     loseNode();
-    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(await screen.findByText(noComputer)).toBeOnTheScreen();
     expect(screen.queryByText('Connected through desk')).toBeNull();
   });
 
@@ -323,7 +323,7 @@ describe('without a computer that runs ADB', () => {
     expect(await screen.findByText(refusal)).toBeOnTheScreen();
     await hub.connect();
     loseNode();
-    expect(await screen.findByText(noAdbNode)).toBeOnTheScreen();
+    expect(await screen.findByText(noComputer)).toBeOnTheScreen();
     expect(screen.queryByText(refusal)).toBeNull();
 
     connectOnRequest();

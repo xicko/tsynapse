@@ -11,7 +11,16 @@ type ObstacleLineProps = {
 export function ObstacleLine({ text, wayOut }: ObstacleLineProps) {
   return (
     <XStack items="center" justify="space-between" flexWrap="wrap" columnGap="$3" rowGap="$1">
-      <Text role="alert" shrink={1} py="$1" fontSize="$2" color="$dangerText" select="text">
+      <Text
+        role="alert"
+        grow={1}
+        shrink={1}
+        flexBasis={260}
+        py="$1"
+        fontSize="$2"
+        color="$dangerText"
+        select="text"
+      >
         {text}
       </Text>
       {wayOut ? (

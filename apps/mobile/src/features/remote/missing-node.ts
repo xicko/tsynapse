@@ -2,10 +2,12 @@ import type { Node } from '@tsynapse/api';
 
 import { lackOf, sentence } from '@/features/nodes/capabilities';
 
+export const noComputer = 'No computer is connected. A phone is controlled through one of them.';
 export const noAdbNode =
-  'No connected computer can run ADB. Start tsyn node with the adb capability on one.';
+  'No connected computer may control phones. Allow it for one on the page Computers.';
 
 function explainMissingNode(connected: readonly Node[]): string {
+  if (connected.length === 0) return noComputer;
   for (const { displayName, withheldCapabilities } of connected) {
     const withheld = withheldCapabilities.find(({ capability }) => capability === 'adb');
     if (withheld) return `The hub does not use ADB on ${displayName}: ${withheld.reason}.`;
