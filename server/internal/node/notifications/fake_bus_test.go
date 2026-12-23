@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -32,12 +31,21 @@ type fakeBus struct {
 
 func (f *fakeBus) start(t *testing.T) bus {
 	t.Helper()
-	folder, err := os.MkdirTemp("", "bus")
-	if err != nil {
-		t.Fatal(err)
+	var serving sync.WaitGroup
+	t.Cleanup(serving.Wait)
+	return bus{
+		dial: func(context.Context) (net.Conn, error) {
+			node, server := net.Pipe()
+			serving.Go(func() { f.serve(server) })
+			return node, nil
+		},
+		now:      wallClock,
+		patience: busTimeout,
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(folder) })
-	socket := filepath.Join(folder, "bus")
+}
+
+func (f *fakeBus) listen(t *testing.T, socket string) {
+	t.Helper()
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
 	if err != nil {
 		t.Fatal(err)
@@ -49,21 +57,14 @@ func (f *fakeBus) start(t *testing.T) bus {
 			if err != nil {
 				return
 			}
-			serving.Go(func() {
-				defer func() { _ = client.Close() }()
-				f.serve(client)
-			})
+			serving.Go(func() { f.serve(client) })
 		}
 	})
 	t.Cleanup(func() { _ = listener.Close(); serving.Wait() })
-	return bus{
-		dial:     func(ctx context.Context) (net.Conn, error) { return dialBus(ctx, "unix:path="+socket+",guid=0123") },
-		now:      wallClock,
-		patience: busTimeout,
-	}
 }
 
 func (f *fakeBus) serve(client net.Conn) {
+	defer func() { _ = client.Close() }()
 	connection := &busConnection{socket: client, input: bufio.NewReader(client)}
 	for {
 		line, err := connection.input.ReadString('\n')
@@ -147,7 +148,7 @@ func playing(messages ...*dbus.Message) func(func(*dbus.Message) error) {
 }
 
 func simple(title string) *dbus.Message {
-	return notify(chatConnection, "chat", 0, title, "Hello", hints{})
+	return notify("chat", 0, title, "Hello", hints{})
 }
 
 func TestBecomesAMonitorOfTheBus(t *testing.T) {
@@ -272,8 +273,8 @@ func TestAMessageThatIsTooLongIsPassedOver(t *testing.T) {
 	t.Parallel()
 	server := &fakeBus{login: "OK 0123\r\n", play: playing(
 		simple("one"),
-		notify(chatConnection, "chat", 0, "too long", strings.Repeat("a", longestMessage), hints{}),
-		notify(chatConnection, "chat", 0, "two", strings.Repeat("a", longestMessage/2), hints{"image-data": hint(make([]byte, 64<<10))}),
+		notify("chat", 0, "too long", strings.Repeat("a", longestMessage), hints{}),
+		notify("chat", 0, "two", strings.Repeat("a", longestMessage/2), hints{"image-data": hint(make([]byte, 64<<10))}),
 	)}
 	watchBus(t, server.start(t)).want(t, "one", "two")
 }
@@ -302,20 +303,13 @@ func TestWhereTheSessionBusIs(t *testing.T) {
 			t.Errorf("socketName(%q) = %q, want %q", address, got, want)
 		}
 	}
-	server := &fakeBus{login: "OK 0123\r\n", play: playing(simple("one"))}
-	source := server.start(t)
-	socket, err := source.dial(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	running := socket.RemoteAddr().String()
-	_ = socket.Close()
-
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "tcp:host=127.0.0.1,port=7;unix:path=/nowhere/bus;unix:path="+running)
-	source.dial = dialSessionBus
+	socket := filepath.Join(t.TempDir(), "bus")
+	(&fakeBus{login: "OK 0123\r\n", play: playing(simple("one"))}).listen(t, socket)
+	source := bus{dial: dialSessionBus, now: wallClock, patience: busTimeout}
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "tcp:host=127.0.0.1,port=7;unix:path=/nowhere/bus;unix:path="+socket+",guid=0123")
 	watchBus(t, source).want(t, "one")
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "autolaunch:")
-	t.Setenv("XDG_RUNTIME_DIR", filepath.Dir(running))
+	t.Setenv("XDG_RUNTIME_DIR", filepath.Dir(socket))
 	watchBus(t, source).want(t, "one")
 	t.Setenv("XDG_RUNTIME_DIR", "")
 	if address := sessionBusAddress(); !strings.HasPrefix(address, "unix:path=/run/user/") {

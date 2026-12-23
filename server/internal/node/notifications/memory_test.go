@@ -24,7 +24,7 @@ func TestLongTextsAreNotHeldInMemory(t *testing.T) {
 			}
 			executor.accept(post)
 		}
-		post, _ := reader.read(notify(chatConnection, blank+"chat", 0, "Ann", blank+"<b>"+short+"</b>", hints{"desktop-entry": hint(blank + "chat")}))
+		post, _ := reader.read(notify(blank+"chat", 0, "Ann", blank+"<b>"+short+"</b>", hints{"desktop-entry": hint(blank + "chat")}))
 		executor.accept(post)
 	}
 	if growth := heldMemory() - before; growth > mostGrowth {

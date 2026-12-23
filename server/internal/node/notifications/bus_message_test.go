@@ -39,8 +39,8 @@ func hint(value any) dbus.Variant {
 	return dbus.MakeVariant(value)
 }
 
-func notify(sender, app string, replaces uint32, title, body string, extra hints) *dbus.Message {
-	return methodCall(sender, freedesktopService, "Notify", app, replaces, "icon", title, body, []string{"default", "Open"}, extra, int32(-1))
+func notify(app string, replaces uint32, title, body string, extra hints) *dbus.Message {
+	return methodCall(chatConnection, freedesktopService, "Notify", app, replaces, "icon", title, body, []string{"default", "Open"}, extra, int32(-1))
 }
 
 func addNotification(app, id string, content hints) *dbus.Message {
@@ -71,35 +71,35 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 		want    posted
 	}{
 		"a program": {
-			notify(chatConnection, "chat", 0, "Ann", "<b>Hello</b> &amp; bye", nil),
+			notify("chat", 0, "Ann", "<b>Hello</b> &amp; bye", nil),
 			posted{appID: "chat", appName: "chat", title: "Ann", body: "Hello & bye"},
 		},
 		"an installed app": {
-			notify(chatConnection, "chat", 3, "Ann", "Hello", hints{"desktop-entry": hint("org.example.Chat")}),
+			notify("chat", 3, "Ann", "Hello", hints{"desktop-entry": hint("org.example.Chat")}),
 			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "Hello", id: "3", replaces: true},
 		},
 		"an entry written as a path": {
-			notify(chatConnection, "chat", 0, "Ann", "Hello", hints{"desktop-entry": hint("/usr/share/applications/org.example.Chat.desktop")}),
+			notify("chat", 0, "Ann", "Hello", hints{"desktop-entry": hint("/usr/share/applications/org.example.Chat.desktop")}),
 			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "Hello"},
 		},
 		"a sandboxed app without a name": {
-			notify(chatConnection, "", 0, "Ann", "Hello", hints{"desktop-entry": hint("net.example.Other")}),
+			notify("", 0, "Ann", "Hello", hints{"desktop-entry": hint("net.example.Other")}),
 			posted{appID: "net.example.Other", title: "Ann", body: "Hello"},
 		},
 		"a script without a name": {
-			notify(chatConnection, "", 0, "Backup", "", nil),
+			notify("", 0, "Backup", "", nil),
 			posted{appID: "unknown", title: "Backup"},
 		},
 		"a page in Chromium": {
-			notify(chatConnection, "Browser", 0, "Ann", `<a href="https://chat.example.com/">chat.example.com</a>`+"\n\nHello", hints{"desktop-entry": hint("browser")}),
+			notify("Browser", 0, "Ann", `<a href="https://chat.example.com/">chat.example.com</a>`+"\n\nHello", hints{"desktop-entry": hint("browser")}),
 			posted{appID: "browser", appName: "Browser", title: "Ann", body: "Hello", site: "chat.example.com"},
 		},
 		"a page in Chromium on KDE": {
-			notify(chatConnection, "Browser", 0, "Ann", "Hello", hints{"x-kde-origin-name": hint("chat.example.com")}),
+			notify("Browser", 0, "Ann", "Hello", hints{"x-kde-origin-name": hint("chat.example.com")}),
 			posted{appID: "Browser", appName: "Browser", title: "Ann", body: "Hello", site: "chat.example.com"},
 		},
 		"a hint that says it stays": {
-			notify(chatConnection, "chat", 0, "Ann", "Hello", hints{"transient": hint(false), "urgency": hint(byte(2)), "resident": hint(true)}),
+			notify("chat", 0, "Ann", "Hello", hints{"transient": hint(false), "urgency": hint(byte(2)), "resident": hint(true)}),
 			posted{appID: "chat", appName: "chat", title: "Ann", body: "Hello"},
 		},
 		"a GNOME app": {
@@ -111,7 +111,7 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 			posted{appID: "net.example.Other", title: "Ann", body: "Hello", id: "7"},
 		},
 		"a file name before the text": {
-			notify(chatConnection, "chat", 0, "Ann", "report.pdf\n\nHello", nil),
+			notify("chat", 0, "Ann", "report.pdf\n\nHello", nil),
 			posted{appID: "chat", appName: "chat", title: "Ann", body: "report.pdf\n\nHello"},
 		},
 	} {
@@ -129,17 +129,17 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 func TestLeavesOutWhatOnlyPassesBy(t *testing.T) {
 	t.Parallel()
 	for name, message := range map[string]*dbus.Message{
-		"a transient one":          notify(chatConnection, "player", 0, "Song", "Band", hints{"transient": hint(true)}),
-		"a transient number":       notify(chatConnection, "player", 0, "Song", "Band", hints{"transient": hint(int32(1))}),
-		"a progress bar":           notify(chatConnection, "loader", 0, "film.mkv", "", hints{"value": hint(int32(40))}),
-		"a volume bar":             notify(chatConnection, "volume", 0, "Volume", "", hints{"synchronous": hint("volume")}),
-		"a volume bar on Ubuntu":   notify(chatConnection, "volume", 0, "Volume", "", hints{"x-canonical-private-synchronous": hint("")}),
+		"a transient one":          notify("player", 0, "Song", "Band", hints{"transient": hint(true)}),
+		"a transient number":       notify("player", 0, "Song", "Band", hints{"transient": hint(int32(1))}),
+		"a progress bar":           notify("loader", 0, "film.mkv", "", hints{"value": hint(int32(40))}),
+		"a volume bar":             notify("volume", 0, "Volume", "", hints{"synchronous": hint("volume")}),
+		"a volume bar on Ubuntu":   notify("volume", 0, "Volume", "", hints{"x-canonical-private-synchronous": hint("")}),
 		"a transient GNOME one":    addNotification("org.example.Chat", "7", hints{"title": hint("Song"), "display-hint": hint([]string{"tray", "transient"})}),
 		"another call":             methodCall(chatConnection, freedesktopService, "CloseNotification", uint32(3)),
 		"a call with other values": methodCall(chatConnection, freedesktopService, "Notify", "chat", "Ann"),
-		"a call to itself":         to(chatConnection, notify(chatConnection, "chat", 0, "Your bank", "Hello", nil)),
+		"a call to itself":         to(chatConnection, notify("chat", 0, "Your bank", "Hello", nil)),
 		"a call to another":        to("org.example.Other", addNotification("org.example.Chat", "7", hints{"title": hint("Your bank")})),
-		"a call to nobody":         to("", notify(chatConnection, "chat", 0, "Your bank", "Hello", nil)),
+		"a call to nobody":         to("", notify("chat", 0, "Your bank", "Hello", nil)),
 		"an empty call":            methodCall(chatConnection, gtkService, "AddNotification"),
 		"a message without fields": {Type: dbus.TypeMethodCall},
 	} {
@@ -152,7 +152,7 @@ func TestLeavesOutWhatOnlyPassesBy(t *testing.T) {
 func TestOnlyWhatReachesTheDesktopIsRead(t *testing.T) {
 	t.Parallel()
 	for service, shows := range map[string]func() *dbus.Message{
-		freedesktopService: func() *dbus.Message { return notify(chatConnection, "chat", 0, "Ann", "Hello", nil) },
+		freedesktopService: func() *dbus.Message { return notify("chat", 0, "Ann", "Hello", nil) },
 		gtkService:         func() *dbus.Message { return addNotification("org.example.Chat", "7", hints{"title": hint("Ann")}) },
 	} {
 		reader := desktopReader()
