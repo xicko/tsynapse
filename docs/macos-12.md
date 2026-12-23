@@ -63,12 +63,12 @@ The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/
 
 ## Trying it on the Mac
 
-No Mac with macOS 12 was at hand when this was built. These steps are what is left to try there:
+No Mac with macOS 12 was at hand when this was built. Closing the page after 10 minutes and a message after 30 minutes were tested in parts, and never in the finished app, on any Mac. These steps are what is left to try:
 
 1. Copy the app to Applications and start it. macOS refuses it the first time: right-click it and choose **Open**.
 2. Enter the address of the hub. The settings screen should say that the node is linked, and the devices should show.
 3. Look through every tab once in light and in dark, and send a note.
 4. Allow notifications when macOS asks. Hide the window with the red button, wait 30 minutes, and send a note from the phone. It should show once.
-5. Click the icon in the Dock. The app should open where it was, after about a second.
+5. Before step 4 ends, look in Activity Monitor: 10 minutes after the window was hidden, the web content process of the app should be gone. Then click the icon in the Dock. The app should open where it was.
 6. Close the lid for 10 minutes and open it again. Within a minute the node should be linked, and what came in between should show once.
 7. Switch on the shell and open a terminal to this Mac from the phone.
