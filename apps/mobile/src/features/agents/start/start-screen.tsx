@@ -13,11 +13,15 @@ import { useLastStartStore, type LastStart } from './last-start-store';
 import { StartForm } from './start-form';
 import { useStartOptions } from './start-queries';
 
-type StartProps = { readonly prompt?: string; readonly settings: LastStart };
+type StartProps = {
+  readonly draftName: string;
+  readonly prompt?: string;
+  readonly settings: LastStart;
+};
 
 const nothingChosen: LastStart = { policy: 'ask', choices: {} };
 
-function Start({ prompt = '', settings }: StartProps) {
+function Start({ draftName, prompt = '', settings }: StartProps) {
   return (
     <QueryView
       query={useStartOptions()}
@@ -31,7 +35,7 @@ function Start({ prompt = '', settings }: StartProps) {
             message="Run tsyn node on a computer and it appears here."
           />
         ) : (
-          <StartForm options={options} initial={{ prompt, ...settings }} />
+          <StartForm options={options} draftName={draftName} prompt={prompt} initial={settings} />
         )
       }
     </QueryView>
@@ -49,14 +53,21 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
       loading="Loading the session…"
       failed="Could not load the session"
     >
-      {(session) => <Start prompt={session.prompt} settings={settingsOf(session)} />}
+      {(session) => (
+        <Start
+          draftName={`agent-start/${sessionId}`}
+          prompt={session.prompt}
+          settings={settingsOf(session)}
+        />
+      )}
     </QueryView>
   );
 }
 
 function StartNew() {
   const { hubUrl } = useHub();
-  return <Start settings={useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen} />;
+  const settings = useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen;
+  return <Start draftName="agent-start" settings={settings} />;
 }
 
 export function StartScreen() {

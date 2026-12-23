@@ -4,10 +4,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { allPages } from '../all-pages';
 import { agentKeys } from '../keys';
-import { useSingleMutation } from '../use-single-mutation';
 import { usePollingWithoutEvents } from '../polling';
 
 const pageSize = 100;
@@ -64,6 +64,7 @@ export function useDecide(approvalId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSingleMutation({
+    mutationKey: agentKeys.decide(approvalId),
     mutationFn: (decision: Decision) =>
       unwrap(
         api.POST('/agent-approvals/{approvalId}/decision', {

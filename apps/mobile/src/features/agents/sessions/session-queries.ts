@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
-import { useSingleMutation } from '../use-single-mutation';
 import { usePollingWithoutEvents } from '../polling';
 
 const checkInterval = 5_000;
@@ -19,10 +19,24 @@ export function useSession(sessionId: string) {
   });
 }
 
-function useSessionChange<Input>(sessionId: string, change: (input: Input) => Promise<unknown>) {
+type SessionChange<Input> = {
+  readonly sessionId: string;
+  readonly mutationKey: MutationKey;
+  readonly mutationFn: (input: Input) => Promise<unknown>;
+  readonly onDone?: (input: Input) => void;
+};
+
+function useSessionChange<Input>({
+  sessionId,
+  mutationKey,
+  mutationFn,
+  onDone,
+}: SessionChange<Input>) {
   const queryClient = useQueryClient();
   return useSingleMutation({
-    mutationFn: change,
+    mutationKey,
+    mutationFn,
+    onSuccess: (_, input) => onDone?.(input),
     onSettled: () => {
       for (const queryKey of [
         agentKeys.session(sessionId),
@@ -35,19 +49,26 @@ function useSessionChange<Input>(sessionId: string, change: (input: Input) => Pr
   });
 }
 
-export function useSendMessage(sessionId: string) {
+export function useSendMessage(sessionId: string, onSent: (text: string) => void) {
   const { api } = useHub();
-  return useSessionChange(sessionId, (text: string) =>
-    api.POST('/agent-sessions/{sessionId}/messages', {
-      params: { path: { sessionId } },
-      body: { text },
-    }),
-  );
+  return useSessionChange({
+    sessionId,
+    mutationKey: agentKeys.send(sessionId),
+    mutationFn: (text: string) =>
+      api.POST('/agent-sessions/{sessionId}/messages', {
+        params: { path: { sessionId } },
+        body: { text },
+      }),
+    onDone: onSent,
+  });
 }
 
 export function useStopSession(sessionId: string) {
   const { api } = useHub();
-  return useSessionChange<undefined>(sessionId, () =>
-    api.POST('/agent-sessions/{sessionId}/stop', { params: { path: { sessionId } } }),
-  );
+  return useSessionChange<undefined>({
+    sessionId,
+    mutationKey: agentKeys.stop(sessionId),
+    mutationFn: () =>
+      api.POST('/agent-sessions/{sessionId}/stop', { params: { path: { sessionId } } }),
+  });
 }

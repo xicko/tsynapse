@@ -1,6 +1,7 @@
 import type { AgentSession, StartAgentsInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { savedDrafts } from '@/drafts/draft-store';
 import { storage, storageKeys } from '@/storage/storage';
 import { createGate } from '@/testing/gate';
 
@@ -316,6 +317,19 @@ test('starting again keeps a computer that connects while the form is open', asy
   expect(await screen.findByRole('checkbox', { name: /^laptop/ })).toBeChecked();
   expect(choice('checkbox', '/code')).toBeChecked();
   expect(choice('checkbox', /^desk/)).not.toBeChecked();
+});
+
+test('a prompt that was not started is there again, and gone after the start', async () => {
+  answerStarts();
+  const { unmount } = await openStart();
+  fireEvent.changeText(field(), prompt);
+  unmount();
+  await openStart();
+  expect(field()).toHaveProp('value', prompt);
+  pick(/^desk/);
+  press('Start');
+  await waitFor(() => expect(started()).toHaveLength(1));
+  await waitFor(() => expect(savedDrafts()).toEqual({}));
 });
 
 test('starting again takes the settings and the prompt of the session', async () => {

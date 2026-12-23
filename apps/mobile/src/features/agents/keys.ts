@@ -15,4 +15,8 @@ export const agentKeys = {
   approval: (approvalId: string) => ['agents', 'approvals', 'one', approvalId],
   providers: ['agents', 'providers'],
   deviceNames: ['agents', 'device-names'],
+  start: ['agents', 'start'],
+  send: (sessionId: string) => ['agents', 'send', sessionId],
+  stop: (sessionId: string) => ['agents', 'stop', sessionId],
+  decide: (approvalId: string) => ['agents', 'decide', approvalId],
 } as const;

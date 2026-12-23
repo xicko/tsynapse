@@ -2,6 +2,7 @@ import { act } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
 import { Dimensions } from 'react-native';
 
+import { useDraftStore } from '@/drafts/draft-store';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { forgetSavedQueries } from '@/saved/saved-queries';
@@ -31,6 +32,7 @@ beforeEach(() => {
   resetNetwork();
   resetBattery();
   onlineManager.setOnline(true);
+  useDraftStore.setState({ texts: {} });
   useHubStore.setState(useHubStore.getInitialState(), true);
   useLockStore.setState(useLockStore.getInitialState(), true);
 });

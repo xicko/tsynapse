@@ -46,7 +46,7 @@ export function DecisionBar({
   const [reason, setReason] = useState(suggestedReason);
   const [explaining, setExplaining] = useState(suggestedReason !== '');
   const { mutate, isPending, variables, error } = decide;
-  const sending = isPending ? variables.decision : undefined;
+  const sending = isPending ? variables?.decision : undefined;
 
   const deny = () => {
     if (!ready) return;

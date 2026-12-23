@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import { confirm } from '@tsynapse/ui';
 
+import { savedDrafts } from '@/drafts/draft-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { createGate } from '@/testing/gate';
 
@@ -415,6 +416,34 @@ describe('talking to a session', () => {
     await waitFor(() => expect(field().props['value']).toBe(''));
     const sent = hub.requests.filter(({ method }) => method === 'POST');
     expect(sent.map(({ body }) => body)).toEqual([{ text: 'Go on\nwith the rest' }]);
+  });
+
+  test('has a typed message again after going back, for each session its own', async () => {
+    const [one, other] = [agents.session(), agents.session()];
+    const app = await openSession(one.id);
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Half a thought');
+    act(() => router.replace(sessionHref(other.id)));
+    await waitFor(() => expect(app.getPathname()).toBe(`/agents/${other.id}`));
+    expect((await screen.findByLabelText('Message to the agent')).props['value']).toBe('');
+    act(() => router.replace(sessionHref(one.id)));
+    await waitFor(() => expect(field().props['value']).toBe('Half a thought'));
+  });
+
+  test('forgets a message that arrived after the page was left', async () => {
+    const [one, other] = [agents.session(), agents.session()];
+    const slow = createGate();
+    hub.answer('post', messagePath, async () => {
+      await slow.pass();
+      return undefined;
+    });
+    const app = await openSession(one.id);
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    fireEvent.press(sendButton());
+    await waitFor(() => expect(slow.wasReached()).toBe(true));
+    act(() => router.replace(sessionHref(other.id)));
+    await waitFor(() => expect(app.getPathname()).toBe(`/agents/${other.id}`));
+    slow.open();
+    await waitFor(() => expect(savedDrafts()).toEqual({}));
   });
 
   test('keeps the message and says why it did not arrive', async () => {

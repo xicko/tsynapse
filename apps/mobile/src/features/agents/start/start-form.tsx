@@ -7,6 +7,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge } from '@/components/page-column';
+import { useDraft } from '@/drafts/use-draft';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 
@@ -37,15 +38,16 @@ import { StartResults } from './start-results';
 
 const promptLimit = 100_000;
 
-export type StartDraft = {
-  readonly prompt: string;
+type StartSettings = {
   readonly policy: ApprovalPolicy;
   readonly choices: Choices;
 };
 
 type StartFormProps = {
   readonly options: readonly StartOption[];
-  readonly initial: StartDraft;
+  readonly draftName: string;
+  readonly prompt: string;
+  readonly initial: StartSettings;
 };
 
 function targetProblem(count: number): string | undefined {
@@ -77,21 +79,22 @@ function startLabel(count: number): string {
   return count > 1 ? `Start ${count} agents` : 'Start';
 }
 
-export function StartForm({ options, initial }: StartFormProps) {
+export function StartForm({ options, draftName, prompt, initial }: StartFormProps) {
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
   const sessions = useRecentSessions().data ?? [];
-  const start = useStart();
-  const [draft, setDraft] = useState(initial);
+  const { text, setText, forgetIfStill } = useDraft(draftName, prompt);
+  const start = useStart(forgetIfStill);
+  const [settings, setSettings] = useState(initial);
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const choices = stillPossible(draft.choices, options);
+  const choices = stillPossible(settings.choices, options);
   const targets = targetsOf(choices);
-  const promptError = draft.prompt.trim() === '' ? 'Write what the agent should do.' : undefined;
+  const promptError = text.trim() === '' ? 'Write what the agent should do.' : undefined;
   const targetError = targetProblem(targets.length);
 
   const choose = (nodeId: string, choice: ComputerChoice | undefined) =>
-    setDraft((before) => ({
+    setSettings((before) => ({
       ...before,
       choices: choice
         ? { ...before.choices, [nodeId]: choice }
@@ -101,9 +104,9 @@ export function StartForm({ options, initial }: StartFormProps) {
   const submit = () => {
     setTried(true);
     if (promptError || targetError || start.isPending) return;
-    const { prompt, policy } = draft;
+    const { policy } = settings;
     start.mutate(
-      { prompt, approvalPolicy: policy, targets },
+      { prompt: text, approvalPolicy: policy, targets },
       {
         onSuccess: ({ items }) => {
           if (!retrying) remember(hubUrl, { policy, choices });
@@ -117,9 +120,10 @@ export function StartForm({ options, initial }: StartFormProps) {
   };
 
   const tryAgain = (failed: readonly AgentSession[]) => {
+    if (start.variables) setText(start.variables.prompt);
     start.reset();
     setRetrying(true);
-    setDraft((before) => ({ ...before, choices: choicesOf(failed) }));
+    setSettings((before) => ({ ...before, choices: choicesOf(failed) }));
   };
 
   if (start.data) return <StartResults sessions={start.data.items} onTryAgain={tryAgain} />;
@@ -133,8 +137,8 @@ export function StartForm({ options, initial }: StartFormProps) {
         <YStack gap="$4">
           <MultilineField
             label="What should it do?"
-            value={draft.prompt}
-            onChangeText={(prompt) => setDraft((before) => ({ ...before, prompt }))}
+            value={text}
+            onChangeText={setText}
             onSubmit={submit}
             error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
             maxLength={promptLimit}
@@ -160,8 +164,8 @@ export function StartForm({ options, initial }: StartFormProps) {
             </YStack>
           </Section>
           <PolicyChoice
-            policy={draft.policy}
-            onChange={(policy) => setDraft((before) => ({ ...before, policy }))}
+            policy={settings.policy}
+            onChange={(policy) => setSettings((before) => ({ ...before, policy }))}
           />
         </YStack>
       </ScrollView>

@@ -2,9 +2,9 @@ import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp, RotateCcw, Square } from '@tamagui/lucide-icons';
 import { Button, confirm } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View, XStack } from 'tamagui';
 
+import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
 
 import { startHref } from '../agent-routes';
@@ -64,17 +64,15 @@ function Failure({ what, error }: { readonly what: string; readonly error: unkno
 }
 
 export function Composer({ session, computer }: ComposerProps) {
-  const [text, setText] = useState('');
-  const message = useSendMessage(session.id);
+  const { text, setText, forgetIfStill } = useDraft(`agent/${session.id}`);
+  const message = useSendMessage(session.id, forgetIfStill);
   const stop = useStopSession(session.id);
   const ended = hasEnded(session);
   const blank = text.trim() === '';
 
   const send = () => {
     if (blank || message.isPending) return;
-    message.mutate(text, {
-      onSuccess: () => setText((current) => (current === text ? '' : current)),
-    });
+    message.mutate(text);
   };
   const askAndStop = async () => {
     const sure = await confirm({
