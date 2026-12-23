@@ -259,6 +259,23 @@ func TestALostAnswerOfTheComputerIsRepeatedOnlyWhenItKnowsMessages(t *testing.T)
 	}
 }
 
+func TestAWaitingMessageThatIsRefusedIsGivenUpUnlessItMayWorkLater(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.idle()
+	b.linked()
+	b.say(b.phone, id, "message-1", "go on", http.StatusAccepted)
+	b.node.sendErr = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is ending its turn")
+	b.comeBack(id)
+	b.wantWaiting(id, "go on")
+	b.node.sendErr = nodelink.Errorf(nodelink.CodeInternal, "the agent does not listen")
+	b.deliverAll()
+	b.deliverAll()
+	b.wantWaiting(id)
+	b.wantSent("go on", "go on")
+	b.wantPushed("Finished on workshop", "Your message was not delivered to workshop")
+}
+
 func TestOnlySoManyMessagesWait(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

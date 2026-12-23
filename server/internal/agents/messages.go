@@ -199,7 +199,7 @@ func isAway(err error) bool {
 }
 
 func mayWorkLater(err error) bool {
-	return errors.Is(err, errChanged) || nodelink.HasCode(err, nodelink.CodeUnavailable) || nodelink.HasCode(err, nodelink.CodeInternal)
+	return errors.Is(err, errChanged) || nodelink.HasCode(err, nodelink.CodeUnavailable)
 }
 
 func (s *Service) giveUp(ctx context.Context, session store.AgentSession, message store.AgentMessage, reason string) error {

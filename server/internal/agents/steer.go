@@ -231,6 +231,8 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
+	case errors.Is(err, errCannotContinue):
+		return errCannotContinue.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
