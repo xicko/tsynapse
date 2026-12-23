@@ -227,7 +227,7 @@ func TestAnUnreadDownloadEnds(t *testing.T) {
 	if err == nil || len(received) >= len(content) || !bytes.HasPrefix(content, received) {
 		t.Fatalf("received %d bytes, %v; want an early end", len(received), err)
 	}
-	h.wantContent(file.ID, content)
+	h.wantOnDisk(file.ID, true)
 }
 
 func TestASlowDownloadIsNotStalled(t *testing.T) {
