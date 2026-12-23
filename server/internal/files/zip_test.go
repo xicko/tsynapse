@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -136,6 +137,41 @@ func (h *harness) downloadSparse(path string) (*os.File, error) {
 		h.t.Fatalf("%d bytes came, %d were announced", copied, response.ContentLength)
 	}
 	return target, err
+}
+
+func TestFiveHundredFilesAreOneEntry(t *testing.T) {
+	t.Parallel()
+	const count, together = 500, 8
+	h := newHarness(t)
+	in := membership("trip-0001", "Trip", count, "photos")
+	first := h.storeIn(in, "0", []byte("0"))
+	var senders sync.WaitGroup
+	numbers := make(chan int)
+	for range together {
+		senders.Go(func() {
+			for number := range numbers {
+				h.storeIn(in, fmt.Sprint(number), nil)
+			}
+		})
+	}
+	for number := 1; number < count; number++ {
+		numbers <- number
+	}
+	close(numbers)
+	senders.Wait()
+
+	h.wantEntries("", "Trip/")
+	if found := h.group(*first.GroupID); found.Arrived != count || found.Count != count {
+		t.Fatalf("the group is %+v", found)
+	}
+	got := h.get("/file-groups/" + *first.GroupID + "/content")
+	h.want(got, http.StatusOK)
+	if files := unzipped(t, got.body); len(files) != count {
+		t.Fatalf("the zip has %d files", len(files))
+	}
+	h.want(h.post("/file-deletions", map[string]any{"groupIds": []string{*first.GroupID}}), http.StatusNoContent)
+	h.wantEntries("")
+	h.wantOnDisk(first.ID, false)
 }
 
 func TestAZipBeyondFourGigabytesStaysOutOfMemory(t *testing.T) {
