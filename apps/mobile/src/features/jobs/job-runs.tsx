@@ -1,5 +1,5 @@
 import type { JobRun } from '@tsynapse/api';
-import { StaleNotice } from '@tsynapse/ui';
+import { GroupPart, StaleNotice } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
@@ -20,7 +20,7 @@ function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
   const { label, color } = runState(run);
   const facts = [triggers[run.trigger], runLength(run)].filter(Boolean).join(' · ');
   return (
-    <YStack bg="$field" px="$4" py="$3" gap="$1">
+    <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
         <Text fontWeight="600" color={color}>
           {label}
@@ -56,14 +56,18 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
       testID="job-runs"
       data={data}
       keyExtractor={({ id }) => id}
-      renderItem={({ item }) => <RunRow run={item} now={now} />}
-      contentContainerStyle={{ ...columnStyle('list'), gap: 2, paddingVertical: pageEdge }}
+      renderItem={({ item, index }) => (
+        <GroupPart first={index === 0} last={index === (data?.length ?? 0) - 1}>
+          <RunRow run={item} now={now} />
+        </GroupPart>
+      )}
+      contentContainerStyle={{ ...columnStyle('list'), paddingVertical: pageEdge }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       onEndReached={isFetchNextPageError ? undefined : loadNextPage}
       ListHeaderComponent={
         <YStack gap="$3" pb="$3">
           {header}
-          <Text role="heading" color="$textMuted">
+          <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
             History
           </Text>
           {problem ? (
