@@ -49,5 +49,9 @@ func (e *Executor) control(ctx context.Context, timeout time.Duration, arguments
 		return nodelink.ADBResult{}, err
 	}
 	defer e.controls.release()
-	return e.execute(ctx, timeout, "", arguments...)
+	result, err := e.execute(ctx, timeout, "", arguments...)
+	if err == nil && result.TimedOut {
+		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
+	}
+	return result, err
 }

@@ -30,19 +30,20 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 	}
 
 	err = command.Run()
+	timedOut := false
 	var exited *exec.ExitError
 	switch {
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):
 	case ctx.Err() != nil:
 		return nodelink.ADBResult{}, ctx.Err()
 	case limited.Err() != nil:
-		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
+		timedOut = true
 	case errors.As(err, &exited):
 	default:
 		return nodelink.ADBResult{}, fmt.Errorf("run adb: %w", err)
 	}
 	text, truncated := output.text()
-	return nodelink.ADBResult{ExitCode: command.ProcessState.ExitCode(), Output: text, Truncated: truncated}, nil
+	return nodelink.ADBResult{ExitCode: command.ProcessState.ExitCode(), Output: text, Truncated: truncated, TimedOut: timedOut}, nil
 }
 
 func newCommand(ctx context.Context, path string, arguments []string) *exec.Cmd {

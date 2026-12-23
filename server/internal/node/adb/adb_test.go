@@ -128,13 +128,13 @@ func TestRunRefusesRequestsThatReachTheNode(t *testing.T) {
 	}
 }
 
-func TestRunStopsAtTheTimeout(t *testing.T) {
+func TestRunKeepsTheOutputWhenItsTimeIsOver(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
 	started := time.Now()
-	_, err := shell(t.Context(), t, phone, nodelink.ADBRun{Arguments: []string{"shell", "/bin/sleep 60"}, TimeoutMS: 200})
-	if !nodelink.HasCode(err, nodelink.CodeUnavailable) || !strings.Contains(err.Error(), "200ms") {
-		t.Fatalf("error = %v, want a timeout", err)
+	result, err := shell(t.Context(), t, phone, nodelink.ADBRun{Arguments: []string{"shell", "echo first; echo second; /bin/sleep 60"}, TimeoutMS: 5000})
+	if err != nil || !result.TimedOut || result.Output != "first\nsecond\n" || result.ExitCode == 0 {
+		t.Fatalf("result = %+v, %v, want the output until the end of the time", result, err)
 	}
 	if elapsed := time.Since(started); elapsed > 20*time.Second {
 		t.Fatalf("the timeout took %s", elapsed)

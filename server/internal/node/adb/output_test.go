@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -61,10 +62,10 @@ func TestLongOutputIsTruncatedAndCrossesTheLink(t *testing.T) {
 	}{
 		{"short", "printf ok", 2, false},
 		{"at the limit", "head -c 1048576 /dev/zero | tr '\\0' a", maxOutputBytes, false},
-		{"one byte more", "head -c 1048577 /dev/zero | tr '\\0' a", maxOutputBytes, true},
-		{"long", "head -c 3000000 /dev/zero | tr '\\0' a", maxOutputBytes, true},
-		{"control bytes", "head -c 3000000 /dev/zero", maxEncodedBytes / escapedBytes, true},
-		{"angle brackets", "head -c 3000000 /dev/zero | tr '\\0' '<'", maxEncodedBytes / escapedBytes, true},
+		{"one byte more", "head -c 1048577 /dev/zero | tr '\\0' a", 0, true},
+		{"long", "head -c 3000000 /dev/zero | tr '\\0' a", 0, true},
+		{"control bytes", "head -c 3000000 /dev/zero", 0, true},
+		{"angle brackets", "head -c 3000000 /dev/zero | tr '\\0' '<'", 0, true},
 		{"random bytes", "head -c 3000000 /dev/urandom", 0, true},
 	} {
 		var result nodelink.ADBResult
@@ -78,5 +79,33 @@ func TestLongOutputIsTruncatedAndCrossesTheLink(t *testing.T) {
 		if length := len(result.Output); length == 0 || length > maxOutputBytes || test.length != 0 && length != test.length {
 			t.Errorf("%s: %d bytes, want %d", test.name, length, test.length)
 		}
+	}
+}
+
+func TestLongOutputKeepsItsStartAndItsEnd(t *testing.T) {
+	t.Parallel()
+	const line = "0000000 häufig ✓\n"
+	output := &cappedOutput{}
+	const lines = 200_000
+	for index := range lines {
+		number := strconv.Itoa(index)
+		if _, err := output.Write([]byte(strings.Repeat("0", 7-len(number)) + number + line[7:])); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text, truncated := output.text()
+	if !truncated || !utf8.ValidString(text) || len(text) > maxOutputBytes || len(text) < maxOutputBytes-2*len(line)-noteBytes {
+		t.Fatalf("truncated = %v, %d bytes", truncated, len(text))
+	}
+	if !strings.HasPrefix(text, "0000000 ") || !strings.HasSuffix(text, "0199999 häufig ✓\n") {
+		t.Fatalf("the text goes from %q to %q", text[:20], text[len(text)-20:])
+	}
+	head, tail, cut := strings.Cut(text, "[… ")
+	_, tail, _ = strings.Cut(tail, "…]\n")
+	if !cut || len(head) > headBytes || len(head) < headBytes-len(line) || len(head)%len(line) != 0 || len(tail)%len(line) != 0 {
+		t.Fatalf("the start has %d bytes and the end %d, want whole lines", len(head), len(tail))
+	}
+	if missing := strconv.Itoa(lines*len(line) - len(head) - len(tail)); !strings.Contains(text, "[… "+missing+" bytes are left out here …]") {
+		t.Fatalf("the text does not say that %s bytes are missing", missing)
 	}
 }

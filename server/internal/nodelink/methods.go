@@ -186,6 +186,7 @@ type ADBResult struct {
 	ExitCode  int    `json:"exitCode"`
 	Output    string `json:"output"`
 	Truncated bool   `json:"truncated"`
+	TimedOut  bool   `json:"timedOut,omitempty"`
 }
 
 type TerminalOpen struct {
