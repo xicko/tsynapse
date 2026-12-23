@@ -10,6 +10,7 @@ import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
+import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
 import { NoteTextSheet } from '@/features/notes/note-text-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
@@ -24,6 +25,7 @@ import { MoreSheet } from '@/navigation/more-sheet';
 
 export const sheets = {
   'adb-port-sheet': AdbPortSheet,
+  'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,

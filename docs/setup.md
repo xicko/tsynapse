@@ -16,20 +16,20 @@ It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<v
 
 The hub runs on one Linux computer that is always on. It needs Docker 25 or newer with the compose plugin, and your user must be allowed to use Docker. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
 
-Copy the file to that computer. There, with the login you use for Tailscale:
+Copy the file to that computer. There:
 
 ```bash
 tar -xzf tsynapse-<version>.tar.gz
-tsynapse-<version>/hub.sh install me@example.com
+tsynapse-<version>/hub.sh install
 ```
 
-That login is the only one that may use the hub. It is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
+The hub belongs to the login of that computer in Tailscale, and only this login may use it. A computer with a tag has no login, so name yours: `hub.sh install me@example.com`. The login is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
 
 The script ends with the address of the hub. Open it in a browser on any of your devices. The unpacked folder can go now, the hub lives in `~/tsynapse`.
 
 ## 3. A computer
 
-The hub prints one command for each system. To see them again, run `~/tsynapse/hub.sh computer`. Run the command on the new computer as your own user, never with `sudo`.
+The hub prints one command for each system. They are also in the app, under **Settings > Computers > Add a computer**, and `~/tsynapse/hub.sh computer` prints them again. Run the command on the new computer as your own user, never with `sudo`.
 
 | System | Good to know |
 | --- | --- |
@@ -78,11 +78,7 @@ npx expo run:android --variant release --device
 
 Turn on Tailscale on the phone. On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The rest is under **Settings > Background Services**.
 
-For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/`, add this to `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`:
-
-```
-TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>
-```
+For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`. The hub finds the key by itself. With several keys in that folder it uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
 An iPhone gets push messages through the app of [ntfy](https://ntfy.sh): set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC`. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. With a server of your own that allows more, set `TSYN_NTFY_MIRRORED=all`. `none` leaves them out.
 

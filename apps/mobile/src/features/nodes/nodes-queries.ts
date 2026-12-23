@@ -13,3 +13,12 @@ export function useNodes() {
     select: ({ items }) => items,
   });
 }
+
+export function useInstallCommands() {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: nodeKeys.install,
+    queryFn: ({ signal }) => unwrap(api.GET('/install-commands', { signal })),
+    staleTime: 0,
+  });
+}
