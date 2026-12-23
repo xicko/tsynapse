@@ -235,14 +235,18 @@ func TestASlowDownloadIsNotStalled(t *testing.T) {
 	h := newHarness(t)
 	content := pattern(16<<20, 1)
 	file := h.store("a", content)
-	h.service.idle = time.Second
+	h.service.idle = 5 * time.Second
 	response := h.hear(h.startDownload(file.ID))
 	received := bytes.Buffer{}
+	begin := time.Now()
 	for range 16 {
 		if _, err := io.CopyN(&received, response.Body, 1<<20); err != nil {
 			t.Fatalf("after %d bytes: %v", received.Len(), err)
 		}
-		time.Sleep(100 * time.Millisecond)
+		time.Sleep(350 * time.Millisecond)
+	}
+	if took := time.Since(begin); took <= h.service.idle {
+		t.Fatalf("the download took %s, which proves nothing about the limit of %s", took, h.service.idle)
 	}
 	if !bytes.Equal(received.Bytes(), content) {
 		t.Fatal("the content changed on the way")

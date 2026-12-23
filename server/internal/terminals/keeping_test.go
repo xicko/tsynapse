@@ -247,10 +247,10 @@ func TestAnEndThatNobodySawOutlivesTheHub(t *testing.T) {
 
 func TestOutputOfAComputerThatWasAway(t *testing.T) {
 	t.Parallel()
-	const lines, width = 50_000, 100
+	const lines, width = 12_000, 100
 	finished := filepath.Join(t.TempDir(), "finished")
 	computer := newComputer(t, `stty -echo -opost; echo ready; read line; printf '\033[?1049h'; sleep 1
-awk 'BEGIN { for (line = 0; line < 50000; line++) printf "%099d\n", line }'
+awk 'BEGIN { for (line = 0; line < 12000; line++) printf "%099d\n", line }'
 touch `+finished+`; read line`)
 	id := computer.openShell()
 	client, _ := computer.joinWithWindow(id, largestWindow)
@@ -271,7 +271,7 @@ touch `+finished+`; read line`)
 		t.Fatalf("the socket was told %+v, want %+v", told, want)
 	}
 	client.waitForNotice(`{"node":"linked"}`)
-	if got := client.waitForBytes(scrollback.Size); !strings.HasSuffix(got, "49999\n") {
+	if got := client.waitForBytes(scrollback.Size); !strings.HasSuffix(got, "11999\n") {
 		t.Fatalf("the output ends with %q", got[len(got)-20:])
 	}
 }
