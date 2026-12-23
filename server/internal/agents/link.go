@@ -30,7 +30,7 @@ const (
 	lostWithResume = lostReason + ", send a message to continue"
 )
 
-var eventKinds = []string{kindPrompt, "message", "tool", "result", kindState, kindError}
+var eventKinds = []string{kindPrompt, "message", kindTool, "result", kindState, kindError}
 
 type nodeHandlers struct {
 	service *Service
@@ -100,6 +100,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	if !slices.Contains(eventKinds, event.Kind) {
 		return nil
 	}
+	if event.Kind == kindTool && current {
+		c.session.LastTool = oneLine(event.Tool, toolLimit)
+	}
 	limit := eventTextLimit
 	if event.Kind == kindPrompt {
 		limit = promptLimit
@@ -124,6 +127,9 @@ func (c *change) moment(at time.Time) time.Time {
 func (c *change) follow(ctx context.Context, state, tool, detail string) error {
 	switch state {
 	case stateWorking:
+		if c.session.AgentIdle {
+			c.beginTurn()
+		}
 		c.session.AgentIdle = false
 		c.session.Unanswered = ""
 		c.outcome = outcome{}

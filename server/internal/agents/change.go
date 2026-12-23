@@ -69,7 +69,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 	if c.session == before {
 		return nil
 	}
-	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered
+	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
+		before.QuietSince != nil
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -83,6 +84,9 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		EndedAt:      c.session.EndedAt,
 		AgentIdle:    c.session.AgentIdle,
 		Unanswered:   c.session.Unanswered,
+		LastTool:     c.session.LastTool,
+		ToldQuiet:    c.session.ToldQuiet,
+		ToldAway:     c.session.ToldAway,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -101,6 +105,11 @@ func (c *change) add(entry store.CreateAgentEventsParams) {
 func (c *change) note(state, tool, detail string) {
 	c.session.State = state
 	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: tool, Detail: detail, At: c.now})
+}
+
+func (c *change) beginTurn() {
+	c.session.LastTool = ""
+	c.session.ToldQuiet, c.session.ToldAway = false, false
 }
 
 func (c *change) end(ctx context.Context, state, detail string) error {

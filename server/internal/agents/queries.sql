@@ -29,6 +29,14 @@ WHERE node_id = sqlc.arg('node_id')
     AND node_instance <> sqlc.arg('node_instance')
 ORDER BY id;
 
+-- name: ListWorkingAgentSessions :many
+SELECT * FROM agent_sessions
+WHERE state IN ('starting', 'working')
+ORDER BY id;
+
+-- name: NoteAgentSilence :exec
+UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHERE id = $1;
+
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at
@@ -50,7 +58,11 @@ SET state = $2,
     updated_at = $9,
     ended_at = $10,
     agent_idle = $11,
-    unanswered = $12
+    unanswered = $12,
+    last_tool = $13,
+    told_quiet = $14,
+    told_away = $15,
+    quiet_since = NULL
 WHERE id = $1
 RETURNING *;
 

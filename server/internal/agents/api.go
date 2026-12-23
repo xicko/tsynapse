@@ -42,7 +42,9 @@ type AgentSession struct {
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
 	Unanswered     string     `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
+	LastTool       string     `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`
 	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
+	QuietSince     *time.Time `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`

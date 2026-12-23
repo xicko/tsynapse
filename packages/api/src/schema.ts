@@ -1077,10 +1077,17 @@ export interface components {
        * @description The sequence of the newest event, 0 before the first one
        */
       readonly lastSequence: number;
+      /** @description The tool that the agent used last in this turn */
+      readonly lastTool?: string;
       readonly model?: string;
       readonly nodeId: string;
       readonly prompt: string;
       readonly provider: string;
+      /**
+       * Format: date-time
+       * @description Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life
+       */
+      readonly quietSince?: string;
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       readonly title: string;

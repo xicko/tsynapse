@@ -311,6 +311,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "lastTool": {
+            "description": "The tool that the agent used last in this turn",
+            "type": "string"
+          },
           "model": {
             "type": "string"
           },
@@ -321,6 +325,11 @@
             "type": "string"
           },
           "provider": {
+            "type": "string"
+          },
+          "quietSince": {
+            "description": "Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life",
+            "format": "date-time",
             "type": "string"
           },
           "state": {

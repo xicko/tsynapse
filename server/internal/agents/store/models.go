@@ -57,4 +57,8 @@ type AgentSession struct {
 	LastSequence   int64
 	AgentIdle      bool
 	Unanswered     string
+	LastTool       string
+	QuietSince     *time.Time
+	ToldQuiet      bool
+	ToldAway       bool
 }

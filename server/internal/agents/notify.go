@@ -2,6 +2,7 @@ package agents
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
@@ -70,6 +71,23 @@ func aboutApproval(approval store.AgentApproval) core.Message {
 		Key:  "approval:" + approval.ID.String(),
 		Data: map[string]string{"sessionId": approval.SessionID.String(), "approvalId": approval.ID.String()},
 	}
+}
+
+func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, told silence) {
+	s.sendPush(ctx, session, func(computer string) core.Message {
+		body := fmt.Sprintf("Nothing new from %s for %d minutes", computer, int(quietAfter.Minutes()))
+		if session.LastTool != "" {
+			body += ", last: " + session.LastTool
+		}
+		if told.away {
+			body = computer + " is not connected, so nobody can see what the agent does"
+		}
+		return core.Message{
+			Body: body,
+			Key:  "session:" + session.ID.String(),
+			Data: map[string]string{"sessionId": session.ID.String()},
+		}
+	})
 }
 
 func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {

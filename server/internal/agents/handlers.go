@@ -238,6 +238,8 @@ func toSession(row store.AgentSession) AgentSession {
 		State:          row.State,
 		Failure:        row.Failure,
 		Unanswered:     row.Unanswered,
+		LastTool:       row.LastTool,
+		QuietSince:     row.QuietSince,
 		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,
 		CreatedAt:      row.CreatedAt,

@@ -39,6 +39,7 @@ const (
 	statusExpired = "expired"
 
 	kindPrompt = "prompt"
+	kindTool   = "tool"
 	kindState  = "state"
 	kindError  = "error"
 )
@@ -58,6 +59,7 @@ type Service struct {
 	waiters       *waiters
 	pushes        *allowances
 	longestAnswer time.Duration
+	presences     presences
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -80,8 +82,9 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	ticker := time.NewTicker(sweepInterval)
+	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
+	defer silences.Stop()
 	for {
 		if err := s.expireOverdue(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("expire agent approvals", "error", err)
@@ -93,6 +96,10 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
+		case <-silences.C:
+			if err := s.tellOfSilence(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error("tell of silent agents", "error", err)
+			}
 		}
 	}
 }

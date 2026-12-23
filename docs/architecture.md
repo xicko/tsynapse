@@ -348,6 +348,7 @@ A session is one conversation with a coding agent in one folder of one computer.
 - **Reminders** are pushed after 10 minutes and after an hour, while the computer still waits for the answer, and never in the last minute. The hub stores how far it is before it pushes, so a restart repeats none. An answer replaces the request on the other devices with a quiet message that goes away after a minute.
 - **When nobody answers, the agent stops its turn.** The hub says `expired`, the node answers Claude Code with a no that has `interrupt` and Codex with `cancel`. The node then reports `idle` with the name of the tool, which becomes `unanswered` of the session. An agent that goes on for 20 seconds all the same is ended, and the next message continues the conversation.
 - **An agent can end its turn while a request waits.** The hub remembers that, so the session becomes `idle` and not `working` when the last request is answered, expires or is withdrawn.
+- **An agent that stands still is told.** Every 30 seconds the hub looks at the agents that should be working. One that said nothing for 20 minutes gets `quietSince` until its next sign of life, and one push. When its computer was away for 5 minutes, that is one push too. Each comes at most once in a turn, also after a restart of the hub. The hub counts only what it saw itself: after its own start, after its own sleep and after a computer is back the time begins again, so a hub that slept blames nobody.
 - **After a reconnect** the node says which runs it still has. The hub ends sessions that were lost with a node process, and names the runs that were stopped in the meantime. An idle session stays idle, because a message can resume it.
 - **Stopping** ends the whole process tree: the process group, its descendants, and on macOS and Linux also processes that left both but still carry the session's marker in their environment. They get 5 seconds before they are killed. A node that starts again first stops what a crashed one left behind. Windows uses a job object.
 - **macOS hides the environment** of its own programs, such as `/bin/sh`, unless System Integrity Protection is off. The node therefore also writes down the processes of an agent while they start, told by the kernel about every fork. A background process is missed only if its shell ends within a few milliseconds. On Linux a process is missed if it empties its environment and leaves both the group and its parent.
@@ -417,7 +418,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | Subject                                | Key                     | Useful for |
   | -------------------------------------- | ----------------------- | ---------- |
   | a request of an agent                  | `approval:<id>`         | until it ends |
-  | the end of an agent session            | `session:<id>`          | 24 hours |
+  | the end or the silence of an agent     | `session:<id>`          | 24 hours |
   | a health change                        | `job:<id>`              | 24 hours |
   | a reminder or a day count              | `job:<id>`              | 12 hours |
   | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
