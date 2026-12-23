@@ -41,6 +41,7 @@ type Release struct {
 	Version  string    `json:"version"`
 	BuiltAt  int64     `json:"builtAt"`
 	Programs []Program `json:"programs"`
+	Apps     []App     `json:"apps,omitempty"`
 }
 
 type Signed struct {
@@ -78,6 +79,11 @@ func (r Release) validate() error {
 	for _, program := range r.Programs {
 		if !program.IsValid() {
 			return fmt.Errorf("the program %q of the signed release is not valid", program.Name)
+		}
+	}
+	for _, app := range r.Apps {
+		if !app.IsValid() {
+			return fmt.Errorf("the app %q of the signed release is not valid", app.Name)
 		}
 	}
 	return nil

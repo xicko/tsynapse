@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -150,6 +151,50 @@ func TestASignedReleaseIsStillChecked(t *testing.T) {
 	for _, text := range []string{"", "%", base64.StdEncoding.EncodeToString([]byte("short"))} {
 		if _, err := ReadKey(text); err == nil {
 			t.Errorf("ReadKey(%q) was accepted", text)
+		}
+	}
+}
+
+func apps() []App {
+	checksum := strings.Repeat("a", 64)
+	return []App{
+		{Name: "tsynapse-android-arm64.apk", OS: Android, Arch: "arm64", Bundle: "apk", VersionCode: 1, Certificate: checksum, SizeBytes: 1, SHA256: checksum},
+		{Name: "tsynapse-darwin-arm64.app.tar.gz", OS: "darwin", Arch: "arm64", Bundle: "app", Version: "1.2.3", MinimumSystem: "12.0", Signature: "c2lnbmVk", SizeBytes: 1, SHA256: checksum},
+	}
+}
+
+func TestTheAppsBelongToTheSignedRelease(t *testing.T) {
+	t.Parallel()
+	public, private, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	described := everything()
+	if strings.Contains(written(t, described), "apps") {
+		t.Fatal("a release without apps names them")
+	}
+	described.Apps = apps()
+	opened, err := sign(t, private, written(t, described)).Open(public)
+	if err != nil || !slices.Equal(opened.Apps, described.Apps) || len(opened.Programs) != len(described.Programs) {
+		t.Fatalf("Open() = %+v, %v", opened, err)
+	}
+	for name, change := range map[string]func([]App){
+		"a program as an app":              func(apps []App) { apps[0].Name = "tsyn-android-arm64" },
+		"a folder in the name":             func(apps []App) { apps[0].Name = "tsynapse-../a.apk" },
+		"another kind of package":          func(apps []App) { apps[0].Bundle = "deb" },
+		"another system":                   func(apps []App) { apps[0].OS = "ios" },
+		"an Android app without a number":  func(apps []App) { apps[0].VersionCode = 0 },
+		"an Android app without its maker": func(apps []App) { apps[0].Certificate = "" },
+		"a desktop app without its maker":  func(apps []App) { apps[1].Signature = "" },
+		"a signature that is none":         func(apps []App) { apps[1].Signature = "%" },
+		"a version that is none":           func(apps []App) { apps[1].Version = "2026-12-24" },
+		"no size":                          func(apps []App) { apps[1].SizeBytes = 0 },
+		"no checksum":                      func(apps []App) { apps[1].SHA256 = "" },
+	} {
+		described.Apps = apps()
+		change(described.Apps)
+		if _, err := sign(t, private, written(t, described)).Open(public); err == nil {
+			t.Errorf("%s is valid", name)
 		}
 	}
 }

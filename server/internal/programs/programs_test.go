@@ -79,7 +79,7 @@ func TestAnEntryThatCouldChangeTheScriptIsRefused(t *testing.T) {
 	t.Parallel()
 	valid := program("linux", "amd64", "", "")
 	valid.SHA256, valid.SizeBytes = strings.Repeat("a", 64), 1
-	if err := (manifest{Version: "1.2.3", Programs: []Program{valid}}).validate(); err != nil {
+	if err := (&manifest{Version: "1.2.3", Programs: []Program{valid}}).validate(); err != nil {
 		t.Fatal(err)
 	}
 	for name, change := range map[string]func(*manifest){

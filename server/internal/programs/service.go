@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -47,7 +46,9 @@ func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList],
 	}
 	return &core.Output[ProgramList]{Body: ProgramList{
 		Version:   described.Version,
+		BuiltAt:   described.builtAt,
 		Items:     append([]Program{}, described.Programs...),
+		Apps:      described.Apps,
 		Statement: described.Statement,
 		Signature: described.Signature,
 	}}, nil
@@ -59,30 +60,35 @@ func (s *Service) download(_ context.Context, input *ProgramInput) (*huma.Stream
 		return nil, problem(err)
 	}
 	defer func() { _ = folder.Close() }()
-	index := slices.IndexFunc(described.Programs, func(program Program) bool { return program.Name == input.Name })
-	if index < 0 {
+	wanted, found := described.fileCalled(input.Name)
+	if !found {
 		return nil, huma.Error404NotFound("this hub has no such program")
 	}
-	program := described.Programs[index]
-	file, err := folder.Open(program.Name)
+	content, err := folder.Open(wanted.name)
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &huma.StreamResponse{Body: func(ctx huma.Context) { serve(ctx, program, file) }}, nil
+	return &huma.StreamResponse{Body: func(ctx huma.Context) { wanted.serve(ctx, content) }}, nil
 }
 
-func serve(ctx huma.Context, program Program, file *os.File) {
-	defer func() { _ = file.Close() }()
+type file struct {
+	name      string
+	sha256    string
+	mediaType string
+}
+
+func (f file) serve(ctx huma.Context, content *os.File) {
+	defer func() { _ = content.Close() }()
 	request, response := humachi.Unwrap(ctx)
 	header := response.Header()
-	header.Set("Content-Type", "application/octet-stream")
-	header.Set("Content-Disposition", `attachment; filename="`+program.Name+`"`)
+	header.Set("Content-Type", f.mediaType)
+	header.Set("Content-Disposition", `attachment; filename="`+f.name+`"`)
 	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("ETag", `"`+program.SHA256+`"`)
+	header.Set("ETag", `"`+f.sha256+`"`)
 	connection := http.NewResponseController(response)
 	_ = connection.SetWriteDeadline(time.Now().Add(longestDownload))
 	defer func() { _ = connection.SetWriteDeadline(time.Time{}) }()
-	http.ServeContent(response, request, program.Name, time.Time{}, file)
+	http.ServeContent(response, request, f.name, time.Time{}, content)
 }
 
 func problem(err error) error {

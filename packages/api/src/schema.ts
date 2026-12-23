@@ -331,6 +331,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/desktop-updates/{os}/{arch}/{bundle}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get the desktop app of the release, in the form that its updater reads */
+    readonly get: operations['get-desktop-update'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices': {
     readonly parameters: {
       readonly query?: never;
@@ -1298,7 +1315,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the tsyn programs that this hub gives out */
+    /** List the programs and apps that this hub gives out */
     readonly get: operations['list-programs'];
     readonly put?: never;
     readonly post?: never;
@@ -1315,7 +1332,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Download a tsyn program */
+    /** Download a program or an app */
     readonly get: operations['get-program'];
     readonly put?: never;
     readonly post?: never;
@@ -1831,6 +1848,20 @@ export interface components {
       /** @description Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request */
       readonly forSession?: boolean;
       readonly reason?: string;
+    };
+    readonly DesktopUpdate: {
+      /** @description The release that the app belongs to */
+      readonly notes?: string;
+      /**
+       * Format: date-time
+       * @description When the release was built
+       */
+      readonly pub_date?: string;
+      readonly signature: string;
+      /** Format: uri */
+      readonly url: string;
+      /** @description The version of the app, such as 1.356.713 */
+      readonly version: string;
     };
     readonly Device: {
       readonly addresses: readonly string[];
@@ -2684,6 +2715,13 @@ export interface components {
       readonly sizeBytes: number;
     };
     readonly ProgramList: {
+      /** @description The apps for phones and desktops that belong to the release. Absent when it has none */
+      readonly apps?: readonly components['schemas']['ReleasedApp'][];
+      /**
+       * Format: int64
+       * @description When the release was built, in seconds since 1970. Absent when the release is not signed
+       */
+      readonly builtAt?: number;
       readonly items: readonly components['schemas']['Program'][];
       /** @description Ed25519, as base64, made on the computer that built the release */
       readonly signature?: string;
@@ -2724,6 +2762,36 @@ export interface components {
     };
     readonly ReadMessagesInputBody: {
       readonly items: readonly components['schemas']['ReadMessage'][];
+    };
+    readonly ReleasedApp: {
+      /** @enum {string} */
+      readonly arch: 'amd64' | 'arm64';
+      /**
+       * @description The kind of package
+       * @enum {string}
+       */
+      readonly bundle: 'apk' | 'app' | 'appimage' | 'deb' | 'nsis';
+      /** @description The SHA-256 of the certificate that signed an Android app, in lowercase hex */
+      readonly certificate?: string;
+      /** @description The oldest macOS it runs on, such as 12.0 */
+      readonly minimumSystem?: string;
+      /** @description The name of the file */
+      readonly name: string;
+      /** @enum {string} */
+      readonly os: 'android' | 'darwin' | 'linux' | 'windows';
+      /** @description Lowercase hex */
+      readonly sha256: string;
+      /** @description The signature of a desktop app, made with the key that the app knows */
+      readonly signature?: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      /** @description The version that a desktop app compares with its own, such as 1.356.713 */
+      readonly version?: string;
+      /**
+       * Format: int64
+       * @description The number that Android compares, the minutes since 2026
+       */
+      readonly versionCode?: number;
     };
     readonly RemovalsInputBody: {
       readonly items: readonly components['schemas']['NotificationRemoval'][];
@@ -2993,6 +3061,7 @@ export type CreateNotificationRuleInputBody =
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
+export type DesktopUpdate = components['schemas']['DesktopUpdate'];
 export type Device = components['schemas']['Device'];
 export type DeviceApp = components['schemas']['DeviceApp'];
 export type DeviceAppList = components['schemas']['DeviceAppList'];
@@ -3065,6 +3134,7 @@ export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type PushWay = components['schemas']['PushWay'];
 export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
+export type ReleasedApp = components['schemas']['ReleasedApp'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
@@ -3834,6 +3904,37 @@ export interface operations {
         content: {
           readonly 'application/problem+json': components['schemas']['ErrorModel'];
         };
+      };
+    };
+  };
+  readonly 'get-desktop-update': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly os: 'darwin' | 'linux' | 'windows';
+        readonly arch: 'amd64' | 'arm64';
+        readonly bundle: 'app' | 'appimage' | 'deb' | 'nsis';
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DesktopUpdate'];
+        };
+      };
+      /** @description The release has no app for this system */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

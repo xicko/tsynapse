@@ -21,8 +21,10 @@ type Program struct {
 }
 
 type ProgramList struct {
-	Version string    `json:"version" doc:"The release that the programs belong to"`
-	Items   []Program `json:"items" nullable:"false"`
+	Version string        `json:"version" doc:"The release that the programs belong to"`
+	BuiltAt int64         `json:"builtAt,omitempty" doc:"When the release was built, in seconds since 1970. Absent when the release is not signed"`
+	Items   []Program     `json:"items" nullable:"false"`
+	Apps    []ReleasedApp `json:"apps,omitempty" nullable:"false" doc:"The apps for phones and desktops that belong to the release. Absent when it has none"`
 
 	Statement string `json:"statement,omitempty" doc:"The signed text. A computer trusts this one and not the list. Absent when the release is not signed"`
 	Signature string `json:"signature,omitempty" doc:"Ed25519, as base64, made on the computer that built the release"`
@@ -42,8 +44,9 @@ func (i *ScriptInput) Resolve(ctx huma.Context) []error {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-programs", http.MethodGet, "/programs", tag, "List the tsyn programs that this hub gives out", http.StatusOK), s.list)
-	huma.Register(api, contentOperation("get-program", "/programs/{name}", "Download a tsyn program", "application/octet-stream"), s.download)
+	huma.Register(api, core.Operation("list-programs", http.MethodGet, "/programs", tag, "List the programs and apps that this hub gives out", http.StatusOK), s.list)
+	huma.Register(api, contentOperation("get-program", "/programs/{name}", "Download a program or an app", "application/octet-stream"), s.download)
+	huma.Register(api, desktopUpdateOperation(), s.desktopUpdate)
 	huma.Register(api, core.Operation("get-install-commands", http.MethodGet, "/install-commands", tag, "Get the commands that make another computer a node of this hub", http.StatusOK), s.commands)
 	for _, script := range scripts {
 		huma.Register(api, contentOperation(script.operation, script.path, script.summary, script.mediaType), s.script(script))

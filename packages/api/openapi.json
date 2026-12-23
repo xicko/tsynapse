@@ -1019,6 +1019,37 @@
         ],
         "type": "object"
       },
+      "DesktopUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "description": "The release that the app belongs to",
+            "type": "string"
+          },
+          "pub_date": {
+            "description": "When the release was built",
+            "format": "date-time",
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of the app, such as 1.356.713",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "url",
+          "signature"
+        ],
+        "type": "object"
+      },
       "Device": {
         "additionalProperties": false,
         "properties": {
@@ -3281,6 +3312,18 @@
       "ProgramList": {
         "additionalProperties": false,
         "properties": {
+          "apps": {
+            "description": "The apps for phones and desktops that belong to the release. Absent when it has none",
+            "items": {
+              "$ref": "#/components/schemas/ReleasedApp"
+            },
+            "type": "array"
+          },
+          "builtAt": {
+            "description": "When the release was built, in seconds since 1970. Absent when the release is not signed",
+            "format": "int64",
+            "type": "integer"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Program"
@@ -3414,6 +3457,80 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ReleasedApp": {
+        "additionalProperties": false,
+        "properties": {
+          "arch": {
+            "enum": [
+              "amd64",
+              "arm64"
+            ],
+            "type": "string"
+          },
+          "bundle": {
+            "description": "The kind of package",
+            "enum": [
+              "apk",
+              "app",
+              "appimage",
+              "deb",
+              "nsis"
+            ],
+            "type": "string"
+          },
+          "certificate": {
+            "description": "The SHA-256 of the certificate that signed an Android app, in lowercase hex",
+            "type": "string"
+          },
+          "minimumSystem": {
+            "description": "The oldest macOS it runs on, such as 12.0",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the file",
+            "type": "string"
+          },
+          "os": {
+            "enum": [
+              "android",
+              "darwin",
+              "linux",
+              "windows"
+            ],
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Lowercase hex",
+            "type": "string"
+          },
+          "signature": {
+            "description": "The signature of a desktop app, made with the key that the app knows",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "description": "The version that a desktop app compares with its own, such as 1.356.713",
+            "type": "string"
+          },
+          "versionCode": {
+            "description": "The number that Android compares, the minutes since 2026",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "os",
+          "arch",
+          "bundle",
+          "sizeBytes",
+          "sha256"
         ],
         "type": "object"
       },
@@ -5145,6 +5262,71 @@
         "summary": "Send a push message to every device",
         "tags": [
           "push"
+        ]
+      }
+    },
+    "/desktop-updates/{os}/{arch}/{bundle}": {
+      "get": {
+        "operationId": "get-desktop-update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "os",
+            "required": true,
+            "schema": {
+              "enum": [
+                "darwin",
+                "linux",
+                "windows"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "arch",
+            "required": true,
+            "schema": {
+              "enum": [
+                "amd64",
+                "arm64"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bundle",
+            "required": true,
+            "schema": {
+              "enum": [
+                "app",
+                "appimage",
+                "deb",
+                "nsis"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesktopUpdate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "description": "The release has no app for this system"
+          }
+        },
+        "summary": "Get the desktop app of the release, in the form that its updater reads",
+        "tags": [
+          "programs"
         ]
       }
     },
@@ -8346,7 +8528,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the tsyn programs that this hub gives out",
+        "summary": "List the programs and apps that this hub gives out",
         "tags": [
           "programs"
         ]
@@ -8390,7 +8572,7 @@
             "description": "Error"
           }
         },
-        "summary": "Download a tsyn program",
+        "summary": "Download a program or an app",
         "tags": [
           "programs"
         ]
