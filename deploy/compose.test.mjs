@@ -51,7 +51,11 @@ test('one command of the hub ends for good, and Docker keeps nothing that it pri
   assert.deepEqual(logging, { driver: 'none' });
   assert.deepEqual(rest, {});
   const script = readFileSync(new URL('hub.sh', import.meta.url), 'utf8');
-  assert.deepEqual(script.match(/compose run .*/g), ['compose run --rm -T --no-deps once "$@"']);
+  const runs = script.replaceAll(/\\\n */g, '').match(/compose run .*/g);
+  assert.equal(runs.length, 2);
+  for (const run of runs) {
+    assert.match(run, /^compose run --rm -T --no-deps (--env \S+ |--volume \S+:ro" )*once /);
+  }
 });
 
 test('the data outlives the containers', () => {
