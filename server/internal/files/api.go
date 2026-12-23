@@ -36,14 +36,16 @@ type Upload struct {
 	SizeBytes     int64     `json:"sizeBytes"`
 	ReceivedBytes int64     `json:"receivedBytes"`
 	MaxChunkBytes int64     `json:"maxChunkBytes"`
-	ExpiresAt     time.Time `json:"expiresAt" doc:"When an unfinished upload is discarded"`
+	ExpiresAt     time.Time `json:"expiresAt" doc:"When an unfinished upload is discarded if nothing more arrives. The hub may discard one that stopped more than a day ago earlier when it needs the space"`
 }
 
 type FileSpace struct {
 	UsedBytes      int64 `json:"usedBytes" doc:"Used by stored files"`
 	FreeBytes      int64 `json:"freeBytes" doc:"Free on the hub's disk"`
-	AvailableBytes int64 `json:"availableBytes" doc:"Left for new uploads, without the hub's reserve and what unfinished uploads still need"`
+	AvailableBytes int64 `json:"availableBytes" doc:"Left for new uploads, without the hub's reserve and what unfinished uploads still need. Includes what the hub takes back for them from uploads that stopped more than a day ago"`
 	TotalBytes     int64 `json:"totalBytes"`
+
+	UnfinishedBytes int64 `json:"unfinishedBytes,omitempty" doc:"Used by what arrived of unfinished uploads"`
 }
 
 type ListInput struct {

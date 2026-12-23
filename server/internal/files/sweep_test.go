@@ -61,20 +61,31 @@ func TestUnfinishedUploadsExpire(t *testing.T) {
 	h.sweep()
 	h.wantOnDisk(short.ID, false)
 
-	h.clock.advance(23*time.Hour - time.Second)
+	h.clock.advance(uploadLifetime - time.Hour - time.Second)
 	h.sweep()
-	running := h.startAppend(upload.ID, 100)
-	running.write(pattern(100, 1))
-	h.eventuallyWritten(upload.ID, 200)
+	h.wantOnDisk(upload.ID, true)
 
 	h.clock.advance(time.Second)
 	h.want(h.get("/uploads/"+upload.ID), http.StatusNotFound)
+	h.want(h.append(upload.ID, 100, pattern(100, 1)), http.StatusNotFound)
 	h.sweep()
-	h.want(running.wait(), http.StatusNotFound)
 	h.wantOnDisk(upload.ID, false)
 	if h.rows() != 0 || h.events.count(events.FileDeleted, upload.ID) != 0 {
 		t.Fatal("the stale upload was kept or published")
 	}
+}
+
+func TestAnExpiryOfItsOwnEndsAnUploadThatIsArriving(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	upload := h.create(map[string]any{"name": "a", "sizeBytes": 1000, "expiresAt": h.clock.Now().Add(time.Hour)})
+	running := h.startAppend(upload.ID, 0)
+	running.write(pattern(100, 1))
+	h.eventuallyWritten(upload.ID, 100)
+	h.clock.advance(time.Hour)
+	h.sweep()
+	h.want(running.wait(), http.StatusNotFound)
+	h.wantOnDisk(upload.ID, false)
 }
 
 func TestReconcileRemovesOrphansAndLostFiles(t *testing.T) {

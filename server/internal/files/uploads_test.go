@@ -24,7 +24,7 @@ func TestUploadInChunks(t *testing.T) {
 	if location := got.header.Get("Location"); location != httpx.BasePath+"/uploads/"+upload.ID {
 		t.Fatalf("Location = %q", location)
 	}
-	if upload.SizeBytes != 1000 || upload.ReceivedBytes != 0 || upload.MaxChunkBytes != maxChunk || !upload.ExpiresAt.Equal(h.clock.Now().Add(24*time.Hour)) {
+	if upload.SizeBytes != 1000 || upload.ReceivedBytes != 0 || upload.MaxChunkBytes != maxChunk || !upload.ExpiresAt.Equal(h.clock.Now().Add(uploadLifetime)) {
 		t.Fatalf("unexpected upload %+v", upload)
 	}
 
@@ -258,7 +258,7 @@ func TestFileSpace(t *testing.T) {
 		h.setFree(free)
 		got := h.get("/file-space")
 		h.want(got, http.StatusOK)
-		want := FileSpace{UsedBytes: 500, FreeBytes: free, AvailableBytes: available, TotalBytes: 1 << 41}
+		want := FileSpace{UsedBytes: 500, FreeBytes: free, AvailableBytes: available, TotalBytes: 1 << 41, UnfinishedBytes: 50}
 		if usage := coretest.Decode[FileSpace](t, got.body); usage != want {
 			t.Fatalf("space = %+v, want %+v", usage, want)
 		}

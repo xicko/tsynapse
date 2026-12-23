@@ -19,13 +19,11 @@ import (
 )
 
 const (
-	uploadLifetime      = 24 * time.Hour
-	reservationLifetime = time.Hour
-	idleTimeout         = 30 * time.Second
-	saveTimeout         = 15 * time.Second
-	expiryInterval      = time.Minute
-	reconcileInterval   = time.Hour
-	reservedBytes       = 1 << 30
+	uploadLifetime    = 7 * 24 * time.Hour
+	idleTimeout       = 30 * time.Second
+	saveTimeout       = 15 * time.Second
+	expiryInterval    = time.Minute
+	reconcileInterval = time.Hour
 )
 
 type Service struct {
@@ -129,39 +127,6 @@ func (s *Service) publishDeleted(id uuid.UUID) {
 	s.dependencies.Events.Publish(events.FileDeleted, events.FileData{FileID: id.String()})
 }
 
-func (s *Service) usage(ctx context.Context) (FileSpace, error) {
-	stored, err := s.queries.SumStoredBytes(ctx)
-	if err != nil {
-		return FileSpace{}, fmt.Errorf("add up the stored files: %w", err)
-	}
-	promised, err := s.promised(ctx)
-	if err != nil {
-		return FileSpace{}, err
-	}
-	measured, err := s.measureStore()
-	if err != nil {
-		return FileSpace{}, err
-	}
-	return FileSpace{
-		UsedBytes:      stored,
-		FreeBytes:      measured.Free,
-		AvailableBytes: max(0, spare(measured, promised)),
-		TotalBytes:     measured.Total,
-	}, nil
-}
-
-func (s *Service) promised(ctx context.Context) (int64, error) {
-	now := s.dependencies.Now()
-	pending, err := s.queries.SumPendingBytes(ctx, store.SumPendingBytesParams{
-		CreatedAfter: now.Add(-uploadLifetime),
-		ActiveAfter:  now.Add(-reservationLifetime),
-	})
-	if err != nil {
-		return 0, fmt.Errorf("add up the unfinished uploads: %w", err)
-	}
-	return pending, nil
-}
-
 func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
 	root, err := s.disk.open()
 	if err != nil {
@@ -175,17 +140,4 @@ func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
 		return nil, errors.Join(err, root.Close())
 	}
 	return root, nil
-}
-
-func (s *Service) measureStore() (diskspace.Space, error) {
-	root, err := s.disk.open()
-	if err != nil {
-		return diskspace.Space{}, err
-	}
-	defer root.Close()
-	return s.measure(s.disk.directory)
-}
-
-func spare(measured diskspace.Space, promised int64) int64 {
-	return measured.Free - promised - reservedBytes
 }

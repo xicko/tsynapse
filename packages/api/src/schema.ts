@@ -1244,7 +1244,7 @@ export interface components {
     readonly FileSpace: {
       /**
        * Format: int64
-       * @description Left for new uploads, without the hub's reserve and what unfinished uploads still need
+       * @description Left for new uploads, without the hub's reserve and what unfinished uploads still need. Includes what the hub takes back for them from uploads that stopped more than a day ago
        */
       readonly availableBytes: number;
       /**
@@ -1254,6 +1254,11 @@ export interface components {
       readonly freeBytes: number;
       /** Format: int64 */
       readonly totalBytes: number;
+      /**
+       * Format: int64
+       * @description Used by what arrived of unfinished uploads
+       */
+      readonly unfinishedBytes?: number;
       /**
        * Format: int64
        * @description Used by stored files
@@ -1719,7 +1724,7 @@ export interface components {
     readonly Upload: {
       /**
        * Format: date-time
-       * @description When an unfinished upload is discarded
+       * @description When an unfinished upload is discarded if nothing more arrives. The hub may discard one that stopped more than a day ago earlier when it needs the space
        */
       readonly expiresAt: string;
       /**

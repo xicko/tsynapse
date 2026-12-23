@@ -77,7 +77,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 	upload, err := s.queries.GetRepeatedUpload(ctx, store.GetRepeatedUploadParams{
 		DeviceID:       parameters.DeviceID,
 		IdempotencyKey: *parameters.IdempotencyKey,
-		CreatedAfter:   parameters.Now.Add(-uploadLifetime),
+		MovedAfter:     parameters.Now.Add(-uploadLifetime),
 		Now:            parameters.Now,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -94,7 +94,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 }
 
 func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
-	promised, err := s.promised(ctx)
+	unfinished, err := s.unfinished(ctx)
 	if err != nil {
 		return store.File{}, err
 	}
@@ -110,12 +110,8 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 	if !claimed {
 		return store.File{}, errAway
 	}
-	measured, err := s.measure(s.disk.directory)
-	if err != nil {
+	if err := s.makeRoom(ctx, root, parameters.SizeBytes, unfinished.Promised); err != nil {
 		return store.File{}, err
-	}
-	if parameters.SizeBytes > spare(measured, promised) {
-		return store.File{}, errNoRoom
 	}
 	if err := createContent(root, parameters.ID); err != nil {
 		return store.File{}, err
@@ -129,7 +125,7 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 
 func (s *Service) findUpload(ctx context.Context, id uuid.UUID) (store.File, error) {
 	now := s.dependencies.Now()
-	upload, err := s.queries.GetUpload(ctx, store.GetUploadParams{ID: id, Now: now, CreatedAfter: now.Add(-uploadLifetime)})
+	upload, err := s.queries.GetUpload(ctx, store.GetUploadParams{ID: id, Now: now, MovedAfter: now.Add(-uploadLifetime)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return store.File{}, errNoUpload
 	}
@@ -173,7 +169,7 @@ func (s *Service) announce(ctx context.Context, sender identity.Caller, file sto
 }
 
 func uploadExpiry(upload store.File) time.Time {
-	expiry := upload.CreatedAt.Add(uploadLifetime)
+	expiry := upload.UpdatedAt.Add(uploadLifetime)
 	if upload.ExpiresAt != nil && upload.ExpiresAt.Before(expiry) {
 		return *upload.ExpiresAt
 	}

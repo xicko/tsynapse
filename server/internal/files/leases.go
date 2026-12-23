@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -91,6 +92,12 @@ func (l *leases) leave(id uuid.UUID, mine *claim) {
 	current.holder = current.waiting[newest]
 	current.waiting = slices.Delete(current.waiting, newest, newest+1)
 	close(current.holder.turn)
+}
+
+func (l *leases) taken() []uuid.UUID {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	return slices.AppendSeq(make([]uuid.UUID, 0, len(l.held)), maps.Keys(l.held))
 }
 
 func (l *leases) interrupt(id uuid.UUID, cause error) {

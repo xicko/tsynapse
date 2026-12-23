@@ -16,14 +16,14 @@ WHERE id = sqlc.arg('id')
 -- name: GetUpload :one
 SELECT * FROM files
 WHERE id = sqlc.arg('id')
-  AND (completed_at IS NOT NULL OR created_at > sqlc.arg('created_after')::timestamptz)
+  AND (completed_at IS NOT NULL OR updated_at > sqlc.arg('moved_after')::timestamptz)
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz);
 
 -- name: GetRepeatedUpload :one
 SELECT * FROM files
 WHERE device_id = sqlc.arg('device_id')
   AND idempotency_key = sqlc.arg('idempotency_key')::text
-  AND (completed_at IS NOT NULL OR created_at > sqlc.arg('created_after')::timestamptz)
+  AND (completed_at IS NOT NULL OR updated_at > sqlc.arg('moved_after')::timestamptz)
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
 ORDER BY id DESC
 LIMIT 1;
@@ -36,6 +36,9 @@ VALUES (
     sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
 )
 RETURNING *;
+
+-- name: ContinueUpload :execrows
+UPDATE files SET updated_at = sqlc.arg('now') WHERE id = sqlc.arg('id') AND completed_at IS NULL;
 
 -- name: AdvanceUpload :execrows
 UPDATE files
@@ -88,17 +91,41 @@ DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL;
 -- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= sqlc.arg('now')::timestamptz
-   OR (completed_at IS NULL AND created_at <= sqlc.arg('created_before')::timestamptz)
+   OR (completed_at IS NULL AND updated_at <= sqlc.arg('stopped_before')::timestamptz AND id <> ALL(sqlc.arg('arriving')::uuid[]))
 RETURNING id, (completed_at IS NOT NULL)::boolean AS completed;
 
 -- name: SumStoredBytes :one
 SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT NULL;
 
--- name: SumPendingBytes :one
-SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
-WHERE completed_at IS NULL
-  AND created_at > sqlc.arg('created_after')::timestamptz
-  AND updated_at > sqlc.arg('active_after')::timestamptz;
+-- name: SumUnfinishedBytes :one
+SELECT coalesce(sum(received_bytes), 0)::bigint AS received,
+    coalesce(sum(size_bytes - received_bytes) FILTER (
+        WHERE updated_at > sqlc.arg('active_after')::timestamptz OR id = ANY(sqlc.arg('arriving')::uuid[])
+    ), 0)::bigint AS promised,
+    coalesce(sum(received_bytes) FILTER (
+        WHERE updated_at <= sqlc.arg('stopped_before')::timestamptz AND id <> ALL(sqlc.arg('arriving')::uuid[])
+    ), 0)::bigint AS reclaimable
+FROM files
+WHERE completed_at IS NULL;
+
+-- name: ReclaimUploads :many
+WITH stopped AS (
+    SELECT id,
+        sum(received_bytes) OVER (ORDER BY updated_at, id) - received_bytes AS freed_before,
+        sum(received_bytes) OVER () AS total
+    FROM files
+    WHERE completed_at IS NULL
+      AND received_bytes > 0
+      AND updated_at <= sqlc.arg('stopped_before')::timestamptz
+      AND id <> ALL(sqlc.arg('arriving')::uuid[])
+)
+DELETE FROM files USING stopped
+WHERE files.id = stopped.id
+  AND stopped.freed_before < sqlc.arg('missing')::bigint
+  AND stopped.total >= sqlc.arg('missing')::bigint
+  AND files.completed_at IS NULL
+  AND files.updated_at <= sqlc.arg('stopped_before')::timestamptz
+RETURNING files.id;
 
 -- name: ListFileIDs :many
 SELECT id FROM files WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;

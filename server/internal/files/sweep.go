@@ -23,7 +23,11 @@ var errForeignDirectory = errors.New("TSYN_FILES_DIR does not belong to this dat
 
 func (s *Service) expire(ctx context.Context) error {
 	now := s.dependencies.Now()
-	expired, err := s.queries.DeleteExpired(ctx, store.DeleteExpiredParams{Now: now, CreatedBefore: now.Add(-uploadLifetime)})
+	expired, err := s.queries.DeleteExpired(ctx, store.DeleteExpiredParams{
+		Now:           now,
+		StoppedBefore: now.Add(-uploadLifetime),
+		Arriving:      s.leases.taken(),
+	})
 	if err != nil {
 		return fmt.Errorf("delete expired rows: %w", err)
 	}

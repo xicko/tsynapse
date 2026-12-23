@@ -99,12 +99,8 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 		return progress{}, err
 	}
 	defer root.Close()
-	measured, err := s.measure(s.disk.directory)
-	if err != nil {
+	if err := s.goOn(ctx, root, upload, chunk.atMost(allowed)); err != nil {
 		return progress{}, err
-	}
-	if chunk.atMost(allowed) > spare(measured, 0) {
-		return progress{}, atOffset(errNoRoom, offset)
 	}
 	digest, err := resumeHash(upload.HashState)
 	if err != nil {
@@ -132,6 +128,29 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 		return progress{}, atOffset(interruption(ctx, copied.received), saved.received)
 	}
 	return saved, nil
+}
+
+func (s *Service) goOn(ctx context.Context, root *os.Root, upload store.File, size int64) error {
+	now := s.dependencies.Now()
+	if now.Sub(upload.UpdatedAt) >= reservationLifetime {
+		continued, err := s.queries.ContinueUpload(ctx, store.ContinueUploadParams{ID: upload.ID, Now: now})
+		if err != nil {
+			return fmt.Errorf("continue the upload: %w", err)
+		}
+		if continued == 0 {
+			return errNoUpload
+		}
+	}
+	measured, err := s.measure(s.disk.directory)
+	if err != nil || size <= spare(measured, 0) {
+		return err
+	}
+	s.admission.Lock()
+	defer s.admission.Unlock()
+	if err := s.makeRoom(ctx, root, size, 0); !errors.Is(err, errNoRoom) {
+		return err
+	}
+	return atOffset(errNoRoom, upload.ReceivedBytes)
 }
 
 func (s *Service) write(ctx context.Context, root *os.Root, upload store.File, chunk *incoming, digest hash.Hash, allowed int64) (transfer, error) {

@@ -77,6 +77,23 @@ func (q *Queries) CompleteUpload(ctx context.Context, arg CompleteUploadParams) 
 	return result.RowsAffected(), nil
 }
 
+const continueUpload = `-- name: ContinueUpload :execrows
+UPDATE files SET updated_at = $1 WHERE id = $2 AND completed_at IS NULL
+`
+
+type ContinueUploadParams struct {
+	Now time.Time
+	ID  uuid.UUID
+}
+
+func (q *Queries) ContinueUpload(ctx context.Context, arg ContinueUploadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, continueUpload, arg.Now, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createUpload = `-- name: CreateUpload :one
 INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
 VALUES (
@@ -143,13 +160,14 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
-   OR (completed_at IS NULL AND created_at <= $2::timestamptz)
+   OR (completed_at IS NULL AND updated_at <= $2::timestamptz AND id <> ALL($3::uuid[]))
 RETURNING id, (completed_at IS NOT NULL)::boolean AS completed
 `
 
 type DeleteExpiredParams struct {
 	Now           time.Time
-	CreatedBefore time.Time
+	StoppedBefore time.Time
+	Arriving      []uuid.UUID
 }
 
 type DeleteExpiredRow struct {
@@ -158,7 +176,7 @@ type DeleteExpiredRow struct {
 }
 
 func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([]DeleteExpiredRow, error) {
-	rows, err := q.db.Query(ctx, deleteExpired, arg.Now, arg.CreatedBefore)
+	rows, err := q.db.Query(ctx, deleteExpired, arg.Now, arg.StoppedBefore, arg.Arriving)
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +319,7 @@ const getRepeatedUpload = `-- name: GetRepeatedUpload :one
 SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
 WHERE device_id = $1
   AND idempotency_key = $2::text
-  AND (completed_at IS NOT NULL OR created_at > $3::timestamptz)
+  AND (completed_at IS NOT NULL OR updated_at > $3::timestamptz)
   AND (expires_at IS NULL OR expires_at > $4::timestamptz)
 ORDER BY id DESC
 LIMIT 1
@@ -310,7 +328,7 @@ LIMIT 1
 type GetRepeatedUploadParams struct {
 	DeviceID       string
 	IdempotencyKey string
-	CreatedAfter   time.Time
+	MovedAfter     time.Time
 	Now            time.Time
 }
 
@@ -318,7 +336,7 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 	row := q.db.QueryRow(ctx, getRepeatedUpload,
 		arg.DeviceID,
 		arg.IdempotencyKey,
-		arg.CreatedAfter,
+		arg.MovedAfter,
 		arg.Now,
 	)
 	var i File
@@ -347,18 +365,18 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 const getUpload = `-- name: GetUpload :one
 SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem FROM files
 WHERE id = $1
-  AND (completed_at IS NOT NULL OR created_at > $2::timestamptz)
+  AND (completed_at IS NOT NULL OR updated_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
 `
 
 type GetUploadParams struct {
-	ID           uuid.UUID
-	CreatedAfter time.Time
-	Now          time.Time
+	ID         uuid.UUID
+	MovedAfter time.Time
+	Now        time.Time
 }
 
 func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, error) {
-	row := q.db.QueryRow(ctx, getUpload, arg.ID, arg.CreatedAfter, arg.Now)
+	row := q.db.QueryRow(ctx, getUpload, arg.ID, arg.MovedAfter, arg.Now)
 	var i File
 	err := row.Scan(
 		&i.ID,
@@ -543,6 +561,52 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 	return items, nil
 }
 
+const reclaimUploads = `-- name: ReclaimUploads :many
+WITH stopped AS (
+    SELECT id,
+        sum(received_bytes) OVER (ORDER BY updated_at, id) - received_bytes AS freed_before,
+        sum(received_bytes) OVER () AS total
+    FROM files
+    WHERE completed_at IS NULL
+      AND received_bytes > 0
+      AND updated_at <= $2::timestamptz
+      AND id <> ALL($3::uuid[])
+)
+DELETE FROM files USING stopped
+WHERE files.id = stopped.id
+  AND stopped.freed_before < $1::bigint
+  AND stopped.total >= $1::bigint
+  AND files.completed_at IS NULL
+  AND files.updated_at <= $2::timestamptz
+RETURNING files.id
+`
+
+type ReclaimUploadsParams struct {
+	Missing       int64
+	StoppedBefore time.Time
+	Arriving      []uuid.UUID
+}
+
+func (q *Queries) ReclaimUploads(ctx context.Context, arg ReclaimUploadsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, reclaimUploads, arg.Missing, arg.StoppedBefore, arg.Arriving)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reportDelivery = `-- name: ReportDelivery :execrows
 UPDATE files
 SET delivered_at = CASE WHEN $1::text IS NULL THEN $2::timestamptz END,
@@ -584,25 +648,6 @@ func (q *Queries) SetFileStoreID(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-const sumPendingBytes = `-- name: SumPendingBytes :one
-SELECT coalesce(sum(size_bytes - received_bytes), 0)::bigint FROM files
-WHERE completed_at IS NULL
-  AND created_at > $1::timestamptz
-  AND updated_at > $2::timestamptz
-`
-
-type SumPendingBytesParams struct {
-	CreatedAfter time.Time
-	ActiveAfter  time.Time
-}
-
-func (q *Queries) SumPendingBytes(ctx context.Context, arg SumPendingBytesParams) (int64, error) {
-	row := q.db.QueryRow(ctx, sumPendingBytes, arg.CreatedAfter, arg.ActiveAfter)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const sumStoredBytes = `-- name: SumStoredBytes :one
 SELECT coalesce(sum(size_bytes), 0)::bigint FROM files WHERE completed_at IS NOT NULL
 `
@@ -612,4 +657,35 @@ func (q *Queries) SumStoredBytes(ctx context.Context) (int64, error) {
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const sumUnfinishedBytes = `-- name: SumUnfinishedBytes :one
+SELECT coalesce(sum(received_bytes), 0)::bigint AS received,
+    coalesce(sum(size_bytes - received_bytes) FILTER (
+        WHERE updated_at > $1::timestamptz OR id = ANY($2::uuid[])
+    ), 0)::bigint AS promised,
+    coalesce(sum(received_bytes) FILTER (
+        WHERE updated_at <= $3::timestamptz AND id <> ALL($2::uuid[])
+    ), 0)::bigint AS reclaimable
+FROM files
+WHERE completed_at IS NULL
+`
+
+type SumUnfinishedBytesParams struct {
+	ActiveAfter   time.Time
+	Arriving      []uuid.UUID
+	StoppedBefore time.Time
+}
+
+type SumUnfinishedBytesRow struct {
+	Received    int64
+	Promised    int64
+	Reclaimable int64
+}
+
+func (q *Queries) SumUnfinishedBytes(ctx context.Context, arg SumUnfinishedBytesParams) (SumUnfinishedBytesRow, error) {
+	row := q.db.QueryRow(ctx, sumUnfinishedBytes, arg.ActiveAfter, arg.Arriving, arg.StoppedBefore)
+	var i SumUnfinishedBytesRow
+	err := row.Scan(&i.Received, &i.Promised, &i.Reclaimable)
+	return i, err
 }
