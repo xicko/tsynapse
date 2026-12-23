@@ -185,8 +185,10 @@ func TestTheWindowsTask(t *testing.T) {
 		Instances  string   `xml:"Settings>MultipleInstancesPolicy"`
 		OnBattery  string   `xml:"Settings>DisallowStartIfOnBatteries"`
 		StopsAfter string   `xml:"Settings>ExecutionTimeLimit"`
-		Command    string   `xml:"Actions>Exec>Command"`
-		Arguments  string   `xml:"Actions>Exec>Arguments"`
+		Actions    []struct {
+			Command   string `xml:"Command"`
+			Arguments string `xml:"Arguments"`
+		} `xml:"Actions>Exec"`
 	}
 	laptop.answers["schtasks /Create"] = func() (string, error) {
 		decoder := xml.NewDecoder(strings.NewReader(decodeUTF16(t, read(t, filepath.Join(laptop.folder(), taskFileName)))))
@@ -200,8 +202,16 @@ func TestTheWindowsTask(t *testing.T) {
 	if len(task.Boot) != 1 || task.Repeat != "PT1M" || task.Instances != "IgnoreNew" || task.OnBattery != "false" || task.StopsAfter != "PT0S" {
 		t.Errorf("the task starts and stops as %+v", task)
 	}
-	if task.Command != laptop.program() || task.Arguments != `"node" "--settings" "`+laptop.settingsFile()+`"` {
-		t.Errorf("the task runs %s %s", task.Command, task.Arguments)
+	if len(task.Actions) != 2 {
+		t.Fatalf("the task does %+v", task.Actions)
+	}
+	previous := laptop.Place().Previous()
+	repair, node := task.Actions[0], task.Actions[1]
+	if repair.Command != `%SystemRoot%\System32\cmd.exe` || repair.Arguments != `/d /s /c "if not exist "`+laptop.program()+`" if exist "`+previous+`" move "`+previous+`" "`+laptop.program()+`""` {
+		t.Errorf("a program that is missing after a power cut is brought back by %s %s", repair.Command, repair.Arguments)
+	}
+	if node.Command != laptop.program() || node.Arguments != `"node" "--settings" "`+laptop.settingsFile()+`"` {
+		t.Errorf("the task runs %s %s", node.Command, node.Arguments)
 	}
 	if !strings.HasPrefix(laptop.commands[0], "icacls "+laptop.folder()+" /inheritance:r /grant:r *"+laptop.account.ID+":") {
 		t.Errorf("the settings were written before the folder was closed: %q", laptop.commands)

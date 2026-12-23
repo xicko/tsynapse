@@ -14,6 +14,8 @@ import (
 const (
 	taskName     = "tsynapse node"
 	taskFileName = "task.xml"
+
+	commandPrompt = `%SystemRoot%\System32\cmd.exe`
 )
 
 type taskScheduler struct {
@@ -25,6 +27,7 @@ func (t taskScheduler) task(node service) string {
 	for _, argument := range node.arguments {
 		arguments = append(arguments, `"`+argument+`"`)
 	}
+	place := t.computer.Place()
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
@@ -67,9 +70,17 @@ func (t taskScheduler) task(node service) string {
       <Command>%s</Command>
       <Arguments>%s</Arguments>
     </Exec>
+    <Exec>
+      <Command>%s</Command>
+      <Arguments>%s</Arguments>
+    </Exec>
   </Actions>
 </Task>
-`, escapeXML(t.computer.account.ID), escapeXML(node.program), escapeXML(strings.Join(arguments, " ")))
+`, escapeXML(t.computer.account.ID), escapeXML(commandPrompt), escapeXML(bringBackWhenMissing(place.Program(), place.Previous())), escapeXML(node.program), escapeXML(strings.Join(arguments, " ")))
+}
+
+func bringBackWhenMissing(program, previous string) string {
+	return fmt.Sprintf(`/d /s /c "if not exist "%[1]s" if exist "%[2]s" move "%[2]s" "%[1]s""`, program, previous)
 }
 
 func (t taskScheduler) apply(ctx context.Context, node service, _ reporter) error {
