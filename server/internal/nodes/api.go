@@ -29,6 +29,7 @@ type Node struct {
 	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
+	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
 	Connected      bool                    `json:"connected"`
 	ConnectedAt    time.Time               `json:"connectedAt"`
 	DisconnectedAt *time.Time              `json:"disconnectedAt,omitempty"`
@@ -80,6 +81,9 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		}
 		node.DisplayName = cmp.Or(names[row.ID], node.DisplayName)
 		node.Connected = slices.Contains(linked, row.ID)
+		if s.rivals.fight(row.ID, time.Now()) {
+			node.Problem = rivalsProblem
+		}
 		items = append(items, node)
 	}
 	slices.SortStableFunc(items, connectedFirst)

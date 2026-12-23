@@ -127,7 +127,11 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	}
 	s.introduce(ctx, hello)
 	reached := s.service.trust.judge(node, hello.Capabilities)
-	s.link.Store(s.service.registry.Add(node.id, reached.used, s.peer))
+	link := s.service.registry.Add(node.id, reached.used, s.peer)
+	s.link.Store(link)
+	if link.TookOver && s.service.rivals.add(node.id, time.Now()) {
+		s.service.dependencies.Logger.Warn("two nodes of one computer take the link from each other", "node", node.id, "name", s.caller.DeviceName)
+	}
 	s.report("node linked", offered, reached, "version", hello.Version)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
 	return nil

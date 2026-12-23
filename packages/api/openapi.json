@@ -1565,6 +1565,10 @@
           "os": {
             "type": "string"
           },
+          "problem": {
+            "description": "What keeps this node from working well, for a person to read",
+            "type": "string"
+          },
           "unavailableCapabilities": {
             "description": "What the owner of the node allowed and the node cannot do now. A node of an older version does not say it",
             "items": {

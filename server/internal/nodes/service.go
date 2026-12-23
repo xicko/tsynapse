@@ -24,6 +24,7 @@ type Service struct {
 	modules      []core.LinkModule
 	trust        trust
 	turns        *turns
+	rivals       *rivals
 }
 
 func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []core.LinkModule) *Service {
@@ -34,6 +35,7 @@ func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []
 		modules:      modules,
 		trust:        newTrust(dependencies.Config),
 		turns:        newTurns(),
+		rivals:       newRivals(),
 	}
 }
 

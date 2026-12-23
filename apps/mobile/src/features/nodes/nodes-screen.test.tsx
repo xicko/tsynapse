@@ -112,3 +112,9 @@ test('says why a computer cannot do something that its owner allowed', async () 
   expect(screen.getByText('Not available: receiving files')).toBeOnTheScreen();
   expect(screen.getByText('The disk is away.')).toBeOnTheScreen();
 });
+
+test('says what keeps a computer from working well', async () => {
+  hub.answer('get', '/nodes', { items: [{ ...desktop, problem: 'Two nodes run on it.' }] });
+  renderWithHub(hub, <NodesScreen />);
+  expect(await screen.findByText('Two nodes run on it.')).toBeOnTheScreen();
+});

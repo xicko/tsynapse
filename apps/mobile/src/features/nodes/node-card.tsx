@@ -69,6 +69,11 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
       {node.withheldCapabilities.map((withheld) => (
         <Withheld key={withheld.capability} nodeId={node.id} {...withheld} />
       ))}
+      {node.problem ? (
+        <Text fontSize="$2" color="$dangerText">
+          {node.problem}
+        </Text>
+      ) : null}
       {node.unavailableCapabilities?.map((lack) => (
         <Unavailable key={lack.capability} {...lack} />
       ))}

@@ -3,7 +3,6 @@ package nodelink
 import (
 	"context"
 	"io"
-	"sync/atomic"
 	"time"
 )
 
@@ -15,13 +14,13 @@ const (
 
 type listener struct {
 	source io.Reader
-	heard  *atomic.Bool
+	peer   *Peer
 }
 
 func (l listener) Read(buffer []byte) (int, error) {
 	count, err := l.source.Read(buffer)
 	if count > 0 {
-		l.heard.Store(true)
+		l.peer.hear()
 	}
 	return count, err
 }
@@ -31,7 +30,16 @@ func (p *Peer) listen(ctx context.Context) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return io.ReadAll(listener{source: message, heard: &p.heard})
+	return io.ReadAll(listener{source: message, peer: p})
+}
+
+func (p *Peer) hear() {
+	p.lastHeard.Store(int64(time.Since(p.created)))
+	p.heard.Store(true)
+}
+
+func (p *Peer) heardWithin(limit time.Duration) bool {
+	return time.Since(p.created)-time.Duration(p.lastHeard.Load()) <= limit
 }
 
 func (p *Peer) keepAlive(ctx context.Context, stop context.CancelFunc) {

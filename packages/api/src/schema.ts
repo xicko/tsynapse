@@ -1476,6 +1476,8 @@ export interface components {
       readonly id: string;
       readonly name: string;
       readonly os: string;
+      /** @description What keeps this node from working well, for a person to read */
+      readonly problem?: string;
       /** @description What the owner of the node allowed and the node cannot do now. A node of an older version does not say it */
       readonly unavailableCapabilities?: readonly components['schemas']['UnavailableCapability'][];
       readonly version: string;

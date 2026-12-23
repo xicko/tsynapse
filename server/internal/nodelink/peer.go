@@ -39,6 +39,9 @@ type Peer struct {
 	turn     chan struct{}
 	heard    atomic.Bool
 
+	created   time.Time
+	lastHeard atomic.Int64
+
 	mutex   sync.Mutex
 	closed  bool
 	calls   map[string]*Stream
@@ -57,6 +60,7 @@ func NewPeer(connection *websocket.Conn, side string, handlers map[string]Handle
 		handlers:   handlers,
 		logger:     logger,
 		side:       side,
+		created:    time.Now(),
 		rooms:      rooms,
 		refusals:   newRefusals(),
 		turn:       make(chan struct{}, 1),

@@ -7,7 +7,10 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
+
+const stillAlive = 10 * time.Second
 
 type Registry struct {
 	mutex sync.RWMutex
@@ -16,6 +19,7 @@ type Registry struct {
 
 type Link struct {
 	NodeID       string
+	TookOver     bool
 	capabilities atomic.Pointer[[]Capability]
 	peer         *Peer
 }
@@ -47,9 +51,11 @@ func (r *Registry) Add(nodeID string, capabilities []Capability, peer *Peer) *Li
 	link.Use(capabilities)
 	r.mutex.Lock()
 	previous := r.links[nodeID]
+	isOther := previous != nil && previous.peer != peer
+	link.TookOver = isOther && previous.peer.heardWithin(stillAlive)
 	r.links[nodeID] = link
 	r.mutex.Unlock()
-	if previous != nil && previous.peer != peer {
+	if isOther {
 		_ = previous.peer.connection.CloseNow()
 	}
 	return link
