@@ -82,6 +82,7 @@ export function useDeleteFile() {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: fileKeys.removal,
     mutationFn: async (fileId: string) => {
       try {
         await api.DELETE('/files/{fileId}', { params: { path: { fileId } } });
@@ -94,6 +95,7 @@ export function useDeleteFile() {
       queryClient.removeQueries({ queryKey: fileKeys.detail(fileId) });
     },
     onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: fileKeys.removal }) > 1) return;
       void queryClient.invalidateQueries({ queryKey: fileKeys.lists });
       void queryClient.invalidateQueries({ queryKey: fileKeys.space });
     },

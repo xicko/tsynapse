@@ -121,6 +121,7 @@ describe('the list', () => {
       { name: 'open', label: 'Details' },
       { name: 'download', label: 'Download' },
       { name: 'copy-name', label: 'Copy name' },
+      { name: 'choose', label: 'Select' },
       { name: 'delete', label: 'Delete' },
     ]);
     fireEvent(old, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });

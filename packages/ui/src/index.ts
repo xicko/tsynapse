@@ -2,6 +2,7 @@ export { Badge, StatusDot, type BadgeTone } from './components/badge';
 export { BottomSheet } from './components/bottom-sheet';
 export { Button, type ButtonLook, type ButtonProps } from './components/button';
 export { Card } from './components/card';
+export { ChosenMark } from './components/chosen-mark';
 export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-group';
 export { confirm, ConfirmSheet } from './components/confirm-sheet';
 export { useShowsDialogs, useSheetScrollLimit } from './components/dialog-window';

@@ -1,6 +1,6 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { menuTrigger } from '../menu/menu-trigger';
@@ -39,8 +39,14 @@ const RowFrame = styled(XStack, {
   } as const,
 });
 
-const whetherShown = (shown: boolean | undefined) =>
-  shown === undefined ? {} : { 'aria-current': shown, shown };
+function stateOf(shown: boolean | undefined, chosen: boolean | undefined) {
+  if (chosen !== undefined) {
+    return { role: 'checkbox', 'aria-checked': chosen, shown: chosen } as const;
+  }
+  return shown === undefined
+    ? ({ role: 'button' } as const)
+    : ({ role: 'button', 'aria-current': shown, shown } as const);
+}
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const unavailable = 0.45;
@@ -80,18 +86,25 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
 type RowButtonProps = {
   readonly title: string;
   readonly shown?: boolean | undefined;
-  readonly onPress: () => void;
+  readonly chosen?: boolean | undefined;
+  readonly onPress: (event: GestureResponderEvent) => void;
   readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
 };
 
-export function RowButton({ title, shown, onPress, actions = [], children }: RowButtonProps) {
+export function RowButton({
+  title,
+  shown,
+  chosen,
+  onPress,
+  actions = [],
+  children,
+}: RowButtonProps) {
   return (
     <RowFrame
       {...reachable}
       {...menuTrigger(title, actions)}
-      {...whetherShown(shown)}
-      role="button"
+      {...stateOf(shown, chosen)}
       items="flex-start"
       onPress={onPress}
     >
@@ -142,8 +155,9 @@ type RowProps = RowTextProps & {
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly shown?: boolean | undefined;
+  readonly chosen?: boolean | undefined;
   readonly actions?: readonly MenuItem[];
-  readonly onPress: () => void;
+  readonly onPress: (event: GestureResponderEvent) => void;
   readonly onLongPress?: () => void;
 };
 
@@ -160,6 +174,7 @@ export function Row({
   busy = false,
   disabled = false,
   shown,
+  chosen,
   actions = [],
   onPress,
   onLongPress,
@@ -170,8 +185,7 @@ export function Row({
   return (
     <RowFrame
       {...reachable}
-      {...whetherShown(shown)}
-      role="button"
+      {...stateOf(shown, chosen)}
       aria-label={label ?? [title, problem, detail].filter(Boolean).join(', ')}
       aria-disabled={off}
       aria-busy={busy}

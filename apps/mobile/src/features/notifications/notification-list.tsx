@@ -1,13 +1,12 @@
-import type { Notification } from '@tsynapse/api';
-import { useState } from 'react';
+import type { MenuItem } from '@tsynapse/ui';
 import { Text } from 'tamagui';
 
 import { FeedList } from '@/queries/feed-list';
+import type { Selection } from '@/selection/use-selection';
 
-import { notificationRows } from './notification-days';
-import type { FilterQuery, NotificationApp } from './notification-filter';
+import type { NotificationApp } from './notification-filter';
 import { NotificationRow } from './notification-row';
-import { useNotifications } from './notifications-queries';
+import { idsOf, type NotificationRows } from './use-notification-rows';
 
 const nothingYet = {
   title: 'No notifications yet',
@@ -17,7 +16,6 @@ const nothingFound = {
   title: 'Nothing matches',
   message: 'Change or clear the filters to see more notifications.',
 };
-const nothingOpened: ReadonlySet<string> = new Set();
 
 function countNew(waiting: number, late: number): string {
   const notifications = waiting === 1 ? 'notification' : 'notifications';
@@ -43,49 +41,40 @@ function DayHeading({ children }: { readonly children: string }) {
 }
 
 type NotificationListProps = {
-  readonly query: FilterQuery;
+  readonly list: NotificationRows;
+  readonly filtered: boolean;
+  readonly selection: Selection;
+  readonly selectionActions: readonly MenuItem[];
   readonly now: number;
   readonly deviceName: (deviceId: string) => string | undefined;
-  readonly away: ReadonlySet<string>;
   readonly isShown: (notificationId: string) => boolean | undefined;
-  readonly onOpen: (notification: Notification) => void;
+  readonly onOpen: (notificationId: string) => void;
   readonly onOnly: (app: NotificationApp) => void;
   readonly onAway: (notificationIds: readonly string[]) => void;
 };
 
 export function NotificationList({
-  query,
+  list: { feed, rows, unfold, fold },
+  filtered,
+  selection,
+  selectionActions,
   now,
   deviceName,
-  away,
   isShown,
   onOpen,
   onOnly,
   onAway,
 }: NotificationListProps) {
-  const [opened, setOpened] = useState(nothingOpened);
-  const filtered = Object.keys(query).length > 0;
-  const ofOneDevice = query.deviceId?.length === 1;
-  const unfold = (id: string) => setOpened((before) => new Set([...before, id]));
-  const fold = (ids: readonly string[]) =>
-    setOpened((before) => new Set([...before].filter((id) => !ids.includes(id))));
-
   return (
     <FeedList
-      feed={useNotifications(query)}
+      feed={feed}
       loading="Loading notifications…"
       failed="Could not load notifications"
       empty={filtered ? nothingFound : nothingYet}
       countNew={countNew}
       gap={0}
       column="list"
-      rowsOf={(notifications) =>
-        notificationRows(
-          notifications.filter(({ id }) => !away.has(id)),
-          opened,
-          now,
-        )
-      }
+      rowsOf={() => rows}
       keyOf={({ key }) => key}
       isHeading={(row) => 'day' in row}
       renderRow={(row) =>
@@ -94,9 +83,13 @@ export function NotificationList({
         ) : (
           <NotificationRow
             row={row}
-            deviceName={ofOneDevice ? undefined : deviceName(row.notification.deviceId)}
+            deviceName={deviceName(row.notification.deviceId)}
             now={now}
-            shown={isShown(row.notification.id)}
+            shown={selection.choosing ? undefined : isShown(row.notification.id)}
+            chosen={selection.isChosen(idsOf(row))}
+            selectionActions={selectionActions}
+            takesPress={selection.takesPress}
+            onChoose={selection.choose}
             onOpen={onOpen}
             onOnly={onOnly}
             onUnfold={unfold}

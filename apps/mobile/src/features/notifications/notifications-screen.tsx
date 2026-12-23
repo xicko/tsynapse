@@ -1,4 +1,4 @@
-import { Filter } from '@tamagui/lucide-icons';
+import { Filter, Trash2 } from '@tamagui/lucide-icons';
 import { Button, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -15,6 +15,8 @@ import { leaveShown } from '@/navigation/details/leave-shown';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { hasDetails } from '@/navigation/layout-store';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
+import { useSelection } from '@/selection/use-selection';
 import { useNow } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
@@ -23,7 +25,10 @@ import { filterQuery, noFilter, type NotificationApp } from './notification-filt
 import { NotificationList } from './notification-list';
 import { NotificationPage } from './notification-page';
 import { SenderProblems } from './sender-problems';
+import { entriesIn, useNotificationRows } from './use-notification-rows';
 import { usePutAway } from './use-put-away';
+
+const nobody = () => undefined;
 
 const noNotification = {
   title: 'Choose a notification',
@@ -61,6 +66,18 @@ export function NotificationsScreen() {
   };
   useItemToOpen((notificationId) => void open(notificationId));
 
+  const query = filterQuery({ ...filter, search }, now);
+  const ofOneDevice = query.deviceId?.length === 1;
+  const list = useNotificationRows(query, away, now);
+  const selection = useSelection(entriesIn(list.rows), shown);
+  const deleteChosen = () => {
+    selection.clear();
+    goOnWithout(selection.ids);
+  };
+  const actions = [
+    { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: deleteChosen },
+  ];
+
   return (
     <ListAndDetails
       shown={shown && away.has(shown) ? undefined : shown}
@@ -70,31 +87,37 @@ export function NotificationsScreen() {
       <PhoneTrouble />
       <View flex={1} gap="$2">
         <PageColumn kind="list" gap="$2">
-          <XStack gap="$2">
-            <SearchField
-              label="Search notifications"
-              value={filter.search}
-              onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
-            />
-            <Button
-              width={44}
-              height={44}
-              p={0}
-              aria-label="Filter"
-              icon={Filter}
-              onPress={() => void chooseFilter()}
-            />
-          </XStack>
+          {selection.choosing ? (
+            <SelectionBar selection={selection} actions={actions} />
+          ) : (
+            <XStack gap="$2">
+              <SearchField
+                label="Search notifications"
+                value={filter.search}
+                onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+              />
+              <Button
+                width={44}
+                height={44}
+                p={0}
+                aria-label="Filter"
+                icon={Filter}
+                onPress={() => void chooseFilter()}
+              />
+            </XStack>
+          )}
           <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
           <SenderProblems now={now} />
         </PageColumn>
         <NotificationList
-          query={filterQuery({ ...filter, search }, now)}
+          list={list}
+          filtered={Object.keys(query).length > 0}
+          selection={selection}
+          selectionActions={selectionMenu(selection, actions)}
           now={now}
-          deviceName={nameOf}
-          away={away}
+          deviceName={ofOneDevice ? nobody : nameOf}
           isShown={isShown}
-          onOpen={({ id }) => void open(id)}
+          onOpen={(id) => void open(id)}
           onOnly={showOnly}
           onAway={goOnWithout}
         />

@@ -1,5 +1,5 @@
 import type { Notification } from '@tsynapse/api';
-import { Ban, Copy, Filter, Info, Trash2 } from '@tamagui/lucide-icons';
+import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 
@@ -12,6 +12,7 @@ type NotificationMenu = {
   readonly notification: Notification;
   readonly alike: number;
   readonly onOpen: () => void;
+  readonly onChoose: () => void;
   readonly onOnly: (app: NotificationApp) => void;
   readonly onAway: () => void;
 };
@@ -27,6 +28,7 @@ export function notificationMenu({
   notification,
   alike,
   onOpen,
+  onChoose,
   onOnly,
   onAway,
 }: NotificationMenu): readonly MenuItem[] {
@@ -40,6 +42,7 @@ export function notificationMenu({
       icon: Copy,
       run: () => void copyText(textOf(notification), 'Text'),
     },
+    { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
     { name: 'only', label: 'Only this app', icon: Filter, run: onlyThisApp },
     { name: 'block', label: 'Block this app', icon: Ban, run: () => void blockApp(appId) },
     {

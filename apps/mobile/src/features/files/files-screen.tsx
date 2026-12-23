@@ -13,6 +13,7 @@ import { useShownItem } from '@/navigation/details/shown-item';
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
+import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useNow } from '@/time/use-now';
 
 import { DropZone } from './drop-zone';
@@ -23,6 +24,7 @@ import { useFiles } from './files-queries';
 import { LatestArrival } from './latest-arrival';
 import { openUploadSheet } from './open-upload-sheet';
 import { TransfersPanel } from './transfers/transfers-panel';
+import { useChosenFiles } from './use-chosen-files';
 import { openFile } from './use-file-menu';
 
 const buttonSpace = 80;
@@ -52,6 +54,8 @@ export function FilesScreen() {
   useKeepInAddress({ q: search || undefined });
   const { shown, isShown } = useShownItem();
   useItemToOpen((id) => openFile({ id }));
+  const files = useFiles(search);
+  const { selection, actions } = useChosenFiles(files.data, shown);
   const nothingFound = {
     title: 'No file found',
     message: `No file name contains "${search}".`,
@@ -62,20 +66,32 @@ export function FilesScreen() {
       <DropZone fill onFiles={openUploadSheet} onRefused={refuse}>
         <ListAndDetails shown={shown} nothing={noFile} details={(id) => <FilePage fileId={id} />}>
           <PageColumn kind="list" pb="$2" gap="$3">
-            <XStack>
-              <SearchField label="Search files" value={typed} onChange={setTyped} />
-            </XStack>
+            {selection.choosing ? (
+              <SelectionBar selection={selection} actions={actions} />
+            ) : (
+              <XStack>
+                <SearchField label="Search files" value={typed} onChange={setTyped} />
+              </XStack>
+            )}
             <FileSpace />
             <LatestArrival now={now} />
           </PageColumn>
           <TransfersPanel />
           <GroupedList
-            query={useFiles(search)}
+            query={files}
             loading="Loading files…"
             failed="Could not load files"
             empty={search ? nothingFound : nothingYet}
             keyOf={({ id }) => id}
-            renderItem={(file) => <FileListRow file={file} now={now} shown={isShown(file.id)} />}
+            renderItem={(file) => (
+              <FileListRow
+                file={file}
+                now={now}
+                shown={isShown(file.id)}
+                selection={selection}
+                selectionActions={selectionMenu(selection, actions)}
+              />
+            )}
             spareEnd={wide ? 0 : buttonSpace}
           />
           {wide ? (

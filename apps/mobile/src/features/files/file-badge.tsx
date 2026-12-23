@@ -12,6 +12,8 @@ import { View } from 'tamagui';
 
 import { kindOf } from './file-kind';
 
+export const badgeSize = 40;
+
 const badges = {
   image: { icon: FileImage, color: '$infoText', bg: '$infoSurface' },
   video: { icon: FileVideo, color: '$violetText', bg: '$violetSurface' },
@@ -32,7 +34,15 @@ type FileBadgeProps = {
 export function FileBadge({ name, mediaType }: FileBadgeProps) {
   const { icon: Icon, color, bg } = badges[kindOf(name, mediaType)];
   return (
-    <View width={40} height={40} shrink={0} bg={bg} rounded="$3" items="center" justify="center">
+    <View
+      width={badgeSize}
+      height={badgeSize}
+      shrink={0}
+      bg={bg}
+      rounded="$3"
+      items="center"
+      justify="center"
+    >
       <Icon size={20} color={color} />
     </View>
   );

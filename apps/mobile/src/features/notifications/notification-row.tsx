@@ -1,6 +1,13 @@
-import type { Notification } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { Button, GroupPart, RowButton, SwipeAway, type ButtonProps } from '@tsynapse/ui';
+import {
+  Button,
+  ChosenMark,
+  GroupPart,
+  RowButton,
+  SwipeAway,
+  type ButtonProps,
+  type MenuItem,
+} from '@tsynapse/ui';
 import { memo } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -13,6 +20,7 @@ import type { NotificationApp } from './notification-filter';
 import { notificationMenu, textOf } from './notification-menu';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
 import { oneTimeCodeOf, spacedCode } from './one-time-code';
+import { idsOf } from './use-notification-rows';
 
 const touchBeyond = { top: 4, bottom: 4 } as const;
 
@@ -33,8 +41,12 @@ type NotificationRowProps = {
   readonly row: EntryRow;
   readonly deviceName: string | undefined;
   readonly now: number;
-  readonly shown?: boolean | undefined;
-  readonly onOpen: (notification: Notification) => void;
+  readonly shown: boolean | undefined;
+  readonly chosen: boolean | undefined;
+  readonly selectionActions: readonly MenuItem[];
+  readonly takesPress: (event: unknown, ids: readonly string[]) => boolean;
+  readonly onChoose: (ids: readonly string[]) => void;
+  readonly onOpen: (notificationId: string) => void;
   readonly onOnly: (app: NotificationApp) => void;
   readonly onUnfold: (notificationId: string) => void;
   readonly onFold: (notificationIds: readonly string[]) => void;
@@ -42,27 +54,34 @@ type NotificationRowProps = {
 };
 
 export const NotificationRow = memo(function NotificationRow({
-  row: { notification, folded, unfolded, first, last },
+  row,
   deviceName,
   now,
   shown,
+  chosen,
+  selectionActions,
+  takesPress,
+  onChoose,
   onOpen,
   onOnly,
   onUnfold,
   onFold,
   onAway,
 }: NotificationRowProps) {
+  const { notification, folded, unfolded, first, last } = row;
   const { id, body, iconUrl, postedAt, dismissedAt } = notification;
   const conversation = conversationOf(notification);
   const appName = appNameOf(notification);
   const code = oneTimeCodeOf(textOf(notification));
   const canFold = unfolded.length > 0;
-  const open = () => onOpen(notification);
-  const putAway = () => onAway([id, ...folded]);
+  const ids = idsOf(row);
+  const open = () => onOpen(id);
+  const putAway = () => onAway(ids);
   const menu = notificationMenu({
     notification,
     alike: folded.length,
     onOpen: open,
+    onChoose: () => onChoose(ids),
     onOnly,
     onAway: putAway,
   });
@@ -72,9 +91,17 @@ export const NotificationRow = memo(function NotificationRow({
         label={folded.length > 0 ? `Delete ${folded.length + 1}` : 'Delete'}
         onAway={putAway}
       >
-        <View bg={shown ? '$accentSurface' : '$surface'}>
-          <RowButton title={headingOf(notification)} shown={shown} actions={menu} onPress={open}>
-            <AppIcon name={appName} url={iconUrl} />
+        <View bg={shown || chosen ? '$accentSurface' : '$surface'}>
+          <RowButton
+            title={headingOf(notification)}
+            shown={shown}
+            chosen={chosen}
+            actions={chosen === undefined ? menu : selectionActions}
+            onPress={(event) => {
+              if (!takesPress(event, ids)) open();
+            }}
+          >
+            {chosen ? <ChosenMark size={appIconSize} /> : <AppIcon name={appName} url={iconUrl} />}
             <YStack flex={1} minW={0} gap="$0.5">
               <XStack gap="$2" items="center">
                 <Text

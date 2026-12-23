@@ -17,6 +17,7 @@ type Keys = { readonly action: string; readonly keys: string | undefined };
 
 function groupsHere(): readonly { readonly title: string; readonly keys: readonly Keys[] }[] {
   const inApp = hasPageKeys();
+  const onApple = shortcutLabel('k') === '⌘K';
   return [
     {
       title: 'Everywhere',
@@ -41,7 +42,11 @@ function groupsHere(): readonly { readonly title: string; readonly keys: readonl
         { action: 'Search in it', keys: inApp ? `/ or ${shortcutLabel('f')}` : '/' },
         { action: 'Show the next or the previous one beside it', keys: '↑ ↓' },
         { action: 'Go into what is shown, and back', keys: 'Enter, Esc' },
-        { action: 'Delete the chosen one', keys: shortcutLabel('k') === '⌘K' ? '⌫' : 'Delete' },
+        { action: 'Delete the chosen one', keys: onApple ? '⌫' : 'Delete' },
+        {
+          action: 'Select several files or notifications',
+          keys: onApple ? '⌘ or ⇧ and a click' : 'Ctrl or Shift and a click',
+        },
         { action: 'Open the menu of a row', keys: 'Shift+F10 or a right click' },
       ],
     },

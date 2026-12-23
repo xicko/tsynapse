@@ -1,5 +1,5 @@
 import type { File as HubFile } from '@tsynapse/api';
-import { Copy, Download, Info, Trash2 } from '@tamagui/lucide-icons';
+import { Copy, Download, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 
@@ -59,7 +59,11 @@ export function useDownloadWithBrowser({ id, name }: NamedFile) {
   return { download, isPending, error };
 }
 
-export function useFileMenu(file: HubFile, shown = false): readonly MenuItem[] {
+export function useFileMenu(
+  file: HubFile,
+  onChoose: () => void,
+  shown = false,
+): readonly MenuItem[] {
   const engine = useTransferEngine();
   const { download } = useDownloadWithBrowser(file);
   const { askAndRemove } = useFileRemoval(file);
@@ -76,6 +80,7 @@ export function useFileMenu(file: HubFile, shown = false): readonly MenuItem[] {
       icon: Copy,
       run: () => void copyText(file.name, 'Name'),
     },
+    { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
     {
       name: 'delete',
       label: 'Delete',

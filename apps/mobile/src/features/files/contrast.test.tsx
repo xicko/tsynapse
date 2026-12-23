@@ -1,5 +1,7 @@
+import type { File as HubFile } from '@tsynapse/api';
 import { act, screen } from '@testing-library/react-native';
 
+import { useSelection } from '@/selection/use-selection';
 import { installFakeHub } from '@/testing/fake-hub';
 import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -33,6 +35,19 @@ function transferIn(phase: Phase): Transfer {
   return { phase, record };
 }
 
+function OneFile({ file }: { readonly file: HubFile }) {
+  const selection = useSelection([[file.id]]);
+  return (
+    <FileListRow
+      file={file}
+      now={now}
+      shown={undefined}
+      selection={selection}
+      selectionActions={[]}
+    />
+  );
+}
+
 afterEach(() => act(() => useThemeStore.setState({ theme: 'dark' })));
 
 test.each([
@@ -46,7 +61,7 @@ test.each([
     hub,
     <>
       <FileSpace />
-      <FileListRow file={file} now={now} />
+      <OneFile file={file} />
       {phases.map((phase) => (
         <TransferRow key={phase.name} transfer={transferIn(phase)} now={now} />
       ))}
