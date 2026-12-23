@@ -44,7 +44,9 @@ type Executor struct {
 	timing         timing
 	hub            *hubLink
 	versions       versions
-	logins         *answers
+	logins         *answers[string]
+	models         *answers[[]nodelink.AgentModel]
+	repositories   *answers[nodelink.AgentFolders]
 	chosen         map[string]string
 	news           chan struct{}
 
@@ -59,18 +61,20 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	executor := &Executor{
-		wanted:    settings.AgentRoots,
-		logger:    logger,
-		instance:  uuid.NewString(),
-		providers: providers(),
-		timing:    timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, halt: defaultHaltLimit},
-		hub:       newHubLink(),
-		versions:  newVersions(),
-		logins:    newLogins(),
-		chosen:    map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
-		news:      make(chan struct{}, 1),
-		sessions:  map[string]*session{},
-		boxes:     map[string]*outbox{},
+		wanted:       settings.AgentRoots,
+		logger:       logger,
+		instance:     uuid.NewString(),
+		providers:    providers(),
+		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, halt: defaultHaltLimit},
+		hub:          newHubLink(),
+		versions:     newVersions(),
+		logins:       newLogins(),
+		models:       newModels(),
+		repositories: newRepositories(),
+		chosen:       map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
+		news:         make(chan struct{}, 1),
+		sessions:     map[string]*session{},
+		boxes:        map[string]*outbox{},
 	}
 	executor.locate = executor.findProgram
 	return executor
@@ -194,10 +198,11 @@ func (e *Executor) tell() {
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodAgentList:  e.list,
-		nodelink.MethodAgentStart: e.start,
-		nodelink.MethodAgentSend:  e.send,
-		nodelink.MethodAgentStop:  e.stop,
+		nodelink.MethodAgentList:    e.list,
+		nodelink.MethodAgentFolders: e.folders,
+		nodelink.MethodAgentStart:   e.start,
+		nodelink.MethodAgentSend:    e.send,
+		nodelink.MethodAgentStop:    e.stop,
 	}
 }
 
@@ -220,7 +225,12 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 				return
 			}
-			found[index] = &nodelink.AgentProvider{Name: provider.name(), Version: version, Problem: e.loginProblem(ctx, provider, program, version)}
+			answer := &nodelink.AgentProvider{Name: provider.name(), Version: version}
+			var details sync.WaitGroup
+			details.Go(func() { answer.Problem = e.loginProblem(ctx, provider, program, version) })
+			details.Go(func() { answer.Models = e.modelsOf(ctx, provider, program, version) })
+			details.Wait()
+			found[index] = answer
 		})
 	}
 	group.Wait()

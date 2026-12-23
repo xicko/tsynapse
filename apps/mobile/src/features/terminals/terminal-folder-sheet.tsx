@@ -1,5 +1,5 @@
-import { SquareTerminal } from '@tamagui/lucide-icons';
-import { BottomSheet, TextField } from '@tsynapse/ui';
+import { Folder, SquareTerminal } from '@tamagui/lucide-icons';
+import { BottomSheet, Group, Row, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
@@ -10,10 +10,13 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { useContentSize } from '@/navigation/layout-store';
 
 import { likelySize } from './terminal-store';
-import { useOpenTerminal } from './terminals-queries';
+import { useFolderCompletion, useOpenTerminal } from './terminals-queries';
 
 const sheetId = 'terminal-folder-sheet';
 const longestPath = 1000;
+const shownFolders = 6;
+
+const lastPart = (path: string) => path.split(/[\\/]/).at(-1) ?? '';
 
 type FolderRequest = {
   readonly nodeId: string;
@@ -29,6 +32,35 @@ declare module 'react-native-actions-sheet' {
 
 export async function askForFolder(request: FolderRequest): Promise<void> {
   await SheetManager.show(sheetId, { payload: request });
+}
+
+type SuggestionsProps = {
+  readonly nodeId: string | undefined;
+  readonly typed: string;
+  readonly onPick: (folder: string) => void;
+};
+
+function Suggestions({ nodeId, typed, onPick }: SuggestionsProps) {
+  const { data = [] } = useFolderCompletion(nodeId, typed);
+  const start = typed.trim().toLowerCase();
+  const others = data.filter(
+    (folder) => folder !== typed && lastPart(folder.toLowerCase()).startsWith(lastPart(start)),
+  );
+  if (others.length === 0) return null;
+  return (
+    <Group>
+      {others.slice(0, shownFolders).map((folder) => (
+        <Row
+          key={folder}
+          title={folder}
+          label={`Use ${folder}`}
+          icon={Folder}
+          trailing={null}
+          onPress={() => onPick(folder)}
+        />
+      ))}
+    </Group>
+  );
 }
 
 export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-sheet'>) {
@@ -79,6 +111,14 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
             form.forget('directory');
           }}
           onSubmitEditing={submit}
+        />
+        <Suggestions
+          nodeId={payload?.nodeId}
+          typed={directory}
+          onPick={(folder) => {
+            setDirectory(`${folder}${folder.includes('\\') ? '\\' : '/'}`);
+            form.forget('directory');
+          }}
         />
       </SheetScroll>
       <FormButtons

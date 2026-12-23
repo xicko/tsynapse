@@ -54,6 +54,9 @@ const (
 	MethodAgentSend     = "agent.send"
 	MethodAgentStop     = "agent.stop"
 	MethodAgentList     = "agent.providers"
+	MethodAgentFolders  = "agent.folders"
+
+	MethodTerminalFolders = "terminal.folders"
 
 	MethodFilesExpect = "files.expect"
 	MethodFilesLook   = "files.look"
@@ -275,9 +278,35 @@ type TerminalExit struct {
 }
 
 type AgentProvider struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Problem string `json:"problem,omitempty"`
+	Name    string       `json:"name"`
+	Version string       `json:"version"`
+	Problem string       `json:"problem,omitempty"`
+	Models  []AgentModel `json:"models,omitempty"`
+}
+
+type AgentModel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type AgentFolder struct {
+	Path      string    `json:"path"`
+	ChangedAt time.Time `json:"changedAt"`
+}
+
+type AgentFolders struct {
+	Roots    []string      `json:"roots"`
+	Folders  []AgentFolder `json:"folders"`
+	Complete bool          `json:"complete"`
+}
+
+type TerminalFolders struct {
+	Prefix string `json:"prefix"`
+}
+
+type TerminalFolderList struct {
+	Folders  []string `json:"folders"`
+	Complete bool     `json:"complete"`
 }
 
 type AgentProviders struct {

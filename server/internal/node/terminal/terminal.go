@@ -71,6 +71,9 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		e.kind.close: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return nil, e.close(ctx, hub, body)
 		},
+		nodelink.MethodTerminalFolders: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return completeFolder(ctx, body)
+		},
 	}
 }
 

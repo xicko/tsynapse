@@ -12,6 +12,7 @@ import (
 
 func (s *Service) listProviders(ctx context.Context, _ *core.Empty) (*core.Output[AgentProviderList], error) {
 	list := AgentProviderList{Items: []AgentProvider{}, Problems: []AgentProviderProblem{}}
+	used := s.usedModels(ctx)
 	var mutex sync.Mutex
 	var group sync.WaitGroup
 	for _, nodeID := range s.nodes.WithCapability(nodelink.CapabilityAgent) {
@@ -29,6 +30,7 @@ func (s *Service) listProviders(ctx context.Context, _ *core.Empty) (*core.Outpu
 					NodeID:      nodeID,
 					Name:        provider.Name,
 					Version:     provider.Version,
+					Models:      modelsOf(provider.Models, used[provider.Name]),
 					Problem:     oneLine(provider.Problem, detailLimit),
 					Directories: append([]string{}, answer.Roots...),
 					Missing:     answer.Missing,

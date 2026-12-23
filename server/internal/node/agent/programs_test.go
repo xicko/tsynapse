@@ -34,6 +34,10 @@ func (r renamed) name() string { return r.as }
 
 func (renamed) loginProblem(context.Context, string, string) (string, error) { return "", nil }
 
+func (renamed) models(context.Context, string, string) ([]nodelink.AgentModel, error) {
+	return nil, nil
+}
+
 func (renamed) launch(run) (launch, error) { return launch{}, errors.New("not in this test") }
 
 func (renamed) converse(run, func(any) error) conversation { return nil }

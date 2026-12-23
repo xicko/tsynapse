@@ -1,0 +1,43 @@
+import type { AgentProvider } from '@tsynapse/api';
+import { ChoiceGroup, TextField } from '@tsynapse/ui';
+import { useState } from 'react';
+import { YStack } from 'tamagui';
+
+type ModelChoiceProps = {
+  readonly models: NonNullable<AgentProvider['models']>;
+  readonly model: string;
+  readonly onChange: (model: string) => void;
+};
+
+const standard = { value: '', label: 'Default' };
+
+export function ModelChoice({ models, model, onChange }: ModelChoiceProps) {
+  const known = [standard, ...models.map(({ id, name }) => ({ value: id, label: name }))];
+  const [typed, setTyped] = useState(known.some(({ value }) => value === model) ? '' : model);
+  const hasChoices = models.length > 0;
+  const choose = (chosen: string) => {
+    setTyped('');
+    onChange(chosen);
+  };
+  const type = (name: string) => {
+    setTyped(name);
+    onChange(name);
+  };
+  return (
+    <YStack gap="$3">
+      {hasChoices ? (
+        <ChoiceGroup label="Model" choices={known} selected={model} onSelect={choose} />
+      ) : null}
+      <TextField
+        label={hasChoices ? 'Another model' : 'Model'}
+        placeholder={hasChoices ? 'Its exact name' : 'The default of the agent'}
+        value={typed}
+        onChangeText={type}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        maxLength={100}
+      />
+    </YStack>
+  );
+}

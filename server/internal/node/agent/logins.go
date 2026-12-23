@@ -23,7 +23,7 @@ const (
 	claudeWithSafeStatus = "2.1.317"
 )
 
-func newLogins() *answers {
+func newLogins() *answers[string] {
 	return newAnswers(func(problem string, failure error) time.Duration {
 		if problem != "" || failure != nil {
 			return loggedOutLifetime

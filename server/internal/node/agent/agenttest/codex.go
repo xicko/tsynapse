@@ -116,6 +116,12 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "initialize":
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
 	case "initialized":
+	case "model/list":
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"nextCursor": nil, "data": []map[string]any{
+			{"id": "gpt-fake", "model": "gpt-fake", "displayName": "GPT Fake", "hidden": false, "isDefault": true},
+			{"id": "gpt-secret", "model": "gpt-secret", "displayName": "GPT Secret", "hidden": true},
+			{"id": "bad", "model": "not a model", "displayName": "Bad", "hidden": false},
+		}}})
 	case "thread/start", "thread/resume":
 		c.open(frame, params)
 	case "turn/start":

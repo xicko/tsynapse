@@ -13,12 +13,18 @@ import (
 const tag = "agents"
 
 type AgentProvider struct {
-	NodeID      string   `json:"nodeId"`
-	Name        string   `json:"name" doc:"For example claude or codex"`
-	Version     string   `json:"version"`
-	Problem     string   `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
-	Directories []string `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
-	Missing     []string `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
+	NodeID      string       `json:"nodeId"`
+	Name        string       `json:"name" doc:"For example claude or codex"`
+	Version     string       `json:"version"`
+	Models      []AgentModel `json:"models,omitempty" nullable:"false" doc:"What the agent offers there, and what earlier sessions used. Another name can work too"`
+	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
+	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
+	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
+}
+
+type AgentModel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type AgentProviderProblem struct {
@@ -174,6 +180,7 @@ type DecideApprovalInput struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-agent-providers", http.MethodGet, "/agent-providers", tag, "List the coding agents installed on each node", http.StatusOK), s.listProviders)
+	huma.Register(api, core.Operation("list-agent-folders", http.MethodGet, "/agent-folders", tag, "List the folders of a node where agents may work and that hold a Git repository or were used", http.StatusOK), s.listFolders)
 	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first unless another order is asked for", http.StatusOK), s.listSessions)
 	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)

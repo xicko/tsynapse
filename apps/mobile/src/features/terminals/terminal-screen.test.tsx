@@ -188,6 +188,25 @@ describe('opening', () => {
       directory: '/srv/typo',
     });
   });
+
+  test('in a folder completes what is typed', async () => {
+    hub.answer('get', '/terminal-folders', ({ query }) => ({
+      complete: true,
+      items: query['prefix'] === '~/pro' ? ['~/projects', '~/prototypes'] : [],
+    }));
+    hub.answer('post', '/terminals', { ...one, directory: '~/projects/' });
+    await openTerminalTab(hub);
+    await pressLater('Open in a folder on desk');
+    const field = await screen.findByLabelText('Folder');
+    fireEvent.changeText(field, '~/pro');
+    await pressLater('Use ~/projects');
+    expect(screen.getByLabelText('Folder').props['value']).toBe('~/projects/');
+    press('Open');
+    expect(await header('desk')).toBeOnTheScreen();
+    expect(hub.requests.findLast(({ method }) => method === 'POST')?.body).toMatchObject({
+      directory: '~/projects/',
+    });
+  });
 });
 
 describe('several terminals', () => {

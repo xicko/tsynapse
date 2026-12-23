@@ -129,13 +129,7 @@ describe('starting', () => {
     pick(/^desk/);
     pick('/home/me/projects');
     press('Another folder or model');
-    expect(screen.getByLabelText('Another folder in one of these').props['value']).toBe(
-      '/home/me/projects/',
-    );
-    fireEvent.changeText(
-      screen.getByLabelText('Another folder in one of these'),
-      ' /home/me/projects/shop ',
-    );
+    fireEvent.changeText(screen.getByLabelText('Find another folder'), ' /home/me/projects/shop ');
     press('Add');
     fireEvent.changeText(screen.getByLabelText('Model'), ' small ');
     press('Start');
@@ -147,6 +141,45 @@ describe('starting', () => {
         directory: '/home/me/projects/shop',
         model: 'small',
       },
+    ]);
+  });
+
+  test('a folder is found by its name and a model is picked from a list', async () => {
+    const models = [
+      { id: 'opus', name: 'Opus' },
+      { id: 'sonnet', name: 'Sonnet' },
+    ];
+    const directories = ['/code'];
+    agents.known.providers = {
+      problems: [],
+      items: [{ nodeId: 'desk', name: 'claude', version: '2.2.0', directories, models }],
+    };
+    hub.answer('get', '/agent-folders', () => ({
+      complete: true,
+      items: ['/code/shop-web', '/code/clients/shop-api', '/code/notes'].map((path) => ({ path })),
+    }));
+    answerStarts();
+    await openStart();
+    fireEvent.changeText(field(), prompt);
+    pick(/^desk/);
+    pick('/code');
+    press('Another folder or model');
+    expect(await screen.findByRole('checkbox', { name: '/code/notes' })).toBeOnTheScreen();
+    const finder = screen.getByLabelText('Find another folder');
+    fireEvent.changeText(finder, 'API shop');
+    expect(screen.queryByRole('checkbox', { name: '/code/shop-web' })).toBeNull();
+    pick('/code/clients/shop-api');
+    expect(choice('checkbox', '/code/clients/shop-api')).toBeChecked();
+    fireEvent.changeText(finder, 'nothing like it');
+    expect(screen.getByText(/^No folder with this name/)).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Another model'), 'opus');
+    expect(screen.getByLabelText('Another model').props['value']).toBe('opus');
+    fireEvent.press(choice('radio', 'Sonnet'));
+    expect(screen.getByLabelText('Another model').props['value']).toBe('');
+    press('Start');
+    await waitFor(() => expect(started()).toHaveLength(1));
+    expect(started()[0]?.targets).toEqual([
+      { nodeId: 'desk', provider: 'claude', directory: '/code/clients/shop-api', model: 'sonnet' },
     ]);
   });
 

@@ -210,6 +210,49 @@
         ],
         "type": "object"
       },
+      "AgentFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "description": "When the Git repository in it last changed",
+            "format": "date-time",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "usedAt": {
+            "description": "When a session last started here",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "AgentFolderList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when the computer has more folders than it could look at, or is too old to look",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The last used or changed first",
+            "items": {
+              "$ref": "#/components/schemas/AgentFolder"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
       "AgentMessageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -221,6 +264,22 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "AgentModel": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -238,6 +297,13 @@
             "description": "The folders for agents that cannot be opened now, for example on a disk that is not connected",
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          },
+          "models": {
+            "description": "What the agent offers there, and what earlier sessions used. Another name can work too",
+            "items": {
+              "$ref": "#/components/schemas/AgentModel"
             },
             "type": "array"
           },
@@ -3535,6 +3601,27 @@
         ],
         "type": "object"
       },
+      "TerminalFolderList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when there are more, or when the computer is too old to look",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Folders that begin like the prefix, written the same way",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
       "TerminalList": {
         "additionalProperties": false,
         "properties": {
@@ -4129,6 +4216,50 @@
           }
         },
         "summary": "Allow or deny a request",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-folders": {
+      "get": {
+        "operationId": "list-agent-folders",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFolderList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the folders of a node where agents may work and that hold a Git repository or were used",
         "tags": [
           "agents"
         ]
@@ -8310,6 +8441,61 @@
         "summary": "Change the settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/terminal-folders": {
+      "get": {
+        "operationId": "list-terminal-folders",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "What was typed so far, for example ~/pro",
+            "explode": false,
+            "in": "query",
+            "name": "prefix",
+            "schema": {
+              "description": "What was typed so far, for example ~/pro",
+              "maxLength": 1000,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalFolderList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the folders of a node that complete a typed path",
+        "tags": [
+          "terminals"
         ]
       }
     },

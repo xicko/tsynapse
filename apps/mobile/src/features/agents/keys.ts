@@ -15,6 +15,7 @@ export const agentKeys = {
   waitingApprovals: ['agents', 'approvals', 'waiting'],
   approval: (approvalId: string) => ['agents', 'approvals', 'one', approvalId],
   providers: ['agents', 'providers'],
+  folders: (nodeId: string) => ['agents', 'folders', nodeId],
   deviceNames: ['agents', 'device-names'],
   start: ['agents', 'start'],
   send: (sessionId: string) => ['agents', 'send', sessionId],

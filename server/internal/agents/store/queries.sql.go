@@ -1030,6 +1030,78 @@ func (q *Queries) ListSessionsWithWaitingMessages(ctx context.Context) ([]ListSe
 	return items, nil
 }
 
+const listUsedAgentFolders = `-- name: ListUsedAgentFolders :many
+SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions
+WHERE node_id = $1 AND (state <> 'failed' OR resume_token <> '')
+GROUP BY directory
+ORDER BY used_at DESC
+LIMIT $2::bigint
+`
+
+type ListUsedAgentFoldersParams struct {
+	NodeID   string
+	RowLimit int64
+}
+
+type ListUsedAgentFoldersRow struct {
+	Directory string
+	UsedAt    time.Time
+}
+
+func (q *Queries) ListUsedAgentFolders(ctx context.Context, arg ListUsedAgentFoldersParams) ([]ListUsedAgentFoldersRow, error) {
+	rows, err := q.db.Query(ctx, listUsedAgentFolders, arg.NodeID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsedAgentFoldersRow{}
+	for rows.Next() {
+		var i ListUsedAgentFoldersRow
+		if err := rows.Scan(&i.Directory, &i.UsedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUsedAgentModels = `-- name: ListUsedAgentModels :many
+SELECT provider, model, max(created_at)::timestamptz AS used_at FROM agent_sessions
+WHERE model <> '' AND state <> 'failed'
+GROUP BY provider, model
+ORDER BY used_at DESC
+LIMIT $1::bigint
+`
+
+type ListUsedAgentModelsRow struct {
+	Provider string
+	Model    string
+	UsedAt   time.Time
+}
+
+func (q *Queries) ListUsedAgentModels(ctx context.Context, rowLimit int64) ([]ListUsedAgentModelsRow, error) {
+	rows, err := q.db.Query(ctx, listUsedAgentModels, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsedAgentModelsRow{}
+	for rows.Next() {
+		var i ListUsedAgentModelsRow
+		if err := rows.Scan(&i.Provider, &i.Model, &i.UsedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWaitingAgentMessages = `-- name: ListWaitingAgentMessages :many
 SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at FROM agent_messages
 WHERE session_id = $1 AND status = 'waiting'

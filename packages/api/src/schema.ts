@@ -72,6 +72,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the folders of a node where agents may work and that hold a Git repository or were used */
+    readonly get: operations['list-agent-folders'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -1326,6 +1343,23 @@ export interface paths {
     readonly patch: operations['update-settings'];
     readonly trace?: never;
   };
+  readonly '/terminal-folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the folders of a node that complete a typed path */
+    readonly get: operations['list-terminal-folders'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/terminals': {
     readonly parameters: {
       readonly query?: never;
@@ -1500,14 +1534,39 @@ export interface components {
     readonly AgentEventList: {
       readonly items: readonly components['schemas']['AgentEvent'][];
     };
+    readonly AgentFolder: {
+      /**
+       * Format: date-time
+       * @description When the Git repository in it last changed
+       */
+      readonly changedAt?: string;
+      readonly path: string;
+      /**
+       * Format: date-time
+       * @description When a session last started here
+       */
+      readonly usedAt?: string;
+    };
+    readonly AgentFolderList: {
+      /** @description False when the computer has more folders than it could look at, or is too old to look */
+      readonly complete: boolean;
+      /** @description The last used or changed first */
+      readonly items: readonly components['schemas']['AgentFolder'][];
+    };
     readonly AgentMessageInputBody: {
       readonly text: string;
+    };
+    readonly AgentModel: {
+      readonly id: string;
+      readonly name: string;
     };
     readonly AgentProvider: {
       /** @description Where sessions may run on this node */
       readonly directories: readonly string[];
       /** @description The folders for agents that cannot be opened now, for example on a disk that is not connected */
       readonly missing?: readonly string[];
+      /** @description What the agent offers there, and what earlier sessions used. Another name can work too */
+      readonly models?: readonly components['schemas']['AgentModel'][];
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
@@ -2726,6 +2785,12 @@ export interface components {
       /** @description The program in front of the shell. Absent at a prompt and when the node is too old to say */
       readonly running?: string;
     };
+    readonly TerminalFolderList: {
+      /** @description False when there are more, or when the computer is too old to look */
+      readonly complete: boolean;
+      /** @description Folders that begin like the prefix, written the same way */
+      readonly items: readonly string[];
+    };
     readonly TerminalList: {
       readonly items: readonly components['schemas']['Terminal'][];
     };
@@ -2885,7 +2950,10 @@ export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
+export type AgentFolder = components['schemas']['AgentFolder'];
+export type AgentFolderList = components['schemas']['AgentFolderList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
+export type AgentModel = components['schemas']['AgentModel'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
@@ -2989,6 +3057,7 @@ export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
 export type Terminal = components['schemas']['Terminal'];
+export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
@@ -3122,6 +3191,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-folders': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentFolderList'];
         };
       };
       /** @description Error */
@@ -6027,6 +6127,39 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['Settings'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-terminal-folders': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        /** @description What was typed so far, for example ~/pro */
+        readonly prefix?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TerminalFolderList'];
         };
       };
       /** @description Error */

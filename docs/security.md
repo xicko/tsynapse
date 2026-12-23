@@ -28,6 +28,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
   - Taking `terminal` back ends it at once. If the computer is away, it ends with the next link, or by the limits below.
   - It ends an hour after somebody last looked when the shell waits at its prompt, and after 24 hours when a program runs, also when the hub never comes back.
   - Its output is only in the memory of the node and of the hub, at most 256 KiB in each. The database has the id, the computer, the login and the folder. The name of the running program is not stored.
+- Folder names go only to the app of the owner. `GET /terminal-folders` needs the same login and the same trust as a terminal, `GET /agent-folders` names only folders below those that the computer allows for agents, and no log contains a folder.
 - Closing a terminal ends every process in its session, also those started with `nohup`. A shell never sees the node's `TSYN_` settings.
 - The app does not trust the output of a terminal:
   - A link opens only after a question that names its real host and shows the whole address, and only for `http` and `https`.

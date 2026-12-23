@@ -1,6 +1,7 @@
 import type { Device, Node, Terminal, TerminalList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -55,6 +56,25 @@ export function useTerminalExists(terminalId: string): () => Promise<boolean> {
     const { items } = await queryClient.query({ ...options, staleTime: 0, retry: false });
     return items.some(({ id }) => id === terminalId);
   };
+}
+
+export function useFolderCompletion(nodeId: Node['id'] | undefined, typed: string) {
+  const { api } = useHub();
+  const prefix = useSettled(typed.trimStart());
+  return useQuery({
+    queryKey: terminalKeys.folders(nodeId ?? '', prefix),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/terminal-folders', {
+          params: { query: { nodeId: nodeId ?? '', prefix } },
+          signal,
+        }),
+      ),
+    enabled: nodeId !== undefined,
+    placeholderData: (earlier) => earlier,
+    select: ({ items }) => items,
+    retry: false,
+  });
 }
 
 function withTerminal(list: TerminalList | undefined, opened: Terminal): TerminalList {

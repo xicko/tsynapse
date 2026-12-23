@@ -1,6 +1,6 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, Card, PlatformIcon, TextField } from '@tsynapse/ui';
+import { Button, Card, PlatformIcon } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -13,6 +13,8 @@ import { PlainText } from '../text/plain-text-view';
 
 import { ChoiceRow } from './choice-row';
 import { firstChoice, type ComputerChoice } from './choices';
+import { FolderFinder } from './folder-finder';
+import { ModelChoice } from './model-choice';
 import type { StartOption } from './start-options';
 
 type ChoiceProps = {
@@ -23,8 +25,7 @@ type ChoiceProps = {
 type AgentsProps = ChoiceProps & { readonly agents: readonly Answer<AgentProvider>[] };
 
 type FoldersProps = ChoiceProps & {
-  readonly missing: readonly string[];
-  readonly roots: readonly string[];
+  readonly agent: Answer<AgentProvider>;
   readonly recent: readonly string[];
 };
 
@@ -44,38 +45,9 @@ function AgentChoice({ agents, choice, onChange }: AgentsProps) {
   );
 }
 
-function OtherFolder({
-  roots,
-  onAdd,
-}: {
-  roots: readonly string[];
-  onAdd: (path: string) => void;
-}) {
-  const [path, setPath] = useState(roots[0] ? `${roots[0]}/` : '');
-  const add = () => {
-    if (path.trim()) onAdd(path.trim());
-  };
-  return (
-    <XStack gap="$2" items="flex-end">
-      <YStack flex={1} minW={0}>
-        <TextField
-          label="Another folder in one of these"
-          value={path}
-          onChangeText={setPath}
-          onSubmitEditing={add}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          returnKeyType="done"
-        />
-      </YStack>
-      <Button onPress={add}>Add</Button>
-    </XStack>
-  );
-}
-
-function FolderChoice({ roots, missing, recent, choice, onChange }: FoldersProps) {
+function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
   const { directories } = choice;
+  const { directories: roots, missing = [] } = agent;
   const folders = [...new Set([...roots, ...recent, ...directories])];
   const toggle = (folder: string) =>
     onChange({
@@ -103,17 +75,18 @@ function FolderChoice({ roots, missing, recent, choice, onChange }: FoldersProps
           {`Cannot be opened now: ${missing.join(', ')}`}
         </PlainText>
       ) : null}
-      <MoreOptions choice={choice} onChange={onChange} roots={roots} onAdd={add} />
+      <MoreOptions choice={choice} onChange={onChange} agent={agent} listed={folders} onAdd={add} />
     </YStack>
   );
 }
 
 type MoreOptionsProps = ChoiceProps & {
-  readonly roots: readonly string[];
+  readonly agent: Answer<AgentProvider>;
+  readonly listed: readonly string[];
   readonly onAdd: (folder: string) => void;
 };
 
-function MoreOptions({ choice, onChange, roots, onAdd }: MoreOptionsProps) {
+function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProps) {
   const [open, setOpen] = useState(choice.model !== '');
   if (!open) {
     return (
@@ -124,16 +97,12 @@ function MoreOptions({ choice, onChange, roots, onAdd }: MoreOptionsProps) {
   }
   return (
     <YStack gap="$3" p="$2">
-      <OtherFolder roots={roots} onAdd={onAdd} />
-      <TextField
-        label="Model"
-        placeholder="The default of the agent"
-        value={choice.model}
-        onChangeText={(model) => onChange({ ...choice, model })}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        maxLength={100}
+      <FolderFinder nodeId={agent.nodeId} roots={agent.directories} listed={listed} onAdd={onAdd} />
+      <ModelChoice
+        key={agent.name}
+        models={agent.models ?? []}
+        model={choice.model}
+        onChange={(model) => onChange({ ...choice, model })}
       />
     </YStack>
   );
@@ -195,13 +164,7 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
               message={sentence(agent.problem)}
             />
           ) : null}
-          <FolderChoice
-            roots={agent.directories}
-            missing={agent.missing ?? []}
-            recent={recent}
-            choice={choice}
-            onChange={onChange}
-          />
+          <FolderChoice agent={agent} recent={recent} choice={choice} onChange={onChange} />
         </YStack>
       ) : null}
     </Card>

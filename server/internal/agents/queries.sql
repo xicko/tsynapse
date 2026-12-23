@@ -219,3 +219,17 @@ DELETE FROM agent_messages WHERE id = $1;
 
 -- name: DropWaitingAgentMessages :exec
 UPDATE agent_messages SET status = 'dropped', body = '' WHERE session_id = $1 AND status = 'waiting';
+
+-- name: ListUsedAgentFolders :many
+SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions
+WHERE node_id = $1 AND (state <> 'failed' OR resume_token <> '')
+GROUP BY directory
+ORDER BY used_at DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListUsedAgentModels :many
+SELECT provider, model, max(created_at)::timestamptz AS used_at FROM agent_sessions
+WHERE model <> '' AND state <> 'failed'
+GROUP BY provider, model
+ORDER BY used_at DESC
+LIMIT sqlc.arg('row_limit')::bigint;

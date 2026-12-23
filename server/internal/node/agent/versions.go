@@ -22,7 +22,7 @@ var (
 	errNoVersion   = errors.New("the program did not tell its version")
 )
 
-type versions struct{ *answers }
+type versions struct{ *answers[string] }
 
 func newVersions() versions {
 	return versions{newAnswers(func(_ string, failure error) time.Duration {

@@ -124,6 +124,10 @@ Agents get all these folders at the end of their `PATH`. `claude` and `codex` ar
 
 The folders for agents are opened anew for each list and start, so a disk that is missing turns off only itself. `GET /agent-providers` names it in `missing`, and in `problem` why an agent will probably not work: a wrong path, or no login. For the login the node runs `claude auth status` and `codex login status` at most every 10 minutes. Claude Code is asked from version 2.1.317 on, because older ones could sign the user out when such a short command ended.
 
+**Folders and models are picked, not typed.** `GET /agent-folders?nodeId=` lists the Git repositories below the folders for agents, together with the folders of earlier sessions, the last used or changed first. The node looks 4 levels deep, for at most 2 seconds and through at most 20,000 entries, and keeps the answer for a minute. It follows no links, skips hidden folders and `node_modules`, and on a Mac the folders in the home folder that would open a question of macOS. `complete` is false when it could not look at everything. A node that is too old for this still gets the used folders. `GET /agent-providers` names in `models` what Codex lists itself, the short names of Claude Code, and the models of earlier sessions. Every other folder and model can still be typed.
+
+`GET /terminal-folders?nodeId=&prefix=` completes a typed path for a terminal. A terminal may start anywhere, so this looks everywhere the account of the node may look, and only for a person who may open terminals.
+
 **A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file or a copy of a backup is coming in. A transfer that waits for its sender does not count.
 
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.

@@ -1,0 +1,74 @@
+import type { Node } from '@tsynapse/api';
+import { Button, TextField } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { ChoiceRow } from './choice-row';
+import { findFolders, isFullPath } from './find-folders';
+import { useAgentFolders } from './folder-queries';
+
+type FolderFinderProps = {
+  readonly nodeId: Node['id'];
+  readonly roots: readonly string[];
+  readonly listed: readonly string[];
+  readonly onAdd: (folder: string) => void;
+};
+
+function hintFor(pending: boolean, failed: boolean, found: number, typed: string) {
+  if (pending) return 'Looking for folders…';
+  if (failed) return 'The folders did not load. Type the full path of one.';
+  if (found > 0 || isFullPath(typed)) return undefined;
+  return typed.trim() === ''
+    ? 'No other folder with a Git repository. Type the full path of one.'
+    : 'No folder with this name. Type its full path to use it anyway.';
+}
+
+export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps) {
+  const [typed, setTyped] = useState('');
+  const { data, isPending, isError } = useAgentFolders(nodeId);
+  const found = findFolders(data?.items ?? [], typed, listed);
+  const hint = hintFor(isPending, isError, found.length, typed);
+  const add = (folder: string | undefined) => {
+    if (!folder) return;
+    onAdd(folder);
+    setTyped('');
+  };
+  const submit = () => add(isFullPath(typed) ? typed.trim() : found[0]);
+  return (
+    <YStack gap="$1">
+      <XStack gap="$2" items="flex-end">
+        <YStack flex={1} minW={0}>
+          <TextField
+            label="Find another folder"
+            placeholder={roots[0] ? `A name, or ${roots[0]}/…` : 'A name or a full path'}
+            value={typed}
+            onChangeText={setTyped}
+            onSubmitEditing={submit}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            returnKeyType="done"
+          />
+        </YStack>
+        {isFullPath(typed) ? <Button onPress={submit}>Add</Button> : null}
+      </XStack>
+      {hint ? (
+        <Text px="$2" fontSize="$2" color="$textMuted">
+          {hint}
+        </Text>
+      ) : null}
+      <YStack role="group" aria-label="Folders that were found">
+        {found.map((folder) => (
+          <ChoiceRow
+            key={folder}
+            kind="checkbox"
+            code
+            label={folder}
+            chosen={false}
+            onPress={() => add(folder)}
+          />
+        ))}
+      </YStack>
+    </YStack>
+  );
+}

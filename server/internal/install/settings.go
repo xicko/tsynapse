@@ -82,16 +82,7 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	if err := choose(values, backupsSetting, "--keep-backups", options.KeepBackups); err != nil {
 		return nil, nil, err
 	}
-	if err := choose(values, updateSetting, "--update", options.Update); err != nil {
-		return nil, nil, err
-	}
-	if options.ReleaseKey != "" {
-		if known := values[keySetting]; known != "" && known != options.ReleaseKey {
-			notes = append(notes, "the hub signs its releases with another key than before. This computer trusts only the new one from now on")
-		}
-		values[keySetting] = options.ReleaseKey
-	}
-	if err := checkFolders(values); err != nil {
+	if err := c.checkFolders(values); err != nil {
 		return nil, nil, err
 	}
 	if c.system != "windows" {
@@ -163,12 +154,12 @@ func readCapabilities(list string) ([]string, error) {
 	return capabilities, nil
 }
 
-func checkFolders(values map[string]string) error {
+func (c Computer) checkFolders(values map[string]string) error {
 	named := strings.Split(values[capabilitiesSetting], ",")
 	var folders []string
 	if slices.Contains(named, agentCapability) {
 		if values[rootsSetting] == "" {
-			return errors.New("agent needs the folders where agents may work: --agent-roots /path/to/code")
+			return c.missingRoots()
 		}
 		folders = strings.Split(values[rootsSetting], ",")
 	}

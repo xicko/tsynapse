@@ -186,6 +186,7 @@ func TestTheLimitsFitWhatTheFeaturesSend(t *testing.T) {
 	for _, method := range []string{
 		MethodHello, MethodBatteryReport, MethodAgentEvents, MethodAgentApproval, MethodAgentSync, MethodWakeSend, MethodADBDevices,
 		MethodADBConnect, MethodADBRun, MethodTerminalOpen, MethodAgentStart, MethodAgentSend, MethodAgentStop, MethodAgentList,
+		MethodAgentFolders, MethodTerminalFolders,
 	} {
 		if limits := limitsOf(method); limits.bytes < readLimit || limits.requests < agentsPerNode {
 			t.Errorf("%s has the limits %+v, which refuse a single large request or one for every agent", method, limits)

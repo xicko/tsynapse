@@ -6,41 +6,42 @@ import (
 	"time"
 )
 
-type answers struct {
-	lifetime func(answer string, failure error) time.Duration
+type answers[T any] struct {
+	lifetime func(answer T, failure error) time.Duration
 
 	mutex  sync.Mutex
-	checks map[string]*answerCheck
+	checks map[string]*answerCheck[T]
 }
 
-type answerCheck struct {
+type answerCheck[T any] struct {
 	done    chan struct{}
 	started time.Time
-	answer  string
+	answer  T
 	failure error
 }
 
-func newAnswers(lifetime func(answer string, failure error) time.Duration) *answers {
-	return &answers{lifetime: lifetime, checks: map[string]*answerCheck{}}
+func newAnswers[T any](lifetime func(answer T, failure error) time.Duration) *answers[T] {
+	return &answers[T]{lifetime: lifetime, checks: map[string]*answerCheck[T]{}}
 }
 
-func (a *answers) get(ctx context.Context, question string, find func(ctx context.Context) (string, error)) (string, error) {
+func (a *answers[T]) get(ctx context.Context, question string, find func(ctx context.Context) (T, error)) (T, error) {
 	check := a.check(ctx, question, find)
 	select {
 	case <-check.done:
 		return check.answer, check.failure
 	case <-ctx.Done():
-		return "", ctx.Err()
+		var none T
+		return none, ctx.Err()
 	}
 }
 
-func (a *answers) check(ctx context.Context, question string, find func(ctx context.Context) (string, error)) *answerCheck {
+func (a *answers[T]) check(ctx context.Context, question string, find func(ctx context.Context) (T, error)) *answerCheck[T] {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	if latest := a.checks[question]; latest != nil && a.isCurrent(latest) {
 		return latest
 	}
-	check := &answerCheck{done: make(chan struct{}), started: time.Now()}
+	check := &answerCheck[T]{done: make(chan struct{}), started: time.Now()}
 	a.checks[question] = check
 	go func() {
 		defer close(check.done)
@@ -49,7 +50,7 @@ func (a *answers) check(ctx context.Context, question string, find func(ctx cont
 	return check
 }
 
-func (a *answers) isCurrent(check *answerCheck) bool {
+func (a *answers[T]) isCurrent(check *answerCheck[T]) bool {
 	select {
 	case <-check.done:
 		return time.Since(check.started) < a.lifetime(check.answer, check.failure)

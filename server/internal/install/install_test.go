@@ -3,6 +3,7 @@ package install
 import (
 	"bytes"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
@@ -197,6 +198,22 @@ func TestBadOptionsChangeNothing(t *testing.T) {
 				t.Fatalf("files %q, commands %q", files, laptop.commands)
 			}
 		})
+	}
+}
+
+func TestAFolderFullOfRepositoriesIsSuggestedForAgents(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	for _, folder := range []string{"code/shop", "code/clients/site", "code/notes", "dotfiles"} {
+		if err := os.MkdirAll(filepath.Join(laptop.home, folder, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := laptop.install(t, Options{Hub: hubAddress, Capabilities: "agent"})
+	if err == nil || !strings.Contains(err.Error(), `3 Git repositories in ~/code, so this may be the one: --agent-roots "~/code"`) {
+		t.Fatalf("Install() = %v", err)
+	}
+	if _, err := os.Stat(laptop.settingsFile()); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a folder was chosen without a question: %v", err)
 	}
 }
 
