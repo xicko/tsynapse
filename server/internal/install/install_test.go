@@ -251,6 +251,17 @@ func TestWhatIsMissingIsNamedAndNotTrusted(t *testing.T) {
 	}
 }
 
+func TestWhatCameInTheMeantimeIsNotMissing(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.log = `{"time":%[1]q,"msg":"a capability is off","capability":"adb","reason":"adb was not found"}` + "\n" +
+		`{"time":%[1]q,"msg":"a capability is on again","capability":"adb"}` + "\n" + `{"time":%[1]q,"msg":"linked to the hub"}`
+	output := laptop.mustInstall(t, Options{Hub: hubAddress, Capabilities: "adb,wake"})
+	wantText(t, output, "hub.sh trust adb:"+laptopDevice)
+	if strings.Contains(output, "adb is off") {
+		t.Errorf("a capability that works is said to be off:\n%s", output)
+	}
+}
+
 func TestTwoNodesOnOneComputerAreNoticed(t *testing.T) {
 	laptop := newMachine(t, "darwin")
 	if err := os.MkdirAll(filepath.Join(laptop.configs, desktopFolderName), 0o700); err != nil {

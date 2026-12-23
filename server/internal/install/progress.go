@@ -16,12 +16,13 @@ const (
 	messageLinked   = "linked to the hub"
 	messageLinkDown = "the hub link is down"
 	messageOff      = "a capability is off"
+	messageOn       = "a capability is on again"
 	progressPause   = 200 * time.Millisecond
 	silentNode      = "it wrote nothing to its log"
 	longestLogLine  = 1 << 20
 )
 
-var progressMessages = []string{messageLinked, messageLinkDown, messageOff, MessageStopped}
+var progressMessages = []string{messageLinked, messageLinkDown, messageOff, messageOn, MessageStopped}
 
 type progressHandler struct {
 	slog.Handler
@@ -97,8 +98,15 @@ func readProgress(path string, since time.Time) progress {
 		case messageLinkDown, MessageStopped:
 			seen.linked, seen.reason = false, entry.Reason
 		case messageOff:
+			seen.found(entry.Capability)
 			seen.missing = append(seen.missing, entry)
+		case messageOn:
+			seen.found(entry.Capability)
 		}
 	}
 	return seen
+}
+
+func (p *progress) found(capability string) {
+	p.missing = slices.DeleteFunc(p.missing, func(off logEntry) bool { return off.Capability == capability })
 }
