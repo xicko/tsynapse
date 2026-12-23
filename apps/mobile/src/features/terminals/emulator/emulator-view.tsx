@@ -1,0 +1,80 @@
+'use dom';
+
+import '@xterm/xterm/css/xterm.css';
+
+import { IS_DOM, useDOMImperativeHandle } from 'expo/dom';
+import { useEffect, useEffectEvent, useRef } from 'react';
+
+import { createEmulator } from './emulator';
+import type { EmulatorCommand, EmulatorHandle, EmulatorViewProps } from './emulator-types';
+
+export default function EmulatorView({ ref, settings, ...events }: EmulatorViewProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const emulator = useRef<ReturnType<typeof createEmulator>>(null);
+  const onReady = useEffectEvent(events.onReady);
+  const onResize = useEffectEvent(events.onResize);
+  const onInput = useEffectEvent(events.onInput);
+  const onBinary = useEffectEvent(events.onBinary);
+  const onWritten = useEffectEvent(events.onWritten);
+  const onSelection = useEffectEvent(events.onSelection);
+  const onCopy = useEffectEvent(events.onCopy);
+  const onPaste = useEffectEvent(events.onPaste);
+  const onLink = useEffectEvent(events.onLink);
+  const onTitle = useEffectEvent(events.onTitle);
+  const onLeave = useEffectEvent(events.onLeave);
+  const create = useEffectEvent((element: HTMLElement) =>
+    createEmulator(element, settings, {
+      onReady,
+      onResize,
+      onInput,
+      onBinary,
+      onWritten,
+      onSelection,
+      onCopy,
+      onPaste,
+      onLink,
+      onTitle,
+      onLeave,
+    }),
+  );
+
+  useDOMImperativeHandle<EmulatorHandle>(
+    ref ?? null,
+    () => ({ run: (command) => emulator.current?.run(command as EmulatorCommand) }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!host.current) return undefined;
+    const created = create(host.current);
+    emulator.current = created;
+    return () => {
+      emulator.current = null;
+      created.dispose();
+    };
+  }, []);
+
+  useEffect(() => emulator.current?.apply(settings), [settings]);
+
+  const { theme, focusColor, touch } = settings;
+  return (
+    <div
+      className="tsyn-terminal"
+      style={{
+        position: IS_DOM ? 'fixed' : 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        background: theme.background,
+      }}
+    >
+      <style>
+        {`
+          .tsyn-terminal .xterm { touch-action: none; -webkit-touch-callout: none; }
+          .tsyn-terminal .xterm-viewport { background-color: transparent; }
+          ${touch ? '' : `.tsyn-terminal:focus-within { box-shadow: inset 0 0 0 2px ${focusColor}; }`}
+        `}
+      </style>
+      <div ref={host} style={{ position: 'absolute', inset: '6px 4px 4px 8px' }} />
+    </div>
+  );
+}
