@@ -1,5 +1,6 @@
 type EventPayloads = {
   ready: undefined;
+  heartbeat: undefined;
   'device.updated': { readonly deviceId: string };
   'devices.synced': undefined;
   'node.updated': { readonly nodeId: string };
@@ -29,6 +30,7 @@ export type HubEvent = {
 
 const eventTypes: Record<HubEventType, true> = {
   ready: true,
+  heartbeat: true,
   'device.updated': true,
   'devices.synced': true,
   'node.updated': true,

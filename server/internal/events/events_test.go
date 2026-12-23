@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 )
@@ -29,6 +30,25 @@ func TestSocketDeliversEvents(t *testing.T) {
 	data, _ := got.Data.(map[string]any)
 	if got.Type != DeviceUpdated || data["deviceId"] != "n1" || got.ID == "" {
 		t.Fatalf("unexpected event %+v", got)
+	}
+}
+
+func TestAQuietSocketHearsAHeartbeat(t *testing.T) {
+	hub := NewHub(slog.New(slog.DiscardHandler))
+	hub.heartbeatEvery = 20 * time.Millisecond
+	server := httptest.NewServer(hub)
+	defer server.Close()
+
+	connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = connection.CloseNow() }()
+
+	for _, want := range []Type{Ready, Heartbeat, Heartbeat, Heartbeat} {
+		if got := read(t, connection); got.Type != want || got.Data != nil {
+			t.Fatalf("event = %+v, want %s without data", got, want)
+		}
 	}
 }
 

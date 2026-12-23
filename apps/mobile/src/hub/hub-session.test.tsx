@@ -179,6 +179,40 @@ test('the socket rests in the background and catches up in front', async () => {
   expect(line()).toBeNull();
 });
 
+test('coming back reads each list once', async () => {
+  await open();
+  appState.change('background');
+  await wait(120_000);
+  const before = nodeFetches();
+  appState.change('active');
+  await hub.connect();
+  await wait(10_000);
+  expect(nodeFetches()).toBe(before + 1);
+});
+
+test('coming back reads the lists also when only the socket fails', async () => {
+  await open();
+  appState.change('background');
+  await wait(120_000);
+  const before = nodeFetches();
+  appState.change('active');
+  await wait(2_900);
+  expect(nodeFetches()).toBe(before);
+  await wait(200);
+  expect(nodeFetches()).toBe(before + 1);
+});
+
+test('a page that is left open keeps its socket and reads nothing again', async () => {
+  await open();
+  const before = nodeFetches();
+  for (let beat = 0; beat < 20; beat += 1) {
+    await wait(30_000);
+    hub.publish({ type: 'heartbeat', data: undefined });
+  }
+  expect(FakeSocket.opened).toHaveLength(1);
+  expect(nodeFetches()).toBe(before);
+});
+
 test('coming back to the page replaces a socket that was quiet for long', async () => {
   jest.replaceProperty(Platform, 'OS', 'web');
   await open();

@@ -31,13 +31,14 @@ func (s *Subscription) Messages() <-chan []byte {
 }
 
 type Hub struct {
-	logger      *slog.Logger
-	mutex       sync.Mutex
-	subscribers map[*Subscription]struct{}
+	logger         *slog.Logger
+	heartbeatEvery time.Duration
+	mutex          sync.Mutex
+	subscribers    map[*Subscription]struct{}
 }
 
 func NewHub(logger *slog.Logger) *Hub {
-	return &Hub{logger: logger, subscribers: map[*Subscription]struct{}{}}
+	return &Hub{logger: logger, heartbeatEvery: usualHeartbeat, subscribers: map[*Subscription]struct{}{}}
 }
 
 func (h *Hub) Subscribe() *Subscription {

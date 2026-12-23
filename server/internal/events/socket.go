@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	writeTimeout = 10 * time.Second
-	pingInterval = 30 * time.Second
+	writeTimeout   = 10 * time.Second
+	usualHeartbeat = 30 * time.Second
 )
 
 func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
@@ -34,8 +34,8 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	ping := time.NewTicker(pingInterval)
-	defer ping.Stop()
+	heartbeat := time.NewTicker(h.heartbeatEvery)
+	defer heartbeat.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -48,12 +48,23 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 			if err := write(ctx, connection, message); err != nil {
 				return
 			}
-		case <-ping.C:
-			if err := pingOnce(ctx, connection); err != nil {
+		case <-heartbeat.C:
+			if err := h.beat(ctx, connection); err != nil {
 				return
 			}
 		}
 	}
+}
+
+func (h *Hub) beat(ctx context.Context, connection *websocket.Conn) error {
+	message, err := encode(Heartbeat, nil)
+	if err != nil {
+		return err
+	}
+	if err := write(ctx, connection, message); err != nil {
+		return err
+	}
+	return pingOnce(ctx, connection)
 }
 
 func write(ctx context.Context, connection *websocket.Conn, message []byte) error {

@@ -16,6 +16,7 @@ import { withoutItem } from '@/queries/pages';
 export function staleQueries(event: HubEvent): readonly QueryKey[] {
   switch (event.type) {
     case 'ready':
+    case 'heartbeat':
       return [];
     case 'device.updated':
       return [

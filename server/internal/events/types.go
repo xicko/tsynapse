@@ -4,6 +4,7 @@ type Type string
 
 const (
 	Ready                Type = "ready"
+	Heartbeat            Type = "heartbeat"
 	DeviceUpdated        Type = "device.updated"
 	DevicesSynced        Type = "devices.synced"
 	NodeUpdated          Type = "node.updated"
