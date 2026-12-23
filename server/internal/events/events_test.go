@@ -12,7 +12,7 @@ import (
 )
 
 func TestSocketDeliversEvents(t *testing.T) {
-	hub := NewHub(slog.New(slog.DiscardHandler))
+	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
 	server := httptest.NewServer(hub)
 	defer server.Close()
 
@@ -22,8 +22,9 @@ func TestSocketDeliversEvents(t *testing.T) {
 	}
 	defer func() { _ = connection.CloseNow() }()
 
-	if got := read(t, connection); got.Type != Ready {
-		t.Fatalf("first event = %s, want %s", got.Type, Ready)
+	first := read(t, connection)
+	if hello, _ := first.Data.(map[string]any); first.Type != Ready || hello["release"] != "1.2.3" {
+		t.Fatalf("first event = %+v, want %s with the release", first, Ready)
 	}
 	hub.Publish(DeviceUpdated, DeviceData{DeviceID: "n1"})
 	got := read(t, connection)
@@ -34,7 +35,7 @@ func TestSocketDeliversEvents(t *testing.T) {
 }
 
 func TestAQuietSocketHearsAHeartbeat(t *testing.T) {
-	hub := NewHub(slog.New(slog.DiscardHandler))
+	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
 	hub.heartbeatEvery = 20 * time.Millisecond
 	server := httptest.NewServer(hub)
 	defer server.Close()
@@ -45,15 +46,18 @@ func TestAQuietSocketHearsAHeartbeat(t *testing.T) {
 	}
 	defer func() { _ = connection.CloseNow() }()
 
-	for _, want := range []Type{Ready, Heartbeat, Heartbeat, Heartbeat} {
-		if got := read(t, connection); got.Type != want || got.Data != nil {
-			t.Fatalf("event = %+v, want %s without data", got, want)
+	if got := read(t, connection); got.Type != Ready {
+		t.Fatalf("event = %+v, want %s", got, Ready)
+	}
+	for range 3 {
+		if got := read(t, connection); got.Type != Heartbeat || got.Data != nil {
+			t.Fatalf("event = %+v, want %s without data", got, Heartbeat)
 		}
 	}
 }
 
 func TestSlowSubscriberIsDropped(t *testing.T) {
-	hub := NewHub(slog.New(slog.DiscardHandler))
+	hub := NewHub("1.2.3", slog.New(slog.DiscardHandler))
 	subscription := hub.Subscribe()
 	for range subscriberBuffer + 1 {
 		hub.Publish(DevicesSynced, nil)

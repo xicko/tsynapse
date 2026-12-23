@@ -29,6 +29,10 @@ const (
 	ProblemUpdated        Type = "problem.updated"
 )
 
+type ReadyData struct {
+	Release string `json:"release,omitempty"`
+}
+
 type DeviceData struct {
 	DeviceID string `json:"deviceId"`
 }

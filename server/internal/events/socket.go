@@ -25,7 +25,7 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	defer h.Unsubscribe(subscription)
 
 	ctx := connection.CloseRead(request.Context())
-	ready, err := encode(Ready, nil)
+	ready, err := encode(Ready, ReadyData{Release: h.release})
 	if err != nil {
 		h.logger.Error("encode the ready event", "error", err)
 		return
