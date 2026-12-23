@@ -18,7 +18,6 @@ import (
 
 const (
 	victimSource = "TSYN_TEST_VICTIM_SOURCE"
-	victimCopies = "TSYN_TEST_VICTIM_COPIES"
 )
 
 var errCut = errors.New("the connection broke")
@@ -262,15 +261,16 @@ func TestACopyLeavesRoomOnTheComputer(t *testing.T) {
 }
 
 func TestCopyingVictim(t *testing.T) {
-	if os.Getenv(victimSource) == "" {
+	place := Place{FilesDir: os.Getenv(victimSource)}
+	if place.FilesDir == "" {
 		t.Skip("only runs as a process that another test kills")
 	}
-	source := &vaultSource{vault: openVault(t, os.Getenv(victimSource)), slow: true}
+	source := &vaultSource{vault: openVault(t, HubVault(place.FilesDir)), slow: true}
 	kept, err := source.vault.List(night(1))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := copyOf(t, openVault(t, os.Getenv(victimCopies)), source, kept[0]); err != nil {
+	if err := copyOf(t, openVault(t, "."), source, kept[0]); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -304,7 +304,8 @@ func TestAComputerThatDiesWhileItCopiesGoesOnLater(t *testing.T) {
 	deaths := 0
 	for {
 		victim := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestCopyingVictim$")
-		victim.Env = append(os.Environ(), victimSource+"="+HubVault(place.FilesDir), victimCopies+"="+directory)
+		victim.Dir = directory
+		victim.Env = append(os.Environ(), victimSource+"="+place.FilesDir)
 		if err := victim.Start(); err != nil {
 			t.Fatal(err)
 		}
