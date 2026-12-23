@@ -27,7 +27,7 @@ const tailscale = `
 [ -z "\${FAKE_OFFLINE:-}" ] || exit 1
 case "$*" in
   'ip -4') echo 100.64.0.1 ;;
-  'whois --json 100.64.0.1') printf '{\\n  "Node": {\\n    "ID": 7,\\n    "StableID": "%s",\\n' "\${FAKE_DEVICE:-nHUB1CNTRL}" ;;
+  'whois --json 100.64.0.1') printf '{\\n  "Node": {\\n    "ID": 7,\\n    "StableID": "%s"\\n  },\\n  "UserProfile": {\\n    "LoginName": "%s",\\n' "\${FAKE_DEVICE:-nHUB1CNTRL}" "\${FAKE_OWNER:-me@example.com}" ;;
   status)
     [ -z "\${FAKE_STOPPED:-}" ] || { echo 'Tailscale is stopped.' && exit 1; }
     echo '100.64.0.1  hub  me@  linux  -'

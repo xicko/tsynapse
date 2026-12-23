@@ -25,12 +25,30 @@ test('two hubs do not share a password', async (t) => {
 });
 
 test('an install without a usable login leaves nothing behind', async (t) => {
-  for (const wrong of [[], [''], ['me@example.com\nTSYN_ENV=development'], ['a b']]) {
+  for (const wrong of [['me@example.com\nTSYN_ENV=development'], ['a b']]) {
     const computer = new Computer(t);
     refused(await computer.install('v1', ...wrong), /name the login/);
     assert.equal(existsSync(computer.home), false);
     assert.deepEqual(computer.docker.images, []);
   }
+});
+
+test('without a login the hub belongs to the owner of the computer', async (t) => {
+  const computer = new Computer(t);
+  const output = succeeded(await computer.install('v1'));
+  assert.equal(computer.read('hub.env'), `TSYN_ALLOWED_LOGINS=${login}\n`);
+  assert.match(output, new RegExp(`the hub belongs to ${login}`));
+});
+
+test('a tagged computer has no owner, so a login must be named', async (t) => {
+  const computer = new Computer(t);
+  const folder = await computer.release('v1');
+  const install = (...logins) =>
+    computer.run(join(folder, 'hub.sh'), ['install', ...logins], { FAKE_OWNER: 'tagged-devices' });
+  refused(install(), /name the login/);
+  assert.equal(existsSync(computer.home), false);
+  succeeded(install('other@example.com'));
+  assert.equal(computer.read('hub.env'), 'TSYN_ALLOWED_LOGINS=other@example.com\n');
 });
 
 test('a damaged release is not installed', async (t) => {
@@ -274,7 +292,7 @@ test('a hub that is not installed is not managed', (t) => {
   for (const action of ['start', 'backup', 'keep', 'back', 'remove', 'trust']) {
     refused(computer.run(script, [action]), /there is no hub in/);
   }
-  assert.match(succeeded(computer.run(script, [])), /hub\.sh install <login>/);
+  assert.match(succeeded(computer.run(script, [])), /hub\.sh install \[<login>\]/);
   assert.equal(existsSync(join(computer.folder, 'calls')), false);
 });
 

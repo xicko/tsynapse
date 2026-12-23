@@ -4,7 +4,8 @@ umask 077
 
 usage='The tsynapse hub of this computer.
 
-  hub.sh install <login>       install this release, or update to it
+  hub.sh install [<login>]     install this release, or update to it. Without a
+                               login it belongs to the owner of this computer
   hub.sh start                 start the hub, also after a change in hub.env
   hub.sh stop                  stop the hub
   hub.sh status                show what runs
@@ -183,7 +184,9 @@ check_computer() {
 find_device() {
   tailscale status >/dev/null 2>&1 || return 1
   address=$(tailscale ip -4 2>/dev/null | head -n 1)
-  device=$(tailscale whois --json "$address" 2>/dev/null | sed -n 's/.*"StableID": *"\([0-9A-Za-z]*\)".*/\1/p' | head -n 1)
+  who=$(tailscale whois --json "$address" 2>/dev/null || true)
+  device=$(printf '%s\n' "$who" | sed -n 's/.*"StableID": *"\([0-9A-Za-z]*\)".*/\1/p' | head -n 1)
+  owner=$(printf '%s\n' "$who" | sed -n 's/.*"LoginName": *"\([^"]*\)".*/\1/p' | head -n 1)
   [ -n "$device" ]
 }
 
@@ -197,8 +200,12 @@ find_processor() {
 }
 
 prepare_home() {
+  logins=$1
+  if [ -z "$logins" ] && [ "$owner" != tagged-devices ]; then
+    logins=$owner
+  fi
   if [ ! -f "$hub_settings" ]; then
-    case $1 in
+    case $logins in
       *[!0-9A-Za-z@.,_+-]* | '') fail 'name the login that may use the hub, the one you use for Tailscale: hub.sh install me@example.com' ;;
     esac
   fi
@@ -206,7 +213,8 @@ prepare_home() {
   chmod 700 "$home"
   only_one
   if [ ! -f "$hub_settings" ]; then
-    put_in "$hub_settings" TSYN_ALLOWED_LOGINS "$1"
+    put_in "$hub_settings" TSYN_ALLOWED_LOGINS "$logins"
+    say "the hub belongs to $logins. To let others in, change TSYN_ALLOWED_LOGINS in $hub_settings"
   fi
   if [ -z "$(value_in "$settings" TSYNAPSE_DATABASE_PASSWORD)" ]; then
     put_in "$settings" TSYNAPSE_DATABASE_PASSWORD "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
