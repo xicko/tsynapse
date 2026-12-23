@@ -25,6 +25,10 @@ type File struct {
 	SHA256    string     `json:"sha256" doc:"Lowercase hex"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`
+
+	RecipientID     *string    `json:"recipientId,omitempty" doc:"The computer that the file is for. Absent when it is for every device"`
+	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that computer had it in its folder"`
+	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that computer could not take it the last time. It tries again"`
 }
 
 type Upload struct {
@@ -59,12 +63,31 @@ type CreateUploadInput struct {
 		SizeBytes   int64      `json:"sizeBytes" minimum:"0" maximum:"68719476736"`
 		SHA256      string     `json:"sha256,omitempty" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
 		ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the file is deleted, finished or not"`
+		RecipientID string     `json:"recipientId,omitempty" maxLength:"255" doc:"The computer that takes the file from the hub as soon as it can"`
 		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. Not together with expiresAt"`
 	}
 }
 
 type UploadPathInput struct {
 	UploadID string `path:"uploadId" format:"uuid"`
+}
+
+type IntroduceInput struct {
+	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one upload. The same request sent again with it continues that upload. Use the same key for the upload to the hub if the direct one fails, so that the computer never stores the file twice"`
+	Body           struct {
+		RecipientID string `json:"recipientId" minLength:"1" maxLength:"255" doc:"The computer that shall receive the file"`
+		Name        string `json:"name" minLength:"1" maxLength:"255"`
+		SizeBytes   int64  `json:"sizeBytes" minimum:"1" maximum:"68719476736"`
+		SHA256      string `json:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
+	}
+}
+
+type Introduction struct {
+	ComputerURL string    `json:"computerUrl" format:"uri" doc:"Where the computer listens. It answers get-upload, append-upload and cancel-upload at the same paths as the hub"`
+	UploadID    string    `json:"uploadId" format:"uuid"`
+	SenderKey   string    `json:"senderKey" doc:"Sent to the computer as the bearer token. Works only for this file and from the device that asked for it"`
+	ReceiverKey string    `json:"receiverKey" doc:"The computer proves itself with it in the Upload-Receiver header. Send no content before that"`
+	ExpiresAt   time.Time `json:"expiresAt" doc:"When the computer forgets the introduction if it is not used"`
 }
 
 type AppendInput struct {
@@ -97,6 +120,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, contentOperation(), s.getFileContent)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
 	huma.Register(api, core.Operation("create-upload", http.MethodPost, "/uploads", tag, "Start a resumable upload", http.StatusCreated), s.createUpload)
+	huma.Register(api, core.Operation("introduce-upload", http.MethodPost, "/upload-introductions", tag, "Ask a computer to take a file straight from the caller", http.StatusOK), s.introduceUpload)
 	huma.Register(api, core.Operation("get-upload", http.MethodGet, "/uploads/{uploadId}", tag, "Read how far an upload got", http.StatusOK), s.getUpload)
 	huma.Register(api, appendOperation(), s.appendUpload)
 	huma.Register(api, core.Operation("cancel-upload", http.MethodDelete, "/uploads/{uploadId}", tag, "Discard an unfinished upload", http.StatusNoContent), s.cancelUpload)

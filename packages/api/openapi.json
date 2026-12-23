@@ -602,6 +602,11 @@
             "minLength": 1,
             "type": "string"
           },
+          "recipientId": {
+            "description": "The computer that takes the file from the hub as soon as it can",
+            "maxLength": 255,
+            "type": "string"
+          },
           "sha256": {
             "description": "Checked when the upload completes",
             "pattern": "^[0-9a-f]{64}$",
@@ -888,6 +893,15 @@
             "format": "date-time",
             "type": "string"
           },
+          "deliveredAt": {
+            "description": "When that computer had it in its folder",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryProblem": {
+            "description": "Why that computer could not take it the last time. It tries again",
+            "type": "string"
+          },
           "deviceId": {
             "type": "string"
           },
@@ -903,6 +917,10 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The computer that the file is for. Absent when it is for every device",
             "type": "string"
           },
           "sha256": {
@@ -953,6 +971,75 @@
           "freeBytes",
           "availableBytes",
           "totalBytes"
+        ],
+        "type": "object"
+      },
+      "IntroduceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The computer that shall receive the file",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Checked when the upload completes",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "maximum": 68719476736,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "recipientId",
+          "name",
+          "sizeBytes",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "Introduction": {
+        "additionalProperties": false,
+        "properties": {
+          "computerUrl": {
+            "description": "Where the computer listens. It answers get-upload, append-upload and cancel-upload at the same paths as the hub",
+            "format": "uri",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the computer forgets the introduction if it is not used",
+            "format": "date-time",
+            "type": "string"
+          },
+          "receiverKey": {
+            "description": "The computer proves itself with it in the Upload-Receiver header. Send no content before that",
+            "type": "string"
+          },
+          "senderKey": {
+            "description": "Sent to the computer as the bearer token. Works only for this file and from the device that asked for it",
+            "type": "string"
+          },
+          "uploadId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "computerUrl",
+          "uploadId",
+          "senderKey",
+          "receiverKey",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -1138,7 +1225,7 @@
                 "adb",
                 "terminal",
                 "agent",
-                "notifications"
+                "files"
               ],
               "type": "string"
             },
@@ -4298,6 +4385,60 @@
         "summary": "Close a terminal",
         "tags": [
           "terminals"
+        ]
+      }
+    },
+    "/upload-introductions": {
+      "post": {
+        "operationId": "introduce-upload",
+        "parameters": [
+          {
+            "description": "Made up by the client for one upload. The same request sent again with it continues that upload. Use the same key for the upload to the hub if the direct one fails, so that the computer never stores the file twice",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client for one upload. The same request sent again with it continues that upload. Use the same key for the upload to the hub if the direct one fails, so that the computer never stores the file twice",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntroduceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Introduction"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a computer to take a file straight from the caller",
+        "tags": [
+          "files"
         ]
       }
     },

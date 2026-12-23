@@ -27,6 +27,7 @@ type description struct {
 	expiresAt      *time.Time
 	keepSeconds    *int64
 	idempotencyKey *string
+	recipientID    *string
 }
 
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
@@ -38,6 +39,7 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 	parameters := store.CreateUploadParams{
 		ID:             id,
 		DeviceID:       caller.DeviceID,
+		RecipientID:    described.recipientID,
 		Name:           described.name,
 		MediaType:      described.mediaType,
 		SizeBytes:      described.size,
@@ -88,7 +90,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 		return store.File{}, fmt.Errorf("look for an upload with the same idempotency key: %w", err)
 	}
 	sameHash := parameters.Sha256 == nil || bytes.Equal(upload.Sha256, parameters.Sha256)
-	if upload.SizeBytes != parameters.SizeBytes || !sameHash {
+	if upload.SizeBytes != parameters.SizeBytes || !sameHash || !sameText(upload.RecipientID, parameters.RecipientID) {
 		return store.File{}, errReused
 	}
 	return upload, nil
@@ -166,6 +168,10 @@ func (s *Service) discard(ctx context.Context, id uuid.UUID) (bool, error) {
 
 func (s *Service) announce(ctx context.Context, sender identity.Caller, file store.File) {
 	s.dependencies.Events.Publish(events.FileCreated, events.FileData{FileID: file.ID.String()})
+	if file.RecipientID != nil {
+		s.nudge(ctx, *file.RecipientID)
+		return
+	}
 	err := s.dependencies.Push.Send(ctx, core.Message{
 		Title:           "New file from " + core.ShortName(sender.DeviceName),
 		Body:            file.Name,
@@ -184,4 +190,11 @@ func uploadExpiry(upload store.File) time.Time {
 		return *upload.ExpiresAt
 	}
 	return expiry
+}
+
+func sameText(one, other *string) bool {
+	if one == nil || other == nil {
+		return one == other
+	}
+	return *one == *other
 }

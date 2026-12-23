@@ -712,6 +712,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/upload-introductions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask a computer to take a file straight from the caller */
+    readonly post: operations['introduce-upload'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/uploads': {
     readonly parameters: {
       readonly query?: never;
@@ -931,6 +948,8 @@ export interface components {
       /** @default application/octet-stream */
       readonly mediaType: string;
       readonly name: string;
+      /** @description The computer that takes the file from the hub as soon as it can */
+      readonly recipientId?: string;
       /** @description Checked when the upload completes */
       readonly sha256?: string;
       /** Format: int64 */
@@ -1038,6 +1057,13 @@ export interface components {
     readonly File: {
       /** Format: date-time */
       readonly createdAt: string;
+      /**
+       * Format: date-time
+       * @description When that computer had it in its folder
+       */
+      readonly deliveredAt?: string;
+      /** @description Why that computer could not take it the last time. It tries again */
+      readonly deliveryProblem?: string;
       readonly deviceId: string;
       /** Format: date-time */
       readonly expiresAt?: string;
@@ -1045,6 +1071,8 @@ export interface components {
       readonly id: string;
       readonly mediaType: string;
       readonly name: string;
+      /** @description The computer that the file is for. Absent when it is for every device */
+      readonly recipientId?: string;
       /** @description Lowercase hex */
       readonly sha256: string;
       /** Format: int64 */
@@ -1068,6 +1096,33 @@ export interface components {
        * @description Used by stored files
        */
       readonly usedBytes: number;
+    };
+    readonly IntroduceInputBody: {
+      readonly name: string;
+      /** @description The computer that shall receive the file */
+      readonly recipientId: string;
+      /** @description Checked when the upload completes */
+      readonly sha256: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+    };
+    readonly Introduction: {
+      /**
+       * Format: uri
+       * @description Where the computer listens. It answers get-upload, append-upload and cancel-upload at the same paths as the hub
+       */
+      readonly computerUrl: string;
+      /**
+       * Format: date-time
+       * @description When the computer forgets the introduction if it is not used
+       */
+      readonly expiresAt: string;
+      /** @description The computer proves itself with it in the Upload-Receiver header. Send no content before that */
+      readonly receiverKey: string;
+      /** @description Sent to the computer as the bearer token. Works only for this file and from the device that asked for it */
+      readonly senderKey: string;
+      /** Format: uuid */
+      readonly uploadId: string;
     };
     readonly Job: {
       /** Format: date-time */
@@ -1129,7 +1184,7 @@ export interface components {
       readonly arch: string;
       /** @description What the hub uses this node for */
       readonly capabilities: readonly (
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'notifications'
+        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files'
       )[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -1378,6 +1433,8 @@ export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
 export type FileSpace = components['schemas']['FileSpace'];
+export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
+export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
@@ -3077,6 +3134,42 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'introduce-upload': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header: {
+        /** @description Made up by the client for one upload. The same request sent again with it continues that upload. Use the same key for the upload to the hub if the direct one fails, so that the computer never stores the file twice */
+        readonly 'Idempotency-Key': string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['IntroduceInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Introduction'];
+        };
       };
       /** @description Error */
       readonly default: {

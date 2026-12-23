@@ -9,6 +9,7 @@ type EventPayloads = {
   'job.updated': { readonly jobId: string };
   'settings.updated': undefined;
   'file.created': { readonly fileId: string };
+  'file.updated': { readonly fileId: string };
   'file.deleted': { readonly fileId: string };
   'agent.session.updated': { readonly sessionId: string };
   'agent.event.created': { readonly sessionId: string; readonly sequence: number };
@@ -37,6 +38,7 @@ const eventTypes: Record<HubEventType, true> = {
   'job.updated': true,
   'settings.updated': true,
   'file.created': true,
+  'file.updated': true,
   'file.deleted': true,
   'agent.session.updated': true,
   'agent.event.created': true,

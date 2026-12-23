@@ -19,6 +19,7 @@ var everything = []nodelink.Capability{
 	nodelink.CapabilityBattery,
 	nodelink.CapabilityAgent,
 	nodelink.CapabilityADB,
+	nodelink.CapabilityFiles,
 }
 
 func (h *harness) wantUsed(caller identity.Caller, want ...string) {
@@ -64,7 +65,7 @@ func TestAFreshSetupTrustsNobody(t *testing.T) {
 		}
 	}
 	h.link(laptop, everything...)
-	h.wantUsed(laptop, "battery", "wake")
+	h.wantUsed(laptop, "battery", "files", "wake")
 	for _, capability := range []string{"adb", "terminal", "agent"} {
 		h.wantReason(laptop, capability, "TSYN_TRUSTED_NODES", capability+":"+laptop.DeviceID, capability+":"+laptop.DeviceName)
 	}
@@ -119,8 +120,8 @@ func TestANodeIsTrustedPerCapability(t *testing.T) {
 	h.trust("adb:" + laptop.DeviceID + ",terminal:" + server.DeviceName)
 	h.link(laptop, everything...)
 	h.link(server, everything...)
-	h.wantUsed(laptop, "adb", "battery", "wake")
-	h.wantUsed(server, "battery", "terminal", "wake")
+	h.wantUsed(laptop, "adb", "battery", "files", "wake")
+	h.wantUsed(server, "battery", "files", "terminal", "wake")
 	h.wantReason(laptop, "terminal", "terminal:"+laptop.DeviceID)
 	h.wantReason(server, "adb", "adb:"+server.DeviceID)
 }
@@ -247,16 +248,16 @@ func TestDevelopmentTrustsItsOwnNode(t *testing.T) {
 	h.fixture.Dependencies.Config.Environment = config.Development
 	h.restart()
 	h.link(laptop, everything...)
-	h.wantUsed(laptop, "adb", "agent", "battery", "terminal", "wake")
+	h.wantUsed(laptop, "adb", "agent", "battery", "files", "terminal", "wake")
 
 	h.trust("adb:" + server.DeviceID)
 	h.link(laptop, everything...)
-	h.wantUsed(laptop, "battery", "wake")
+	h.wantUsed(laptop, "battery", "files", "wake")
 
 	h.fixture.Dependencies.Config.Environment = config.Production
 	h.trust("")
 	h.link(laptop, everything...)
-	h.wantUsed(laptop, "battery", "wake")
+	h.wantUsed(laptop, "battery", "files", "wake")
 }
 
 type recordingModule struct {

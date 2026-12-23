@@ -13,6 +13,7 @@ const (
 	JobUpdated           Type = "job.updated"
 	SettingsUpdated      Type = "settings.updated"
 	FileCreated          Type = "file.created"
+	FileUpdated          Type = "file.updated"
 	FileDeleted          Type = "file.deleted"
 	AgentSessionUpdated  Type = "agent.session.updated"
 	AgentEventCreated    Type = "agent.event.created"

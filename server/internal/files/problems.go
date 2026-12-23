@@ -26,6 +26,7 @@ var (
 	errCutShort    = huma.Error400BadRequest("the chunk ended early")
 	errStopping    = huma.Error503ServiceUnavailable("the hub is stopping, resume the upload when it is back")
 	errUnknown     = huma.Error401Unauthorized("the caller is unknown")
+	errNoAddress   = huma.Error503ServiceUnavailable("the computer has no address on the tailnet")
 )
 
 func atOffset(problem error, offset int64) error {

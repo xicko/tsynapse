@@ -76,6 +76,12 @@ func (s *Service) createUpload(ctx context.Context, input *CreateUploadInput) (*
 	if err != nil {
 		return nil, err
 	}
+	if recipientID := input.Body.RecipientID; recipientID != "" {
+		if _, err := s.findRecipient(ctx, caller, recipientID); err != nil {
+			return nil, err
+		}
+		described.recipientID = &recipientID
+	}
 	row, err := s.begin(ctx, caller, described)
 	if err != nil {
 		return nil, err
@@ -169,6 +175,10 @@ func fileFrom(row store.File) File {
 		SHA256:    hex.EncodeToString(row.Sha256),
 		ExpiresAt: row.ExpiresAt,
 		CreatedAt: row.CreatedAt,
+
+		RecipientID:     row.RecipientID,
+		DeliveredAt:     row.DeliveredAt,
+		DeliveryProblem: row.DeliveryProblem,
 	}
 }
 

@@ -1,16 +1,19 @@
 package nodelink
 
-import "time"
+import (
+	"net/netip"
+	"time"
+)
 
 type Capability string
 
 const (
-	CapabilityBattery       Capability = "battery"
-	CapabilityWake          Capability = "wake"
-	CapabilityADB           Capability = "adb"
-	CapabilityTerminal      Capability = "terminal"
-	CapabilityAgent         Capability = "agent"
-	CapabilityNotifications Capability = "notifications"
+	CapabilityBattery  Capability = "battery"
+	CapabilityWake     Capability = "wake"
+	CapabilityADB      Capability = "adb"
+	CapabilityTerminal Capability = "terminal"
+	CapabilityAgent    Capability = "agent"
+	CapabilityFiles    Capability = "files"
 )
 
 const (
@@ -20,7 +23,8 @@ const (
 	MethodAgentApproval = "agent.approval"
 	MethodAgentSync     = "agent.sync"
 
-	MethodNotificationsMirror = "notifications.mirror"
+	MethodFilesWaiting   = "files.waiting"
+	MethodFilesDelivered = "files.delivered"
 
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"
@@ -31,6 +35,9 @@ const (
 	MethodAgentSend    = "agent.send"
 	MethodAgentStop    = "agent.stop"
 	MethodAgentList    = "agent.providers"
+
+	MethodFilesExpect = "files.expect"
+	MethodFilesLook   = "files.look"
 )
 
 type Hello struct {
@@ -194,4 +201,39 @@ type AgentSync struct {
 
 type AgentSyncResult struct {
 	Stop []AgentRun `json:"stop"`
+}
+
+type FileExpect struct {
+	SenderID  string     `json:"senderId"`
+	Key       string     `json:"key"`
+	Name      string     `json:"name"`
+	SizeBytes int64      `json:"sizeBytes"`
+	SHA256    string     `json:"sha256"`
+	Address   netip.Addr `json:"address"`
+}
+
+type FileExpected struct {
+	UploadID    string    `json:"uploadId"`
+	Port        uint16    `json:"port"`
+	SenderKey   string    `json:"senderKey"`
+	ReceiverKey string    `json:"receiverKey"`
+	ExpiresAt   time.Time `json:"expiresAt"`
+}
+
+type WaitingFile struct {
+	FileID    string `json:"fileId"`
+	SenderID  string `json:"senderId"`
+	Key       string `json:"key,omitempty"`
+	Name      string `json:"name"`
+	SizeBytes int64  `json:"sizeBytes"`
+	SHA256    string `json:"sha256"`
+}
+
+type WaitingFiles struct {
+	Items []WaitingFile `json:"items"`
+}
+
+type FileDelivered struct {
+	FileID  string `json:"fileId"`
+	Problem string `json:"problem,omitempty"`
 }

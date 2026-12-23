@@ -52,6 +52,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'job.updated': ['jobs', 'job', 'jobRuns'],
   'settings.updated': ['settings'],
   'file.created': ['files', 'space'],
+  'file.updated': ['files', 'file'],
   'file.deleted': ['files', 'file', 'space'],
   'agent.session.updated': ['runningSessions', 'recentSessions', 'session'],
   'agent.event.created': ['sessionEvents'],

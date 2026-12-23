@@ -29,9 +29,9 @@ ORDER BY id DESC
 LIMIT 1;
 
 -- name: CreateUpload :one
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
 VALUES (
-    sqlc.arg('id'), sqlc.arg('device_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
+    sqlc.arg('id'), sqlc.arg('device_id'), sqlc.narg('recipient_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
     sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('keep_seconds'), sqlc.narg('idempotency_key'),
     sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
 )
@@ -57,6 +57,26 @@ SET received_bytes = size_bytes,
 WHERE id = sqlc.arg('id')
   AND completed_at IS NULL
   AND received_bytes = sqlc.arg('previous_bytes');
+
+-- name: ListWaitingFiles :many
+SELECT * FROM files
+WHERE recipient_id = sqlc.arg('recipient_id')::text
+  AND delivered_at IS NULL
+  AND completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
+ORDER BY id
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ReportDelivery :execrows
+UPDATE files
+SET delivered_at = CASE WHEN sqlc.narg('problem')::text IS NULL THEN sqlc.arg('now')::timestamptz END,
+    delivery_problem = sqlc.narg('problem')::text,
+    updated_at = sqlc.arg('now')::timestamptz
+WHERE id = sqlc.arg('id')
+  AND recipient_id = sqlc.arg('recipient_id')::text
+  AND completed_at IS NOT NULL
+  AND delivered_at IS NULL
+  AND (sqlc.narg('problem')::text IS NULL OR delivery_problem IS DISTINCT FROM sqlc.narg('problem')::text);
 
 -- name: DiscardUpload :execrows
 DELETE FROM files WHERE id = $1 AND completed_at IS NULL;
