@@ -114,6 +114,17 @@ func TestAFewLateOnesComeOneByOneAndQuietly(t *testing.T) {
 	})
 }
 
+func TestAFewLateOnesNameTheirDeviceAndDoNotComeBackToIt(t *testing.T) {
+	inBubble(t, func(t *testing.T, a announced) {
+		a.arrive(t, 0, arrivedOften("Chat", mostAlone, time.Hour)...)
+		for _, message := range a.after(t, settleAfterLast, mostAlone) {
+			if message.Title != "phone: Chat" || message.ExcludeDeviceID != phone.DeviceID || message.Data["deviceId"] != phone.DeviceID {
+				t.Fatalf("pushed %+v", message)
+			}
+		}
+	})
+}
+
 func TestFreshOnesRingAlsoDuringACatchUp(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		a.arrive(t, 4000, arrivedOften("Mail", 100, 9*time.Hour)...)

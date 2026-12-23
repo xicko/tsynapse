@@ -62,7 +62,7 @@ func (c *catchUp) fitsAlone() bool {
 
 func (c *catchUp) takeAlone() []arrival {
 	taken := c.alone
-	*c = catchUp{shownAlone: c.shownAlone + len(taken)}
+	*c = catchUp{sender: c.sender, shownAlone: c.shownAlone + len(taken)}
 	return taken
 }
 
