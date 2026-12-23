@@ -206,7 +206,8 @@ impl Keeper {
         orders: &mut watch::Receiver<Order>,
     ) -> ControlFlow<(), String> {
         self.report(Status::Starting);
-        let environment = launch.environment(env::vars_os(), self.home.as_deref());
+        let app = mirror::program();
+        let environment = launch.environment(env::vars_os(), self.home.as_deref(), app.as_deref());
         let mut process = match Process::start(&self.binary, launch.command(), environment) {
             Ok(process) => process,
             Err(error) => return ControlFlow::Continue(error.to_string()),

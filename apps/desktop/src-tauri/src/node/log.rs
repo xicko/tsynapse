@@ -116,6 +116,8 @@ mod tests {
 
     const NODE: &str = include_str!("../../../../../server/internal/node/node.go");
     const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
+    const NOTIFICATIONS: &str =
+        include_str!("../../../../../server/internal/node/notifications/notifications.go");
 
     #[test]
     fn the_node_still_says_what_is_read_here() {
@@ -152,7 +154,7 @@ mod tests {
                 r#"{{"level":"WARN","msg":"a capability is off","capability":"{capability}","reason":"{reason}"}}"#
             )
         };
-        let mut reader = Reader::default();
+        let mut reader = Reader::new("node");
         for line in [
             off("adb", "adb was not found"),
             off("notifications", "the bus closed"),

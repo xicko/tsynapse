@@ -26,6 +26,7 @@ fn start_with(
         home: None,
         start_at_login: false,
         updates: false,
+        system: "linux",
         version: "1.2.3".into(),
         show_message: Box::new(show_message),
     })

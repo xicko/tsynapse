@@ -7,7 +7,6 @@ use std::{
 
 use crate::settings::Settings;
 
-const NOTIFICATIONS: &str = "notifications";
 const TOOLS: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
 const TOOLS_AT_HOME: [&str; 4] = [
     ".local/bin",
@@ -20,6 +19,7 @@ const TOOLS_AT_HOME: [&str; 4] = [
 pub struct Launch {
     command: &'static str,
     variables: Vec<(&'static str, String)>,
+    reads_notifications: bool,
 }
 
 impl Launch {
@@ -36,10 +36,17 @@ impl Launch {
                 capabilities.push("agent");
                 variables.push(("TSYN_AGENT_ROOTS", settings.agent_folders.join(",")));
             }
+            if settings.mirror {
+                capabilities.push("notifications");
+                reads_notifications = true;
+            }
             variables.push(("TSYN_HUB_DEVICE", device));
         }
         variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
-        Some(Self::new("node", hub, variables))
+        Some(Self {
+            reads_notifications,
+            ..Self::new("node", hub, variables)
+        })
     }
 
     pub fn news(settings: &Settings) -> Option<Self> {
@@ -54,7 +61,11 @@ impl Launch {
             ("TSYN_NODE_STOP_WITH_INPUT", "true".into()),
             ("TSYN_LOG_LEVEL", "info".into()),
         ]);
-        Self { command, variables }
+        Self {
+            command,
+            variables,
+            reads_notifications: false,
+        }
     }
 
     pub fn command(&self) -> &'static str {
@@ -76,7 +87,7 @@ impl Launch {
         for (name, value) in &self.variables {
             environment.insert(name.into(), value.into());
         }
-        if let Some(app) = app.filter(|_| self.capabilities.contains(&NOTIFICATIONS)) {
+        if let Some(app) = app.filter(|_| self.reads_notifications) {
             environment.insert("TSYN_NOTIFICATION_READER".into(), app.into());
         }
         environment
@@ -181,7 +192,11 @@ mod tests {
         assert_eq!(launch.command(), "news");
         assert_eq!(Launch::news(&everything_else_changed), Some(launch.clone()));
         let names: Vec<_> = launch
-            .environment([("TSYN_HUB_DEVICE".into(), "nOTHER9CNTRL".into())], None)
+            .environment(
+                [("TSYN_HUB_DEVICE".into(), "nOTHER9CNTRL".into())],
+                None,
+                Some(Path::new("/apps/tsynapse")),
+            )
             .into_keys()
             .filter(|name| belongs_to_tsyn(name))
             .collect();
@@ -211,7 +226,7 @@ mod tests {
     #[test]
     fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
         let capabilities = |settings: Settings| {
-            let environment = Launch::node(&settings).unwrap().environment([], None);
+            let environment = Launch::node(&settings).unwrap().environment([], None, None);
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_AGENT_ROOTS"),
@@ -296,7 +311,7 @@ mod tests {
     fn notifications_are_only_read_when_that_is_on() {
         let app = Path::new("/apps/tsynapse");
         let read = |settings: Settings| {
-            let environment = Launch::plan(&settings)
+            let environment = Launch::node(&settings)
                 .unwrap()
                 .environment([], None, Some(app));
             (
@@ -369,9 +384,10 @@ mod tests {
         for name in ["PATH", "Path"] {
             let inherited = [(name, &system), ("ANDROID_HOME", &sdk)]
                 .map(|(name, value)| (name.into(), value.into()));
-            let environment = Launch::node(&settings())
-                .unwrap()
-                .environment(inherited, Some(home.path()));
+            let environment =
+                Launch::node(&settings())
+                    .unwrap()
+                    .environment(inherited, Some(home.path()), None);
             let paths: Vec<_> = environment
                 .iter()
                 .filter(|(name, _)| name.eq_ignore_ascii_case("PATH"))

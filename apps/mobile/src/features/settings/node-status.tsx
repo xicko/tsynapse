@@ -17,7 +17,12 @@ type Lack = NodeReport['missing'][number];
 
 const nameOf = (capability: string) => capabilityNames[capability] ?? capability;
 
-function describe(status: ProgramStatus): string {
+function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
+  const working = capabilities.filter((name) => missing.every((lack) => lack.capability !== name));
+  return working.map(nameOf).join(', ') || 'nothing';
+}
+
+function describe(status: ProgramStatus, missing: readonly Lack[]): string {
   switch (status.state) {
     case 'off':
       return 'This computer offers nothing to the hub.';
@@ -39,10 +44,12 @@ function colorOf(status: ProgramStatus) {
   return hasProblem(status) ? '$red10' : '$color10';
 }
 
-function StatusText({ status }: { readonly status: ProgramStatus }) {
+type StatusProps = { readonly status: ProgramStatus; readonly missing?: readonly Lack[] };
+
+function StatusText({ status, missing = [] }: StatusProps) {
   return (
     <Text fontSize="$2" color={colorOf(status)} aria-live="polite">
-      {describe(status)}
+      {describe(status, missing)}
     </Text>
   );
 }
@@ -66,7 +73,7 @@ function WithheldText() {
 export function NodeStatusText({ report }: { readonly report: NodeReport }) {
   return (
     <YStack gap="$1">
-      <StatusText status={report.status} />
+      <StatusText status={report.status} missing={report.missing} />
       {report.status.state === 'linked' ? <WithheldText /> : null}
       <Lacks label="Not available" lacks={report.missing} />
     </YStack>

@@ -8,6 +8,7 @@ use crate::{
     comeback::Comeback,
     desktop::{Desktop, View},
     error::{Error, Result},
+    mirror,
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,

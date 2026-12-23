@@ -5,6 +5,7 @@ import { findShell } from '@/desktop/shell';
 import { AgentFolders } from './agent-folders';
 import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
+import { MirrorNotifications } from './mirror-notifications';
 import { NewsProblem, NodeStatusText } from './node-status';
 
 type DesktopProps = {
