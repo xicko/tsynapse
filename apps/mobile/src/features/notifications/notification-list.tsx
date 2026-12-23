@@ -15,6 +15,13 @@ const nothingFound = {
   message: 'Change or clear the filters to see more notifications.',
 };
 
+function countNew(waiting: number, late: number): string {
+  const notifications = waiting === 1 ? 'notification' : 'notifications';
+  if (late === 0) return `${waiting} new ${notifications}`;
+  if (late === waiting) return `${late} older ${notifications} arrived`;
+  return `${waiting} new ${notifications}, ${late} of them older`;
+}
+
 type NotificationListProps = {
   readonly query: FilterQuery;
   readonly now: number;
@@ -30,7 +37,7 @@ export function NotificationList({ query, now, deviceName, onOpen }: Notificatio
       loading="Loading notifications…"
       failed="Could not load notifications"
       empty={filtered ? nothingFound : nothingYet}
-      countNew={(waiting) => `${waiting} new notification${waiting === 1 ? '' : 's'}`}
+      countNew={countNew}
       gap={2}
       renderItem={(notification, { first, last }) => (
         <NotificationRow

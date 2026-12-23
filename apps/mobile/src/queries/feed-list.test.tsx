@@ -35,9 +35,10 @@ function pageOf({ query }: FakeRequest) {
   };
 }
 
-function Feed() {
+function Feed({ itemsComeLate = false }: { readonly itemsComeLate?: boolean }) {
   const { api } = useHub();
   const feed = useFeed<Note>({
+    itemsComeLate,
     queryKey: ['notes', 'list'],
     fetchPage: (cursor, signal): Promise<Page<Note>> =>
       unwrap(api.GET('/notes', { params: { query: { cursor } }, signal })),
@@ -48,7 +49,7 @@ function Feed() {
       loading="Loading notes…"
       failed="Could not load notes"
       empty={{ title: 'No notes yet', message: 'Write one.' }}
-      countNew={(waiting) => `${waiting} new`}
+      countNew={(waiting, late) => (late > 0 ? `${waiting} new, ${late} older` : `${waiting} new`)}
       gap={2}
       renderItem={({ id }) => <Text testID="row">{id}</Text>}
     />
@@ -84,14 +85,14 @@ beforeEach(() => {
 
 afterEach(() => jest.useRealTimers());
 
-async function open() {
-  renderWithHub(hub, <Feed />);
+async function open(feed = <Feed />) {
+  renderWithHub(hub, feed);
   await waitFor(() => expect(shown()).toBe('ihg'));
   await hub.connect();
 }
 
-async function openTwoPages() {
-  await open();
+async function openTwoPages(feed = <Feed />) {
+  await open(feed);
   await scrollTo(400);
   reachEnd();
   await waitFor(() => expect(shown()).toBe('ihgfed'));
@@ -152,6 +153,41 @@ test('reads on until it meets the known items when many arrived at once', async 
   fireEvent.press(await screen.findByRole('button', { name: '4 new' }));
   await waitFor(() => expect(shown()).toBe('mlkjihgfed'));
   expect(requests()).toBe(before + 2);
+});
+
+test('late items wait like new ones, so the rows on the screen stay where they are', async () => {
+  stored = Array.from('zxvtrpnlj');
+  renderWithHub(hub, <Feed itemsComeLate />);
+  await waitFor(() => expect(shown()).toBe('zxv'));
+  await hub.connect();
+  await scrollTo(400);
+  reachEnd();
+  await waitFor(() => expect(shown()).toBe('zxvtrp'));
+
+  stored = Array.from('~zyxvutrqpnlj');
+  announce('~');
+  const jump = await screen.findByRole('button', { name: '2 new, 1 older' });
+  expect(shown()).toBe('zxvtrp');
+  reachEnd();
+  await waitFor(() => expect(shown()).toBe('zxvtrpnlj'));
+
+  fireEvent.press(jump);
+  await waitFor(() => expect(shown()).toBe('~zy'));
+  reachEnd();
+  await waitFor(() => expect(shown()).toBe('~zyxvu'));
+  reachEnd();
+  await waitFor(() => expect(shown()).toBe('~zyxvutrq'));
+});
+
+test('late items take their place at once when nobody is reading further down', async () => {
+  await open(<Feed itemsComeLate />);
+  stored = Array.from('ihgfedcba').filter((id) => id !== 'h');
+  announce('i');
+  await waitFor(() => expect(shown()).toBe('igf'));
+  stored = Array.from('ihgfedcba');
+  announce('i');
+  await waitFor(() => expect(shown()).toBe('ihg'));
+  expect(screen.queryByRole('button', { name: /older$/ })).toBeNull();
 });
 
 test('an item that was deleted while it marked the position does not move the list', async () => {

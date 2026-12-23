@@ -20,7 +20,7 @@ type FeedListProps<Item> = {
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
-  readonly countNew: (waiting: number) => string;
+  readonly countNew: (waiting: number, late: number) => string;
   readonly renderItem: (item: Item, place: RowPlace) => ReactElement;
   readonly newestAt?: 'top' | 'bottom';
   readonly gap: number;
@@ -36,7 +36,7 @@ export function FeedList<Item extends FeedItem>({
   newestAt = 'top',
   gap,
 }: FeedListProps<Item>) {
-  const { items, waiting, error, refetch, loadOlder, loadingOlder, olderFailed } = feed;
+  const { items, waiting, late, error, refetch, loadOlder, loadingOlder, olderFailed } = feed;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const upwards = newestAt === 'bottom';
 
@@ -94,7 +94,7 @@ export function FeedList<Item extends FeedItem>({
             icon={upwards ? ArrowDown : ArrowUp}
             onPress={feed.showNewest}
           >
-            {countNew(waiting)}
+            {countNew(waiting, late)}
           </Button>
         ) : null}
       </View>

@@ -15,12 +15,14 @@ const olderRetries = 2;
 type FeedOptions<Item> = {
   readonly queryKey: QueryKey;
   readonly fetchPage: (cursor: string | undefined, signal?: AbortSignal) => Promise<Page<Item>>;
+  readonly itemsComeLate?: boolean;
 };
 
 export type FeedView<Item> = {
   readonly list: RefObject<FlatList<Item> | null>;
   readonly items: readonly Item[] | undefined;
   readonly waiting: number;
+  readonly late: number;
   readonly error: Error | null;
   readonly refetch: QueryState<readonly Item[]>['refetch'];
   readonly followScroll: (offset: number) => void;
@@ -33,10 +35,12 @@ export type FeedView<Item> = {
 export function useFeed<Item extends FeedItem>({
   queryKey,
   fetchPage,
+  itemsComeLate = false,
 }: FeedOptions<Item>): FeedView<Item> {
   const queryClient = useQueryClient();
   const list = useRef<FlatList<Item>>(null);
   const keepsOlder = useRef(false);
+  const mayLackLateItems = useRef(false);
   const readFeed = () => queryClient.getQueryData<Feed<Item>>(queryKey);
   const appendOlder = (cursor: string, page: Page<Item>) => {
     const feed = readFeed();
@@ -49,6 +53,7 @@ export function useFeed<Item extends FeedItem>({
     queryKey,
     queryFn: async ({ signal }): Promise<Feed<Item>> => {
       const pages = [await fetchPage(undefined, signal)];
+      mayLackLateItems.current = itemsComeLate && keepsOlder.current;
       while (keepsOlder.current && pages.length < mostCatchUpPages) {
         const known = readFeed();
         const joined = known ? joinNewest(pages, known) : { pages };
@@ -72,18 +77,21 @@ export function useFeed<Item extends FeedItem>({
     retry: (failures, error) => failures < olderRetries && isWorthRetrying(error),
   });
 
-  const { items, waiting, reading, followScroll, release } = useHeldItems(newest.data);
+  const { items, waiting, late, reading, followScroll, release } = useHeldItems(newest.data);
+  const { refetch } = newest;
 
   useEffect(() => {
     keepsOlder.current = reading;
-  }, [reading]);
+    if (!reading && mayLackLateItems.current) void refetch();
+  }, [reading, refetch]);
 
   return {
     list,
     items,
     waiting,
+    late,
     error: newest.error,
-    refetch: newest.refetch,
+    refetch,
     followScroll,
     showNewest: () => {
       release();

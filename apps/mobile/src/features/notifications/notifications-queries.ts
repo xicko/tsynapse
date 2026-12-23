@@ -18,6 +18,7 @@ export function useNotifications(filter: FilterQuery) {
   const { api } = useHub();
   return useFeed<Notification>({
     queryKey: notificationKeys.list(filter),
+    itemsComeLate: true,
     fetchPage: (cursor, signal): Promise<Page<Notification>> =>
       unwrap(
         api.GET('/notifications', {
