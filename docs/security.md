@@ -140,7 +140,9 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for 24 hours in a file that only the app can read and that no backup contains. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps.
 - A computer keeps unsent notifications for 24 hours in the memory of the node only, never on disk. Their text is never logged, also not when the hub refuses one.
-- On Linux the node sees every notification that the user's desktop shows, because the session bus lets every program of the user do that. It reads no other message on the bus.
+- On Linux the node sees every notification that a program sends to the user's desktop, also one that the desktop hides, because the session bus lets every program of the user do that. It asks the bus for nothing else, and passes over a call that goes to another program. The name of the app is what the program says, like on the desktop.
+- One program or one computer cannot flood the others: a computer sends 30 notifications at once and one more every 2 seconds, and the hub refuses more than 60 at once.
+- A device cannot hide the notifications of another one by sending something that looks like a part of them. Only what mostly repeats a push is left out.
 - The database in which macOS keeps its notifications is not read. That would need full access to the disk and is not meant for apps.
 - The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.

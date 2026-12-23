@@ -71,11 +71,13 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 | Windows | The node starts the desktop app as `tsynapse read-notifications` and reads its output. It asks `UserNotificationListener` every 5 seconds and says only what is new |
 | macOS   | Not possible. No app may read the notifications of another one, and the app says so                                                                                  |
 
-- **The node reads for as long as it runs**, also while the hub is away. At most 200 notifications wait in memory for at most 24 hours, with the time at which they were shown. A notification leaves the queue when the hub has answered, so a lost answer sends it again and the hub recognises it.
+- **The node reads for as long as it runs**, also while the hub is away. At most 200 notifications wait in memory for at most 24 hours, with the time at which they were shown. When there are more, the oldest one leaves of the app that has the most waiting. A notification leaves the queue when the hub has answered, so a lost answer sends it again and the hub recognises it.
+- **A computer sends 30 at once** and one more every 2 seconds. The rest waits in its queue. The hub answers `unavailable` to a computer that sends more than 60 at once, and also while its database is away, so the order stays.
 - **When reading stops**, for example because the bus restarts or Windows withdraws its consent, the node says why, tries again after 1 second and then up to every minute. What was shown in the meantime is not sent, also not what Windows still has in its list.
-- **Never sent:** notifications of tsynapse, tsync and ntfy, also those that a linked phone or a browser shows; transient ones; progress and volume bars; empty ones; and the same one shown again within 10 minutes.
-- **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification that repeats the title and the text of one is a duplicate, and so is everything that comes from the page of the ntfy server.
-- **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site.
+- **Never sent:** notifications of tsynapse, tsync and ntfy, also those that a linked phone or a browser shows; transient ones; progress and volume bars; empty ones; and those above 16 MiB, pictures included. On Linux also those with an open file in them and those that go to another program than the one that shows notifications.
+- **A notification that changes** is compared with what it showed before. It is not sent when it says the same within 10 minutes, or when it holds a percentage and only its numbers change. The first step of a download is therefore sent, and so is its end. Windows does not say what changed: there a notification counts as changed when an older one of the same app goes away at the same time. The hub also takes two with the same text within 30 seconds for one, like for phones.
+- **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification is a duplicate when the title and the text of a push make up at least half of it, or when it comes from the page of the ntfy server.
+- **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
 - **Aliases of apps** join copies of an Android app and do not apply here.
 
 ## Terminals
