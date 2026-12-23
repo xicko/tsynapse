@@ -29,7 +29,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery, mirror its own notifications and send wake packets. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
+- Every computer that may call the hub may link as a node, report its battery, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
 - Trust works in both directions. A node that is not listed gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
 - **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
@@ -98,6 +98,20 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 - A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
 - macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic while Tailscale is connected. The page cannot check that, only the node does. Without Tailscale the page shows what answers at the address of the hub.
 - Updates stay off until the owner adds a signing key. See `apps/desktop/README.md`.
+
+## Receiving files
+
+A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices and writes them to `TSYN_RECEIVE_DIR`. It is off by default. In the desktop app the owner turns it on by choosing the folder in the folder picker of the system, and another hub turns it off again.
+
+- **The node listens only while a file is expected**, and only on a Tailscale address of its own. `TSYN_RECEIVE_PORT` fixes the port, for a firewall or an access rule of the tailnet. Without it the system picks a free one.
+- **A sender passes three checks**: Tailscale `WhoIs` names the device that the hub introduced, the request has the key of the introduction, and the `Host` header is the address that was introduced. An introduction is for one file with a fixed name, size and hash. Everybody else gets 404.
+- **The sender checks the computer too.** Each answer carries a second key that only the hub, the sender and the computer know. The app sends no content before it has seen that key.
+- **Any page may ask, but not without the key.** The listener allows every origin, because the desktop app and pages of the hub have different ones. There are no cookies, and the key is never in a URL.
+- **The name is a label.** The node removes path parts, control and direction-changing characters, and what Windows reserves, and shortens long names. A file with the same name gets a number. Nothing is ever replaced.
+- **The content cannot leave the folder**, also not through a symbolic link in it. It is written to a hidden file with access for the owner only, and gets its name after its hash fits. It is never executable.
+- **Limits:** 64 GiB per file, 32 expected files, and 1 GiB of the disk stays free.
+- The hub never sees the content of a file that went straight. Keys are never logged.
+- **The file is not marked as downloaded.** macOS and Windows do not warn before such a file is opened, as they do for a download of a browser.
 
 ## Requests the hub makes
 

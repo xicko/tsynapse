@@ -15,9 +15,7 @@ flowchart LR
 There is one server program, `tsyn`, with two main modes.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, drive ADB, open a terminal or run a coding agent. It dials the hub, so a computer never opens a port.
-
-A third mode, `tsyn news`, belongs to the desktop app. See [Apps](#apps).
+- **`tsyn node`** runs on every computer that should do something: report its battery, send wake-on-LAN packets, drive ADB, open a terminal, run a coding agent or receive files. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
@@ -62,26 +60,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - When not a single byte arrived for 20 seconds, a side tests the link with the request `link.test`. No side serves that method, so the answer is the error `unknown_method`. The link ends when nothing arrives within 10 seconds after the request was written.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
-
-## Notifications of a computer
-
-A computer sends its notifications with `notifications.mirror` over the node link. The hub treats them like those of a phone: the same block rules, the same check for repeats, the same list and push. The capability `notifications` is off until it is named in `TSYN_NODE_CAPABILITIES`, which the switch in the desktop app does.
-
-| System  | How they are read                                                                                                                                                    |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux   | The node becomes a monitor of the session bus and reads the calls `org.freedesktop.Notifications.Notify` and `org.gtk.Notifications.AddNotification`                   |
-| Windows | The node starts the desktop app as `tsynapse read-notifications` and reads its output. It asks `UserNotificationListener` every 5 seconds and says only what is new |
-| macOS   | Not possible. No app may read the notifications of another one, and the app says so                                                                                  |
-
-- **The node reads for as long as it runs**, also while the hub is away. At most 200 notifications wait in memory for at most 24 hours, with the time at which they were shown. When there are more, the oldest one leaves of the app that has the most waiting. A notification leaves the queue when the hub has answered, so a lost answer sends it again and the hub recognises it.
-- **A computer sends 30 at once** and one more every 2 seconds. The rest waits in its queue. The hub answers `unavailable` to a computer that sends more than 60 at once, and also while its database is away, so the order stays.
-- **When reading stops**, for example because the bus restarts or Windows withdraws its consent, the node says why, tries again after 1 second and then up to every minute. What was shown in the meantime is not sent, also not what Windows still has in its list.
-- **Never sent:** notifications of tsynapse, tsync and ntfy, also those that a linked phone or a browser shows; transient ones; progress and volume bars; empty ones; and those above 16 MiB, pictures included. On Linux also those with an open file in them and those that go to another program than the one that shows notifications.
-- **A notification that changes** is compared with what it showed before. It is not sent when it says the same within 10 minutes, or when it holds a percentage and only its numbers change. The first step of a download is therefore sent, and so is its end. Windows does not say what changed: there a notification counts as changed when an older one of the same app goes away at the same time. The hub also takes two with the same text within 30 seconds for one, like for phones.
-- **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification is a duplicate when the title and the text of a push make up at least half of it, or when it comes from the page of the ntfy server.
-- **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
-- **Aliases of apps** join copies of an Android app and do not apply here.
+The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `wake` and `files` are open to every node, the others need [trust](security.md#nodes).
 
 ## Terminals
 
@@ -121,6 +100,26 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **Space is promised when an upload starts.** The hub counts what unfinished uploads still need and keeps 1 GiB free. `GET /file-space` reports the rest as `availableBytes`. After an hour without progress an upload loses the promise but keeps its content, and goes on if there is still room.
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
 - **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
+
+### Straight to a computer
+
+A file can be for one computer. If that computer runs a node with `files`, the sender gives it the content directly and the hub only introduces them.
+
+| From | To | Way |
+|---|---|---|
+| any app: phone, browser, desktop | a connected computer that receives files | straight, else through the hub |
+| any app | such a computer that is not connected | the hub keeps it until the computer is back |
+| a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
+| any device | a phone, a browser or every device | through the hub, because nothing listens there |
+
+1. The app sends name, size and SHA-256 to `POST /upload-introductions`. The hub tells the node with `files.expect` who will send what, and answers with the address of the computer, an upload id and two keys. The first key proves the sender, the second one proves the computer.
+2. The app asks the computer for the offset and sends chunks, with the same requests that the hub takes for `/uploads/{uploadId}`. After the last chunk the computer compares the hash and gives the file its name.
+3. If any step fails, the app uploads the file to the hub with the same `Idempotency-Key` and the computer as `recipientId`. The hub nudges the node with `files.look`, and the node asks for waiting files, fetches them and reports the result. The row of the transfer says which way was used.
+
+- **A computer that has the file does not store it twice.** The key of the introduction is also the key of the upload. When only the last answer was lost, the node recognises the file on the hub and reports it as delivered. It remembers finished files for 7 days in memory, so a restart in just that moment can leave a second copy.
+- **The way is chosen once per transfer.** After the first failure the rest goes to the hub, from the first byte, because the hub has none of the content yet.
+- **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. The port is open only in between.
+- **A delivered file stays on the hub** as long as the sender asked for, and other devices see it in the list. It sends no push message.
 
 ## Coding agents
 

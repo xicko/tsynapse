@@ -84,9 +84,10 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 - **`on-device/`** is all that touches files. A `.web.ts` file next to the native one does the same with what a browser can do: it cannot reopen a file after a reload, so the owner chooses it again and the hash decides whether it is the same one.
 - **A cancelled upload stays saved**, but out of sight, until the hub has answered. The hub may already have the whole file, and then the app says so.
 - **A browser tab shows only its own uploads** and those that no open tab holds. `on-device/tab-claims.web.ts` asks the other tabs.
+- **A file for one computer** goes there straight when it can. `send-file.ts` tries `send-direct.ts` and then `send-upload.ts`, and both send with `send-chunks.ts`. The record keeps the way in `way`. The row of a sent file stays until it is dismissed, because it says which way was used.
 - **`problems.ts`** turns an error into what the owner reads and what helps: continue, start again, or choose the file again.
 
-In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it, and `afterCreate` loses the answer to a new upload.
+In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it, and `afterCreate` loses the answer to a new upload. `testing/fake-computer.ts` is a computer that receives files at its own address.
 
 ## The web export on an old Mac
 
