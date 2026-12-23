@@ -37,7 +37,12 @@ func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList],
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[ProgramList]{Body: ProgramList{Version: described.Version, Items: append([]Program{}, described.Programs...)}}, nil
+	return &core.Output[ProgramList]{Body: ProgramList{
+		Version:   described.Version,
+		Items:     append([]Program{}, described.Programs...),
+		Statement: described.Statement,
+		Signature: described.Signature,
+	}}, nil
 }
 
 func (s *Service) download(_ context.Context, input *ProgramInput) (*huma.StreamResponse, error) {

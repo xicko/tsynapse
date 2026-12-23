@@ -23,6 +23,9 @@ type Program struct {
 type ProgramList struct {
 	Version string    `json:"version" doc:"The release that the programs belong to"`
 	Items   []Program `json:"items" nullable:"false"`
+
+	Statement string `json:"statement,omitempty" doc:"The signed text. A computer trusts this one and not the list. Absent when the release is not signed"`
+	Signature string `json:"signature,omitempty" doc:"Ed25519, as base64, made on the computer that built the release"`
 }
 
 type ProgramInput struct {

@@ -2554,6 +2554,10 @@ export interface components {
     };
     readonly ProgramList: {
       readonly items: readonly components['schemas']['Program'][];
+      /** @description Ed25519, as base64, made on the computer that built the release */
+      readonly signature?: string;
+      /** @description The signed text. A computer trusts this one and not the list. Absent when the release is not signed */
+      readonly statement?: string;
       /** @description The release that the programs belong to */
       readonly version: string;
     };

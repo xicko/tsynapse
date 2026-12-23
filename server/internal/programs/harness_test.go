@@ -19,6 +19,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/release"
+	"github.com/xicko/tsynapse/server/internal/release/releasetest"
 )
 
 const hubDevice = "nHUB1CNTRL"
@@ -51,9 +53,15 @@ func contentOf(name string) []byte {
 	return []byte("#!/bin/sh\nPROGRAM_NAME=" + name + "\n" + recorder[len("#!/bin/sh\n"):])
 }
 
-func release(t *testing.T, programs []Program) string {
+func releaseOf(t *testing.T, programs []Program) string {
 	t.Helper()
-	directory := t.TempDir()
+	directory, _ := signedReleaseOf(t, programs)
+	return directory
+}
+
+func signedReleaseOf(t *testing.T, programs []Program) (directory string, described manifest) {
+	t.Helper()
+	directory = t.TempDir()
 	for index := range programs {
 		content := contentOf(programs[index].Name)
 		sum := sha256.Sum256(content)
@@ -61,8 +69,18 @@ func release(t *testing.T, programs []Program) string {
 		programs[index].SizeBytes = int64(len(content))
 		write(t, filepath.Join(directory, programs[index].Name), content, 0o644)
 	}
-	writeManifest(t, directory, manifest{Version: "1.2.3", Programs: programs})
-	return directory
+	described = signed(t, releasetest.NewKey(t), programs)
+	writeManifest(t, directory, described)
+	return directory, described
+}
+
+func signed(t *testing.T, key releasetest.Key, programs []Program) manifest {
+	t.Helper()
+	statement := release.Release{Version: "1.2.3", BuiltAt: 1_766_534_400}
+	for _, program := range programs {
+		statement.Programs = append(statement.Programs, release.Program(program))
+	}
+	return manifest{Version: statement.Version, Programs: programs, PublicKey: key.Public, Signed: key.Sign(t, statement)}
 }
 
 func writeManifest(t *testing.T, directory string, described manifest) {

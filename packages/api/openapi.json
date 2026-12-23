@@ -3115,6 +3115,14 @@
             },
             "type": "array"
           },
+          "signature": {
+            "description": "Ed25519, as base64, made on the computer that built the release",
+            "type": "string"
+          },
+          "statement": {
+            "description": "The signed text. A computer trusts this one and not the list. Absent when the release is not signed",
+            "type": "string"
+          },
           "version": {
             "description": "The release that the programs belong to",
             "type": "string"

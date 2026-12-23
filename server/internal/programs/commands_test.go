@@ -22,7 +22,7 @@ func TestTheCommandsAreThoseOfTheHubScript(t *testing.T) {
 		}
 		return values.Replace(found[1])
 	}
-	answer := get(t, serveFrom(t, release(t, everyProgram())), "hub.example.ts.net:7420", "/install-commands")
+	answer := get(t, serveFrom(t, releaseOf(t, everyProgram())), "hub.example.ts.net:7420", "/install-commands")
 	var commands Commands
 	if err := json.Unmarshal(answer.Body.Bytes(), &commands); err != nil || answer.Code != http.StatusOK {
 		t.Fatalf("%d %s, %v", answer.Code, answer.Body, err)
@@ -36,7 +36,7 @@ func TestTheCommandsAreThoseOfTheHubScript(t *testing.T) {
 }
 
 func TestThereAreNoCommandsForAnAddressThatOnlyWorksHere(t *testing.T) {
-	served := release(t, everyProgram())
+	served := releaseOf(t, everyProgram())
 	if answer := get(t, serveFrom(t, served), "127.0.0.1:7420", "/install-commands"); answer.Code != http.StatusConflict {
 		t.Errorf("status = %d, want %d", answer.Code, http.StatusConflict)
 	}

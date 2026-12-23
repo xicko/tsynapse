@@ -9,7 +9,7 @@ MONTEREY_GO := 1.26.12
 MONTEREY_TAILSCALE := v1.102.5
 MONTEREY := GOTOOLCHAIN=go$(MONTEREY_GO) go
 MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm64
-NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/node/... ./internal/nodelink
+NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
 .PHONY: build check cross current generate hub lint test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln

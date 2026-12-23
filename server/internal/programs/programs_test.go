@@ -8,13 +8,14 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/release/releasetest"
 )
 
 const hubHost = "hub.example.ts.net:7420"
 
 func TestTheHubListsAndGivesOutItsPrograms(t *testing.T) {
 	t.Parallel()
-	handler := serveFrom(t, release(t, everyProgram()))
+	handler := serveFrom(t, releaseOf(t, everyProgram()))
 	response := get(t, handler, hubHost, "/programs")
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	listed := coretest.Decode[ProgramList](t, response.Body.Bytes())
@@ -35,7 +36,7 @@ func TestTheHubListsAndGivesOutItsPrograms(t *testing.T) {
 
 func TestOnlyListedProgramsAreGivenOut(t *testing.T) {
 	t.Parallel()
-	directory := release(t, everyProgram())
+	directory := releaseOf(t, everyProgram())
 	write(t, filepath.Join(directory, "tsyn-secret"), []byte("not listed"), 0o600)
 	handler := serveFrom(t, directory)
 	for _, name := range []string{"tsyn-secret", "programs.json", "..%2fprograms.json", "tsyn-linux-arm64%00", "tsyn-plan9-amd64"} {
@@ -46,7 +47,7 @@ func TestOnlyListedProgramsAreGivenOut(t *testing.T) {
 func TestAProgramIsNotReadOutsideItsFolder(t *testing.T) {
 	t.Parallel()
 	programs := everyProgram()
-	directory := release(t, programs)
+	directory := releaseOf(t, programs)
 	outside := filepath.Join(t.TempDir(), "secret")
 	write(t, outside, []byte("secret"), 0o600)
 	path := filepath.Join(directory, programs[0].Name)
@@ -101,9 +102,59 @@ func TestAnEntryThatCouldChangeTheScriptIsRefused(t *testing.T) {
 	}
 }
 
+func TestASignedListGoesOnAsItIs(t *testing.T) {
+	t.Parallel()
+	directory, described := signedReleaseOf(t, everyProgram())
+	response := get(t, serveFrom(t, directory), hubHost, "/programs")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	listed := coretest.Decode[ProgramList](t, response.Body.Bytes())
+	if listed.Statement != described.Statement || listed.Signature != described.Signature {
+		t.Fatalf("listed %+v", listed)
+	}
+	if strings.Contains(response.Body.String(), described.PublicKey) {
+		t.Fatal("the list names the key that a computer should learn only when it is installed")
+	}
+}
+
+func TestAReleaseWithoutASignatureCanStillBeInstalled(t *testing.T) {
+	t.Parallel()
+	directory, described := signedReleaseOf(t, everyProgram())
+	writeManifest(t, directory, manifest{Version: described.Version, Programs: described.Programs})
+	handler := serveFrom(t, directory)
+	listed := coretest.Decode[ProgramList](t, get(t, handler, hubHost, "/programs").Body.Bytes())
+	if listed.Version != described.Version || listed.Statement != "" || listed.Signature != "" {
+		t.Fatalf("listed %+v", listed)
+	}
+	if script := get(t, handler, hubHost, "/install.sh"); !strings.Contains(script.Body.String(), "\nrelease_key=''\n") {
+		t.Fatalf("the script starts with %.300s", script.Body)
+	}
+}
+
+func TestASignatureOfSomethingElseIsRefused(t *testing.T) {
+	t.Parallel()
+	_, described := signedReleaseOf(t, everyProgram())
+	other := signed(t, releasetest.NewKey(t), described.Programs)
+	fewer := signed(t, releasetest.NewKey(t), described.Programs[1:])
+	fewer.Programs = described.Programs
+	for name, change := range map[string]func(*manifest){
+		"a key that is none":         func(m *manifest) { m.PublicKey = "'; id; '" },
+		"the key of somebody else":   func(m *manifest) { m.PublicKey = other.PublicKey },
+		"no signature":               func(m *manifest) { m.Signature = "" },
+		"another version":            func(m *manifest) { m.Version = "1.2.4" },
+		"a signature of other files": func(m *manifest) { *m = fewer },
+	} {
+		changed := described
+		change(&changed)
+		if err := changed.validate(); err == nil {
+			t.Errorf("%s is valid", name)
+		}
+	}
+}
+
 func TestTheScriptNamesTheHubAsItWasReached(t *testing.T) {
 	t.Parallel()
-	handler := serveFrom(t, release(t, everyProgram()))
+	directory, described := signedReleaseOf(t, everyProgram())
+	handler := serveFrom(t, directory)
 	for host, want := range map[string][2]string{
 		hubHost:                    {"http://hub.example.ts.net:7420", hubDevice},
 		"hub.example.ts.net":       {"http://hub.example.ts.net:80", hubDevice},
@@ -112,12 +163,12 @@ func TestTheScriptNamesTheHubAsItWasReached(t *testing.T) {
 	} {
 		shell := get(t, handler, host, "/install.sh")
 		coretest.WantStatus(t, shell.Code, http.StatusOK)
-		if !strings.HasPrefix(shell.Body.String(), "#!/bin/sh\nhub_url='"+want[0]+"'\nhub_device='"+want[1]+"'\nversion='1.2.3'\nprograms='tsyn-") {
+		if !strings.HasPrefix(shell.Body.String(), "#!/bin/sh\nhub_url='"+want[0]+"'\nhub_device='"+want[1]+"'\nrelease_key='"+described.PublicKey+"'\nversion='1.2.3'\nprograms='tsyn-") {
 			t.Errorf("%s gets %.200s", host, shell.Body)
 		}
 		powerShell := get(t, handler, host, "/install.ps1")
 		coretest.WantStatus(t, powerShell.Code, http.StatusOK)
-		for _, line := range []string{"$hub_url = '" + want[0] + "'\n", "$hub_device = '" + want[1] + "'\n"} {
+		for _, line := range []string{"$hub_url = '" + want[0] + "'\n", "$hub_device = '" + want[1] + "'\n", "$release_key = '" + described.PublicKey + "'\n"} {
 			if !strings.Contains(powerShell.Body.String(), line) {
 				t.Errorf("%s gets no line %s", host, line)
 			}
@@ -127,7 +178,7 @@ func TestTheScriptNamesTheHubAsItWasReached(t *testing.T) {
 
 func TestAHostThatCouldChangeTheScriptIsRefused(t *testing.T) {
 	t.Parallel()
-	handler := serveFrom(t, release(t, everyProgram()))
+	handler := serveFrom(t, releaseOf(t, everyProgram()))
 	for _, host := range []string{"hub.example.ts.net:$(id)", "hub.example.ts.net:0", "hub.example.ts.net:99999", "hub.example.ts.net:80';id;'"} {
 		coretest.WantStatus(t, get(t, handler, host, "/install.sh").Code, http.StatusBadRequest)
 	}

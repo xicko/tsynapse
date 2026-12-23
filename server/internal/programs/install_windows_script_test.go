@@ -81,7 +81,7 @@ func TestTheWindowsScriptPassesTheOptionsOn(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%v: %s", err, output)
 			}
-			all := append([]string{"tsyn-windows-amd64.exe", "install", "--hub=" + server.URL, "--hub-device="}, want...)
+			all := append([]string{"tsyn-windows-amd64.exe", "install", "--hub=" + server.URL, "--hub-device=", "--release-key=" + keyIn(t, script)}, want...)
 			if got := machine.ran(t); !slices.Equal(got, all) {
 				t.Fatalf("ran %q, want %q", got, all)
 			}
@@ -105,7 +105,7 @@ func TestTheWindowsScriptAsksNoProxy(t *testing.T) {
 
 func TestTheWindowsScriptTellsWhatWentWrong(t *testing.T) {
 	t.Parallel()
-	directory := release(t, everyProgram())
+	directory := releaseOf(t, everyProgram())
 	server := httptest.NewServer(serveFrom(t, directory))
 	defer server.Close()
 	script := download(t, server, "/install.ps1")

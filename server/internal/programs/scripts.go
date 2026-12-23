@@ -91,6 +91,7 @@ func (i installScript) fill(address, device string, described manifest) string {
 	for _, value := range [][2]string{
 		{"hub_url", address},
 		{"hub_device", device},
+		{"release_key", described.PublicKey},
 		{"version", described.Version},
 		{"programs", described.lines()},
 	} {

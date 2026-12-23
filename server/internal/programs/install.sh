@@ -92,7 +92,7 @@ main() {
   fetch "$hub_url/api/v1/programs/$chosen" "$folder/tsyn" || fail 'the download did not finish, run the command again'
   [ "$(checksum_of "$folder/tsyn")" = "$expected" ] || fail 'the download is damaged, run the command again'
   chmod 700 "$folder/tsyn"
-  "$folder/tsyn" install --hub="$hub_url" --hub-device="$hub_device" "$@" </dev/null
+  "$folder/tsyn" install --hub="$hub_url" --hub-device="$hub_device" --release-key="$release_key" "$@" </dev/null
 }
 
 main "$@"

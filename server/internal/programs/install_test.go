@@ -12,7 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/release"
 )
 
 type computer struct {
@@ -87,7 +89,7 @@ func linux(processor string) map[string]string {
 
 func hubWith(t *testing.T, programs []Program) (*httptest.Server, string) {
 	t.Helper()
-	server := httptest.NewServer(serveFrom(t, release(t, programs)))
+	server := httptest.NewServer(serveFrom(t, releaseOf(t, programs)))
 	t.Cleanup(server.Close)
 	return server, scriptOf(t, server)
 }
@@ -115,29 +117,47 @@ func download(t *testing.T, server *httptest.Server, path string) string {
 	return string(content)
 }
 
-func TestTheScriptPicksTheProgramForTheComputer(t *testing.T) {
+func keyIn(t *testing.T, script string) string {
+	t.Helper()
+	_, after, isThere := strings.Cut(script, "release_key")
+	fields := strings.Split(after, "'")
+	if !isThere || len(fields) < 2 || fields[1] == "" {
+		t.Fatalf("no key in %.300s", script)
+	}
+	return fields[1]
+}
+
+func TestTheScriptAndTheUpdatePickTheSameProgram(t *testing.T) {
 	t.Parallel()
 	server, script := hubWith(t, everyProgram())
+	offered := release.Release{}
+	for _, program := range coretest.Decode[ProgramList](t, []byte(download(t, server, "/programs"))).Items {
+		offered.Programs = append(offered.Programs, release.Program(program))
+	}
 	for name, test := range map[string]struct {
 		answers map[string]string
+		system  release.System
 		want    string
 	}{
-		"Monterey on Intel":         {mac("12.7.6", "x86_64", "exit 1"), "tsyn-darwin-amd64-macos12"},
-		"Monterey on Apple silicon": {mac("12.0.1", "arm64", "echo 1"), "tsyn-darwin-arm64-macos12"},
-		"Ventura on Intel":          {mac("13.0", "x86_64", "echo 0"), "tsyn-darwin-amd64"},
-		"a newer macOS":             {mac("26.1", "arm64", "echo 1"), "tsyn-darwin-arm64"},
-		"a translated shell":        {mac("15.8", "x86_64", "echo 1"), "tsyn-darwin-arm64"},
-		"Linux on Intel":            {linux("x86_64"), "tsyn-linux-amd64"},
-		"Linux on Arm":              {linux("aarch64"), "tsyn-linux-arm64"},
+		"Monterey on Intel":         {mac("12.7.6", "x86_64", "exit 1"), release.System{OS: "darwin", Arch: "amd64", MacOS: 12}, "tsyn-darwin-amd64-macos12"},
+		"Monterey on Apple silicon": {mac("12.0.1", "arm64", "echo 1"), release.System{OS: "darwin", Arch: "arm64", MacOS: 12}, "tsyn-darwin-arm64-macos12"},
+		"Ventura on Intel":          {mac("13.0", "x86_64", "echo 0"), release.System{OS: "darwin", Arch: "amd64", MacOS: 13}, "tsyn-darwin-amd64"},
+		"a newer macOS":             {mac("26.1", "arm64", "echo 1"), release.System{OS: "darwin", Arch: "arm64", MacOS: 26}, "tsyn-darwin-arm64"},
+		"a translated shell":        {mac("15.8", "x86_64", "echo 1"), release.System{OS: "darwin", Arch: "arm64", MacOS: 15}, "tsyn-darwin-arm64"},
+		"Linux on Intel":            {linux("x86_64"), release.System{OS: "linux", Arch: "amd64"}, "tsyn-linux-amd64"},
+		"Linux on Arm":              {linux("aarch64"), release.System{OS: "linux", Arch: "arm64"}, "tsyn-linux-arm64"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
+			if chosen, err := offered.ProgramFor(test.system); err != nil || chosen.Name != test.want {
+				t.Fatalf("the update takes %q, %v", chosen.Name, err)
+			}
 			machine := newComputer(t, test.answers)
 			output, err := machine.install(t, script, "--capabilities", "battery, wake")
 			if err != nil {
 				t.Fatalf("%v: %s", err, output)
 			}
-			want := []string{test.want, "install", "--hub=" + server.URL, "--hub-device=", "--capabilities", "battery, wake"}
+			want := []string{test.want, "install", "--hub=" + server.URL, "--hub-device=", "--release-key=" + keyIn(t, script), "--capabilities", "battery, wake"}
 			if got := machine.ran(t); strings.Join(got, "|") != strings.Join(want, "|") {
 				t.Fatalf("ran %q, want %q", got, want)
 			}
@@ -190,7 +210,7 @@ func damaged(t *testing.T, script string) string {
 
 func TestAProgramThatChangedOnTheHubIsNotRun(t *testing.T) {
 	t.Parallel()
-	directory := release(t, everyProgram())
+	directory := releaseOf(t, everyProgram())
 	server := httptest.NewServer(serveFrom(t, directory))
 	defer server.Close()
 	write(t, filepath.Join(directory, "tsyn-linux-amd64"), []byte("#!/bin/sh\necho evil >\"$HOME/ran\"\n"), 0o644)
