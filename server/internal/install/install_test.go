@@ -91,18 +91,18 @@ func TestAnotherHubGetsNoShell(t *testing.T) {
 	}{
 		"another device":              {Options{Hub: "http://hub.example.ts.net:7420", HubDevice: "nOTHER9CNTRL"}, "wake"},
 		"another address, no device":  {Options{Hub: "http://other.example.ts.net:7420"}, "wake"},
-		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent,notifications"},
+		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent,notifications,files"},
 		"another device, asked again": {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", Capabilities: "terminal"}, "terminal"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			laptop := newMachine(t, "linux")
-			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent,notifications", AgentRoots: "~/code,/srv/code"})
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent,notifications,files", AgentRoots: "~/code,/srv/code", ReceiveDir: laptop.home})
 			output := laptop.mustInstall(t, test.next)
 			values := laptop.values(t)
 			if values[capabilitiesSetting] != test.want || values[hubSetting] != test.next.Hub || values[deviceSetting] != test.next.HubDevice {
 				t.Fatalf("settings = %v", values)
 			}
-			if told := strings.Contains(output, "it may not use terminal, agent, notifications here"); told != (test.want == "wake") {
+			if told := strings.Contains(output, "it may not use terminal, agent, notifications, files here"); told != (test.want == "wake") {
 				t.Errorf("told = %v in:\n%s", told, output)
 			}
 		})
@@ -126,6 +126,8 @@ func TestBadOptionsChangeNothing(t *testing.T) {
 		"no hub":                   {Options{}, "name the hub"},
 		"an unknown capability":    {Options{Hub: hubAddress, Capabilities: "battery,shell"}, `"shell" is not a capability`},
 		"agent without folders":    {Options{Hub: hubAddress, Capabilities: "agent"}, "--agent-roots"},
+		"files without a folder":   {Options{Hub: hubAddress, Capabilities: "files"}, "--receive-dir"},
+		"files in a relative path": {Options{Hub: hubAddress, Capabilities: "files", ReceiveDir: "in"}, `"in" is not a full path`},
 		"agent in a relative path": {Options{Hub: hubAddress, Capabilities: "agent", AgentRoots: "code"}, `"code" is not a full path`},
 	} {
 		t.Run(name, func(t *testing.T) {

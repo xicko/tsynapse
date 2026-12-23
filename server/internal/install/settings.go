@@ -16,13 +16,15 @@ const (
 	deviceSetting       = "TSYN_HUB_DEVICE"
 	capabilitiesSetting = "TSYN_NODE_CAPABILITIES"
 	rootsSetting        = "TSYN_AGENT_ROOTS"
+	receiveSetting      = "TSYN_RECEIVE_DIR"
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
 	agentCapability = "agent"
+	filesCapability = "files"
 )
 
-var personal = []string{"terminal", agentCapability, "notifications"}
+var personal = []string{"terminal", agentCapability, "notifications", filesCapability}
 
 func (c Computer) settings(options Options) (map[string]string, []string, error) {
 	values, err := config.ReadFile(c.settingsFile())
@@ -55,7 +57,10 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	if options.AgentRoots != "" {
 		values[rootsSetting] = options.AgentRoots
 	}
-	if err := checkRoots(values); err != nil {
+	if options.ReceiveDir != "" {
+		values[receiveSetting] = options.ReceiveDir
+	}
+	if err := checkFolders(values); err != nil {
 		return nil, nil, err
 	}
 	if c.system != "windows" {
@@ -115,16 +120,24 @@ func readCapabilities(list string) ([]string, error) {
 	return capabilities, nil
 }
 
-func checkRoots(values map[string]string) error {
-	if !slices.Contains(strings.Split(values[capabilitiesSetting], ","), agentCapability) {
-		return nil
+func checkFolders(values map[string]string) error {
+	named := strings.Split(values[capabilitiesSetting], ",")
+	var folders []string
+	if slices.Contains(named, agentCapability) {
+		if values[rootsSetting] == "" {
+			return errors.New("agent needs the folders where agents may work: --agent-roots /path/to/code")
+		}
+		folders = strings.Split(values[rootsSetting], ",")
 	}
-	if values[rootsSetting] == "" {
-		return errors.New("agent needs the folders where agents may work: --agent-roots /path/to/code")
+	if slices.Contains(named, filesCapability) {
+		if values[receiveSetting] == "" {
+			return errors.New("files needs the folder for received files: --receive-dir /path/to/folder")
+		}
+		folders = append(folders, values[receiveSetting])
 	}
-	for root := range strings.SplitSeq(values[rootsSetting], ",") {
-		if !filepath.IsAbs(root) && !strings.HasPrefix(root, "~/") {
-			return fmt.Errorf("%q is not a full path", root)
+	for _, folder := range folders {
+		if !filepath.IsAbs(folder) && !strings.HasPrefix(folder, "~/") {
+			return fmt.Errorf("%q is not a full path", folder)
 		}
 	}
 	return nil

@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityNotifications}
+	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityNotifications, nodelink.CapabilityFiles}
 	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
 	deviceID    = regexp.MustCompile(`^(n[0-9A-Za-z]+[A-Z]|[0-9]+)$`)
 	magicDNS    = regexp.MustCompile(`^[0-9a-z-]+(\.[0-9a-z-]+)+$`)

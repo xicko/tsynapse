@@ -39,10 +39,10 @@ The hub prints one command for each system. To see them again, run `~/tsynapse/h
 
 The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
 
-**Choose what the hub may do there.** Without a choice it is `battery,wake,adb`. A shell, coding agents and the notifications of the computer are off until you name them:
+**Choose what the hub may do there.** Without a choice it is `battery,wake,adb`. `terminal`, `agent`, `notifications` and `files` are off until you name them. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
 
 ```bash
-… | sh -s -- --capabilities battery,wake,terminal,agent --agent-roots ~/code
+… | sh -s -- --capabilities battery,wake,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
 ```
 
 In PowerShell, put the address of the script in this instead:

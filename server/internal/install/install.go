@@ -23,6 +23,7 @@ type Options struct {
 	HubDevice    string
 	Capabilities string
 	AgentRoots   string
+	ReceiveDir   string
 }
 
 func (c Computer) Install(ctx context.Context, options Options, output io.Writer) error {

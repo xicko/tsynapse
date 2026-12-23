@@ -51,8 +51,9 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	options := newOptions("install", output)
 	options.StringVar(&chosen.Hub, "hub", "", "the `address` of the hub, such as http://hub.example.ts.net:7420")
 	options.StringVar(&chosen.HubDevice, "hub-device", "", "refuse every other device than the one with this `id`")
-	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, terminal, agent and notifications (default battery,wake,adb)")
+	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, terminal, agent, notifications and files (default battery,wake,adb)")
 	options.StringVar(&chosen.AgentRoots, "agent-roots", "", "the `folders` where coding agents may work, separated by commas")
+	options.StringVar(&chosen.ReceiveDir, "receive-dir", "", "the `folder` for files that are sent to this computer")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
