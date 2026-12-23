@@ -2,8 +2,9 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import type { TamaguiElement } from 'tamagui';
 
-const usesArrows = 'input, textarea, select, [contenteditable], .xterm, [role=radiogroup]';
-const covers = '[aria-modal=true], [role=dialog], [role=menu]';
+import { isCovered, isTyping } from '@/keyboard/free-keys';
+
+const usesArrows = '[role=radiogroup]';
 
 let listInFront: HTMLElement | undefined;
 
@@ -26,7 +27,7 @@ function stepOf({ key, altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent): 1 |
 function follow(event: KeyboardEvent) {
   const list = listInFront;
   const step = stepOf(event);
-  if (!list || !step || event.defaultPrevented || document.querySelector(covers)) return;
+  if (!list || !step || event.defaultPrevented || isTyping(event.target) || isCovered()) return;
   if (event.target instanceof Element && event.target.closest(usesArrows)) return;
   const row = neighborOf(rowsIn(list), step);
   event.preventDefault();

@@ -84,3 +84,14 @@ test('the keys work in a field, and Ctrl+B goes to the shell in a terminal', asy
   expect(toggle).toHaveBeenCalledTimes(3);
   await remove();
 });
+
+test('a keyboard with other letters has the same keys in the same places', async () => {
+  agent.mockReturnValue('Windows');
+  const remove = await drawInBrowser(<Shortcut enabled />);
+  expect(await press('и', { ctrlKey: true, code: 'KeyB' })).toBe(true);
+  expect(await press('в', { ctrlKey: true, code: 'KeyD' })).toBe(false);
+  expect(await press('x', { ctrlKey: true, code: 'KeyB' })).toBe(false);
+  expect(await press('Shift', { ctrlKey: true, code: 'ShiftLeft' })).toBe(false);
+  expect(toggle).toHaveBeenCalledTimes(1);
+  await remove();
+});
