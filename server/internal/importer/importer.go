@@ -218,8 +218,10 @@ func (r *run) importAll(ctx context.Context, report *Report) error {
 	if err := r.checkDevices(found); err != nil {
 		return err
 	}
-	if err := r.prepareShelf(); err != nil {
-		return err
+	if r.queries != nil {
+		if err := r.settleShelf(ctx); err != nil {
+			return err
+		}
 	}
 	before, err := r.countImported(ctx)
 	if err != nil {
@@ -229,11 +231,6 @@ func (r *run) importAll(ctx context.Context, report *Report) error {
 		section := &Section{Kind: kind}
 		report.Sections = append(report.Sections, section)
 		if err := r.importKind(ctx, section, found); err != nil {
-			return err
-		}
-	}
-	if r.queries != nil {
-		if err := r.repeatLostFiles(ctx, report.section(kindFiles), found.files); err != nil {
 			return err
 		}
 	}

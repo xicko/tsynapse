@@ -7,20 +7,20 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"slices"
 	"strings"
 	"time"
 	"unicode"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/xicko/tsynapse/server/internal/importer/store"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 )
 
 const (
-	copyAttempts     = 5
 	longestFileName  = 255
 	longestMediaType = 255
 	defaultFileName  = "file"
@@ -47,49 +47,11 @@ func (r *run) takeFile(ctx context.Context, item tsync.File) (verdict, error) {
 	if r.queries == nil {
 		return r.planFile(ctx, item, expected, room-r.planned, decision)
 	}
-	for range copyAttempts {
-		problem, err := r.copyFile(ctx, item, expected, room)
-		if errors.Is(err, errSweptAway) {
-			continue
-		}
-		if problem != "" {
-			return skipped(problem), nil
-		}
-		return decision, err
+	problem, err := r.copyFile(ctx, item, expected, room)
+	if problem != "" || err != nil {
+		return skipped(problem), err
 	}
-	return verdict{}, errSweptAway
-}
-
-func (r *run) repeatLostFiles(ctx context.Context, section *Section, items []tsync.File) error {
-	copied := []string{}
-	for id, when := range r.records[kindFiles] {
-		if when == recordedNow {
-			copied = append(copied, id)
-		}
-	}
-	for range copyAttempts {
-		lost, err := r.queries.ForgetLostFiles(ctx, store.ForgetLostFilesParams{Kind: kindFiles, SourceIds: copied})
-		if err != nil {
-			return fmt.Errorf("look for lost files: %w", err)
-		}
-		if len(lost) == 0 {
-			return nil
-		}
-		for _, item := range items {
-			if !slices.Contains(lost, item.ID) {
-				continue
-			}
-			decision, err := r.takeFile(ctx, item)
-			if err != nil {
-				return fmt.Errorf("import files %s again: %w", item.ID, err)
-			}
-			if decision.outcome != outcomeImported {
-				section.Imported--
-				section.Skipped = noted(section.Skipped, decision.reason, item.ID)
-			}
-		}
-	}
-	return errSweptAway
+	return decision, nil
 }
 
 func (r *run) planFile(ctx context.Context, item tsync.File, expected []byte, room int64, decision verdict) (verdict, error) {
@@ -170,37 +132,48 @@ func (r *run) publish(ctx context.Context, item tsync.File, draft string, receiv
 	defer cancel()
 	created := notAfter(item.CreatedAt, r.Now())
 	id := idAt(created)
-	err := r.queries.BeginFile(ctx, store.BeginFileParams{
+	if err := r.shelf.link(draft, id); err != nil {
+		return errors.Join(err, r.shelf.drop(id.String()), r.shelf.drop(draft))
+	}
+	err := r.queries.ImportFile(ctx, store.ImportFileParams{
+		Kind: kindFiles, SourceID: item.ID,
 		ID: id, DeviceID: r.devices.nameOf(item.DeviceID), Name: fileName(item.Name), MediaType: mediaType(item.MediaType),
-		SizeBytes: received.size, Sha256: received.sha256[:],
+		SizeBytes: received.size, Sha256: received.sha256[:], ExpiresAt: item.ExpiresAt, CreatedAt: created,
 	})
 	if err != nil {
-		return errors.Join(fmt.Errorf("announce a file: %w", err), r.shelf.drop(draft))
+		return errors.Join(fmt.Errorf("store a file: %w", err), r.settleRefused(ctx, err))
 	}
-	if err := r.shelf.place(draft, id); err != nil {
-		return errors.Join(err, r.shelf.drop(draft), r.withdraw(ctx, id))
-	}
-	finished, err := r.queries.FinishFile(ctx, store.FinishFileParams{
-		Kind: kindFiles, SourceID: item.ID, ID: id, CreatedAt: created, ExpiresAt: item.ExpiresAt,
-	})
-	if err != nil {
-		return errors.Join(fmt.Errorf("finish a file: %w", err), r.withdraw(ctx, id))
-	}
-	if finished == 0 {
-		return errors.Join(errSweptAway, r.shelf.drop(id.String()))
-	}
-	return nil
+	return r.shelf.place(draft, id)
 }
 
-func (r *run) withdraw(ctx context.Context, id uuid.UUID) error {
-	dropped, err := r.queries.DropFile(ctx, id)
-	if err != nil {
-		return fmt.Errorf("take back a file: %w", err)
-	}
-	if dropped == 0 {
+func (r *run) settleRefused(ctx context.Context, cause error) error {
+	var answer *pgconn.PgError
+	if !errors.As(cause, &answer) {
 		return nil
 	}
-	return r.shelf.drop(id.String())
+	return r.settleShelf(ctx)
+}
+
+func (r *run) settleShelf(ctx context.Context) error {
+	links, err := r.shelf.links()
+	if err != nil {
+		return err
+	}
+	stored, err := r.queries.FindFiles(ctx, slices.Collect(maps.Keys(links)))
+	if err != nil {
+		return fmt.Errorf("look for the files of an earlier run: %w", err)
+	}
+	for id, draft := range links {
+		if slices.Contains(stored, id) {
+			err = r.shelf.place(draft, id)
+		} else {
+			err = r.shelf.drop(id.String())
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return r.shelf.dropDrafts()
 }
 
 func checksumOf(text string) []byte {
@@ -242,13 +215,6 @@ func mediaType(text string) string {
 		return defaultMediaType
 	}
 	return text
-}
-
-func (r *run) prepareShelf() error {
-	if r.queries == nil {
-		return nil
-	}
-	return r.shelf.dropDrafts()
 }
 
 func daysOf(duration time.Duration) string {

@@ -25,7 +25,6 @@ const (
 var (
 	errForeignFolder = errors.New("TSYN_FILES_DIR is not the files directory of this database: run the import on the computer of the hub, with the settings of the hub")
 	errForeignOwner  = errors.New("TSYN_FILES_DIR belongs to another user: run the import as the user that runs the hub, or the hub cannot read the files")
-	errSweptAway     = errors.New("the hub cleaned up a file while it was imported")
 	errTooLarge      = errors.New("the content is larger than the free space")
 )
 
@@ -121,6 +120,35 @@ func (s *shelf) draft(ctx context.Context, source io.Reader, limit int64) (name 
 		return "", content{}, errors.Join(err, s.drop(name))
 	}
 	return name, received, nil
+}
+
+func (s *shelf) link(draft string, id uuid.UUID) error {
+	if err := s.root.Symlink(draft, id.String()); err != nil {
+		return fmt.Errorf("make a link in TSYN_FILES_DIR: %w", err)
+	}
+	return s.syncDirectory()
+}
+
+func (s *shelf) links() (map[uuid.UUID]string, error) {
+	entries, err := fs.ReadDir(s.root.FS(), ".")
+	if err != nil {
+		return nil, fmt.Errorf("list TSYN_FILES_DIR: %w", err)
+	}
+	drafts := map[uuid.UUID]string{}
+	for _, entry := range entries {
+		id, err := uuid.Parse(entry.Name())
+		if err != nil || id.String() != entry.Name() || entry.Type() != fs.ModeSymlink {
+			continue
+		}
+		target, err := s.root.Readlink(entry.Name())
+		if err != nil {
+			return nil, fmt.Errorf("read a link in TSYN_FILES_DIR: %w", err)
+		}
+		if strings.HasPrefix(target, draftPrefix) {
+			drafts[id] = target
+		}
+	}
+	return drafts, nil
 }
 
 func (s *shelf) place(draft string, id uuid.UUID) error {

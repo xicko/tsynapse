@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -295,78 +294,6 @@ func TestTheHubCleansUpWhileFilesArrive(t *testing.T) {
 	}
 	if kept := w.count("SELECT count(*) FROM files WHERE completed_at IS NOT NULL"); kept != count {
 		t.Errorf("%d files are left, want %d", kept, count)
-	}
-}
-
-func TestARowThatTheHubDropsIsTriedAgain(t *testing.T) {
-	w := newWorld(t)
-	w.execute(`CREATE FUNCTION sweep_once() RETURNS trigger LANGUAGE plpgsql AS $$
-		BEGIN
-			IF NEW.completed_at IS NOT NULL AND (SELECT last_value FROM sweeps) < 3 THEN
-				PERFORM nextval('sweeps');
-				RETURN NULL;
-			END IF;
-			RETURN NEW;
-		END $$`)
-	w.execute("CREATE SEQUENCE sweeps")
-	w.execute("CREATE TRIGGER sweep BEFORE UPDATE ON files FOR EACH ROW EXECUTE FUNCTION sweep_once()")
-	w.insert(tsync.Files, w.stored("a.txt", "content"))
-	if got := countsOf(w.run())[kindFiles]; got != (counts{found: 1, imported: 1}) {
-		t.Errorf("counted %+v", got)
-	}
-	w.execute("DELETE FROM files WHERE completed_at IS NULL")
-	w.sweep()
-	if entries, err := os.ReadDir(w.filesDir()); err != nil || len(entries) != 2 {
-		t.Errorf("%d entries are left, %v, want the marker and one file", len(entries), err)
-	}
-}
-
-func TestAFileThatTheHubDropsLateIsCopiedAgain(t *testing.T) {
-	w := newWorld(t)
-	w.insert(tsync.Files, w.stored("a.txt", "a"), w.stored("b.txt", "b"), changed(w.stored("short.txt", "c"), bson.M{"_id": "short", "expiresAt": time.Now().Add(time.Hour)}))
-	w.insert(tsync.Notifications, notification(time.Now(), "a title", "a text"))
-	now := time.Now()
-	w.importer.Now = func() time.Time { return now }
-	w.importer.Source = &interrupted{Source: w.importer.Source, stopAt: tsync.Notifications, stopOnPass: 2, stop: func() {
-		w.execute("DELETE FROM files WHERE name <> 'a.txt'")
-		now = now.Add(2 * time.Hour)
-	}}
-	report := w.run()
-	if got := countsOf(report)[kindFiles]; got != (counts{found: 3, imported: 2, skipped: 1}) {
-		t.Errorf("counted %+v", got)
-	}
-	w.wantSkipped(report, kindFiles, "short", "expired")
-	w.sweep()
-	if w.count("SELECT count(*) FROM files WHERE completed_at IS NOT NULL AND name IN ('a.txt', 'b.txt')") != 2 {
-		t.Error("the dropped file did not come back")
-	}
-	if w.count("SELECT count(*) FROM tsync_imports WHERE kind = 'files'") != 2 {
-		t.Error("the records do not match the files")
-	}
-}
-
-func TestAFileThatArrivedIsNotTakenBack(t *testing.T) {
-	w := newWorld(t)
-	w.insert(tsync.Files, w.stored("a.txt", "content"))
-	w.run()
-	current, err := w.importer.prepare(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer current.close()
-	finished, unfinished := uuid.MustParse(w.text("SELECT id::text FROM files")), uuid.New()
-	w.execute("INSERT INTO files (id, device_id, name, size_bytes) VALUES ($1, 'x', 'x', 1)", unfinished)
-	if err := os.WriteFile(filepath.Join(w.filesDir(), unfinished.String()), []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for id, stays := range map[uuid.UUID]bool{finished: true, unfinished: false} {
-		if err := current.withdraw(t.Context(), id); err != nil {
-			t.Fatal(err)
-		}
-		_, err := os.Stat(filepath.Join(w.filesDir(), id.String()))
-		if (err == nil) != stays || (w.count("SELECT count(*) FROM files WHERE id = $1", id) == 1) != stays {
-			t.Errorf("after taking it back, the content is there: %v, want %t", err, stays)
-		}
 	}
 }
 

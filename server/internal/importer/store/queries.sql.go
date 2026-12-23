@@ -13,32 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const beginFile = `-- name: BeginFile :exec
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256)
-VALUES ($1, $2, $3, $4, $5, $6)
-`
-
-type BeginFileParams struct {
-	ID        uuid.UUID
-	DeviceID  string
-	Name      string
-	MediaType string
-	SizeBytes int64
-	Sha256    []byte
-}
-
-func (q *Queries) BeginFile(ctx context.Context, arg BeginFileParams) error {
-	_, err := q.db.Exec(ctx, beginFile,
-		arg.ID,
-		arg.DeviceID,
-		arg.Name,
-		arg.MediaType,
-		arg.SizeBytes,
-		arg.Sha256,
-	)
-	return err
-}
-
 const countRecords = `-- name: CountRecords :many
 SELECT tsync_imports.kind,
     count(*) FILTER (WHERE tsync_imports.outcome = 'imported') AS imported,
@@ -92,82 +66,23 @@ func (q *Queries) CountRecords(ctx context.Context) ([]CountRecordsRow, error) {
 	return items, nil
 }
 
-const dropFile = `-- name: DropFile :execrows
-DELETE FROM files WHERE id = $1 AND completed_at IS NULL
+const findFiles = `-- name: FindFiles :many
+SELECT id FROM files WHERE id = ANY($1::uuid[])
 `
 
-func (q *Queries) DropFile(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, dropFile, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const finishFile = `-- name: FinishFile :execrows
-WITH finished AS (
-    UPDATE files
-    SET received_bytes = size_bytes,
-        expires_at = $3,
-        completed_at = $4::timestamptz,
-        created_at = $4::timestamptz,
-        updated_at = now()
-    WHERE id = $5 AND completed_at IS NULL
-    RETURNING id
-)
-INSERT INTO tsync_imports (kind, source_id, target_id, outcome)
-SELECT $1, $2, id::text, 'imported' FROM finished
-`
-
-type FinishFileParams struct {
-	Kind      string
-	SourceID  string
-	ExpiresAt *time.Time
-	CreatedAt time.Time
-	ID        uuid.UUID
-}
-
-func (q *Queries) FinishFile(ctx context.Context, arg FinishFileParams) (int64, error) {
-	result, err := q.db.Exec(ctx, finishFile,
-		arg.Kind,
-		arg.SourceID,
-		arg.ExpiresAt,
-		arg.CreatedAt,
-		arg.ID,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const forgetLostFiles = `-- name: ForgetLostFiles :many
-DELETE FROM tsync_imports
-WHERE kind = $1
-  AND source_id = ANY($2::text[])
-  AND outcome = 'imported'
-  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id::text = tsync_imports.target_id)
-RETURNING source_id
-`
-
-type ForgetLostFilesParams struct {
-	Kind      string
-	SourceIds []string
-}
-
-func (q *Queries) ForgetLostFiles(ctx context.Context, arg ForgetLostFilesParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, forgetLostFiles, arg.Kind, arg.SourceIds)
+func (q *Queries) FindFiles(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, findFiles, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []string{}
+	items := []uuid.UUID{}
 	for rows.Next() {
-		var source_id string
-		if err := rows.Scan(&source_id); err != nil {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		items = append(items, source_id)
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -238,6 +153,45 @@ func (q *Queries) ImportDeviceConfig(ctx context.Context, arg ImportDeviceConfig
 	var outcome string
 	err := row.Scan(&outcome)
 	return outcome, err
+}
+
+const importFile = `-- name: ImportFile :exec
+WITH stored AS (
+    INSERT INTO files (id, device_id, name, media_type, size_bytes, received_bytes, sha256, expires_at, completed_at, created_at)
+    VALUES ($3, $4, $5, $6, $7, $7, $8, $9, $10::timestamptz, $10::timestamptz)
+    RETURNING id
+)
+INSERT INTO tsync_imports (kind, source_id, target_id, outcome)
+SELECT $1, $2, id::text, 'imported' FROM stored
+`
+
+type ImportFileParams struct {
+	Kind      string
+	SourceID  string
+	ID        uuid.UUID
+	DeviceID  string
+	Name      string
+	MediaType string
+	SizeBytes int64
+	Sha256    []byte
+	ExpiresAt *time.Time
+	CreatedAt time.Time
+}
+
+func (q *Queries) ImportFile(ctx context.Context, arg ImportFileParams) error {
+	_, err := q.db.Exec(ctx, importFile,
+		arg.Kind,
+		arg.SourceID,
+		arg.ID,
+		arg.DeviceID,
+		arg.Name,
+		arg.MediaType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.ExpiresAt,
+		arg.CreatedAt,
+	)
+	return err
 }
 
 const importJob = `-- name: ImportJob :execrows

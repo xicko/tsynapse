@@ -120,34 +120,17 @@ SELECT @kind, @source_id, id::text, 'imported' FROM stored;
 -- name: RecordPresent :exec
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome) VALUES (@kind, @source_id, '', 'present');
 
--- name: BeginFile :exec
-INSERT INTO files (id, device_id, name, media_type, size_bytes, sha256)
-VALUES (@id, @device_id, @name, @media_type, @size_bytes, @sha256);
-
--- name: FinishFile :execrows
-WITH finished AS (
-    UPDATE files
-    SET received_bytes = size_bytes,
-        expires_at = sqlc.narg('expires_at'),
-        completed_at = @created_at::timestamptz,
-        created_at = @created_at::timestamptz,
-        updated_at = now()
-    WHERE id = @id AND completed_at IS NULL
+-- name: ImportFile :exec
+WITH stored AS (
+    INSERT INTO files (id, device_id, name, media_type, size_bytes, received_bytes, sha256, expires_at, completed_at, created_at)
+    VALUES (@id, @device_id, @name, @media_type, @size_bytes, @size_bytes, @sha256, sqlc.narg('expires_at'), @created_at::timestamptz, @created_at::timestamptz)
     RETURNING id
 )
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome)
-SELECT @kind, @source_id, id::text, 'imported' FROM finished;
+SELECT @kind, @source_id, id::text, 'imported' FROM stored;
 
--- name: DropFile :execrows
-DELETE FROM files WHERE id = @id AND completed_at IS NULL;
-
--- name: ForgetLostFiles :many
-DELETE FROM tsync_imports
-WHERE kind = @kind
-  AND source_id = ANY(@source_ids::text[])
-  AND outcome = 'imported'
-  AND NOT EXISTS (SELECT 1 FROM files WHERE files.id::text = tsync_imports.target_id)
-RETURNING source_id;
+-- name: FindFiles :many
+SELECT id FROM files WHERE id = ANY(@ids::uuid[]);
 
 -- name: ImportNotification :one
 WITH stored AS (
