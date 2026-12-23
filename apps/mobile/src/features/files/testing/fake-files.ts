@@ -1,4 +1,4 @@
-import type { CreateUploadInputBody, File as HubFile, Upload } from '@tsynapse/api';
+import type { CreateUploadInputBody, File as HubFile, FileArrival, Upload } from '@tsynapse/api';
 
 import { json, problem, type FakeHub, type ReceivedRequest } from '@/testing/fake-hub';
 
@@ -26,6 +26,8 @@ export class FakeFiles {
   readonly contents = new Map<string, Uint8Array<ArrayBuffer>>();
   readonly chunks: { readonly offset: number; readonly length: number }[] = [];
   readonly ranges: string[] = [];
+  arrivals: FileArrival[] = [];
+  arrivalsPerPage = 50;
   availableBytes = 10 * 1024 ** 3;
   unfinishedBytes: number | undefined;
   undeliveredSeconds: number | undefined = 30 * 24 * 60 * 60;
@@ -51,6 +53,11 @@ export class FakeFiles {
         undeliveredSeconds: this.undeliveredSeconds,
       }),
     );
+    hub.respond('get', '/file-arrivals', (request) => this.listArrivals(request));
+    hub.respond('delete', '/file-arrivals', () => {
+      this.arrivals = [];
+      return json(204, undefined);
+    });
     hub.respond('post', '/uploads', (request) => this.create(request));
     hub.respond('get', '/uploads/{uploadId}', ({ path }) => this.findUpload(lastPart(path)));
     hub.respond('patch', '/uploads/{uploadId}', (request) => this.append(request));
@@ -74,6 +81,21 @@ export class FakeFiles {
     return file;
   }
 
+  arrive(name: string, details: Partial<FileArrival> = {}): void {
+    this.count += 1;
+    const arrival: FileArrival = {
+      id: `arrival-${this.count}`,
+      senderId: 'phone',
+      recipientId: 'desk',
+      name,
+      sizeBytes: 1_024,
+      way: 'direct',
+      arrivedAt: createdAt,
+      ...details,
+    };
+    this.arrivals = [arrival, ...this.arrivals];
+  }
+
   onlyUpload(): StoredUpload {
     const [upload] = this.uploads.values();
     if (!upload || this.uploads.size > 1) throw new Error(`${this.uploads.size} uploads`);
@@ -88,6 +110,14 @@ export class FakeFiles {
   private list({ query }: ReceivedRequest): Response {
     const items = [...this.files.values()].filter(({ name }) => name.includes(query.search ?? ''));
     return json(200, { items: items.reverse() });
+  }
+
+  private listArrivals({ query }: ReceivedRequest): Response {
+    const start = Number(query.cursor ?? 0);
+    const end = start + this.arrivalsPerPage;
+    const items = this.arrivals.slice(start, end);
+    const nextCursor = end < this.arrivals.length ? String(end) : undefined;
+    return json(200, { items, nextCursor });
   }
 
   private find(id: string): Response {

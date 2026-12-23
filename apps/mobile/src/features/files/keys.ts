@@ -3,4 +3,5 @@ export const fileKeys = {
   list: (search: string) => ['files', 'list', search],
   detail: (fileId: string) => ['files', 'detail', fileId],
   space: ['files', 'space'],
+  arrivals: ['files', 'arrivals'],
 } as const;

@@ -181,6 +181,17 @@ test('files are received once a folder is chosen, and the folder can change', as
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenLastCalledWith(false));
 });
 
+test('the folder for files opens, and what the system refuses is said', async () => {
+  await open({ receiveFolder: '/work/received' });
+  fireEvent.press(screen.getByText('Open the folder for files'));
+  await waitFor(() => expect(shell.calls.openReceiveFolder).toHaveBeenCalledTimes(1));
+  shell.refuse('openReceiveFolder', 'the folder for files is not there');
+  const again = () => screen.getByRole('button', { name: 'Open the folder for files' });
+  await waitFor(() => expect(again()).toBeEnabled());
+  fireEvent.press(again());
+  expect(await screen.findByText('the folder for files is not there')).toBeOnTheScreen();
+});
+
 test('receiving stays off when no folder is chosen', async () => {
   await open();
   shell.calls.setReceive.mockImplementation(() => Promise.resolve());

@@ -33,7 +33,7 @@ function twoDigits(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-function clockOf(time: Date): string {
+export function clockOf(time: Date): string {
   return `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
 }
 

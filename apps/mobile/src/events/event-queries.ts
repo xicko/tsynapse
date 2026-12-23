@@ -41,6 +41,9 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [settingsKeys.current];
     case 'file.created':
       return [fileKeys.lists, fileKeys.space];
+    case 'file.arrived':
+    case 'file.arrivals.cleared':
+      return [fileKeys.arrivals];
     case 'file.updated':
       return [fileKeys.lists, fileKeys.detail(event.data.fileId)];
     case 'file.deleted':

@@ -7,6 +7,7 @@ import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
+import { ArrivalsSheet } from '@/features/files/arrivals-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
@@ -25,8 +26,7 @@ import { MoreSheet } from '@/navigation/more-sheet';
 
 export const sheets = {
   'adb-port-sheet': AdbPortSheet,
-  'add-computer-sheet': AddComputerSheet,
-  'add-device-sheet': AddDeviceSheet,
+  'arrivals-sheet': ArrivalsSheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,

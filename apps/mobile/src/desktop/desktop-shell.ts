@@ -61,6 +61,7 @@ export type DesktopShell = {
   readonly addAgentFolder: () => Promise<void>;
   readonly removeAgentFolder: (folder: string) => Promise<void>;
   readonly setReceive: (on: boolean) => Promise<void>;
+  readonly openReceiveFolder: () => Promise<void>;
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;

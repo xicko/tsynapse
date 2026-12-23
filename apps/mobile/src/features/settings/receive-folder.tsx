@@ -4,6 +4,7 @@ import { Text, YStack } from 'tamagui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 
+import { OpenReceiveFolder } from './open-receive-folder';
 import { useDesktopAction } from './use-desktop-action';
 
 type ReceiveFolderProps = {
@@ -18,6 +19,7 @@ export function ReceiveFolder({ shell, folder }: ReceiveFolderProps) {
       <Text pl="$3" fontSize="$3" style={{ overflowWrap: 'anywhere' }}>
         {folder}
       </Text>
+      <OpenReceiveFolder />
       <Button
         justify="flex-start"
         icon={FolderInput}

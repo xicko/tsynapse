@@ -18,7 +18,8 @@ import { DropZone } from './drop-zone';
 import { FileListRow } from './file-list-row';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
-import { openUploadSheet } from './open-upload-sheet';
+import { LatestArrival } from './latest-arrival';
+import type { ChosenFile } from './on-device/types';
 import { TransfersPanel } from './transfers/transfers-panel';
 
 const buttonSpace = 80;
@@ -55,6 +56,7 @@ export function FilesScreen() {
             <SearchField label="Search files" value={typed} onChange={setTyped} />
           </XStack>
           <FileSpace />
+          <LatestArrival now={now} />
         </PageColumn>
         <TransfersPanel />
         <GroupedList
