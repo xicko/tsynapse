@@ -131,13 +131,14 @@ func TestAFileThatIsNeverDeliveredIsNotDeletedInSilence(t *testing.T) {
 func TestTheReasonOfAFailedDeliveryIsTold(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithNamedComputer(t)
+	h.fixture.Devices.Items[1].OwnName = "Reading corner"
 	file := h.leaveFor("a.mp4", map[string]any{"keepSeconds": threeDays})
 	h.delivered(computer, file.ID, "it has no room for this file")
 	h.clock.advance(undeliveredLifetime - noticePeriod)
 	h.sweep()
 	h.wantPushed(core.Message{
-		Title: "A file still waits for desk",
-		Body:  "a.mp4 is deleted from the hub in a day, unless desk takes it before. desk could not take it: it has no room for this file.",
+		Title: "A file still waits for Reading corner",
+		Body:  "a.mp4 is deleted from the hub in a day, unless Reading corner takes it before. Reading corner could not take it: it has no room for this file.",
 		Data:  map[string]string{"fileId": file.ID},
 	})
 }

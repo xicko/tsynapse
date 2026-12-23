@@ -1,6 +1,7 @@
 package files
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -90,7 +91,7 @@ func (s *Service) nameOf(ctx context.Context, deviceID string) string {
 	if err != nil {
 		return unknownComputer
 	}
-	return core.ShortName(device.Name)
+	return cmp.Or(device.DisplayName(), unknownComputer)
 }
 
 func (u *undeliveredFiles) add(file store.File) {
