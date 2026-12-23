@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,26 +39,42 @@ func TestTheImportExplainsItself(t *testing.T) {
 }
 
 func TestTheImportRefusesWrongFlags(t *testing.T) {
-	setHub(t)
-	for name, arguments := range map[string][]string{
-		"an address as an argument": {"mongodb://me:" + hidden + "@127.0.0.1/tsync"},
-		"an unknown flag":           {"--force"},
-		"half a device":             {"--device", "1234="},
-		"a device without =":        {"--device", "1234"},
-		"a device named twice":      {"--device", "1=nA", "--device", "1=nB"},
-		"an unknown zone":           {"--time-zone", "Mars/Base"},
-		"the zone Local":            {"--time-zone", "Local"},
+	for name, test := range map[string]struct {
+		arguments []string
+		reason    string
+	}{
+		"an address as an argument": {[]string{"mongodb://me:" + hidden + "@127.0.0.1/tsync"}, "takes only flags"},
+		"an address after a flag":   {[]string{"--apply", "mongodb://me:" + hidden + "@127.0.0.1/tsync"}, "takes only flags"},
+		"an unknown flag":           {[]string{"--force"}, "not defined: -force"},
+		"half a device":             {[]string{"--device", "1234="}, "expected two ids"},
+		"the other half":            {[]string{"--device", "=nA"}, "expected two ids"},
+		"a device without =":        {[]string{"--device", "1234"}, "expected two ids"},
+		"a device named twice":      {[]string{"--device", "1=nA", "--device", "1=nB"}, "named twice"},
+		"an unknown zone":           {[]string{"--time-zone", "Mars/Base"}, "not a time zone"},
+		"the zone Local":            {[]string{"--time-zone", "Local"}, "time zone of this computer"},
 	} {
 		t.Run(name, func(t *testing.T) {
+			setHub(t)
 			t.Setenv("TSYN_IMPORT_MONGO_URI", "mongodb://me:"+hidden+"@127.0.0.1:1/tsync")
-			err := run(t.Context(), append([]string{"import-tsync"}, arguments...), strings.NewReader(""), io.Discard)
-			if err == nil {
-				t.Fatal("the flags were accepted")
+			err := run(t.Context(), append([]string{"import-tsync"}, test.arguments...), strings.NewReader(""), io.Discard)
+			if err == nil || !strings.Contains(err.Error(), test.reason) {
+				t.Fatalf("run() = %v, want an error with %q", err, test.reason)
 			}
 			if strings.Contains(err.Error(), hidden) {
 				t.Fatalf("the error shows the password: %v", err)
 			}
 		})
+	}
+}
+
+func TestTheFlagsOfTheImport(t *testing.T) {
+	bare, err := parseImportFlags(nil)
+	if err != nil || bare.apply || bare.storage != defaultStorage || bare.zone != "" || len(bare.devices) != 0 {
+		t.Errorf("parseImportFlags() without flags = %+v, %v", bare, err)
+	}
+	chosen, err := parseImportFlags([]string{"--apply", "--storage", "folder", "--time-zone=Asia/Tokyo", "--device", "1=nA", "--device", "2=nA"})
+	if err != nil || !chosen.apply || chosen.storage != "folder" || chosen.zone != "Asia/Tokyo" || !maps.Equal(chosen.devices, map[string]string{"1": "nA", "2": "nA"}) {
+		t.Errorf("parseImportFlags() = %+v, %v", chosen, err)
 	}
 }
 
@@ -171,11 +189,35 @@ func TestSupabaseNeedsBothSettings(t *testing.T) {
 
 func TestAStoppedCommandEnds(t *testing.T) {
 	setHub(t)
+	silent, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer silent.Close()
+	t.Setenv("TSYN_DATABASE_URL", "postgres://"+silent.Addr().String()+"/none?sslmode=disable")
 	t.Setenv("TSYN_IMPORT_MONGO_URI", "mongodb://127.0.0.1:1/tsync")
 	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ended := make(chan error, 1)
+	go func() { ended <- run(ctx, []string{"import-tsync"}, strings.NewReader(""), io.Discard) }()
+	waiting, err := silent.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer waiting.Close()
+	select {
+	case err := <-ended:
+		t.Fatalf("the import did not wait for the database: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
 	cancel()
-	if err := run(ctx, []string{"import-tsync"}, strings.NewReader(""), io.Discard); err == nil {
-		t.Fatal("a stopped import succeeded")
+	select {
+	case err := <-ended:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("run() = %v, want a cancellation", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the import goes on after it was stopped")
 	}
 }
 
