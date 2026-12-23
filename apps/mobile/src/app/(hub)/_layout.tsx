@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectionWatch } from '@/events/connection-watch';
 import { ConnectScreen } from '@/features/connect/connect-screen';
+import { OwnBattery } from '@/features/devices/own-battery';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { PhoneServices } from '@/features/services/phone-services';
 import { HubSessionProvider } from '@/hub/hub-session';
@@ -67,6 +68,7 @@ export default function HubLayout() {
           </ConnectionWatch>
           <AppSheets />
           <PhoneServices />
+          <OwnBattery />
         </SheetProvider>
       </HubSessionProvider>
     </LockGate>

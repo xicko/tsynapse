@@ -6,8 +6,10 @@ import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { storage } from '@/storage/storage';
 
+import { resetBattery } from './fake-battery';
 import { resetNetwork } from './fake-network';
 
+jest.mock('expo-battery', () => jest.requireActual<object>('./fake-battery'));
 jest.mock('expo-network', () => jest.requireActual<object>('./fake-network'));
 jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual<object>('react-native-keyboard-controller/jest'),
@@ -25,6 +27,7 @@ Dimensions.set({ window: phone, screen: phone });
 beforeEach(() => {
   storage.clearAll();
   resetNetwork();
+  resetBattery();
   onlineManager.setOnline(true);
   useHubStore.setState(useHubStore.getInitialState(), true);
   useLockStore.setState(useLockStore.getInitialState(), true);
