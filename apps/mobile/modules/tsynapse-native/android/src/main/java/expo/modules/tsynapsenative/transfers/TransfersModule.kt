@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 private const val CHANGED = "onChanged"
 private const val ENDED = "onEnded"
 private const val BETWEEN_CHANGES = 300L
+private const val MORE_FOR_EACH = 2L
 
 private class NoRoomForCopyException(cause: IOException) :
   CodedException("ERR_NO_ROOM", "This phone has no room for a copy of the chosen file.", cause)
@@ -50,12 +51,16 @@ internal class UploadOptions : Record {
   @Field val recipientId: String? = null
   @Field val recipientName: String? = null
   @Field val throughHub: Boolean = false
+  @Field val group: GroupOfFiles? = null
+  @Field val folder: String? = null
 
-  val recipient: Recipient?
-    get() = recipientId?.let { Recipient(it, recipientName.orEmpty()) }
-
-  val way: Way?
-    get() = if (throughHub) Way.HUB else null
+  fun toDelivery() = Delivery(
+    keepSeconds = keepSeconds,
+    recipient = recipientId?.let { Recipient(it, recipientName.orEmpty()) },
+    way = if (throughHub) Way.HUB else null,
+    group = group?.toGroup(),
+    folder = folder,
+  )
 }
 
 class TransfersModule : Module() {
@@ -85,22 +90,25 @@ class TransfersModule : Module() {
     }
 
     AsyncFunction("upload") Coroutine { id: String, file: ChosenFile, options: UploadOptions ->
-      readable { transfers.upload(id, file.toChosen(), options.keepSeconds, options.recipient, options.way) }
+      readable { transfers.upload(id, file.toChosen(), options.toDelivery()) }
     }
 
-    AsyncFunction("download") Coroutine { id: String, file: FileOnHub -> transfers.download(id, file.toTransfer()) }
+    AsyncFunction("download") Coroutine { files: List<FileOnHub>, group: GroupOfFiles? ->
+      val together = group?.toGroup()
+      transfers.download(files.map { it.toTransfer(together) })
+    }
 
     AsyncFunction("choose") Coroutine { id: String, file: ChosenFile ->
       readable { transfers.choose(id, file.toChosen()) }
     }
 
-    AsyncFunction("pause") Coroutine { id: String -> transfers.engine.pause(listOf(id)).let { } }
-    AsyncFunction("resume") Coroutine { id: String -> transfers.engine.goOn(listOf(id)) }
-    AsyncFunction("takeTheHub") Coroutine { id: String -> transfers.takeTheHub(id) }
-    AsyncFunction("allowMobileData") Coroutine { id: String -> transfers.engine.useMobileData(listOf(id)) }
+    AsyncFunction("pause") Coroutine { ids: List<String> -> transfers.engine.pause(ids).let { } }
+    AsyncFunction("resume") Coroutine { ids: List<String> -> transfers.engine.goOn(ids) }
+    AsyncFunction("takeTheHub") Coroutine { ids: List<String> -> transfers.takeTheHub(ids) }
+    AsyncFunction("allowMobileData") Coroutine { ids: List<String> -> transfers.engine.useMobileData(ids) }
     AsyncFunction("open") { id: String -> start(openIntent(saved(id))) }
     AsyncFunction("share") { id: String -> start(shareIntent(listOf(saved(id)))) }
-    AsyncFunction("cancel") Coroutine { id: String -> transfers.engine.cancel(id) }
+    AsyncFunction("cancel") Coroutine { ids: List<String> -> transfers.engine.cancel(ids) }
   }
 
   private fun saved(id: String): SavedFile = transfers.savedFile(id) ?: throw FileMissingException()
@@ -124,10 +132,11 @@ class TransfersModule : Module() {
     if (watching?.isActive == true) return
     val shown = transfers
     watching = appContext.backgroundCoroutineScope.launch {
-      launch { shown.endings.collect { sendEvent(ENDED, it.toMap()) } }
+      launch { shown.told.collect { sendEvent(ENDED, it.toMap()) } }
       shown.changes.conflate().collect {
-        sendEvent(CHANGED, mapOf("transfers" to shown.now().map(Pictured::toMap)))
-        delay(BETWEEN_CHANGES)
+        val pictured = shown.now().map(Pictured::toMap)
+        sendEvent(CHANGED, mapOf("transfers" to pictured))
+        delay(BETWEEN_CHANGES + pictured.size * MORE_FOR_EACH)
       }
     }
   }

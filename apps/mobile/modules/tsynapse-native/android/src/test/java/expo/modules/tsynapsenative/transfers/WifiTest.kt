@@ -206,7 +206,7 @@ class WifiTest {
     assertFalse(engine.hasWorkFor(Holder.WIFI_JOB))
     engine.goOn(listOf("film.mp4"))
     waitForWifi("film.mp4")
-    engine.cancel("film.mp4")
+    engine.cancel(listOf("film.mp4"))
     waitUntil("it is gone") { test.find("film.mp4") == null }
   }
 }

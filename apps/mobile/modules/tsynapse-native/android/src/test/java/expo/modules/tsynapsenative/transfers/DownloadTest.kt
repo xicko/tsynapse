@@ -123,7 +123,7 @@ class DownloadTest {
     test.hold()
     val id = test.download("file-1", content)
     test.waitForEnd(id)
-    runBlocking { test.transfers.engine.cancel(id) }
+    runBlocking { test.transfers.engine.cancel(listOf(id)) }
     waitUntil("it is gone") { test.find(id) == null && test.downloaded(id) == null }
     test.download("file-1", content)
     waitUntil("it is there again") { test.endings.size == 3 && test.downloaded(id) != null }
@@ -153,7 +153,7 @@ class DownloadTest {
     val saved = phone.folders.shown.getValue("Movies/tsynapse/file-1.mp4")
     assertArrayEquals(content, saved.content)
     assertNull(phone.downloaded(id))
-    assertEquals("Movies/tsynapse", phone.find(id)?.savedFile?.let { PhoneFolders.nameOf(it.uri) })
+    assertEquals("Movies/tsynapse", phone.find(id)?.savedIn)
     assertFalse(checkNotNull(phone.find(id)).isForThisPhone)
   }
 
@@ -205,7 +205,7 @@ class DownloadTest {
     phone.hold()
     val id = phone.download("file-1", content)
     phone.waitForEnd(id)
-    runBlocking { phone.transfers.engine.cancel(id) }
+    runBlocking { phone.transfers.engine.cancel(listOf(id)) }
     waitUntil("it is gone from the list") { phone.find(id) == null }
     assertEquals(1, phone.folders.shown.size)
   }

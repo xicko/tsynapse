@@ -4,6 +4,7 @@ import type {
   NativeTransfer,
   NativeTransfers,
   PickedDocument,
+  PickedFolder,
 } from 'tsynapse-native';
 
 const aTransfer: NativeTransfer = {
@@ -26,6 +27,8 @@ const aTransfer: NativeTransfer = {
   fileId: null,
   savedUri: null,
   savedIn: null,
+  group: null,
+  folder: null,
   phase: 'queued',
   phaseBytes: 0,
   bytesPerSecond: null,
@@ -66,6 +69,7 @@ export const calls = {
   share: jest.fn(answer),
   cancel: jest.fn(answer),
   putDown: jest.fn(answer),
+  pickFolder: jest.fn((_most: number) => Promise.resolve<PickedFolder | null>(null)),
 };
 
 const transfers: NativeTransfers = {
@@ -97,6 +101,10 @@ export const fakePhone = {
 };
 
 export const tsynapseNative = {
-  documents: { pick: () => Promise.resolve([aDocument]), putDown: calls.putDown },
+  documents: {
+    pick: () => Promise.resolve([aDocument]),
+    pickFolder: calls.pickFolder,
+    putDown: calls.putDown,
+  },
   transfers,
 };

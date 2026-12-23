@@ -38,6 +38,7 @@ export type OpenedMessage = {
   readonly approvalId?: string;
   readonly deviceId?: string;
   readonly fileId?: string;
+  readonly groupId?: string;
   readonly jobId?: string;
   readonly noteId?: string;
   readonly notificationId?: string;
@@ -131,8 +132,14 @@ export type PickedDocument = KeptDocument & {
   readonly lasts: boolean;
 };
 
+export type PickedFolder = {
+  readonly files: readonly (PickedDocument & { readonly folder: string })[];
+  readonly tooMany: boolean;
+};
+
 export type Documents = {
   readonly pick: (multiple: boolean) => Promise<readonly PickedDocument[]>;
+  readonly pickFolder: (mostFiles: number) => Promise<PickedFolder | null>;
   readonly putDown: (uri: string) => Promise<void>;
 };
 
@@ -159,6 +166,7 @@ export type TransferProblem =
   | 'another-file'
   | 'file-changed'
   | 'gone'
+  | 'group-gone'
   | 'mismatch'
   | 'damaged'
   | 'hub-full'
@@ -166,6 +174,14 @@ export type TransferProblem =
   | 'unreadable'
   | 'refused'
   | 'app-stopped';
+
+export type GroupOfFiles = {
+  readonly key: string;
+  readonly name: string;
+  readonly count: number;
+  readonly sizeBytes: number | null;
+  readonly fromFolder: boolean;
+};
 
 type KnownTransfer = {
   readonly id: string;
@@ -187,6 +203,8 @@ type KnownTransfer = {
   readonly fileId: string | null;
   readonly savedUri: string | null;
   readonly savedIn: string | null;
+  readonly group: GroupOfFiles | null;
+  readonly folder: string | null;
 };
 
 export type NativeTransfer = KnownTransfer & {
@@ -240,6 +258,7 @@ export type FileOnHub = {
   readonly sizeBytes: number;
   readonly sha256: string;
   readonly recipientId: string | null;
+  readonly folder: string | null;
 };
 
 export type UploadOptions = {
@@ -247,6 +266,8 @@ export type UploadOptions = {
   readonly recipientId: string | null;
   readonly recipientName: string | null;
   readonly throughHub: boolean;
+  readonly folder: string | null;
+  readonly group: GroupOfFiles | null;
 };
 
 export type NativeTransfers = {
@@ -256,15 +277,15 @@ export type NativeTransfers = {
   readonly takeOver: (earlier: readonly EarlierTransfer[]) => Promise<void>;
   readonly wake: () => void;
   readonly upload: (id: string, file: PickedDocument, options: UploadOptions) => Promise<void>;
-  readonly download: (id: string, file: FileOnHub) => Promise<void>;
+  readonly download: (files: readonly FileOnHub[], group: GroupOfFiles | null) => Promise<void>;
   readonly choose: (id: string, file: PickedDocument) => Promise<void>;
-  readonly pause: (id: string) => Promise<void>;
-  readonly resume: (id: string) => Promise<void>;
-  readonly takeTheHub: (id: string) => Promise<void>;
-  readonly allowMobileData: (id: string) => Promise<void>;
+  readonly pause: (ids: readonly string[]) => Promise<void>;
+  readonly resume: (ids: readonly string[]) => Promise<void>;
+  readonly takeTheHub: (ids: readonly string[]) => Promise<void>;
+  readonly allowMobileData: (ids: readonly string[]) => Promise<void>;
   readonly open: (id: string) => Promise<void>;
   readonly share: (id: string) => Promise<void>;
-  readonly cancel: (id: string) => Promise<void>;
+  readonly cancel: (ids: readonly string[]) => Promise<void>;
 };
 
 export type WidgetKind = 'devices' | 'requests';

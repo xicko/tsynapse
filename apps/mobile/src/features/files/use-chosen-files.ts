@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { chooseFiles, chooseFolder } from './on-device/sources';
 import type { ChosenFile, ChosenFolder } from './on-device/types';
+
+const tellsWhenClosed = Platform.OS !== 'web';
 
 export function useChosenFiles(first: readonly ChosenFile[]) {
   const [files, setFiles] = useState(first);
@@ -45,9 +48,11 @@ export function useChosenFiles(first: readonly ChosenFile[]) {
   const pickFolder = chooseFolder;
   const openFolder = pickFolder
     ? () => {
+        setOpening(tellsWhenClosed);
         pickFolder()
           .then(addFolder)
-          .catch(() => setProblem('The folder could not be opened.'));
+          .catch(() => setProblem('The folder could not be opened.'))
+          .finally(() => setOpening(false));
       }
     : undefined;
   const remove = (gone: readonly ChosenFile[]) => {

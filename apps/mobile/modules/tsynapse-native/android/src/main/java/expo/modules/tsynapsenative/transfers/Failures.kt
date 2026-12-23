@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.transfers
 import java.io.IOException
 
 private const val NO_ROOM = 507
+private const val DELETED = 410
 
 private val mayPassLater = setOf(502, 503, 504)
 
@@ -13,6 +14,7 @@ internal class RefusedException(
   val detail: String?,
   val offset: Long? = null,
   val isAboutTheRequest: Boolean = false,
+  val isAboutGroups: Boolean = false,
 ) : TransferException("refused with $status")
 
 internal class UnreachableException(reason: String, cause: IOException? = null) : TransferException(reason, cause)
@@ -36,6 +38,9 @@ internal val IOException.isRefusal: Boolean
 
 internal val IOException.isGone: Boolean
   get() = this is RefusedException && status == 404
+
+internal val IOException.isGroupGone: Boolean
+  get() = this is RefusedException && status == DELETED
 
 internal val IOException.isConflict: Boolean
   get() = this is RefusedException && status == 409

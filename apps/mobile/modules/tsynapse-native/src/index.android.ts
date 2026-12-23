@@ -60,6 +60,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
 
 declare class DocumentsModule extends NativeModule {
   pick: Documents['pick'];
+  pickFolder: Documents['pickFolder'];
   putDown: Documents['putDown'];
 }
 
@@ -155,6 +156,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   documents: {
     pick: (multiple) => documents.pick(multiple),
+    pickFolder: (mostFiles) => documents.pickFolder(mostFiles),
     putDown: (uri) => documents.putDown(uri),
   },
   share: {
@@ -178,15 +180,15 @@ export const tsynapseNative: TsynapseNative = {
     takeOver: (earlier) => transfers.takeOver(earlier),
     wake: () => transfers.wake(),
     upload: (id, file, options) => transfers.upload(id, file, options),
-    download: (id, file) => transfers.download(id, file),
+    download: (files, group) => transfers.download(files, group),
     choose: (id, file) => transfers.choose(id, file),
-    pause: (id) => transfers.pause(id),
-    resume: (id) => transfers.resume(id),
-    takeTheHub: (id) => transfers.takeTheHub(id),
-    allowMobileData: (id) => transfers.allowMobileData(id),
+    pause: (ids) => transfers.pause(ids),
+    resume: (ids) => transfers.resume(ids),
+    takeTheHub: (ids) => transfers.takeTheHub(ids),
+    allowMobileData: (ids) => transfers.allowMobileData(ids),
     open: (id) => transfers.open(id),
     share: (id) => transfers.share(id),
-    cancel: (id) => transfers.cancel(id),
+    cancel: (ids) => transfers.cancel(ids),
   },
   widgets: {
     canAdd: () => android.canAddWidgets(),

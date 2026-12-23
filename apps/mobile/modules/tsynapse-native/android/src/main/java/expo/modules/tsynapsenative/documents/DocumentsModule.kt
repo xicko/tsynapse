@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.documents
 import android.content.Context
 import android.net.Uri
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
@@ -10,6 +11,10 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.Services
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private class FolderNotReadableException(cause: IOException) :
+  CodedException("ERR_FOLDER_NOT_READABLE", "The chosen folder cannot be read.", cause)
 
 class DocumentsModule : Module() {
   private val context: Context
@@ -19,12 +24,14 @@ class DocumentsModule : Module() {
     get() = Services.of(context).transfers.held
 
   private lateinit var picker: AppContextActivityResultLauncher<PickRequest, List<Uri>>
+  private lateinit var folderPicker: AppContextActivityResultLauncher<PickRequest, Uri?>
 
   override fun definition() = ModuleDefinition {
     Name("TsynapseDocuments")
 
     RegisterActivityContracts {
       picker = registerForActivityResult(DocumentPickerContract())
+      folderPicker = registerForActivityResult(FolderPickerContract())
     }
 
     AsyncFunction("pick") Coroutine { multiple: Boolean ->
@@ -32,8 +39,23 @@ class DocumentsModule : Module() {
       withContext(Dispatchers.IO) { chosen.mapNotNull(held::pickUp) }
     }
 
+    AsyncFunction("pickFolder") Coroutine { most: Int ->
+      folderPicker.launch(PickRequest(multiple = false))?.let { tree ->
+        withContext(Dispatchers.IO) { open(tree, most) }
+      }
+    }
+
     AsyncFunction("putDown") Coroutine { uri: Uri ->
       withContext(Dispatchers.IO) { held.putDown(uri) }
     }
+  }
+
+  private fun open(tree: Uri, most: Int): Map<String, Any?> = try {
+    val folders = FolderReader(context.contentResolver, Documents(context))
+    mapOf("files" to held.pickUpFolder(tree) { folders.read(tree, most) }, "tooMany" to false)
+  } catch (_: TooManyFilesException) {
+    mapOf("files" to emptyList<Any>(), "tooMany" to true)
+  } catch (failure: IOException) {
+    throw FolderNotReadableException(failure)
   }
 }

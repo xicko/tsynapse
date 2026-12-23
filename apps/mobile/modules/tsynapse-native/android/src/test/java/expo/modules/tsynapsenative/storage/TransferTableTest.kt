@@ -7,6 +7,7 @@ import expo.modules.tsynapsenative.testing.titles
 import expo.modules.tsynapsenative.transfers.Direction
 import expo.modules.tsynapsenative.transfers.Problem
 import expo.modules.tsynapsenative.transfers.Recipient
+import expo.modules.tsynapsenative.transfers.SentGroup
 import expo.modules.tsynapsenative.transfers.Source
 import expo.modules.tsynapsenative.transfers.State
 import expo.modules.tsynapsenative.transfers.Transfer
@@ -51,7 +52,11 @@ class TransferTableTest {
     fileId = "f",
     fileName = "video.mp4",
     savedUri = "content://media/external_primary/video/media/1",
+    savedIn = "Movies/tsynapse",
+    group = SentGroup("trip-0001", "Trip", 40, 90_000_000_000, isFolder = true),
+    folder = "day one/sea",
   )
+  private val before = full.copy(savedUri = null, savedIn = null, group = null, folder = null)
 
   @After
   fun close() = database.close()
@@ -65,6 +70,24 @@ class TransferTableTest {
     assertEquals(listOf(small, full), table.all())
     assertTrue(table.reads("content://documents.test/1"))
     assertFalse(table.reads("content://documents.test/2"))
+  }
+
+  @Test
+  fun `finds what was sent together, and what a folder is still needed for`() {
+    val folder = "content://documents.test/tree/trip"
+    val other = full.copy(id = "upload-2", source = Source("$folder/document/1", 1))
+    listOf(full, other, full.copy(id = "download-1", direction = Direction.DOWNLOAD)).forEach(table::add)
+    table.add(full.copy(id = "upload-3", group = null))
+    assertEquals(listOf("upload-1", "upload-2"), table.together(full).map { it.id })
+    assertEquals(listOf("upload-3"), table.together(full.copy(id = "upload-3", group = null)).map { it.id })
+    assertEquals(full.state == State.RUNNABLE, table.isGroupMoving(full))
+    table.change("upload-1") { it.copy(state = State.RUNNABLE) }
+    assertTrue(table.isGroupMoving(other))
+    assertFalse(table.isGroupMoving(full.copy(hubUrl = "http://another.test")))
+    assertTrue(table.reads(folder))
+    assertFalse(table.reads("content://documents.test/tree/tri"))
+    table.remove("upload-2")
+    assertFalse(table.reads(folder))
   }
 
   @Test
@@ -97,7 +120,7 @@ class TransferTableTest {
     table.add(full)
     database.goBackTo(version = 5)
     ServiceDatabase(context).use { updated ->
-      assertEquals(listOf(full.copy(savedUri = null)), TransferTable(updated).all())
+      assertEquals(listOf(before), TransferTable(updated).all())
     }
   }
 
@@ -106,7 +129,7 @@ class TransferTableTest {
     table.add(full)
     database.goBackTo(version = 3) { it.execSQL("ALTER TABLE transfers DROP COLUMN uses_mobile_data") }
     ServiceDatabase(context).use { updated ->
-      assertEquals(listOf(full.copy(usesMobileData = false, savedUri = null)), TransferTable(updated).all())
+      assertEquals(listOf(before.copy(usesMobileData = false)), TransferTable(updated).all())
     }
   }
 }

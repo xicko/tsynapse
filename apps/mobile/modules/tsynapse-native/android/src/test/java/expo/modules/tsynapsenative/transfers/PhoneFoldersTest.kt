@@ -1,6 +1,5 @@
 package expo.modules.tsynapsenative.transfers
 
-import android.net.Uri
 import android.provider.MediaStore.MediaColumns
 import android.webkit.MimeTypeMap
 import expo.modules.tsynapsenative.testing.FakeMediaStore
@@ -32,9 +31,9 @@ class PhoneFoldersTest {
     types.forEach { (extension, type) -> known.addExtensionMimeTypeMapping(extension, type) }
   }
 
-  private fun save(name: String, mediaType: String?, content: ByteArray = bytes(10)): Uri? = runBlocking {
+  private fun save(name: String, mediaType: String?, inside: String? = null, content: ByteArray = bytes(10)) = runBlocking {
     val file = File(context.cacheDir, name).apply { writeBytes(content) }
-    folders.store(file, mediaType) {}?.also { assertTrue(folders.show(it)) }
+    folders.store(file, mediaType, inside) {}?.also { assertTrue(folders.show(it.uri)) }
   }
 
   private fun placeOf(name: String, mediaType: String?): Pair<String, String> {
@@ -65,12 +64,12 @@ class PhoneFoldersTest {
     val content = bytes(3 shl 20)
     val file = File(context.cacheDir, "photo.jpg").apply { writeBytes(content) }
     val seen = mutableListOf<Long>()
-    val entry = checkNotNull(runBlocking { folders.store(file, "image/jpeg", seen::add) })
+    val (entry, folder) = checkNotNull(runBlocking { folders.store(file, "image/jpeg", copied = seen::add) })
     assertEquals(listOf(1L shl 20, 2L shl 20, 3L shl 20), seen)
     assertTrue(store.shown.isEmpty())
     assertTrue(folders.show(entry))
     assertArrayEquals(content, store.shown.getValue("Pictures/tsynapse/photo.jpg").content)
-    assertEquals("Pictures/tsynapse", PhoneFolders.nameOf(entry))
+    assertEquals("Pictures/tsynapse", folder)
     assertTrue(folders.has(entry))
     store.forget("photo.jpg")
     assertFalse(folders.has(entry))
@@ -84,6 +83,25 @@ class PhoneFoldersTest {
     assertTrue(store.entries.single().name.matches(Regex("""image \d{8}-\d{6}\.jpg""")))
     store.refuses = { true }
     assertNull(save("image.jpg", "image/jpeg"))
+  }
+
+  @Test
+  fun `what was sent together gets its own folder, pictures stay with the others`() {
+    assertEquals("Download/tsynapse/Trip/maps", save("paper.pdf", "application/pdf", "Trip/maps")?.folder)
+    assertEquals("Pictures/tsynapse", save("photo.jpg", "image/jpeg", "Trip/maps")?.folder)
+    store.refuses = { "Trip" in it.getAsString(MediaColumns.RELATIVE_PATH) }
+    assertEquals("Download/tsynapse", save("second.pdf", "application/pdf", "Trip/maps")?.folder)
+  }
+
+  @Test
+  fun `a folder of the sender never leads out of ours`() {
+    val file = Transfer("a", Direction.DOWNLOAD, "http://hub.test", "a.pdf", 1, 0)
+    fun placeOf(name: String, folder: String?) = file.copy(group = SentGroup("key", name, 1), folder = folder).folderOnPhone
+    assertNull(file.folderOnPhone)
+    assertEquals("Trip", placeOf("Trip", null))
+    assertEquals("Trip/a/b", placeOf("Trip", "a/b"))
+    assertEquals("file/file/etc", placeOf("..", "../etc"))
+    assertEquals("_etc/a_b", placeOf("/etc", "a:b"))
   }
 
   @Test

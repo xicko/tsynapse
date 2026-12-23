@@ -41,7 +41,14 @@ private const val TRANSFERS = """
     uses_mobile_data INTEGER NOT NULL DEFAULT 0,
     file_id TEXT,
     file_name TEXT,
-    saved_uri TEXT
+    saved_uri TEXT,
+    saved_in TEXT,
+    group_key TEXT,
+    group_name TEXT,
+    group_count INTEGER,
+    group_size INTEGER,
+    group_is_folder INTEGER,
+    folder TEXT
   )
 """
 
@@ -53,7 +60,16 @@ private val sinceVersionFive = listOf(
   "ALTER TABLE waiting ADD COLUMN is_update INTEGER NOT NULL DEFAULT 0",
 )
 
-private const val SAVED_PLACE_SINCE_VERSION_SIX = "ALTER TABLE transfers ADD COLUMN saved_uri TEXT"
+private val sinceVersionSix = listOf(
+  "saved_uri TEXT",
+  "saved_in TEXT",
+  "group_key TEXT",
+  "group_name TEXT",
+  "group_count INTEGER",
+  "group_size INTEGER",
+  "group_is_folder INTEGER",
+  "folder TEXT",
+).map { "ALTER TABLE transfers ADD COLUMN $it" }
 
 private const val REMOVALS = """
   CREATE TABLE removals (
@@ -95,7 +111,7 @@ internal class ServiceDatabase(private val context: Context) :
       sinceVersionFive.forEach(database::execSQL)
       database.execSQL(REMOVALS.trimIndent())
     }
-    if (oldVersion in 3..5) database.execSQL(SAVED_PLACE_SINCE_VERSION_SIX)
+    if (oldVersion in 3..5) sinceVersionSix.forEach(database::execSQL)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

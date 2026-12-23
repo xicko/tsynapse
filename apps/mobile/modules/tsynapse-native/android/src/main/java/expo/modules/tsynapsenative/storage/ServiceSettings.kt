@@ -24,6 +24,7 @@ import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
+import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
@@ -35,6 +36,7 @@ internal enum class Connection(val value: String) {
 }
 
 private const val MOST_REMEMBERED = 100
+private const val MOST_FILES_REMEMBERED = 1_000
 
 private val perHub = listOf(
   DEVICE_ID,
@@ -165,9 +167,11 @@ internal class ServiceSettings(
 
   fun rememberOpenedMessage(messageId: String): Boolean = addToList(OPENED_MESSAGES, messageId)
 
-  fun rememberTakenFile(fileId: String): Boolean = addToList(TAKEN_FILES, fileId)
+  fun rememberTakenFile(fileId: String): Boolean = addToList(TAKEN_FILES, fileId, MOST_FILES_REMEMBERED)
 
-  fun rememberDeclinedFile(fileId: String): Boolean = addToList(DECLINED_FILES, fileId)
+  fun rememberDeclinedFile(fileId: String): Boolean = addToList(DECLINED_FILES, fileId, MOST_FILES_REMEMBERED)
+
+  fun rememberToldGroup(news: String): Boolean = addToList(TOLD_GROUPS, news)
 
   fun rememberShare(share: String): Boolean = database.writableDatabase.transaction {
     val isNew = readSetting(OPENED_SHARE) != share
@@ -175,12 +179,13 @@ internal class ServiceSettings(
     isNew
   }
 
-  private fun addToList(name: String, item: String): Boolean = database.writableDatabase.transaction {
-    val known = readList(name)
-    val isNew = item !in known
-    if (isNew) saveSetting(name, (known + item).takeLast(MOST_REMEMBERED).joinToString("\n"))
-    isNew
-  }
+  private fun addToList(name: String, item: String, most: Int = MOST_REMEMBERED): Boolean =
+    database.writableDatabase.transaction {
+      val known = readList(name)
+      val isNew = item !in known
+      if (isNew) saveSetting(name, (known + item).takeLast(most).joinToString("\n"))
+      isNew
+    }
 
   private fun SQLiteDatabase.readList(name: String): List<String> = readSetting(name)?.lines().orEmpty()
 

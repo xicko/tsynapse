@@ -192,7 +192,7 @@ class UploadTest {
   fun `reads a copy when the permission does not last and deletes it afterwards`() {
     stopAfterChunks(1)
     val chosen = test.store("video.mp4", content).copy(lasts = false)
-    runBlocking { test.transfers.upload("video.mp4", chosen, 3_600, null) }
+    runBlocking { test.transfers.upload("video.mp4", chosen, Delivery(keepSeconds = 3_600)) }
     val copy = File(checkNotNull(Uri.parse(test.find("video.mp4")?.source?.uri).path))
     assertArrayEquals(content, copy.readBytes())
     assertTrue(test.accessible().isEmpty())
@@ -208,7 +208,7 @@ class UploadTest {
     test.hold()
     test.upload("video.mp4", content)
     waitUntil("two chunks arrived") { test.find("video.mp4")?.done == 2_000L }
-    runBlocking { test.transfers.engine.cancel("video.mp4") }
+    runBlocking { test.transfers.engine.cancel(listOf("video.mp4")) }
     assertTrue(test.transfers.now().isEmpty())
     waitUntil("the hub threw it away") { hub.uploads.isEmpty() && test.table.all().isEmpty() }
 
@@ -216,7 +216,7 @@ class UploadTest {
     test.upload("late.mp4", content)
     waitUntil("the hub knows it") { test.find("late.mp4")?.uploadId != null }
     hub.uploads.values.single().received.write(content)
-    runBlocking { test.transfers.engine.cancel("late.mp4") }
+    runBlocking { test.transfers.engine.cancel(listOf("late.mp4")) }
     assertEquals(Outcome.TOO_LATE, test.waitForEnd("late.mp4"))
   }
 }

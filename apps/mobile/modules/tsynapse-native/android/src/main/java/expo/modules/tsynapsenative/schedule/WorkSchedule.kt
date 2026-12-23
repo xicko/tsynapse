@@ -61,6 +61,13 @@ internal class WorkSchedule(context: Context) {
     work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
   }
 
+  fun tellAboutGroupsLater() {
+    val request = OneTimeWorkRequest.Builder(GroupNewsWorker::class.java)
+      .setInitialDelay(MISSING_MINUTES, TimeUnit.MINUTES)
+      .build()
+    work.enqueueUniqueWork(GROUP_NEWS, ExistingWorkPolicy.REPLACE, request)
+  }
+
   fun refreshWidgets() {
     val request = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
@@ -112,6 +119,8 @@ internal class WorkSchedule(context: Context) {
     const val LATE_MINUTES = 5L
     const val CLEANUP = "cleanup"
     const val INBOX = "inbox"
+    const val GROUP_NEWS = "group-news"
+    const val MISSING_MINUTES = 10L
     const val ADB_PORT = "adb-port"
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"

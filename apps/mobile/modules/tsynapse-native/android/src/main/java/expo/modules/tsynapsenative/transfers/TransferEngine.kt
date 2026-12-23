@@ -66,16 +66,17 @@ internal class TransferEngine(
   private val busy = MutableStateFlow(0)
   private var heldBack = emptySet<String>()
   private var hasBegun = false
+  private var nextFill: Job? = null
 
   @Volatile
   private var large = 0
 
   fun hasWorkFor(holder: Holder): Boolean = if (holder.need == Need.WIFI) large > 0 else mayMove.value > 0
 
-  suspend fun add(transfer: Transfer) = inTurn {
-    if (!table.add(transfer)) startAgain(transfer)
-    fill()
-  }
+  suspend fun add(transfers: List<Transfer>) = inTurn {
+    transfers.forEach { if (!table.add(it)) startAgain(it) }
+    fillSoon()
+  }.join()
 
   suspend fun pause(ids: Collection<String>): List<Transfer> = inTurn { ids.mapNotNull(::pauseNow).also { fill() } }
 
@@ -98,21 +99,16 @@ internal class TransferEngine(
     fill()
   }
 
-  suspend fun change(id: String, change: (Transfer) -> Transfer): Transfer? = inTurn {
-    val changed = table.change(id, change)
-    end(id)
-    fill()
-    changed
-  }
-
-  suspend fun cancel(id: String) = inTurn {
-    val known = table.find(id)
-    if (known != null && known.isUpload && known.state == State.FINISHED) {
-      table.remove(id)
-    } else {
-      table.change(id) { it.copy(state = State.CANCELLED) }
+  suspend fun change(ids: Collection<String>, change: (Transfer) -> Transfer) = inTurn {
+    ids.forEach { id ->
+      table.change(id, change)
       end(id)
     }
+    fill()
+  }
+
+  suspend fun cancel(ids: Collection<String>) = inTurn {
+    ids.forEach(::cancelNow)
     fill()
   }
 
@@ -188,6 +184,13 @@ internal class TransferEngine(
     hanging.forEach(Job::cancel)
   }
 
+  private fun cancelNow(id: String) {
+    val known = table.find(id) ?: return
+    if (known.isUpload && known.state == State.FINISHED) return table.remove(id)
+    table.change(id) { it.copy(state = State.CANCELLED) }
+    end(id)
+  }
+
   private fun pauseNow(id: String, reason: Problem? = null): Transfer? {
     if (table.find(id)?.isRunnable != true) return null
     end(id)
@@ -213,6 +216,7 @@ internal class TransferEngine(
 
   private fun survey(): List<Transfer> {
     val withWork = workOfHub()
+    wifi.measure(withWork)
     val concerned = withWork.filter(wifi::concerns)
     val waiting = wifi.heldBack(concerned)
     large = concerned.size
@@ -234,6 +238,11 @@ internal class TransferEngine(
     val next = lanes.next(waiting.filter { it.id !in heldBack }, running.filter { it.id !in looks })
     next.forEach { start(it.id, work::run) }
   }
+
+  private fun fillSoon(): Job = nextFill ?: arrange {
+    nextFill = null
+    fill()
+  }.also { nextFill = it }
 
   private fun cutHeldBack() {
     val moving = runs.filterKeys { it in heldBack && it !in looks && it !in cut }
@@ -288,13 +297,15 @@ internal class TransferEngine(
   }
 
   private fun post(act: () -> Unit) {
-    scope.launch(inOrder) {
-      try {
-        beginOnce()
-        act()
-      } catch (failure: RuntimeException) {
-        logFailure("arranging the transfers", failure)
-      }
+    arrange(act)
+  }
+
+  private fun arrange(act: () -> Unit): Job = scope.launch(inOrder) {
+    try {
+      beginOnce()
+      act()
+    } catch (failure: RuntimeException) {
+      logFailure("arranging the transfers", failure)
     }
   }
 

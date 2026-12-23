@@ -123,14 +123,23 @@ internal class Services(
   )
   private val network: NetworkWatch = NetworkWatch(context, News())
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
-  val transfers: Transfers = Transfers(context, database, tailnetGuard, settings, hub, scope, wifi)
+  val transfers: Transfers = Transfers(
+    context = context,
+    database = database,
+    tailnetGuard = tailnetGuard,
+    settings = settings,
+    hub = hub,
+    scope = scope,
+    wifi = wifi,
+    tellLater = schedule::tellAboutGroupsLater,
+  )
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
   val shareTargets = ShareTargets(context, settings)
   val widgets = Widgets(context, settings, hub)
 
   init {
-    scope.launch { transfers.endings.collect { if (inbox.concerns(it)) scope.launch { inbox.look() } } }
+    scope.launch { inbox.follow(transfers.endings) }
   }
 
   fun useHub(hubUrl: String) {

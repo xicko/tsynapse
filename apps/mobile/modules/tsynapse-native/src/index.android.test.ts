@@ -21,12 +21,14 @@ jest.mock('expo', () => {
     addWidget: jest.fn((kind: string) => kind === 'devices'),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     pick: jest.fn(() => Promise.resolve([])),
+    pickFolder: jest.fn(() => Promise.resolve(null)),
     putDown: jest.fn(() => Promise.resolve()),
     take: jest.fn(() => Promise.resolve(null)),
     list: jest.fn(() => []),
     takeOver: jest.fn(() => Promise.resolve()),
     wake: jest.fn(),
     upload: jest.fn(() => Promise.resolve()),
+    download: jest.fn(() => Promise.resolve()),
     choose: jest.fn(() => Promise.resolve()),
     pause: jest.fn(() => Promise.resolve()),
     resume: jest.fn(() => Promise.resolve()),
@@ -123,36 +125,44 @@ test('each request about files reaches its own function of the phone', async () 
   const { documents, transfers } = tsynapseNative;
   const uri = 'content://provider.test/document/1';
   const file = { uri, sizeBytes: 5, modifiedAt: null, name: 'a', mediaType: null, lasts: true };
-  const options = { keepSeconds: null, recipientId: null, recipientName: null, throughHub: false };
+  const options = {
+    ...{ keepSeconds: null, recipientId: null, recipientName: null, throughHub: false },
+    ...{ folder: null, group: null },
+  };
   expect(await documents?.pick(true)).toEqual([]);
+  expect(await documents?.pickFolder(500)).toBeNull();
   await documents?.putDown(uri);
   await transfers?.takeOver([]);
   transfers?.wake();
   await transfers?.upload('a', file, options);
+  await transfers?.download([], null);
   await transfers?.choose('b', file);
-  await transfers?.pause('c');
-  await transfers?.resume('d');
-  await transfers?.takeTheHub('e');
-  await transfers?.cancel('f');
-  await transfers?.allowMobileData('g');
+  await transfers?.pause(['c']);
+  await transfers?.resume(['d']);
+  await transfers?.takeTheHub(['e']);
+  await transfers?.cancel(['f']);
+  await transfers?.allowMobileData(['g']);
   await transfers?.open('h');
   await transfers?.share('i');
   expect(transfers?.list()).toEqual([]);
-  const requests = ['pick', 'putDown', 'takeOver', 'wake', 'upload', 'choose'];
+  const files = ['pick', 'pickFolder', 'putDown', 'takeOver', 'wake'];
+  const requests = [...files, 'upload', 'download', 'choose'];
   const changes = ['pause', 'resume', 'takeTheHub', 'cancel', 'allowMobileData', 'open', 'share'];
   const received = [...requests, ...changes].map((name) => called(name)?.mock.calls);
   expect(received).toEqual([
     [[true]],
+    [[500]],
     [[uri]],
     [[[]]],
     [[]],
     [['a', file, options]],
+    [[[], null]],
     [['b', file]],
-    [['c']],
-    [['d']],
-    [['e']],
-    [['f']],
-    [['g']],
+    [[['c']]],
+    [[['d']]],
+    [[['e']]],
+    [[['f']]],
+    [[['g']]],
     [['h']],
     [['i']],
   ]);

@@ -10,9 +10,10 @@ private const val DAY = 24 * HOUR
 
 private val sizeUnits = listOf("B", "KB", "MB", "GB", "TB")
 
-internal class Progress(pictured: List<Pictured>) {
-  private val size = pictured.sumOf { it.transfer.size }
-  private val done = pictured.sumOf { if (it.shown.phase == Phase.MOVING) it.shown.bytes else it.transfer.done }
+internal class Progress(pictured: List<Pictured>, beyond: Long = 0) {
+  private val size = beyond + pictured.sumOf { it.transfer.size }
+  private val done =
+    beyond + pictured.sumOf { if (it.shown.phase == Phase.MOVING) it.shown.bytes else it.transfer.done }
 
   val bytesPerSecond: Long? = pictured.mapNotNull { it.shown.bytesPerSecond }.takeIf { it.isNotEmpty() }?.sum()
 

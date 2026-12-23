@@ -57,6 +57,13 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
   }
 }
 
+internal class GroupNewsWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.transfers.tellAboutIncompleteGroups()
+    return true
+  }
+}
+
 internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     if (services.watch.check() != Connection.OK) return true

@@ -35,12 +35,13 @@ internal class WifiNotice(private val context: Context, private val settings: Se
   }
 
   private fun tell(waiting: List<Transfer>) {
-    val only = waiting.singleOrNull()
+    val entries = waiting.map { it.entryKey }.distinct()
+    val only = waiting.first().takeIf { entries.size == 1 }
     val done = formatSize(waiting.sumOf { it.done })
     val size = formatSize(waiting.sumOf { it.size })
-    val title = only?.name
+    val title = only?.let { it.group?.name ?: it.name }
       ?: context.resources.getQuantityString(R.plurals.tsynapse_transfers_wait_for_wifi, waiting.size, waiting.size)
-    val goOn = TransferAction.USE_MOBILE_DATA.intent(context, waiting.map { it.id })
+    val goOn = TransferAction.USE_MOBILE_DATA.intent(context, entries)
     val notice = NotificationCompat.Builder(context, Channels.TRANSFERS)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(title)

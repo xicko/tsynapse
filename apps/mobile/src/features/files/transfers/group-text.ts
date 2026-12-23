@@ -40,23 +40,23 @@ function describeUploads(uploads: readonly UploadRecord[], count: string): strin
   return `${count} are sent. ${name} takes ${throughHub} of them from the hub.`;
 }
 
+const topOf = (place: string) => place.split('/').slice(0, 3).join('/');
+
 function placesOf(transfers: readonly Transfer[]): string {
-  const saved = transfers.flatMap(({ record }) =>
-    record.kind === 'download' && record.savedIn ? [record.savedIn] : [],
+  const places = transfers.flatMap(({ record }) =>
+    record.kind === 'download' && record.savedIn ? [topOf(record.savedIn)] : [],
   );
-  const places = [...new Set(saved)];
-  const roots = places.filter(
-    (place) => !places.some((other) => other !== place && place.startsWith(`${other}/`)),
-  );
-  return roots.join(' and ');
+  return [...new Set(places)].join(', ');
 }
 
 function describeSettled(group: SentGroup, transfers: readonly Transfer[]): string {
   const count = countOf(group.count);
   const uploads = transfers.flatMap(({ record }) => (record.kind === 'upload' ? [record] : []));
   if (uploads.length > 0) return describeUploads(uploads, count);
+  const missing = transfers.length < group.count;
+  const files = missing ? `${transfers.length} of ${count}` : count;
   const places = placesOf(transfers);
-  return places ? `${count} saved in ${places}` : `${count} downloaded to this device`;
+  return places ? `${files} saved in ${places}` : `${files} downloaded to this device`;
 }
 
 function describeRunning(transfer: Transfer, files: string, bytes: string): string {

@@ -38,7 +38,7 @@ test('a large file that waits for Wi-Fi can use mobile data', async () => {
   expect(await screen.findByText('Waits for Wi-Fi, 380 B of 1.5 KB')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Pause holiday.mp4' })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', useMobileData));
-  expect(calls.allowMobileData).toHaveBeenCalledWith('upload-1');
+  expect(calls.allowMobileData).toHaveBeenCalledWith(['upload-1']);
   shows({ phase: 'moving', phaseBytes: 380 });
   expect(screen.queryByRole('button', useMobileData)).toBeNull();
 });
@@ -57,7 +57,7 @@ test('a saved file says where it is, and can be opened, shared and dismissed', a
   press('Share photo.jpg');
   await waitFor(() => expect(calls.share).toHaveBeenCalledWith('download-1'));
   press('Dismiss photo.jpg');
-  expect(calls.cancel).toHaveBeenCalledWith('download-1');
+  expect(calls.cancel).toHaveBeenCalledWith(['download-1']);
   fakePhone.fails('ERR_FILE_MISSING');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Open photo.jpg' })).toBeEnabled());
   press('Open photo.jpg');

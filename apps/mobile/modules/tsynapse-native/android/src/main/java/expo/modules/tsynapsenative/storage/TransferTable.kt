@@ -7,6 +7,7 @@ import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.transfers.Direction
 import expo.modules.tsynapsenative.transfers.Problem
 import expo.modules.tsynapsenative.transfers.Recipient
+import expo.modules.tsynapsenative.transfers.SentGroup
 import expo.modules.tsynapsenative.transfers.Source
 import expo.modules.tsynapsenative.transfers.State
 import expo.modules.tsynapsenative.transfers.Transfer
@@ -23,7 +24,30 @@ internal class TransferTable(
   fun ofHub(hubUrl: String): List<Transfer> =
     read("SELECT * FROM transfers WHERE hub_url = ? ORDER BY started_at, id", hubUrl)
 
-  fun withWork(hubUrl: String): List<Transfer> = ofHub(hubUrl).filter { it.hasWork }
+  fun withWork(hubUrl: String): List<Transfer> = read(
+    "SELECT * FROM transfers WHERE hub_url = ? AND state IN (?, ?) ORDER BY started_at, id",
+    hubUrl,
+    State.RUNNABLE.value,
+    State.CANCELLED.value,
+  )
+
+  fun together(transfer: Transfer): List<Transfer> {
+    val group = transfer.group ?: return listOfNotNull(find(transfer.id))
+    return read(
+      "SELECT * FROM transfers WHERE group_key = ? AND direction = ? AND hub_url = ? ORDER BY started_at, id",
+      group.key,
+      transfer.direction.value,
+      transfer.hubUrl,
+    )
+  }
+
+  fun isGroupMoving(transfer: Transfer): Boolean = has(
+    "group_key = ? AND direction = ? AND hub_url = ? AND state = ?",
+    transfer.group?.key.orEmpty(),
+    transfer.direction.value,
+    transfer.hubUrl,
+    State.RUNNABLE.value,
+  )
 
   fun add(transfer: Transfer): Boolean =
     database.writableDatabase.insertWithOnConflict(
@@ -49,8 +73,11 @@ internal class TransferTable(
   }
 
   fun reads(uri: String): Boolean =
+    has("source_uri = ? OR substr(source_uri, 1, length(?)) = ?", uri, "$uri/", "$uri/")
+
+  private fun has(condition: String, vararg arguments: String): Boolean =
     database.readableDatabase
-      .rawQuery("SELECT 1 FROM transfers WHERE source_uri = ? LIMIT 1", arrayOf(uri))
+      .rawQuery("SELECT 1 FROM transfers WHERE $condition LIMIT 1", arguments)
       .use { it.moveToFirst() }
 
   private fun read(query: String, vararg arguments: String): List<Transfer> =
@@ -88,6 +115,13 @@ internal class TransferTable(
     put("file_id", fileId)
     put("file_name", fileName)
     put("saved_uri", savedUri)
+    put("saved_in", savedIn)
+    put("group_key", group?.key)
+    put("group_name", group?.name)
+    put("group_count", group?.count)
+    put("group_size", group?.size)
+    put("group_is_folder", group?.isFolder)
+    put("folder", folder)
   }
 
   private fun Cursor.toTransfer() = Transfer(
@@ -117,6 +151,17 @@ internal class TransferTable(
     fileId = text("file_id"),
     fileName = text("file_name"),
     savedUri = text("saved_uri"),
+    savedIn = text("saved_in"),
+    group = text("group_key")?.let { toGroup(it) },
+    folder = text("folder"),
+  )
+
+  private fun Cursor.toGroup(key: String) = SentGroup(
+    key = key,
+    name = text("group_name").orEmpty(),
+    count = number("group_count")?.toInt() ?: 0,
+    size = number("group_size"),
+    isFolder = number("group_is_folder") == 1L,
   )
 
   private fun Cursor.text(column: String): String? =

@@ -71,7 +71,7 @@ class DirectTest {
     test.hold()
     val id = test.upload("video.mp4", content, desk)
     waitUntil("it waits for the computer") { test.phaseOf(id) == Phase.WAITING && test.find(id)?.done == 2_000L }
-    runBlocking { test.transfers.takeTheHub(id) }
+    runBlocking { test.transfers.takeTheHub(listOf(id)) }
     assertEquals(Outcome.SENT, test.waitForEnd(id))
     assertArrayEquals(content, hub.content(id))
   }
@@ -111,7 +111,7 @@ class DirectTest {
     test.hold()
     val id = test.upload("video.mp4", content, desk)
     waitUntil("two chunks arrived") { test.find(id)?.done == 2_000L }
-    runBlocking { test.transfers.engine.cancel(id) }
+    runBlocking { test.transfers.engine.cancel(listOf(id)) }
     waitUntil("the computer threw it away") { computer.uploads.isEmpty() && test.find(id) == null }
     assertNull(hub.content(id))
   }

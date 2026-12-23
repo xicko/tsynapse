@@ -42,6 +42,12 @@
   <string name="tsynapse_transfer_gone">Stopped: the hub no longer has it</string>
   <string name="tsynapse_transfer_unreadable">Stopped: the file cannot be read now</string>
   <string name="tsynapse_transfer_refused">Stopped: open tsynapse to see why</string>
+  <string name="tsynapse_group_part">%1$d of %2$s</string>
+  <string name="tsynapse_group_sent">%1$s uploaded to the hub</string>
+  <string name="tsynapse_group_arrived">%1$s arrived on the computer</string>
+  <string name="tsynapse_group_downloaded">%1$s downloaded to this phone</string>
+  <string name="tsynapse_group_saved_in">%1$s saved in %2$s</string>
+  <string name="tsynapse_group_stopped">%1$s done. %2$s</string>
   <string name="tsynapse_share_target">Another device</string>
   <string name="tsynapse_file_saved_in">Saved in %1$s</string>
   <string name="tsynapse_file_open">Open</string>

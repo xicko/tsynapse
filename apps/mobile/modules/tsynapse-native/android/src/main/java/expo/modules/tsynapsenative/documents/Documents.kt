@@ -43,14 +43,17 @@ internal class Documents(
 ) {
   private val resolver = context.contentResolver
 
-  fun describe(uri: Uri): Document? = try {
+  fun describe(uri: Uri): Document? = knowing {
     resolver.query(uri, null, null, null, null)
       ?.use { row -> if (row.moveToFirst()) read(uri, row) else null }
-      ?.let { if (uri.authority in storedHere) asStored(it) else it }
-  } catch (failure: RuntimeException) {
-    unknown(failure)
-  } catch (failure: IOException) {
-    unknown(failure)
+      ?.let(::asItIsNow)
+  }
+
+  fun describe(uri: Uri, row: Cursor): Document? = knowing { asItIsNow(read(uri, row)) }
+
+  fun grantFor(uri: Uri): Uri {
+    if (!DocumentsContract.isTreeUri(uri)) return uri
+    return DocumentsContract.buildTreeDocumentUri(uri.authority, DocumentsContract.getTreeDocumentId(uri))
   }
 
   fun isUnchanged(uri: Uri, size: Long, modifiedAt: Long?): Boolean {
@@ -76,7 +79,7 @@ internal class Documents(
 
   fun accessible(): List<Uri> =
     resolver.persistedUriPermissions
-      .filter { it.isReadPermission && !DocumentsContract.isTreeUri(it.uri) }
+      .filter { it.isReadPermission && !(it.isWritePermission && DocumentsContract.isTreeUri(it.uri)) }
       .map { it.uri }
 
   fun open(uri: Uri): FileInputStream = try {
@@ -98,10 +101,21 @@ internal class Documents(
     }
   }
 
+  private fun knowing(ask: () -> Document?): Document? = try {
+    ask()
+  } catch (failure: RuntimeException) {
+    unknown(failure)
+  } catch (failure: IOException) {
+    unknown(failure)
+  }
+
   private fun unknown(failure: Exception): Document? {
     logFailure("asking about a chosen file", failure)
     return null
   }
+
+  private fun asItIsNow(document: Document): Document =
+    if (document.uri.authority in storedHere) asStored(document) else document
 
   private fun asStored(document: Document): Document = descriptorOf(document.uri).use { file ->
     val size = file.statSize
@@ -121,7 +135,7 @@ internal class Documents(
   private fun read(uri: Uri, row: Cursor) = Document(
     uri = uri,
     name = row.text(OpenableColumns.DISPLAY_NAME)?.ifBlank { null } ?: uri.lastPathSegment.orEmpty().ifBlank { "file" },
-    mediaType = resolver.getType(uri),
+    mediaType = row.text(DocumentsContract.Document.COLUMN_MIME_TYPE) ?: resolver.getType(uri),
     size = row.number(OpenableColumns.SIZE)?.takeIf { it > 0 } ?: measure(uri),
     modifiedAt = row.number(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.takeIf { it > 0 },
   )

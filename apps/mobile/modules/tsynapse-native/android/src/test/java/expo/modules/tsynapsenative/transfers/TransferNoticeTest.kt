@@ -55,7 +55,23 @@ class TransferNoticeTest {
     val content = notice.contentOf(running + Pictured(photo, Shown(Phase.QUEUED, 0)))
     assertEquals("2 files", content.title)
     assertEquals("22%, 5 MB/s, 5 min left", content.text)
-    assertNull(content.onlyId)
+    assertNull(content.onlyEntry)
+  }
+
+  @Test
+  fun `one line for what is sent together, with all its files`() {
+    val trip = SentGroup("trip-0001", "Trip", 40, 4_000 * MIB)
+    fun inTrip(id: String, change: Transfer.() -> Transfer = { this }) = film.copy(id = id, group = trip).change()
+    val moving = Pictured(inTrip("a"), Shown(Phase.MOVING, 500 * MIB, 5 * MIB))
+    val queued = Pictured(inTrip("b"), Shown(Phase.QUEUED, 0))
+    val paused = Pictured(inTrip("c") { copy(state = State.PAUSED) }, Shown(Phase.QUEUED, 0))
+    val content = notice.contentOf(listOf(moving, queued, paused))
+    assertEquals("Trip", content.title)
+    assertEquals("37%, 5 MB/s, 8 min left", content.text)
+    assertEquals("Upload, 37 of 40 files", content.about)
+    assertEquals("upload/trip-0001", content.onlyEntry)
+    val other = Pictured(film.copy(id = "other"), Shown(Phase.QUEUED, 0))
+    assertEquals("3 files", notice.contentOf(listOf(moving, queued, paused, other)).title)
   }
 
   @Test
@@ -105,6 +121,7 @@ class TransferNoticeTest {
       mediaType = "image/jpeg",
       recipient = if (isForThisPhone) Recipient("phone-1", "") else null,
       savedUri = "content://media/external_primary/images/media/$id",
+      savedIn = "Pictures/tsynapse",
     ),
     Outcome.DOWNLOADED,
   )
@@ -156,7 +173,7 @@ class TransferNoticeTest {
     assertEquals("Stopped: the hub has no room for it", shown()?.text(NotificationCompat.EXTRA_TEXT))
     outcomes.appIsInFront(true)
     outcomes.appIsInFront(false)
-    outcomes.tellPaused(film)
+    outcomes.tellPaused(listOf(film))
     assertEquals(listOf("Continue"), shown()?.actions?.map { it.title.toString() })
     outcomes.forgetPaused()
     assertNull(shown())

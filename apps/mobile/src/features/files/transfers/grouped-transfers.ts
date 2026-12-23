@@ -36,6 +36,10 @@ export function progressOf(group: SentGroup, transfers: readonly Transfer[]): Gr
     left += 1;
     leftBytes += record.sizeBytes - record.doneBytes;
   }
+  const finished = transfers.length - left;
+  if (transfers[0]?.record.kind === 'download') {
+    return { files: finished, doneBytes: Math.max(0, group.sizeBytes - leftBytes) };
+  }
   return {
     files: Math.max(0, group.count - left),
     doneBytes: Math.max(0, group.sizeBytes - leftBytes),

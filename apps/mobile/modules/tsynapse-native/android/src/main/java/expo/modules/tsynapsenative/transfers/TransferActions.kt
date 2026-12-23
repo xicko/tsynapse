@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val SCHEME = "tsynapse-transfer"
-private const val IDS = "ids"
+private const val ENTRIES = "ids"
 
 internal enum class TransferAction {
   PAUSE,
@@ -24,11 +24,11 @@ internal enum class TransferAction {
   private val key: String
     get() = "expo.modules.tsynapsenative.transfers.$name"
 
-  fun intent(context: Context, transferIds: Collection<String>): PendingIntent {
+  fun intent(context: Context, entryKeys: Collection<String>): PendingIntent {
     val intent = Intent(context, TransferActions::class.java)
       .setAction(key)
-      .setData(Uri.fromParts(SCHEME, transferIds.firstOrNull().orEmpty(), null))
-      .putExtra(IDS, transferIds.toTypedArray())
+      .setData(Uri.fromParts(SCHEME, entryKeys.firstOrNull().orEmpty(), null))
+      .putExtra(ENTRIES, entryKeys.toTypedArray())
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     return PendingIntent.getBroadcast(context, 0, intent, flags)
   }
@@ -41,11 +41,11 @@ internal enum class TransferAction {
 internal class TransferActions : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val action = TransferAction.of(intent) ?: return
-    val ids = intent.getStringArrayExtra(IDS).orEmpty().toList()
+    val entryKeys = intent.getStringArrayExtra(ENTRIES).orEmpty().toList()
     val answer = goAsync()
     CoroutineScope(Dispatchers.Default).launch {
       try {
-        Services.of(context).transfers.act(action, ids)
+        Services.of(context).transfers.act(action, entryKeys)
       } catch (failure: RuntimeException) {
         logFailure("an action of the notification", failure)
       } finally {

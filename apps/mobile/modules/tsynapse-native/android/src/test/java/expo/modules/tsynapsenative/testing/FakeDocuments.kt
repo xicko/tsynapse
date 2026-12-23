@@ -25,6 +25,43 @@ internal class FakeDocuments : ContentProvider() {
     return Uri.parse("content://$DOCUMENTS/document/$name")
   }
 
+  private val folders = mutableMapOf<String, MutableList<String>>()
+
+  fun storeTree(paths: List<String>, content: ByteArray): Uri {
+    val top = paths.first().substringBefore('/')
+    paths.forEach { path ->
+      store(path, content)
+      stored[path] = Stored(stored.getValue(path).file, path.substringAfterLast('/'))
+      val parts = path.split('/')
+      parts.indices.drop(1).forEach { depth ->
+        val children = folders.getOrPut(parts.take(depth).joinToString("/")) { mutableListOf() }
+        parts.take(depth + 1).joinToString("/").let { if (it !in children) children += it }
+      }
+    }
+    return DocumentsContract.buildTreeDocumentUri(DOCUMENTS, top)
+  }
+
+  private fun rowOf(id: String, columns: List<String>): Array<Any?> {
+    val document = stored[id]
+    return columns.map { column ->
+      when (column) {
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME -> id.substringAfterLast('/')
+        DocumentsContract.Document.COLUMN_MIME_TYPE ->
+          if (id in folders) DocumentsContract.Document.MIME_TYPE_DIR else "video/mp4"
+        DocumentsContract.Document.COLUMN_SIZE -> document?.size
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED -> document?.modifiedAt
+        else -> 0
+      }
+    }.toTypedArray()
+  }
+
+  private fun queryTree(uri: Uri, columns: List<String>): Cursor = MatrixCursor(columns.toTypedArray()).apply {
+    val parts = uri.pathSegments
+    val ids = if (parts.last() == "children") folders[parts[parts.lastIndex - 1]].orEmpty() else listOf(parts.last())
+    ids.forEach { addRow(rowOf(it, columns)) }
+  }
+
   override fun onCreate() = true
 
   override fun query(
@@ -34,6 +71,7 @@ internal class FakeDocuments : ContentProvider() {
     selectionArgs: Array<out String>?,
     sortOrder: String?,
   ): Cursor {
+    if (DocumentsContract.isTreeUri(uri) && projection != null) return queryTree(uri, projection.toList())
     val columns = arrayOf(
       OpenableColumns.DISPLAY_NAME,
       OpenableColumns.SIZE,

@@ -23,23 +23,33 @@ private const val COPY_BUFFER = 1 shl 20
 private const val ANY_TYPE = "application/octet-stream"
 private const val OWN_FOLDER = "tsynapse"
 
+internal data class Stored(val uri: Uri, val folder: String)
+
+internal val Transfer.folderOnPhone: String?
+  get() {
+    val parts = listOf(group?.name ?: return null) + folder.orEmpty().split('/')
+    return parts.filter(String::isNotBlank).joinToString("/", transform = ::safeFileName)
+  }
+
 internal class PhoneFolders(
   context: Context,
   val areThere: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
 ) {
-  private class Place(val collection: Uri, val folder: String, val kind: String?)
+  private class Place(val collection: Uri, top: String, val kind: String?, inside: String? = null) {
+    val folder = listOfNotNull(top, OWN_FOLDER, inside).joinToString("/")
+  }
 
   private val resolver = context.contentResolver
 
   @RequiresApi(Build.VERSION_CODES.Q)
-  suspend fun store(file: File, mediaType: String?, copied: (Long) -> Unit): Uri? {
-    val entry = createEntry(file.name, mediaType) ?: return null
+  suspend fun store(file: File, mediaType: String?, inside: String? = null, copied: (Long) -> Unit): Stored? {
+    val entry = createEntry(file.name, mediaType, inside) ?: inside?.let { createEntry(file.name, mediaType) } ?: return null
     var isComplete = false
     try {
-      copy(file, entry, copied)
+      copy(file, entry.uri, copied)
       isComplete = true
     } finally {
-      if (!isComplete) remove(entry)
+      if (!isComplete) remove(entry.uri)
     }
     return entry
   }
@@ -60,18 +70,19 @@ internal class PhoneFolders(
   }
 
   @RequiresApi(Build.VERSION_CODES.Q)
-  private fun createEntry(fileName: String, mediaType: String?): Uri? {
+  private fun createEntry(fileName: String, mediaType: String?, inside: String? = null): Stored? {
     val declared = mediaType?.substringBefore(';')?.trim()?.lowercase()?.takeUnless { it.isEmpty() || it == ANY_TYPE }
-    val place = placeFor(declared ?: typeByName(fileName) ?: ANY_TYPE)
+    val place = placeFor(declared ?: typeByName(fileName) ?: ANY_TYPE, inside)
     val type = typeToWrite(place, fileName, declared)
-    return insert(place, fileName, type) ?: insert(place, withTime(fileName), type)
+    val entry = insert(place, fileName, type) ?: insert(place, withTime(fileName), type)
+    return entry?.let { Stored(it, place.folder) }
   }
 
   @RequiresApi(Build.VERSION_CODES.Q)
-  private fun placeFor(type: String): Place = when (type.substringBefore('/')) {
+  private fun placeFor(type: String, inside: String?): Place = when (type.substringBefore('/')) {
     "image" -> Place(MediaStore.Images.Media.getContentUri(volume), Environment.DIRECTORY_PICTURES, "image/")
     "video" -> Place(MediaStore.Video.Media.getContentUri(volume), Environment.DIRECTORY_MOVIES, "video/")
-    else -> Place(MediaStore.Downloads.getContentUri(volume), Environment.DIRECTORY_DOWNLOADS, null)
+    else -> Place(MediaStore.Downloads.getContentUri(volume), Environment.DIRECTORY_DOWNLOADS, null, inside)
   }
 
   private fun typeToWrite(place: Place, fileName: String, declared: String?): String {
@@ -88,7 +99,7 @@ internal class PhoneFolders(
     val entry = ContentValues().apply {
       put(MediaColumns.DISPLAY_NAME, fileName)
       put(MediaColumns.MIME_TYPE, type)
-      put(MediaColumns.RELATIVE_PATH, "${place.folder}/$OWN_FOLDER")
+      put(MediaColumns.RELATIVE_PATH, place.folder)
       put(MediaColumns.IS_PENDING, 1)
     }
     resolver.insert(place.collection, entry)
@@ -131,18 +142,9 @@ internal class PhoneFolders(
     }
   }
 
-  companion object {
+  private companion object {
     @get:RequiresApi(Build.VERSION_CODES.Q)
-    private val volume: String
+    val volume: String
       get() = MediaStore.VOLUME_EXTERNAL_PRIMARY
-
-    fun nameOf(entry: Uri): String {
-      val folder = when (entry.pathSegments.getOrNull(1)) {
-        "images" -> Environment.DIRECTORY_PICTURES
-        "video" -> Environment.DIRECTORY_MOVIES
-        else -> Environment.DIRECTORY_DOWNLOADS
-      }
-      return "$folder/$OWN_FOLDER"
-    }
   }
 }

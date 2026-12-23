@@ -7,6 +7,11 @@ import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.logInfo
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONException
@@ -42,7 +47,25 @@ internal class Inbox(
     true
   }
 
-  fun concerns(ending: Ending): Boolean {
+  suspend fun follow(endings: Flow<Ending>) = coroutineScope {
+    val due = Channel<Unit>(Channel.CONFLATED)
+    launch {
+      for (news in due) lookSafely()
+    }
+    endings.collect { if (concerns(it)) due.trySend(Unit) }
+  }
+
+  private suspend fun lookSafely() {
+    try {
+      look()
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: RuntimeException) {
+      logFailure("looking for files that wait", failure)
+    }
+  }
+
+  private fun concerns(ending: Ending): Boolean {
     val transfer = ending.transfer
     val fileId = transfer.fileId?.takeIf { transfer.isForThisPhone } ?: return false
     if (ending.outcome == Outcome.DOWNLOADED) settings.rememberTakenFile(fileId)
@@ -70,7 +93,7 @@ internal class Inbox(
   private suspend fun fetch(waiting: Waiting): Boolean {
     if (!isOpen) return true
     logInfo("a file of ${waiting.file.size} bytes waits for this phone")
-    transfers.download(waiting.file.id, waiting.file)
+    transfers.download(listOf(waiting.file))
     return true
   }
 
@@ -115,11 +138,19 @@ internal class Inbox(
       recipient = Recipient(file.getString("recipientId"), ""),
       fileId = fileId,
       fileName = safeFileName(name),
+      group = groupOf(file),
+      folder = file.optString("folder").ifEmpty { null },
     )
     Waiting(transfer, fileId, file.optString("deliveryProblem").ifEmpty { null })
   } catch (failure: JSONException) {
     logFailure("reading what waits for this phone", failure)
     null
+  }
+
+  private fun groupOf(file: JSONObject): SentGroup? {
+    val key = file.optString("groupId").ifEmpty { return null }
+    val name = file.optString("groupName").ifEmpty { return null }
+    return SentGroup(key, name, count = file.optInt("groupCount", 1))
   }
 }
 

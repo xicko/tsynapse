@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -20,6 +21,7 @@ private const val LONGEST_ANSWER = 64L * 1024
 private const val ANY_MEDIA_TYPE = "application/octet-stream"
 private const val OFFSET = "Upload-Offset"
 private const val RECEIVER = "Upload-Receiver"
+private const val GROUP = "body.group"
 
 private val jsonType = "application/json".toMediaType()
 private val pictureType = "image/jpeg".toMediaType()
@@ -59,7 +61,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
 
   fun forgetConnections() = client.connectionPool.evictAll()
 
-  suspend fun create(transfer: Transfer): Upload {
+  suspend fun create(transfer: Transfer): Upload = withGroup(transfer) { group ->
     val body = JSONObject()
       .put("name", transfer.name)
       .put("sizeBytes", transfer.size)
@@ -67,7 +69,8 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       .putOpt("sha256", transfer.sha256)
       .putOpt("keepSeconds", transfer.keepSeconds)
       .putOpt("recipientId", transfer.recipient?.id)
-    return client.ask(Peer(transfer.hubUrl), "uploads") {
+      .putOpt("group", group)
+    client.ask(Peer(transfer.hubUrl), "uploads") {
       transfer.idempotencyKey?.let { header("Idempotency-Key", it) }
       post(body.toString().toRequestBody(jsonType))
     }.let(::readUpload)
@@ -100,13 +103,19 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     client.newCall(request(peer, "uploads", uploadId) { delete() }).answer(peer) { }
   }
 
-  suspend fun introduce(transfer: Transfer, recipientId: String, key: String, sha256: String): Introduction {
+  suspend fun introduce(
+    transfer: Transfer,
+    recipientId: String,
+    key: String,
+    sha256: String,
+  ): Introduction = withGroup(transfer) { group ->
     val body = JSONObject()
       .put("recipientId", recipientId)
       .put("name", transfer.name)
       .put("sizeBytes", transfer.size)
       .put("sha256", sha256)
-    return client.ask(Peer(transfer.hubUrl), "upload-introductions") {
+      .putOpt("group", group)
+    client.ask(Peer(transfer.hubUrl), "upload-introductions") {
       header("Idempotency-Key", key).post(body.toString().toRequestBody(jsonType))
     }.reading {
       val computer = Peer(getString("computerUrl"), getString("senderKey"), getString("receiverKey"))
@@ -126,6 +135,18 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
         throw UnreachableException("the answer is not the part that was asked for")
       }
       read(response)
+    }
+  }
+
+  private suspend fun <T> withGroup(transfer: Transfer, ask: suspend (JSONObject?) -> T): T {
+    val group = transfer.group?.let {
+      JSONObject().put("key", it.key).put("name", it.name).put("count", it.count).putOpt("folder", transfer.folder)
+    }
+    return try {
+      ask(group)
+    } catch (refused: RefusedException) {
+      if (group == null || !refused.isAboutGroups) throw refused
+      ask(null)
     }
   }
 
@@ -170,11 +191,14 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     val type = response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
     if (type != "application/problem+json") return UnreachableException("something else answers with ${response.code}")
     val problem = runCatching { JSONObject(response.peekBody(LONGEST_ANSWER).string()) }.getOrDefault(JSONObject())
+    val errors = problem.optJSONArray("errors") ?: JSONArray()
+    val places = List(errors.length()) { errors.optJSONObject(it)?.optString("location") }
     return RefusedException(
       status = response.code,
       detail = problem.optString("detail").ifBlank { problem.optString("title") }.ifBlank { null },
       offset = response.header(OFFSET)?.toLongOrNull(),
-      isAboutTheRequest = (problem.optJSONArray("errors")?.length() ?: 0) > 0,
+      isAboutTheRequest = places.isNotEmpty(),
+      isAboutGroups = GROUP in places,
     )
   }
 

@@ -48,7 +48,7 @@ class TransferScheduleTest {
     val uri = provider.store("video.mp4", content)
     transfers.held.take(uri)
     val chosen = Chosen(uri, "video.mp4", content.size.toLong(), modifiedAt = 1_000)
-    runBlocking { transfers.upload("upload-1", chosen, null, null) }
+    runBlocking { transfers.upload("upload-1", chosen) }
   }
 
   private fun work(need: Need = Need.NETWORK) = test.active(need.workName)

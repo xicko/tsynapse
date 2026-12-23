@@ -139,6 +139,7 @@ internal class TransferWork(
     failure is FullPhoneException -> Problem.PHONE_FULL
     failure is DamagedFileException -> Problem.DAMAGED
     failure.isGone -> Problem.GONE
+    transfer.group != null && failure.isGroupGone -> Problem.GROUP_GONE
     failure.isNoRoom -> Problem.HUB_FULL
     transfer.isUpload && failure.isMismatch -> Problem.MISMATCH
     else -> Problem.REFUSED

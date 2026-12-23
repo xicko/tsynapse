@@ -23,6 +23,7 @@ internal enum class Problem(val value: String) {
   ANOTHER_FILE("another-file"),
   FILE_CHANGED("file-changed"),
   GONE("gone"),
+  GROUP_GONE("group-gone"),
   MISMATCH("mismatch"),
   DAMAGED("damaged"),
   HUB_FULL("hub-full"),
@@ -35,6 +36,14 @@ internal enum class Problem(val value: String) {
 internal data class Source(val uri: String, val size: Long, val modifiedAt: Long? = null)
 
 internal data class Recipient(val id: String, val name: String)
+
+internal data class SentGroup(
+  val key: String,
+  val name: String,
+  val count: Int,
+  val size: Long? = null,
+  val isFolder: Boolean = false,
+)
 
 internal data class Transfer(
   val id: String,
@@ -65,12 +74,22 @@ internal data class Transfer(
   val fileId: String? = null,
   val fileName: String? = null,
   val savedUri: String? = null,
+  val savedIn: String? = null,
+
+  val group: SentGroup? = null,
+  val folder: String? = null,
 ) {
   val isUpload: Boolean
     get() = direction == Direction.UPLOAD
 
   val isForThisPhone: Boolean
     get() = !isUpload && recipient != null
+
+  val entryKey: String
+    get() = group?.let { "${direction.value}/${it.key}" } ?: id
+
+  val left: Long
+    get() = (size - done).coerceAtLeast(0)
 
   val isRunnable: Boolean
     get() = state == State.RUNNABLE

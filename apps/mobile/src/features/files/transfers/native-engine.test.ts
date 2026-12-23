@@ -1,11 +1,14 @@
 import type { Api } from '@tsynapse/api';
 import { Directory, File, Paths } from 'expo-file-system';
+import type { UploadOptions } from 'tsynapse-native';
 
 import { storage } from '@/storage/storage';
 
-import { chooseFiles } from '../on-device/sources';
+import { chooseFiles, chooseFolder } from '../on-device/sources';
+import { sendFiles } from '../send-files';
 import { aDocument, calls, fakePhone } from '../testing/fake-native-transfers';
 import type { EngineOptions } from './engine';
+import { describeGroup } from './group-text';
 import { createNativeEngine } from './native-engine';
 import { savedTransfers, saveTransfer } from './saved-transfers';
 import type { DownloadRecord, UploadRecord } from './transfer';
@@ -119,6 +122,8 @@ test('hands a chosen file to the phone', async () => {
     recipientId: 'computer-1',
     recipientName: 'Desk',
     throughHub: false,
+    folder: null,
+    group: null,
   });
   await engine.choose('upload-1', await pickOne());
   expect(calls.choose).toHaveBeenCalledWith('upload-1', aDocument);
@@ -134,6 +139,8 @@ test('a phone gets its file through the hub, and nothing says that it could not 
     recipientId: 'phone-1',
     recipientName: 'Pixel',
     throughHub: true,
+    folder: null,
+    group: null,
   });
   const arrived = {
     phase: 'finished',
@@ -162,28 +169,20 @@ test.each([
 
 test('passes the other requests on', async () => {
   const engine = start();
-  engine.download([
-    { id: '7', name: 'a/b.txt', mediaType: 'text/plain', sizeBytes: 1, sha256: 'x' },
-  ]);
-  expect(calls.download).toHaveBeenCalledWith('download-7', {
-    fileId: '7',
-    name: 'a/b.txt',
-    fileName: 'a_b.txt',
-    mediaType: 'text/plain',
-    sizeBytes: 1,
-    sha256: 'x',
-    recipientId: null,
-  });
+  const file = { name: 'a/b.txt', mediaType: 'text/plain', sizeBytes: 1, sha256: 'x' };
+  engine.download([{ id: '7', ...file }]);
+  const asked = { ...file, fileId: '7', fileName: 'a_b.txt', recipientId: null, folder: null };
+  expect(calls.download).toHaveBeenCalledWith([asked], null);
   engine.pause('a');
   engine.resume('b');
   engine.takeTheHub('c');
-  await engine.cancel('d');
+  await engine.cancel('d', 'more');
   engine.allowMobileData?.('e');
   engine.wake();
   const { pause, resume, takeTheHub, cancel, allowMobileData } = calls;
   const requests = [pause, resume, takeTheHub, cancel, allowMobileData];
   expect(requests.map((call) => call.mock.calls)).toEqual(
-    ['a', 'b', 'c', 'd', 'e'].map((id) => [[id]]),
+    [['a'], ['b'], ['c'], ['d', 'more'], ['e']].map((ids) => [[ids]]),
   );
   expect(calls.wake).toHaveBeenCalledTimes(1);
 });
@@ -200,6 +199,74 @@ test('tells how a transfer ended', () => {
   ]);
   expect(told.onDownloaded.mock.calls).toEqual([['a.txt']]);
   expect(told.onTooLateToCancel.mock.calls).toEqual([['b.txt']]);
+});
+
+describe('what is sent together', () => {
+  const trip = { key: 'trip-0001', name: 'Trip', count: 3, sizeBytes: 3_000, fromFolder: true };
+  const coming = { ...trip, count: 40, sizeBytes: null, fromFolder: false };
+
+  const textOf = (engine: ReturnType<typeof start>) => {
+    const { transfers } = engine.store.getState();
+    const group = transfers[0]?.record.group;
+    return group && describeGroup(group, transfers);
+  };
+
+  test('goes to the phone with its group and the folder inside it', async () => {
+    const engine = start();
+    calls.pickFolder.mockResolvedValue({
+      tooMany: false,
+      files: ['Trip', 'Trip/sea'].map((folder) => ({ ...aDocument, folder })),
+    });
+    const { files } = (await chooseFolder?.()) ?? { files: [] };
+    await sendFiles(engine, files, { keepSeconds: undefined, recipient: undefined });
+    expect(calls.pickFolder).toHaveBeenCalledWith(500);
+    const sent = calls.upload.mock.calls as unknown as [string, unknown, UploadOptions][];
+    expect(sent.map(([, , { folder }]) => folder)).toEqual([null, 'sea']);
+    const [first, second] = sent.map(([, , { group }]) => group);
+    expect(first).toMatchObject({ name: 'Trip', count: 2, sizeBytes: 2_000, fromFolder: true });
+    expect(second).toEqual(first);
+  });
+
+  test('a folder with too much or nothing in it says so', async () => {
+    calls.pickFolder.mockResolvedValueOnce({ tooMany: true, files: [] });
+    expect((await chooseFolder?.())?.problem).toMatch(/^Up to 500 files/);
+    calls.pickFolder.mockResolvedValueOnce({ tooMany: false, files: [] });
+    expect((await chooseFolder?.())?.problem).toBe('There is no file in this folder.');
+    calls.pickFolder.mockResolvedValueOnce(null);
+    expect(await chooseFolder?.()).toEqual({ files: [] });
+  });
+
+  test('is one entry with the bytes of all its files', () => {
+    const engine = start();
+    fakePhone.shows(
+      { id: 'b', group: trip, phase: 'moving', phaseBytes: 500, bytesPerSecond: 100 },
+      { id: 'c', group: trip },
+    );
+    expect(textOf(engine)).toBe('Uploading, 1 of 3 files, 1.5 KB of 3 KB');
+  });
+
+  test('counts what comes by itself, also when not all of it is known yet', () => {
+    const engine = start();
+    const file = { kind: 'download', group: coming, recipientId: 'phone-1' } as const;
+    const saved = { phase: 'finished', doneBytes: 1_000, savedUri: 'content://media/1' } as const;
+    fakePhone.shows(
+      { ...file, ...saved, id: 'a', savedIn: 'Download/tsynapse/Trip/maps' },
+      { ...file, ...saved, id: 'b', savedIn: 'Pictures/tsynapse' },
+      { ...file, id: 'c', phase: 'moving', phaseBytes: 500 },
+    );
+    expect(textOf(engine)).toBe('Downloading, 2 of 40 files, 2.5 KB of 3 KB');
+    fakePhone.shows(
+      { ...file, ...saved, id: 'a', savedIn: 'Download/tsynapse/Trip/maps' },
+      { ...file, ...saved, id: 'b', savedIn: 'Pictures/tsynapse' },
+    );
+    expect(textOf(engine)).toBe('2 of 40 files saved in Download/tsynapse/Trip, Pictures/tsynapse');
+  });
+
+  test('tells its end once, with its name', () => {
+    start();
+    fakePhone.ends({ outcome: 'sent', name: 'c.jpg', group: trip });
+    expect(told.onUploaded.mock.calls).toEqual([[{ name: 'Trip', count: 3 }]]);
+  });
 });
 
 describe('what the version before had begun', () => {

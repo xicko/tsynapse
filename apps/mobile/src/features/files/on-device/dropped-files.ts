@@ -14,6 +14,8 @@ const madeBySystem = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
 export const tooMany = `Up to ${mostFiles} files go at once. Make an archive of the folder and send that.`;
 
+export const emptyFolder = 'There is no file in this folder.';
+
 export function carriesFiles(dragged: Dragged | null): boolean {
   return dragged?.types.includes('Files') ?? false;
 }
@@ -60,7 +62,7 @@ async function filesUnder(folders: readonly FileSystemDirectoryEntry[], room: nu
 }
 
 const readable = (files: readonly NamedFile[]): ReadFiles =>
-  files.length > 0 ? { files } : { files, problem: 'There is no file in this folder.' };
+  files.length > 0 ? { files } : { files, problem: emptyFolder };
 
 export function readFolder(files: readonly File[]): ReadFiles {
   const wanted = files.filter(({ name }) => !madeBySystem.has(name));

@@ -116,6 +116,17 @@ class ScheduleTest {
   }
 
   @Test
+  fun `the ten minutes for missing files start again with every file`() = runBlocking {
+    val schedule = WorkSchedule(context)
+    schedule.tellAboutGroupsLater()
+    val first = active("group-news").single()
+    assertEquals(10 * 60_000L, first.initialDelayMillis)
+    schedule.tellAboutGroupsLater()
+    assertTrue(active("group-news").single().id != first.id)
+    assertEquals(Result.success(), TestListenableWorkerBuilder<GroupNewsWorker>(context).build().doWork())
+  }
+
+  @Test
   fun `a delivery that works plans no other one`() = runBlocking {
     services.settings.useHub(hub.url)
     services.outbox.add("a")

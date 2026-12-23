@@ -4,6 +4,16 @@ import android.net.Uri
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 
+internal class GroupOfFiles : Record {
+  @Field val key: String = ""
+  @Field val name: String = ""
+  @Field val count: Int = 0
+  @Field val sizeBytes: Long? = null
+  @Field val fromFolder: Boolean = false
+
+  fun toGroup() = SentGroup(key, name, count, sizeBytes, fromFolder)
+}
+
 internal class FileOnHub : Record {
   @Field val fileId: String = ""
   @Field val name: String = ""
@@ -12,9 +22,10 @@ internal class FileOnHub : Record {
   @Field val sizeBytes: Long = 0
   @Field val sha256: String = ""
   @Field val recipientId: String? = null
+  @Field val folder: String? = null
 
-  fun toTransfer() = Transfer(
-    id = "",
+  fun toTransfer(group: SentGroup?) = Transfer(
+    id = downloadIdOf(fileId),
     direction = Direction.DOWNLOAD,
     hubUrl = "",
     name = name,
@@ -25,6 +36,8 @@ internal class FileOnHub : Record {
     recipient = recipientId?.let { Recipient(it, "") },
     fileId = fileId,
     fileName = fileName,
+    group = group,
+    folder = folder,
   )
 }
 
@@ -106,5 +119,15 @@ private fun Transfer.toMap(): Map<String, Any?> = mapOf(
   "discardedAt" to discardedAt,
   "fileId" to fileId,
   "savedUri" to savedUri,
-  "savedIn" to savedFile?.let { PhoneFolders.nameOf(it.uri) },
+  "savedIn" to savedIn,
+  "group" to group?.toMap(),
+  "folder" to folder,
+)
+
+private fun SentGroup.toMap() = mapOf(
+  "key" to key,
+  "name" to name,
+  "count" to count,
+  "sizeBytes" to size,
+  "fromFolder" to isFolder,
 )

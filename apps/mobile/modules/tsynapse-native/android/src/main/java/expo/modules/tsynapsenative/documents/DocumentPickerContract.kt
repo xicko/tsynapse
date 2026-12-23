@@ -9,6 +9,18 @@ import java.io.Serializable
 
 internal data class PickRequest(val multiple: Boolean) : Serializable
 
+internal class FolderPickerContract : AppContextActivityResultContract<PickRequest, Uri?> {
+  override fun createIntent(context: Context, input: PickRequest): Intent =
+    Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+      Intent.FLAG_GRANT_READ_URI_PERMISSION or
+        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+    )
+
+  override fun parseResult(input: PickRequest, resultCode: Int, intent: Intent?): Uri? =
+    intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
+}
+
 internal class DocumentPickerContract : AppContextActivityResultContract<PickRequest, List<Uri>> {
   override fun createIntent(context: Context, input: PickRequest): Intent =
     Intent(Intent.ACTION_OPEN_DOCUMENT)

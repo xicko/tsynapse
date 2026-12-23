@@ -23,17 +23,22 @@ internal class DownloadRun(
   }
 
   private suspend fun putInFolder(record: Record) {
-    val entry = record.current.savedUri?.let(Uri::parse) ?: store(record) ?: return
-    val transfer = record.save { copy(savedUri = entry.toString()) }
-    if (folders.show(entry)) return files.drop(transfer.id)
-    record.save { copy(savedUri = null) }
+    if (record.current.savedUri == null) {
+      val stored = store(record) ?: return
+      record.save { copy(savedUri = stored.uri.toString(), savedIn = stored.folder) }
+    }
+    val transfer = record.current
+    if (folders.show(Uri.parse(transfer.savedUri))) return files.drop(transfer.id)
+    record.save { copy(savedUri = null, savedIn = null) }
     if (transfer.isForThisPhone) throw FullPhoneException()
   }
 
-  private suspend fun store(record: Record): Uri? {
+  private suspend fun store(record: Record): Stored? {
     val transfer = record.current
     val stored = try {
-      folders.store(files.finished(transfer), transfer.mediaType) { record.show(Phase.CHECKING, it) }
+      folders.store(files.finished(transfer), transfer.mediaType, transfer.folderOnPhone) {
+        record.show(Phase.CHECKING, it)
+      }
     } catch (failure: IOException) {
       logFailure("putting a file into its folder", failure)
       null

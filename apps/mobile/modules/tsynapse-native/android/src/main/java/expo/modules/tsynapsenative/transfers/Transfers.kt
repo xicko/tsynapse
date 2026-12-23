@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private const val MOST_ENDINGS = 64
+private const val MOST_ENDINGS = 1_024
 private const val COPYING = 3_600_000L
 
 internal data class Pictured(val transfer: Transfer, val shown: Shown)
@@ -37,6 +37,14 @@ internal data class Chosen(
   val mediaType: String? = null,
   val modifiedAt: Long? = null,
   val lasts: Boolean = true,
+)
+
+internal data class Delivery(
+  val keepSeconds: Long? = null,
+  val recipient: Recipient? = null,
+  val way: Way? = null,
+  val group: SentGroup? = null,
+  val folder: String? = null,
 )
 
 internal data class Timing(val limits: Limits = Limits(), val firstDelay: Long = 1_000, val lookEvery: Long = 5_000)
@@ -53,6 +61,7 @@ internal class Transfers(
   timing: Timing = Timing(),
   private val folders: PhoneFolders = PhoneFolders(context),
   artist: Artist = PhoneArtist(context.contentResolver),
+  tellLater: () -> Unit = {},
 ) {
   private val table = TransferTable(database)
   private val board = TransferBoard()
@@ -99,11 +108,13 @@ internal class Transfers(
 
   val notice = TransferNotice(context, ::now)
   private val outcomes = OutcomeNotice(context)
+  private val news = TransferNews(table, settings, outcomes, tellLater)
   private val wifiNotice = WifiNotice(context, settings)
   private val isInFront = MutableStateFlow(false)
+  val told: SharedFlow<Ending> = news.told
 
   init {
-    scope.launch { endings.collect(outcomes::tell) }
+    scope.launch(Dispatchers.IO) { endings.collect(news::hear) }
     scope.launch(Dispatchers.IO) {
       board.heldBack.filterNotNull()
         .combine(isInFront) { waiting, inFront -> if (inFront) emptyList() else waiting }
@@ -117,7 +128,7 @@ internal class Transfers(
   fun now(): List<Pictured> =
     table.ofHub(hubUrl).filter { it.state != State.CANCELLED }.map { Pictured(it, board.of(it)) }
 
-  suspend fun upload(id: String, chosen: Chosen, keepSeconds: Long?, recipient: Recipient?, way: Way? = null) {
+  suspend fun upload(id: String, chosen: Chosen, delivery: Delivery = Delivery()) {
     val upload = Transfer(
       id = id,
       direction = Direction.UPLOAD,
@@ -127,11 +138,13 @@ internal class Transfers(
       mediaType = chosen.mediaType,
       startedAt = System.currentTimeMillis(),
       source = keep(chosen),
-      keepSeconds = keepSeconds,
-      recipient = recipient,
-      way = way,
+      keepSeconds = delivery.keepSeconds,
+      recipient = delivery.recipient,
+      way = delivery.way,
+      group = delivery.group,
+      folder = delivery.folder,
     )
-    engine.add(upload)
+    engine.add(listOf(upload))
     held.putDown(chosen.uri)
   }
 
@@ -140,10 +153,14 @@ internal class Transfers(
 
   fun find(id: String): Transfer? = table.find(id)
 
-  suspend fun download(id: String, file: Transfer) {
-    if (withContext(Dispatchers.IO) { isHere(id) }) return
-    val recipient = file.recipient?.takeIf { it.id == settings.deviceId }
-    engine.add(file.copy(id = id, hubUrl = hubUrl, startedAt = System.currentTimeMillis(), recipient = recipient))
+  suspend fun download(files: List<Transfer>) = withContext(Dispatchers.IO) {
+    val address = hubUrl
+    val owner = settings.deviceId
+    val now = System.currentTimeMillis()
+    val wanted = files.filterNot { isHere(it.id) }.map { file ->
+      file.copy(hubUrl = address, startedAt = now, recipient = file.recipient?.takeIf { it.id == owner })
+    }
+    engine.add(wanted)
   }
 
   private fun isHere(id: String): Boolean {
@@ -158,7 +175,7 @@ internal class Transfers(
   suspend fun choose(id: String, chosen: Chosen) {
     val source = keep(chosen)
     var unused: Source? = source
-    engine.change(id) { known ->
+    engine.change(listOf(id)) { known ->
       when {
         !known.mayTakeAnotherFile -> known
         known.mayHaveArrived && known.size != chosen.size ->
@@ -170,9 +187,8 @@ internal class Transfers(
     unused?.let(sources::giveBack)
   }
 
-  suspend fun takeTheHub(id: String) {
-    engine.change(id) { if (it.way == Way.DIRECT && it.isRunnable) it.copy(way = Way.HUB, done = 0) else it }
-  }
+  suspend fun takeTheHub(ids: List<String>) =
+    engine.change(ids) { if (it.way == Way.DIRECT && it.isRunnable) it.copy(way = Way.HUB, done = 0) else it }
 
   suspend fun takeOver(earlier: List<Transfer>) = withContext(Dispatchers.IO) {
     earlier.forEach(table::add)
@@ -180,13 +196,11 @@ internal class Transfers(
     engine.look()
   }
 
-  suspend fun act(action: TransferAction, ids: List<String>) {
+  suspend fun act(action: TransferAction, entryKeys: List<String>) {
+    val ids = withContext(Dispatchers.IO) { idsOf(entryKeys.toSet()) }
     when (action) {
-      TransferAction.PAUSE -> {
-        val paused = if (ids.isEmpty()) engine.pauseAll() else engine.pause(ids)
-        paused.forEach(outcomes::tellPaused)
-      }
-      TransferAction.CANCEL -> ids.forEach { engine.cancel(it) }
+      TransferAction.PAUSE -> outcomes.tellPaused(if (entryKeys.isEmpty()) engine.pauseAll() else engine.pause(ids))
+      TransferAction.CANCEL -> engine.cancel(ids)
       TransferAction.CONTINUE -> {
         outcomes.forgetPaused()
         engine.goOn(ids)
@@ -194,6 +208,11 @@ internal class Transfers(
       TransferAction.USE_MOBILE_DATA -> engine.useMobileData(ids)
     }
   }
+
+  private fun idsOf(entryKeys: Set<String>): List<String> =
+    table.all().filter { it.entryKey in entryKeys || it.id in entryKeys }.map { it.id }
+
+  suspend fun tellAboutIncompleteGroups() = withContext(Dispatchers.IO) { news.tellIncomplete(hubUrl) }
 
   fun appIsInFront(inFront: Boolean) {
     outcomes.appIsInFront(inFront)

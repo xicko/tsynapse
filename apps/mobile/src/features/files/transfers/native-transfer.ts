@@ -1,7 +1,9 @@
 import type { NativeTransfer } from 'tsynapse-native';
 
 import { anotherFile, appStopped, stops, unknownAnswer } from './problems';
-import type { Phase, Stop, Transfer, TransferRecord } from './transfer';
+import type { Phase, SentGroup, Stop, Transfer, TransferRecord } from './transfer';
+
+type GroupSizes = ReadonlyMap<string, number>;
 
 function stopOf({ kind, problem, detail }: NativeTransfer): Stop {
   switch (problem) {
@@ -9,6 +11,8 @@ function stopOf({ kind, problem, detail }: NativeTransfer): Stop {
       return stops.fileChanged;
     case 'gone':
       return kind === 'upload' ? stops.uploadGone : stops.fileGone;
+    case 'group-gone':
+      return stops.groupGone;
     case 'mismatch':
       return stops.mismatch;
     case 'damaged':
@@ -49,10 +53,19 @@ function phaseOf(transfer: NativeTransfer): Phase {
   }
 }
 
-function recordOf(transfer: NativeTransfer): TransferRecord {
+function groupOf({ group }: NativeTransfer, sizes: GroupSizes): SentGroup | undefined {
+  if (!group) return undefined;
+  const { key, name, count, sizeBytes, fromFolder } = group;
+  return { key, name, count, sizeBytes: sizeBytes ?? sizes.get(key) ?? 0, fromFolder };
+}
+
+function recordOf(transfer: NativeTransfer, sizes: GroupSizes): TransferRecord {
   const { id, hubUrl, name, sizeBytes, startedAt, phase } = transfer;
   const doneBytes = phase === 'moving' ? transfer.phaseBytes : transfer.doneBytes;
-  const common = { id, hubUrl, name, sizeBytes, startedAt, doneBytes, paused: phase === 'paused' };
+  const common = {
+    ...{ id, hubUrl, name, sizeBytes, startedAt, doneBytes, paused: phase === 'paused' },
+    ...{ group: groupOf(transfer, sizes), folder: transfer.folder ?? undefined },
+  };
   if (transfer.kind === 'download') {
     return {
       ...common,
@@ -77,6 +90,18 @@ function recordOf(transfer: NativeTransfer): TransferRecord {
   };
 }
 
-export function transferFrom(transfer: NativeTransfer): Transfer {
-  return { record: recordOf(transfer), phase: phaseOf(transfer) };
+function sizesOf(transfers: readonly NativeTransfer[]): GroupSizes {
+  const sizes = new Map<string, number>();
+  for (const { group, sizeBytes } of transfers) {
+    if (group) sizes.set(group.key, (sizes.get(group.key) ?? 0) + sizeBytes);
+  }
+  return sizes;
+}
+
+export function transfersFrom(transfers: readonly NativeTransfer[]): readonly Transfer[] {
+  const sizes = sizesOf(transfers);
+  return transfers.map((transfer) => ({
+    record: recordOf(transfer, sizes),
+    phase: phaseOf(transfer),
+  }));
 }

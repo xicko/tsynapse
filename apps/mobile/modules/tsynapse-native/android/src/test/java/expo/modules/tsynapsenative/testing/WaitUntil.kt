@@ -1,9 +1,9 @@
 package expo.modules.tsynapsenative.testing
 
-private const val PATIENCE = 5_000L
+private const val PATIENCE = 5L
 
-internal fun waitUntil(description: String, isTrue: () -> Boolean) {
-  val end = System.currentTimeMillis() + PATIENCE
+internal fun waitUntil(description: String, seconds: Long = PATIENCE, isTrue: () -> Boolean) {
+  val end = System.currentTimeMillis() + seconds * 1_000
   while (!isTrue()) {
     check(System.currentTimeMillis() < end) { "waited too long until $description" }
     Thread.sleep(10)

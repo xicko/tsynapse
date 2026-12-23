@@ -20,7 +20,7 @@ internal fun hashOf(content: ByteArray): String =
   MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
 
 internal class FakeFileHub(private val receiverKey: String? = null) : AutoCloseable {
-  class Stored(val id: String, val name: String, val size: Long, val sha256: String?) {
+  class Stored(val id: String, val name: String, val size: Long, val sha256: String?, val group: JSONObject? = null) {
     val received = ByteArrayOutputStream()
 
     val isComplete: Boolean
@@ -74,7 +74,14 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
     server.start()
   }
 
-  fun putFor(recipientId: String, fileId: String, name: String, mediaType: String, content: ByteArray) {
+  fun putFor(
+    recipientId: String,
+    fileId: String,
+    name: String,
+    mediaType: String,
+    content: ByteArray,
+    more: JSONObject.() -> Unit = {},
+  ) {
     files[fileId] = content
     waiting += JSONObject()
       .put("id", fileId)
@@ -83,6 +90,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       .put("sizeBytes", content.size)
       .put("sha256", hashOf(content))
       .put("recipientId", recipientId)
+      .apply(more)
   }
 
   fun calls(start: String): List<String> = calls.filter { it.startsWith(start) }
@@ -90,8 +98,8 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   fun content(name: String): ByteArray? = uploads.values.find { it.name == name }?.received?.toByteArray()
 
   @Synchronized
-  fun create(key: String, name: String, size: Long, sha256: String?): Stored =
-    byKey.getOrPut(key) { Stored("upload-${byKey.size + 1}", name, size, sha256).also { uploads[it.id] = it } }
+  fun create(key: String, name: String, size: Long, sha256: String?, group: JSONObject? = null): Stored =
+    byKey.getOrPut(key) { Stored("upload-${byKey.size + 1}", name, size, sha256, group).also { uploads[it.id] = it } }
 
   fun lose(uploadId: String) {
     uploads.remove(uploadId)
@@ -133,7 +141,8 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   private fun open(request: RecordedRequest): Stored {
     val body = JSONObject(request.body.readUtf8())
     val key = checkNotNull(request.getHeader("Idempotency-Key"))
-    return create(key, body.getString("name"), body.getLong("sizeBytes"), body.optString("sha256").ifBlank { null })
+    val sha256 = body.optString("sha256").ifBlank { null }
+    return create(key, body.getString("name"), body.getLong("sizeBytes"), sha256, body.optJSONObject("group"))
   }
 
   private fun introduce(request: RecordedRequest): MockResponse {

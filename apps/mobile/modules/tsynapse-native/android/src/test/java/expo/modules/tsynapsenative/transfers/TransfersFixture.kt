@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 private val quick = Timing(
   limits = Limits(connect = 1_000, answer = 2_000, silence = 1_000, chunkAnswer = 2_000),
@@ -54,6 +55,8 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
   @Volatile
   var drawn: ByteArray? = null
 
+  val lateNews = AtomicInteger()
+
   @Volatile
   var isMetered = false
     set(metered) {
@@ -80,7 +83,20 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
     link = HubLink(HubApi(guard, 2_000), settings)
     val wifi = WifiRule({ isMetered }, settings::largeFilesOverMobileData, most = 2_000)
     val folders = PhoneFolders(context, savesIntoFolders)
-    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick, folders, { _, _ -> drawn }).also { started ->
+    return Transfers(
+      context = context,
+      database = database,
+      tailnetGuard = guard,
+      settings = settings,
+      hub = link,
+      scope = scope,
+      wifi = wifi,
+      company = company,
+      timing = quick,
+      folders = folders,
+      artist = { _, _ -> drawn },
+      tellLater = { lateNews.incrementAndGet() },
+    ).also { started ->
       scope.launch { started.endings.collect(endings::add) }
     }
   }
@@ -97,15 +113,21 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
     return Chosen(uri, name, content.size.toLong(), "video/mp4", modifiedAt = 1_000)
   }
 
-  fun upload(name: String, content: ByteArray, recipient: Recipient? = null): String = runBlocking {
-    transfers.upload(name, store(name, content), null, recipient)
+  fun upload(
+    name: String,
+    content: ByteArray,
+    recipient: Recipient? = null,
+    group: SentGroup? = null,
+    folder: String? = null,
+  ): String = runBlocking {
+    transfers.upload(name, store(name, content), Delivery(recipient = recipient, group = group, folder = folder))
     name
   }
 
   fun download(fileId: String, content: ByteArray, sha256: String = hashOf(content)): String = runBlocking {
     hub.files[fileId] = content
     val file = Transfer(
-      id = "",
+      id = "download-$fileId",
       direction = Direction.DOWNLOAD,
       hubUrl = "",
       name = "$fileId.mp4",
@@ -116,7 +138,7 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
       fileId = fileId,
       fileName = "$fileId.mp4",
     )
-    transfers.download("download-$fileId", file)
+    transfers.download(listOf(file))
     "download-$fileId"
   }
 

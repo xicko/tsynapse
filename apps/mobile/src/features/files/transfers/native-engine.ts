@@ -1,13 +1,18 @@
-import { tsynapseNative, type EndedTransfer, type NativeTransfers } from 'tsynapse-native';
+import {
+  tsynapseNative,
+  type EndedTransfer,
+  type GroupOfFiles,
+  type NativeTransfers,
+} from 'tsynapse-native';
 import { createStore } from 'zustand/vanilla';
 
 import { safeFileName } from '../on-device/safe-file-name';
 import { FullDeviceError, UnreadableFileError, type ChosenFile } from '../on-device/types';
 import { earlierTransfers, forgetEarlierTransfer } from './earlier-transfers';
-import { downloadIdOf, type EngineOptions, type TransferEngine } from './engine';
+import type { EngineOptions, TransferEngine } from './engine';
 import { createGroupSpeeds, noSpeeds } from './group-speeds';
-import { transferFrom } from './native-transfer';
-import { newId } from './transfer';
+import { transfersFrom } from './native-transfer';
+import { newId, type SentGroup } from './transfer';
 
 function nativeTransfers(): NativeTransfers {
   if (!tsynapseNative.transfers) throw new Error('This build cannot move files.');
@@ -17,6 +22,12 @@ function nativeTransfers(): NativeTransfers {
 function pickedOf({ picked }: ChosenFile) {
   if (!picked) throw new UnreadableFileError();
   return picked;
+}
+
+function groupFor(group: SentGroup | undefined): GroupOfFiles | null {
+  if (!group) return null;
+  const { key, name, count, sizeBytes, fromFolder = false } = group;
+  return { key, name, count, sizeBytes, fromFolder };
 }
 
 async function readable(keep: Promise<void>): Promise<void> {
@@ -39,17 +50,23 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
   let subscriptions: readonly (() => void)[] = [];
 
   function show(transfers: ReturnType<NativeTransfers['list']>) {
-    const ofThisHub = transfers.filter((transfer) => transfer.hubUrl === hubUrl).map(transferFrom);
+    const ofThisHub = transfersFrom(transfers.filter((transfer) => transfer.hubUrl === hubUrl));
     store.setState({ transfers: ofThisHub, speeds: speedsOf(ofThisHub) });
   }
 
   function tell(ended: EndedTransfer) {
     if (ended.hubUrl !== hubUrl) return;
-    const { name, recipientName, way, outcome } = ended;
+    const { recipientName, way, outcome, group } = ended;
+    const name = group?.name ?? ended.name;
     if (outcome === 'downloaded') onDownloaded(name);
     if (outcome === 'too-late') onTooLateToCancel(name);
     if (outcome === 'sent') {
-      onUploaded({ name, recipientName: recipientName ?? undefined, way: way ?? undefined });
+      onUploaded({
+        name,
+        recipientName: recipientName ?? undefined,
+        way: way ?? undefined,
+        count: group?.count,
+      });
     }
   }
 
@@ -77,36 +94,30 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
     },
     wake: () => native.wake(),
 
-    upload: (file, keepSeconds, recipient) =>
+    upload: (file, keepSeconds, recipient, place) =>
       readable(
         native.upload(newId('upload'), pickedOf(file), {
           keepSeconds: keepSeconds ?? null,
           recipientId: recipient?.id ?? null,
           recipientName: recipient?.name ?? null,
           throughHub: recipient?.way === 'hub',
+          folder: place?.folder ?? null,
+          group: groupFor(place?.group),
         }),
       ),
-    download: (files) => {
-      for (const { id: fileId, name, mediaType, sizeBytes, sha256, recipientId = null } of files) {
-        const file = { fileId, name, mediaType, sizeBytes, sha256, recipientId };
-        void native.download(downloadIdOf(fileId), { ...file, fileName: safeFileName(name) });
-      }
+    download: (files, group) => {
+      const wanted = files.map(({ id: fileId, name, recipientId, folder, ...file }) => ({
+        ...{ fileId, name, fileName: safeFileName(name) },
+        ...{ mediaType: file.mediaType, sizeBytes: file.sizeBytes, sha256: file.sha256 },
+        ...{ recipientId: recipientId ?? null, folder: folder ?? null },
+      }));
+      void native.download(wanted, groupFor(group));
     },
     choose: (transferId, file) => readable(native.choose(transferId, pickedOf(file))),
-    pause: (...transferIds) => {
-      for (const id of transferIds) void native.pause(id);
-    },
-    resume: (...transferIds) => {
-      for (const id of transferIds) void native.resume(id);
-    },
-    takeTheHub: (...transferIds) => {
-      for (const id of transferIds) void native.takeTheHub(id);
-    },
-    allowMobileData: (...transferIds) => {
-      for (const id of transferIds) void native.allowMobileData(id);
-    },
-    cancel: async (...transferIds) => {
-      for (const id of transferIds) await native.cancel(id);
-    },
+    pause: (...transferIds) => void native.pause(transferIds),
+    resume: (...transferIds) => void native.resume(transferIds),
+    takeTheHub: (...transferIds) => void native.takeTheHub(transferIds),
+    allowMobileData: (...transferIds) => void native.allowMobileData(transferIds),
+    cancel: (...transferIds) => native.cancel(transferIds),
   };
 }
