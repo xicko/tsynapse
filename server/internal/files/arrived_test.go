@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"testing"
@@ -18,12 +19,12 @@ import (
 func arrivals(t *testing.T) (*Service, *coretest.Push) {
 	t.Helper()
 	pushed := &coretest.Push{}
-	return New(core.Dependencies{Push: pushed, Logger: slog.New(slog.DiscardHandler)}), pushed
+	return New(core.Dependencies{Push: pushed, Devices: &coretest.Devices{}, Logger: slog.New(slog.DiscardHandler)}), pushed
 }
 
 func complete(service *Service, deviceID string, number int) store.File {
 	file := store.File{ID: uuid.New(), DeviceID: deviceID, Name: fmt.Sprintf("%d.jpg", number)}
-	service.tellAbout(identity.Caller{DeviceID: deviceID, DeviceName: deviceID + ".example.ts.net"}, file)
+	service.tellAbout(context.Background(), identity.Caller{DeviceID: deviceID, DeviceName: deviceID + ".example.ts.net"}, file)
 	return file
 }
 

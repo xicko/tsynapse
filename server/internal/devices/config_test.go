@@ -2,6 +2,7 @@ package devices
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 
@@ -23,6 +24,9 @@ func TestChangeConfig(t *testing.T) {
 		{map[string]any{}, DeviceConfig{MACAddress: "00:00:5e:00:53:0a", ADBPort: 5555}, true},
 		{map[string]any{"macAddress": "", "adbPort": 0}, DeviceConfig{}, false},
 		{map[string]any{"macAddress": "", "adbPort": 0}, DeviceConfig{}, true},
+		{map[string]any{"name": "  Pocket\n phone "}, DeviceConfig{Name: "Pocket phone"}, false},
+		{map[string]any{"alertsEnabled": true}, DeviceConfig{Name: "Pocket phone", AlertsEnabled: true}, false},
+		{map[string]any{"name": " "}, DeviceConfig{AlertsEnabled: true}, false},
 	}
 	for _, step := range steps {
 		response := bench.api.Patch("/devices/"+phoneID+"/config", step.change)
@@ -44,6 +48,28 @@ func TestChangeConfig(t *testing.T) {
 	}
 }
 
+func TestAnOwnNameReplacesTheOneOfTheTailnet(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	before := bench.device(phoneID)
+	rename := func(name string) {
+		coretest.WantStatus(t, bench.api.Patch("/devices/"+phoneID+"/config", map[string]any{"name": name}).Code, http.StatusOK)
+	}
+	rename("Dr. Pocket")
+	named := bench.device(phoneID)
+	if named.DisplayName != "Dr. Pocket" || named.Name != before.Name {
+		t.Fatalf("listed %q, %q", named.DisplayName, named.Name)
+	}
+	found, err := bench.service.Find(t.Context(), phoneID)
+	if err != nil || found.DisplayName() != "Dr. Pocket" {
+		t.Fatalf("found %+v, %v", found, err)
+	}
+	rename("")
+	if got := bench.device(phoneID).DisplayName; got != before.DisplayName {
+		t.Fatalf("without an own name it is %q, want %q", got, before.DisplayName)
+	}
+}
+
 func TestRefusedConfig(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, phone())
@@ -54,6 +80,7 @@ func TestRefusedConfig(t *testing.T) {
 		{"macAddress": "00:00:5e:00:53:zz"},
 		{"adbPort": 65536},
 		{"adbPort": -1},
+		{"name": strings.Repeat("é", 65)},
 		{"batterySyncEnabled": "yes"},
 		{"unknown": true},
 	} {

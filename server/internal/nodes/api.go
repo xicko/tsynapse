@@ -1,6 +1,7 @@
 package nodes
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -21,7 +22,7 @@ const tag = "nodes"
 type Node struct {
 	ID             string                  `json:"id" doc:"The same as the device id"`
 	Name           string                  `json:"name"`
-	DisplayName    string                  `json:"displayName" doc:"The first label of the MagicDNS name"`
+	DisplayName    string                  `json:"displayName" doc:"The name in the config of the device, or the first label of the MagicDNS name"`
 	Version        string                  `json:"version"`
 	OS             string                  `json:"os"`
 	Arch           string                  `json:"arch"`
@@ -60,6 +61,14 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	if err != nil {
 		return nil, fmt.Errorf("list nodes: %w", err)
 	}
+	devices, err := s.dependencies.Devices.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the names of nodes: %w", err)
+	}
+	names := make(map[string]string, len(devices))
+	for _, device := range devices {
+		names[device.ID] = device.DisplayName()
+	}
 	linked := s.registry.NodeIDs()
 	items := make([]Node, 0, len(rows))
 	for _, row := range rows {
@@ -69,6 +78,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		if err != nil {
 			return nil, err
 		}
+		node.DisplayName = cmp.Or(names[row.ID], node.DisplayName)
 		node.Connected = slices.Contains(linked, row.ID)
 		items = append(items, node)
 	}

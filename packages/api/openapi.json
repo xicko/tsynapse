@@ -665,7 +665,7 @@
             "type": "boolean"
           },
           "displayName": {
-            "description": "The first label of the MagicDNS name",
+            "description": "The name in the config, or the first label of the MagicDNS name",
             "type": "string"
           },
           "facts": {
@@ -752,6 +752,10 @@
           },
           "macAddress": {
             "description": "Typed by the owner. It wins over networkCards",
+            "type": "string"
+          },
+          "name": {
+            "description": "Chosen by the owner. It wins over the MagicDNS name in displayName",
             "type": "string"
           }
         },
@@ -1537,7 +1541,7 @@
             "type": "string"
           },
           "displayName": {
-            "description": "The first label of the MagicDNS name",
+            "description": "The name in the config of the device, or the first label of the MagicDNS name",
             "type": "string"
           },
           "id": {
@@ -2331,6 +2335,11 @@
           "macAddress": {
             "description": "An empty string removes it",
             "pattern": "^$|^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
+            "type": "string"
+          },
+          "name": {
+            "description": "An empty string removes it",
+            "maxLength": 64,
             "type": "string"
           }
         },

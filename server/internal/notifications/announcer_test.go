@@ -23,7 +23,7 @@ func inBubble(t *testing.T, check func(t *testing.T, a announced)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		sent := &coretest.Push{}
-		check(t, announced{sent: sent, announcer: newAnnouncer(sent, appAliases{}, newEchoes("", time.Now), slog.New(slog.DiscardHandler), time.Now)})
+		check(t, announced{sent: sent, announcer: newAnnouncer(sent, &coretest.Devices{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.DiscardHandler), time.Now)})
 	})
 }
 
@@ -202,6 +202,18 @@ func TestWhatWasNotPushedCannotBeAnEcho(t *testing.T) {
 	})
 }
 
+func TestMessagesSayTheNameThatTheOwnerChose(t *testing.T) {
+	inBubble(t, func(t *testing.T, a announced) {
+		a.devices = &coretest.Devices{Items: []core.Device{{ID: phone.DeviceID, Name: phone.DeviceName, OwnName: "Dr. Pocket"}}}
+		a.arrive(t, 0, arrived("Chat", 0))
+		a.arrive(t, 0, arrivedOften("Mail", 10, time.Hour)...)
+		sent := a.after(t, settleAfterLast, 2)
+		if sent[0].Title != "Dr. Pocket: Chat" || sent[1].Title != "Dr. Pocket: 10 earlier notifications" {
+			t.Fatalf("sent %+v", sent)
+		}
+	})
+}
+
 func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		a.arrive(t, 100, arrivedOften("Chat", 10, time.Hour)...)
@@ -213,7 +225,7 @@ func TestTheHubSendsTheSummaryBeforeItStops(t *testing.T) {
 func TestAFailedSummaryIsLoggedWithoutItsText(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		logs := &logBuffer{}
-		a := newAnnouncer(refusingPush{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
+		a := newAnnouncer(refusingPush{}, &coretest.Devices{}, appAliases{}, newEchoes("", time.Now), slog.New(slog.NewJSONHandler(logs, nil)), time.Now)
 		a.announce(t.Context(), arrivals{sender: phone, items: arrivedOften("Chat", 4, time.Hour)})
 		a.end()
 		if logged := logs.String(); !strings.Contains(logged, "the queue is full") || strings.Contains(logged, "Chat") {

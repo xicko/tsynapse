@@ -25,6 +25,7 @@ type Service struct {
 	queries *store.Queries
 	events  events.Publisher
 	push    core.Push
+	devices core.Devices
 	logger  *slog.Logger
 	now     func() time.Time
 }
@@ -34,6 +35,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries: store.New(dependencies.Database),
 		events:  dependencies.Events,
 		push:    dependencies.Push,
+		devices: dependencies.Devices,
 		logger:  dependencies.Logger,
 		now:     dependencies.Now,
 	}
@@ -56,7 +58,7 @@ func (s *Service) send(ctx context.Context, caller identity.Caller, body string)
 		return store.Note{}, fmt.Errorf("store a note: %w", err)
 	}
 	s.events.Publish(events.NoteCreated, events.NoteData{NoteID: note.ID.String(), DeviceID: note.DeviceID})
-	if err := s.push.Send(ctx, pushMessage(note)); err != nil {
+	if err := s.push.Send(ctx, pushMessage(note, core.CallerName(ctx, s.devices, caller))); err != nil {
 		s.logger.Error("a note was not pushed", "note", note.ID, "error", err)
 	}
 	return note, nil
@@ -76,9 +78,9 @@ func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
 	return true, nil
 }
 
-func pushMessage(note store.Note) core.Message {
+func pushMessage(note store.Note, sender string) core.Message {
 	return core.Message{
-		Title:           core.ShortName(note.DeviceName),
+		Title:           sender,
 		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
 		Category:        pushCategory,
 		Key:             "note:" + note.ID.String(),

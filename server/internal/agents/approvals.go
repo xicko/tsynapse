@@ -150,7 +150,7 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	if allow {
 		action = allowAction
 	}
-	approval, err = s.answer(ctx, approval, answer{allow: allow, reason: reason, caller: caller})
+	approval, err = s.answer(ctx, approval, answer{allow: allow, reason: reason, deviceID: caller.DeviceID, by: core.CallerName(ctx, s.devices, caller)})
 	s.record(ctx, action, approvalID.String(), outcomeOf(err))
 	return approval, err
 }
@@ -167,9 +167,10 @@ func outcomeOf(err error) core.Outcome {
 }
 
 type answer struct {
-	allow  bool
-	reason string
-	caller identity.Caller
+	allow    bool
+	reason   string
+	deviceID string
+	by       string
 }
 
 func (a answer) status() string {
@@ -180,14 +181,13 @@ func (a answer) status() string {
 }
 
 func (a answer) detail() string {
-	by := core.ShortName(a.caller.DeviceName)
 	if a.allow {
-		return "allowed from " + by
+		return "allowed from " + a.by
 	}
 	if a.reason == "" {
-		return "denied from " + by
+		return "denied from " + a.by
 	}
-	return "denied from " + by + ": " + a.reason
+	return "denied from " + a.by + ": " + a.reason
 }
 
 func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
@@ -216,7 +216,7 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errNotAsking
 			return nil
 		}
-		approval, err = made.settle(ctx, current.ID, given.status(), given.reason, given.caller.DeviceID)
+		approval, err = made.settle(ctx, current.ID, given.status(), given.reason, given.deviceID)
 		if err != nil {
 			return err
 		}

@@ -58,7 +58,7 @@ func New(dependencies core.Dependencies) *Service {
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   aliases,
 		echoes:    echoes,
-		announcer: newAnnouncer(dependencies.Push, aliases, echoes, dependencies.Logger, dependencies.Now),
+		announcer: newAnnouncer(dependencies.Push, dependencies.Devices, aliases, echoes, dependencies.Logger, dependencies.Now),
 		singles:   newTurns(betweenTurns, mostAtOnce),
 		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,

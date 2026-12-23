@@ -4,6 +4,7 @@ SELECT sqlc.embed(devices),
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
     device_configs.adb_port,
+    device_configs.name AS own_name,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
@@ -35,6 +36,7 @@ SELECT sqlc.embed(devices),
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
     device_configs.adb_port,
+    device_configs.name AS own_name,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
@@ -92,13 +94,14 @@ WHERE removed_at IS NULL;
 SELECT id FROM devices WHERE id = @id AND removed_at IS NULL FOR NO KEY UPDATE;
 
 -- name: StoreDeviceConfig :exec
-INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port)
-VALUES (@device_id, @battery_sync_enabled, @alerts_enabled, @mac_address, @adb_port)
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name)
+VALUES (@device_id, @battery_sync_enabled, @alerts_enabled, @mac_address, @adb_port, @name)
 ON CONFLICT (device_id) DO UPDATE
 SET battery_sync_enabled = excluded.battery_sync_enabled,
     alerts_enabled = excluded.alerts_enabled,
     mac_address = excluded.mac_address,
     adb_port = excluded.adb_port,
+    name = excluded.name,
     updated_at = now();
 
 -- name: StoreBattery :execrows

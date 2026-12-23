@@ -84,7 +84,7 @@ func TestANoteOfThisComputerIsNotShownHere(t *testing.T) {
 		{"id":"2","deviceId":"desk","deviceName":"desk","body":"Written here"},
 		{"id":"1","deviceId":"phone","deviceName":"phone.example.ts.net","body":"Buy milk"}]}`
 	d.hub.answers["/files"] = `{"items":[{"id":"4","deviceId":"desk","name":"mine.txt"},{"id":"3","deviceId":"phone","name":"photo.jpg"}]}`
-	d.reads(Message{"phone", "Buy milk"}, Message{"New file", "photo.jpg"})
+	d.reads(Message{"My phone", "Buy milk"}, Message{"New file", "photo.jpg"})
 	d.reads()
 }
 

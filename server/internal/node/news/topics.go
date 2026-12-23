@@ -116,9 +116,13 @@ func (r *reader) notes() source {
 		idOf: func(item note) string { return item.ID },
 		describe: func(ctx context.Context, items []note) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
+			if err != nil || len(foreign) == 0 {
+				return nil, err
+			}
+			names := r.deviceNamesIfKnown(ctx)
 			return each(foreign, func(item note) piece {
-				return piece{Message: Message{Title: firstLabel(item.DeviceName), Body: item.Body}}
-			}), err
+				return piece{Message: Message{Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body}}
+			}), nil
 		},
 		usefulFor: aWeek,
 	}
@@ -248,6 +252,14 @@ func (r *reader) approvals() source {
 		},
 		repeats: true,
 	}
+}
+
+func (r *reader) deviceNamesIfKnown(ctx context.Context) map[string]string {
+	names, err := r.deviceNames(ctx)
+	if err != nil {
+		return nil
+	}
+	return names
 }
 
 func (r *reader) deviceNames(ctx context.Context) (map[string]string, error) {

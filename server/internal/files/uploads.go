@@ -169,7 +169,7 @@ func (s *Service) announce(ctx context.Context, sender identity.Caller, file sto
 		s.nudge(ctx, *file.RecipientID)
 		return
 	}
-	s.tellAbout(sender, file)
+	s.tellAbout(ctx, sender, file)
 }
 
 func uploadExpiry(upload store.File) time.Time {

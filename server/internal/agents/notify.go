@@ -67,5 +67,5 @@ func (s *Service) computer(ctx context.Context, nodeID string) string {
 	if err != nil {
 		return "a computer"
 	}
-	return shortened(core.ShortName(device.Name), toolLimit)
+	return shortened(device.DisplayName(), toolLimit)
 }

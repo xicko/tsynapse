@@ -66,6 +66,16 @@ func TestPushExcludesWhoeverSentTheNote(t *testing.T) {
 	}
 }
 
+func TestPushSaysTheNameThatTheOwnerChose(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.service.devices = &coretest.Devices{Items: []core.Device{{ID: phone.DeviceID, Name: phone.DeviceName, OwnName: "Dr. Pocket"}}}
+	send(t, h.serve(t, phone), "from the phone")
+	if sent := h.push.Sent(); len(sent) != 1 || sent[0].Title != "Dr. Pocket" {
+		t.Fatalf("pushed %+v", sent)
+	}
+}
+
 func TestPushShowsAtMost200Characters(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

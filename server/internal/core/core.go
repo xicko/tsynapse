@@ -52,6 +52,7 @@ type Nodes interface {
 type Device struct {
 	ID            string
 	Name          string
+	OwnName       string
 	Hostname      string
 	OS            string
 	Address       netip.Addr

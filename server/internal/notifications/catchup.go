@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -66,7 +65,7 @@ func (c *catchUp) takeAlone() []arrival {
 	return taken
 }
 
-func (c *catchUp) title() string {
+func (c *catchUp) title(sender string) string {
 	kind, noun := "more", "notifications"
 	if c.late {
 		kind = "earlier"
@@ -74,7 +73,7 @@ func (c *catchUp) title() string {
 	if c.total == 1 {
 		noun = "notification"
 	}
-	return fmt.Sprintf("%s: %d %s %s", core.ShortName(c.sender.DeviceName), c.total, kind, noun)
+	return fmt.Sprintf("%s: %d %s %s", sender, c.total, kind, noun)
 }
 
 func (c *catchUp) text() string {

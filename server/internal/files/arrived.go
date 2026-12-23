@@ -29,9 +29,10 @@ type arrivedFiles struct {
 	first  string
 }
 
-func (s *Service) tellAbout(sender identity.Caller, file store.File) {
+func (s *Service) tellAbout(ctx context.Context, sender identity.Caller, file store.File) {
+	name := core.CallerName(ctx, s.dependencies.Devices, sender)
 	s.arrived.Add(file.DeviceID, func(tally *arrivedFiles) time.Duration {
-		tally.sender = core.ShortName(sender.DeviceName)
+		tally.sender = name
 		tally.count++
 		if len(tally.names) < namedInPush {
 			tally.names = append(tally.names, file.Name)

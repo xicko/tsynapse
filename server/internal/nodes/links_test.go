@@ -10,6 +10,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -29,6 +30,16 @@ func TestANodeIsListedWhileItIsLinked(t *testing.T) {
 	})
 	if linked := h.registry.WithCapability(nodelink.CapabilityWake); len(linked) != 0 {
 		t.Fatalf("%v is still linked", linked)
+	}
+}
+
+func TestANodeHasTheNameThatTheOwnerChose(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.link(laptop)
+	h.fixture.Devices.Items = []core.Device{{ID: laptop.DeviceID, Name: laptop.DeviceName, OwnName: "Reading corner"}}
+	if listed := h.node(laptop); listed.DisplayName != "Reading corner" || listed.Name != laptop.DeviceName {
+		t.Fatalf("listed %+v", listed)
 	}
 }
 

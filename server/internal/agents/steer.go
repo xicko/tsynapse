@@ -299,13 +299,13 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 
 func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
 	ctx = context.WithoutCancel(ctx)
-	ended := false
+	ended, by := false, core.CallerName(ctx, s.devices, caller)
 	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		if !isActive(made.session.State) {
 			return nil
 		}
 		ended = true
-		err := made.end(ctx, stateStopped, "stopped from "+core.ShortName(caller.DeviceName))
+		err := made.end(ctx, stateStopped, "stopped from "+by)
 		made.outcome.deviceID = caller.DeviceID
 		return err
 	})

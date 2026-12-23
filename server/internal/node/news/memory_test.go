@@ -60,7 +60,7 @@ func TestAComputerThatWasOffShowsWhatItMissed(t *testing.T) {
 		{"id":"1","name":"Old","kind":"reminder","parameters":{"message":"Yesterday"},"lastRun":{"id":%q,"status":"succeeded","finishedAt":"2026-01-02T03:04:05Z"}},
 		{"id":"2","name":"New","kind":"reminder","parameters":{"message":"This morning"},"lastRun":{"id":%q,"status":"succeeded","finishedAt":"2026-01-02T03:04:05Z"}}]}`, oldRun, newRun)
 	d.restart(path)
-	d.reads(request, Message{"phone", "Missed"}, Message{"New", "This morning"})
+	d.reads(request, Message{"My phone", "Missed"}, Message{"New", "This morning"})
 	d.reads()
 	d.restart(path)
 	d.reads(request)

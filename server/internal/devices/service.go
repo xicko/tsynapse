@@ -96,6 +96,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 	return core.Device{
 		ID:            row.Device.ID,
 		Name:          row.Device.Name,
+		OwnName:       config.Name,
 		Hostname:      row.Device.Hostname,
 		OS:            row.Device.Os,
 		Address:       mainAddress(row.Device.Addresses),

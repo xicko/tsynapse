@@ -40,6 +40,7 @@ type heldMessage struct {
 
 type announcer struct {
 	push    core.Push
+	devices core.Devices
 	aliases appAliases
 	echoes  *echoes
 	logger  *slog.Logger
@@ -52,8 +53,8 @@ type announcer struct {
 	live  map[string]*rate.Limiter
 }
 
-func newAnnouncer(push core.Push, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
-	made := &announcer{push: push, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
+func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
+	made := &announcer{push: push, devices: devices, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
 	made.events = newOccurrences(now)
 	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
 	made.missed = gathering.New(catchUpPace, made.catchUp)
@@ -76,7 +77,7 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 			continue
 		}
 		if sentAt.Sub(item.content.PostedAt) <= tooLateToRing && a.hasTurn(arrived.sender.DeviceID) {
-			alone := a.aloneMessage(arrived.sender, item)
+			alone := a.aloneMessage(ctx, arrived.sender, item)
 			alone.Urgent = true
 			if a.events.isOftenOnSeveralDevices(appID) {
 				a.hold(alone, event)
@@ -136,14 +137,14 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 	defer cancel()
 	if tally.fitsAlone() {
 		for _, item := range tally.takeAlone() {
-			alone := a.aloneMessage(tally.sender, item)
+			alone := a.aloneMessage(ctx, tally.sender, item)
 			alone.Quiet = true
 			a.send(ctx, alone)
 		}
 		return
 	}
 	a.send(ctx, core.Message{
-		Title:           tally.title(),
+		Title:           tally.title(core.CallerName(ctx, a.devices, tally.sender)),
 		Body:            tally.text(),
 		Category:        pushCategory,
 		Key:             "catch-up:" + deviceID,
@@ -155,10 +156,10 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 	})
 }
 
-func (a *announcer) aloneMessage(sender identity.Caller, item arrival) core.Message {
+func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
 	return core.Message{
-		Title:           core.ShortName(sender.DeviceName) + ": " + app,
+		Title:           core.CallerName(ctx, a.devices, sender) + ": " + app,
 		Body:            shortened(strings.TrimSpace(item.content.Title+"\n"+item.content.Body), pushTextLimit),
 		Category:        pushCategory,
 		Key:             "notification:" + item.id.String(),

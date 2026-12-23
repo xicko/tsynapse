@@ -24,6 +24,7 @@ type Battery struct {
 }
 
 type DeviceConfig struct {
+	Name               string `json:"name,omitempty" doc:"Chosen by the owner. It wins over the MagicDNS name in displayName"`
 	BatterySyncEnabled bool   `json:"batterySyncEnabled"`
 	AlertsEnabled      bool   `json:"alertsEnabled"`
 	MACAddress         string `json:"macAddress,omitempty" doc:"Typed by the owner. It wins over networkCards"`
@@ -33,7 +34,7 @@ type DeviceConfig struct {
 type Device struct {
 	ID           string       `json:"id" doc:"Tailscale's stable node id"`
 	Name         string       `json:"name" doc:"The MagicDNS name"`
-	DisplayName  string       `json:"displayName" doc:"The first label of the MagicDNS name"`
+	DisplayName  string       `json:"displayName" doc:"The name in the config, or the first label of the MagicDNS name"`
 	Hostname     string       `json:"hostname"`
 	OS           string       `json:"os"`
 	OwnerLogin   string       `json:"ownerLogin,omitempty"`
@@ -70,6 +71,7 @@ type PathInput struct {
 type UpdateDeviceConfigInput struct {
 	PathInput
 	Body struct {
+		Name               *string `json:"name,omitempty" doc:"An empty string removes it" maxLength:"64"`
 		BatterySyncEnabled *bool   `json:"batterySyncEnabled,omitempty"`
 		AlertsEnabled      *bool   `json:"alertsEnabled,omitempty"`
 		MACAddress         *string `json:"macAddress,omitempty" doc:"An empty string removes it" pattern:"^$|^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$"`
@@ -215,7 +217,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, cal
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
-		DisplayName:  core.ShortName(row.Device.Name),
+		DisplayName:  toCoreDevice(row).DisplayName(),
 		Hostname:     row.Device.Hostname,
 		OS:           row.Device.Os,
 		OwnerLogin:   row.Device.OwnerLogin,

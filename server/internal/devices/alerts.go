@@ -95,7 +95,7 @@ func (s *Service) sendAlerts(ctx context.Context, alerts []alert) {
 		device, err := s.Find(ctx, pending.deviceID)
 		switch {
 		case err == nil && device.AlertsEnabled:
-			told = append(told, toldAlert{alert: pending, name: core.ShortName(device.Name)})
+			told = append(told, toldAlert{alert: pending, name: device.DisplayName()})
 		case err != nil && !errors.Is(err, core.ErrNotFound):
 			s.dependencies.Logger.Error("read the device of an alert", "device", pending.deviceID, "error", err)
 		}

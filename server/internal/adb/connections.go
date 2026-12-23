@@ -192,7 +192,7 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
 	name := nodeID
 	if node, err := s.dependencies.Devices.Find(ctx, nodeID); err == nil {
-		name = core.ShortName(node.Name)
+		name = node.DisplayName()
 	}
 	return huma.Error409Conflict(fmt.Sprintf("the device has not allowed %s yet, accept the prompt on its screen", name))
 }

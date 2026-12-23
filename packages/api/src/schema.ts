@@ -1106,7 +1106,7 @@ export interface components {
       readonly config: components['schemas']['DeviceConfig'];
       /** @description True for the device making the request */
       readonly current: boolean;
-      /** @description The first label of the MagicDNS name */
+      /** @description The name in the config, or the first label of the MagicDNS name */
       readonly displayName: string;
       /** @description What the device says about itself. Missing until it did */
       readonly facts?: components['schemas']['DeviceFacts'];
@@ -1140,6 +1140,8 @@ export interface components {
       readonly batterySyncEnabled: boolean;
       /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
+      /** @description Chosen by the owner. It wins over the MagicDNS name in displayName */
+      readonly name?: string;
     };
     readonly DeviceFacts: {
       /** @description The version of tsynapse on it */
@@ -1457,7 +1459,7 @@ export interface components {
       readonly connectedAt: string;
       /** Format: date-time */
       readonly disconnectedAt?: string;
-      /** @description The first label of the MagicDNS name */
+      /** @description The name in the config of the device, or the first label of the MagicDNS name */
       readonly displayName: string;
       /** @description The same as the device id */
       readonly id: string;
@@ -1699,6 +1701,8 @@ export interface components {
       readonly batterySyncEnabled?: boolean;
       /** @description An empty string removes it */
       readonly macAddress?: string;
+      /** @description An empty string removes it */
+      readonly name?: string;
     };
     readonly UpdateJobInputBody: {
       readonly enabled?: boolean;

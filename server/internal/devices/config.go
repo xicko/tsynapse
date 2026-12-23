@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"strings"
+	"unicode"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5"
@@ -43,6 +45,7 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 			AlertsEnabled:      row.AlertsEnabled,
 			MacAddress:         row.MacAddress,
 			AdbPort:            row.AdbPort,
+			Name:               row.OwnName,
 		})
 	})
 	if err != nil {
@@ -66,6 +69,9 @@ func parseMACAddress(text *string) (net.HardwareAddr, error) {
 }
 
 func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAddress net.HardwareAddr) {
+	if name := input.Body.Name; name != nil {
+		row.OwnName = storedName(*name)
+	}
 	if enabled := input.Body.BatterySyncEnabled; enabled != nil {
 		row.BatterySyncEnabled = *enabled
 	}
@@ -80,6 +86,16 @@ func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAdd
 	}
 }
 
+func storedName(name string) *string {
+	words := strings.FieldsFunc(name, func(character rune) bool {
+		return unicode.IsSpace(character) || unicode.IsControl(character)
+	})
+	if len(words) == 0 {
+		return nil
+	}
+	return new(strings.Join(words, " "))
+}
+
 func storedPort(port int) *int32 {
 	if port <= 0 || port > 65535 {
 		return nil
@@ -92,6 +108,9 @@ func toConfig(row store.GetDeviceRow) DeviceConfig {
 		BatterySyncEnabled: row.BatterySyncEnabled,
 		AlertsEnabled:      row.AlertsEnabled,
 		MACAddress:         row.MacAddress.String(),
+	}
+	if row.OwnName != nil {
+		config.Name = *row.OwnName
 	}
 	if row.AdbPort != nil {
 		config.ADBPort = int(*row.AdbPort)

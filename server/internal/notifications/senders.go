@@ -182,7 +182,7 @@ func (s *Service) tellAbout(ctx context.Context, sender store.NotificationSender
 	}
 	if settings.AlertsEnabled && device.AlertsEnabled {
 		message := core.Message{
-			Title:    core.ShortName(device.Name),
+			Title:    device.DisplayName(),
 			Body:     problemTexts[sender.State],
 			Category: deviceCategory,
 			Key:      mirrorKey + device.ID,
