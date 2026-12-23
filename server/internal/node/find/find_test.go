@@ -18,7 +18,10 @@ import (
 	"tailscale.com/types/views"
 )
 
-const owner tailcfg.UserID = 1
+const (
+	owner    tailcfg.UserID = 1
+	patience                = 30 * time.Second
+)
 
 type fakeTailnet struct {
 	status *ipnstate.Status
@@ -44,7 +47,7 @@ func tailnetOf(self *ipnstate.PeerStatus, others ...*ipnstate.PeerStatus) fakeTa
 
 func finderFor(t *testing.T, tailnet Tailnet, answers map[string]http.HandlerFunc) Finder {
 	finder := New(tailnet)
-	finder.client.Timeout = 200 * time.Millisecond
+	finder.client.Timeout = patience
 	finder.client.Transport = &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(address)
 		if err != nil || port != usualPort {
@@ -84,21 +87,17 @@ func TestFindsTheHubsAmongTheOwnersDevices(t *testing.T) {
 	tagged.UserID = 3
 	tags := views.SliceOf([]string{"tag:server"})
 	tagged.Tags = &tags
-	silent := device("silent", "100.64.0.7")
 	other := device("other", "100.64.0.8")
 	refuses := device("refuses", "100.64.0.9")
 	moved := device("moved", "100.64.0.10")
-	released := make(chan struct{})
-	defer close(released)
 
-	tailnet := tailnetOf(device("desk", "100.64.0.1"), device("attic", "100.64.0.2"), away, stranger, shared, tagged, silent, other, refuses, moved)
+	tailnet := tailnetOf(device("desk", "100.64.0.1"), device("attic", "100.64.0.2"), away, stranger, shared, tagged, other, refuses, moved)
 	finder := finderFor(t, tailnet, map[string]http.HandlerFunc{
 		"100.64.0.1": hub,
 		"100.64.0.3": hub,
 		"100.64.0.4": hub,
 		"100.64.0.5": hub,
 		"100.64.0.6": hub,
-		"100.64.0.7": func(http.ResponseWriter, *http.Request) { <-released },
 		"100.64.0.8": func(response http.ResponseWriter, _ *http.Request) { _, _ = response.Write([]byte("<html>")) },
 		"100.64.0.9": func(response http.ResponseWriter, _ *http.Request) { response.WriteHeader(http.StatusForbidden) },
 		"100.64.0.10": func(response http.ResponseWriter, request *http.Request) {
@@ -109,6 +108,18 @@ func TestFindsTheHubsAmongTheOwnersDevices(t *testing.T) {
 	want := []Hub{{Name: "desk", Address: "http://100.64.0.1:7420"}, {Name: "server", Address: "http://100.64.0.6:7420"}}
 	if err != nil || !reflect.DeepEqual(found, want) {
 		t.Fatalf("found %+v, %v, want %+v", found, err, want)
+	}
+}
+
+func TestADeviceThatNeverAnswersIsLeftOut(t *testing.T) {
+	released := make(chan struct{})
+	defer close(released)
+	finder := finderFor(t, tailnetOf(device("silent", "100.64.0.7")), map[string]http.HandlerFunc{
+		"100.64.0.7": func(http.ResponseWriter, *http.Request) { <-released },
+	})
+	finder.client.Timeout = 200 * time.Millisecond
+	if found, err := finder.Hubs(t.Context()); err != nil || len(found) != 0 {
+		t.Fatalf("found %+v, %v, want an empty list", found, err)
 	}
 }
 
