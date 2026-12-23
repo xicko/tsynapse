@@ -17,7 +17,7 @@ export function useScreenReader(): boolean {
       setDetected(enabled);
     });
     void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
-      if (!known) setDetected(enabled);
+      if (enabled && !known) setDetected(true);
     });
     return () => change.remove();
   }, []);
