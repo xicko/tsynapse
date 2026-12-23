@@ -91,7 +91,7 @@ func startsWith(content, start io.Reader) (bool, error) {
 		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 			return false, err
 		}
-		if _, err := io.ReadFull(content, found[:count]); err != nil || !bytes.Equal(expected[:count], found[:count]) {
+		if read, _ := io.ReadFull(content, found[:count]); !bytes.Equal(expected[:count], found[:read]) {
 			return false, nil
 		}
 	}
