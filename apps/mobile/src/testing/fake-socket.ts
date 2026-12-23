@@ -4,12 +4,19 @@ export class FakeSocket {
   static opened: FakeSocket[] = [];
 
   onmessage: SocketHandler<{ readonly data: unknown }> = null;
-  onclose: SocketHandler<object> = null;
+  onclose: SocketHandler<{ readonly code?: number }> = null;
   onerror: SocketHandler<object> = null;
+  binaryType = 'blob';
+  readonly sent: unknown[] = [];
   closed = false;
 
   constructor(readonly url: string) {
     FakeSocket.opened.push(this);
+  }
+
+  send(data: unknown) {
+    if (this.closed) throw new Error('The socket is closed');
+    this.sent.push(data);
   }
 
   close() {
@@ -25,14 +32,18 @@ export class FakeSocket {
   }
 
   drop() {
-    this.closed = true;
     this.onerror?.({});
-    this.onclose?.({});
+    this.end(1006);
+  }
+
+  end(code: number) {
+    this.closed = true;
+    this.onclose?.({ code });
   }
 }
 
-export function lastSocket(): FakeSocket {
-  const socket = FakeSocket.opened.at(-1);
-  if (!socket) throw new Error('No socket was opened');
+export function lastSocket(path = '/events'): FakeSocket {
+  const socket = FakeSocket.opened.findLast(({ url }) => url.includes(path));
+  if (!socket) throw new Error(`No socket was opened for ${path}`);
   return socket;
 }
