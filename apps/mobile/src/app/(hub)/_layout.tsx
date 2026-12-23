@@ -12,6 +12,7 @@ import { OwnBattery } from '@/features/devices/own-battery';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
+import { ShareReceiver } from '@/features/share/share-receiver';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
@@ -95,6 +96,7 @@ export default function HubLayout() {
             <AppShortcuts />
             <Errands />
             <PhoneServices />
+            <ShareReceiver />
             <NewRequestWatch />
             <OwnBattery />
           </SheetProvider>

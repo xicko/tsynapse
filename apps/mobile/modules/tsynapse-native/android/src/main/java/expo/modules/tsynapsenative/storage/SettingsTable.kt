@@ -15,6 +15,7 @@ internal object SettingName {
   const val PUSH_SENT = "push-token-sent"
   const val PUSH_OUTDATED = "push-token-outdated"
   const val OPENED_MESSAGES = "opened-messages"
+  const val OPENED_SHARE = "opened-share"
   const val ADB_PORT = "adb-port"
   const val QUEUE_ID = "queue-id"
   const val QUEUE_OF_HUB = "queue-of-hub"

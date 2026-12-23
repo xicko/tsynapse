@@ -17,11 +17,14 @@ import {
 } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { useHub } from '@/hub/hub-session';
+
 import { DropZone } from './drop-zone';
 import { formatBytes } from './file-facts';
 import { FileRow } from './file-row';
 import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
+import { lastTarget, rememberTarget } from './last-target';
 import { chooseFiles } from './on-device/sources';
 import { FullDeviceError, type ChosenFile } from './on-device/types';
 import { goesStraight, keepQuestion, SendTo } from './send-to';
@@ -131,13 +134,15 @@ function ChooseButton({ opening, small, onPress }: ChooseButtonProps) {
 }
 
 export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
+  const { hubUrl } = useHub();
   const engine = useTransferEngine();
   const maxHeight = useSheetScrollLimit(shareOfScreen);
   const chosen = useChosenFiles(payload ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
   const computers = useComputers();
-  const [computerId, setComputerId] = useState<string>();
+  const [firstId] = useState(() => lastTarget(hubUrl));
+  const [computerId, setComputerId] = useState(firstId);
   const computer = computers.find(({ id }) => id === computerId);
   const straight = goesStraight(computer);
   const { data: space } = useFileSpace();
@@ -148,6 +153,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
 
   const upload = () => {
     chosen.send();
+    rememberTarget(hubUrl, computerId);
     void SheetManager.hide(sheetId);
     for (const file of files) {
       engine
@@ -188,6 +194,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 <SendTo
                   computers={computers}
                   selected={computer}
+                  firstId={firstId}
                   waiting={waiting}
                   onSelect={setComputerId}
                 />

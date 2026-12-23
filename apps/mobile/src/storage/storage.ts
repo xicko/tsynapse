@@ -19,4 +19,5 @@ export const storageKeys = {
   phoneSetUp: 'phone-set-up',
   remoteDevice: 'remote-device',
   recentEntries: 'recent-entries',
+  lastFileTarget: 'last-file-target',
 } as const;

@@ -2,6 +2,15 @@ import { useHub } from '@/hub/hub-session';
 
 import { useDraftStore } from './draft-store';
 
+const keyOf = (hubUrl: string, name: string) => `${hubUrl}/${name}`;
+
+export function addToDraft(hubUrl: string, name: string, more: string): void {
+  const { texts, write } = useDraftStore.getState();
+  const key = keyOf(hubUrl, name);
+  const text = texts[key];
+  write(key, text ? `${text}\n${more}` : more);
+}
+
 type Draft = {
   readonly text: string;
   readonly setText: (text: string) => void;
@@ -11,7 +20,7 @@ type Draft = {
 
 export function useDraft(name: string, initial = ''): Draft {
   const { hubUrl } = useHub();
-  const key = `${hubUrl}/${name}`;
+  const key = keyOf(hubUrl, name);
   const text = useDraftStore(({ texts }) => texts[key]) ?? initial;
   const { write, forget, keyFor } = useDraftStore.getState();
   return {

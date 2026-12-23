@@ -43,19 +43,22 @@ export function keepQuestion(computer: Computer | undefined, { undeliveredSecond
 type SendToProps = {
   readonly computers: readonly Computer[];
   readonly selected: Computer | undefined;
+  readonly firstId: string | undefined;
   readonly waiting: Waiting;
   readonly onSelect: (computerId: string | undefined) => void;
 };
 
-export function SendTo({ computers, selected, waiting, onSelect }: SendToProps) {
+export function SendTo({ computers, selected, firstId, waiting, onSelect }: SendToProps) {
   if (computers.length === 0) return null;
+  const choices = [
+    { value: everyDevice, label: 'Every device' },
+    ...computers.map(({ id, name }) => ({ value: id, label: name })),
+  ];
+  const isFirst = ({ value }: { readonly value: string }) => value === firstId;
   return (
     <ChoiceGroup
       label="Send to"
-      choices={[
-        { value: everyDevice, label: 'Every device' },
-        ...computers.map(({ id, name }) => ({ value: id, label: name })),
-      ]}
+      choices={[...choices.filter(isFirst), ...choices.filter((choice) => !isFirst(choice))]}
       selected={selected?.id ?? everyDevice}
       onSelect={(value) => onSelect(value || undefined)}
       hint={hintFor(selected, waiting)}

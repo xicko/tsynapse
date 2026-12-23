@@ -133,6 +133,17 @@ export type Documents = {
   readonly putDown: (uri: string) => Promise<void>;
 };
 
+export type SharedContent = {
+  readonly files: readonly PickedDocument[];
+  readonly leftOut: number;
+  readonly text: string | null;
+};
+
+export type ShareTarget = {
+  readonly take: () => Promise<SharedContent | null>;
+  readonly onShared: (listener: () => void) => () => void;
+};
+
 export type TransferProblem =
   | 'another-file'
   | 'file-changed'
@@ -253,6 +264,7 @@ export type TsynapseNative = {
   readonly push: PushMessages | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;
+  readonly share: ShareTarget | null;
   readonly transfers: NativeTransfers | null;
   readonly widgets: HomeWidgets | null;
 };

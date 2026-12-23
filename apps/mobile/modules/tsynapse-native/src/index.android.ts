@@ -9,6 +9,7 @@ import type {
   OpenedMessage,
   RootResult,
   ServiceState,
+  ShareTarget,
   TailnetState,
   TsynapseNative,
   WidgetKind,
@@ -61,6 +62,10 @@ declare class DocumentsModule extends NativeModule {
   putDown: Documents['putDown'];
 }
 
+declare class ShareModule extends NativeModule<{ onShared: () => void }> {
+  take: ShareTarget['take'];
+}
+
 type TransferEvents = {
   onChanged: (event: { readonly transfers: readonly NativeTransfer[] }) => void;
   onEnded: (transfer: EndedTransfer) => void;
@@ -82,6 +87,7 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
 
 const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
+const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
 
 async function allowNotifications(): Promise<void> {
@@ -145,6 +151,13 @@ export const tsynapseNative: TsynapseNative = {
   documents: {
     pick: (multiple) => documents.pick(multiple),
     putDown: (uri) => documents.putDown(uri),
+  },
+  share: {
+    take: () => share.take(),
+    onShared: (listener) => {
+      const subscription = share.addListener('onShared', listener);
+      return () => subscription.remove();
+    },
   },
   transfers: {
     list: () => transfers.list(),

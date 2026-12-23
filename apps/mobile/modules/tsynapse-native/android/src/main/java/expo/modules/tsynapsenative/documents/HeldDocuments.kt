@@ -8,6 +8,22 @@ internal class HeldDocuments(
 ) {
   private val inHand = mutableListOf<Uri>()
 
+  fun pickUp(uri: Uri): Map<String, Any?>? {
+    val lasts = take(uri)
+    val document = documents.describe(uri)
+    if (document == null) putDown(uri)
+    return document?.let {
+      mapOf(
+        "uri" to uri.toString(),
+        "name" to it.name,
+        "mediaType" to it.mediaType,
+        "sizeBytes" to it.size,
+        "modifiedAt" to it.modifiedAt,
+        "lasts" to lasts,
+      )
+    }
+  }
+
   @Synchronized
   fun take(uri: Uri): Boolean {
     val lasts = isUsed(uri) || documents.keepAccess(uri)

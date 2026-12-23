@@ -15,6 +15,7 @@ import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
+import expo.modules.tsynapsenative.storage.SettingName.OPENED_SHARE
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
@@ -145,6 +146,12 @@ internal class ServiceSettings(
     val opened = readSetting(OPENED_MESSAGES)?.lines().orEmpty()
     val isNew = messageId !in opened
     if (isNew) saveSetting(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
+    isNew
+  }
+
+  fun rememberShare(share: String): Boolean = database.writableDatabase.transaction {
+    val isNew = readSetting(OPENED_SHARE) != share
+    if (isNew) saveSetting(OPENED_SHARE, share)
     isNew
   }
 

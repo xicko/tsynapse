@@ -22,6 +22,7 @@ jest.mock('expo', () => {
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     pick: jest.fn(() => Promise.resolve([])),
     putDown: jest.fn(() => Promise.resolve()),
+    take: jest.fn(() => Promise.resolve(null)),
     list: jest.fn(() => []),
     takeOver: jest.fn(() => Promise.resolve()),
     wake: jest.fn(),
@@ -77,6 +78,18 @@ test('stops listening for opened messages', () => {
   const stop = tsynapseNative.push?.onOpened(() => undefined);
   const subscription = called('addListener')?.mock.results[0]?.value as { remove: jest.Mock };
   stop?.();
+  expect(subscription.remove).toHaveBeenCalledTimes(1);
+});
+
+test('hears of what other apps share until it stops listening', async () => {
+  const heard = jest.fn();
+  const stop = tsynapseNative.share?.onShared(heard);
+  const [name, listener] = called('addListener')?.mock.calls[0] as [string, () => void];
+  listener();
+  expect([name, heard.mock.calls.length]).toEqual(['onShared', 1]);
+  expect(await tsynapseNative.share?.take()).toBeNull();
+  stop?.();
+  const subscription = called('addListener')?.mock.results[0]?.value as { remove: jest.Mock };
   expect(subscription.remove).toHaveBeenCalledTimes(1);
 });
 

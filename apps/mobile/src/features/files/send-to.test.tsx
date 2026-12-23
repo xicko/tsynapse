@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createDevice } from '@/testing/device-fixture';
@@ -114,6 +114,26 @@ test('sends straight to the chosen computer, says so and can be dismissed', asyn
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: 'Dismiss film.mp4' })).not.toBeOnTheScreen(),
   );
+});
+
+test('chooses the computer that got the last file, and puts it first', async () => {
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  press('Send');
+  await waitFor(() => expect(screen.queryByLabelText('Send to')).toBeNull());
+  press('Upload files');
+  nextPick('photo.jpg', contentOf(100));
+  press(/^Choose files/);
+  await screen.findByText('photo.jpg');
+  const names = () =>
+    within(screen.getByLabelText('Send to'))
+      .getAllByRole('radio')
+      .map(({ props }) => props['aria-label'] as string);
+  expect(screen.getByRole('radio', { name: 'attic' })).toBeChecked();
+  expect(names()).toEqual(['attic', 'Every device', 'desk']);
+  choose('desk');
+  expect(names()).toEqual(['attic', 'Every device', 'desk']);
 });
 
 test('says when the file had to take the hub', async () => {

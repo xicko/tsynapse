@@ -29,27 +29,11 @@ class DocumentsModule : Module() {
 
     AsyncFunction("pick") Coroutine { multiple: Boolean ->
       val chosen = picker.launch(PickRequest(multiple))
-      withContext(Dispatchers.IO) { chosen.mapNotNull(::take) }
+      withContext(Dispatchers.IO) { chosen.mapNotNull(held::pickUp) }
     }
 
     AsyncFunction("putDown") Coroutine { uri: Uri ->
       withContext(Dispatchers.IO) { held.putDown(uri) }
-    }
-  }
-
-  private fun take(uri: Uri): Map<String, Any?>? {
-    val lasts = held.take(uri)
-    val document = Documents(context).describe(uri)
-    if (document == null) held.putDown(uri)
-    return document?.let {
-      mapOf(
-        "uri" to uri.toString(),
-        "name" to it.name,
-        "mediaType" to it.mediaType,
-        "sizeBytes" to it.size,
-        "modifiedAt" to it.modifiedAt,
-        "lasts" to lasts,
-      )
     }
   }
 }
