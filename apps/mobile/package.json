@@ -57,6 +57,7 @@
     "react-native-web": "catalog:",
     "react-native-worklets": "catalog:",
     "tamagui": "catalog:",
+    "uqr": "^0.1.3",
     "zustand": "^5.0.11"
   },
   "devDependencies": {

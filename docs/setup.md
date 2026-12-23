@@ -76,7 +76,7 @@ cd apps/mobile
 npx expo run:android --variant release --device
 ```
 
-Open the app and enter the address of the hub. The rest is under **Settings > Background Services**.
+Turn on Tailscale on the phone. On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The rest is under **Settings > Background Services**.
 
 For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/`, add this to `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`:
 

@@ -8,6 +8,7 @@ import { findShell } from '@/desktop/shell';
 import { findHubProblem } from '@/hub/check-hub';
 import { useHubStore } from '@/hub/hub-store';
 
+import { FoundHubs } from './found-hubs';
 import { HubAddressForm } from './hub-address-form';
 
 function servingOrigin(): string | undefined {
@@ -51,9 +52,11 @@ export function ConnectScreen() {
           <YStack gap="$2">
             <H4>Connect to your hub</H4>
             <Text color="$textMuted">
-              tsynapse talks to one hub on your tailnet. Connect this device to Tailscale first.
+              Turn on Tailscale on this device first. If another device is already connected, open
+              Settings, Connect Another Device there and scan the code with a phone.
             </Text>
           </YStack>
+          <FoundHubs onConnected={saveHubUrl} />
           <HubAddressForm submitLabel="Connect" onConnected={saveHubUrl} />
         </YStack>
       </KeyboardAwareScrollView>

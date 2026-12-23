@@ -10,6 +10,8 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - Routes that report a device's own state (battery, notifications, push tokens) accept only that device.
 - A request body has at most 15 seconds to arrive, also when the hub refuses the caller or the route takes no body. After the answer is ready the rest has 5 seconds, then the connection closes. Uploads set their own pace, and a call may run for as long as it needs once its body has arrived.
 
+**A link can only suggest a hub.** `tsynapse://connect` carries an address and nothing else. The app shows that address and the hub in use, and changes nothing before a press. A wrong hub would receive the notifications and files of the phone, so connect only to an address that you know. While the app lock is closed, the link shows nothing.
+
 ## Browsers
 
 - A request with an `Origin` header is refused unless the origin is the hub itself or is listed in `TSYN_ALLOWED_ORIGINS`. This applies to WebSockets too, so a page open in a tailnet browser cannot drive the hub.

@@ -44,16 +44,52 @@ test('a page that something else serves asks, and names the setting that lets it
   ).toBeOnTheScreen();
 });
 
-test.each(['tauri://localhost', 'http://tauri.localhost'])(
-  'the desktop app on %s asks',
-  (origin) => {
+describe('the desktop app', () => {
+  function startWith(findHubs: DesktopShell['findHubs'], origin = 'tauri://localhost') {
     serveFrom(origin);
-    jest.spyOn(desktop, 'findShell').mockReturnValue({} as DesktopShell);
+    jest.spyOn(desktop, 'findShell').mockReturnValue({ findHubs } as DesktopShell);
     renderInApp(<ConnectScreen />);
+  }
+
+  test.each(['tauri://localhost', 'http://tauri.localhost'])(
+    'on %s looks for the hub, and the field can be used meanwhile',
+    (origin) => {
+      startWith(() => new Promise(() => undefined), origin);
+      expect(screen.getByText('Looking for your hub on the tailnet…')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
+      expect(hub.requests).toHaveLength(0);
+    },
+  );
+
+  test('connects to the hub it found with one press', async () => {
+    hub.answer('get', '/settings', settings);
+    startWith(() => Promise.resolve([{ name: 'attic', address: hub.url }]));
+    fireEvent.press(await screen.findByRole('button', { name: /^Connect to attic/ }));
+    expect(hubUrl()).toBeNull();
+    await waitFor(() => expect(hubUrl()).toBe(hub.url));
+  });
+
+  test('says why a hub it found does not take this device', async () => {
+    hub.fail('get', '/settings', 403, { detail: 'not on the list' });
+    startWith(() =>
+      Promise.resolve([
+        { name: 'attic', address: hub.url },
+        { name: 'cellar', address: 'http://cellar.test:7420' },
+      ]),
+    );
+    expect(await screen.findByRole('button', { name: /^Connect to cellar/ })).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: /^Connect to attic/ }));
+    expect(await screen.findByText(/refused this device: not on the list/)).toBeOnTheScreen();
+    expect(hubUrl()).toBeNull();
+  });
+
+  test('only shows the field when nothing was found or the search failed', async () => {
+    startWith(() => Promise.reject(new Error('Tailscale is off')));
+    await waitFor(() => expect(screen.queryByText(/Looking for your hub/)).toBeNull());
+    expect(screen.queryByRole('button', { name: /^Connect to/ })).toBeNull();
     expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
-    expect(hub.requests).toHaveLength(0);
-  },
-);
+  });
+});
 
 test('leaving during the check saves nothing', async () => {
   const slow = createGate();

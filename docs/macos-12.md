@@ -69,7 +69,7 @@ The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/
 No Mac with macOS 12 was at hand when this was built. On macOS 15, `tsyn news` by itself, also the Intel one, was quiet for 31 minutes and then showed a message once. After it was frozen for 10 minutes, it linked again and showed what it had missed once. The finished app was never seen closing its page after 10 minutes, or showing a message after 30, on any Mac. These steps are what is left to try:
 
 1. Copy the app to Applications and start it. macOS refuses it the first time: right-click it and choose **Open**.
-2. Enter the address of the hub. The settings screen should say that the node is linked, and the devices should show.
+2. Press **Connect to** and the name of the hub that the app found, or enter its address. The settings screen should say that the node is linked, and the devices should show.
 3. Look through every tab once in light and in dark, and send a note.
 4. Allow notifications when macOS asks. Hide the window with the red button, wait 30 minutes, and send a note from the phone. It should show once.
 5. Before step 4 ends, look in Activity Monitor: 10 minutes after the window was hidden, the web content process of the app should be gone. Then click the icon in the Dock. The app should open where it was.
