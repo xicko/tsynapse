@@ -51,9 +51,61 @@ func TestAPushThatComesBackIsNotMirroredAgain(t *testing.T) {
 	}
 }
 
+func TestNoDeviceCanHideTheMessagesOfAnother(t *testing.T) {
+	t.Parallel()
+	h := newComputerHarness(t)
+	h.Devices.Items = append(h.Devices.Items, core.Device{ID: "re1", Name: "re.example.ts.net"})
+	api := h.serve(t, phone)
+	for name, trap := range map[string]map[string]any{
+		"no text":          {"appId": "a", "appName": "", "title": "", "body": ""},
+		"only signs":       {"appId": "a", "appName": "", "title": "!", "body": "..."},
+		"one letter":       {"appId": "a", "appName": "", "title": "", "body": "c"},
+		"a common word":    {"appId": "account", "appName": "", "title": "", "body": "was"},
+		"two of its words": {"appId": "account", "appName": "", "title": "access", "body": "was"},
+	} {
+		if err := h.send(t, "re1", trap); err != nil {
+			t.Fatal(err)
+		}
+		wantOutcome(t, mirror(t, api, phone, map[string]any{"body": "Re: account access was changed, " + name}), outcomeStored)
+	}
+}
+
+func TestWhatRepeatsAPush(t *testing.T) {
+	t.Parallel()
+	const story = "Bob\nOnce upon a time there was a hub that sent the same words again and again"
+	for name, test := range map[string]struct {
+		title, body string
+		echo        bool
+	}{
+		"the push itself":                 {"laptop: Chat", story, true},
+		"between other words":             {"Pushes", "laptop: Chat - " + story + " now", true},
+		"with the site in between":        {"laptop: Chat", "hub:8080\n\n" + story, true},
+		"cut after a while":               {"laptop: Chat", story[:60] + "…", true},
+		"cut in another app":              {"Pushes", "laptop: Chat: " + story[:61], true},
+		"cut after a few words":           {"laptop: Chat", "Bob Once upon", false},
+		"only its title":                  {"laptop: Chat", "", false},
+		"only its text":                   {"Bob", story[4:], false},
+		"its title with another text":     {"laptop: Chat", "Bob\nOnce upon a time there was a node that kept to itself", false},
+		"a long text that also quotes it": {"Ann", "Look at this: laptop: Chat " + story + strings.Repeat(" and more", 20), false},
+		"a word that only begins alike":   {"laptop: Chatter", story, false},
+	} {
+		guard := newEchoes("", time.Now)
+		guard.remember(core.Message{Title: "laptop: Chat", Body: story})
+		if echo := guard.contains(NotificationContent{Title: test.title, Body: test.body}); echo != test.echo {
+			t.Errorf("%s: echo = %v, want %v", name, echo, test.echo)
+		}
+	}
+}
+
 func TestRemembersAFewPushesOnly(t *testing.T) {
 	t.Parallel()
 	guard := newEchoes("", time.Now)
+	for _, wordless := range []core.Message{{Title: "laptop: Chat", Body: "…"}, {Title: ": !", Body: "Hello"}} {
+		guard.remember(wordless)
+		if len(guard.sent) != 0 || guard.contains(NotificationContent{Title: "Hello"}) {
+			t.Fatalf("remembers %+v, which has nothing to compare", wordless)
+		}
+	}
 	for range mostEchoes + 50 {
 		guard.remember(core.Message{Title: "laptop: Chat", Body: "Hello"})
 	}

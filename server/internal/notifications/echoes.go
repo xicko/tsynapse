@@ -6,14 +6,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
 const (
-	echoWindow     = 24 * time.Hour
-	mostEchoes     = 500
-	comparedLength = 100
+	echoWindow  = 24 * time.Hour
+	mostEchoes  = 500
+	shortestCut = 40
 )
 
 type echo struct {
@@ -39,11 +40,9 @@ func newEchoes(ntfyURL string, now func() time.Time) *echoes {
 }
 
 func (e *echoes) remember(message core.Message) {
-	body := []rune(squeezed(strings.TrimSuffix(message.Body, "…")))
-	sent := echo{
-		title:  squeezed(message.Title),
-		body:   strings.TrimSpace(string(body[:min(len(body), comparedLength)])),
-		sentAt: e.now(),
+	sent := echo{title: onlyWords(message.Title), body: onlyWords(message.Body), sentAt: e.now()}
+	if sent.title == "" || sent.body == "" {
+		return
 	}
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
@@ -58,13 +57,11 @@ func (e *echoes) contains(content NotificationContent) bool {
 	if e.ntfyHost != "" && strings.EqualFold(content.Conversation, e.ntfyHost) {
 		return true
 	}
-	text := squeezed(content.Title + " " + content.Conversation + " " + content.Body)
+	text := onlyWords(content.Title + " " + content.Conversation + " " + content.Body)
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	e.dropOld()
-	return slices.ContainsFunc(e.sent, func(sent echo) bool {
-		return strings.Contains(text, sent.title) && strings.Contains(text, sent.body)
-	})
+	return slices.ContainsFunc(e.sent, func(sent echo) bool { return sent.fills(text) })
 }
 
 func (e *echoes) dropOld() {
@@ -72,6 +69,37 @@ func (e *echoes) dropOld() {
 	e.sent = slices.DeleteFunc(e.sent, func(sent echo) bool { return sent.sentAt.Before(oldest) })
 }
 
-func squeezed(text string) string {
-	return folded(strings.Join(strings.Fields(text), " "))
+func (e echo) fills(text string) bool {
+	start := strings.Index(text, e.title)
+	if start < 0 {
+		return false
+	}
+	repeated := len(e.title) + e.repeatedBody(text[start+len(e.title)-1:])
+	return repeated > len(e.title) && repeated >= len(text)/2
+}
+
+func (e echo) repeatedBody(text string) int {
+	if strings.Contains(text, e.body) {
+		return len(e.body)
+	}
+	text = strings.TrimSuffix(text, " ")
+	for start := range text {
+		if len(text)-start < shortestCut {
+			break
+		}
+		if text[start] == ' ' && strings.HasPrefix(e.body, text[start:]) {
+			return len(text) - start
+		}
+	}
+	return 0
+}
+
+func onlyWords(text string) string {
+	words := strings.FieldsFunc(folded(text), func(character rune) bool {
+		return !unicode.IsLetter(character) && !unicode.IsDigit(character)
+	})
+	if len(words) == 0 {
+		return ""
+	}
+	return " " + strings.Join(words, " ") + " "
 }
