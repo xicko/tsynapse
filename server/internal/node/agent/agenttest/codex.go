@@ -178,6 +178,12 @@ func (c *fakeCodex) turn(turnID, script string) {
 	perform(c, script)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	for len(c.steered) > 0 && c.failure == "" && !c.stopped {
+		steered := <-c.steered
+		c.mutex.Unlock()
+		perform(c, steered)
+		c.mutex.Lock()
+	}
 	turn := map[string]any{"id": turnID, "status": "completed"}
 	if c.failure != "" {
 		turn["status"] = "failed"
