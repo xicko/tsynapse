@@ -7,7 +7,10 @@ import expo.modules.tsynapsenative.Services
 
 internal class RestartReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    if (intent.action in restarts) Services.of(context).startAfterRestart()
+    if (intent.action !in restarts) return
+    val services = Services.of(context)
+    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) services.updates.wasReplaced()
+    services.startAfterRestart()
   }
 
   private companion object {

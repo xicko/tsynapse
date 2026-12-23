@@ -85,6 +85,12 @@ internal class CleanupWorker(context: Context, parameters: WorkerParameters) : S
   }
 }
 
+internal class UpdateWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override val mostAttempts = MOST_LATE_ATTEMPTS
+
+  override suspend fun run(services: Services): Boolean = services.updates.follow()
+}
+
 internal class AdbPortWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     services.portWatch.check()

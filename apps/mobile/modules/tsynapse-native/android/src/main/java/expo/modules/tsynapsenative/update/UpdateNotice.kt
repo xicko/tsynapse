@@ -1,0 +1,49 @@
+package expo.modules.tsynapsenative.update
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.connection.mayNotify
+import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.openAppIntent
+
+private const val TAG = "tsynapse-update"
+private const val ID = 1
+
+internal class UpdateNotice(private val context: Context) {
+  private val notifications = NotificationManagerCompat.from(context)
+
+  fun askToInstall(release: String, confirmation: Intent) {
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    val install = PendingIntent.getActivity(context, TAG.hashCode(), confirmation, flags)
+    show(R.string.tsynapse_update_ready_title, R.string.tsynapse_update_ready_text, release, install)
+  }
+
+  fun tellThatItIsDone(release: String) = show(
+    R.string.tsynapse_update_done_title,
+    R.string.tsynapse_update_done_text,
+    release,
+    openAppIntent(context, TAG),
+  )
+
+  fun hide() = notifications.cancel(TAG, ID)
+
+  private fun show(title: Int, text: Int, release: String, press: PendingIntent?) {
+    if (!mayNotify(context)) return
+    val said = context.getString(text, release)
+    val notice = NotificationCompat.Builder(context, Channels.PROBLEMS)
+      .setSmallIcon(R.drawable.tsynapse_notification)
+      .setContentTitle(context.getString(title))
+      .setContentText(said)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(said))
+      .setContentIntent(press)
+      .setAutoCancel(true)
+      .setOnlyAlertOnce(true)
+      .setLocalOnly(true)
+      .build()
+    notifications.notify(TAG, ID, notice)
+  }
+}

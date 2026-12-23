@@ -22,7 +22,7 @@ private class ChannelCreator : ApplicationLifecycleListener {
 private class ScreenWatcher : ApplicationLifecycleListener {
   override fun onCreate(application: Application) =
     application.registerActivityLifecycleCallbacks(
-      ScreenWatch { isInFront -> Services.of(application).transfers.appIsInFront(isInFront) }
+      ScreenWatch { isInFront -> Services.of(application).appIsInFront(isInFront) }
     )
 }
 

@@ -295,6 +295,45 @@ export type HomeWidgets = {
   readonly add: (kind: WidgetKind) => boolean;
 };
 
+export type AppUpdateStep =
+  | 'unknown'
+  | 'hub-away'
+  | 'not-offered'
+  | 'current'
+  | 'test-build'
+  | 'other-key'
+  | 'switched-off'
+  | 'waits-for-wifi'
+  | 'downloading'
+  | 'waits-for-rest'
+  | 'installing'
+  | 'confirm'
+  | 'phone-full'
+  | 'damaged'
+  | 'untrusted'
+  | 'refused';
+
+export type AppUpdateState = {
+  readonly step: AppUpdateStep;
+  readonly release: string | null;
+  readonly sizeBytes: number | null;
+  readonly doneBytes: number;
+  readonly detail: string | null;
+  readonly versionName: string;
+  readonly byItself: boolean;
+  readonly mayInstall: boolean;
+};
+
+export type AppUpdates = {
+  readonly read: () => Promise<AppUpdateState>;
+  readonly onChanged: (listener: (state: AppUpdateState) => void) => () => void;
+  readonly look: () => void;
+  readonly installNow: () => void;
+  readonly setByItself: (enabled: boolean) => void;
+  readonly setUnfinishedWork: (unfinished: boolean) => void;
+  readonly openInstallPermission: () => boolean;
+};
+
 export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
@@ -306,4 +345,5 @@ export type TsynapseNative = {
   readonly share: ShareTarget | null;
   readonly transfers: NativeTransfers | null;
   readonly widgets: HomeWidgets | null;
+  readonly updates: AppUpdates | null;
 };

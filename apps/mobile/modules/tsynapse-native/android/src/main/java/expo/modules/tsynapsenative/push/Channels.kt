@@ -18,13 +18,13 @@ internal object Channels {
   const val QUIET = "quiet"
   const val CONNECTION = "connection"
   const val TRANSFERS = "transfers"
+  const val PROBLEMS = "problems"
 
   private const val AGENTS = "agents"
   private const val NOTES = "notes"
   const val FILES = "files"
   private const val JOBS = "jobs"
   private const val MIRRORED = "mirrored"
-  private const val PROBLEMS = "problems"
 
   private val loud = setOf(APPROVALS, DEVICES, NOTES, JOBS, MIRRORED)
 

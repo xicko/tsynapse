@@ -5,7 +5,8 @@
       "expo.modules.tsynapsenative.TsynapseNativeModule",
       "expo.modules.tsynapsenative.documents.DocumentsModule",
       "expo.modules.tsynapsenative.share.ShareModule",
-      "expo.modules.tsynapsenative.transfers.TransfersModule"
+      "expo.modules.tsynapsenative.transfers.TransfersModule",
+      "expo.modules.tsynapsenative.update.UpdatesModule"
     ]
   }
 }

@@ -41,6 +41,12 @@ jest.mock('expo', () => {
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
     cancel: jest.fn(() => Promise.resolve()),
+    read: jest.fn(() => Promise.resolve({ step: 'current' })),
+    look: jest.fn(),
+    installNow: jest.fn(),
+    setByItself: jest.fn(),
+    setUnfinishedWork: jest.fn(),
+    openInstallPermission: jest.fn(() => true),
   };
   return { requireNativeModule: () => android };
 });
@@ -186,4 +192,22 @@ test('hears of changes and ends of transfers until it stops listening', () => {
   for (const { value } of called('addListener')?.mock.results ?? []) {
     expect((value as { remove: jest.Mock }).remove).toHaveBeenCalledTimes(1);
   }
+});
+
+test('the update of the app is asked, watched and pressed on the phone', async () => {
+  const { updates } = tsynapseNative;
+  await expect(updates?.read()).resolves.toEqual({ step: 'current' });
+  const listener = jest.fn();
+  const stop = updates?.onChanged(listener);
+  expect(called('addListener')).toHaveBeenCalledWith('onChanged', listener);
+  stop?.();
+  updates?.look();
+  updates?.installNow();
+  updates?.setByItself(false);
+  updates?.setUnfinishedWork(true);
+  expect(updates?.openInstallPermission()).toBe(true);
+  expect(called('look')).toHaveBeenCalledTimes(1);
+  expect(called('installNow')).toHaveBeenCalledTimes(1);
+  expect(called('setByItself')?.mock.calls).toEqual([[false]]);
+  expect(called('setUnfinishedWork')?.mock.calls).toEqual([[true]]);
 });

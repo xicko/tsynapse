@@ -9,7 +9,7 @@
   <string name="tsynapse_channel_jobs">Reminders and health checks</string>
   <string name="tsynapse_channel_devices">Devices</string>
   <string name="tsynapse_channel_mirrored">Notifications of your other devices</string>
-  <string name="tsynapse_channel_problems">Problems of the hub</string>
+  <string name="tsynapse_channel_problems">Problems and updates of tsynapse</string>
   <string name="tsynapse_channel_default">Everything else</string>
   <string name="tsynapse_channel_quiet">Summaries without a sound</string>
   <string name="tsynapse_channel_connection">Connection</string>
@@ -86,6 +86,10 @@
   <string name="tsynapse_connection_refused_text">Check which accounts the hub allows.</string>
   <string name="tsynapse_lost_messages_title">Some messages did not reach this phone</string>
   <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was away for too long. Open tsynapse to see everything.</string>
+  <string name="tsynapse_update_ready_title">A new version of tsynapse is ready</string>
+  <string name="tsynapse_update_ready_text">Press here to install %1$s. It belongs to your hub.</string>
+  <string name="tsynapse_update_done_title">tsynapse is updated</string>
+  <string name="tsynapse_update_done_text">Version %1$s is installed. Press here to open it.</string>
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
   <string name="tsynapse_widget_devices">Devices</string>

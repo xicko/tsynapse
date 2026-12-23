@@ -1,6 +1,8 @@
 import { requireNativeModule, type NativeModule } from 'expo';
 
 import type {
+  AppUpdates,
+  AppUpdateState,
   CodesResult,
   Documents,
   EndedTransfer,
@@ -90,10 +92,20 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
   cancel: NativeTransfers['cancel'];
 }
 
+declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
+  read: AppUpdates['read'];
+  look: AppUpdates['look'];
+  installNow: AppUpdates['installNow'];
+  setByItself: AppUpdates['setByItself'];
+  setUnfinishedWork: AppUpdates['setUnfinishedWork'];
+  openInstallPermission: AppUpdates['openInstallPermission'];
+}
+
 const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
+const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
   const { granted, canAskAgain } = await android.askForNotifications();
@@ -193,5 +205,17 @@ export const tsynapseNative: TsynapseNative = {
   widgets: {
     canAdd: () => android.canAddWidgets(),
     add: (kind) => android.addWidget(kind),
+  },
+  updates: {
+    read: () => updates.read(),
+    onChanged: (listener) => {
+      const subscription = updates.addListener('onChanged', listener);
+      return () => subscription.remove();
+    },
+    look: () => updates.look(),
+    installNow: () => updates.installNow(),
+    setByItself: (enabled) => updates.setByItself(enabled),
+    setUnfinishedWork: (unfinished) => updates.setUnfinishedWork(unfinished),
+    openInstallPermission: () => updates.openInstallPermission(),
   },
 };

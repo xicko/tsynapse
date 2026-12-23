@@ -48,6 +48,11 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
   )
 
+  fun openInstallPermission(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+    return openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
+  }
+
   private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
 
   private fun openFirst(vararg screens: Intent): Boolean = screens.any { screen ->

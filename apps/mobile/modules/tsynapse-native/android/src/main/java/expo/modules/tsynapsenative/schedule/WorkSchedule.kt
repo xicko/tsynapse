@@ -13,15 +13,18 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import expo.modules.tsynapsenative.update.LEFT_ALONE_MINUTES
+import expo.modules.tsynapsenative.update.UpdatePlans
 import java.util.concurrent.TimeUnit
 
-internal class WorkSchedule(context: Context) {
+internal class WorkSchedule(context: Context) : UpdatePlans {
   private val work = WorkManager.getInstance(context)
   private val whenConnected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
   fun start(connectionService: Boolean) {
     repeat(CLEANUP, PeriodicWorkRequest.Builder(CleanupWorker::class.java, 1, TimeUnit.HOURS))
     repeat(BATTERY, askingTheHub(BatteryWorker::class.java))
+    repeat(UPDATE, PeriodicWorkRequest.Builder(UpdateWorker::class.java, 1, TimeUnit.HOURS).setConstraints(whenConnected))
     if (connectionService) {
       repeat(CONNECTION, askingTheHub(ConnectionWorker::class.java))
     } else {
@@ -84,6 +87,20 @@ internal class WorkSchedule(context: Context) {
     work.enqueueUniqueWork(LATE_WIDGETS, ExistingWorkPolicy.REPLACE, request)
   }
 
+  override fun lookNow() = lookForUpdate(delayMinutes = 0)
+
+  override fun lookWhenLeftAlone() = lookForUpdate(delayMinutes = LEFT_ALONE_MINUTES + 1)
+
+  private fun lookForUpdate(delayMinutes: Long) {
+    val request = OneTimeWorkRequest.Builder(UpdateWorker::class.java)
+      .setConstraints(whenConnected)
+      .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+      .build()
+    val name = if (delayMinutes == 0L) UPDATE_NOW else UPDATE_LATER
+    work.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request)
+  }
+
   fun watchAdbPort(watching: Boolean) {
     if (watching) {
       repeat(ADB_PORT, PeriodicWorkRequest.Builder(AdbPortWorker::class.java, 15, TimeUnit.MINUTES))
@@ -124,6 +141,9 @@ internal class WorkSchedule(context: Context) {
     const val ADB_PORT = "adb-port"
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"
+    const val UPDATE = "update"
+    const val UPDATE_NOW = "update-now"
+    const val UPDATE_LATER = "update-later"
     val notStarted = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)
   }
 }

@@ -1,0 +1,202 @@
+package expo.modules.tsynapsenative.update
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
+import android.os.SystemClock
+import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.logInfo
+import expo.modules.tsynapsenative.transfers.DamagedFileException
+import expo.modules.tsynapsenative.transfers.FullPhoneException
+import expo.modules.tsynapsenative.transfers.TransferException
+import expo.modules.tsynapsenative.transfers.WifiNeededException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+
+private const val LONGEST_INSTALL = 120_000L
+
+internal interface UpdatePlans {
+  fun lookNow()
+
+  fun lookWhenLeftAlone()
+}
+
+internal class Updates(
+  private val context: Context,
+  private val hubUrl: () -> String?,
+  private val hub: HubLink,
+  private val download: AppDownload,
+  private val memory: UpdateMemory,
+  private val plans: UpdatePlans,
+  private val rest: Rest,
+  private val mayMove: () -> Boolean,
+  private val packages: Packages = PhonePackages(context),
+  private val installer: Installer = AppInstaller(context),
+  private val phoneRuns: List<String> = Build.SUPPORTED_ABIS.toList(),
+  private val uptime: () -> Long = SystemClock::elapsedRealtime,
+) {
+  private val turn = Mutex()
+  private val notice = UpdateNotice(context)
+  private val shown = MutableStateFlow(UpdateView())
+
+  @Volatile
+  private var isPressed = false
+
+  @Volatile
+  private var handedOverAt = 0L
+
+  val view: StateFlow<UpdateView> = shown.asStateFlow()
+
+  val mayInstall: Boolean
+    get() = installer.isAllowed
+
+  var isByItself: Boolean
+    get() = memory.isByItself
+    set(enabled) {
+      memory.isByItself = enabled
+      plans.lookNow()
+    }
+
+  fun installed(): AppIdentity = packages.installed()
+
+  fun look() = plans.lookNow()
+
+  fun installNow() {
+    isPressed = true
+    plans.lookNow()
+  }
+
+  fun appIsInFront(inFront: Boolean) {
+    rest.appIsInFront(inFront)
+    if (!inFront && shown.value.step == Step.WAITS_FOR_REST) plans.lookWhenLeftAlone()
+  }
+
+  suspend fun follow(): Boolean = turn.withLock {
+    if (isInstalling) return true
+    withContext(Dispatchers.IO) {
+      val found = step()
+      if (found != null) {
+        shown.value = found
+        isPressed = false
+      }
+      found?.step != Step.HUB_AWAY
+    }
+  }
+
+  private val isInstalling: Boolean
+    get() = shown.value.step == Step.INSTALLING && uptime() - handedOverAt < LONGEST_INSTALL
+
+  private suspend fun step(): UpdateView? {
+    val hubUrl = hubUrl() ?: return UpdateView()
+    val list = hub.read(hubUrl, "programs", emptyMap()) ?: return shown.value.copy(step = Step.HUB_AWAY)
+    val offer = offerIn(list, phoneRuns)
+    val own = packages.installed()
+    val obstacle = obstacleFor(offer, own)
+    download.dropAllBut(offer.takeIf { obstacle == null })
+    if (offer == null || obstacle != null) return UpdateView(obstacle ?: Step.NOT_OFFERED, offer)
+    val failed = memory.recentFailure(offer.sha256)
+    if (failed != null && !isPressed) return UpdateView(failed.step, offer, detail = failed.detail)
+    return try {
+      val apk = download.fetch(hubUrl, offer, { isPressed || mayMove() }) { reached ->
+        shown.value = UpdateView(Step.DOWNLOADING, offer, reached)
+      }
+      installWhenAtRest(apk, offer, own)
+    } catch (failure: TransferException) {
+      logFailure("downloading the new app", failure)
+      viewOf(failure, offer)
+    }
+  }
+
+  private fun obstacleFor(offer: OfferedApp?, own: AppIdentity): Step? = when {
+    offer == null -> Step.NOT_OFFERED
+    offer.versionCode <= own.versionCode -> Step.CURRENT
+    own.isTestBuild -> Step.TEST_BUILD
+    offer.certificate !in own.certificates -> Step.OTHER_KEY
+    !memory.isByItself && !isPressed -> Step.SWITCHED_OFF
+    else -> null
+  }
+
+  private fun viewOf(failure: TransferException, offer: OfferedApp): UpdateView = when (failure) {
+    is WifiNeededException -> UpdateView(Step.WAITS_FOR_WIFI, offer, shown.value.done)
+    is FullPhoneException -> UpdateView(Step.PHONE_FULL, offer)
+    is DamagedFileException -> failed(Step.DAMAGED, offer.sha256, offer)
+    else -> UpdateView(Step.HUB_AWAY, offer, shown.value.done)
+  }
+
+  private fun installWhenAtRest(apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
+    if (!isTheOffered(packages.read(apk), offer, own)) {
+      download.dropAllBut(null)
+      return failed(Step.UNTRUSTED, offer.sha256, offer)
+    }
+    if (!isPressed && memory.askedRecently(offer.sha256)) return UpdateView(Step.CONFIRM, offer, offer.size)
+    if (!isPressed && !rest.isDeep) return UpdateView(Step.WAITS_FOR_REST, offer, offer.size)
+    memory.wasPressed = isPressed
+    handedOverAt = uptime()
+    shown.value = UpdateView(Step.INSTALLING, offer, offer.size)
+    logInfo("Android gets version ${offer.release} of the app")
+    return try {
+      installer.install(apk, offer)
+      null
+    } catch (failure: IOException) {
+      logFailure("handing the new app to Android", failure)
+      UpdateView(Step.PHONE_FULL, offer)
+    } catch (failure: RuntimeException) {
+      logFailure("handing the new app to Android", failure)
+      failed(Step.REFUSED, offer.sha256, offer, failure.message)
+    }
+  }
+
+  private fun isTheOffered(found: AppIdentity?, offer: OfferedApp, own: AppIdentity): Boolean =
+    found != null && found.packageName == own.packageName && found.versionCode == offer.versionCode &&
+      found.versionCode > own.versionCode && found.certificates == own.certificates
+
+  private fun failed(step: Step, sha256: String, offer: OfferedApp?, detail: String? = null): UpdateView {
+    memory.rememberFailure(sha256, step, detail)
+    return UpdateView(step, offer, detail = detail)
+  }
+
+  fun androidAnswered(answer: Answer) {
+    val offer = shown.value.offer?.takeIf { it.sha256 == answer.sha256 }
+    when (answer.status) {
+      PackageInstaller.STATUS_SUCCESS -> return
+      PackageInstaller.STATUS_PENDING_USER_ACTION -> ask(answer)
+      PackageInstaller.STATUS_FAILURE_ABORTED -> memory.rememberAsked(answer.sha256)
+      PackageInstaller.STATUS_FAILURE_STORAGE -> shown.value = UpdateView(Step.PHONE_FULL, offer)
+      else -> shown.value = failed(Step.REFUSED, answer.sha256, offer, answer.message)
+    }
+    if (answer.status in waitsForOwner) shown.value = UpdateView(Step.CONFIRM, offer, offer?.size ?: 0)
+    isPressed = false
+  }
+
+  private fun ask(answer: Answer) {
+    val confirmation = answer.confirmation ?: return
+    memory.rememberAsked(answer.sha256)
+    if (isPressed && rest.isInFront) {
+      context.startActivity(confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } else {
+      notice.askToInstall(answer.release, confirmation)
+    }
+  }
+
+  fun wasReplaced() {
+    if (memory.wasPressed) notice.tellThatItIsDone(packages.installed().versionName) else notice.hide()
+    memory.forgetAll()
+    download.dropAllBut(null)
+  }
+
+  fun phoneStarted() = memory.forgetAsked()
+
+  private companion object {
+    val waitsForOwner =
+      setOf(PackageInstaller.STATUS_PENDING_USER_ACTION, PackageInstaller.STATUS_FAILURE_ABORTED)
+  }
+}

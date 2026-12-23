@@ -1,4 +1,5 @@
 import type {
+  AppUpdateState,
   CodesResult,
   OpenedMessage,
   RootResult,
@@ -38,6 +39,17 @@ export const rooted: WirelessAdbState = {
   otherModule: false,
 };
 
+const upToDate: AppUpdateState = {
+  step: 'current',
+  release: '2026-12-22-0123456789ab',
+  sizeBytes: 80_000_000,
+  doneBytes: 0,
+  detail: null,
+  versionName: '2026-12-22-0123456789ab',
+  byItself: true,
+  mayInstall: true,
+};
+
 const magiskAlone: Partial<WirelessAdbState> = { afterRestart: 'off' };
 
 export const phone = {
@@ -61,6 +73,10 @@ export const phone = {
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
+  update: upToDate,
+  updateListeners: new Set<(state: AppUpdateState) => void>(),
+  updateCalls: [] as string[],
+  unfinishedWork: false,
 };
 
 export function resetPhone() {
@@ -84,6 +100,15 @@ export function resetPhone() {
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
+  phone.update = upToDate;
+  phone.updateListeners.clear();
+  phone.updateCalls = [];
+  phone.unfinishedWork = false;
+}
+
+export function changeUpdate(change: Partial<AppUpdateState>) {
+  phone.update = { ...phone.update, ...change };
+  for (const listener of phone.updateListeners) listener(phone.update);
 }
 
 export function changeTailnet(state: TailnetState) {
@@ -201,5 +226,21 @@ export const tsynapseNative: TsynapseNative = {
       phone.calls.push(`add ${kind}`);
       return phone.takesWidget;
     },
+  },
+  updates: {
+    read: () => Promise.resolve(phone.update),
+    onChanged: (listener) => {
+      phone.updateListeners.add(listener);
+      return () => phone.updateListeners.delete(listener);
+    },
+    look: () => phone.updateCalls.push('look'),
+    installNow: () => phone.updateCalls.push('install'),
+    setByItself: (byItself) => {
+      phone.update = { ...phone.update, byItself };
+    },
+    setUnfinishedWork: (unfinished) => {
+      phone.unfinishedWork = unfinished;
+    },
+    openInstallPermission: () => open('install permission'),
   },
 };

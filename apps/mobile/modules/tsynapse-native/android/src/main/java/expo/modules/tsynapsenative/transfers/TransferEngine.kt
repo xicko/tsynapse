@@ -71,6 +71,9 @@ internal class TransferEngine(
   @Volatile
   private var large = 0
 
+  val isMoving: Boolean
+    get() = busy.value > 0
+
   fun hasWorkFor(holder: Holder): Boolean = if (holder.need == Need.WIFI) large > 0 else mayMove.value > 0
 
   suspend fun add(transfers: List<Transfer>) = inTurn {

@@ -125,6 +125,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 | `mirror/`                          | reads notifications, filters them, stores them and sends them in order                                             |
 | `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages                                    |
 | `schedule/`                        | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
+| `update/`                          | follows the hub to a newer version of the app: looks, downloads, checks and installs                               |
 | `wireless/`                        | ADB for the tailnet on a rooted phone: the root shell, the check of the Magisk module, and the watch over the port |
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.

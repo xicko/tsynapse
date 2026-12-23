@@ -13,10 +13,12 @@ import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
 import expo.modules.tsynapsenative.testing.waitUntil
+import expo.modules.tsynapsenative.update.UpdateMemory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +87,31 @@ class ScheduleTest {
     assertTrue(active("connection").isEmpty())
     services.useConnectionService(true)
     assertEquals(1, active("connection").size)
+  }
+
+  @Test
+  fun `looks for a new version of the app every hour, and once more when the app is left alone`() {
+    services.useHub(hub.url)
+    val planned = active("update").single()
+    assertEquals(60 * 60_000L, planned.periodicityInfo?.repeatIntervalMillis)
+    assertEquals(NetworkType.CONNECTED, planned.constraints.requiredNetworkType)
+    WorkSchedule(context).lookNow()
+    assertEquals(0L, active("update-now").single().initialDelayMillis)
+    repeat(2) { WorkSchedule(context).lookWhenLeftAlone() }
+    assertEquals(11 * 60_000L, active("update-later").single().initialDelayMillis)
+  }
+
+  @Test
+  fun `an update of the app forgets what was known about it`() {
+    val memory = UpdateMemory(ServiceDatabase(context))
+    services.settings.useHub(hub.url)
+    memory.rememberAsked("a")
+    memory.wasPressed = true
+    restart(Intent.ACTION_BOOT_COMPLETED)
+    assertTrue(memory.wasPressed && !memory.askedRecently("a"))
+    restart(Intent.ACTION_MY_PACKAGE_REPLACED)
+    assertFalse(memory.wasPressed)
+    assertEquals(1, active("update").size)
   }
 
   @Test
