@@ -4,6 +4,7 @@ import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { useAdbConnections } from '@/features/remote/adb-connections';
 
 import { ConfigForm, type ConfigSheet } from './config-form';
+import { adbPortOf, originOfFoundPort } from './device-facts';
 import { useDevice } from './devices-queries';
 
 declare module 'react-native-actions-sheet' {
@@ -22,20 +23,21 @@ function parse(input: string) {
 }
 
 export function portsInUse(
-  { addresses, config }: Pick<Device, 'addresses' | 'config'>,
+  device: Pick<Device, 'addresses' | 'config' | 'foundAdbPort'>,
   connections: readonly Pick<AdbConnection, 'serial'>[],
 ): readonly number[] {
   const ports = connections.flatMap(({ serial }) => {
     const [, address = '', port] = /^\[?(.+?)\]?:(\d+)$/.exec(serial) ?? [];
-    return addresses.includes(address) ? [Number(port)] : [];
+    return device.addresses.includes(address) ? [Number(port)] : [];
   });
-  return [...new Set(ports)].filter((port) => port !== config.adbPort);
+  return [...new Set(ports)].filter((port) => port !== adbPortOf(device));
 }
 
 function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
   const { data: device } = useDevice(deviceId);
   const { data: connections = [] } = useAdbConnections();
   const ports = device ? portsInUse(device, connections) : [];
+  const found = device?.foundAdbPort;
   return (
     <ConfigForm
       sheetId="adb-port-sheet"
@@ -45,9 +47,10 @@ function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
       name="adbPort"
       savedMessage="ADB port saved"
       removal={{ adbPort: 0 }}
+      automatic={found && `${found.port}. ${originOfFoundPort(found)}.`}
       parse={parse}
       input={{
-        placeholder: '5555',
+        placeholder: String(found?.port ?? 5555),
         inputMode: 'numeric',
         maxLength: 5,
         hint: 'The port under Wireless debugging on the device, or 5555 after adb tcpip 5555.',

@@ -132,8 +132,8 @@ function RootedPhone({ wirelessAdb, state }: RootedPhoneProps) {
   const { port, access } = state;
   const hub = useHubPort();
   const root = useRootChange(wirelessAdb, (request) => {
-    if (request.change === 'open' || request.change === 'verify') hub.save(request.port);
-    if (request.change === 'close' && hub.port === request.port) hub.save(0);
+    if (request.change === 'verify') hub.save(request.port);
+    if (request.change === 'close' && hub.typed === request.port) hub.save(0);
     showToast({ title: doneMessage(request) });
   });
 

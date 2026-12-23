@@ -12,7 +12,9 @@ export function useHubPort() {
   const save = (adbPort: number) => {
     if (current) void change({ adbPort });
   };
-  return { port: current?.config.adbPort, isKnown: current !== undefined, save, saving };
+  const typed = current?.config.adbPort;
+  const port = typed ?? current?.foundAdbPort?.port;
+  return { port, typed, isKnown: current !== undefined, save, saving };
 }
 
 export type HubPortState = ReturnType<typeof useHubPort>;
@@ -26,14 +28,18 @@ export function HubPort({ access, port, hub }: HubPortProps) {
   if (access === 'tailnet' && hub.port !== port) {
     return (
       <>
-        <Hint>{`The hub does not know port ${port} yet.`}</Hint>
+        <Hint>
+          {hub.typed === undefined
+            ? `The hub does not know port ${port} yet.`
+            : `The hub uses port ${hub.typed}, because it was typed there.`}
+        </Hint>
         <Button disabled={hub.saving} onPress={() => hub.save(port)}>
           Tell the hub
         </Button>
       </>
     );
   }
-  if (access === 'closed' && hub.port === port) {
+  if (access === 'closed' && hub.typed === port) {
     return (
       <>
         <Hint>

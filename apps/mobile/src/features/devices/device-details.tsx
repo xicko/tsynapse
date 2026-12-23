@@ -77,7 +77,7 @@ function Facts({ device }: DeviceProps) {
         ))}
         {isAndroid(device) ? (
           <FactRow
-            canCopy={config.adbPort !== undefined}
+            canCopy={adbAddress(device) !== undefined}
             label="ADB"
             value={adbAddress(device) ?? 'Not set'}
           />

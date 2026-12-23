@@ -1,4 +1,4 @@
-import type { Device } from '@tsynapse/api';
+import type { Device, FoundAdbPort } from '@tsynapse/api';
 
 const minute = 60_000;
 const phones = new Set(['android', 'ios', 'tvos']);
@@ -26,9 +26,22 @@ export function mainAddress({ addresses }: Pick<Device, 'addresses'>): string | 
   return addresses.find((address) => address.includes('.')) ?? addresses[0];
 }
 
-export function adbAddress(device: Pick<Device, 'addresses' | 'config'>): string | undefined {
+type WithAdb = Pick<Device, 'config' | 'foundAdbPort'>;
+
+export function adbPortOf({ config, foundAdbPort }: WithAdb): number | undefined {
+  return config.adbPort ?? foundAdbPort?.port;
+}
+
+export function originOfFoundPort({ source, wirelessDebugging }: FoundAdbPort): string {
+  if (source === 'hub') return 'The hub found it, because it answers';
+  return wirelessDebugging
+    ? 'Reported by the phone, from Wireless debugging. A computer has to be paired there once'
+    : 'Reported by the phone';
+}
+
+export function adbAddress(device: WithAdb & Pick<Device, 'addresses'>): string | undefined {
   const address = mainAddress(device);
-  const { adbPort } = device.config;
+  const adbPort = adbPortOf(device);
   if (address === undefined || adbPort === undefined) return undefined;
   return address.includes(':') ? `[${address}]:${adbPort}` : `${address}:${adbPort}`;
 }

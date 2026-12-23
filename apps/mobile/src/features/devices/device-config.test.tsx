@@ -226,6 +226,26 @@ describe('the ADB port', () => {
     expect(changes()).toEqual([{ adbPort: 5555 }]);
   });
 
+  test('is found by itself, and a typed one can be given up for it', async () => {
+    const foundAdbPort = {
+      port: 40_123,
+      source: 'device' as const,
+      wirelessDebugging: false,
+      foundAt: '2026-01-02T03:04:05Z',
+    };
+    phone = createDevice({ foundAdbPort, config: { adbPort: 5555 } });
+    await openPort('ADB port: 5555');
+    expect(screen.getByText(/Automatic: 40123. Reported by the phone./)).toBeOnTheScreen();
+    hub.answer('patch', '/devices/{deviceId}/config', () => {
+      phone = createDevice({ foundAdbPort });
+      return phone.config;
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
+    expect(await screen.findByText('ADB port is automatic again')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'ADB port: 40123' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Open Shell' })).toBeOnTheScreen();
+  });
+
   test('offers the ports that a computer already uses for this device', async () => {
     hub.answer('get', '/adb/connections', {
       items: [

@@ -2,6 +2,7 @@ import { createDevice } from '@/testing/device-fixture';
 
 import {
   adbAddress,
+  originOfFoundPort,
   formatAgo,
   isAndroid,
   isComputer,
@@ -45,6 +46,24 @@ test('the main address is the IPv4 one when there is one', () => {
   expect(mainAddress({ addresses: ['2001:db8::1', '192.0.2.1'] })).toBe('192.0.2.1');
   expect(mainAddress({ addresses: ['2001:db8::1'] })).toBe('2001:db8::1');
   expect(mainAddress({ addresses: [] })).toBeUndefined();
+});
+
+test('a typed ADB port wins over the one that was found', () => {
+  const foundAdbPort = {
+    port: 40_123,
+    source: 'device' as const,
+    wirelessDebugging: true,
+    foundAt: '2026-01-02T03:04:05Z',
+  };
+  expect(adbAddress(createDevice({ foundAdbPort }))).toBe('192.0.2.10:40123');
+  expect(adbAddress(createDevice({ foundAdbPort, config: { adbPort: 5555 } }))).toBe(
+    '192.0.2.10:5555',
+  );
+  expect(originOfFoundPort(foundAdbPort)).toContain('has to be paired');
+  expect(originOfFoundPort({ ...foundAdbPort, wirelessDebugging: false })).toBe(
+    'Reported by the phone',
+  );
+  expect(originOfFoundPort({ ...foundAdbPort, source: 'hub' })).toContain('it answers');
 });
 
 test('the ADB address needs both an address and a port', () => {

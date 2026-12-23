@@ -1,4 +1,4 @@
-import type { Device, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import type { Device, FoundAdbPort, UpdateDeviceConfigInputBody } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import type { RootResult, WirelessAdbState } from 'tsynapse-native';
@@ -19,6 +19,12 @@ jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-ph
 const hub = installFakeHub();
 const openSwitch = { name: 'Open port 5555 to your tailnet' };
 const restartSwitch = { name: 'Open it again after a restart' };
+const foundAdbPort: FoundAdbPort = {
+  port: 5555,
+  source: 'device',
+  wirelessDebugging: false,
+  foundAt: '2026-01-02T03:04:05Z',
+};
 let thisPhone: Device;
 
 function store({ body }: FakeRequest) {
@@ -79,20 +85,19 @@ test('the port opens only after a yes to what it opens and for whom', async () =
   expect(await screen.findByText('Port 5555 is open to your tailnet')).toBeOnTheScreen();
 });
 
-test('the hub hears the port of this phone and no other', async () => {
+test('the phone tells the hub its port, and the app types nothing', async () => {
   await openScreen();
   fireEvent.press(screen.getByRole('switch', openSwitch));
   await answer('Open the port', 'Open ADB to your tailnet?');
-  await waitFor(() =>
-    expect(changes()).toEqual([{ path: '/devices/this-phone/config', body: { adbPort: 5555 } }]),
-  );
   await waitFor(() => expect(screen.getByRole('switch', openSwitch)).toBeChecked());
+  await hub.connect();
+  thisPhone = createDevice({ id: 'this-phone', current: true, foundAdbPort });
+  hub.publish({ type: 'device.updated', data: { deviceId: 'this-phone' } });
+  await waitFor(() => expect(screen.queryByText(/The hub/)).toBeNull());
 
   fireEvent.press(screen.getByRole('switch', openSwitch));
-  await waitFor(() =>
-    expect(changes()[1]).toEqual({ path: '/devices/this-phone/config', body: { adbPort: 0 } }),
-  );
   await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
+  expect(changes()).toEqual([]);
   expect(phone.rootCalls).toEqual(['open 5555', 'close']);
   expect(screen.queryByText(/The hub/)).not.toBeOnTheScreen();
 });
@@ -106,18 +111,29 @@ test('closing the port leaves another port that the hub was told alone', async (
   expect(changes()).toEqual([]);
 });
 
-test('a port the hub did not hear about can be told again', async () => {
-  hub.fail('patch', '/devices/{deviceId}/config', 503, { detail: 'the hub is starting' });
+test('a port that an old hub did not hear about can be typed for it', async () => {
   await openScreen();
   fireEvent.press(screen.getByRole('switch', openSwitch));
   await answer('Open the port', 'Open ADB to your tailnet?');
   const again = await screen.findByRole('button', { name: 'Tell the hub' });
   expect(screen.getByText('The hub does not know port 5555 yet.')).toBeOnTheScreen();
-  hub.answer('patch', '/devices/{deviceId}/config', store);
   fireEvent.press(again);
   await waitFor(() => expect(again).not.toBeOnTheScreen());
   expect(thisPhone.config.adbPort).toBe(5555);
   expect(phone.rootCalls).toEqual(['open 5555']);
+});
+
+test('says when another port was typed for this phone', async () => {
+  thisPhone = createDevice({
+    id: 'this-phone',
+    current: true,
+    config: { adbPort: 40_123 },
+    foundAdbPort,
+  });
+  await openScreen({ access: 'tailnet' });
+  expect(
+    await screen.findByText('The hub uses port 40123, because it was typed there.'),
+  ).toBeOnTheScreen();
 });
 
 test('after a restart the port of the hub can be removed', async () => {
@@ -231,7 +247,7 @@ describe('a port that something else opened to every network', () => {
     const limited = await screen.findByRole('switch', { name: 'Open port 5556 to your tailnet' });
     expect(limited).toBeChecked();
     expect(phone.rootCalls).toEqual(['open 5556']);
-    await waitFor(() => expect(thisPhone.config.adbPort).toBe(5556));
+    expect(changes()).toEqual([]);
   });
 
   test('is not offered to a hub that is away', async () => {
