@@ -122,6 +122,7 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 
 - **Fresh ones** are pushed one by one, 5 at once and one more every 3 seconds for each device they come from.
 - **Late ones,** shown more than 10 minutes before they reached the hub, and the fresh ones above that limit are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one without a sound. More become one quiet message with the number for each app. What follows within 10 minutes is counted on in the same message.
+- **One event on several devices** rings once. The same app and text within 2 minutes from another device is a copy: it is stored but not pushed or counted. For an app that did this in the last 7 days the first one waits 3 seconds, so the hub knows which devices show the original and leaves them out.
 - **What the owner had dismissed** on the device it came from is not pushed.
 - **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
 
@@ -246,9 +247,23 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **Android channels:** `urgent` for urgent messages, `quiet` for summaries and what is late, `default` for the rest. The app creates them. Android uses the default channel from the app's manifest when a channel is missing.
 - **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
 - **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
+
+  | Subject                                | Key                     | Useful for |
+  | -------------------------------------- | ----------------------- | ---------- |
+  | a request of an agent                  | `approval:<id>`         | until it ends, 10 minutes |
+  | the end of an agent session            | `session:<id>`          | 24 hours |
+  | a health change                        | `job:<id>`              | 24 hours |
+  | a reminder or a day count              | `job:<id>`              | 12 hours |
+  | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
+  | a note                                 | `note:<id>`             | 24 hours |
+  | new files of a device                  | `files:<device id>`     | 24 hours |
+  | a mirrored notification                | `notification:<id>`     | 4 hours |
+  | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
+
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.
 - **The token is read again before every attempt.** A renewed token gets the messages that were waiting for the old one. A device that deleted its token or left the tailnet gets none of them. When FCM answers `UNREGISTERED`, the hub deletes the token.
 - **Retries:** after a 429, a 5xx or a broken connection the whole line waits, first 10 seconds and then twice as long each time, up to 5 minutes. A longer `Retry-After` counts, up to an hour, and FCM gets a minute after a 429 without one. So one message tests a server that is away, and an outage costs none. A new message that does not give way is tried at once, unless the server named a time. A message that causes four errors of its own (500) goes to the end of the line. What is refused, over or without room is logged without its text.
+- **Files ring once.** The first one of a device is told at once. What follows is counted until nothing came for 5 seconds, at most for a minute, and told without a sound in the same message, such as "200 new files from pixel". After 10 minutes without a file the next one rings again.
 - **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all.
 - **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too.
 - Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
