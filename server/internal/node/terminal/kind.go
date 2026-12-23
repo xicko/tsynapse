@@ -15,6 +15,7 @@ type kind struct {
 	close   string
 	sync    string
 	busy    string
+	held    string
 	feature string
 	prepare func(ctx context.Context, request nodelink.TerminalOpen) (launch, error)
 }
@@ -26,6 +27,7 @@ func (e *Executor) shells() kind {
 		close:   nodelink.MethodTerminalClose,
 		sync:    nodelink.MethodTerminalSync,
 		busy:    "a terminal is in use",
+		held:    "a terminal is open",
 		feature: "terminals",
 		prepare: e.prepareShell,
 	}
@@ -38,6 +40,7 @@ func ForPhones(logger *slog.Logger, prepare func(ctx context.Context, request no
 		close:   nodelink.MethodADBClose,
 		sync:    nodelink.MethodADBSync,
 		busy:    "a phone is shown live",
+		held:    "a phone is shown live",
 		feature: "ADB",
 		prepare: func(ctx context.Context, request nodelink.TerminalOpen) (launch, error) {
 			view, err := prepare(ctx, request)

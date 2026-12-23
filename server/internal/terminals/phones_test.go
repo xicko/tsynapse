@@ -56,6 +56,10 @@ func (p *phoneOwner) show(arguments ...string) Terminal {
 	return coretest.Decode[Terminal](p.t, answer)
 }
 
+func (p *phoneOwner) updateWaitsFor() string {
+	return p.phones.Holds()
+}
+
 func (p *phoneOwner) logcat() int {
 	p.t.Helper()
 	process := 0
@@ -77,6 +81,9 @@ func TestAPhoneIsShownLiveUntilItIsClosed(t *testing.T) {
 	client := owner.join(shown.ID)
 	client.waitFor("line 5.")
 	waitUntil(t, "the hub knows what runs", func() bool { return owner.only().Running == "logcat" })
+	if owner.updateWaitsFor() == "" {
+		t.Fatal("an update of the computer would end the live view")
+	}
 
 	owner.unlink()
 	owner.link()
@@ -95,6 +102,7 @@ func TestAPhoneIsShownLiveUntilItIsClosed(t *testing.T) {
 
 	owner.request(me, http.MethodDelete, "/terminals/"+shown.ID, nil, http.StatusNoContent)
 	waitUntil(t, "logcat ended", func() bool { return !isRunning(process) })
+	waitUntil(t, "an update may go on", func() bool { return owner.updateWaitsFor() == "" })
 	owner.wantNoRows()
 	owner.wantAudit(
 		coretest.AuditEntry{Action: "adb.live.logcat", Target: phoneID, Outcome: core.Succeeded},

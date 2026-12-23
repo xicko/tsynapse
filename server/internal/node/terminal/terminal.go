@@ -55,7 +55,7 @@ func (e *Executor) Busy() string {
 
 func (e *Executor) Holds() string {
 	if e.usage.isOpen() {
-		return "a terminal is open"
+		return e.kind.held
 	}
 	return ""
 }

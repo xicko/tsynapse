@@ -18,6 +18,7 @@ type LiveViews interface {
 	Handlers(hub node.Caller) map[string]nodelink.Handler
 	Run(ctx context.Context, hub node.Caller) error
 	Busy() string
+	Holds() string
 	TurnOff()
 	Close()
 }
@@ -31,6 +32,13 @@ func (e *Executor) Busy() string {
 		return ""
 	}
 	return e.live.Busy()
+}
+
+func (e *Executor) Holds() string {
+	if e.live == nil {
+		return ""
+	}
+	return e.live.Holds()
 }
 
 func (e *Executor) TurnOff() {

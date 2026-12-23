@@ -434,6 +434,9 @@ func TestALiveViewEndsWhenNobodyLooksEvenWhileItPrints(t *testing.T) {
 	if executor.Busy() == "" {
 		t.Fatal("the computer may sleep during a live view")
 	}
+	if reason := executor.Holds(); reason != "a phone is shown live" {
+		t.Fatalf("a live view holds an update back with %q", reason)
+	}
 	opened.look(false)
 	select {
 	case <-ended:
