@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -41,6 +42,13 @@ type Dependencies struct {
 	Audit    Audit
 	Logger   *slog.Logger
 	Now      func() time.Time
+}
+
+func (d Dependencies) StillAllows(caller identity.Caller) bool {
+	if d.Config.Environment == config.Development {
+		return true
+	}
+	return identity.Policy{Logins: d.Config.AllowedLogins, Tags: d.Config.AllowedTags}.Allows(caller)
 }
 
 type Tailnet interface {

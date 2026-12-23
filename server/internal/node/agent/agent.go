@@ -353,7 +353,7 @@ func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Str
 	if running == nil || running.run != request.Run {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
-	err := running.send(request.Text)
+	err := running.take(request.MessageID, request.Text)
 	if err != nil && !errors.Is(err, errHalting) {
 		running.problem("the agent did not take the last message")
 	}

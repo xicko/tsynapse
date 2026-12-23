@@ -255,18 +255,17 @@ func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string
 	case c.mode == "plan":
 		return false, "plan mode does not allow " + tool
 	}
-	for _, group := range c.settings.Hooks["PermissionRequest"] {
-		for _, hook := range group.Hooks {
-			decision, reason := askHook(hook, c.sessionID, tool, input)
-			if decision.Interrupt && !defiant.Load() {
-				c.mutex.Lock()
-				c.interrupted = true
-				c.mutex.Unlock()
-			}
-			return decision.Behavior == "allow", reason
-		}
+	groups := c.settings.Hooks["PermissionRequest"]
+	if len(groups) == 0 || len(groups[0].Hooks) == 0 {
+		return false, "nobody can answer"
 	}
-	return false, "nobody can answer"
+	decision, reason := askHook(groups[0].Hooks[0], c.sessionID, tool, input)
+	if decision.Interrupt && !defiant.Load() {
+		c.mutex.Lock()
+		c.interrupted = true
+		c.mutex.Unlock()
+	}
+	return decision.Behavior == "allow", reason
 }
 
 type hookDecision struct {

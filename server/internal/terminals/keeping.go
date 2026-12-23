@@ -10,7 +10,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
@@ -88,7 +87,7 @@ func (s *Service) restored(ctx context.Context) error {
 		return fmt.Errorf("read the open terminals: %w", err)
 	}
 	for _, row := range rows {
-		if !s.mayOwn(row.Owner) {
+		if !s.dependencies.StillAllows(identity.Caller{Login: row.Owner}) {
 			if err := s.queries.ForgetTerminal(ctx, row.ID); err != nil {
 				return fmt.Errorf("forget the terminal of a login that is no longer allowed: %w", err)
 			}
@@ -98,13 +97,6 @@ func (s *Service) restored(ctx context.Context) error {
 	}
 	s.isRestored = true
 	return nil
-}
-
-func (s *Service) mayOwn(login string) bool {
-	if s.dependencies.Config.Environment == config.Development {
-		return true
-	}
-	return identity.Policy{Logins: s.dependencies.Config.AllowedLogins}.Allows(identity.Caller{Login: login})
 }
 
 func (s *Service) restore(row store.Terminal) {

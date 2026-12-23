@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -60,6 +62,9 @@ type Service struct {
 	pushes        *allowances
 	longestAnswer time.Duration
 	presences     presences
+	deliveries    chan struct{}
+	careful       sync.Map
+	mayUse        func(caller identity.Caller) bool
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -78,10 +83,15 @@ func New(dependencies core.Dependencies) *Service {
 		waiters:       newWaiters(),
 		pushes:        newAllowances(),
 		longestAnswer: nodelink.LongestAnswer,
+		deliveries:    make(chan struct{}, 1),
+		mayUse:        dependencies.StillAllows,
 	}
 }
 
 func (s *Service) Run(ctx context.Context) error {
+	var group sync.WaitGroup
+	defer group.Wait()
+	group.Go(func() { s.deliver(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()

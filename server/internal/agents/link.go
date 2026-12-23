@@ -199,6 +199,8 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err := n.service.failLost(ctx, n.nodeID, report.Instance, running); err != nil {
 		return nil, err
 	}
+	n.service.careful.Store(n.nodeID, report.KnowsMessages)
+	n.service.expectDeliveries()
 	return result, nil
 }
 

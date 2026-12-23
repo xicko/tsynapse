@@ -148,11 +148,29 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    readonly get?: never;
+    /** List the messages that wait for the computer of a session, oldest first */
+    readonly get: operations['list-waiting-agent-messages'];
     readonly put?: never;
     /** Send a message to an agent session */
     readonly post: operations['send-agent-message'];
     readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/messages/{messageId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Take back a message that still waits */
+    readonly delete: operations['take-back-agent-message'];
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -1796,6 +1814,10 @@ export interface components {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
     };
+    readonly SentMessage: {
+      /** @description The message waits in the hub until the computer is back */
+      readonly queued: boolean;
+    };
     readonly Settings: {
       /**
        * Format: int32
@@ -1888,6 +1910,17 @@ export interface components {
       readonly receivedBytes: number;
       /** Format: int64 */
       readonly sizeBytes: number;
+    };
+    readonly WaitingMessage: {
+      /** Format: date-time */
+      readonly createdAt: string;
+      readonly createdBy: string;
+      /** Format: uuid */
+      readonly id: string;
+      readonly text: string;
+    };
+    readonly WaitingMessageList: {
+      readonly items: readonly components['schemas']['WaitingMessage'][];
     };
     readonly Wake: {
       readonly cameOnline: boolean;
@@ -1986,6 +2019,7 @@ export type ProgramList = components['schemas']['ProgramList'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
+export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
 export type Terminal = components['schemas']['Terminal'];
@@ -1996,6 +2030,8 @@ export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceCon
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
+export type WaitingMessage = components['schemas']['WaitingMessage'];
+export type WaitingMessageList = components['schemas']['WaitingMessageList'];
 export type Wake = components['schemas']['Wake'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
@@ -2200,7 +2236,10 @@ export interface operations {
   readonly 'start-agent-sessions': {
     readonly parameters: {
       readonly query?: never;
-      readonly header?: never;
+      readonly header?: {
+        /** @description Made up by the client for one start. The same request sent again with it answers with the sessions that it started already */
+        readonly 'Idempotency-Key'?: string;
+      };
       readonly path?: never;
       readonly cookie?: never;
     };
@@ -2296,10 +2335,44 @@ export interface operations {
       };
     };
   };
-  readonly 'send-agent-message': {
+  readonly 'list-waiting-agent-messages': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['WaitingMessageList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'send-agent-message': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one message, which then arrives once, however often it is sent. With it a message for a computer that is away waits in the hub, for at most 24 hours. Without it such a message is refused */
+        readonly 'Idempotency-Key'?: string;
+      };
       readonly path: {
         readonly sessionId: string;
       };
@@ -2313,6 +2386,38 @@ export interface operations {
     readonly responses: {
       /** @description Accepted */
       readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SentMessage'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'take-back-agent-message': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly messageId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };

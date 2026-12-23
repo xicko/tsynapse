@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,6 +30,7 @@ const (
 
 var (
 	errCannotContinue = errors.New("this session cannot continue, start a new one")
+	errRepeated       = errors.New("this request was made before")
 	errChanged        = errors.New("the session changed in the meantime, try again")
 )
 
@@ -38,11 +40,15 @@ type order struct {
 	title   string
 	policy  string
 	targets []AgentTarget
+	key     string
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
 	ctx = context.WithoutCancel(ctx)
 	sessions, err := s.create(ctx, order)
+	if errors.Is(err, errRepeated) {
+		return s.repeated(ctx, order)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -68,10 +74,14 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 		}
 		groupID = &id
 	}
+	var requestKey *string
+	if order.key != "" {
+		requestKey = &order.key
+	}
 	sessions := make([]store.AgentSession, 0, len(order.targets))
 	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
-		for _, target := range order.targets {
+		for position, target := range order.targets {
 			id, err := uuid.NewV7()
 			if err != nil {
 				return fmt.Errorf("create a session id: %w", err)
@@ -88,7 +98,12 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				ApprovalPolicy: order.policy,
 				CreatedBy:      order.caller.DeviceID,
 				Now:            s.now(),
+				RequestKey:     requestKey,
+				Position:       int32(position),
 			})
+			if errors.Is(err, pgx.ErrNoRows) {
+				return errRepeated
+			}
 			if err != nil {
 				return fmt.Errorf("store an agent session: %w", err)
 			}
@@ -101,6 +116,21 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 	}
 	for _, session := range sessions {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: session.ID.String()})
+	}
+	return sessions, nil
+}
+
+func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSession, error) {
+	sessions, err := s.queries.ListRepeatedAgentSessions(ctx, store.ListRepeatedAgentSessionsParams{CreatedBy: order.caller.DeviceID, RequestKey: order.key})
+	if err != nil {
+		return nil, fmt.Errorf("look for sessions of the same request: %w", err)
+	}
+	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
+		return session.Prompt == order.prompt && session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
+			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model)
+	})
+	if !same {
+		return nil, errReused
 	}
 	return sessions, nil
 }
@@ -119,7 +149,7 @@ func (s *Service) open(ctx context.Context, session store.AgentSession) (store.A
 		return session, err
 	}
 	defer release()
-	launched, problem := s.launch(ctx, session, session.Prompt)
+	launched, problem := s.launch(ctx, session, session.Prompt, "")
 	outcome := core.Succeeded
 	if problem != nil {
 		outcome = core.Failed
@@ -142,7 +172,7 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 	return failed, nil
 }
 
-func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt string) (store.AgentSession, error) {
+func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt, messageID string) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
 	err := s.call(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
@@ -155,6 +185,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt
 		ResumeToken:    session.ResumeToken,
 		LastEvent:      session.NodeEvent,
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
+		MessageID:      messageID,
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -223,19 +254,23 @@ func (s *Service) send(ctx context.Context, sessionID uuid.UUID, text string) er
 	if err != nil {
 		return err
 	}
-	ctx = context.WithoutCancel(ctx)
+	return clientError(s.pass(context.WithoutCancel(ctx), session, text, ""))
+}
+
+func (s *Service) pass(ctx context.Context, session store.AgentSession, text, messageID string) error {
 	if isActive(session.State) {
 		err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, nodelink.AgentSend{
 			SessionID: session.ID.String(),
 			Run:       session.Run,
 			Text:      text,
+			MessageID: messageID,
 		}, nil)
 		var refused *nodelink.Error
 		if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {
-			return core.NodeError(err)
+			return err
 		}
 	}
-	return s.resume(ctx, session, text)
+	return s.resume(ctx, session, text, messageID)
 }
 
 func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {
@@ -249,7 +284,7 @@ func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSes
 	return session, nil
 }
 
-func (s *Service) resume(ctx context.Context, before store.AgentSession, text string) error {
+func (s *Service) resume(ctx context.Context, before store.AgentSession, text, messageID string) error {
 	if before.ResumeToken == "" {
 		return errCannotContinue
 	}
@@ -272,11 +307,11 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, text st
 	if err != nil {
 		return err
 	}
-	if _, err := s.launch(ctx, restarted, text); err != nil {
+	if _, err := s.launch(ctx, restarted, text, messageID); err != nil {
 		if restoreErr := s.restore(ctx, before, restarted.Run); restoreErr != nil {
 			s.logger.Error("restore an agent session", "session", before.ID, "error", restoreErr)
 		}
-		return core.NodeError(err)
+		return err
 	}
 	return nil
 }
@@ -308,6 +343,9 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 			return nil
 		}
 		ended = true
+		if err := made.queries.DropWaitingAgentMessages(ctx, sessionID); err != nil {
+			return fmt.Errorf("drop waiting agent messages: %w", err)
+		}
 		err := made.end(ctx, stateStopped, "stopped from "+by)
 		made.outcome.deviceID = caller.DeviceID
 		return err

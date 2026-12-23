@@ -39,12 +39,20 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
-    id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at
+    id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
+    request_key, position
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
-    sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now')
+    sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
+    sqlc.narg('request_key'), sqlc.arg('position')
 )
+ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
+
+-- name: ListRepeatedAgentSessions :many
+SELECT * FROM agent_sessions
+WHERE created_by = sqlc.arg('created_by') AND request_key = sqlc.arg('request_key')::text
+ORDER BY position;
 
 -- name: SaveAgentSession :one
 UPDATE agent_sessions
@@ -118,3 +126,34 @@ ORDER BY id;
 
 -- name: RemindOfAgentApproval :one
 UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING *;
+
+-- name: KeepAgentMessage :one
+INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (created_by, request_key) DO NOTHING
+RETURNING *;
+
+-- name: GetRepeatedAgentMessage :one
+SELECT * FROM agent_messages WHERE created_by = $1 AND request_key = $2;
+
+-- name: ListWaitingAgentMessages :many
+SELECT * FROM agent_messages
+WHERE session_id = $1 AND status = 'waiting'
+ORDER BY id;
+
+-- name: ListSessionsWithWaitingMessages :many
+SELECT agent_messages.session_id, agent_sessions.node_id, min(agent_messages.created_at)::timestamptz AS oldest
+FROM agent_messages
+JOIN agent_sessions ON agent_sessions.id = agent_messages.session_id
+WHERE agent_messages.status = 'waiting'
+GROUP BY agent_messages.session_id, agent_sessions.node_id
+ORDER BY agent_messages.session_id;
+
+-- name: SettleAgentMessage :execrows
+UPDATE agent_messages SET status = $2, body = '' WHERE id = $1 AND status = 'waiting';
+
+-- name: ForgetAgentMessage :exec
+DELETE FROM agent_messages WHERE id = $1;
+
+-- name: DropWaitingAgentMessages :exec
+UPDATE agent_messages SET status = 'dropped', body = '' WHERE session_id = $1 AND status = 'waiting';

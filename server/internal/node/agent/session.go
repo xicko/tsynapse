@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,6 +25,7 @@ const (
 	outputLimit  = 16 << 10
 	reasonLimit  = 500
 	nameLimit    = 200
+	takenLimit   = 100
 
 	endedReason      = "the agent ended unexpectedly"
 	shutdownReason   = "the node on this computer was shut down, send a message to continue"
@@ -52,6 +54,9 @@ type session struct {
 	asking  chan struct{}
 	done    chan struct{}
 	missing atomic.Bool
+
+	taking sync.Mutex
+	taken  []string
 
 	mutex        sync.Mutex
 	state        string
@@ -95,6 +100,7 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 }
 
 func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string) error {
+	s.remember(request.MessageID)
 	settings := run{
 		sessionID:   s.id,
 		program:     program,
@@ -204,6 +210,25 @@ func exitStatus(err error) string {
 		return exited.Error()
 	}
 	return ""
+}
+
+func (s *session) take(messageID, text string) error {
+	s.taking.Lock()
+	defer s.taking.Unlock()
+	if messageID != "" && slices.Contains(s.taken, messageID) {
+		return nil
+	}
+	if err := s.send(text); err != nil {
+		return err
+	}
+	s.remember(messageID)
+	return nil
+}
+
+func (s *session) remember(messageID string) {
+	if messageID != "" {
+		s.taken = append(s.taken[max(0, len(s.taken)-takenLimit+1):], messageID)
+	}
 }
 
 func (s *session) send(text string) error {

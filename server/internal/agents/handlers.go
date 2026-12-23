@@ -64,9 +64,10 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		title:   input.Body.Title,
 		policy:  cmp.Or(input.Body.ApprovalPolicy, defaultPolicy),
 		targets: input.Body.Targets,
+		key:     input.IdempotencyKey,
 	})
 	if err != nil {
-		return nil, err
+		return nil, problem(err)
 	}
 	list := AgentSessionList{Items: make([]AgentSession, 0, len(sessions))}
 	for _, session := range sessions {
@@ -101,7 +102,11 @@ func (s *Service) stopSession(ctx context.Context, input *PathInput) (*core.Empt
 	return nil, problem(err)
 }
 
-func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*core.Empty, error) {
+func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*core.Output[SentMessage], error) {
+	caller, err := callerOf(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sessionID, err := sessionIDFrom(&input.PathInput)
 	if err != nil {
 		return nil, err
@@ -110,9 +115,48 @@ func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*c
 	if strings.TrimSpace(text) == "" {
 		return nil, blank("body.text")
 	}
-	err = s.send(ctx, sessionID, text)
+	queued := false
+	if input.IdempotencyKey == "" {
+		err = s.send(ctx, sessionID, text)
+	} else {
+		queued, err = s.say(ctx, caller, sessionID, text, input.IdempotencyKey)
+	}
 	s.recordOutcome(ctx, messageAction, sessionID, err)
-	return nil, problem(err)
+	if err != nil {
+		return nil, problem(clientError(err))
+	}
+	return &core.Output[SentMessage]{Body: SentMessage{Queued: queued}}, nil
+}
+
+func (s *Service) listMessages(ctx context.Context, input *PathInput) (*core.Output[WaitingMessageList], error) {
+	sessionID, err := sessionIDFrom(input)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.find(ctx, sessionID); err != nil {
+		return nil, problem(err)
+	}
+	rows, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("list waiting agent messages: %w", err)
+	}
+	list := WaitingMessageList{Items: make([]WaitingMessage, 0, len(rows))}
+	for _, row := range rows {
+		list.Items = append(list.Items, toWaitingMessage(row))
+	}
+	return &core.Output[WaitingMessageList]{Body: list}, nil
+}
+
+func (s *Service) removeMessage(ctx context.Context, input *WaitingMessageInput) (*core.Empty, error) {
+	sessionID, err := sessionIDFrom(&input.PathInput)
+	if err != nil {
+		return nil, err
+	}
+	messageID, err := uuid.Parse(input.MessageID)
+	if err != nil {
+		return nil, problem(errUnknownMessage)
+	}
+	return nil, problem(s.takeBack(ctx, sessionID, messageID))
 }
 
 func (s *Service) listEvents(ctx context.Context, input *EventsInput) (*core.Output[AgentEventList], error) {
@@ -214,9 +258,10 @@ func blank(location string) error {
 
 func problem(err error) error {
 	switch {
-	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval):
+	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged):
+	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errNotAsking):
 		return huma.Error503ServiceUnavailable(err.Error())

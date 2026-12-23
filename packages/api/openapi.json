@@ -2348,6 +2348,19 @@
         ],
         "type": "object"
       },
+      "SentMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "queued": {
+            "description": "The message waits in the hub until the computer is back",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "type": "object"
+      },
       "Settings": {
         "additionalProperties": false,
         "properties": {
@@ -2611,6 +2624,47 @@
           "receivedBytes",
           "maxChunkBytes",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "WaitingMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "createdBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "WaitingMessageList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingMessage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -2999,6 +3053,18 @@
       },
       "post": {
         "operationId": "start-agent-sessions",
+        "parameters": [
+          {
+            "description": "Made up by the client for one start. The same request sent again with it answers with the sessions that it started already",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one start. The same request sent again with it answers with the sessions that it started already",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3146,6 +3212,46 @@
       }
     },
     "/agent-sessions/{sessionId}/messages": {
+      "get": {
+        "operationId": "list-waiting-agent-messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingMessageList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the messages that wait for the computer of a session, oldest first",
+        "tags": [
+          "agents"
+        ]
+      },
       "post": {
         "operationId": "send-agent-message",
         "parameters": [
@@ -3155,6 +3261,16 @@
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Made up by the client for one message, which then arrives once, however often it is sent. With it a message for a computer that is away waits in the hub, for at most 24 hours. Without it such a message is refused",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one message, which then arrives once, however often it is sent. With it a message for a computer that is away waits in the hub, for at most 24 hours. Without it such a message is refused",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
               "type": "string"
             }
           }
@@ -3171,6 +3287,13 @@
         },
         "responses": {
           "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentMessage"
+                }
+              }
+            },
             "description": "Accepted"
           },
           "default": {
@@ -3185,6 +3308,50 @@
           }
         },
         "summary": "Send a message to an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/messages/{messageId}": {
+      "delete": {
+        "operationId": "take-back-agent-message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take back a message that still waits",
         "tags": [
           "agents"
         ]

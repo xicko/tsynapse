@@ -260,6 +260,7 @@ type AgentStart struct {
 	ResumeToken    string `json:"resumeToken,omitempty"`
 	LastEvent      int64  `json:"lastEvent"`
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
+	MessageID      string `json:"messageId,omitempty"`
 }
 
 type AgentStarted struct {
@@ -270,6 +271,7 @@ type AgentSend struct {
 	SessionID string `json:"sessionId"`
 	Run       int64  `json:"run"`
 	Text      string `json:"text"`
+	MessageID string `json:"messageId,omitempty"`
 }
 
 type AgentStop struct {
@@ -321,8 +323,9 @@ type AgentRun struct {
 }
 
 type AgentSync struct {
-	Instance string     `json:"instance"`
-	Running  []AgentRun `json:"running"`
+	Instance      string     `json:"instance"`
+	Running       []AgentRun `json:"running"`
+	KnowsMessages bool       `json:"knowsMessages,omitempty"`
 }
 
 type AgentSyncResult struct {

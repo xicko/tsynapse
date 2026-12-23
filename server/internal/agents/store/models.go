@@ -34,6 +34,19 @@ type AgentEvent struct {
 	At        time.Time
 }
 
+type AgentMessage struct {
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	RequestKey string
+	Body       string
+	Digest     []byte
+	Status     string
+	CreatedBy  string
+	Login      string
+	Tags       []string
+	CreatedAt  time.Time
+}
+
 type AgentSession struct {
 	ID             uuid.UUID
 	GroupID        *uuid.UUID
@@ -61,4 +74,6 @@ type AgentSession struct {
 	QuietSince     *time.Time
 	ToldQuiet      bool
 	ToldAway       bool
+	RequestKey     *string
+	Position       int32
 }

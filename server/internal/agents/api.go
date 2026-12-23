@@ -63,7 +63,8 @@ type AgentTarget struct {
 }
 
 type StartAgentsInput struct {
-	Body struct {
+	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one start. The same request sent again with it answers with the sessions that it started already"`
+	Body           struct {
 		Prompt         string        `json:"prompt" minLength:"1" maxLength:"100000"`
 		Title          string        `json:"title,omitempty" maxLength:"200"`
 		ApprovalPolicy string        `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit" default:"ask"`
@@ -84,9 +85,30 @@ type PathInput struct {
 
 type AgentMessageInput struct {
 	PathInput
-	Body struct {
+	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one message, which then arrives once, however often it is sent. With it a message for a computer that is away waits in the hub, for at most 24 hours. Without it such a message is refused"`
+	Body           struct {
 		Text string `json:"text" minLength:"1" maxLength:"100000"`
 	}
+}
+
+type SentMessage struct {
+	Queued bool `json:"queued" doc:"The message waits in the hub until the computer is back"`
+}
+
+type WaitingMessage struct {
+	ID        string    `json:"id" format:"uuid"`
+	Text      string    `json:"text"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type WaitingMessageList struct {
+	Items []WaitingMessage `json:"items" nullable:"false"`
+}
+
+type WaitingMessageInput struct {
+	PathInput
+	MessageID string `path:"messageId" format:"uuid"`
 }
 
 type AgentEvent struct {
@@ -145,6 +167,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
+	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
+	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)
 	huma.Register(api, core.Operation("get-agent-approval", http.MethodGet, "/agent-approvals/{approvalId}", tag, "Read an approval request", http.StatusOK), s.getApproval)
