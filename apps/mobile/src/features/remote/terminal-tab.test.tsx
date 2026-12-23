@@ -80,7 +80,7 @@ test('a command that cannot be read is not sent and stays in the field', async (
 
 test.each([
   [503, 'no node that can run ADB is connected'],
-  [409, 'the device has not allowed ADB from this node, accept the prompt on its screen'],
+  [409, 'the device has not allowed desk yet, accept the prompt on its screen'],
   [422, 'the adb command "kill-server" is not allowed'],
   [504, 'the node did not answer in time'],
 ])('a refusal with %s shows under the command, which can be used again', async (status, detail) => {

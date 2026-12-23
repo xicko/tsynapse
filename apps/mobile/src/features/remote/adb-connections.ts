@@ -57,7 +57,7 @@ export function useConnectAdb(deviceId: string) {
   return {
     connect: () => mutate(),
     connecting,
-    needsPrompt: data?.state === 'unauthorized',
+    asking: data?.state === 'unauthorized' ? data.nodeId : undefined,
     refusal: error,
     forgetAttempt: reset,
   };

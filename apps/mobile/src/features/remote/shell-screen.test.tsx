@@ -16,7 +16,7 @@ import {
   tablet,
 } from '@/testing/open-shell-tab';
 
-import { noAdbNode } from './connection-status';
+import { noAdbNode, notConnected } from './connection-status';
 import { useRemoteStore } from './remote-store';
 
 const hub = installFakeHub();
@@ -183,7 +183,7 @@ describe('the connection', () => {
     hub.answer('post', connectPath, { ...connected, state: 'unauthorized' });
     await openShellTab(hub, 'Terminal');
     fireEvent.press(await connectButton());
-    expect(await screen.findByText(/Accept the debugging prompt/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^Allow desk on its screen/)).toBeOnTheScreen();
     expect(await connectButton()).toBeEnabled();
   });
 
@@ -198,7 +198,7 @@ describe('the connection', () => {
       items: [{ ...phone, config: { ...phone.config, adbPort: 40_001 } }, tablet],
     });
     hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
   });
 
   test('to the old port does not count after another client changed the port', async () => {
@@ -210,7 +210,7 @@ describe('the connection', () => {
       items: [{ ...phone, config: { ...phone.config, adbPort: 40_001 } }, tablet],
     });
     hub.publish({ type: 'device.updated', data: { deviceId: phone.id } });
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
   });
 
   test('that the hub makes by itself shows up without an event', async () => {
@@ -221,7 +221,7 @@ describe('the connection', () => {
     await hub.connect();
     hub.answer('get', '/nodes', { items: [adbNode] });
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
     hub.answer('get', '/adb/connections', { items: [connected] });
     await act(() => jest.advanceTimersByTimeAsync(6_000));
     expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
@@ -236,7 +236,7 @@ describe('the connection', () => {
     };
     hub.answer('get', '/adb/connections', { items: [] });
     const app = await openShellTab(hub, 'Terminal');
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
     expect(await readsIn(20_000)).toBeGreaterThan(2);
     pressTab('Devices');
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
@@ -260,7 +260,7 @@ describe('the connection', () => {
   test('of another device does not count', async () => {
     hub.answer('get', '/adb/connections', { items: [{ ...connected, deviceId: tablet.id }] });
     await openShellTab(hub, 'Terminal');
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
   });
 });
 
@@ -345,7 +345,7 @@ describe('without a computer that runs ADB', () => {
 
     hub.answer('get', '/nodes', { items: [adbNode] });
     hub.publish({ type: 'node.updated', data: { nodeId: adbNode.id } });
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
     expect(screen.queryByText(detail)).toBeNull();
   });
 });

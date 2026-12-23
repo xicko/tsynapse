@@ -10,6 +10,8 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { answerAsConnected, openShellTab, phone } from '@/testing/open-shell-tab';
 
+import { notConnected } from './connection-status';
+
 const hub = installFakeHub();
 const inputPath = '/devices/{deviceId}/adb/input';
 
@@ -109,7 +111,7 @@ describe('the line about the connection', () => {
       return accept();
     });
     await openShellTab(hub, 'Actions');
-    expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
     press('Lock');
     expect(await screen.findByText('Connected through desk', {}, atOnce)).toBeOnTheScreen();
     const reads = hub.countOf('get', connections);
@@ -130,6 +132,6 @@ describe('the line about the connection', () => {
     await openShellTab(hub, 'Actions');
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
     press('Lock');
-    expect(await screen.findByText('ADB is not connected', {}, atOnce)).toBeOnTheScreen();
+    expect(await screen.findByText(notConnected, {}, atOnce)).toBeOnTheScreen();
   });
 });

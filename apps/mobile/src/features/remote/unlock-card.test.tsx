@@ -14,6 +14,8 @@ import {
   tablet,
 } from '@/testing/open-shell-tab';
 
+import { notConnected } from './connection-status';
+
 const appState = installFakeAppState();
 const hub = installFakeHub();
 const unlockPath = '/devices/{deviceId}/adb/unlock';
@@ -84,7 +86,7 @@ test('unlocking refreshes the line about the connection that it made', async () 
     return accept();
   });
   await openShellTab(hub, 'Tools');
-  expect(await screen.findByText('ADB is not connected')).toBeOnTheScreen();
+  expect(await screen.findByText(notConnected)).toBeOnTheScreen();
   fireEvent.changeText(field(), pin);
   unlock();
   expect(await screen.findByText('Connected through desk', {}, { timeout: 500 })).toBeOnTheScreen();

@@ -9,6 +9,8 @@ import { failureMessage } from '@/hub/failure';
 
 import { useAdbConnections, useConnectAdb } from './adb-connections';
 
+export const notConnected = 'ADB connects with the first command';
+
 export const noAdbNode =
   'No connected computer can run ADB. Start tsyn node with the adb capability on one.';
 
@@ -29,22 +31,24 @@ function explainMissingNode(connected: readonly Node[]): string {
 function statusOf(
   connection: AdbConnection | undefined,
   nodes: readonly Node[] | undefined,
-  needsPrompt: boolean,
+  asked: string | undefined,
 ): Status {
+  const nameOf = (nodeId: string) =>
+    nodes?.find(({ id }) => id === nodeId)?.displayName ?? 'the computer';
   if (connection?.state === 'device') {
-    const node = nodes?.find(({ id }) => id === connection.nodeId);
-    const text = `Connected through ${node?.displayName ?? 'a computer'}`;
+    const text = `Connected through ${nameOf(connection.nodeId)}`;
     return { text, ready: true, canConnect: false };
   }
   const connected = nodes?.filter((node) => node.connected);
   if (connected && !connected.some(({ capabilities }) => capabilities.includes('adb'))) {
     return { text: explainMissingNode(connected), ready: false, canConnect: false };
   }
-  if (needsPrompt || connection?.state === 'unauthorized') {
-    const text = 'Accept the debugging prompt on its screen, then connect again.';
+  const asking = asked ?? (connection?.state === 'unauthorized' ? connection.nodeId : undefined);
+  if (asking) {
+    const text = `Allow ${nameOf(asking)} on its screen, then connect again.`;
     return { text, ready: false, canConnect: true };
   }
-  return { text: 'ADB is not connected', ready: false, canConnect: true };
+  return { text: notConnected, ready: false, canConnect: true };
 }
 
 export function ConnectionStatus({ device }: { readonly device: Device }) {
@@ -55,11 +59,11 @@ export function ConnectionStatus({ device }: { readonly device: Device }) {
     error: unread,
   } = useAdbConnections(focused ? device.id : undefined);
   const { data: nodes } = useNodes();
-  const { connect, connecting, needsPrompt, refusal, forgetAttempt } = useConnectAdb(device.id);
+  const { connect, connecting, asking, refusal, forgetAttempt } = useConnectAdb(device.id);
 
   const found = connections?.filter(({ deviceId }) => deviceId === device.id) ?? [];
   const connection = found.find(({ state }) => state === 'device') ?? found[0];
-  const { text, ready, canConnect } = statusOf(connection, nodes, needsPrompt);
+  const { text, ready, canConnect } = statusOf(connection, nodes, asking);
   const waiting = connecting || checking;
   const failure = refusal ?? (connections ? null : unread);
   const problem = failure && canConnect && !waiting ? failureMessage(failure) : undefined;
