@@ -88,6 +88,20 @@ test.each([
   expect(phase?.name === 'stopped' && phase.problem).toContain(text);
 });
 
+test.each([
+  [{ phase: 'waiting-for-wifi' }, 'Waits for Wi-Fi, 380 MB of 1.46 GB'],
+  [{ phase: 'paused' }, 'Paused at 380 MB of 1.46 GB.'],
+  [
+    { phase: 'paused', problem: 'app-stopped' },
+    'Paused at 380 MB of 1.46 GB, because you stopped the app.',
+  ],
+] as const)('says why a transfer does not move: %j', (change, text) => {
+  const engine = start();
+  fakePhone.shows({ sizeBytes: 1.46 * 1024 ** 3, doneBytes: 380 * 1024 ** 2, ...change });
+  const [transfer] = engine.store.getState().transfers;
+  expect(transfer && describeTransfer(transfer, 0)).toBe(text);
+});
+
 test('asks for the same file again', () => {
   const engine = start();
   fakePhone.shows({ phase: 'needs-file', problem: 'another-file', doneBytes: 500 });
@@ -136,9 +150,13 @@ test('passes the other requests on', async () => {
   engine.resume('b');
   engine.takeTheHub('c');
   await engine.cancel('d');
+  engine.allowMobileData?.('e');
   engine.wake();
-  const requests = [calls.pause, calls.resume, calls.takeTheHub, calls.cancel];
-  expect(requests.map((call) => call.mock.calls)).toEqual([[['a']], [['b']], [['c']], [['d']]]);
+  const { pause, resume, takeTheHub, cancel, allowMobileData } = calls;
+  const requests = [pause, resume, takeTheHub, cancel, allowMobileData];
+  expect(requests.map((call) => call.mock.calls)).toEqual(
+    ['a', 'b', 'c', 'd', 'e'].map((id) => [[id]]),
+  );
   expect(calls.wake).toHaveBeenCalledTimes(1);
 });
 

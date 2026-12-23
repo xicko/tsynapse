@@ -30,6 +30,9 @@ jest.mock('expo', () => {
     pause: jest.fn(() => Promise.resolve()),
     resume: jest.fn(() => Promise.resolve()),
     takeTheHub: jest.fn(() => Promise.resolve()),
+    allowMobileData: jest.fn(() => Promise.resolve()),
+    setConnectionNotices: jest.fn(),
+    letLargeFilesUseMobileData: jest.fn(),
     cancel: jest.fn(() => Promise.resolve()),
   };
   return { requireNativeModule: () => android };
@@ -61,6 +64,13 @@ test.each([
   called('askForNotifications')?.mockResolvedValue(answer);
   await tsynapseNative.services?.allowNotifications();
   expect(called('openNotificationSettings')).toHaveBeenCalledTimes(opened);
+});
+
+test('each switch reaches its own function of the phone', () => {
+  tsynapseNative.services?.setConnectionNotices(false);
+  tsynapseNative.services?.letLargeFilesUseMobileData(true);
+  expect(called('setConnectionNotices')?.mock.calls).toEqual([[false]]);
+  expect(called('letLargeFilesUseMobileData')?.mock.calls).toEqual([[true]]);
 });
 
 test('stops listening for opened messages', () => {
@@ -96,11 +106,11 @@ test('each request about files reaches its own function of the phone', async () 
   await transfers?.resume('d');
   await transfers?.takeTheHub('e');
   await transfers?.cancel('f');
+  await transfers?.allowMobileData('g');
   expect(transfers?.list()).toEqual([]);
   const requests = ['pick', 'putDown', 'takeOver', 'wake', 'upload', 'choose'];
-  const received = [...requests, 'pause', 'resume', 'takeTheHub', 'cancel'].map(
-    (name) => called(name)?.mock.calls,
-  );
+  const changes = ['pause', 'resume', 'takeTheHub', 'cancel', 'allowMobileData'];
+  const received = [...requests, ...changes].map((name) => called(name)?.mock.calls);
   expect(received).toEqual([
     [[true]],
     [[uri]],
@@ -112,6 +122,7 @@ test('each request about files reaches its own function of the phone', async () 
     [['d']],
     [['e']],
     [['f']],
+    [['g']],
   ]);
 });
 

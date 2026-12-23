@@ -63,6 +63,8 @@ export function canContinueLater(error: unknown): boolean {
 
 export const anotherFile = 'That is a different file.';
 
+export const appStopped = 'because you stopped the app';
+
 export const unknownAnswer = 'The hub sent an answer this app does not understand.';
 
 export const stops = {

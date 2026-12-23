@@ -16,6 +16,7 @@ const settled: ServiceState = {
   pushSetUp: true,
   connectionService: true,
   connectionNotices: true,
+  largeFilesOverMobileData: false,
   waitingNotifications: 0,
   waitingSince: null,
   leftOut: [],
@@ -108,6 +109,7 @@ export const tsynapseNative: TsynapseNative = {
     readState: () => Promise.resolve(phone.state),
     setConnectionService: (connectionService) => change({ connectionService }),
     setConnectionNotices: (connectionNotices) => change({ connectionNotices }),
+    letLargeFilesUseMobileData: (largeFilesOverMobileData) => change({ largeFilesOverMobileData }),
     allowNotifications: () => {
       change({ notificationsAllowed: true });
       return Promise.resolve();

@@ -58,6 +58,7 @@ export const calls = {
   pause: jest.fn(answer),
   resume: jest.fn(answer),
   takeTheHub: jest.fn(answer),
+  allowMobileData: jest.fn(answer),
   cancel: jest.fn(answer),
   putDown: jest.fn(answer),
 };

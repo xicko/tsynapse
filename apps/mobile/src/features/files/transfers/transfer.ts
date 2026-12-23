@@ -50,7 +50,8 @@ export type Phase =
   | { readonly name: 'connecting' }
   | { readonly name: 'moving'; readonly bytesPerSecond?: number | undefined }
   | { readonly name: 'waiting' }
-  | { readonly name: 'paused' }
+  | { readonly name: 'waiting-for-wifi' }
+  | { readonly name: 'paused'; readonly reason?: string | undefined }
   | { readonly name: 'needs-file'; readonly problem?: string | undefined }
   | ({ readonly name: 'stopped' } & Stop)
   | { readonly name: 'finished' };
@@ -66,6 +67,7 @@ const runningPhases: ReadonlySet<Phase['name']> = new Set([
   'connecting',
   'moving',
   'waiting',
+  'waiting-for-wifi',
 ]);
 
 export function newId(kind: 'upload' | 'request' | 'note'): string {

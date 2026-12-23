@@ -51,8 +51,12 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
       return `${describeMovement(record)}, ${progressOf(record)}`;
     case 'waiting':
       return `Waiting for ${awaitedBy(record)} at ${progressOf(record)}. It goes on by itself.`;
-    case 'paused':
-      return `Paused at ${progressOf(record)}.${keptUntil(record, now)}`;
+    case 'waiting-for-wifi':
+      return `Waits for Wi-Fi, ${progressOf(record)}`;
+    case 'paused': {
+      const reason = phase.reason ? `, ${phase.reason}` : '';
+      return `Paused at ${progressOf(record)}${reason}.${keptUntil(record, now)}`;
+    }
     case 'needs-file': {
       const reason =
         phase.problem ?? (Platform.OS === 'web' ? 'A browser cannot reopen a file by itself.' : '');

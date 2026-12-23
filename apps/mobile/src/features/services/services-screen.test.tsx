@@ -119,6 +119,19 @@ test('the connection service and its notices can be switched off', async () => {
   expect(phone.state).toMatchObject({ connectionService: false, connectionNotices: false });
 });
 
+test('large files wait for Wi-Fi until the owner lets them use mobile data', async () => {
+  open();
+  const large = () => screen.getByRole('switch', { name: 'Large files over mobile data' });
+  expect(
+    await screen.findByText(/more than 100 MB left waits for Wi-Fi\. A metered/),
+  ).toBeOnTheScreen();
+  expect(large()).not.toBeChecked();
+  fireEvent.press(large());
+  await waitFor(() => expect(large()).toBeChecked());
+  expect(phone.state.largeFilesOverMobileData).toBe(true);
+  expect(screen.getByText(/^Files of any size use mobile data\..+100 MB/)).toBeOnTheScreen();
+});
+
 test('Tailscale can be opened, connected and disconnected', async () => {
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Open Tailscale' }));

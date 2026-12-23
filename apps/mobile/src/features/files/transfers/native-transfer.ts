@@ -1,6 +1,6 @@
 import type { NativeTransfer } from 'tsynapse-native';
 
-import { anotherFile, stops, unknownAnswer } from './problems';
+import { anotherFile, appStopped, stops, unknownAnswer } from './problems';
 import type { Phase, Stop, Transfer, TransferRecord } from './transfer';
 
 function stopOf({ kind, problem, detail }: NativeTransfer): Stop {
@@ -21,6 +21,7 @@ function stopOf({ kind, problem, detail }: NativeTransfer): Stop {
       return stops.unreadable;
     case 'another-file':
     case 'refused':
+    case 'app-stopped':
     case null:
       return { problem: detail ?? unknownAnswer, remedy: 'continue' };
   }
@@ -35,12 +36,14 @@ function phaseOf(transfer: NativeTransfer): Phase {
       return { name: phase, bytesPerSecond: bytesPerSecond ?? undefined };
     case 'needs-file':
       return { name: phase, problem: problem === 'another-file' ? anotherFile : undefined };
+    case 'paused':
+      return { name: phase, reason: problem === 'app-stopped' ? appStopped : undefined };
     case 'stopped':
       return { name: phase, ...stopOf(transfer) };
     case 'queued':
     case 'connecting':
     case 'waiting':
-    case 'paused':
+    case 'waiting-for-wifi':
     case 'finished':
       return { name: phase };
   }

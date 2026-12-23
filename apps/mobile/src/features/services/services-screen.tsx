@@ -8,6 +8,7 @@ import { ConnectionSection } from './connection-section';
 import { PermissionSections } from './permission-sections';
 import { useServiceState } from './service-state';
 import { TailscaleSection } from './tailscale-section';
+import { TransfersSection } from './transfers-section';
 import { WidgetsSection } from './widgets-section';
 import { WirelessAdbSection } from './wireless-adb/wireless-adb-section';
 
@@ -19,6 +20,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
         <PageColumn kind="text" py={pageEdge} gap="$4">
           <PermissionSections services={services} state={state} onChanged={refresh} />
           <ConnectionSection services={services} state={state} onChanged={refresh} />
+          <TransfersSection services={services} state={state} onChanged={refresh} />
           {tsynapseNative.tailscale ? (
             <TailscaleSection tailscale={tsynapseNative.tailscale} state={state} />
           ) : null}

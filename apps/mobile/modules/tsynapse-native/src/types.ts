@@ -18,6 +18,7 @@ export type ServiceState = {
   readonly pushSetUp: boolean;
   readonly connectionService: boolean;
   readonly connectionNotices: boolean;
+  readonly largeFilesOverMobileData: boolean;
   readonly waitingNotifications: number;
   readonly waitingSince: number | null;
   readonly leftOut: readonly LeftOut[];
@@ -44,6 +45,7 @@ export type BackgroundServices = {
   readonly readState: () => Promise<ServiceState>;
   readonly setConnectionService: (enabled: boolean) => void;
   readonly setConnectionNotices: (enabled: boolean) => void;
+  readonly letLargeFilesUseMobileData: (enabled: boolean) => void;
   readonly allowNotifications: () => Promise<void>;
   readonly openNotificationSettings: () => boolean;
   readonly openMirrorSettings: () => boolean;
@@ -136,7 +138,8 @@ export type TransferProblem =
   | 'hub-full'
   | 'phone-full'
   | 'unreadable'
-  | 'refused';
+  | 'refused'
+  | 'app-stopped';
 
 type KnownTransfer = {
   readonly id: string;
@@ -164,6 +167,7 @@ export type NativeTransfer = KnownTransfer & {
     | 'connecting'
     | 'moving'
     | 'waiting'
+    | 'waiting-for-wifi'
     | 'paused'
     | 'needs-file'
     | 'stopped'
@@ -226,6 +230,7 @@ export type NativeTransfers = {
   readonly pause: (id: string) => Promise<void>;
   readonly resume: (id: string) => Promise<void>;
   readonly takeTheHub: (id: string) => Promise<void>;
+  readonly allowMobileData: (id: string) => Promise<void>;
   readonly cancel: (id: string) => Promise<void>;
 };
 

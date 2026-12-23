@@ -90,6 +90,7 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
     pause: (transferId) => void native.pause(transferId),
     resume: (transferId) => void native.resume(transferId),
     takeTheHub: (transferId) => void native.takeTheHub(transferId),
+    allowMobileData: (transferId) => void native.allowMobileData(transferId),
     cancel: (transferId) => native.cancel(transferId),
   };
 }

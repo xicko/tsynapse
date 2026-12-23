@@ -26,6 +26,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   getState(): Promise<ServiceState>;
   setConnectionService(enabled: boolean): void;
   setConnectionNotices(enabled: boolean): void;
+  letLargeFilesUseMobileData(enabled: boolean): void;
   askForNotifications(): Promise<{ readonly granted: boolean; readonly canAskAgain: boolean }>;
   openNotificationSettings(): boolean;
   openMirrorSettings(): boolean;
@@ -73,6 +74,7 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
   pause: NativeTransfers['pause'];
   resume: NativeTransfers['resume'];
   takeTheHub: NativeTransfers['takeTheHub'];
+  allowMobileData: NativeTransfers['allowMobileData'];
   cancel: NativeTransfers['cancel'];
 }
 
@@ -95,6 +97,7 @@ export const tsynapseNative: TsynapseNative = {
     readState: () => android.getState(),
     setConnectionService: (enabled) => android.setConnectionService(enabled),
     setConnectionNotices: (enabled) => android.setConnectionNotices(enabled),
+    letLargeFilesUseMobileData: (enabled) => android.letLargeFilesUseMobileData(enabled),
     allowNotifications,
     openNotificationSettings: () => android.openNotificationSettings(),
     openMirrorSettings: () => android.openMirrorSettings(),
@@ -157,6 +160,7 @@ export const tsynapseNative: TsynapseNative = {
     pause: (id) => transfers.pause(id),
     resume: (id) => transfers.resume(id),
     takeTheHub: (id) => transfers.takeTheHub(id),
+    allowMobileData: (id) => transfers.allowMobileData(id),
     cancel: (id) => transfers.cancel(id),
   },
   widgets: {

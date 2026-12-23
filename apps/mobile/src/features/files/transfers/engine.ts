@@ -28,6 +28,7 @@ export type TransferEngine = {
   readonly resume: (transferId: string) => void;
   readonly choose: (transferId: string, file: ChosenFile) => Promise<void>;
   readonly takeTheHub: (transferId: string) => void;
+  readonly allowMobileData?: (transferId: string) => void;
   readonly cancel: (transferId: string) => Promise<void>;
 };
 

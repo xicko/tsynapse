@@ -1,4 +1,4 @@
-import { FolderOpen, Pause, Play, RotateCcw, Server, X } from '@tamagui/lucide-icons';
+import { FolderOpen, Pause, Play, RotateCcw, Server, Signal, X } from '@tamagui/lucide-icons';
 import { Button, Card, confirm, showToast } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -64,6 +64,21 @@ function HubButton({ transfer }: { readonly transfer: Transfer }) {
       onPress={() => engine.takeTheHub(id)}
     >
       Send through the hub instead
+    </Button>
+  );
+}
+
+function MobileDataButton({ transfer }: { readonly transfer: Transfer }) {
+  const { allowMobileData } = useTransferEngine();
+  const { id, name } = transfer.record;
+  if (transfer.phase.name !== 'waiting-for-wifi' || !allowMobileData) return null;
+  return (
+    <Button
+      icon={Signal}
+      aria-label={`Use mobile data for ${name}`}
+      onPress={() => allowMobileData(id)}
+    >
+      Use mobile data
     </Button>
   );
 }
@@ -173,6 +188,7 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
         <DownloadActions transfer={transfer} />
       ) : null}
       <HubButton transfer={transfer} />
+      <MobileDataButton transfer={transfer} />
       <RemedyButton transfer={transfer} />
     </Card>
   );
