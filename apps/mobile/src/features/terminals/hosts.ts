@@ -10,7 +10,8 @@ const notOffered: Obstacle = {
 };
 
 export function hostsOf(nodes: readonly Node[]): readonly Host[] {
-  const hosts = nodes.map((node): Host => {
+  const present = nodes.filter(({ leftTailnet }) => !leftTailnet);
+  const hosts = present.map((node): Host => {
     const obstacle = obstacleTo(node, 'terminal', notOffered);
     return obstacle ? { node, obstacle } : { node };
   });

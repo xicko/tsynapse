@@ -36,7 +36,8 @@ export function startOptions(
   nodes: readonly Node[],
   { items, problems }: Answer<AgentProviderList>,
 ): readonly StartOption[] {
-  const options = nodes.map((node) => {
+  const present = nodes.filter(({ leftTailnet }) => !leftTailnet);
+  const options = present.map((node) => {
     const agents = items.filter(({ nodeId }) => nodeId === node.id);
     const problem = problems.find(({ nodeId }) => nodeId === node.id)?.message;
     const obstacle = obstacleOf(node, agents, problem);

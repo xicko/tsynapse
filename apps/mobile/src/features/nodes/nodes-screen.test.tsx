@@ -1,4 +1,5 @@
 import type { Node } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
@@ -6,6 +7,12 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { NodesScreen } from './nodes-screen';
 
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(() => Promise.resolve(true)),
+}));
+
+const sure = jest.mocked(confirm);
 const hub = installFakeHub();
 
 const desktop: Node = {
@@ -117,4 +124,33 @@ test('says what keeps a computer from working well', async () => {
   hub.answer('get', '/nodes', { items: [{ ...desktop, problem: 'Two nodes run on it.' }] });
   renderWithHub(hub, <NodesScreen />);
   expect(await screen.findByText('Two nodes run on it.')).toBeOnTheScreen();
+});
+
+test('a computer that left the tailnet can be removed', async () => {
+  const gone = { ...desktop, connected: false, leftTailnet: true };
+  const asleep = { ...desktop, id: 'node-2', displayName: 'laptop', connected: false };
+  hub.answer('get', '/nodes', { items: [gone, asleep] });
+  renderWithHub(hub, <NodesScreen />);
+  expect(await screen.findByText('Not connected, no longer on the tailnet')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Remove laptop' })).toBeNull();
+  hub.answer('delete', '/nodes/{nodeId}', () => {
+    hub.answer('get', '/nodes', { items: [asleep] });
+    return undefined;
+  });
+  fireEvent.press(screen.getByRole('button', { name: 'Remove desk' }));
+  await waitFor(() => expect(screen.queryByText('desk')).toBeNull());
+  expect(sure.mock.calls[0]?.[0].title).toBe('Remove desk?');
+  expect(screen.getByText('laptop')).toBeOnTheScreen();
+});
+
+test('a computer that was not seen for a week can be removed, and a refusal is shown', async () => {
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60_000).toISOString();
+  hub.answer('get', '/nodes', {
+    items: [{ ...desktop, connected: false, disconnectedAt: eightDaysAgo }],
+  });
+  hub.fail('delete', '/nodes/{nodeId}', 409, { detail: 'this computer is connected' });
+  renderWithHub(hub, <NodesScreen />);
+  fireEvent.press(await screen.findByRole('button', { name: 'Remove desk' }));
+  expect(await screen.findByText('Not removed')).toBeOnTheScreen();
+  expect(screen.getByText('desk')).toBeOnTheScreen();
 });

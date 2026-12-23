@@ -5,12 +5,14 @@ import { Text, XStack, YStack } from 'tamagui';
 import { timeAgo } from '@/time/format-time';
 
 import { capabilityName, sentence, type Lack } from './capabilities';
+import { isRemovable, RemoveComputer } from './remove-computer';
 import { Allowed, Withheld } from './trust';
 
-function presence({ connected, disconnectedAt }: Node, now: number): string {
+function presence(node: Node, now: number): string {
+  const { connected, disconnectedAt, leftTailnet } = node;
   if (connected) return 'Connected';
-  if (!disconnectedAt) return 'Not connected';
-  return `Last seen ${timeAgo(disconnectedAt, now)}`;
+  const seen = disconnectedAt ? `Last seen ${timeAgo(disconnectedAt, now)}` : 'Not connected';
+  return leftTailnet ? `${seen}, no longer on the tailnet` : seen;
 }
 
 function Unavailable({ capability, reason }: Lack) {
@@ -60,6 +62,7 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
       {node.unavailableCapabilities?.map((lack) => (
         <Unavailable key={lack.capability} {...lack} />
       ))}
+      {isRemovable(node, now) ? <RemoveComputer node={node} /> : null}
     </Card>
   );
 }
