@@ -70,7 +70,7 @@ function Facts({ device }: DeviceProps) {
       </FactSection>
       <SenderSection device={device} now={now} />
       <FactSection title="Identity">
-        <FactRow canCopy label="Name" value={device.name} />
+        <FactRow canCopy label="Tailscale name" value={device.name} />
         <FactRow canCopy label="Hostname" value={device.hostname} />
         <FactRow canCopy label="ID" value={device.id} />
         <FactRow label="Owner" value={device.ownerLogin} />

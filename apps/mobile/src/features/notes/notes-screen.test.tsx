@@ -52,7 +52,9 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.mocked(setStringAsync).mockClear();
   stored = ['4', '3', '2', '1'].map((id) => written(id));
-  hub.answer('get', '/devices', { items: [createDevice({ id: 'phone', current: true })] });
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'phone', displayName: 'Dr. Pocket', current: true })],
+  });
   hub.answer('get', '/notes', pageOf);
   hub.answer('post', '/notes', store);
 });
@@ -221,11 +223,11 @@ test.each(['light', 'dark'] as const)('every text is readable on the %s theme', 
   stored = [written('2'), written('1', { deviceId: 'desk', deviceName: 'desk.example.test' })];
   await openOnly('Note 2');
   await waitFor(() =>
-    expect(screen.getByText('my-phone')).toHaveStyle({ fontFamily: 'Inter_700Bold' }),
+    expect(screen.getByText('Dr. Pocket')).toHaveStyle({ fontFamily: 'Inter_700Bold' }),
   );
   const texts = paintedText(tamaguiConfig.themes[theme].background.val);
   expect(texts.map(({ text }) => text)).toEqual(
-    expect.arrayContaining(['my-phone', 'desk', 'Note 1', 'Copy all', 'Send']),
+    expect.arrayContaining(['Dr. Pocket', 'desk', 'Note 1', 'Copy all', 'Send']),
   );
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });

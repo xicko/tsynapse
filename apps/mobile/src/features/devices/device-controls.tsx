@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { IdCard, Info, ScreenShare, Terminal } from '@tamagui/lucide-icons';
+import { IdCard, Info, Pencil, ScreenShare, Terminal } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -87,6 +87,13 @@ export function DeviceControls({ device, leave }: ControlsProps) {
           />
         ) : null}
         {address ? <CopyRow label="Copy IP" text={address} /> : null}
+        <Row
+          title="Rename"
+          icon={Pencil}
+          onPress={() =>
+            void SheetManager.show('device-name-sheet', { payload: { deviceId: device.id } })
+          }
+        />
         {isAndroid(device) ? <AndroidControls device={device} leave={leave} /> : null}
         {isComputer(device) ? <ComputerControls device={device} leave={leave} /> : null}
       </Group>

@@ -33,6 +33,10 @@ export function isComputer({ os }: Pick<Device, 'os'>): boolean {
   return os !== '' && !phones.has(os.toLowerCase());
 }
 
+export function tailnetNameOf({ name }: Pick<Device, 'name'>): string {
+  return name.split('.')[0] || name;
+}
+
 export function mainAddress({ addresses }: Pick<Device, 'addresses'>): string | undefined {
   return addresses.find((address) => address.includes('.')) ?? addresses[0];
 }

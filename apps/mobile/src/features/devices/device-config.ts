@@ -20,10 +20,11 @@ type ChangeRequest = {
 };
 
 export function withChange(config: DeviceConfig, change: ConfigChange): DeviceConfig {
-  const { macAddress, adbPort } = { ...config, ...change };
+  const { name, macAddress, adbPort } = { ...config, ...change };
   return {
     ...config,
     ...change,
+    name: name || undefined,
     macAddress: macAddress || undefined,
     adbPort: adbPort || undefined,
   };

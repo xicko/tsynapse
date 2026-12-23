@@ -61,6 +61,26 @@ test('a change shows at once in the sheet and in the list, and sends only that f
   expect(changes()).toEqual([{ batterySyncEnabled: false }]);
 });
 
+test('a device gets a name of its own, suggested by the device, and loses it again', async () => {
+  phone = createDevice({ facts: { kind: 'phone', chosenName: 'Pocket phone' } });
+  hub.answer('patch', '/devices/{deviceId}/config', (request) => {
+    const config = store(request);
+    phone = { ...phone, displayName: config.name || 'phone' };
+    return config;
+  });
+  await openControls();
+  fireEvent.press(screen.getByRole('button', { name: 'Rename' }));
+  expect(await screen.findByText(/^Automatic: phone, from Tailscale\./)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Use “Pocket phone”, its own name' }));
+  expect(await screen.findByText('Renamed')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /^Pocket phone, / })).toBeOnTheScreen();
+
+  fireEvent.press(await screen.findByRole('button', { name: 'Rename' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Use automatic' }));
+  expect(await screen.findByRole('button', { name: /^phone, / })).toBeOnTheScreen();
+  expect(changes()).toEqual([{ name: 'Pocket phone' }, { name: '' }]);
+});
+
 test('a refused change goes back and says why, without undoing another change', async () => {
   await openControls();
   const refusing = createGate();

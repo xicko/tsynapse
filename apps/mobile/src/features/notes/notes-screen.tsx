@@ -11,7 +11,7 @@ import { useNotes } from './notes-queries';
 
 export function NotesScreen() {
   const notes = useNotes();
-  const { current } = useTailnetDevices();
+  const { current, devices } = useTailnetDevices();
   const now = useNow();
   return (
     <View flex={1} px="$3" pb="$3" bg="$background">
@@ -43,7 +43,12 @@ export function NotesScreen() {
             rowsOf={(items) => items}
             keyOf={({ id }) => id}
             renderRow={(note) => (
-              <NoteRow note={note} own={note.deviceId === current?.id} now={now} />
+              <NoteRow
+                note={note}
+                sender={devices.find(({ id }) => id === note.deviceId)?.displayName}
+                own={note.deviceId === current?.id}
+                now={now}
+              />
             )}
           />
         </View>

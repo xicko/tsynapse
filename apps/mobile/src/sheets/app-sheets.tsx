@@ -4,6 +4,7 @@ import { SheetRegister } from 'react-native-actions-sheet';
 import { ConnectionSheet } from '@/events/connection-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
+import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
@@ -24,6 +25,7 @@ const sheets = {
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,
+  'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,

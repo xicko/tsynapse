@@ -12,6 +12,7 @@ import { useDeleteNote } from './notes-queries';
 
 type NoteRowProps = {
   readonly note: Note;
+  readonly sender: string | undefined;
   readonly own: boolean;
   readonly now: number;
 };
@@ -20,7 +21,7 @@ function firstLabel(deviceName: string): string {
   return deviceName.split('.')[0] || 'Unknown device';
 }
 
-export const NoteRow = memo(function NoteRow({ note, own, now }: NoteRowProps) {
+export const NoteRow = memo(function NoteRow({ note, sender, own, now }: NoteRowProps) {
   const { id, body, deviceName, createdAt } = note;
   const [open, setOpen] = useState(false);
   const { mutate, isPending } = useDeleteNote(id);
@@ -45,7 +46,7 @@ export const NoteRow = memo(function NoteRow({ note, own, now }: NoteRowProps) {
           color={own ? '$accentText' : '$textMuted'}
           fontWeight={own ? '700' : '400'}
         >
-          {firstLabel(deviceName)}
+          {sender ?? firstLabel(deviceName)}
         </Text>
         <Text fontSize="$1" color="$textMuted">
           {shortTime(createdAt, now)}

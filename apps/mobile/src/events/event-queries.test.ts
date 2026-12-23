@@ -20,6 +20,7 @@ const everyKey = {
   device: deviceKeys.detail('a'),
   otherDevice: deviceKeys.detail('b'),
   nodes: nodeKeys.list,
+  deviceNames: agentKeys.deviceNames,
   connections: remoteKeys.connections,
   notifications: notificationKeys.list({ deviceId: 'a' }),
   senders: notificationKeys.senders,
@@ -46,7 +47,7 @@ const everyKey = {
 
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
-  'device.updated': ['devices', 'device', 'senders'],
+  'device.updated': ['devices', 'device', 'nodes', 'senders', 'deviceNames'],
   'devices.synced': ['devices', 'device', 'otherDevice'],
   'node.updated': ['nodes', 'connections', 'providers', 'terminals'],
   'notification.created': ['notifications', 'senders'],

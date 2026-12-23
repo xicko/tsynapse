@@ -1,5 +1,5 @@
 import { BottomSheet, Button, showToast, TextField } from '@tsynapse/ui';
-import { Check, Trash2, Wifi } from '@tamagui/lucide-icons';
+import { Check, Trash2 } from '@tamagui/lucide-icons';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
@@ -11,7 +11,7 @@ import { useDevice } from './devices-queries';
 
 const half = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
-type Field = 'macAddress' | 'adbPort';
+type Field = 'macAddress' | 'adbPort' | 'name';
 
 export type ConfigSheet = {
   readonly payload: { readonly deviceId: string };
@@ -20,11 +20,12 @@ export type ConfigSheet = {
 
 type Suggestion = {
   readonly title: string;
+  readonly icon: typeof Check;
   readonly values: ConfigChange;
 };
 
 type ConfigFormProps = {
-  readonly sheetId: 'adb-port-sheet' | 'mac-address-sheet';
+  readonly sheetId: 'adb-port-sheet' | 'device-name-sheet' | 'mac-address-sheet';
   readonly deviceId: string;
   readonly title: string;
   readonly label: string;
@@ -35,7 +36,7 @@ type ConfigFormProps = {
   readonly parse: (input: string) => ConfigChange | { readonly problem: string };
   readonly input: Pick<
     ComponentProps<typeof TextField>,
-    'hint' | 'placeholder' | 'inputMode' | 'maxLength'
+    'hint' | 'placeholder' | 'inputMode' | 'maxLength' | 'autoCapitalize'
   >;
   readonly suggestions?: readonly Suggestion[];
 };
@@ -73,7 +74,7 @@ export function ConfigForm({
     setProblem(undefined);
     if (!(await change(values))) return;
     if (open.current) await SheetManager.hide(sheetId, { payload: values });
-    showToast({ title: message, message: device?.displayName });
+    showToast({ title: message, message: values.name || device?.displayName });
   };
 
   const submit = () => {
@@ -85,6 +86,7 @@ export function ConfigForm({
   return (
     <BottomSheet id={sheetId} title={title} subtitle={device?.displayName}>
       <TextField
+        autoCapitalize="none"
         {...input}
         label={label}
         error={problem ?? refusal}
@@ -97,7 +99,6 @@ export function ConfigForm({
         returnKeyType="done"
         autoCorrect={false}
         autoComplete="off"
-        autoCapitalize="none"
       />
       {automatic ? (
         <Text fontSize="$2" color="$textMuted">
@@ -108,11 +109,11 @@ export function ConfigForm({
       ) : null}
       {suggestions.length > 0 ? (
         <YStack gap="$2">
-          {suggestions.map(({ title: suggested, values }) => (
+          {suggestions.map(({ title: suggested, icon, values }) => (
             <Button
               key={suggested}
               justify="flex-start"
-              icon={Wifi}
+              icon={icon}
               onPress={() => void save(values, savedMessage)}
             >
               {suggested}

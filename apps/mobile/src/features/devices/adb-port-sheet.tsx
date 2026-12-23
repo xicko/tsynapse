@@ -1,4 +1,5 @@
 import type { AdbConnection, Device } from '@tsynapse/api';
+import { Wifi } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { useAdbConnections } from '@/features/remote/adb-connections';
@@ -56,6 +57,7 @@ function AdbPortForm({ deviceId }: { readonly deviceId: string }) {
         hint: 'The port under Wireless debugging on the device, or 5555 after adb tcpip 5555.',
       }}
       suggestions={ports.map((port) => ({
+        icon: Wifi,
         title: `Use ${port}, which a computer is connected to`,
         values: { adbPort: port },
       }))}
