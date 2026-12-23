@@ -1,5 +1,5 @@
 import { Power } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 
 import { useDevices } from '@/features/devices/devices-queries';
 import { macAddressOf } from '@/features/devices/mac-address';
@@ -16,11 +16,18 @@ function WakeButton({ device }: { readonly device: Sleeper }) {
   );
 }
 
-type WakeOfferProps = { readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined };
+type WakeOfferProps = {
+  readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined;
+  readonly inGap: '$2' | '$4';
+};
 
-export function WakeOffer({ computer }: WakeOfferProps) {
+export function WakeOffer({ computer, inGap }: WakeOfferProps) {
   const { data: devices } = useDevices();
   const device = devices?.find(({ id }) => id === computer?.id);
-  if (!device || computer?.connected || device.online || !macAddressOf(device)) return null;
-  return <WakeButton device={device} />;
+  const sleeps = device && !computer?.connected && !device.online && macAddressOf(device);
+  return (
+    <Reveal open={Boolean(sleeps)} inGap={inGap}>
+      {device ? <WakeButton device={device} /> : null}
+    </Reveal>
+  );
 }

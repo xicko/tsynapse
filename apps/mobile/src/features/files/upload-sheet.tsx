@@ -125,7 +125,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
       <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
         <ScrollView style={{ maxHeight }}>
           <YStack gap="$4" pb="$2">
-            <ChosenList files={files} onRemove={chosen.remove} />
+            <Reveal open={files.length > 0} follows inGap="$4">
+              <YStack gap="$4">
+                <ChosenList files={files} onRemove={chosen.remove} />
+              </YStack>
+            </Reveal>
             <ChooseButtons
               opening={opening}
               small={files.length > 0}
@@ -142,7 +146,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                   waiting={waiting}
                   onSelect={choose}
                 />
-                <WakeOffer computer={target} />
+                <WakeOffer computer={target} inGap="$4" />
                 <KeepFor
                   label={keepQuestion(target, waiting)}
                   value={keepSeconds}

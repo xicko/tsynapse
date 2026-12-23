@@ -57,7 +57,6 @@ function ChoiceButtons<Value extends string | number>({
               role={role}
               aria-checked={selected}
               aria-label={name}
-
               disabled={disabled}
               look={selected ? 'selected' : 'secondary'}
               height="auto"

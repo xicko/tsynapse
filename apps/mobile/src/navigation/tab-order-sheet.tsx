@@ -89,7 +89,7 @@ export function TabOrderSheet() {
           onSelect={(chosen) => setByUse(chosen === 'use', Date.now())}
           hint={
             byUse
-              ? 'What you open most comes first. The order changes only after you were away from the app.'
+              ? 'Most used first, sorted while you are away.'
               : 'The pages stay where you put them.'
           }
         />

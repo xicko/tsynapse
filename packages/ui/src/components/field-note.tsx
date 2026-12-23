@@ -11,7 +11,7 @@ type FieldNoteProps = {
 export function FieldNote({ id, hint, error }: FieldNoteProps) {
   const note = error || hint;
   return (
-    <Reveal open={Boolean(note)} inGap="$2">
+    <Reveal open={Boolean(note)} follows inGap="$2">
       <Text
         id={id}
         role={error ? 'alert' : undefined}

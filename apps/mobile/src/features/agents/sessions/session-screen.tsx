@@ -52,7 +52,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
               title={`${name} is not connected`}
               message="The agent may still work there. What it does shows up when the computer is back."
             />
-            <WakeOffer computer={computer} />
+            <WakeOffer computer={computer} inGap="$2" />
           </>
         ) : null}
         <WaitingApproval sessionId={session.id} />

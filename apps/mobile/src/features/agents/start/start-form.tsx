@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Button, Section } from '@tsynapse/ui';
+import { Button, Reveal, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -153,11 +153,11 @@ export function StartForm({ options, draftName, prompt, initial }: StartFormProp
             minH={120}
           />
           <Section label="Where">
-            {tried && targetError ? (
+            <Reveal open={tried && targetError !== undefined} inGap="$2">
               <Text role="alert" fontSize="$2" color="$dangerText">
                 {targetError}
               </Text>
-            ) : null}
+            </Reveal>
             <YStack gap="$2">
               {options.map((option) => (
                 <ComputerCard

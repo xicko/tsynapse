@@ -1,5 +1,5 @@
 import { FolderOpen, Pause, Play, RotateCcw, Server, Signal, X } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Reveal } from '@tsynapse/ui';
 
 import { chooseAgain, comesFromFolder } from './choose-again';
 import { isRunning, mayTakeTheHub, type Remedy, type SentGroup, type Transfer } from './transfer';
@@ -25,46 +25,50 @@ function HubButton({ name, transfers }: ButtonsProps) {
   const engine = useTransferEngine();
   const waiting = transfers.filter(mayTakeTheHub);
   const moves = transfers.some(({ phase }) => phase.name === 'moving');
-  if (waiting.length === 0 || moves) return null;
   return (
-    <Button
-      icon={Server}
-      aria-label={`Send ${name} through the hub`}
-      onPress={() => engine.takeTheHub(...idsOf(waiting))}
-    >
-      Send through the hub instead
-    </Button>
+    <Reveal open={waiting.length > 0 && !moves} inGap="$3">
+      <Button
+        icon={Server}
+        aria-label={`Send ${name} through the hub`}
+        onPress={() => engine.takeTheHub(...idsOf(waiting))}
+      >
+        Send through the hub instead
+      </Button>
+    </Reveal>
   );
 }
 
 function MobileDataButton({ name, transfers }: ButtonsProps) {
   const { allowMobileData } = useTransferEngine();
   const waiting = transfers.filter(({ phase }) => phase.name === 'waiting-for-wifi');
-  if (waiting.length === 0 || !allowMobileData) return null;
+  if (!allowMobileData) return null;
   return (
-    <Button
-      icon={Signal}
-      aria-label={`Use mobile data for ${name}`}
-      onPress={() => allowMobileData(...idsOf(waiting))}
-    >
-      Use mobile data
-    </Button>
+    <Reveal open={waiting.length > 0} inGap="$3">
+      <Button
+        icon={Signal}
+        aria-label={`Use mobile data for ${name}`}
+        onPress={() => allowMobileData(...idsOf(waiting))}
+      >
+        Use mobile data
+      </Button>
+    </Reveal>
   );
 }
 
 function ChooseButton({ name, group, transfers }: ButtonsProps) {
   const engine = useTransferEngine();
   const missing = inNeedOf(transfers, 'choose');
-  if (missing.length === 0) return null;
   const what = !group ? 'file' : comesFromFolder(group, missing) ? 'folder' : 'files';
   return (
-    <Button
-      icon={FolderOpen}
-      aria-label={`Choose ${name} again`}
-      onPress={() => void chooseAgain(engine, missing, group)}
-    >
-      {`Choose ${what}`}
-    </Button>
+    <Reveal open={missing.length > 0} inGap="$3">
+      <Button
+        icon={FolderOpen}
+        aria-label={`Choose ${name} again`}
+        onPress={() => void chooseAgain(engine, missing, group)}
+      >
+        {`Choose ${what}`}
+      </Button>
+    </Reveal>
   );
 }
 
@@ -77,11 +81,12 @@ type AgainButtonProps = {
 
 function AgainButton({ icon, label, text, transfers }: AgainButtonProps) {
   const engine = useTransferEngine();
-  if (transfers.length === 0) return null;
   return (
-    <Button icon={icon} aria-label={label} onPress={() => engine.resume(...idsOf(transfers))}>
-      {text}
-    </Button>
+    <Reveal open={transfers.length > 0} inGap="$3">
+      <Button icon={icon} aria-label={label} onPress={() => engine.resume(...idsOf(transfers))}>
+        {text}
+      </Button>
+    </Reveal>
   );
 }
 
