@@ -11,6 +11,7 @@ import {
   iteratorSources,
   members,
   statics,
+  styleKeys,
   styles,
   styleTokens,
 } from './webkit-gaps.mjs';
@@ -81,7 +82,14 @@ function findGaps(module, text) {
   fullAncestor(module, (node, _, ancestors) => {
     if (node.type === 'StaticBlock') used.push({ name: 'a static block', since: '16.4', node });
     if (node.type === 'Literal') lookAt(node.regex?.pattern ?? node.value);
-    if (node.type === 'Property' && !node.computed) lookAt(node.key.value);
+    if (node.type === 'Property' && !node.computed) {
+      lookAt(node.key.value);
+      const style = styleKeys.get(node.key.name ?? node.key.value);
+      if (style) used.push({ name: style.property, since: style.since, node });
+    }
+    if (node.type === 'CallExpression' && nameOf(node.callee) === 'CSS.supports') {
+      tested.add(node.arguments[0]?.value);
+    }
     if (node.type === 'BinaryExpression' && node.operator === 'in') tested.add(node.left.value);
     const [name, since] = gapOf(node) ?? [];
     if (name === undefined) return;

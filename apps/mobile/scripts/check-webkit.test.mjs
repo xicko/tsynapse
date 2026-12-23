@@ -55,6 +55,7 @@ for (const [name, code] of [
   ['syntax after ES2022', 'const a=/[a--b]/v'],
   ['color-mix\\(\\)', 'r({color:"$blue10/50"})'],
   ['a container query', 'r({"$group-hover":{opacity:1}})'],
+  ['field-sizing', 'r({style:{fieldSizing:"content"}})'],
 ]) {
   test(`a script that needs ${name.replaceAll('\\', '')} fails: ${code}`, () => {
     const { status, stderr } = check({ 'entry.js': inModule('g()', code) });
@@ -87,6 +88,7 @@ test('a module may use what it looks for first', () => {
       '"checkVisibility"in g&&g.checkVisibility()',
       'g.toSorted?.(r);window.scheduler?.yield()',
       'const s=g.toSorted?g.toSorted():[...g].sort()',
+      'const p=CSS.supports("field-sizing","content")?{fieldSizing:"content"}:{}',
     ),
   });
 });

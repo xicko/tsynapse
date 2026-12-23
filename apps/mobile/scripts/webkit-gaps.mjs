@@ -46,6 +46,8 @@ export const iteratorMethods = new Map(
   list('18.4', 'drop every filter find flatMap forEach map reduce some take toArray'),
 );
 
+export const styleKeys = new Map([['fieldSizing', { property: 'field-sizing', since: '26.2' }]]);
+
 export const styleTokens = [
   ['a container query of a group', '16', /^\$group-[\w-]*\w$/],
   ['color-mix() for a token with an opacity', '16.2', /^\$[\w.-]+\/\d+$/],
