@@ -1,6 +1,7 @@
 import type { AdbConnection, Node } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { storage, storageKeys } from '@/storage/storage';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -36,6 +37,21 @@ beforeEach(() => {
   answerAsConnected(hub);
 });
 
+test('the open part is in the address, and an unknown one is the first', async () => {
+  hub.answer('get', '/devices', { items: [phone] });
+  const app = await openApp(hub, '/shell?section=tools');
+  const tab = (name: string) => screen.findByRole('tab', { name });
+  expect(await tab('Tools')).toHaveProp('aria-selected', true);
+  fireEvent.press(await tab('Actions'));
+  await waitFor(() => expect(app.getPathnameWithParams()).toBe('/shell?section=actions'));
+  fireEvent.press(await tab('Terminal'));
+  await waitFor(() => expect(app.getPathnameWithParams()).toBe('/shell'));
+  app.unmount();
+
+  await openApp(hub, '/shell?section=kitchen');
+  expect(await tab('Terminal')).toHaveProp('aria-selected', true);
+});
+
 describe('which device', () => {
   test('the only one with a port is selected by itself', async () => {
     hub.answer('get', '/devices', {
@@ -53,6 +69,11 @@ describe('which device', () => {
     fireEvent.press(await screen.findByRole('radio', { name: 'tablet, 192.0.2.20:40123' }));
     expect(await screen.findByRole('button', { name: 'Device: tablet' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Terminal' })).toBeOnTheScreen();
+  });
+
+  test('the chosen one is kept for the next start', () => {
+    act(() => useRemoteStore.getState().selectDevice('tablet'));
+    expect(storage.getString(storageKeys.remoteDevice)).toBe('tablet');
   });
 
   describe('without a port', () => {

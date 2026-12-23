@@ -1,9 +1,11 @@
 import { Filter } from '@tamagui/lucide-icons';
 import { Button, SearchField } from '@tsynapse/ui';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
 
+import { useKeepInAddress } from '@/components/keep-in-address';
 import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
@@ -12,17 +14,20 @@ import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
+import { addressOfFilter, filterFromAddress } from './filter-address';
 import { filterQuery, noFilter } from './notification-filter';
 import { NotificationList } from './notification-list';
 import { SenderProblems } from './sender-problems';
 import { usePutAway } from './use-put-away';
 
 export function NotificationsScreen() {
-  const [filter, setFilter] = useState(noFilter);
+  const address = useLocalSearchParams();
+  const [filter, setFilter] = useState(() => filterFromAddress(address));
   const { nameOf } = useTailnetDevices();
   const { away, putAway } = usePutAway();
   const now = useNow();
   const search = useSettled(filter.search);
+  useKeepInAddress(addressOfFilter({ ...filter, search }));
 
   const chooseFilter = async () => {
     const chosen = await SheetManager.show('notification-filter-sheet', { payload: { filter } });

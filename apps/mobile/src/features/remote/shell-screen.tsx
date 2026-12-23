@@ -1,11 +1,13 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, EmptyState, PlatformIcon } from '@tsynapse/ui';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { SizableText, Tabs, Text, View, XStack } from 'tamagui';
 
+import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
 import { QueryView } from '@/queries/query-view';
@@ -21,6 +23,10 @@ const sections = [
   { value: 'actions', title: 'Actions' },
   { value: 'tools', title: 'Tools' },
 ] as const;
+
+const firstSection = sections[0].value;
+const sectionNamed = (name: string | undefined) =>
+  sections.find(({ value }) => value === name)?.value ?? firstSection;
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
@@ -114,14 +120,16 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
 
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const { deviceId: chosenId, selectDevice } = useRemoteStore();
-  const [section, setSection] = useState<string>('terminal');
+  const address = useLocalSearchParams();
+  const [section, setSection] = useState(() => sectionNamed(textIn(address, 'section')));
   const phones = devices.filter(isAndroid);
   const selected = findSelected(phones, chosenId);
   const selectedId = selected?.id;
+  useKeepInAddress({ section: section === firstSection ? undefined : section });
 
   const openSection = (next: string) => {
     Keyboard.dismiss();
-    setSection(next);
+    setSection(sectionNamed(next));
   };
 
   useEffect(() => {

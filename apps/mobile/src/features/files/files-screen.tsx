@@ -1,9 +1,11 @@
 import { Upload } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons, SearchField, showToast } from '@tsynapse/ui';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
 
+import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { PageColumn } from '@/components/page-column';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
@@ -39,8 +41,10 @@ function refuse(problem: string) {
 export function FilesScreen() {
   const now = useNow();
   const wide = useHasSidebar();
-  const [typed, setTyped] = useState('');
+  const address = useLocalSearchParams();
+  const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
+  useKeepInAddress({ q: search || undefined });
   useItemToOpen((fileId) => void SheetManager.show('file-sheet', { payload: { fileId } }));
   const nothingFound = {
     title: 'No file found',
