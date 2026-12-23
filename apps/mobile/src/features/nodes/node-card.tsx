@@ -8,6 +8,7 @@ import { timeAgo } from '@/time/format-time';
 import { capabilityName, sentence, type Lack } from './capabilities';
 import { isRemovable, RemoveComputer } from './remove-computer';
 import { Allowed, Withheld } from './trust';
+import { NodeUpdates } from './updates';
 
 function presence(node: Node, now: number): string {
   const { connected, disconnectedAt, leftTailnet } = node;
@@ -63,6 +64,7 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
       {node.unavailableCapabilities?.map((lack) => (
         <Unavailable key={lack.capability} {...lack} />
       ))}
+      <NodeUpdates node={node} />
       {isRemovable(node, now) ? <RemoveComputer node={node} /> : null}
     </Card>
   );
