@@ -98,6 +98,7 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 	if err != nil {
 		return err
 	}
+	settings.StateDir = configFolder()
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
 	log.SetOutput(io.Discard)

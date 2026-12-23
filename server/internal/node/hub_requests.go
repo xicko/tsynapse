@@ -26,7 +26,7 @@ func NewHubRequests(settings config.Node) (*HubRequests, error) {
 	if err != nil {
 		return nil, fmt.Errorf("TSYN_HUB_URL: %w", err)
 	}
-	hub := dialer{device: settings.HubDevice, tailnet: NewTailnet(settings)}
+	hub := newDialer(settings, "", NewTailnet(settings))
 	return &HubRequests{address: address.JoinPath("/api/v1"), client: hub.client(keptConnection, func(string) {})}, nil
 }
 

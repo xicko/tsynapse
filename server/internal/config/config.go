@@ -64,6 +64,8 @@ type Node struct {
 	KeepBackups     bool       `env:"NODE_KEEP_BACKUPS" envDefault:"true"`
 
 	NotificationReader string `env:"NOTIFICATION_READER"`
+
+	StateDir string
 }
 
 const (

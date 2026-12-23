@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/node/succession"
 )
 
 const (
@@ -28,10 +29,28 @@ type tailnet interface {
 
 var errAnotherDevice = errors.New("another computer answers at the address of the hub")
 
+type opener func(ctx context.Context, network, address string) (net.Conn, error)
+
 type dialer struct {
 	address string
 	device  string
+	folder  string
 	tailnet tailnet
+	open    opener
+}
+
+func newDialer(settings config.Node, address string, tailnet tailnet) dialer {
+	return dialer{
+		address: address,
+		device:  settings.HubDevice,
+		folder:  settings.StateDir,
+		tailnet: tailnet,
+		open:    (&net.Dialer{Timeout: dialTimeout}).DialContext,
+	}
+}
+
+func (d dialer) agrees(device string) bool {
+	return d.device == "" || d.device == device || succession.Read(d.folder, d.device).IsAt(device)
 }
 
 func (d dialer) dial(ctx context.Context) (*websocket.Conn, string, error) {
@@ -51,7 +70,7 @@ func (d dialer) client(idle time.Duration, reached func(device string)) *http.Cl
 	return &http.Client{
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-				connection, err := (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, network, address)
+				connection, err := d.open(ctx, network, address)
 				if err != nil {
 					return nil, err
 				}
@@ -77,7 +96,7 @@ func (d dialer) recognize(ctx context.Context, local, remote net.Addr) (string, 
 	if err != nil {
 		return "", err
 	}
-	if d.device != "" && d.device != device {
+	if !d.agrees(device) {
 		return "", errAnotherDevice
 	}
 	return device, nil

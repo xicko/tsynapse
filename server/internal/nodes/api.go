@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/hubproof"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
@@ -66,6 +67,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("allow-node", http.MethodPut, "/nodes/{nodeId}/trust/{capability}", tag, "Let the hub use a capability that a computer offers", http.StatusNoContent), s.allow)
 	huma.Register(api, core.Operation("withdraw-node", http.MethodDelete, "/nodes/{nodeId}/trust/{capability}", tag, "Take back what was allowed in the app", http.StatusNoContent), s.withdraw)
 	huma.Register(api, core.Operation("remove-node", http.MethodDelete, "/nodes/{nodeId}", tag, "Take a computer that is not connected off the list, until it links again", http.StatusNoContent), s.remove)
+	huma.Register(api, core.Operation("prove-hub", http.MethodGet, hubproof.Path, tag, "Prove to a computer that this is still its hub, also on a new server", http.StatusOK), s.prove)
 	sockets.Get("/nodes/link", s.accept)
 }
 

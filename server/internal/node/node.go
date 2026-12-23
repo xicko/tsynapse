@@ -34,6 +34,7 @@ type Node struct {
 	news    chan struct{}
 	about   func() nodelink.Machine
 	logger  *slog.Logger
+	address string
 
 	adapting sync.Mutex
 	begun    bool
@@ -60,8 +61,9 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		news:     make(chan struct{}, 1),
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		logger:   logger,
+		address:  settings.HubURL,
 		settings: settings,
-		hub:      dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: tailnet},
+		hub:      newDialer(settings, sockets.JoinPath("/nodes/link").String(), tailnet),
 		methods:  map[string]nodelink.Capability{},
 	}
 	for _, executor := range executors {
@@ -156,6 +158,12 @@ func (n *Node) connect(ctx context.Context) error {
 	hub := n.hub
 	n.mutex.Unlock()
 	connection, device, err := hub.dial(ctx)
+	if errors.Is(err, errAnotherDevice) {
+		if err := n.follow(ctx, hub); err != nil {
+			return err
+		}
+		connection, device, err = hub.dial(ctx)
+	}
 	if err != nil {
 		return err
 	}
@@ -173,6 +181,10 @@ func (n *Node) connect(ctx context.Context) error {
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
+		n.remember(ctx, hub, device)
+		return nil
+	})
+	group.Go(func() error {
 		announced := &announcer{node: n, hub: reached, run: runs.start}
 		return announced.keep(ctx)
 	})
@@ -182,7 +194,7 @@ func (n *Node) connect(ctx context.Context) error {
 func (n *Node) meet(device string, unlink context.CancelCauseFunc) bool {
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
-	if n.hub.device != "" && n.hub.device != device {
+	if !n.hub.agrees(device) {
 		return false
 	}
 	n.linkedTo, n.unlink = device, unlink
@@ -192,7 +204,7 @@ func (n *Node) meet(device string, unlink context.CancelCauseFunc) bool {
 func (n *Node) isAgreed(device string) bool {
 	n.mutex.Lock()
 	defer n.mutex.Unlock()
-	return n.hub.device == "" || n.hub.device == device
+	return n.hub.agrees(device)
 }
 
 func (n *Node) handlers(hub Caller) map[string]nodelink.Handler {

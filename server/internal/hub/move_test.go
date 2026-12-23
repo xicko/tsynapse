@@ -24,6 +24,9 @@ func TestANewServerGoesOnFromTheCopyOnAnotherComputer(t *testing.T) {
 	content := movie()
 	id := old.keepFile(t, content)
 	coretest.WantStatus(t, old.send(t, owner, http.MethodPost, "/notes", `{"body":"remember the milk"}`), http.StatusCreated)
+	if _, err := old.pool.Exec(t.Context(), "UPDATE hub_identity SET signing_seed = sha256('a key')"); err != nil {
+		t.Fatal(err)
+	}
 	name := old.save(t)
 	copied := old.wantCopy(t, folder, name)
 	unlink()
@@ -46,6 +49,11 @@ func TestANewServerGoesOnFromTheCopyOnAnotherComputer(t *testing.T) {
 	place := backup.Place{DatabaseURL: pool.Config().ConnString(), FilesDir: filesDir}
 	if _, err := backup.Restore(t.Context(), place, &exported, backup.Options{Replace: true}); err != nil {
 		t.Fatal(err)
+	}
+
+	var hasKey bool
+	if err := pool.QueryRow(t.Context(), "SELECT signing_seed = sha256('a key') FROM hub_identity").Scan(&hasKey); err != nil || !hasKey {
+		t.Fatalf("the new server has the key of the hub: %t, %v", hasKey, err)
 	}
 
 	moved := startLivingHub(t, pool, filesDir)

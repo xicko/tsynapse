@@ -63,3 +63,6 @@ ON CONFLICT (node_id, capability) DO NOTHING;
 
 -- name: RemoveGrant :execrows
 DELETE FROM node_grants WHERE node_id = $1 AND capability = $2;
+
+-- name: KeepHubKey :one
+UPDATE hub_identity SET signing_seed = coalesce(signing_seed, @fresh::bytea) RETURNING signing_seed;

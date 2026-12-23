@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/succession"
 )
 
 const (
@@ -107,7 +108,7 @@ func (c Computer) isAnotherHub(values map[string]string, options Options) bool {
 		return false
 	}
 	if values[deviceSetting] != "" && options.HubDevice != "" {
-		return values[deviceSetting] != options.HubDevice
+		return !succession.Read(c.folder(), values[deviceSetting]).IsAt(options.HubDevice)
 	}
 	return values[hubSetting] != options.Hub
 }

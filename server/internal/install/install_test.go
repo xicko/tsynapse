@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
+	"github.com/xicko/tsynapse/server/internal/node/succession"
 )
 
 var ourHub = Options{Hub: hubAddress, HubDevice: hubDevice}
@@ -360,6 +361,23 @@ func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
 	}
 	if _, err := os.Stat(laptop.programs); !os.IsNotExist(err) {
 		t.Fatalf("the program folder was left behind: %v", err)
+	}
+}
+
+func TestAHubThatMovedKeepsWhatItMayDo(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal"})
+	moved := succession.Hub{Device: hubDevice, PublicKey: []byte("a key"), MovedTo: "nNEW2CNTRL"}
+	if err := succession.Write(laptop.folder(), moved); err != nil {
+		t.Fatal(err)
+	}
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nNEW2CNTRL"})
+	if values := laptop.values(t); values[capabilitiesSetting] != "wake,terminal" || values[deviceSetting] != "nNEW2CNTRL" {
+		t.Fatalf("the settings are %v", values)
+	}
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"})
+	if values := laptop.values(t); values[capabilitiesSetting] != "wake" {
+		t.Fatalf("a stranger may use %v", values)
 	}
 }
 

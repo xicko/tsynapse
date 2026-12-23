@@ -675,6 +675,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/hub-proof': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Prove to a computer that this is still its hub, also on a new server */
+    readonly get: operations['prove-hub'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/install-commands': {
     readonly parameters: {
       readonly query?: never;
@@ -2004,6 +2021,13 @@ export interface components {
       /** @description The release that the programs belong to */
       readonly version: string;
     };
+    readonly Proof: {
+      /** @description The Tailscale id of the computer that the hub runs on */
+      readonly device: string;
+      /** @description The key of this hub. It stays the same on a new server */
+      readonly publicKey: string;
+      readonly signature: string;
+    };
     readonly PushTokenInputBody: {
       /**
        * @description What the app can show: notifications that the system draws, which is the default, or data that it draws itself
@@ -2260,6 +2284,7 @@ export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
+export type Proof = components['schemas']['Proof'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
@@ -3708,6 +3733,38 @@ export interface operations {
         };
         content: {
           readonly 'application/octet-stream': string;
+        };
+      };
+    };
+  };
+  readonly 'prove-hub': {
+    readonly parameters: {
+      readonly query: {
+        /** @description 32 bytes by chance, that the hub signs together with the id of its computer */
+        readonly challenge: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Proof'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
         };
       };
     };

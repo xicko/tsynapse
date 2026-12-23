@@ -2492,6 +2492,30 @@
         ],
         "type": "object"
       },
+      "Proof": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "description": "The Tailscale id of the computer that the hub runs on",
+            "type": "string"
+          },
+          "publicKey": {
+            "contentEncoding": "base64",
+            "description": "The key of this hub. It stays the same on a new server",
+            "type": "string"
+          },
+          "signature": {
+            "contentEncoding": "base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "publicKey",
+          "signature"
+        ],
+        "type": "object"
+      },
       "PushTokenInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5089,6 +5113,51 @@
         "summary": "Download a file",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/hub-proof": {
+      "get": {
+        "operationId": "prove-hub",
+        "parameters": [
+          {
+            "description": "32 bytes by chance, that the hub signs together with the id of its computer",
+            "explode": false,
+            "in": "query",
+            "name": "challenge",
+            "required": true,
+            "schema": {
+              "description": "32 bytes by chance, that the hub signs together with the id of its computer",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proof"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Prove to a computer that this is still its hub, also on a new server",
+        "tags": [
+          "nodes"
         ]
       }
     },

@@ -158,6 +158,17 @@ func (q *Queries) HasLinked(ctx context.Context, id string) (bool, error) {
 	return exists, err
 }
 
+const keepHubKey = `-- name: KeepHubKey :one
+UPDATE hub_identity SET signing_seed = coalesce(signing_seed, $1::bytea) RETURNING signing_seed
+`
+
+func (q *Queries) KeepHubKey(ctx context.Context, fresh []byte) ([]byte, error) {
+	row := q.db.QueryRow(ctx, keepHubKey, fresh)
+	var signing_seed []byte
+	err := row.Scan(&signing_seed)
+	return signing_seed, err
+}
+
 const listClaimedNames = `-- name: ListClaimedNames :many
 SELECT name, node_id FROM trusted_node_names
 `

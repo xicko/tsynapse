@@ -69,6 +69,7 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 func link(ctx context.Context, settings config.Node, input io.Reader, output io.Writer, logger *slog.Logger) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
+	settings.StateDir = configFolder()
 	here := &computer{settings: settings, output: output, logger: logger}
 	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
 	if settings.StopWithInput {
