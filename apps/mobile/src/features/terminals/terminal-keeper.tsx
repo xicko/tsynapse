@@ -7,8 +7,6 @@ import { useStream, useStreamUrl } from './connection/use-stream';
 import { likelySize } from './terminal-store';
 import { useTerminalExists } from './terminals-queries';
 
-const ignore = () => undefined;
-
 type TerminalKeeperProps = {
   readonly terminalId: Terminal['id'];
   readonly onEnd: () => void;
@@ -18,9 +16,14 @@ export function TerminalKeeper({ terminalId, onEnd }: TerminalKeeperProps) {
   const url = useStreamUrl(terminalId);
   const stillExists = useTerminalExists(terminalId);
   const window = useWindowDimensions();
-  const [connection] = useState(() =>
-    createTerminalConnection(url, { stillExists, onReplay: ignore, onOutput: ignore }),
-  );
+  const [connection] = useState(() => {
+    const kept = createTerminalConnection(url, {
+      stillExists,
+      onReplay: () => undefined,
+      onOutput: (stream, bytes) => kept.acknowledge(stream, bytes.length),
+    });
+    return kept;
+  });
   const start = useEffectEvent(() => connection.start(likelySize(window)));
   useStream(connection, onEnd);
 
