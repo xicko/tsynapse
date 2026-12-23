@@ -34,6 +34,7 @@ type Executor struct {
 	batchSize *batchSize
 	batched   *rate.Limiter
 	turns     *rate.Limiter
+	health    *health
 	logger    *slog.Logger
 }
 
@@ -53,6 +54,7 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		batchSize: newBatchSize(),
 		batched:   rate.NewLimiter(rate.Every(betweenBatched), mostBatchedAtOnce),
 		turns:     rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
+		health:    newHealth(wallClock),
 		logger:    logger,
 	}
 }
@@ -108,14 +110,19 @@ func (e *Executor) Watch(ctx context.Context) {
 	keeping.Go(func() { e.outbox.keepSaving(ctx) })
 
 	state := &sourceState{capability: e.Capability(), logger: e.logger}
+	works := func() {
+		state.works()
+		e.health.works()
+	}
 	delay := firstDelay
 	for ctx.Err() == nil {
 		started := time.Now()
-		reason := e.source.watch(ctx, state.works, e.accept)
+		reason := e.source.watch(ctx, works, e.accept)
 		if ctx.Err() != nil {
 			return
 		}
 		state.failed(reason)
+		e.health.failed()
 		if time.Since(started) > stableAfter {
 			delay = firstDelay
 		}

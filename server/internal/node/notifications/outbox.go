@@ -59,7 +59,7 @@ type outbox struct {
 	hub      string
 	queue    string
 	sequence int64
-	leftOut  int
+	leftOut  int64
 	disk     disk
 }
 
@@ -93,9 +93,13 @@ func (o *outbox) batch(most int) nodelink.MirrorBatch {
 	defer o.mutex.Unlock()
 	o.dropOld()
 	if len(o.entries) == 0 {
-		return nodelink.MirrorBatch{}
+		return nodelink.MirrorBatch{QueueID: o.queue, MirrorReport: nodelink.MirrorReport{LeftOut: o.leftOut}}
 	}
-	batch := nodelink.MirrorBatch{QueueID: o.entries[0].queue}
+	oldest := o.entries[0]
+	batch := nodelink.MirrorBatch{QueueID: oldest.queue, MirrorReport: nodelink.MirrorReport{WaitingSince: &oldest.storedAt}}
+	if oldest.queue == o.queue {
+		batch.LeftOut = o.leftOut
+	}
 	size := 0
 	for _, entry := range o.entries {
 		size += entry.size
@@ -246,7 +250,13 @@ func (o *outbox) countLeftOut(count int) {
 	if count > 0 && o.leftOut == 0 {
 		o.logger.Warn("too many notifications wait for the hub, the oldest are left out")
 	}
-	o.leftOut += count
+	o.leftOut += int64(count)
+}
+
+func (o *outbox) leftOutSoFar() int64 {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	return o.leftOut
 }
 
 func signal(news chan struct{}) {

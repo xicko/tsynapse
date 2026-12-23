@@ -24,10 +24,11 @@ var errNothingSettled = errors.New("the hub took none of the notifications")
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	e.outbox.linkedTo(node.HubOf(hub))
+	e.health.forgetReport()
 	deliver, oldHub := e.deliverBatch, false
 	delay := firstDelay
 	problem := ""
-	for e.waitForWork(ctx) {
+	for e.waitForWork(ctx, oldHub) {
 		err := deliver(ctx, hub)
 		if err == nil {
 			delay, problem = firstDelay, ""
@@ -47,24 +48,31 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	return nil
 }
 
-func (e *Executor) waitForWork(ctx context.Context) bool {
+func (e *Executor) waitForWork(ctx context.Context, oldHub bool) bool {
 	for ctx.Err() == nil {
-		if !e.outbox.isEmpty() {
+		if !e.outbox.isEmpty() || (!oldHub && e.hasNews()) {
 			return true
 		}
 		select {
 		case <-ctx.Done():
 		case <-e.outbox.added:
+		case <-e.health.changed:
+		case <-time.After(newsInterval):
 		}
 	}
 	return false
 }
 
+func (e *Executor) hasNews() bool {
+	return e.health.hasNews(e.outbox.leftOutSoFar())
+}
+
 func (e *Executor) deliverBatch(ctx context.Context, hub node.Caller) error {
 	batch := e.outbox.batch(e.batchSize.next)
-	if len(batch.Items) == 0 {
+	if len(batch.Items) == 0 && !e.hasNews() {
 		return nil
 	}
+	batch.State = e.health.state()
 	if err := e.batched.WaitN(ctx, len(batch.Items)); err != nil {
 		return err
 	}
@@ -74,6 +82,10 @@ func (e *Executor) deliverBatch(ctx context.Context, hub node.Caller) error {
 	var receipt nodelink.MirrorReceipt
 	if err := hub.Call(ctx, nodelink.MethodNotificationsMirrorBatch, batch, &receipt); err != nil {
 		return e.afterFailure(batch, err)
+	}
+	e.health.reports(batch.MirrorReport)
+	if len(batch.Items) == 0 {
+		return nil
 	}
 	if receipt.LastSequence < batch.Items[0].Sequence {
 		return errNothingSettled
@@ -91,7 +103,7 @@ func (e *Executor) afterFailure(batch nodelink.MirrorBatch, reason error) error 
 	isRefusal := errors.As(reason, &refusal)
 	aboutTheContent := isRefusal && (refusal.Code == nodelink.CodeInvalid || refusal.Code == nodelink.CodeInternal)
 	switch {
-	case isRefusal && !aboutTheContent:
+	case len(batch.Items) == 0, isRefusal && !aboutTheContent:
 		return reason
 	case len(batch.Items) == 1:
 		return e.refused(batch, reason)

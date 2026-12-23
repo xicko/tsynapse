@@ -52,7 +52,7 @@ func TestTheOutboxKeepsThousandsAndThenTheNewest(t *testing.T) {
 	if len(kept) < 1_500 || kept[len(kept)-1] != "2999" || kept[0] != strconv.Itoa(3_000-len(kept)) || box.bytes > mostBytes {
 		t.Fatalf("kept %d from %s to %s with %d bytes", len(kept), kept[0], kept[len(kept)-1], box.bytes)
 	}
-	if box.leftOut != 3_000-len(kept) {
+	if box.leftOut != int64(3_000-len(kept)) {
 		t.Fatalf("counted %d left out of 3000, kept %d", box.leftOut, len(kept))
 	}
 }
