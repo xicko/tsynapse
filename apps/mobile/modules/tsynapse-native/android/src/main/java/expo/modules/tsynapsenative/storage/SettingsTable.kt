@@ -20,6 +20,7 @@ internal object SettingName {
   const val QUEUE_OF_HUB_UNTIL = "queue-of-hub-until"
   const val MIRRORS_SINCE = "mirrors-since"
   const val REPORT_SENT = "report-sent"
+  const val FACTS_SENT = "facts-sent"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

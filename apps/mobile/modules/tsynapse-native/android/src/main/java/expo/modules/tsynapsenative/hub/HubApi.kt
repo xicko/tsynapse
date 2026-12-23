@@ -41,6 +41,9 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   suspend fun reportBattery(hubUrl: String, deviceId: String, battery: Battery): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "battery")) { put(json(battery.toJson())) }
 
+  suspend fun reportFacts(hubUrl: String, deviceId: String, facts: String): HubAnswer =
+    send(hubUrl, listOf("devices", deviceId, "facts")) { put(json(facts)) }
+
   suspend fun mirror(hubUrl: String, deviceId: String, notification: String): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "notifications")) { post(json(notification)) }
 

@@ -7,6 +7,7 @@ import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
 import expo.modules.tsynapsenative.storage.SettingName.DEVICE_ID
+import expo.modules.tsynapsenative.storage.SettingName.FACTS_SENT
 import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
@@ -23,7 +24,7 @@ internal enum class Connection(val value: String) {
 
 private const val MOST_OPENED_MESSAGES = 100
 
-private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT, REPORT_SENT)
+private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT, REPORT_SENT, FACTS_SENT)
 
 internal class ServiceSettings(
   private val database: ServiceDatabase,
@@ -82,6 +83,14 @@ internal class ServiceSettings(
 
   fun rememberPushToken(hubUrl: String, deviceId: String, fingerprint: String) =
     ifStillUsing(hubUrl) { saveSetting(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint)) }
+
+  fun hasSentFacts(facts: String, notBefore: Long, notAfter: Long): Boolean {
+    val sent = database.readableDatabase.readSetting(FACTS_SENT) ?: return false
+    return sent.substringAfter(' ') == facts && (sent.substringBefore(' ').toLongOrNull() ?: 0) in notBefore..notAfter
+  }
+
+  fun rememberFacts(hubUrl: String, facts: String, sentAt: Long) =
+    ifStillUsing(hubUrl) { saveSetting(FACTS_SENT, "$sentAt $facts") }
 
   fun forgetSentPushToken() {
     database.writableDatabase.forgetSetting(PUSH_SENT)

@@ -1,0 +1,86 @@
+package expo.modules.tsynapsenative.device
+
+import expo.modules.tsynapsenative.testing.Fixture
+import expo.modules.tsynapsenative.testing.TestHub
+import expo.modules.tsynapsenative.testing.context
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+class FactsReporterTest {
+  private val fixture = Fixture()
+  private var now = 1_767_323_045_678
+  private var facts = PhoneFacts("phone", "Google Example Phone", "Android 16", "My phone", "1.2.0")
+  private val reporter = FactsReporter(fixture.settings, fixture.link, { now }) { facts }
+
+  @After
+  fun close() = fixture.close()
+
+  private fun report() = runBlocking { reporter.report() }
+
+  private fun received() = fixture.hub.requests.filter { it.path.endsWith("/facts") }
+
+  @Test
+  fun `says what the phone is, once`() {
+    assertTrue(report())
+    val request = received().single()
+    assertEquals("PUT /api/v1/devices/phone-1/facts", "${request.method} ${request.path}")
+    assertEquals("Google Example Phone", request.json.getString("model"))
+    assertEquals("Android 16", request.json.getString("system"))
+    assertEquals(5, request.json.length())
+    assertTrue(report())
+    assertEquals(1, received().size)
+  }
+
+  @Test
+  fun `says it again after a change, after a day, and when the clock went back`() {
+    report()
+    facts = facts.copy(system = "Android 17")
+    report()
+    assertEquals("Android 17", received().last().json.getString("system"))
+    now += TimeUnit.DAYS.toMillis(1) + 1
+    report()
+    assertEquals(3, received().size)
+    now -= TimeUnit.DAYS.toMillis(30)
+    report()
+    assertEquals(4, received().size)
+  }
+
+  @Test
+  fun `an older hub is asked once a day`() {
+    fixture.hub.respond = { if (it.path.endsWith("/facts")) TestHub.problem(404) else null }
+    assertTrue(report())
+    assertTrue(report())
+    assertEquals(1, received().size)
+  }
+
+  @Test
+  fun `a hub that is away gets it later`() {
+    fixture.hub.close()
+    assertFalse(report())
+  }
+
+  @Test
+  fun `the maker is not said twice`() {
+    assertEquals("Google Example Phone", PhoneFacts.modelOf("Google", "Example Phone"))
+    assertEquals("Acme AB-C100", PhoneFacts.modelOf("acme", "AB-C100"))
+    assertEquals("Acme 8", PhoneFacts.modelOf("acme", "Acme 8"))
+    assertEquals("Example Phone", PhoneFacts.modelOf("", "Example Phone"))
+  }
+
+  @Test
+  @Config(qualifiers = "sw411dp")
+  fun `a small screen is a phone`() = assertEquals("phone", PhoneFacts.read(context).kind)
+
+  @Test
+  @Config(qualifiers = "sw720dp")
+  fun `a large screen is a tablet`() = assertEquals("tablet", PhoneFacts.read(context).kind)
+}

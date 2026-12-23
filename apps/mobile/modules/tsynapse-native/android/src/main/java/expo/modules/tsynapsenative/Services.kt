@@ -7,6 +7,8 @@ import expo.modules.tsynapsenative.battery.BatteryReporter
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.Tailscale
+import expo.modules.tsynapsenative.device.FactsReporter
+import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.NetworkWatch
@@ -81,6 +83,7 @@ internal class Services(
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
+  val facts = FactsReporter(settings, hub) { PhoneFacts.read(context) }
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
     settings = settings,
