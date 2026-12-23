@@ -34,6 +34,7 @@ type courier struct {
 	lanes    *lanes
 	shelf    *shelf
 	mirrored *rate.Limiter
+	outcomes *outcomes
 
 	withdrawals *withdrawals
 
@@ -41,8 +42,8 @@ type courier struct {
 	left  []leftMessage
 }
 
-func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare("")}
+func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare(""), outcomes: &outcomes{}}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -95,6 +96,7 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		}
 		next.attempts++
 		err := send(next)
+		c.outcomes.note(key.provider, err, c.now())
 		if err == nil {
 			failures = 0
 			continue

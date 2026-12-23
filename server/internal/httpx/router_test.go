@@ -202,3 +202,24 @@ func TestGuards(t *testing.T) {
 		})
 	}
 }
+
+func TestEveryKnownCallerIsNoted(t *testing.T) {
+	var heard []string
+	for _, login := range []string{"me@example.com", "other@example.com"} {
+		handler, _ := NewRouter(Options{
+			Version:      "test",
+			Logger:       slog.New(slog.DiscardHandler),
+			Resolver:     identity.Fixed{Caller: identity.Caller{Login: login, DeviceID: "phone of " + login}},
+			Policy:       identity.Policy{Logins: []string{"me@example.com"}},
+			AllowedHosts: []string{"hub"},
+			Modules:      []core.Module{probe{}},
+			Heard:        func(deviceID string) { heard = append(heard, deviceID) },
+		})
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/probe", nil)
+		request.Host = "hub"
+		handler.ServeHTTP(httptest.NewRecorder(), request)
+	}
+	if want := []string{"phone of me@example.com"}; !slices.Equal(heard, want) {
+		t.Fatalf("heard %q, want %q", heard, want)
+	}
+}

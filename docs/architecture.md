@@ -198,6 +198,12 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | Kind | Found when |
 | --- | --- |
 | `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
+| `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one |
+| `files-folder` | the folder for files cannot be opened, or it belongs to another database |
+| `push` | Firebase or ntfy refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
+| `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
+| `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
+| `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
 
 ## What a device is

@@ -131,6 +131,17 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 	}
 }
 
+func noteCallers(note func(deviceID string)) handlerFunc {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+			if caller, found := identity.FromContext(request.Context()); found && note != nil {
+				note(caller.DeviceID)
+			}
+			next.ServeHTTP(response, request)
+		})
+	}
+}
+
 func hostName(host string) string {
 	if name, _, err := net.SplitHostPort(host); err == nil {
 		host = name

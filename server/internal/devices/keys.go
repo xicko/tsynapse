@@ -21,12 +21,6 @@ const (
 
 var keyWarnings = []time.Duration{14 * day, 3 * day, day}
 
-func (s *Service) Checks() []core.Check {
-	return []core.Check{
-		{Kind: keyKind, Label: "A Tailscale key expires", Once: true, Look: s.lookAtKeys},
-	}
-}
-
 func (s *Service) lookAtKeys(ctx context.Context) ([]core.Finding, error) {
 	hub := s.hubDevice.Load()
 	if hub == nil {

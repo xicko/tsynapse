@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -49,6 +50,7 @@ type Hub struct {
 	events   *events.Hub
 	modules  []core.Module
 	care     *care.Service
+	heard    func(deviceID string)
 	logger   *slog.Logger
 }
 
@@ -87,7 +89,11 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
 	notificationsService := notifications.New(dependencies)
-	h.care = care.New(dependencies, devicesService.Checks())
+	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, filesService, notificationsService})
+	h.care = care.New(dependencies, slices.Concat(
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(),
+	))
+	h.heard = devicesService.Heard
 
 	return []core.Module{
 		settingsService,
@@ -116,6 +122,7 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 		Events:         h.events,
 		Health:         health.Routes(func(ctx context.Context) error { return h.database.Ping(ctx) }, h.logger),
 		Modules:        h.modules,
+		Heard:          h.heard,
 	}
 	if h.config.WebDir != "" {
 		options.Web = web.Handler(os.DirFS(h.config.WebDir))

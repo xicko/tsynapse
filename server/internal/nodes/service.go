@@ -25,6 +25,7 @@ type Service struct {
 	trust        trust
 	turns        *turns
 	rivals       *rivals
+	unlinked     core.Lasting
 }
 
 func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []core.LinkModule) *Service {

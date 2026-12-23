@@ -27,6 +27,7 @@ type Options struct {
 	Health         func(chi.Router)
 	Web            http.Handler
 	Modules        []core.Module
+	Heard          func(deviceID string)
 }
 
 func NewRouter(options Options) (http.Handler, huma.API) {
@@ -42,6 +43,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			checkHost(options.AllowedHosts),
 			checkOrigin(options.AllowedOrigins),
 			authenticate(options.Resolver, options.Policy, options.Logger),
+			noteCallers(options.Heard),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {
 			api = humachi.New(versioned, apiConfig(options.Version, options.Logger))

@@ -1,0 +1,60 @@
+package nodes
+
+import (
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+func (h *harness) looked() map[string]core.Finding {
+	h.t.Helper()
+	findings, err := h.service.Checks()[0].Look(h.t.Context())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	found := map[string]core.Finding{}
+	for _, finding := range findings {
+		found[finding.DeviceID] = finding
+	}
+	return found
+}
+
+func TestAComputerThatIsOnWithoutItsNodeIsFound(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	now := time.Now()
+	h.fixture.Dependencies.Now = func() time.Time { return now }
+	h.restart()
+	h.fixture.Devices.Items = []core.Device{{ID: laptop.DeviceID, Name: laptop.DeviceName, Online: true}}
+	node := h.link(laptop)
+	if finding := h.looked()[laptop.DeviceID]; finding.Level != 0 || finding.Keeps != 0 {
+		t.Fatalf("a linked computer gives %+v", finding)
+	}
+
+	node.unlink()
+	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	if finding := h.looked()[laptop.DeviceID]; finding.Level != 0 || finding.Keeps != 1 {
+		t.Fatalf("just after the end it gives %+v", finding)
+	}
+	now = now.Add(unlinkedAfter)
+	if finding := h.looked()[laptop.DeviceID]; finding.Level != 1 || finding.Title != "laptop is on, but tsynapse does not run there" {
+		t.Fatalf("after a while it gives %+v", finding)
+	}
+}
+
+func TestAComputerThatIsOffIsNoProblem(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	now := time.Now()
+	h.fixture.Dependencies.Now = func() time.Time { return now }
+	h.restart()
+	h.fixture.Devices.Items = []core.Device{{ID: laptop.DeviceID, Name: laptop.DeviceName}}
+	h.link(laptop).unlink()
+	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	h.looked()
+	now = now.Add(48 * time.Hour)
+	if found := h.looked(); len(found) != 0 {
+		t.Fatalf("found %v", found)
+	}
+}

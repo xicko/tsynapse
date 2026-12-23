@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,7 +44,9 @@ type Service struct {
 	pace         pace
 	fcmAddress   string
 	arrived      chan struct{}
-	ledger       *ledger
+	outcomes     *outcomes
+	fcm          atomic.Pointer[fcmSender]
+	keysProblem  error
 	mutex        sync.Mutex
 	waiting      line
 	withdrawn    []string
@@ -62,7 +65,8 @@ func New(dependencies core.Dependencies) *Service {
 		pace:         defaultPace,
 		fcmAddress:   fcmAddress,
 		arrived:      make(chan struct{}, 1),
-		ledger:       newLedger(dependencies.Now),
+		outcomes:     &outcomes{},
+		keysProblem:  err,
 	}
 }
 
@@ -208,13 +212,15 @@ func (s *Service) configured() bool {
 func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*courier, error) {
 	settings := s.dependencies.Config
 	client := newClient(s.pace.timeout)
-	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
+	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, stopping)
+	made.outcomes = s.outcomes
 	if settings.FCMCredentialsFile != "" {
 		sender, err := openFCM(work, client, s.fcmAddress, settings.FCMCredentialsFile)
 		if err != nil {
 			return nil, fmt.Errorf("read TSYN_FCM_CREDENTIALS_FILE: %w", err)
 		}
 		made.fcm = sender
+		s.fcm.Store(sender)
 	}
 	if settings.NtfyURL != "" || settings.NtfyTopic != "" {
 		sender, err := openNtfy(client, settings.NtfyURL, settings.NtfyTopic, settings.NtfyToken, newPages(s.dependencies.Tailnet, settings.Listen))

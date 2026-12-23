@@ -28,6 +28,10 @@ type Service struct {
 	portsCheckedAt time.Time
 	knownHubID     atomic.Pointer[string]
 	hubDevice      atomic.Pointer[string]
+	syncedAt       atomic.Pointer[time.Time]
+	startedAt      time.Time
+	heard          heard
+	online         core.Lasting
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -38,6 +42,7 @@ func New(dependencies core.Dependencies) *Service {
 		wakeInterval: wakeCheckInterval,
 		wakeStarted:  make(chan struct{}, 1),
 		answers:      answersOnPort,
+		startedAt:    dependencies.Now(),
 	}
 }
 
