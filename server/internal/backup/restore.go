@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -112,7 +113,7 @@ func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, co
 	}
 	tag, err := transaction.Conn().PgConn().CopyFrom(ctx, content, "COPY "+l.tables[index].identifier()+" FROM STDIN")
 	if err != nil {
-		return fmt.Errorf("restore the table %s: %w", tableName, err)
+		return fmt.Errorf("restore the table %s: %w", tableName, cmp.Or(ctx.Err(), err))
 	}
 	l.summary.Rows += tag.RowsAffected()
 	return nil
