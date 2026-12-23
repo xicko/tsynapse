@@ -3,6 +3,7 @@ package wake
 import (
 	"context"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -18,6 +19,7 @@ const (
 )
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	e.askForLocalNetwork(ctx)
 	reports := reporter{executor: e, hub: hub}
 	for {
 		err := reports.report(ctx)
@@ -48,14 +50,11 @@ type reporter struct {
 func (r *reporter) report(ctx context.Context) error {
 	looking, cancel := context.WithTimeout(ctx, lookTimeout)
 	defer cancel()
-	cards, err := r.executor.cards(looking)
+	found, err := r.executor.look(looking)
 	if err != nil {
 		return err
 	}
-	current := nodelink.WakeCards{Cards: make([]nodelink.WakeCard, 0, len(cards))}
-	for _, found := range cards {
-		current.Cards = append(current.Cards, found.report())
-	}
+	current := found.report()
 	if !r.reportedAt.IsZero() && time.Since(r.reportedAt) < repeatAfter && reflect.DeepEqual(current, r.reported) {
 		return nil
 	}
@@ -81,6 +80,19 @@ func (r *reporter) log(ctx context.Context, err error) {
 		r.executor.logger.Warn("report the network cards", "error", err)
 	}
 	r.problem = problem
+}
+
+func (s survey) report() nodelink.WakeCards {
+	report := nodelink.WakeCards{Cards: []nodelink.WakeCard{}}
+	for _, found := range s.usable() {
+		report.Cards = append(report.Cards, found.report())
+	}
+	for _, leading := range s.outlets() {
+		if network := leading.network(); !slices.Contains(report.Networks, network) {
+			report.Networks = append(report.Networks, network)
+		}
+	}
+	return report
 }
 
 func (c card) report() nodelink.WakeCard {

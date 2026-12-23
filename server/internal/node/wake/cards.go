@@ -2,7 +2,6 @@ package wake
 
 import (
 	"bytes"
-	"context"
 	"net"
 	"net/netip"
 	"slices"
@@ -53,14 +52,6 @@ type card struct {
 	medium   nodelink.CardMedium
 	address  net.HardwareAddr
 	networks []localNetwork
-}
-
-func readCards(ctx context.Context) ([]card, error) {
-	found, err := look(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return found.usable(), nil
 }
 
 func (s survey) usable() []card {

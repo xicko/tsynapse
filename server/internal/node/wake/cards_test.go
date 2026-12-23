@@ -244,13 +244,48 @@ func TestParseAddressTable(t *testing.T) {
 
 func TestTheCardsOfThisComputerAreReal(t *testing.T) {
 	t.Parallel()
-	cards, err := readCards(t.Context())
+	seen, err := look(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, found := range cards {
+	for _, found := range seen.usable() {
 		if !isBurnedIn(found.address) || len(found.networks) == 0 || found.networks[0].address.Addr().IsLoopback() {
 			t.Errorf("card = %+v", found)
 		}
+	}
+}
+
+func TestOutletsLeadSomewhereReal(t *testing.T) {
+	t.Parallel()
+	const router = "00:00:5e:00:53:ff"
+	loopback := link(t, 1, "lo", "", "127.0.0.1/8")
+	loopback.flags |= net.FlagLoopback
+	down := link(t, 9, "eth9", "00:00:5e:00:53:09", "192.0.2.9/24")
+	down.flags &^= net.FlagUp
+	found := survey{
+		cards: []hardwareCard{
+			{name: "eth0", address: hardwareAddress(t, "00:00:5e:00:53:01"), links: []int{2, 3}},
+			{name: "virtio", address: hardwareAddress(t, "02:00:5e:00:53:02"), links: []int{4}},
+			{name: "eth9", address: hardwareAddress(t, "00:00:5e:00:53:09"), links: []int{9}},
+		},
+		interfaces: []networkInterface{
+			loopback, down,
+			link(t, 2, "eth0", "00:00:5e:00:53:01"),
+			link(t, 3, "bridge", "00:00:5e:00:53:01", "192.0.2.17/24", "2001:db8::17/64"),
+			link(t, 4, "virtio", "02:00:5e:00:53:02", "198.51.100.17/24"),
+			link(t, 5, "docker0", "02:42:5e:00:53:05", "203.0.113.1/24"),
+			link(t, 6, "container", "02:42:5e:00:53:06", "198.18.0.17/16"),
+			link(t, 7, "tailscale0", "", "100.64.0.1/32"),
+		},
+		gateways:   []gateway{{link: 6, address: netip.MustParseAddr("198.18.0.1")}},
+		neighbours: []neighbour{{link: 6, address: netip.MustParseAddr("198.18.0.1"), hardware: hardwareAddress(t, router)}},
+	}
+	var got []string
+	for _, leading := range found.outlets() {
+		got = append(got, strings.TrimSpace(fmt.Sprintf("%s %s %s", leading.name, leading.address, leading.router)))
+	}
+	want := []string{"bridge 192.0.2.17/24", "virtio 198.51.100.17/24", "container 198.18.0.17/16 " + router}
+	if !slices.Equal(got, want) {
+		t.Fatalf("outlets = %q, want %q", got, want)
 	}
 }

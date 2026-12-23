@@ -85,13 +85,24 @@ type WakeCard struct {
 	Router     string       `json:"router,omitempty"`
 }
 
+type WakeNetwork struct {
+	Prefix netip.Prefix `json:"prefix"`
+	Router string       `json:"router,omitempty"`
+}
+
 type WakeCards struct {
-	Cards []WakeCard `json:"cards"`
+	Cards    []WakeCard    `json:"cards"`
+	Networks []WakeNetwork `json:"networks,omitempty"`
 }
 
 type WakeSend struct {
-	MACAddress   string   `json:"macAddress"`
-	MACAddresses []string `json:"macAddresses,omitempty"`
+	MACAddress   string        `json:"macAddress"`
+	MACAddresses []string      `json:"macAddresses,omitempty"`
+	Networks     []WakeNetwork `json:"networks,omitempty"`
+}
+
+type WakeSent struct {
+	Absent bool `json:"absent,omitempty"`
 }
 
 type ADBDevice struct {

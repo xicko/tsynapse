@@ -2,6 +2,7 @@ package wake
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -60,139 +62,213 @@ func TestAPacketForEveryCard(t *testing.T) {
 	}
 }
 
-func network(t *testing.T, text string) net.Addr {
-	t.Helper()
-	address, parsed, err := net.ParseCIDR(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return &net.IPNet{IP: address, Mask: parsed.Mask}
+func outletOf(name, address, router string) outlet {
+	found := outlet{name: name, address: netip.MustParsePrefix(address)}
+	found.router, _ = net.ParseMAC(router)
+	return found
 }
 
-func TestBroadcastRoutes(t *testing.T) {
+func surveyOf(outlets ...outlet) survey {
+	var found survey
+	for index, wanted := range outlets {
+		found.cards = append(found.cards, hardwareCard{name: wanted.name, links: []int{index}})
+		found.interfaces = append(found.interfaces, networkInterface{index: index, name: wanted.name, flags: ethernet, networks: []netip.Prefix{wanted.address}})
+		if len(wanted.router) > 0 {
+			gate := wanted.address.Masked().Addr().Next()
+			found.gateways = append(found.gateways, gateway{link: index, address: gate})
+			found.neighbours = append(found.neighbours, neighbour{link: index, address: gate, hardware: wanted.router})
+		}
+	}
+	return found
+}
+
+func TestBroadcastAddress(t *testing.T) {
 	t.Parallel()
-	tests := map[string]struct {
-		flags     net.Flags
-		addresses []string
-		want      []string
-	}{
-		"home network":       {ethernet, []string{"192.0.2.17/24", "2001:db8::17/64"}, []string{"192.0.2.17 192.0.2.255:9"}},
-		"wide network":       {ethernet, []string{"198.18.5.6/15"}, []string{"198.18.5.6 198.19.255.255:9"}},
-		"small network":      {ethernet, []string{"192.0.2.17/29"}, []string{"192.0.2.17 192.0.2.23:9"}},
-		"two addresses":      {ethernet, []string{"192.0.2.1/25", "198.51.100.1/24"}, []string{"192.0.2.1 192.0.2.127:9", "198.51.100.1 198.51.100.255:9"}},
-		"only version six":   {ethernet, []string{"2001:db8::17/64"}, nil},
-		"no broadcast room":  {ethernet, []string{"100.64.0.1/32", "192.0.2.0/31"}, nil},
-		"down":               {ethernet &^ net.FlagUp, []string{"192.0.2.17/24"}, nil},
-		"loopback":           {ethernet | net.FlagLoopback, []string{"127.0.0.1/8"}, nil},
-		"tunnel":             {net.FlagUp | net.FlagPointToPoint, []string{"100.64.0.1/10"}, nil},
-		"without an address": {ethernet, nil, nil},
-	}
-	for name, test := range tests {
-		var addresses []net.Addr
-		for _, text := range test.addresses {
-			addresses = append(addresses, network(t, text))
-		}
-		var got []string
-		for _, found := range broadcastRoutes(test.flags, addresses) {
-			got = append(got, found.source.String()+" "+found.destination.String())
-		}
-		if !slices.Equal(got, test.want) {
-			t.Errorf("%s: routes = %q, want %q", name, got, test.want)
+	for address, want := range map[string]string{
+		"192.0.2.17/24": "192.0.2.255", "198.18.5.6/15": "198.19.255.255", "192.0.2.17/29": "192.0.2.23", "192.0.2.1/25": "192.0.2.127",
+	} {
+		if got := outletOf("eth0", address, "").broadcast(); got.String() != want {
+			t.Errorf("%s: broadcast = %s, want %s", address, got, want)
 		}
 	}
 }
 
-func listen(t *testing.T) (*net.UDPConn, route) {
+type networks struct {
+	t         *testing.T
+	listeners map[string]*net.UDPConn
+	broken    map[string]error
+}
+
+func newNetworks(t *testing.T, names ...string) *networks {
 	t.Helper()
-	connection, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
-	if err != nil {
-		t.Fatal(err)
+	found := &networks{t: t, listeners: map[string]*net.UDPConn{}, broken: map[string]error{}}
+	for _, name := range names {
+		listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = listener.Close() })
+		found.listeners[name] = listener
 	}
-	t.Cleanup(func() { _ = connection.Close() })
-	destination := connection.LocalAddr().(*net.UDPAddr).AddrPort()
-	return connection, route{source: netip.MustParseAddr("127.0.0.1"), destination: destination}
+	return found
 }
 
-func send(t *testing.T, executor *Executor, body any) error {
+func (n *networks) open(ctx context.Context, target outlet) (net.Conn, error) {
+	if err := n.broken[target.name]; err != nil {
+		return nil, err
+	}
+	var dialer net.Dialer
+	return dialer.DialContext(ctx, "udp4", n.listeners[target.name].LocalAddr().String())
+}
+
+func (n *networks) received(name string) []byte {
+	n.t.Helper()
+	listener := n.listeners[name]
+	if err := listener.SetReadDeadline(time.Now().Add(50 * time.Millisecond)); err != nil {
+		n.t.Fatal(err)
+	}
+	buffer := make([]byte, 512)
+	length, _, err := listener.ReadFromUDP(buffer)
+	if err != nil {
+		return nil
+	}
+	return buffer[:length]
+}
+
+func (n *networks) executor(system string, outlets ...outlet) *Executor {
+	return &Executor{
+		system: system,
+		look:   func(context.Context) (survey, error) { return surveyOf(outlets...), nil },
+		open:   n.open,
+		logger: slog.New(slog.DiscardHandler),
+	}
+}
+
+func send(t *testing.T, executor *Executor, body any) (nodelink.WakeSent, error) {
 	t.Helper()
 	encoded, err := json.Marshal(body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = executor.Handlers(nil)[nodelink.MethodWakeSend](t.Context(), encoded, nil)
-	return err
+	answer, err := executor.Handlers(nil)[nodelink.MethodWakeSend](t.Context(), encoded, nil)
+	sent, _ := answer.(nodelink.WakeSent)
+	return sent, err
 }
 
-func executorWith(routes []route, err error) *Executor {
-	return &Executor{
-		routes: func() ([]route, error) { return routes, err },
-		logger: slog.New(slog.DiscardHandler),
-	}
+func wakeOn(networks ...nodelink.WakeNetwork) nodelink.WakeSend {
+	return nodelink.WakeSend{MACAddress: macAddress, Networks: networks}
 }
 
-func TestSendReachesEveryNetwork(t *testing.T) {
+func networkOf(address, router string) nodelink.WakeNetwork {
+	return nodelink.WakeNetwork{Prefix: netip.MustParsePrefix(address), Router: router}
+}
+
+func TestPacketsGoOnlyIntoTheNamedNetworks(t *testing.T) {
 	t.Parallel()
-	first, firstRoute := listen(t)
-	second, secondRoute := listen(t)
-	broken := route{source: netip.MustParseAddr("192.0.2.1"), destination: firstRoute.destination}
-	executor := executorWith([]route{broken, firstRoute, secondRoute}, nil)
-	if err := send(t, executor, nodelink.WakeSend{MACAddress: macAddress}); err != nil {
-		t.Fatal(err)
+	const router, otherRouter = "00:00:5e:00:53:ff", "00:00:5e:00:53:fe"
+	home := outletOf("home", "192.0.2.17/24", router)
+	office := outletOf("office", "198.51.100.17/24", otherRouter)
+	quiet := outletOf("quiet", "203.0.113.17/24", "")
+	tests := map[string]struct {
+		request nodelink.WakeSend
+		want    nodelink.WakeSent
+		reached []string
+	}{
+		"any network":    {wakeOn(), nodelink.WakeSent{}, []string{"home", "office", "quiet"}},
+		"one network":    {wakeOn(networkOf("192.0.2.0/24", router)), nodelink.WakeSent{}, []string{"home"}},
+		"two networks":   {wakeOn(networkOf("203.0.113.0/24", ""), networkOf("198.51.100.0/24", otherRouter)), nodelink.WakeSent{}, []string{"office", "quiet"}},
+		"another router": {wakeOn(networkOf("192.0.2.0/24", otherRouter)), nodelink.WakeSent{Absent: true}, nil},
+		"another size":   {wakeOn(networkOf("192.0.2.0/25", router)), nodelink.WakeSent{Absent: true}, nil},
 	}
 	want, err := magicPacket(macAddress)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, listener := range []*net.UDPConn{first, second} {
-		if err := listener.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
-			t.Fatal(err)
-		}
-		buffer := make([]byte, 512)
-		length, _, err := listener.ReadFromUDP(buffer)
-		if err != nil || !bytes.Equal(buffer[:length], want) {
-			t.Fatalf("received %x, %v", buffer[:length], err)
-		}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			networks := newNetworks(t, "home", "office", "quiet")
+			got, err := send(t, networks.executor("linux", home, office, quiet), test.request)
+			if err != nil || got != test.want {
+				t.Fatalf("answer = %+v, %v, want %+v", got, err, test.want)
+			}
+			for name := range networks.listeners {
+				received := networks.received(name)
+				if wanted := slices.Contains(test.reached, name); wanted != bytes.Equal(received, want) || wanted != (received != nil) {
+					t.Errorf("%s received %x", name, received)
+				}
+			}
+		})
+	}
+}
+
+func TestOneWorkingNetworkIsEnough(t *testing.T) {
+	t.Parallel()
+	networks := newNetworks(t, "wired")
+	networks.broken["wireless"] = syscall.ENETDOWN
+	executor := networks.executor("linux", outletOf("wireless", "192.0.2.18/24", ""), outletOf("wired", "192.0.2.17/24", ""))
+	if _, err := send(t, executor, wakeOn()); err != nil {
+		t.Fatal(err)
+	}
+	if networks.received("wired") == nil {
+		t.Fatal("the working network got nothing")
 	}
 }
 
 func TestSendFailures(t *testing.T) {
 	t.Parallel()
-	_, working := listen(t)
-	broken := route{source: netip.MustParseAddr("192.0.2.1"), destination: working.destination}
-	valid := nodelink.WakeSend{MACAddress: macAddress}
+	networks := newNetworks(t, "eth0")
+	networks.broken["down"] = syscall.ENETDOWN
+	networks.broken["denied"] = syscall.EHOSTUNREACH
+	working := networks.executor("linux", outletOf("eth0", "192.0.2.17/24", ""))
+	denied := outletOf("denied", "192.0.2.17/24", "")
+	unread := networks.executor("linux")
+	unread.look = func(context.Context) (survey, error) { return survey{}, errors.New("not permitted") }
 	tests := map[string]struct {
 		executor *Executor
 		body     any
 		code     nodelink.Code
+		message  string
 	}{
-		"not a request": {executorWith([]route{working}, nil), "wake", nodelink.CodeInvalid},
-		"bad address":   {executorWith([]route{working}, nil), nodelink.WakeSend{MACAddress: "nope"}, nodelink.CodeInvalid},
-		"no network":    {executorWith(nil, nil), valid, nodelink.CodeUnavailable},
-		"all broken":    {executorWith([]route{broken, broken}, nil), valid, nodelink.CodeUnavailable},
+		"not a request":      {working, "wake", nodelink.CodeInvalid, "not valid"},
+		"bad address":        {working, nodelink.WakeSend{MACAddress: "nope"}, nodelink.CodeInvalid, "MAC address"},
+		"no network":         {networks.executor("linux"), wakeOn(), nodelink.CodeUnavailable, "no network"},
+		"unreadable":         {unread, wakeOn(), nodelink.CodeUnavailable, "not permitted"},
+		"down":               {networks.executor("darwin", outletOf("down", "192.0.2.17/24", "")), wakeOn(), nodelink.CodeUnavailable, "down"},
+		"denied by macOS":    {networks.executor("darwin", denied), wakeOn(), nodelink.CodeUnavailable, "Privacy & Security > Local Network"},
+		"no route elsewhere": {networks.executor("linux", denied), wakeOn(), nodelink.CodeUnavailable, "could not be sent"},
 	}
 	for name, test := range tests {
-		if err := send(t, test.executor, test.body); !nodelink.HasCode(err, test.code) {
-			t.Errorf("%s: got %v, want %s", name, err, test.code)
+		_, err := send(t, test.executor, test.body)
+		if !nodelink.HasCode(err, test.code) || !strings.Contains(err.Error(), test.message) {
+			t.Errorf("%s: got %v, want %s with %q", name, err, test.code, test.message)
 		}
-	}
-	unlisted := executorWith(nil, errors.New("not permitted"))
-	if err := send(t, unlisted, valid); err == nil {
-		t.Error("a wake without a list of networks succeeded")
-	}
-	if err := unlisted.Available(t.Context()); err == nil {
-		t.Error("the capability is on without a list of networks")
 	}
 }
 
-func TestSystemRoutesNeverUseLoopback(t *testing.T) {
+func TestMacOSIsAskedWithoutSending(t *testing.T) {
 	t.Parallel()
-	routes, err := systemRoutes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, found := range routes {
-		if found.source.IsLoopback() || !found.source.Is4() || found.destination.Port() != 9 {
-			t.Errorf("route = %+v", found)
+	home := outletOf("home", "192.0.2.17/24", "")
+	for system, want := range map[string]int{"darwin": 1, "linux": 0, "windows": 0} {
+		networks := newNetworks(t, "home")
+		opened := 0
+		executor := networks.executor(system, home)
+		executor.open = func(ctx context.Context, target outlet) (net.Conn, error) {
+			opened++
+			return networks.open(ctx, target)
 		}
+		executor.askForLocalNetwork(t.Context())
+		if opened != want || networks.received("home") != nil {
+			t.Errorf("%s: opened %d connections, want %d and no packet", system, opened, want)
+		}
+	}
+	networks := newNetworks(t)
+	networks.broken["home"] = syscall.EHOSTUNREACH
+	var log strings.Builder
+	executor := networks.executor("darwin", home)
+	executor.logger = slog.New(slog.NewTextHandler(&log, nil))
+	executor.askForLocalNetwork(t.Context())
+	if !strings.Contains(log.String(), "Local Network") {
+		t.Errorf("log = %q", log.String())
 	}
 }

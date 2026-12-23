@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/netip"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -39,38 +40,33 @@ func (h *hubOfReports) take(answer error) []nodelink.WakeCards {
 
 type changingCards struct {
 	mutex sync.Mutex
-	cards []card
+	found survey
 	err   error
 }
 
-func (c *changingCards) read(context.Context) ([]card, error) {
+func (c *changingCards) look(context.Context) (survey, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	return c.cards, c.err
+	return c.found, c.err
 }
 
-func (c *changingCards) set(cards []card, err error) {
+func (c *changingCards) set(found survey, err error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	c.cards, c.err = cards, err
+	c.found, c.err = found, err
 }
 
-func oneCard(t *testing.T, address string) []card {
+func oneCard(t *testing.T, address string) survey {
 	t.Helper()
-	return []card{{
-		name:    "eth0",
-		medium:  nodelink.MediumWired,
-		address: hardwareAddress(t, "00:00:5e:00:53:01"),
-		networks: []localNetwork{{
-			address: netip.MustParsePrefix(address),
-			router:  hardwareAddress(t, "00:00:5e:00:53:ff"),
-		}},
-	}}
+	found := surveyOf(outletOf("eth0", address, "00:00:5e:00:53:ff"))
+	found.cards[0].medium = nodelink.MediumWired
+	found.cards[0].address = hardwareAddress(t, "00:00:5e:00:53:01")
+	return found
 }
 
 func startReporting(t *testing.T, cards *changingCards, hub *hubOfReports) <-chan error {
 	t.Helper()
-	executor := &Executor{cards: cards.read, logger: slog.New(slog.DiscardHandler)}
+	executor := &Executor{look: cards.look, logger: slog.New(slog.DiscardHandler)}
 	ended := make(chan error, 1)
 	go func() { ended <- executor.Run(t.Context(), hub) }()
 	synctest.Wait()
@@ -80,7 +76,7 @@ func startReporting(t *testing.T, cards *changingCards, hub *hubOfReports) <-cha
 func TestCardsAreReportedOnceUntilTheyChange(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		cards, hub := &changingCards{cards: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
+		cards, hub := &changingCards{found: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
 		startReporting(t, cards, hub)
 		want := nodelink.WakeCard{
 			MACAddress: "00:00:5e:00:53:01", Name: "eth0", Medium: nodelink.MediumWired,
@@ -88,6 +84,8 @@ func TestCardsAreReportedOnceUntilTheyChange(t *testing.T) {
 		}
 		if got := hub.take(nil); len(got) != 1 || len(got[0].Cards) != 1 || got[0].Cards[0] != want {
 			t.Fatalf("reports = %+v, want %+v at once", got, want)
+		} else if reachable := networkOf("192.0.2.0/24", "00:00:5e:00:53:ff"); !slices.Equal(got[0].Networks, []nodelink.WakeNetwork{reachable}) {
+			t.Fatalf("networks = %+v, want %+v", got[0].Networks, reachable)
 		}
 		time.Sleep(50 * time.Minute)
 		synctest.Wait()
@@ -111,7 +109,7 @@ func TestCardsAreReportedOnceUntilTheyChange(t *testing.T) {
 func TestAFailedReportIsRepeatedSoon(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		cards, hub := &changingCards{cards: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
+		cards, hub := &changingCards{found: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
 		hub.take(nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet"))
 		startReporting(t, cards, hub)
 		hub.take(nil)
@@ -120,7 +118,7 @@ func TestAFailedReportIsRepeatedSoon(t *testing.T) {
 		if got := hub.take(nil); len(got) != 1 {
 			t.Fatalf("%d reports after a refused one, want one", len(got))
 		}
-		cards.set(nil, errors.New("not now"))
+		cards.set(survey{}, errors.New("not now"))
 		time.Sleep(time.Hour)
 		cards.set(oneCard(t, "192.0.2.17/24"), nil)
 		time.Sleep(retryInterval)
@@ -134,7 +132,7 @@ func TestAFailedReportIsRepeatedSoon(t *testing.T) {
 func TestAnOldHubIsNotAskedAgain(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		cards, hub := &changingCards{cards: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
+		cards, hub := &changingCards{found: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
 		hub.take(nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown method"))
 		ended := startReporting(t, cards, hub)
 		select {
