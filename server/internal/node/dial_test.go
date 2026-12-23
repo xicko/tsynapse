@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -118,13 +117,22 @@ func TestTheHubCannotSendTheNodeElsewhere(t *testing.T) {
 	}
 }
 
+type endingWriter struct {
+	bytes.Buffer
+	end func()
+}
+
+func (w *endingWriter) Write(line []byte) (int, error) {
+	defer w.end()
+	return w.Buffer.Write(line)
+}
+
 func TestTheReasonForALostLinkIsShort(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	var output bytes.Buffer
+	output := endingWriter{end: cancel}
 	KeepLinked(ctx, &fakeNetwork{}, slog.New(slog.NewJSONHandler(&output, nil)), func(context.Context) error {
-		time.AfterFunc(firstDelay/10, cancel)
 		return errors.New(strings.Repeat("ө", 1<<20))
 	})
 	var entry struct{ Reason string }
