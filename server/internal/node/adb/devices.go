@@ -46,6 +46,7 @@ func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelin
 		return nil, err
 	}
 	if found && device.State == stateReady {
+		e.connections.use(request.Serial)
 		return device, nil
 	}
 	if found {
@@ -64,6 +65,7 @@ func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelin
 	if !found {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", reason(attempt.Output))
 	}
+	e.connections.opened(request.Serial)
 	return device, nil
 }
 

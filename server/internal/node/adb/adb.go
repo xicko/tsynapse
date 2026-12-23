@@ -25,6 +25,8 @@ type Executor struct {
 	logger   *slog.Logger
 	commands slots
 	controls slots
+
+	connections openConnections
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -55,10 +57,6 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	}
 }
 
-func (e *Executor) Run(context.Context, node.Caller) error {
-	return nil
-}
-
 func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.ADBRun
 	if err := json.Unmarshal(body, &request); err != nil {
@@ -74,6 +72,8 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.St
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the timeout is negative")
 	}
 	arguments := append([]string{"-s", request.Serial}, request.Arguments...)
+	e.connections.use(request.Serial)
+	defer e.connections.use(request.Serial)
 	return e.command(ctx, timeoutFor(request.TimeoutMS), request.Input, arguments...)
 }
 
