@@ -1,12 +1,10 @@
 import { Button } from '@tsynapse/ui';
-import { useState } from 'react';
 import { Input, Text, XGroup, YStack } from 'tamagui';
 
 import { useGrowingField } from '@/components/use-growing-field';
-import { failureMessage, fieldErrors } from '@/hub/failure';
 
-import { lengthOf, longestNote, unsentPart } from './note-text';
-import { useSendNote } from './notes-queries';
+import { lengthOf, longestNote } from './note-text';
+import { mostWaiting } from './waiting/waiting-store';
 
 const tallest = 220;
 
@@ -19,25 +17,27 @@ type KeyPress = {
   readonly preventDefault: () => void;
 };
 
-export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
-  const [text, setText] = useState('');
+type NoteComposerProps = {
+  readonly text: string;
+  readonly full: boolean;
+  readonly onChange: (text: string) => void;
+  readonly onSend: (text: string) => void;
+};
+
+function problemOf(length: number, full: boolean): string | undefined {
+  if (length > longestNote) {
+    return `This note has ${length.toLocaleString()} characters. The limit is ${longestNote.toLocaleString()}.`;
+  }
+  return full ? `${mostWaiting} notes already wait for the hub.` : undefined;
+}
+
+export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps) {
   const growing = useGrowingField(text, tallest);
-  const { mutate, isPending, error, reset } = useSendNote();
-  const tooLong = lengthOf(text) > longestNote;
-  const refusal = error ? (fieldErrors(error)['body'] ?? failureMessage(error)) : undefined;
-  const problem = tooLong
-    ? `This note has ${lengthOf(text).toLocaleString()} characters. The limit is ${longestNote.toLocaleString()}.`
-    : refusal;
-  const blocked = isPending || tooLong || !text.trim();
+  const problem = problemOf(lengthOf(text), full);
+  const blocked = problem !== undefined || !text.trim();
 
   const send = () => {
-    if (blocked) return;
-    mutate(text, {
-      onSuccess: () => {
-        setText((typed) => unsentPart(typed, text));
-        onSent();
-      },
-    });
+    if (!blocked) onSend(text);
   };
 
   const sendOnShortcut = (event: KeyPress) => {
@@ -67,10 +67,7 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
           aria-label="Message"
           aria-invalid={problem !== undefined}
           value={text}
-          onChangeText={(typed) => {
-            setText(typed);
-            if (error) reset();
-          }}
+          onChangeText={onChange}
           onKeyPress={sendOnShortcut}
           {...growing}
         />
@@ -81,10 +78,9 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
           borderLeftWidth={0}
           borderColor="$borderColor"
           disabled={blocked}
-          busy={isPending}
           onPress={send}
         >
-          {isPending ? 'Sending…' : 'Send'}
+          Send
         </Button>
       </XGroup>
     </YStack>

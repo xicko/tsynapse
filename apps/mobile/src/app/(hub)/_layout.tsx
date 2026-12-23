@@ -7,6 +7,7 @@ import { ConnectionWatch } from '@/events/connection-watch';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
+import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
@@ -51,6 +52,7 @@ export default function HubLayout() {
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <SheetProvider>
           <TransferRunner />
+          <NoteRunner />
           <ConnectionWatch>
             <WithSidebar>
               <Stack screenOptions={{ ...pageOptions, headerTitleAlign }} screenLayout={StackPage}>

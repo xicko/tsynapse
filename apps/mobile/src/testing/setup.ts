@@ -3,6 +3,7 @@ import { notifyManager, onlineManager } from '@tanstack/react-query';
 import { Dimensions } from 'react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
+import { useWaitingStore } from '@/features/notes/waiting/waiting-store';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { forgetSavedQueries } from '@/saved/saved-queries';
@@ -33,6 +34,7 @@ beforeEach(() => {
   resetBattery();
   onlineManager.setOnline(true);
   useDraftStore.setState({ texts: {} });
+  useWaitingStore.setState({ notes: [], away: false });
   useHubStore.setState(useHubStore.getInitialState(), true);
   useLockStore.setState(useLockStore.getInitialState(), true);
 });

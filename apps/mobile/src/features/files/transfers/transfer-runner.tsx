@@ -1,7 +1,6 @@
-import { onlineManager } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 
+import { onHubBack } from '@/events/on-hub-back';
 import { useHub } from '@/hub/hub-session';
 
 import { isRunning } from './transfer';
@@ -18,20 +17,9 @@ export function TransferRunner() {
 
   useEffect(() => {
     engine.start();
-    const unsubscribe = [
-      events.subscribe(() => {
-        if (events.getStatus() === 'open') engine.wake();
-      }),
-      onlineManager.subscribe((online) => {
-        if (online) engine.wake();
-      }),
-    ];
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') engine.wake();
-    });
+    const unfollow = onHubBack(events, engine.wake);
     return () => {
-      appState.remove();
-      for (const end of unsubscribe) end();
+      unfollow();
       engine.stop();
     };
   }, [engine, events]);

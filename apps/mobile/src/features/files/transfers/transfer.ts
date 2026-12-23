@@ -68,7 +68,7 @@ const runningPhases: ReadonlySet<Phase['name']> = new Set([
   'waiting',
 ]);
 
-export function newId(kind: 'upload' | 'request'): string {
+export function newId(kind: 'upload' | 'request' | 'note'): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `${kind}-${Date.now().toString(36)}-${random}`;
 }

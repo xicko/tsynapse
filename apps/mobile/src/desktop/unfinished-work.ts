@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { findSource } from '@/features/files/on-device/sources';
 import { savedTransfers } from '@/features/files/transfers/saved-transfers';
+import { useWaitingStore } from '@/features/notes/waiting/waiting-store';
 import { holdsTerminal } from '@/features/terminals/connection/held-terminals';
 
 import { hasTypedText } from './typed-text';
@@ -11,8 +12,13 @@ function holdsChosenFile(): boolean {
   return savedTransfers().some(({ kind, id }) => kind === 'upload' && findSource(id) !== undefined);
 }
 
+function holdsUnsentNote(): boolean {
+  return useWaitingStore.getState().notes.some(({ problem }) => problem === undefined);
+}
+
 function askBeforeClosing(event: Event) {
-  if (hasTypedText(document) || holdsChosenFile() || holdsTerminal()) event.preventDefault();
+  const unfinished = [holdsChosenFile, holdsTerminal, holdsUnsentNote];
+  if (hasTypedText(document) || unfinished.some((holds) => holds())) event.preventDefault();
 }
 
 export function useKeepUnfinishedWork(): void {

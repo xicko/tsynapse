@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { setStringAsync } from 'expo-clipboard';
 
+import { savedDrafts, useDraftStore } from '@/drafts/draft-store';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
@@ -12,6 +13,7 @@ import { sheetToClose } from '@/testing/sheet-to-close';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { NotesScreen } from './notes-screen';
+import { savedWaiting, useWaitingStore } from './waiting/waiting-store';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
@@ -104,7 +106,7 @@ test('sends a note once, as it was typed, and empties the field', async () => {
   expect(composer()).toHaveProp('value', '');
 });
 
-test('keeps what is typed while a note is on its way', async () => {
+test('empties the field at once and shows the note until the hub has it', async () => {
   await open();
   const sending = createGate();
   hub.answer('post', '/notes', async (request) => {
@@ -113,11 +115,15 @@ test('keeps what is typed while a note is on its way', async () => {
   });
   type('Note one');
   fireEvent.press(button('Send'));
-  await waitFor(() => expect(button('Sending…')).toBeDisabled());
-  type('Note one\nand two');
+  expect(composer()).toHaveProp('value', '');
+  expect(screen.getByText('Sending…')).toBeOnTheScreen();
+  expect(shown()).toEqual(['Note one', 'Note 4', 'Note 3']);
+  type('Note two');
+  await waitFor(() => expect(sending.wasReached()).toBe(true));
   sending.open();
-  await waitFor(() => expect(composer()).toHaveProp('value', 'and two'));
-  expect(button('Send')).toBeEnabled();
+  await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull());
+  expect(screen.getAllByText('Note one')).toHaveLength(1);
+  expect(composer()).toHaveProp('value', 'Note two');
 });
 
 test('does not send a blank note or one that is too long', async () => {
@@ -133,28 +139,98 @@ test('does not send a blank note or one that is too long', async () => {
   expect(sent()).toEqual([]);
 });
 
-test('shows the reason of the hub at the field and keeps the text', async () => {
-  hub.fail('post', '/notes', 422, {
-    detail: 'validation failed',
-    errors: [{ location: 'body.body', message: 'must not be blank' }],
-  });
+test('shows why the hub refused a note, which can be edited or tried again', async () => {
+  hub.fail('post', '/notes', 422, { detail: 'the note is blank' });
   await open();
   type('\u200b');
   fireEvent.press(button('Send'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('must not be blank');
-  expect(composer()).toHaveProp('value', '\u200b');
-  type('text');
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(await screen.findByRole('alert')).toHaveTextContent('the note is blank');
+  expect(screen.getByText('Not sent')).toBeOnTheScreen();
+  type('more');
+  fireEvent.press(button('Edit'));
+  expect(composer()).toHaveProp('value', '\u200b\nmore');
+  expect(screen.queryByText('Not sent')).toBeNull();
+
+  fireEvent.press(button('Send'));
+  await screen.findByText('Not sent');
+  hub.answer('post', '/notes', store);
+  fireEvent.press(button('Try again'));
+  await waitFor(() => expect(savedWaiting()).toEqual([]));
+  expect(stored[0]?.body).toBe('\u200b\nmore');
 });
 
-test('keeps the text when the hub cannot be reached', async () => {
+test('notes written without the hub go out in order when it is back, each once', async () => {
   await open();
   hub.reachable = false;
-  type('Do not lose me');
+  for (const text of ['Note one', 'Note two', 'Note three']) {
+    type(text);
+    fireEvent.press(button('Send'));
+  }
+  expect(await screen.findAllByText('Waiting for the hub')).toHaveLength(3);
+  expect(shown().slice(0, 3)).toEqual(['Note three', 'Note two', 'Note one']);
+  hub.reachable = true;
+  await hub.connect();
+  await waitFor(() => expect(savedWaiting()).toEqual([]));
+  expect(stored.map(({ body }) => body).slice(0, 3)).toEqual([
+    'Note three',
+    'Note two',
+    'Note one',
+  ]);
+  await waitFor(() => expect(screen.queryByText('Waiting for the hub')).toBeNull());
+});
+
+test('a note that waited while the app was closed is sent at the next start', async () => {
+  await open();
+  hub.reachable = false;
+  type('Note for later');
   fireEvent.press(button('Send'));
-  expect(await screen.findByRole('alert')).toBeOnTheScreen();
-  expect(composer()).toHaveProp('value', 'Do not lose me');
-  expect(button('Send')).toBeEnabled();
+  await screen.findByText('Waiting for the hub');
+  screen.unmount();
+  useWaitingStore.setState({ notes: savedWaiting(), away: false });
+  hub.reachable = true;
+  await open();
+  await waitFor(() => expect(savedWaiting()).toEqual([]));
+  expect(stored[0]?.body).toBe('Note for later');
+});
+
+test('a note whose answer got lost is sent again as the same one', async () => {
+  await open();
+  const keys: (string | null)[] = [];
+  hub.respond('post', '/notes', (request) => {
+    keys.push(request.headers.get('idempotency-key'));
+    if (keys.length === 1) throw new TypeError('Network request failed');
+    return Response.json(store(request));
+  });
+  type('Note once');
+  fireEvent.press(button('Send'));
+  await screen.findByText('Waiting for the hub');
+  await hub.connect();
+  await waitFor(() => expect(savedWaiting()).toEqual([]));
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(/^[0-9A-Za-z_-]{8,64}$/);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+test('a waiting note can be discarded after a question', async () => {
+  await open();
+  hub.reachable = false;
+  type('Note to forget');
+  fireEvent.press(button('Send'));
+  await screen.findByText('Waiting for the hub');
+  fireEvent.press(button('Discard note'));
+  fireEvent.press(await screen.findByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(screen.queryByText('Note to forget')).toBeNull());
+  expect(savedWaiting()).toEqual([]);
+  await sheetToClose('Discard this note?');
+});
+
+test('a note that is not sent yet is in the field again after a restart', async () => {
+  await open();
+  type('Half a thought');
+  screen.unmount();
+  useDraftStore.setState({ texts: savedDrafts() });
+  await open();
+  expect(composer()).toHaveProp('value', 'Half a thought');
 });
 
 test.each([

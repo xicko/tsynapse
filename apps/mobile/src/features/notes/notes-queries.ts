@@ -20,16 +20,6 @@ export function useNotes() {
   });
 }
 
-export function useSendNote() {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  return useSingleMutation({
-    mutationKey: noteKeys.send,
-    mutationFn: (body: string) => unwrap(api.POST('/notes', { body: { body } })),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: noteKeys.list }),
-  });
-}
-
 export function useDeleteNote(noteId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();

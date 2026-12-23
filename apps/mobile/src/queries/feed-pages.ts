@@ -12,6 +12,17 @@ export function olderCursor<Item>(feed: Feed<Item> | undefined): string | undefi
   return feed?.pages.at(-1)?.nextCursor;
 }
 
+export function withNewest<Item extends FeedItem>(feed: Feed<Item>, item: Item): Feed<Item> {
+  const [first, ...older] = feed.pages;
+  if (!first || feedItems(feed).some(({ id }) => id === item.id)) return feed;
+  const items = [
+    ...first.items.filter(({ id }) => id > item.id),
+    item,
+    ...first.items.filter(({ id }) => id < item.id),
+  ];
+  return { pages: [{ ...first, items }, ...older] };
+}
+
 export function joinNewest<Item extends FeedItem>(
   newest: readonly Page<Item>[],
   known: Feed<Item>,

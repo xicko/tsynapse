@@ -10,7 +10,3 @@ export function lengthOf(text: string): number {
 export function isLong(body: string): boolean {
   return body.length > shownCharacters || body.split('\n').length > shownLines;
 }
-
-export function unsentPart(typed: string, sent: string): string {
-  return typed.startsWith(sent) ? typed.slice(sent.length).trimStart() : typed;
-}
