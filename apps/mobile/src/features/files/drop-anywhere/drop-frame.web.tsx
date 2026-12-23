@@ -1,0 +1,66 @@
+import { FolderDown, Send } from '@tamagui/lucide-icons';
+import { Text, View, XStack } from 'tamagui';
+
+import { useDevices } from '@/features/devices/devices-queries';
+
+import { useRecipients } from '../use-recipients';
+
+type Box = {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+};
+
+export type Hovered = { readonly targetId?: string; readonly box?: Box };
+
+const wholeWindow = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 200_000,
+  pointerEvents: 'none',
+} as const;
+const edge = 6;
+
+function useTargetOf(targetId: string | undefined) {
+  const target = useRecipients().find(({ id }) => id === targetId);
+  const device = useDevices().data?.find(({ id }) => id === targetId);
+  if (target) {
+    const later = target.connected ? '' : ', as soon as it is back';
+    return { takes: true, label: `Send to ${target.name}${later}` };
+  }
+  if (!device || device.current) return { takes: false, label: 'Drop to upload' };
+  return { takes: false, label: `Drop to upload. ${device.displayName} takes no files itself` };
+}
+
+export function DropFrame({ targetId, box }: Hovered) {
+  const { takes, label } = useTargetOf(targetId);
+  const Icon = takes ? Send : FolderDown;
+  const place =
+    takes && box
+      ? { l: box.left, t: box.top, width: box.width, height: box.height, rounded: '$5' as const }
+      : { l: edge, t: edge, r: edge, b: edge, rounded: '$6' as const };
+  return (
+    <div style={wholeWindow}>
+      <View position="absolute" borderWidth={2} borderColor="$accentText" {...place} />
+      <XStack position="absolute" l={0} r={0} b={32} justify="center">
+        <XStack
+          theme="accent"
+          role="status"
+          items="center"
+          gap="$2"
+          px="$4"
+          minH={44}
+          maxW="90%"
+          rounded={22}
+          bg="$background"
+        >
+          <Icon size={18} color="$color" />
+          <Text color="$color" fontWeight="600">
+            {label}
+          </Text>
+        </XStack>
+      </XStack>
+    </div>
+  );
+}

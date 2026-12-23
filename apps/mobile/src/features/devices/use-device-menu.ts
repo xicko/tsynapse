@@ -5,6 +5,7 @@ import {
   Pencil,
   Power,
   ScreenShare,
+  Send,
   SlidersHorizontal,
   Terminal,
 } from '@tamagui/lucide-icons';
@@ -13,6 +14,8 @@ import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
+import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
@@ -36,9 +39,16 @@ function whyNotWaked({ current, online }: Device, waking: boolean): string | und
   return waking ? 'It is waking' : undefined;
 }
 
-type Waking = { readonly wake: () => void; readonly waking: boolean };
+type Abilities = {
+  readonly wake: () => void;
+  readonly waking: boolean;
+  readonly takesFiles: boolean;
+};
 
-export function deviceMenu(device: Device, { wake, waking }: Waking): readonly MenuItem[] {
+export function deviceMenu(
+  device: Device,
+  { wake, waking, takesFiles }: Abilities,
+): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
   const remoteDesktop = remoteDesktopOf(device);
@@ -46,6 +56,10 @@ export function deviceMenu(device: Device, { wake, waking }: Waking): readonly M
   const items: MenuItem[] = [
     { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
   ];
+  if (takesFiles) {
+    const run = () => openUploadSheet([], id);
+    items.push({ name: 'send', label: 'Send files', icon: Send, run });
+  }
   if (isAndroid(device) && adbAddress(device)) {
     const run = () => openShell(id);
     items.push({ name: 'shell', label: 'Open shell', icon: Terminal, blocked: offline, run });
@@ -78,5 +92,6 @@ export function deviceMenu(device: Device, { wake, waking }: Waking): readonly M
 }
 
 export function useDeviceMenu(device: Device): readonly MenuItem[] {
-  return deviceMenu(device, useWake(device));
+  const takesFiles = useRecipients().some(({ id }) => id === device.id);
+  return deviceMenu(device, { ...useWake(device), takesFiles });
 }

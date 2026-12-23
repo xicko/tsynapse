@@ -1,15 +1,16 @@
 import { getDocumentAsync } from 'expo-document-picker';
 
 import { digestOf, readPiece } from './digest.web';
+import type { NamedFile } from './dropped-files';
 import type { ChosenFile, UploadSource } from './types';
 
 type ChooseOptions = { readonly multiple: boolean };
 
 const chosen = new Map<string, File>();
 
-export function chosenFrom(file: File): ChosenFile {
+export function chosenFrom(file: File, name = file.name): ChosenFile {
   return {
-    name: file.name,
+    name,
     mediaType: file.type || undefined,
     sizeBytes: file.size,
     keep: (transferId) => {
@@ -19,6 +20,8 @@ export function chosenFrom(file: File): ChosenFile {
     discard: () => undefined,
   };
 }
+
+export const chosenAs = ({ file, name }: NamedFile) => chosenFrom(file, name);
 
 export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly ChosenFile[]> {
   const { assets } = await getDocumentAsync({ multiple, base64: false });

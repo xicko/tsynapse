@@ -2,6 +2,7 @@ import type { Device } from '@tsynapse/api';
 import { Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
+import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { timeAgo } from '@/time/format-time';
 
 import { BatteryMark } from './battery-mark';
@@ -35,7 +36,7 @@ export function DeviceRow(props: DeviceRowProps) {
   const { displayName, battery } = device;
   const warning = keyWarning(device, now);
   return (
-    <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
+    <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={displayName}

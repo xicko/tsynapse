@@ -1,5 +1,5 @@
 import { Upload } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, SearchField, showToast } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -16,7 +16,6 @@ import { GroupedList } from '@/queries/grouped-list';
 import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useNow } from '@/time/use-now';
 
-import { DropZone } from './drop-zone';
 import { FileListRow } from './file-list-row';
 import { FilePage } from './file-page';
 import { FileSpace } from './file-space';
@@ -41,10 +40,6 @@ const noFile = {
 
 const upload = { label: 'Upload files', icon: Upload, onPress: () => openUploadSheet() };
 
-function refuse(problem: string) {
-  showToast({ title: 'Not uploaded', message: problem, tone: 'error' });
-}
-
 export function FilesScreen() {
   const now = useNow();
   const wide = useHasSidebar();
@@ -63,46 +58,44 @@ export function FilesScreen() {
 
   return (
     <View flex={1} bg="$background">
-      <DropZone fill onFiles={openUploadSheet} onRefused={refuse}>
-        <ListAndDetails shown={shown} nothing={noFile} details={(id) => <FilePage fileId={id} />}>
-          <PageColumn kind="list" pb="$2" gap="$3">
-            {selection.choosing ? (
-              <SelectionBar selection={selection} actions={actions} />
-            ) : (
-              <XStack>
-                <SearchField label="Search files" value={typed} onChange={setTyped} />
-              </XStack>
-            )}
-            <FileSpace />
-            <LatestArrival now={now} />
-          </PageColumn>
-          <TransfersPanel />
-          <GroupedList
-            query={files}
-            loading="Loading files…"
-            failed="Could not load files"
-            empty={search ? nothingFound : nothingYet}
-            keyOf={({ id }) => id}
-            renderItem={(file) => (
-              <FileListRow
-                file={file}
-                now={now}
-                shown={isShown(file.id)}
-                selection={selection}
-                selectionActions={selectionMenu(selection, actions)}
-              />
-            )}
-            spareEnd={wide ? 0 : buttonSpace}
-          />
-          {wide ? (
-            <HeaderAction {...upload} />
+      <ListAndDetails shown={shown} nothing={noFile} details={(id) => <FilePage fileId={id} />}>
+        <PageColumn kind="list" pb="$2" gap="$3">
+          {selection.choosing ? (
+            <SelectionBar selection={selection} actions={actions} />
           ) : (
-            <FloatingButtons>
-              <FloatingButton {...upload} />
-            </FloatingButtons>
+            <XStack>
+              <SearchField label="Search files" value={typed} onChange={setTyped} />
+            </XStack>
           )}
-        </ListAndDetails>
-      </DropZone>
+          <FileSpace />
+          <LatestArrival now={now} />
+        </PageColumn>
+        <TransfersPanel />
+        <GroupedList
+          query={files}
+          loading="Loading files…"
+          failed="Could not load files"
+          empty={search ? nothingFound : nothingYet}
+          keyOf={({ id }) => id}
+          renderItem={(file) => (
+            <FileListRow
+              file={file}
+              now={now}
+              shown={isShown(file.id)}
+              selection={selection}
+              selectionActions={selectionMenu(selection, actions)}
+            />
+          )}
+          spareEnd={wide ? 0 : buttonSpace}
+        />
+        {wide ? (
+          <HeaderAction {...upload} />
+        ) : (
+          <FloatingButtons>
+            <FloatingButton {...upload} />
+          </FloatingButtons>
+        )}
+      </ListAndDetails>
     </View>
   );
 }

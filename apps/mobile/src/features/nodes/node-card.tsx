@@ -2,6 +2,7 @@ import type { Node } from '@tsynapse/api';
 import { Card, PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { timeAgo } from '@/time/format-time';
 
 import { capabilityName, sentence, type Lack } from './capabilities';
@@ -30,7 +31,7 @@ function Unavailable({ capability, reason }: Lack) {
 
 export function NodeCard({ node, now }: { readonly node: Node; readonly now: number }) {
   return (
-    <Card>
+    <Card {...takesDropsFor(node.id)}>
       <XStack gap="$3" items="center">
         <PlatformIcon platform={node.os} />
         <YStack flex={1}>

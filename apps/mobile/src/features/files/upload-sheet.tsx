@@ -32,7 +32,9 @@ const shareOfScreen = 0.7;
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'upload-sheet': SheetDefinition<{ payload: readonly ChosenFile[] }>;
+    'upload-sheet': SheetDefinition<{
+      payload: { readonly files: readonly ChosenFile[]; readonly targetId: string | undefined };
+    }>;
   }
 }
 
@@ -123,11 +125,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const { hubUrl } = useHub();
   const engine = useTransferEngine();
   const maxHeight = useSheetScrollLimit(shareOfScreen);
-  const chosen = useChosenFiles(payload ?? []);
+  const chosen = useChosenFiles(payload?.files ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
   const targets = useRecipients();
-  const [firstId] = useState(() => lastTarget(hubUrl));
+  const [firstId] = useState(() => payload?.targetId ?? lastTarget(hubUrl));
   const [targetId, setTargetId] = useState(firstId);
   const target = targets.find(({ id }) => id === targetId);
   const straight = goesStraight(target);
@@ -139,7 +141,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
 
   const upload = () => {
     chosen.send();
-    rememberTarget(hubUrl, targetId);
+    rememberTarget(hubUrl, target?.id);
     void SheetManager.hide(sheetId);
     sendFiles(engine, files, { keepSeconds, recipient: target });
   };

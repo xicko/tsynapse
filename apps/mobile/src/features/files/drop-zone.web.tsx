@@ -1,35 +1,15 @@
 import { FolderDown } from '@tamagui/lucide-icons';
-import { useEffect, useState, type DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import { Text, View } from 'tamagui';
 
 import type { DropZoneProps } from './drop-zone';
 import { carriesFiles, readDrop } from './on-device/dropped-files';
-import { chosenFrom } from './on-device/sources.web';
-
-const filling = {
-  position: 'relative',
-  display: 'flex',
-  flexDirection: 'column',
-  flex: 1,
-  minHeight: 0,
-} as const;
+import { chosenAs } from './on-device/sources.web';
+import { usePastedFiles } from './on-device/use-pasted-files';
 
 const fitting = { position: 'relative' } as const;
 
-function keepPageOpen(event: globalThis.DragEvent) {
-  if (carriesFiles(event.dataTransfer)) event.preventDefault();
-}
-
-function useDropsStayInApp() {
-  useEffect(() => {
-    window.addEventListener('dragover', keepPageOpen);
-    window.addEventListener('drop', keepPageOpen);
-    return () => {
-      window.removeEventListener('dragover', keepPageOpen);
-      window.removeEventListener('drop', keepPageOpen);
-    };
-  }, []);
-}
+const always = () => true;
 
 function DropHint() {
   return (
@@ -53,9 +33,9 @@ function DropHint() {
   );
 }
 
-export function DropZone({ onFiles, onRefused, fill = false, children }: DropZoneProps) {
+export function DropZone({ onFiles, onRefused, children }: DropZoneProps) {
   const [over, setOver] = useState(false);
-  useDropsStayInApp();
+  usePastedFiles(onFiles, always);
 
   const onDragOver = (event: DragEvent) => {
     if (!carriesFiles(event.dataTransfer)) return;
@@ -65,22 +45,20 @@ export function DropZone({ onFiles, onRefused, fill = false, children }: DropZon
   const onDragLeave = ({ currentTarget, relatedTarget }: DragEvent) => {
     if (!(relatedTarget instanceof Node) || !currentTarget.contains(relatedTarget)) setOver(false);
   };
+  const take = async (dropped: DataTransfer) => {
+    const { files, problem } = await readDrop(dropped);
+    if (files.length > 0) onFiles(files.map(chosenAs));
+    if (problem) onRefused(problem);
+  };
   const onDrop = (event: DragEvent) => {
     if (!carriesFiles(event.dataTransfer)) return;
     event.preventDefault();
     setOver(false);
-    const { files, folders } = readDrop(event.dataTransfer);
-    if (folders > 0) onRefused('A folder cannot be uploaded. Drop the files in it instead.');
-    if (files.length > 0) onFiles(files.map(chosenFrom));
+    void take(event.dataTransfer);
   };
 
   return (
-    <div
-      style={fill ? filling : fitting}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-    >
+    <div style={fitting} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {children}
       {over ? <DropHint /> : null}
     </div>

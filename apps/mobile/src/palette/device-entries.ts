@@ -6,6 +6,7 @@ import { pictures } from '@/features/devices/device-mark';
 import { useDevices } from '@/features/devices/devices-queries';
 import { deviceMenu, openDevice } from '@/features/devices/use-device-menu';
 import { useWaker } from '@/features/devices/use-wake';
+import { useRecipients } from '@/features/files/use-recipients';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { likelySize } from '@/features/terminals/terminal-store';
@@ -18,6 +19,7 @@ import type { Entry } from './entry';
 import type { Part } from './part';
 
 const sentences: Readonly<Record<string, string>> = {
+  send: 'Send files to',
   shell: 'Open shell on',
   screen: 'Open the screen of',
   wake: 'Wake',
@@ -40,24 +42,27 @@ function deviceEntry(device: Device): Entry {
 export function useDeviceEntries(): Part {
   const { data = [], isPending, isError } = useDevices();
   const { wake, isWaking } = useWaker();
+  const targets = useRecipients();
   const actionsOf = (device: Device) =>
-    deviceMenu(device, { wake: () => wake(device), waking: isWaking(device) }).flatMap(
-      ({ name, icon, blocked, run }): readonly Entry[] => {
-        const sentence = sentences[name];
-        if (!sentence || !icon) return [];
-        return [
-          {
-            id: `${name} ${device.id}`,
-            kind: 'Action',
-            label: `${sentence} ${device.displayName}`,
-            icon,
-            blocked,
-            staysHere: name === 'wake' || name === 'copy-ip',
-            run,
-          },
-        ];
-      },
-    );
+    deviceMenu(device, {
+      wake: () => wake(device),
+      waking: isWaking(device),
+      takesFiles: targets.some(({ id }) => id === device.id),
+    }).flatMap(({ name, icon, blocked, run }): readonly Entry[] => {
+      const sentence = sentences[name];
+      if (!sentence || !icon) return [];
+      return [
+        {
+          id: `${name} ${device.id}`,
+          kind: 'Action',
+          label: `${sentence} ${device.displayName}`,
+          icon,
+          blocked,
+          staysHere: name === 'wake' || name === 'copy-ip',
+          run,
+        },
+      ];
+    });
   const entries = [...data.map(deviceEntry), ...data.flatMap(actionsOf)];
   return { entries, isPending, isError };
 }

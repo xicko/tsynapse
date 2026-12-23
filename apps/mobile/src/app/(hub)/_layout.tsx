@@ -9,6 +9,7 @@ import { ConnectionWatch } from '@/events/connection-watch';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
+import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
@@ -97,6 +98,7 @@ export default function HubLayout() {
             <Errands />
             <PhoneServices />
             <ShareReceiver />
+            <DropAnywhere />
             <NewRequestWatch />
             <OwnBattery />
           </SheetProvider>
