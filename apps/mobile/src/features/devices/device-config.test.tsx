@@ -1,4 +1,4 @@
-import type { Device, UpdateDeviceConfigInputBody } from '@tsynapse/api';
+import type { Device, NetworkCard, UpdateDeviceConfigInputBody } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -6,6 +6,8 @@ import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 import { closeSheet } from '@/testing/open-shell-tab';
+
+import { originOfMacAddress } from './mac-address';
 
 const hub = installFakeHub();
 let phone: Device;
@@ -252,4 +254,60 @@ test('a MAC address is saved in one form, however it was typed', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('MAC address saved')).toBeOnTheScreen();
   expect(changes()).toEqual([{ macAddress: '00:00:5e:00:53:01' }]);
+});
+
+describe('a MAC address that was found', () => {
+  const found: NetworkCard = {
+    macAddress: '00:00:5e:00:53:07',
+    name: 'Ethernet',
+    medium: 'wired',
+    source: 'computer',
+    lastSeenAt: '2026-01-02T03:04:05Z',
+  };
+
+  test('is used until another one is typed, and is used again after that', async () => {
+    phone = createDevice({ os: 'windows', networkCards: [found] });
+    await openControls();
+    fireEvent.press(screen.getByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }));
+    const field = await screen.findByLabelText('MAC address');
+    expect(field.props.value).toBe('');
+    expect(
+      screen.getByText(
+        'Automatic: 00:00:5e:00:53:07. Reported by the computer (Ethernet). It is used while nothing is typed here.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Use automatic' })).toBeNull();
+    fireEvent.changeText(field, '00:00:5e:00:53:01');
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('MAC address saved')).toBeOnTheScreen();
+
+    fireEvent.press(await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:01' }));
+    expect(
+      await screen.findByText(/It is not used, because another one is typed here/),
+    ).toBeOnTheScreen();
+    hub.answer('patch', '/devices/{deviceId}/config', () => {
+      phone = createDevice({ os: 'windows', networkCards: [found] });
+      return phone.config;
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
+    expect(await screen.findByText('MAC address is automatic again')).toBeOnTheScreen();
+    expect(changes().at(-1)).toEqual({ macAddress: '' });
+    expect(
+      await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }),
+    ).toBeOnTheScreen();
+  });
+
+  test.each([
+    [{ config: { macAddress: '00:00:5e:00:53:01' }, networkCards: [found] }, 'Typed by you'],
+    [{ networkCards: [found] }, 'Reported by the computer (Ethernet)'],
+    [{ networkCards: [{ ...found, name: undefined }] }, 'Reported by the computer'],
+    [
+      { networkCards: [{ ...found, source: 'neighbour' as const }] },
+      'Found by another computer on its network',
+    ],
+    [{ networkCards: [] }, undefined],
+    [{}, undefined],
+  ])('says where it came from: %j', (device, origin) => {
+    expect(originOfMacAddress(createDevice(device))).toBe(origin);
+  });
 });

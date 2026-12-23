@@ -17,6 +17,7 @@ import {
   ownerOf,
   summaryOf,
 } from './device-facts';
+import { macAddressOf } from './mac-address';
 
 function Fact({ label, value }: { readonly label: string; readonly value: string }) {
   return (
@@ -36,6 +37,7 @@ type DeviceCardProps = {
 
 function Overview({ device, now }: DeviceCardProps) {
   const { displayName, online, os, lastSeenAt, battery, config, current } = device;
+  const macAddress = isComputer(device) ? macAddressOf(device) : undefined;
   return (
     <YStack gap="$2">
       <XStack items="center" gap="$4">
@@ -57,9 +59,7 @@ function Overview({ device, now }: DeviceCardProps) {
         <Fact label="OS" value={os || '—'} />
         {online ? null : <Fact label="Seen" value={formatAgo(lastSeenAt, now)} />}
         {isAndroid(device) ? <Fact label="ADB" value={adbAddress(device) ?? 'Not set'} /> : null}
-        {isComputer(device) && config.macAddress ? (
-          <Fact label="MAC" value={config.macAddress} />
-        ) : null}
+        {macAddress ? <Fact label="MAC" value={macAddress} /> : null}
       </XStack>
       {battery ? <BatteryBar battery={battery} now={now} /> : null}
       {current || !config.batterySyncEnabled ? (

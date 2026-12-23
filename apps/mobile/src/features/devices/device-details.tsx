@@ -10,6 +10,7 @@ import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { adbAddress, formatAgo, isAndroid, isComputer, ownerOf } from './device-facts';
 import { FactRow, FactSection } from './fact-section';
+import { macAddressOf, originOfMacAddress } from './mac-address';
 import { useNow } from './use-now';
 
 type DeviceProps = { readonly device: Device };
@@ -27,6 +28,21 @@ function RawDevice({ device }: DeviceProps) {
         {text}
       </Text>
     </YStack>
+  );
+}
+
+function MacAddress({ device }: DeviceProps) {
+  const address = macAddressOf(device);
+  const origin = originOfMacAddress(device);
+  return (
+    <>
+      <FactRow
+        canCopy={address !== undefined}
+        label="MAC address"
+        value={address ?? 'Not known yet'}
+      />
+      {origin ? <FactRow label="MAC address from" value={origin} /> : null}
+    </>
   );
 }
 
@@ -66,13 +82,7 @@ function Facts({ device }: DeviceProps) {
             value={adbAddress(device) ?? 'Not set'}
           />
         ) : null}
-        {isComputer(device) ? (
-          <FactRow
-            canCopy={config.macAddress !== undefined}
-            label="MAC address"
-            value={config.macAddress ?? 'Not set'}
-          />
-        ) : null}
+        {isComputer(device) ? <MacAddress device={device} /> : null}
       </FactSection>
       <FactSection title="Status">
         <FactRow label="Last seen" value={online ? 'Online now' : formatAgo(lastSeenAt, now)} />

@@ -18,6 +18,7 @@ import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { useDevice } from './devices-queries';
+import { macAddressOf } from './mac-address';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { WakeButton } from './wake-button';
 
@@ -56,7 +57,7 @@ function AndroidControls({ device }: { readonly device: Device }) {
 }
 
 function ComputerControls({ device }: { readonly device: Device }) {
-  const { macAddress } = device.config;
+  const macAddress = macAddressOf(device);
   const remoteDesktop = remoteDesktopOf(device);
   return (
     <>

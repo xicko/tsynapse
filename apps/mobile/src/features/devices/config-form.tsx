@@ -2,7 +2,7 @@ import { BottomSheet, Button, showToast, TextField } from '@tsynapse/ui';
 import { Check, Trash2, Wifi } from '@tamagui/lucide-icons';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { XStack, YStack } from 'tamagui';
+import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
@@ -31,6 +31,7 @@ type ConfigFormProps = {
   readonly name: Field;
   readonly savedMessage: string;
   readonly removal: ConfigChange;
+  readonly automatic?: string | undefined;
   readonly parse: (input: string) => ConfigChange | { readonly problem: string };
   readonly input: Pick<
     ComponentProps<typeof TextField>,
@@ -47,6 +48,7 @@ export function ConfigForm({
   name,
   savedMessage,
   removal,
+  automatic,
   parse,
   input,
   suggestions = [],
@@ -97,6 +99,13 @@ export function ConfigForm({
         autoComplete="off"
         autoCapitalize="none"
       />
+      {automatic ? (
+        <Text fontSize="$2" color="$color11">
+          {current === undefined
+            ? `Automatic: ${automatic} It is used while nothing is typed here.`
+            : `Automatic: ${automatic} It is not used, because another one is typed here.`}
+        </Text>
+      ) : null}
       {suggestions.length > 0 ? (
         <YStack gap="$2">
           {suggestions.map(({ title: suggested, values }) => (
@@ -117,9 +126,12 @@ export function ConfigForm({
             {...half}
             icon={Trash2}
             disabled={saving}
-            onPress={() => void save(removal, `${label} removed`)}
+            aria-disabled={saving}
+            onPress={() =>
+              void save(removal, automatic ? `${label} is automatic again` : `${label} removed`)
+            }
           >
-            Remove
+            {automatic ? 'Use automatic' : 'Remove'}
           </Button>
         )}
         <Button {...half} look="primary" icon={Check} busy={saving} onPress={submit}>

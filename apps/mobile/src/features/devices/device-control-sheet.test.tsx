@@ -82,6 +82,25 @@ describe('wake', () => {
     expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
   });
 
+  test('is offered for a computer that found its own address', async () => {
+    await openControls(
+      createDevice({
+        id: 'desk',
+        os: 'windows',
+        networkCards: [
+          {
+            macAddress: '00:00:5e:00:53:07',
+            medium: 'wired',
+            source: 'computer',
+            lastSeenAt: '2026-01-02T03:04:05Z',
+          },
+        ],
+      }),
+    );
+    expect(button('Wake on LAN')).toBeEnabled();
+    expect(button('MAC address: 00:00:5e:00:53:07')).toBeOnTheScreen();
+  });
+
   test('without an answer does not claim that the device sleeps on', async () => {
     hub.answer('post', '/devices/{deviceId}/wake', () => new Promise<never>(() => undefined));
     await openControls(desk);
