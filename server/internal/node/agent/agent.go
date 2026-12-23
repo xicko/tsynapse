@@ -35,7 +35,6 @@ var (
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)
 
 type Executor struct {
-	settings       config.Node
 	logger         *slog.Logger
 	instance       string
 	stateDirectory string
@@ -46,9 +45,10 @@ type Executor struct {
 	hub            *hubLink
 	versions       *versions
 	news           chan struct{}
-	roots          []string
 
 	mutex    sync.Mutex
+	wanted   []string
+	roots    []string
 	closed   bool
 	sessions map[string]*session
 	boxes    map[string]*outbox
@@ -56,7 +56,7 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	return &Executor{
-		settings:  settings,
+		wanted:    settings.AgentRoots,
 		logger:    logger,
 		instance:  uuid.NewString(),
 		providers: providers(),
@@ -75,14 +75,15 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(ctx context.Context) error {
-	roots, err := openRoots(e.settings.AgentRoots)
+	wanted := e.wantedRoots()
+	roots, err := openRoots(wanted)
 	if err != nil {
 		return err
 	}
+	e.use(wanted, roots)
 	if !e.hasProvider(ctx) {
 		return errNoAgent
 	}
-	e.roots = roots
 	return e.recover()
 }
 
@@ -93,7 +94,7 @@ func (e *Executor) Check(ctx context.Context) error {
 	if !e.hasProvider(ctx) {
 		return errNoAgent
 	}
-	if !slices.ContainsFunc(e.roots, isFolder) {
+	if !slices.ContainsFunc(e.allowed(), isFolder) {
 		return errNoFolder
 	}
 	return nil
@@ -204,7 +205,7 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 		})
 	}
 	group.Wait()
-	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.roots}
+	answer := nodelink.AgentProviders{Providers: []nodelink.AgentProvider{}, Roots: e.allowed()}
 	for _, provider := range found {
 		if provider != nil {
 			answer.Providers = append(answer.Providers, *provider)
@@ -229,11 +230,11 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", request.Provider)
 	}
-	directory, err := allowedDirectory(e.roots, request.Directory)
+	directory, err := allowedDirectory(e.allowed(), request.Directory)
 	if err != nil {
 		return nil, err
 	}
-	opened, err := e.reserve(ctx, request)
+	opened, err := e.reserve(ctx, request, directory)
 	if err != nil {
 		return nil, err
 	}
@@ -266,12 +267,12 @@ func checkStart(request nodelink.AgentStart) error {
 	return nil
 }
 
-func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart) (*session, error) {
+func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart, directory string) (*session, error) {
 	for {
 		e.mutex.Lock()
 		existing := e.sessions[request.SessionID]
 		if existing == nil {
-			opened, err := e.register(request)
+			opened, err := e.register(request, directory)
 			e.mutex.Unlock()
 			return opened, err
 		}
@@ -292,9 +293,12 @@ func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart) (*s
 	}
 }
 
-func (e *Executor) register(request nodelink.AgentStart) (*session, error) {
+func (e *Executor) register(request nodelink.AgentStart, directory string) (*session, error) {
 	if e.closed {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node is shutting down")
+	}
+	if !isAllowed(e.roots, directory) {
+		return nil, nodelink.Errorf(nodelink.CodeForbidden, folderReason)
 	}
 	if len(e.sessions) >= sessionLimit {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%d agents already run on this computer, stop one first", sessionLimit)
@@ -310,6 +314,7 @@ func (e *Executor) register(request nodelink.AgentStart) (*session, error) {
 	}
 	box.startAfter(request.LastEvent)
 	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing, e.logger)
+	opened.directory = directory
 	e.sessions[request.SessionID] = opened
 	return opened, nil
 }

@@ -3,17 +3,21 @@
 package main
 
 import (
+	"encoding/json"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 type desktopApp struct {
 	log   string
-	quit  io.Closer
+	input io.WriteCloser
 	ended <-chan error
 }
 
@@ -46,7 +50,7 @@ func (c newComputer) openDesktopApp(t *testing.T) desktopApp {
 		ended <- node.Wait()
 		close(ended)
 	}()
-	app.quit, app.ended = input, ended
+	app.input, app.ended = input, ended
 	t.Cleanup(func() {
 		_ = input.Close()
 		if err := <-ended; err != nil {
@@ -90,10 +94,45 @@ func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
 		t.Fatalf("%v\n%s", err, output)
 	}
 	waitUntil(t, "the app links the computer again", func() bool { return app.says(t, "linked to the hub") == 2 })
-	if err := app.quit.Close(); err != nil {
+	if err := app.input.Close(); err != nil {
 		t.Fatal(err)
 	}
 	if err := <-app.ended; err != nil {
 		t.Fatalf("the node of the app ended with %v", err)
 	}
+}
+
+func TestTheDesktopAppChangesASettingWithoutANewLink(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a node does not run as root")
+	}
+	t.Parallel()
+	laptop := prepareComputer(t, hubWithPrograms(t))
+	app := laptop.openDesktopApp(t)
+	waitUntil(t, "the app links the computer", func() bool { return app.says(t, "linked to the hub") == 1 })
+	change := func(live config.Live) {
+		t.Helper()
+		line, err := json.Marshal(live)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := app.input.Write(append(line, '\n')); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := io.WriteString(app.input, "not a change\n"); err != nil {
+		t.Fatal(err)
+	}
+	change(config.Live{Capabilities: []string{"wake", "files"}, ReceiveDir: laptop.home})
+	waitUntil(t, "files are on", func() bool { return laptop.offers(t, "files") })
+	change(config.Live{Capabilities: []string{"wake"}})
+	waitUntil(t, "files are off", func() bool { return !laptop.offers(t, "files") })
+	if links := app.says(t, "linked to the hub"); links != 1 || app.says(t, `"a capability was turned off","capability":"files"`) != 1 {
+		t.Fatalf("the node linked %d times", links)
+	}
+}
+
+func (c newComputer) offers(t *testing.T, capability string) bool {
+	t.Helper()
+	return slices.ContainsFunc(c.linkedNodes(t), func(node linkedNode) bool { return slices.Contains(node.Capabilities, capability) })
 }

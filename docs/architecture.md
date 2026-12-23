@@ -422,3 +422,10 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 ## Settings
 
 Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. A wrong value stops the program with a message that names the variable. A node started with `--settings` reads the same names from that file and ignores the environment.
+
+The node of the desktop app also takes changes while it runs. The app writes one line of JSON to its input, with the capabilities, the folders, the device of the hub, the reader of notifications and whether the computer stays awake (`config.Live`). The node compares each line with what it does and only touches what is different:
+
+- A capability that was turned off ends its own terminals or agents and says why. The link and everything else go on. One that was turned on is offered over the open link.
+- When the folders for agents change, only agents in a folder that was taken away end.
+- Another folder for received files replaces that part of the node. A file that was on its way from the hub starts again in the new one.
+- Another hub or another device behind its address needs a new node.

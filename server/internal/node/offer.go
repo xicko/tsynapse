@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -37,6 +38,18 @@ type optional interface {
 	SwitchedOff()
 }
 
+type adaptable interface {
+	Adapt(settings config.Node)
+}
+
+type stoppable interface {
+	TurnOff()
+}
+
+type busy interface {
+	Busy() string
+}
+
 type finalError struct{ error }
 
 func (e finalError) Unwrap() error {
@@ -54,14 +67,22 @@ type offer struct {
 	executor Executor
 	logger   *slog.Logger
 	changed  func()
+	isNew    bool
+
+	life  context.Context
+	end   context.CancelCauseFunc
+	first *check
 
 	mutex    sync.Mutex
+	ended    bool
+	group    sync.WaitGroup
 	works    bool
 	obstacle error
 	failures int
 	current  *check
 
 	prepared chan struct{}
+	hurry    chan struct{}
 }
 
 type check struct {
@@ -75,11 +96,53 @@ func (c *check) decide() {
 	c.once.Do(func() { close(c.decided) })
 }
 
-func newOffer(executor Executor, logger *slog.Logger, changed func()) *offer {
-	return &offer{executor: executor, logger: logger, changed: changed, prepared: make(chan struct{})}
+func newOffer(ctx context.Context, executor Executor, logger *slog.Logger, changed func()) *offer {
+	life, end := context.WithCancelCause(ctx)
+	return &offer{executor: executor, logger: logger, changed: changed, life: life, end: end, prepared: make(chan struct{}), hurry: make(chan struct{}, 1)}
 }
 
-func (o *offer) check(ctx context.Context) *check {
+func (o *offer) capability() nodelink.Capability {
+	return o.executor.Capability()
+}
+
+func (o *offer) do(work func()) bool {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	if o.ended {
+		return false
+	}
+	o.group.Go(work)
+	return true
+}
+
+func (o *offer) checkSoon() {
+	select {
+	case o.hurry <- struct{}{}:
+	default:
+	}
+}
+
+func (o *offer) begin() {
+	go o.follow(o.first)
+	o.do(o.watch)
+}
+
+func (o *offer) retire(reason error) {
+	if o.isPrepared() {
+		if working, stops := o.executor.(stoppable); stops {
+			working.TurnOff()
+		}
+	}
+	o.mutex.Lock()
+	o.ended = true
+	o.mutex.Unlock()
+	o.end(reason)
+	o.group.Wait()
+	o.close()
+}
+
+func (o *offer) check() *check {
+	ctx := o.life
 	started := &check{decided: make(chan struct{}), finished: make(chan struct{})}
 	o.mutex.Lock()
 	o.current = started
@@ -147,8 +210,8 @@ func (o *offer) turnOn() {
 	if o.works {
 		return
 	}
-	if o.obstacle != nil {
-		o.logger.Info("a capability is on again", "capability", o.executor.Capability())
+	if o.obstacle != nil || o.isNew {
+		o.logger.Info("a capability is on again", "capability", o.capability())
 	}
 	o.works, o.obstacle = true, nil
 	if !o.isPrepared() {
@@ -161,7 +224,7 @@ func (o *offer) turnOff(reason error) {
 	if o.obstacle != nil && o.obstacle.Error() == reason.Error() {
 		return
 	}
-	o.logger.Warn("a capability is off", "capability", o.executor.Capability(), "reason", brief(reason))
+	o.logger.Warn("a capability is off", "capability", o.capability(), "reason", brief(reason))
 	o.works, o.obstacle = false, reason
 	o.changed()
 }
@@ -175,11 +238,11 @@ func (o *offer) state() (works bool, obstacle error) {
 	return o.works, o.obstacle
 }
 
-func (o *offer) follow(ctx context.Context, running *check) {
+func (o *offer) follow(running *check) {
 	delay := firstRecheck
 	for {
 		select {
-		case <-ctx.Done():
+		case <-o.life.Done():
 			return
 		case <-running.finished:
 		}
@@ -187,24 +250,26 @@ func (o *offer) follow(ctx context.Context, running *check) {
 			return
 		}
 		select {
-		case <-ctx.Done():
+		case <-o.life.Done():
 			return
+		case <-o.hurry:
+			delay = 0
 		case <-time.After(delay):
 		}
-		delay = min(delay*2, checkInterval)
-		running = o.check(ctx)
+		delay = min(max(delay*2, firstRecheck), checkInterval)
+		running = o.check()
 	}
 }
 
-func (o *offer) watch(ctx context.Context) {
+func (o *offer) watch() {
 	running, watches := o.executor.(watcher)
 	if !watches {
 		return
 	}
 	select {
-	case <-ctx.Done():
+	case <-o.life.Done():
 	case <-o.prepared:
-		running.Watch(ctx)
+		running.Watch(o.life)
 	}
 }
 
@@ -214,19 +279,12 @@ func (o *offer) close() {
 	}
 }
 
-func (o *offer) handlers(hub Caller) map[string]nodelink.Handler {
-	handlers := map[string]nodelink.Handler{}
-	for method, handle := range o.executor.Handlers(hub) {
-		handlers[method] = o.guarded(handle)
+func (o *offer) serve(ctx context.Context, hub Caller, method string, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+	if works, obstacle := o.state(); !works {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s is not available on this computer: %s", o.capability(), brief(obstacle))
 	}
-	return handlers
-}
-
-func (o *offer) guarded(handle nodelink.Handler) nodelink.Handler {
-	return func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
-		if works, obstacle := o.state(); !works {
-			return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s is not available on this computer: %s", o.executor.Capability(), brief(obstacle))
-		}
-		return handle(ctx, body, stream)
-	}
+	ctx, stop := context.WithCancelCause(ctx)
+	defer stop(nil)
+	defer context.AfterFunc(o.life, func() { stop(context.Cause(o.life)) })()
+	return o.executor.Handlers(hub)[method](ctx, body, stream)
 }

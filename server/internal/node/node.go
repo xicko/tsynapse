@@ -2,10 +2,10 @@ package node
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"net/url"
 	"slices"
 	"sync"
@@ -29,12 +29,22 @@ type Executor interface {
 }
 
 type Node struct {
-	hub     dialer
+	context context.Context
 	tailnet Network
-	offers  []*offer
-	checks  []*check
 	news    chan struct{}
 	logger  *slog.Logger
+
+	adapting sync.Mutex
+	begun    bool
+	finished bool
+
+	mutex    sync.Mutex
+	settings config.Node
+	hub      dialer
+	offers   []*offer
+	linkedTo string
+	unlink   context.CancelCauseFunc
+	methods  map[string]nodelink.Capability
 }
 
 func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
@@ -44,25 +54,35 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	}
 	tailnet := NewTailnet(settings)
 	node := &Node{
-		hub:     dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: tailnet},
-		tailnet: tailnet,
-		news:    make(chan struct{}, 1),
-		logger:  logger,
+		context:  ctx,
+		tailnet:  tailnet,
+		news:     make(chan struct{}, 1),
+		logger:   logger,
+		settings: settings,
+		hub:      dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: tailnet},
+		methods:  map[string]nodelink.Capability{},
 	}
 	for _, executor := range executors {
-		if slices.Contains(settings.Capabilities, string(executor.Capability())) {
-			node.offers = append(node.offers, newOffer(executor, logger, node.tell))
+		for method := range executor.Handlers(nil) {
+			node.methods[method] = executor.Capability()
+		}
+		if settings.Allows(string(executor.Capability())) {
+			node.offers = append(node.offers, node.offer(executor, false))
 		} else if unwanted, cares := executor.(optional); cares {
 			unwanted.SwitchedOff()
 		}
 	}
 	for _, offer := range node.offers {
-		node.checks = append(node.checks, offer.check(ctx))
-	}
-	for _, check := range node.checks {
-		<-check.decided
+		<-offer.first.decided
 	}
 	return node, nil
+}
+
+func (n *Node) offer(executor Executor, isNew bool) *offer {
+	made := newOffer(n.context, executor, n.logger, n.tell)
+	made.isNew = isNew
+	made.first = made.check()
+	return made
 }
 
 func (n *Node) tell() {
@@ -72,47 +92,117 @@ func (n *Node) tell() {
 	}
 }
 
-func (n *Node) Run(ctx context.Context) error {
-	var watching sync.WaitGroup
-	for index, offer := range n.offers {
-		go offer.follow(ctx, n.checks[index])
-		watching.Go(func() { offer.watch(ctx) })
+func (n *Node) current() []*offer {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	return slices.Clone(n.offers)
+}
+
+func (n *Node) find(capability nodelink.Capability) *offer {
+	for _, offer := range n.current() {
+		if offer.capability() == capability {
+			return offer
+		}
 	}
-	defer watching.Wait()
-	defer n.close()
-	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
 	return nil
 }
 
-func (n *Node) close() {
+func (n *Node) Busy() string {
+	for _, offer := range n.current() {
+		if working, canBeBusy := offer.executor.(busy); canBeBusy {
+			if reason := working.Busy(); reason != "" {
+				return reason
+			}
+		}
+	}
+	return ""
+}
+
+func (n *Node) Run(ctx context.Context) error {
+	n.begin()
+	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
+	n.adapting.Lock()
+	defer n.adapting.Unlock()
+	n.finished = true
+	n.finish()
+	return nil
+}
+
+func (n *Node) begin() {
+	n.adapting.Lock()
+	defer n.adapting.Unlock()
+	n.begun = true
+	for _, offer := range n.current() {
+		offer.begin()
+	}
+}
+
+func (n *Node) finish() {
 	var group sync.WaitGroup
-	for _, offer := range n.offers {
-		group.Go(offer.close)
+	for _, offer := range n.current() {
+		group.Go(func() {
+			offer.end(nil)
+			offer.close()
+			offer.group.Wait()
+		})
 	}
 	group.Wait()
 }
 
 func (n *Node) connect(ctx context.Context) error {
-	connection, device, err := n.hub.dial(ctx)
+	n.mutex.Lock()
+	hub := n.hub
+	n.mutex.Unlock()
+	connection, device, err := hub.dial(ctx)
 	if err != nil {
 		return err
 	}
-	hub := &link{device: device}
-	handlers := map[string]nodelink.Handler{}
-	for _, offer := range n.offers {
-		maps.Copy(handlers, offer.handlers(hub))
+	ctx, unlink := context.WithCancelCause(ctx)
+	defer unlink(nil)
+	if !n.meet(device, unlink) {
+		return errors.Join(errAnotherDevice, connection.CloseNow())
 	}
+	reached := &link{device: device}
 	group, ctx := errgroup.WithContext(ctx)
-	runs := &runs{ctx: ctx, group: group, hub: hub, logger: n.logger, restarts: map[nodelink.Capability]context.CancelFunc{}}
+	runs := &runs{ctx: ctx, group: group, hub: reached, logger: n.logger, restarts: map[nodelink.Capability]context.CancelFunc{}}
+	handlers := n.handlers(reached)
 	handlers[nodelink.MethodTrust] = runs.trustChanged
-	hub.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
+	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 
-	group.Go(func() error { return hub.peer.Run(ctx) })
+	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: hub, run: runs.start}
+		announced := &announcer{node: n, hub: reached, run: runs.start}
 		return announced.keep(ctx)
 	})
 	return group.Wait()
+}
+
+func (n *Node) meet(device string, unlink context.CancelCauseFunc) bool {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	if n.hub.device != "" && n.hub.device != device {
+		return false
+	}
+	n.linkedTo, n.unlink = device, unlink
+	return true
+}
+
+func (n *Node) handlers(hub Caller) map[string]nodelink.Handler {
+	handlers := map[string]nodelink.Handler{}
+	for method, capability := range n.methods {
+		handlers[method] = func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+			offer := n.find(capability)
+			if offer == nil {
+				return nil, turnedOff(capability)
+			}
+			return offer.serve(ctx, hub, method, body, stream)
+		}
+	}
+	return handlers
+}
+
+func turnedOff(capability nodelink.Capability) error {
+	return nodelink.Errorf(nodelink.CodeUnavailable, "%s is turned off on this computer", capability)
 }
 
 type link struct {

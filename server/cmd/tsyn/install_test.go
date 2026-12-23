@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -109,25 +110,22 @@ func (c newComputer) install(t *testing.T, options string) string {
 	return output
 }
 
-func (c newComputer) linkedNodes(t *testing.T) []string {
+type linkedNode struct {
+	OS           string   `json:"os"`
+	Capabilities []string `json:"capabilities"`
+	Connected    bool     `json:"connected"`
+}
+
+func (c newComputer) linkedNodes(t *testing.T) []linkedNode {
 	t.Helper()
 	body := call(t, http.MethodGet, c.hub+"/api/v1/nodes", "", nil)
 	var nodes struct {
-		Items []struct {
-			OS        string `json:"os"`
-			Connected bool   `json:"connected"`
-		} `json:"items"`
+		Items []linkedNode `json:"items"`
 	}
 	if err := json.Unmarshal(body, &nodes); err != nil {
 		t.Fatal(err)
 	}
-	var linked []string
-	for _, node := range nodes.Items {
-		if node.Connected {
-			linked = append(linked, node.OS)
-		}
-	}
-	return linked
+	return slices.DeleteFunc(nodes.Items, func(node linkedNode) bool { return !node.Connected })
 }
 
 func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
@@ -140,7 +138,7 @@ func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
 	if !strings.Contains(output, "linked to "+laptop.hub) {
 		t.Errorf("the command does not say that it worked:\n%s", output)
 	}
-	if linked := laptop.linkedNodes(t); len(linked) != 1 || linked[0] != runtime.GOOS {
+	if linked := laptop.linkedNodes(t); len(linked) != 1 || linked[0].OS != runtime.GOOS {
 		t.Fatalf("linked = %v", linked)
 	}
 	first := runningNode(laptop.state)

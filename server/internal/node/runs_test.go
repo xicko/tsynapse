@@ -21,7 +21,7 @@ func TestOnlyWhatTheHubChangedStartsAgain(t *testing.T) {
 		group, ctx := errgroup.WithContext(ctx)
 		started := &runs{ctx: ctx, group: group, hub: &fakeHub{}, logger: slog.New(slog.DiscardHandler), restarts: map[nodelink.Capability]context.CancelFunc{}}
 		for _, executor := range []*fakeExecutor{agent, wake} {
-			started.start(&offer{executor: executor})
+			started.start(newOffer(t.Context(), executor, started.logger, func() {}))
 		}
 		synctest.Wait()
 		for range 2 {

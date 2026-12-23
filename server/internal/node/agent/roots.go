@@ -41,10 +41,14 @@ func allowedDirectory(roots []string, directory string) (string, error) {
 	if err != nil {
 		return "", nodelink.Errorf(nodelink.CodeInvalid, "%s", err)
 	}
-	if !slices.ContainsFunc(roots, func(root string) bool { return contains(root, resolved) }) {
+	if !isAllowed(roots, resolved) {
 		return "", nodelink.Errorf(nodelink.CodeForbidden, "%s is outside the folders where agents may work", directory)
 	}
 	return resolved, nil
+}
+
+func isAllowed(roots []string, directory string) bool {
+	return slices.ContainsFunc(roots, func(root string) bool { return contains(root, directory) })
 }
 
 func contains(root, path string) bool {

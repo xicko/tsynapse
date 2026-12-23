@@ -6,14 +6,10 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/logfile"
-	"github.com/xicko/tsynapse/server/internal/node"
-	"github.com/xicko/tsynapse/server/internal/node/awake"
-	"github.com/xicko/tsynapse/server/internal/node/battery"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
@@ -71,35 +67,16 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 }
 
 func link(ctx context.Context, settings config.Node, input io.Reader, logger *slog.Logger) error {
-	ctx, stop := untilInputEnds(ctx, settings, input)
+	ctx, stop := context.WithCancel(ctx)
 	defer stop()
+	here := &computer{settings: settings, logger: logger}
 	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
 	if settings.StopWithInput {
 		self.Kind = seat.KindApp
+		go func() {
+			defer stop()
+			here.follow(input)
+		}()
 	}
-	return seat.New(configFolder(), self, logger).Run(ctx, func(ctx context.Context) error {
-		able := executors(settings, logger)
-		running, err := node.New(ctx, settings, able, logger)
-		if err != nil {
-			return err
-		}
-		var keeping sync.WaitGroup
-		defer keeping.Wait()
-		ctx, stop := context.WithCancel(ctx)
-		defer stop()
-		if settings.StayAwake {
-			keeping.Go(func() { awake.New(workOf(able), battery.Power, logger).Run(ctx) })
-		}
-		return running.Run(ctx)
-	})
-}
-
-func workOf(executors []node.Executor) []awake.Work {
-	var works []awake.Work
-	for _, executor := range executors {
-		if work, canBeBusy := executor.(awake.Work); canBeBusy {
-			works = append(works, work)
-		}
-	}
-	return works
+	return seat.New(configFolder(), self, logger).Run(ctx, here.run)
 }

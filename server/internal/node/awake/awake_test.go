@@ -76,7 +76,7 @@ func (d *desk) isAwake() bool {
 func atDesk(t *testing.T, desk *desk, use func()) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
-		keeper := New([]Work{idleWork{}, desk}, desk.power, slog.New(slog.NewTextHandler(&desk.log, nil)))
+		keeper := New(desk.Busy, desk.power, slog.New(slog.NewTextHandler(&desk.log, nil)))
 		keeper.take = desk.take
 		ctx, stop := context.WithCancel(t.Context())
 		ended := make(chan struct{})
@@ -93,10 +93,6 @@ func atDesk(t *testing.T, desk *desk, use func()) {
 		}
 	})
 }
-
-type idleWork struct{}
-
-func (idleWork) Busy() string { return "" }
 
 func pass(duration time.Duration) {
 	time.Sleep(duration)

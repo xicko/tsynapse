@@ -152,12 +152,8 @@ func follow(t *testing.T, hub *fakeHub, executors ...*fakeExecutor) offerBench {
 	if err != nil {
 		t.Fatal(err)
 	}
-	made.about = func() nodelink.Machine { return thisMachine }
-	for index, offer := range made.offers {
-		go offer.follow(t.Context(), made.checks[index])
-		go offer.watch(t.Context())
-	}
-	linked := &announcer{node: made, hub: hub, run: func(offer *offer) { go func() { _ = offer.executor.Run(t.Context(), hub) }() }}
+	made.begin()
+	linked := &announcer{node: made, hub: hub, run: func(offer *offer) { offer.do(func() { _ = offer.executor.Run(offer.life, hub) }) }}
 	go func() { _ = linked.keep(t.Context()) }()
 	synctest.Wait()
 	return offerBench{node: made, hub: hub, log: log}
@@ -340,7 +336,7 @@ func TestAHandlerOfWhatIsOffSaysWhy(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		executor := &fakeExecutor{capability: nodelink.CapabilityADB, obstacle: errNoTool}
 		b := follow(t, &fakeHub{}, executor)
-		handle := b.node.offers[0].handlers(nil)["adb.do"]
+		handle := b.node.handlers(nil)["adb.do"]
 		if _, err := handle(t.Context(), nil, nil); !nodelink.HasCode(err, nodelink.CodeUnavailable) || !strings.Contains(err.Error(), errNoTool.Error()) {
 			t.Fatalf("the handler answers %v", err)
 		}
@@ -356,7 +352,7 @@ func TestOnlyWhatWasPreparedIsClosed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		on := &fakeExecutor{capability: nodelink.CapabilityWake}
 		off := &fakeExecutor{capability: nodelink.CapabilityFiles, obstacle: errNoTool}
-		follow(t, &fakeHub{}, on, off).node.close()
+		follow(t, &fakeHub{}, on, off).node.finish()
 		if on.count(&on.closed) != 1 || off.count(&off.closed) != 0 {
 			t.Fatalf("closed %d and %d times", on.closed, off.closed)
 		}

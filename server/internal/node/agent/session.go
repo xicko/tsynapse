@@ -27,13 +27,18 @@ const (
 
 	endedReason     = "the agent ended unexpectedly"
 	shutdownReason  = "the node on this computer was shut down, send a message to continue"
+	turnedOffReason = "agents were turned off on this computer"
+	folderReason    = "agents may no longer work in this folder"
 	untrustedReason = "the hub stopped using agents on this computer, send a message to continue"
 	missingReason   = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
 )
 
 type session struct {
-	id      string
-	run     int64
+	id  string
+	run int64
+
+	directory string
+
 	box     *outbox
 	hub     *hubLink
 	logger  *slog.Logger

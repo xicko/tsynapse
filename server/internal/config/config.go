@@ -83,6 +83,10 @@ func LoadHub() (Hub, error) {
 	return hub, nil
 }
 
+func (n Node) Allows(capability string) bool {
+	return slices.Contains(n.Capabilities, capability)
+}
+
 func LoadNode() (Node, error) {
 	return parseNode(env.Options{Prefix: prefix})
 }

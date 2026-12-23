@@ -34,8 +34,8 @@ type standing struct {
 
 func (n *Node) standing() standing {
 	now := standing{offered: nodelink.Offer{Capabilities: []nodelink.Capability{}}}
-	for _, offer := range n.offers {
-		capability := offer.executor.Capability()
+	for _, offer := range n.current() {
+		capability := offer.capability()
 		works, obstacle := offer.state()
 		if works {
 			now.offered.Capabilities = append(now.offered.Capabilities, capability)
@@ -67,6 +67,7 @@ func (a *announcer) keep(ctx context.Context) error {
 		}
 		now := a.node.standing()
 		if now.says(announced) {
+			a.start(now.working)
 			continue
 		}
 		err := a.call(ctx, nodelink.MethodOffer, now.offered)

@@ -23,17 +23,33 @@ type runs struct {
 
 func (r *runs) start(offer *offer) {
 	r.group.Go(func() error {
-		for {
-			ctx, restart := context.WithCancel(r.ctx)
-			r.remember(offer.executor.Capability(), restart)
-			err := offer.executor.Run(ctx, r.hub)
-			wantsRestart := ctx.Err() != nil && r.ctx.Err() == nil
-			restart()
-			if !wantsRestart {
-				return err
-			}
+		var err error
+		ran := make(chan struct{})
+		if !offer.do(func() {
+			defer close(ran)
+			err = r.repeat(offer)
+		}) {
+			return nil
 		}
+		<-ran
+		return err
 	})
+}
+
+func (r *runs) repeat(offer *offer) error {
+	for offer.life.Err() == nil {
+		ctx, restart := context.WithCancel(r.ctx)
+		r.remember(offer.capability(), restart)
+		spare := context.AfterFunc(offer.life, restart)
+		err := offer.executor.Run(ctx, r.hub)
+		wantsRestart := ctx.Err() != nil && r.ctx.Err() == nil
+		spare()
+		restart()
+		if !wantsRestart {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *runs) remember(capability nodelink.Capability, restart context.CancelFunc) {

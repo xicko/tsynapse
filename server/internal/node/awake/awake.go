@@ -14,10 +14,6 @@ const (
 	leastLevel    = 20
 )
 
-type Work interface {
-	Busy() string
-}
-
 type Power func(ctx context.Context) (level int, onBattery bool, err error)
 
 type Hold interface {
@@ -26,7 +22,7 @@ type Hold interface {
 }
 
 type Keeper struct {
-	work   []Work
+	busy   func() string
 	power  Power
 	take   func() (Hold, error)
 	logger *slog.Logger
@@ -39,8 +35,8 @@ type Keeper struct {
 	problem    string
 }
 
-func New(work []Work, power Power, logger *slog.Logger) *Keeper {
-	return &Keeper{work: work, power: power, take: take, logger: logger}
+func New(busy func() string, power Power, logger *slog.Logger) *Keeper {
+	return &Keeper{busy: busy, power: power, take: take, logger: logger}
 }
 
 func (k *Keeper) Run(ctx context.Context) {
@@ -77,15 +73,6 @@ func (k *Keeper) look(ctx context.Context) {
 	}
 	k.hold, k.problem = hold, ""
 	k.logger.Info("this computer is kept awake", "reason", k.reason)
-}
-
-func (k *Keeper) busy() string {
-	for _, work := range k.work {
-		if reason := work.Busy(); reason != "" {
-			return reason
-		}
-	}
-	return ""
 }
 
 func (k *Keeper) hasPower(ctx context.Context, now time.Time) bool {
