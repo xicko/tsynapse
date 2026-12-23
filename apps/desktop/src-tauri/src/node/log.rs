@@ -7,6 +7,7 @@ const LINKED: &str = "linked to the hub";
 const LINK_DOWN: &str = "the hub link is down";
 const CAPABILITY_OFF: &str = "a capability is off";
 const CAPABILITY_ON: &str = "a capability is on again";
+const CAPABILITY_GONE: &str = "a capability was turned off";
 const ELSEWHERE: &str = "another node of this computer is running";
 const HERE: &str = "this is the node of this computer now";
 const LONGEST_REASON: usize = 300;
@@ -90,6 +91,10 @@ impl Reader {
                 self.found(&entry.capability);
                 self.offers(entry.capability);
             }
+            CAPABILITY_GONE => {
+                self.found(&entry.capability);
+                self.withdraws(&entry.capability);
+            }
             _ => return false,
         }
         true
@@ -106,6 +111,12 @@ impl Reader {
             && !capabilities.contains(&capability)
         {
             capabilities.push(capability);
+        }
+    }
+
+    fn withdraws(&mut self, capability: &str) {
+        if let Status::Linked { capabilities, .. } = &mut self.report.status {
+            capabilities.retain(|offered| offered != capability);
         }
     }
 
@@ -140,6 +151,7 @@ mod tests {
     }
 
     const OFFER: &str = include_str!("../../../../../server/internal/node/offer.go");
+    const ADAPT: &str = include_str!("../../../../../server/internal/node/adapt.go");
     const SEAT: &str = include_str!("../../../../../server/internal/node/seat/seat.go");
     const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
     const NOTIFICATIONS: &str =
@@ -158,9 +170,7 @@ mod tests {
             ),
             (
                 OFFER,
-                format!(
-                    "\"{CAPABILITY_OFF}\", \"capability\", o.executor.Capability(), \"reason\", "
-                ),
+                format!("\"{CAPABILITY_OFF}\", \"capability\", o.capability(), \"reason\", "),
             ),
             (
                 SEAT,
@@ -169,7 +179,11 @@ mod tests {
             (SEAT, format!("\"{HERE}\"")),
             (
                 OFFER,
-                format!("\"{CAPABILITY_ON}\", \"capability\", o.executor.Capability())"),
+                format!("\"{CAPABILITY_ON}\", \"capability\", o.capability())"),
+            ),
+            (
+                ADAPT,
+                format!("\"{CAPABILITY_GONE}\", \"capability\", capability)"),
             ),
         ] {
             assert!(source.contains(&words), "{words}");
@@ -250,6 +264,27 @@ mod tests {
             Status::Linked {
                 device: "nHUB1CNTRL".into(),
                 capabilities: vec!["wake".into(), "files".into()],
+            }
+        );
+    }
+
+    #[test]
+    fn a_capability_that_was_turned_off_is_gone_and_not_missing() {
+        let mut reader = Reader::new("node");
+        for line in [
+            r#"{"level":"WARN","msg":"a capability is off","capability":"files","reason":"the disk is away"}"#,
+            r#"{"level":"INFO","msg":"linked to the hub","device":"nHUB1CNTRL","capabilities":["wake","terminal"]}"#,
+            r#"{"level":"INFO","msg":"a capability was turned off","capability":"files"}"#,
+            r#"{"level":"INFO","msg":"a capability was turned off","capability":"terminal"}"#,
+        ] {
+            assert!(reader.read(line));
+        }
+        assert_eq!(reader.report.missing, []);
+        assert_eq!(
+            reader.report.status,
+            Status::Linked {
+                device: "nHUB1CNTRL".into(),
+                capabilities: vec!["wake".into()],
             }
         );
     }

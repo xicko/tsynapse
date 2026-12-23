@@ -4,79 +4,67 @@ use std::{
     path::Path,
 };
 
+use super::rights::Rights;
 use crate::settings::Settings;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
     command: &'static str,
-    variables: Vec<(&'static str, String)>,
-    reads_notifications: bool,
+    hub: String,
+    device: Option<String>,
+    rights: Option<Rights>,
+    #[cfg(test)]
+    home: Option<String>,
 }
 
 impl Launch {
     pub fn node(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
-        let mut capabilities = vec!["battery", "wake", "adb"];
-        let mut variables = Vec::new();
-        let mut reads_notifications = false;
-        if let Some(device) = agreed_device(settings) {
-            if let Some(folder) = &settings.receive_folder {
-                capabilities.push("files");
-                variables.push(("TSYN_RECEIVE_DIR", folder.clone()));
-            }
-            if settings.terminal {
-                capabilities.push("terminal");
-            }
-            if settings.agent && !settings.agent_folders.is_empty() {
-                capabilities.push("agent");
-                variables.push(("TSYN_AGENT_ROOTS", settings.agent_folders.join(",")));
-            }
-            if settings.mirror {
-                capabilities.push("notifications");
-                reads_notifications = true;
-            }
-            variables.push(("TSYN_HUB_DEVICE", device));
-        }
-        variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
-        if !settings.stay_awake {
-            variables.push(("TSYN_NODE_STAY_AWAKE", "false".into()));
-        }
-        Some(Self {
-            reads_notifications,
-            ..Self::new("node", hub, variables)
-        })
+        let device = agreed_device(settings);
+        let rights = Rights::of(settings, device.is_some());
+        Some(Self::new("node", hub, device, Some(rights)))
     }
 
     pub fn news(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.notifications)?;
-        let device = agreed_device(settings).map(|device| ("TSYN_HUB_DEVICE", device));
-        Some(Self::new("news", hub, device.into_iter().collect()))
+        Some(Self::new("news", hub, agreed_device(settings), None))
     }
 
-    fn new(command: &'static str, hub: String, mut variables: Vec<(&'static str, String)>) -> Self {
-        variables.extend([
-            ("TSYN_HUB_URL", hub),
-            ("TSYN_NODE_STOP_WITH_INPUT", "true".into()),
-            ("TSYN_LOG_LEVEL", "info".into()),
-        ]);
+    fn new(
+        command: &'static str,
+        hub: String,
+        device: Option<String>,
+        rights: Option<Rights>,
+    ) -> Self {
         Self {
             command,
-            variables,
-            reads_notifications: false,
+            hub,
+            device,
+            rights,
+            #[cfg(test)]
+            home: None,
         }
     }
 
     #[cfg(test)]
     pub fn at_home_in(mut self, folder: &Path) -> Self {
-        let folder = folder.to_string_lossy();
-        for name in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
-            self.variables.push((name, folder.to_string()));
-        }
+        self.home = Some(folder.to_string_lossy().into_owned());
         self
     }
 
     pub fn command(&self) -> &'static str {
         self.command
+    }
+
+    pub fn change_to(&self, next: &Self, app: Option<&Path>) -> Option<String> {
+        let rights = next.rights.as_ref()?;
+        let same_program = self.rights.is_some() && self.hub == next.hub;
+        let another_device =
+            self.device.is_some() && next.device.is_some() && self.device != next.device;
+        if !same_program || another_device {
+            return None;
+        }
+        rights.as_change(next.device.as_deref(), app)
     }
 
     pub fn environment(
@@ -88,11 +76,21 @@ impl Launch {
             .into_iter()
             .filter(|(name, _)| !belongs_to_tsyn(name))
             .collect();
-        for (name, value) in &self.variables {
-            environment.insert(name.into(), value.into());
+        let mut set = |name: &str, value: OsString| environment.insert(name.into(), value);
+        set("TSYN_HUB_URL", self.hub.as_str().into());
+        set("TSYN_NODE_STOP_WITH_INPUT", "true".into());
+        set("TSYN_LOG_LEVEL", "info".into());
+        if let Some(device) = &self.device {
+            set("TSYN_HUB_DEVICE", device.into());
         }
-        if let Some(app) = app.filter(|_| self.reads_notifications) {
-            environment.insert("TSYN_NOTIFICATION_READER".into(), app.into());
+        for (name, value) in self.rights.iter().flat_map(|rights| rights.variables(app)) {
+            set(name, value);
+        }
+        #[cfg(test)]
+        for name in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
+            if let Some(home) = &self.home {
+                set(name, home.into());
+            }
         }
         environment
     }
@@ -356,6 +354,60 @@ mod tests {
             ("battery,wake,adb".into(), None),
             "nobody knows which hub was agreed to"
         );
+    }
+
+    #[test]
+    fn a_running_node_hears_everything_that_can_change() {
+        let running = Launch::node(&settings()).unwrap();
+        let next = Launch::node(&Settings {
+            agent: true,
+            agent_folders: vec!["/work/one, two".into()],
+            mirror: true,
+            receive_folder: Some("/work/in".into()),
+            stay_awake: false,
+            ..settings()
+        })
+        .unwrap();
+        let change = running
+            .change_to(&next, Some(Path::new("/apps/tsynapse")))
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&change).unwrap(),
+            serde_json::json!({
+                "capabilities": ["battery", "wake", "adb", "files", "agent", "notifications"],
+                "agentRoots": ["/work/one, two"],
+                "receiveDir": "/work/in",
+                "hubDevice": "nHUB1CNTRL",
+                "notificationReader": "/apps/tsynapse",
+                "stayAwake": false,
+            })
+        );
+        assert!(!change.contains('\n'));
+        assert!(next.change_to(&running, None).is_some(), "all of it off");
+    }
+
+    #[test]
+    fn another_hub_needs_another_node() {
+        let on = Settings {
+            terminal: true,
+            ..settings()
+        };
+        let running = Launch::node(&on).unwrap();
+        for other in [
+            Settings {
+                hub: Some("http://other.test".into()),
+                ..on.clone()
+            },
+            Settings {
+                hub_device: Some("nOTHER9CNTRL".into()),
+                ..on.clone()
+            },
+        ] {
+            let next = Launch::node(&other).unwrap();
+            assert_eq!(running.change_to(&next, None), None);
+        }
+        let news = Launch::news(&on).unwrap();
+        assert_eq!(news.change_to(&news, None), None, "news take no changes");
     }
 
     #[test]

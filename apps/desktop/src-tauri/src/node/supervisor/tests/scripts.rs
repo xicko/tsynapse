@@ -93,6 +93,33 @@ fn another_hub_replaces_the_node() {
 }
 
 #[test]
+fn a_change_reaches_the_node_that_runs() {
+    let body = format!(
+        "[ \"$TSYN_NODE_STAY_AWAKE\" = false ] && {LINKED}\n{LINKED}\nread -r line\necho \"$line\" > \"$0.heard\"\nexit 1"
+    );
+    let (bench, folder) = script(&body, QUICK);
+    let settings = Settings {
+        hub: Some("http://hub.test".into()),
+        ..Settings::default()
+    };
+    bench.supervisor.want(Launch::node(&settings));
+    bench.until(linked);
+    bench.supervisor.want(Launch::node(&Settings {
+        stay_awake: false,
+        ..settings
+    }));
+    bench.until(stopped);
+    let heard = fs::read_to_string(folder.path().join("tsyn.heard")).unwrap();
+    assert!(heard.contains(r#""stayAwake":false"#), "{heard}");
+    assert_eq!(starts(&folder), 1);
+    for _ in 0..2 {
+        bench.until(linked);
+    }
+    assert_eq!(starts(&folder), 2, "it starts again with what it was told");
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn a_new_hub_does_not_wait_for_the_next_try() {
     let slow = Pace {
         first_delay: Duration::from_secs(60),

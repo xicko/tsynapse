@@ -1,6 +1,7 @@
 mod child;
 mod launch;
 mod log;
+mod rights;
 mod supervisor;
 
 pub use launch::Launch;

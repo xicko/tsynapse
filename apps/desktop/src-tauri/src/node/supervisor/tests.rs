@@ -97,6 +97,39 @@ fn the_real_programs_start_report_and_end() {
 }
 
 #[test]
+fn a_real_node_takes_a_change_while_it_runs() {
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let before = Settings {
+        hub: Some(format!("http://{}", closed.local_addr().unwrap())),
+        hub_device: Some("nHUB1CNTRL".into()),
+        ..Settings::default()
+    };
+    drop(closed);
+    let folder = tempfile::tempdir().unwrap();
+    let away = folder.path().join("away").join("files");
+    let after = Settings {
+        receive_folder: Some(away.to_string_lossy().into_owned()),
+        ..before.clone()
+    };
+    let at_home =
+        |settings: &Settings| Launch::node(settings).map(|launch| launch.at_home_in(folder.path()));
+    let bench = Bench::new(sidecar(), QUICK);
+    bench.supervisor.want(at_home(&before));
+    bench.until(|status| matches!(status, Status::Unlinked { .. }));
+    bench.supervisor.want(at_home(&after));
+    let deadline = Instant::now() + SOON;
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let report = bench.reports.recv_timeout(left).unwrap();
+        assert_ne!(report.status, Status::Starting, "it was started again");
+        if report.missing.iter().any(|one| one.capability == "files") {
+            break;
+        }
+    }
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn each_quick_stop_doubles_the_delay_up_to_the_longest() {
     let mut backoff = Backoff::new(PACE);
     let delays: Vec<u64> = (0..8)

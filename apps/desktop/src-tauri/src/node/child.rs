@@ -9,13 +9,14 @@ use std::{
 };
 
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader},
+    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader},
     process::{Child, ChildStdin, Command},
     sync::mpsc,
     time::timeout,
 };
 
 const LAST_LINES: Duration = Duration::from_millis(200);
+const LONGEST_TELLING: Duration = Duration::from_secs(5);
 const LONGEST_LINE: u64 = 16 * 1024;
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
@@ -80,6 +81,18 @@ impl Process {
                 }),
             },
         }
+    }
+
+    pub async fn tell(&mut self, line: &str) -> bool {
+        let Some(input) = &mut self.input else {
+            return false;
+        };
+        let line = format!("{line}\n");
+        let written = async {
+            input.write_all(line.as_bytes()).await?;
+            input.flush().await
+        };
+        matches!(timeout(LONGEST_TELLING, written).await, Ok(Ok(())))
     }
 
     pub async fn stop(mut self, patience: Duration) {

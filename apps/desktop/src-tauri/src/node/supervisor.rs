@@ -157,7 +157,7 @@ impl Keeper {
             match order {
                 Order::End => return,
                 Order::Run(launch) => {
-                    self.keep_running(&launch, &mut orders).await;
+                    self.keep_running(launch, &mut orders).await;
                     if orders.has_changed().is_err() {
                         return;
                     }
@@ -172,11 +172,11 @@ impl Keeper {
         }
     }
 
-    async fn keep_running(&self, launch: &Launch, orders: &mut watch::Receiver<Order>) {
+    async fn keep_running(&self, mut launch: Launch, orders: &mut watch::Receiver<Order>) {
         let mut backoff = Backoff::new(self.pace);
         loop {
             let started = Instant::now();
-            let ControlFlow::Continue(reason) = self.run_once(launch, orders).await else {
+            let ControlFlow::Continue(reason) = self.run_once(&mut launch, orders).await else {
                 return;
             };
             let delay = backoff.after(started.elapsed());
@@ -195,7 +195,7 @@ impl Keeper {
 
     async fn run_once(
         &self,
-        launch: &Launch,
+        launch: &mut Launch,
         orders: &mut watch::Receiver<Order>,
     ) -> ControlFlow<(), String> {
         self.report(Status::Starting);
@@ -222,7 +222,15 @@ impl Keeper {
                         return ControlFlow::Continue(reader.last_words().unwrap_or(status));
                     }
                 },
-                _ = orders.changed() => {
+                changed = orders.changed() => {
+                    let order = changed.ok().map(|()| orders.borrow_and_update().clone());
+                    if let Some(Order::Run(next)) = order
+                        && let Some(change) = launch.change_to(&next, app.as_deref())
+                        && process.tell(&change).await
+                    {
+                        *launch = next;
+                        continue;
+                    }
                     process.stop(self.pace.patience).await;
                     return ControlFlow::Break(());
                 }
