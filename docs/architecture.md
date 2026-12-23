@@ -47,6 +47,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
 | `backup`                          | `tsyn backup` and `tsyn restore`                                              |
 | `logfile`                         | the log of a node that runs as a service                                      |
+| `gathering`                       | joins what arrives together, so that one message can tell it                  |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
@@ -114,6 +115,15 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification is a duplicate when the title and the text of a push make up at least half of it, or when it comes from the page of the ntfy server.
 - **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
 - **Aliases of apps** join copies of an Android app and do not apply here.
+
+### What is pushed
+
+`notifications/announcer.go` decides which of the stored notifications ring on the other devices. The list has all of them.
+
+- **Fresh ones** are pushed one by one, 5 at once and one more every 3 seconds for each device they come from.
+- **Late ones,** shown more than 10 minutes before they reached the hub, and the fresh ones above that limit are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one without a sound. More become one quiet message with the number for each app. What follows within 10 minutes is counted on in the same message.
+- **What the owner had dismissed** on the device it came from is not pushed.
+- **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
 
 ## Terminals
 
@@ -231,11 +241,13 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 
 - **What the app gets from FCM:** a notification with a title and a body, and data with `category` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category.
 - **Android channels:** `urgent` for urgent messages, `default` for the rest. The app creates both. Android uses the default channel from the app's manifest when a channel is missing.
-- **Each target has its own line.** A device keeps its messages in order, and a slow device or server does not hold up another.
+- **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
+- **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
+- **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours.
 - **The token is read again before every attempt.** A renewed token gets the messages that were waiting for the old one. A device that deleted its token or left the tailnet gets none of them. When FCM answers `UNREGISTERED`, the hub deletes the token.
-- **Retries:** a 429, a 5xx or a broken connection is tried again up to 3 times, after 10, 20 and 40 seconds or the longer `Retry-After`. FCM gets a minute after a 429 without one. Then the message is dropped and logged without its text. More than 256 waiting messages are refused.
-- **On shutdown** the hub sends what is queued, for at most 10 seconds.
-- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens.
+- **Retries:** after a 429, a 5xx or a broken connection the whole line waits, first 10 seconds and then twice as long each time, up to 5 minutes. A longer `Retry-After` counts, up to an hour, and FCM gets a minute after a 429 without one. So one message tests a server that is away, and an outage costs none. A new message that does not give way is tried at once, unless the server named a time. A message that causes four errors of its own (500) goes to the end of the line. What is refused, over or without room is logged without its text.
+- **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all.
+- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too.
 - Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
 
 | Setting                            | What                                                 |
