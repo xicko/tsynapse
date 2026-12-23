@@ -52,7 +52,7 @@ func Restore(ctx context.Context, into Place, input io.Reader, replace bool) (Su
 	if err := target.checkUnused(ctx); err != nil {
 		return summary, err
 	}
-	if err := staged.publish(); err != nil {
+	if err := staged.publish(ctx); err != nil {
 		return summary, err
 	}
 	if err := target.swap(ctx); err != nil {

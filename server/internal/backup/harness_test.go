@@ -50,6 +50,22 @@ func (p hubPlace) run(t *testing.T, statement string, arguments ...any) {
 	}
 }
 
+func (p hubPlace) administer(t *testing.T, statement string) {
+	t.Helper()
+	settings := p.pool.Config().ConnConfig.Copy()
+	settings.Database = maintenanceDatabase
+	connection, err := pgx.ConnectConfig(t.Context(), settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.Exec(t.Context(), statement); err != nil {
+		t.Fatalf("%s: %v", statement, err)
+	}
+	if err := connection.Close(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (p hubPlace) leave(t *testing.T) {
 	t.Helper()
 	p.pool.Reset()

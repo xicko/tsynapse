@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/xicko/tsynapse/server/internal/backup/store"
 	"github.com/xicko/tsynapse/server/internal/database"
 )
@@ -301,6 +303,64 @@ func TestABackupOfAHubThatGotAMigrationLateIsRestored(t *testing.T) {
 		t.Fatalf("files = %q, want %q", got, want)
 	}
 	wantSame(t, target.files(t), source.confirmedFiles(t))
+}
+
+func TestARestoreThatFailsAtTheEndDamagesNoFile(t *testing.T) {
+	t.Parallel()
+	place := newPlace(t)
+	place.addFiles(t)
+	saved := place.save(t)
+	whole := "half" + strings.Repeat(" and the rest", 8)
+	place.write(t, startedID.String(), whole)
+	place.leave(t)
+	inTheWay := pgx.Identifier{place.pool.Config().ConnConfig.Database + oldSuffix}.Sanitize()
+	blocked := &hookedReader{input: bytes.NewReader(saved), hook: func() { place.administer(t, "CREATE DATABASE "+inTheWay) }}
+	if _, err := Restore(t.Context(), place.Place, blocked, true); err == nil || !strings.Contains(err.Error(), "put the new database in place") {
+		t.Fatalf("Restore() = %v, want a failure at the end", err)
+	}
+	place.administer(t, "DROP DATABASE "+inTheWay)
+	if got := place.files(t)[startedID.String()]; got != whole {
+		t.Fatalf("the file of the hub is now %q", got)
+	}
+	place.wantNoLeftovers(t)
+}
+
+func TestARestoreRepairsDamagedFiles(t *testing.T) {
+	t.Parallel()
+	place := newPlace(t)
+	place.addFiles(t)
+	saved := place.save(t)
+	for name, damaged := range map[string]string{"changed": "whale content", "too short": "whole", "empty": ""} {
+		place.write(t, finishedID.String(), damaged)
+		place.leave(t)
+		if err := restore(t.Context(), place, saved, true); err != nil {
+			t.Fatal(err)
+		}
+		if got := place.files(t)[finishedID.String()]; got != "whole content" {
+			t.Errorf("a file that was %s is %q after the restore", name, got)
+		}
+	}
+}
+
+func TestLongFilesAreComparedToTheirEnd(t *testing.T) {
+	t.Parallel()
+	long := strings.Repeat("0123456789", compareSize/4)
+	for name, test := range map[string]struct {
+		content, start string
+		want           bool
+	}{
+		"the same":              {long, long, true},
+		"longer":                {long + "more", long, true},
+		"nothing saved":         {long, "", true},
+		"shorter":               {long[:len(long)-1], long, false},
+		"another last byte":     {long[:len(long)-1] + "x", long, false},
+		"nothing there":         {"", long, false},
+		"ends at a full buffer": {long[:compareSize], long[:compareSize], true},
+	} {
+		if got, err := startsWith(strings.NewReader(test.content), strings.NewReader(test.start)); err != nil || got != test.want {
+			t.Errorf("%s: startsWith() = %v, %v", name, got, err)
+		}
+	}
 }
 
 func TestABackupOfANewerVersionIsRefused(t *testing.T) {

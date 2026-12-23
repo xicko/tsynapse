@@ -1,6 +1,8 @@
 package backup
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +14,7 @@ import (
 const (
 	stagingName = ".restore"
 	folderMode  = 0o700
+	compareSize = 1 << 20
 )
 
 type stagedFiles struct {
@@ -48,13 +51,50 @@ func (s *stagedFiles) add(id uuid.UUID, content io.Reader) (err error) {
 	return file.Sync()
 }
 
-func (s *stagedFiles) publish() error {
+func (s *stagedFiles) publish(ctx context.Context) error {
 	for _, id := range s.ids {
+		present, err := s.isPresent(ctx, id)
+		if err != nil {
+			return fmt.Errorf("compare a file with the backup: %w", err)
+		}
+		if present {
+			continue
+		}
 		if err := s.folder.Rename(stagingName+"/"+id.String(), id.String()); err != nil {
 			return fmt.Errorf("put a file in place: %w", err)
 		}
 	}
 	return nil
+}
+
+func (s *stagedFiles) isPresent(ctx context.Context, id uuid.UUID) (bool, error) {
+	present, err := s.folder.Open(id.String())
+	if err != nil {
+		return false, nil
+	}
+	defer func() { _ = present.Close() }()
+	saved, err := s.folder.Open(stagingName + "/" + id.String())
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = saved.Close() }()
+	return startsWith(present, untilCancelled{ctx, saved})
+}
+
+func startsWith(content, start io.Reader) (bool, error) {
+	expected, found := make([]byte, compareSize), make([]byte, compareSize)
+	for {
+		count, err := io.ReadFull(start, expected)
+		if errors.Is(err, io.EOF) {
+			return true, nil
+		}
+		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+			return false, err
+		}
+		if _, err := io.ReadFull(content, found[:count]); err != nil || !bytes.Equal(expected[:count], found[:count]) {
+			return false, nil
+		}
+	}
 }
 
 func (s *stagedFiles) mark(storeID uuid.UUID) error {
