@@ -46,6 +46,10 @@ type replayNotice struct {
 	Replay replay `json:"replay"`
 }
 
+type inputNotice struct {
+	Input int `json:"input"`
+}
+
 type clientNotice struct {
 	windowSize
 	Acknowledged *int `json:"acknowledged"`
@@ -62,6 +66,7 @@ type viewer struct {
 	progress   atomic.Uint64
 	allowance  allowance
 	replay     replay
+	promised   int
 	left       bool
 	concluded  bool
 	confirmed  bool
@@ -158,6 +163,9 @@ func (v *viewer) write(ctx context.Context) {
 	}
 	buffer := make([]byte, outputSize)
 	for {
+		if room := v.session.promiseRoom(v); room > 0 && v.announce(ctx, inputNotice{Input: room}) != nil {
+			return
+		}
 		count, ended := v.session.next(v, buffer[:v.allowance.left(outputSize)])
 		if count > 0 {
 			v.allowance.spend(count)

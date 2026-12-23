@@ -27,6 +27,7 @@ func (r *rig) joinWithWindow(id string, window int) (*client, replay) {
 	if err := json.Unmarshal(message, &notice); err != nil {
 		r.t.Fatal(err)
 	}
+	joined.wantRoom(waitingInput)
 	return joined, notice.Replay
 }
 

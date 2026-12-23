@@ -9,6 +9,7 @@ import (
 const (
 	waitingInput = 1 << 20
 	inputSize    = 4 << 10
+	smallestRoom = 64 << 10
 )
 
 func (s *session) enter(ctx context.Context, author *viewer, message []byte) {
@@ -34,8 +35,28 @@ func (s *session) queue(author *viewer, message []byte) (settled bool) {
 		return false
 	}
 	s.typed = append(s.typed, message...)
+	author.promised = max(0, author.promised-len(message))
 	notify(s.input)
 	return true
+}
+
+func (s *session) roomFor(author *viewer) int {
+	room := waitingInput - len(s.typed) - author.promised
+	if !author.allowance.limited() || room < smallestRoom {
+		return 0
+	}
+	return room
+}
+
+func (s *session) promiseRoom(author *viewer) int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.viewer != author {
+		return 0
+	}
+	room := s.roomFor(author)
+	author.promised += room
+	return room
 }
 
 func (s *session) resize(author *viewer, size windowSize) {
@@ -90,6 +111,9 @@ func (s *session) takeInput() nodelink.TerminalInput {
 	}
 	if s.viewer != nil {
 		notify(s.viewer.room)
+		if s.roomFor(s.viewer) > 0 {
+			notify(s.viewer.news)
+		}
 	}
 	return nodelink.TerminalInput{Data: part}
 }
