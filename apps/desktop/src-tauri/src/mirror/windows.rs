@@ -22,9 +22,9 @@ use crate::{
 
 const REFUSED: &str = "Windows does not let this app read notifications. Allow it in the Windows \
                        settings under Privacy & security, Notifications";
-const SEES_NOTHING: &str = "Windows shows this app no notifications, although it may read them. \
-                            For that this version of Windows wants an app that is installed from \
-                            a signed package, and this one is not";
+const SEES_NOTHING: &str = "Windows says that this app may read notifications, but shows it \
+                            none. Some computers show them only to an app from a signed package, \
+                            and this app has none yet";
 const TRIES: usize = 10;
 const BETWEEN_TRIES: Duration = Duration::from_millis(500);
 

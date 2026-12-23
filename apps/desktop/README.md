@@ -57,7 +57,7 @@ For the computers where it stays empty, this is missing:
 2. A [package with an external location](https://learn.microsoft.com/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps) signed with it, whose manifest names `tsynapse.exe` and `uap3:Capability Name="userNotificationListener"`.
 3. An installer that registers this package, and the matching `msix` element in the manifest of `tsynapse.exe`.
 
-The code stays the same.
+The code should not need a change for that.
 
 ## Turning the updater on
 

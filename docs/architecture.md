@@ -72,7 +72,7 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 | macOS   | Not possible. No app may read the notifications of another one, and the app says so                                                                                  |
 
 - **The node reads for as long as it runs**, also while the hub is away. At most 200 notifications wait in memory for at most 24 hours, with the time at which they were shown. A notification leaves the queue when the hub has answered, so a lost answer sends it again and the hub recognises it.
-- **When reading stops**, for example because the bus restarts or Windows withdraws its consent, the node says why, tries again after 1 second and then up to every minute.
+- **When reading stops**, for example because the bus restarts or Windows withdraws its consent, the node says why, tries again after 1 second and then up to every minute. What was shown in the meantime is not sent, also not what Windows still has in its list.
 - **Never sent:** notifications of tsynapse, tsync and ntfy, also those that a linked phone or a browser shows; transient ones; progress and volume bars; empty ones; and the same one shown again within 10 minutes.
 - **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification that repeats the title and the text of one is a duplicate, and so is everything that comes from the page of the ntfy server.
 - **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site.
