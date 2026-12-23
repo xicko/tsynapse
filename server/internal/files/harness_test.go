@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -123,7 +124,7 @@ func (h *harness) handler() http.Handler {
 }
 
 func (h *harness) setFree(free int64) {
-	h.service.measure = func(string) (space, error) { return space{free: free, total: 1 << 41}, nil }
+	h.service.measure = func(string) (diskspace.Space, error) { return diskspace.Space{Free: free, Total: 1 << 41}, nil }
 }
 
 type answer struct {

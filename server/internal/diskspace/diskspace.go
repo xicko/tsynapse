@@ -1,14 +1,10 @@
-package files
+package diskspace
 
 import "math"
 
-type space struct {
-	free  int64
-	total int64
-}
-
-func (s space) forUploads(promised int64) int64 {
-	return s.free - promised - reservedBytes
+type Space struct {
+	Free  int64
+	Total int64
 }
 
 func bounded(value uint64) int64 {

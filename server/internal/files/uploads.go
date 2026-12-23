@@ -115,7 +115,7 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 	if err != nil {
 		return store.File{}, err
 	}
-	if parameters.SizeBytes > measured.forUploads(promised) {
+	if parameters.SizeBytes > spare(measured, promised) {
 		return store.File{}, errNoRoom
 	}
 	if err := createContent(root, parameters.ID); err != nil {

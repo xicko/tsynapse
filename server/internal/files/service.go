@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 )
@@ -32,7 +33,7 @@ type Service struct {
 	disk         disk
 	leases       *leases
 	admission    sync.Mutex
-	measure      func(directory string) (space, error)
+	measure      func(directory string) (diskspace.Space, error)
 	idle         time.Duration
 	patience     time.Duration
 	stopping     context.Context
@@ -46,7 +47,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:      store.New(dependencies.Database),
 		disk:         disk{directory: dependencies.Config.FilesDir},
 		leases:       newLeases(),
-		measure:      measureSpace,
+		measure:      diskspace.Measure,
 		idle:         idleTimeout,
 		patience:     idleTimeout + saveTimeout,
 		stopping:     stopping,
@@ -138,9 +139,9 @@ func (s *Service) usage(ctx context.Context) (FileSpace, error) {
 	}
 	return FileSpace{
 		UsedBytes:      stored,
-		FreeBytes:      measured.free,
-		AvailableBytes: max(0, measured.forUploads(promised)),
-		TotalBytes:     measured.total,
+		FreeBytes:      measured.Free,
+		AvailableBytes: max(0, spare(measured, promised)),
+		TotalBytes:     measured.Total,
 	}, nil
 }
 
@@ -171,11 +172,15 @@ func (s *Service) openStore(ctx context.Context) (*os.Root, error) {
 	return root, nil
 }
 
-func (s *Service) measureStore() (space, error) {
+func (s *Service) measureStore() (diskspace.Space, error) {
 	root, err := s.disk.open()
 	if err != nil {
-		return space{}, err
+		return diskspace.Space{}, err
 	}
 	defer root.Close()
 	return s.measure(s.disk.directory)
+}
+
+func spare(measured diskspace.Space, promised int64) int64 {
+	return measured.Free - promised - reservedBytes
 }

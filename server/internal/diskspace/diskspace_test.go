@@ -1,7 +1,8 @@
-package files
+package diskspace
 
 import (
 	"math"
+	"path/filepath"
 	"testing"
 )
 
@@ -24,5 +25,16 @@ func TestBlocksAreCountedInFragments(t *testing.T) {
 		if got := bytesIn(testCase.blocks, testCase.size); got != testCase.want {
 			t.Errorf("bytesIn(%d, %d) = %d, want %d", testCase.blocks, testCase.size, got, testCase.want)
 		}
+	}
+}
+
+func TestTheDiskOfADirectoryIsMeasured(t *testing.T) {
+	t.Parallel()
+	measured, err := Measure(t.TempDir())
+	if err != nil || measured.Free <= 0 || measured.Total < measured.Free {
+		t.Fatalf("Measure() = %+v, %v", measured, err)
+	}
+	if _, err := Measure(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Fatal("a directory that is not there was measured")
 	}
 }

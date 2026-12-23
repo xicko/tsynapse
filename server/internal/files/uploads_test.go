@@ -267,11 +267,6 @@ func TestFileSpace(t *testing.T) {
 	h.setFree(reservedBytes + 5000)
 	h.want(h.propose(map[string]any{"name": "too big", "sizeBytes": 4951}), http.StatusInsufficientStorage)
 	h.create(map[string]any{"name": "fits", "sizeBytes": 4950})
-
-	measured, err := measureSpace(t.TempDir())
-	if err != nil || measured.free <= 0 || measured.total < measured.free {
-		t.Fatalf("measureSpace() = %+v, %v", measured, err)
-	}
 }
 
 type page struct {

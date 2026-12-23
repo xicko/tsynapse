@@ -103,7 +103,7 @@ func (s *Service) receiveChunk(ctx context.Context, sender identity.Caller, uplo
 	if err != nil {
 		return progress{}, err
 	}
-	if chunk.atMost(allowed) > measured.forUploads(0) {
+	if chunk.atMost(allowed) > spare(measured, 0) {
 		return progress{}, atOffset(errNoRoom, offset)
 	}
 	digest, err := resumeHash(upload.HashState)
