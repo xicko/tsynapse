@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/xicko/tsynapse/server/internal/filelock"
 )
 
 const (
@@ -24,7 +26,7 @@ func (l *lock) release() {
 	if l == nil {
 		return
 	}
-	unlock(l.file)
+	filelock.Release(l.file)
 	_ = l.file.Close()
 }
 
@@ -38,7 +40,7 @@ func (s *Seat) try(name string) (*lock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open the lock of the node: %w", err)
 	}
-	if err := tryLock(file); err != nil {
+	if err := filelock.Try(file); err != nil {
 		return nil, errors.Join(err, file.Close())
 	}
 	return &lock{file: file}, nil

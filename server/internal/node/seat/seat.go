@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/filelock"
 )
 
 type Kind string
@@ -18,8 +20,6 @@ const (
 )
 
 var Files = []string{serviceLock, nodeLock, holderFile}
-
-var errHeld = errors.New("another node of this computer holds it")
 
 type Holder struct {
 	Kind Kind   `json:"kind"`
@@ -161,7 +161,7 @@ func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
 		if err == nil {
 			return held, true
 		}
-		if !errors.Is(err, errHeld) {
+		if !errors.Is(err, filelock.ErrHeld) {
 			s.logger.Warn("this node cannot find out if another one runs here", "error", err)
 			return nil, true
 		}
@@ -176,7 +176,7 @@ func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
 func (s *Seat) serviceRuns() bool {
 	probe, err := s.try(serviceLock)
 	if err != nil {
-		return errors.Is(err, errHeld)
+		return errors.Is(err, filelock.ErrHeld)
 	}
 	probe.release()
 	return false

@@ -1,6 +1,6 @@
 //go:build unix
 
-package seat
+package filelock
 
 import (
 	"errors"
@@ -10,7 +10,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func tryLock(file *os.File) error {
+func Try(file *os.File) error {
 	for {
 		err := unix.Flock(int(file.Fd()), unix.LOCK_EX|unix.LOCK_NB)
 		switch {
@@ -19,13 +19,13 @@ func tryLock(file *os.File) error {
 		case errors.Is(err, unix.EINTR):
 			continue
 		case errors.Is(err, unix.EWOULDBLOCK):
-			return errHeld
+			return ErrHeld
 		default:
 			return fmt.Errorf("lock %s: %w", file.Name(), err)
 		}
 	}
 }
 
-func unlock(file *os.File) {
+func Release(file *os.File) {
 	_ = unix.Flock(int(file.Fd()), unix.LOCK_UN)
 }
