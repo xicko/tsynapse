@@ -1,8 +1,14 @@
 package version
 
-import "runtime/debug"
+import (
+	"runtime/debug"
+	"strconv"
+)
 
-var release = ""
+var (
+	release = ""
+	builtAt = ""
+)
 
 func Current() string {
 	if release != "" {
@@ -18,4 +24,12 @@ func Current() string {
 		}
 	}
 	return "development"
+}
+
+func BuiltAt() int64 {
+	seconds, err := strconv.ParseInt(builtAt, 10, 64)
+	if err != nil {
+		return 0
+	}
+	return seconds
 }
