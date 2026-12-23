@@ -171,9 +171,9 @@ This brings back all devices, also when the old server is gone. Nothing changes 
    ~/tsynapse/hub.sh restore tsynapse.tar
    ```
 
-6. **Tell each computer that this is right.** They refuse the new server on purpose, because a stranger could have taken the address: their log says `another computer answers at the address of the hub`. Run the command from [step 3](#3-a-computer) again on each of them, with the same `--capabilities` as before. In the desktop app, turn off what the hub may do there and turn it on again.
+6. **Wait a minute.** Phones, browsers and computers come back by themselves, and what you allowed on your phone still counts. A computer checks that the new server has the key of your hub, which is in the backup, and writes `the hub moved to another computer` in its log. One that is off now does so when it is on again. The computer that keeps copies goes on in the same folder and fetches only what is new.
 
-What you allowed on your phone counts again as soon as a computer is back, because the device ids of Tailscale stay the same. Phones and browsers need nothing. The computer that keeps copies goes on in the same folder and fetches only what is new.
+If a computer writes `another computer answers at the address of the hub` instead, it never got the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](#3-a-computer) there again, with the same `--capabilities` as before. In the desktop app, turn off what the hub may do there and turn it on again.
 
 **Check it** in the app: **Settings > Computers** shows every computer as connected, and **Settings** shows a new backup after some minutes and a new copy after that.
 
@@ -184,7 +184,7 @@ What you allowed on your phone counts again as soon as a computer is back, becau
 | The command from step 3 ends without a word | Tailscale is off on that computer, or signed in to another tailnet than the hub |
 | `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
-| `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server). Run the command from step 3 again. If you did not move it, somebody else uses its address |
+| `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server) without its data, or with a backup from an older version. Run the command from step 3 again. If you did not move it, somebody else uses its address |
 | `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there says why, for example that its disk is full |
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | The hub does not start | `~/tsynapse/hub.sh logs` |

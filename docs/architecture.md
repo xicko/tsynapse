@@ -48,6 +48,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
 | `backups`                         | the feature that makes one every night and tells when that fails              |
 | `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
+| `hubproof`                        | how a hub proves on a new server that it is the same hub                      |
 | `deadline`                        | sends a file and gives up when the other side takes nothing for too long      |
 | `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
@@ -489,7 +490,13 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 - The copies are read again like those of the hub, a part each day. The last 14 stay. A computer leaves 5 % of its disk free, at least 2 and at most 5 GB, and gives up older copies before that, but never the last two.
 - `tsyn copies --export` puts a backup and its contents together to the complete file that `hub.sh restore` takes.
 
-**A new server** gets that file. The database holds the id of the hub, what was allowed to which computer, and the push tokens, and Tailscale gives every device the same id as before. A node still refuses the new server until somebody runs the install command there, because `TSYN_HUB_DEVICE` names the old one. The way is in [setup.md](setup.md#a-new-server), and `internal/hub/move_test.go` goes it from the copy to the linked node.
+**A new server** gets that file, and all devices come back without a visit to each one. The database holds the id of the hub, what was allowed to which computer, and the push tokens, and Tailscale gives every device the same id as before. Only the server has another id, and `TSYN_HUB_DEVICE` ties a node to the old one:
+
+1. The hub has an Ed25519 key, made when the first node asks for it and stored in `hub_identity`, so it is in every backup. `GET /hub-proof` signs a challenge together with the Tailscale id of the computer that the hub runs on.
+2. A node that is tied to a device asks for this proof after each link and remembers the public key in `hub.json` in its settings folder.
+3. When another device answers at the address of the hub, the node asks it for a proof. If the key is the known one and the signed id is the one that Tailscale names for that connection, the node remembers the new device beside the old one and links. [security.md](security.md#nodes) says what this protects from.
+
+`TSYN_HUB_DEVICE` and the settings of the desktop app stay as they are, and `tsyn install` takes the new device for the same hub. The way is in [setup.md](setup.md#a-new-server), and `internal/hub/move_test.go` goes it from the copy to the linked node.
 
 ## Settings
 
