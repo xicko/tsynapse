@@ -1,5 +1,4 @@
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
 
 function Get-Processor {
   $processor = $env:PROCESSOR_ARCHITEW6432
@@ -22,6 +21,13 @@ function Select-Program {
   throw "tsynapse: this hub has no tsyn for Windows on $processor"
 }
 
+function Save-Program {
+  param([string] $Name, [string] $Path)
+  $web = New-Object Net.WebClient
+  $web.Proxy = $null
+  $web.DownloadFile("$hub_url/api/v1/programs/$Name", $Path)
+}
+
 function Install-Node {
   param([string[]] $Options)
   $chosen = Select-Program
@@ -30,7 +36,7 @@ function Install-Node {
   try {
     $program = Join-Path $folder 'tsyn.exe'
     Write-Host "tsynapse: downloading $($chosen.Name) $version"
-    Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -Uri "$hub_url/api/v1/programs/$($chosen.Name)" -OutFile $program
+    Save-Program -Name $chosen.Name -Path $program
     $checksum = (Get-FileHash -Algorithm SHA256 -Path $program).Hash
     if ($checksum -ne $chosen.Checksum) {
       throw 'tsynapse: the download is damaged, run the command again'
@@ -42,4 +48,5 @@ function Install-Node {
   }
 }
 
-Install-Node -Options $args
+$options = @($args | ForEach-Object { $_ -join ',' })
+Install-Node -Options $options

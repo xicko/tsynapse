@@ -94,7 +94,12 @@ func hubWith(t *testing.T, programs []Program) (*httptest.Server, string) {
 
 func scriptOf(t *testing.T, server *httptest.Server) string {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+httpx.BasePath+"/install.sh", http.NoBody)
+	return download(t, server, "/install.sh")
+}
+
+func download(t *testing.T, server *httptest.Server, path string) string {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+httpx.BasePath+path, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,11 +108,11 @@ func scriptOf(t *testing.T, server *httptest.Server) string {
 		t.Fatal(err)
 	}
 	defer response.Body.Close()
-	script, err := io.ReadAll(response.Body)
+	content, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(script)
+	return string(content)
 }
 
 func TestTheScriptPicksTheProgramForTheComputer(t *testing.T) {

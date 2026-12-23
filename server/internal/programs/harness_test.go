@@ -25,7 +25,7 @@ const hubDevice = "nHUB1CNTRL"
 const recorder = `#!/bin/sh
 {
   echo "$PROGRAM_NAME"
-  for argument in "$@"; do echo "$argument"; done
+  for argument in "$@"; do printf '%s\n' "$argument"; done
 } >"$HOME/ran"
 exit "${PROGRAM_STATUS:-0}"
 `
