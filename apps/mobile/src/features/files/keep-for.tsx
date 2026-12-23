@@ -17,6 +17,11 @@ export type KeepSeconds = number | undefined;
 
 export const usualKeepSeconds: KeepSeconds = Platform.OS === 'web' ? undefined : 3 * day;
 
+export function spanOf(keepSeconds: KeepSeconds): string | undefined {
+  if (keepSeconds === undefined) return undefined;
+  return choices.find(({ seconds }) => seconds === keepSeconds)?.label;
+}
+
 type KeepForProps = {
   readonly label: string;
   readonly value: KeepSeconds;

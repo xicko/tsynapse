@@ -1,4 +1,12 @@
-import { exactTime, expiryOf, formatBytes, percentOf, spanBetween, timeAgo } from './file-facts';
+import {
+  deliveryDetails,
+  exactTime,
+  expiryOf,
+  formatBytes,
+  percentOf,
+  spanBetween,
+  timeAgo,
+} from './file-facts';
 import { kindOf } from './file-kind';
 
 const now = new Date(2026, 5, 15, 12, 0, 0).getTime();
@@ -41,6 +49,19 @@ test('when a file expires', () => {
   expect(expiryOf({ expiresAt: after(2 * day) }, now)).toBe('Expires in 2 days');
   expect(expiryOf({ expiresAt: after(1_000) }, now)).toBe('Expires in less than a minute');
   expect(expiryOf({ expiresAt: after(-1) }, now)).toBe('Expires now');
+});
+
+test('a delivery that can come too late says so', () => {
+  const file = { recipientId: 'desk-1', expiresAt: after(2 * day) };
+  expect(deliveryDetails(file, 'desk', now)).toBe(
+    'desk takes it as soon as it is connected, unless the file expires first.',
+  );
+  expect(deliveryDetails({ ...file, deliveryProblem: 'it is full' }, 'desk', now)).toBe(
+    'desk could not take it: it is full. It tries again by itself, unless the file expires first.',
+  );
+  expect(deliveryDetails({ recipientId: 'desk-1' }, undefined, now)).toBe(
+    'The computer takes it as soon as it is connected.',
+  );
 });
 
 test('the exact time names the year only when it is another one', () => {

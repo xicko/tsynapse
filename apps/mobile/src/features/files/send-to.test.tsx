@@ -131,7 +131,12 @@ test('says that a computer is away, and checks the room on the hub for it', asyn
   await openWith('film.mp4');
   await screen.findByLabelText('Send to');
   choose('attic');
-  expect(screen.getByText(/^attic is not connected\. The hub keeps the file/)).toBeOnTheScreen();
+  const kept = 'attic is not connected. The hub keeps the file for it until it is back';
+  expect(screen.getByText(`${kept}, for at most 3 days.`)).toBeOnTheScreen();
+  choose('1 hour');
+  expect(screen.getByText(`${kept}, for at most 1 hour.`)).toBeOnTheScreen();
+  choose('Never');
+  expect(screen.getByText(`${kept}.`)).toBeOnTheScreen();
   expect(screen.getByText(/and the hub has 10 B free/)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
 });

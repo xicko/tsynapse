@@ -169,7 +169,12 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
             />
             {files.length > 0 ? (
               <>
-                <SendTo computers={computers} selected={computer} onSelect={setComputerId} />
+                <SendTo
+                  computers={computers}
+                  selected={computer}
+                  keepSeconds={keepSeconds}
+                  onSelect={setComputerId}
+                />
                 <KeepFor
                   label={
                     straight

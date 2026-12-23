@@ -47,7 +47,7 @@ export function expiryOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number)
   return expiresAt && `Expires ${timeUntil(expiresAt, now)}`;
 }
 
-type Delivery = Pick<HubFile, 'recipientId' | 'deliveredAt' | 'deliveryProblem'>;
+type Delivery = Pick<HubFile, 'recipientId' | 'deliveredAt' | 'deliveryProblem' | 'expiresAt'>;
 
 export function deliveryOf(file: Delivery, recipientName: string | undefined) {
   if (!file.recipientId) return undefined;
@@ -58,15 +58,16 @@ export function deliveryOf(file: Delivery, recipientName: string | undefined) {
 
 export function deliveryDetails(file: Delivery, recipientName: string | undefined, now: number) {
   if (!file.recipientId) return undefined;
-  const { deliveredAt, deliveryProblem } = file;
+  const { deliveredAt, deliveryProblem, expiresAt } = file;
   const name = recipientName ?? 'The computer';
   if (deliveredAt) {
     return `${name} has it since ${exactTime(deliveredAt, now)} (${timeAgo(deliveredAt, now)})`;
   }
+  const limit = expiresAt ? ', unless the file expires first' : '';
   if (deliveryProblem) {
-    return `${name} could not take it: ${deliveryProblem}. It tries again by itself.`;
+    return `${name} could not take it: ${deliveryProblem}. It tries again by itself${limit}.`;
   }
-  return `${name} takes it as soon as it is connected.`;
+  return `${name} takes it as soon as it is connected${limit}.`;
 }
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
