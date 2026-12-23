@@ -191,6 +191,7 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 - **`Keeps` is the distance from the limit.** A known problem stays up to this level although the finding alone would not start one, so a disk that is just at the limit does not come and go. A check also uses it after a start of the hub, while it cannot say yet that a known problem is over.
 - **Two looks in a row** open a problem, and two end it. A finding that is `Sure` opens it at once.
 - **Each problem is told once**, again when its level rises, and once more when it is over. One that stays is told again after 7 days, unless the kind is `Once`, whose levels are the reminders. The table `problems` remembers it, so a restart repeats nothing.
+- **What is over leaves the phones.** The word that a problem is over replaces the message about it. When several end together, or one ends without a word, the old messages are taken back.
 - **A problem that returns within a day** is listed and not told again, unless it is urgent.
 - **Several at a time** make one message with their titles. An urgent one always comes alone.
 - **Muting** belongs to a kind, with `PATCH /problem-kinds/{kind}`. A muted problem is listed, has no message and does not count for the dot at Settings. The switch for alerts about devices does not matter here, because that is about coming and going.

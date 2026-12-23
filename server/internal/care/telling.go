@@ -23,6 +23,33 @@ type story struct {
 	isMuted bool
 }
 
+type outcome struct {
+	news  []story
+	ended []string
+	open  int
+}
+
+func countOpen(known map[string]store.Problem) int {
+	var open int
+	for _, problem := range known {
+		if problem.SolvedAt == nil {
+			open++
+		}
+	}
+	return open
+}
+
+func (o *outcome) add(before, after store.Problem) {
+	wasOpen := before.Kind != "" && before.SolvedAt == nil
+	switch isOpen := after.SolvedAt == nil; {
+	case isOpen && !wasOpen:
+		o.open++
+	case wasOpen && !isOpen:
+		o.open--
+		o.ended = append(o.ended, keyOf(after))
+	}
+}
+
 func (s *Service) untold(check core.Check, known map[string]store.Problem, isMuted bool) []story {
 	now := s.dependencies.Now()
 	var news []story
@@ -40,9 +67,9 @@ func (s *Service) untold(check core.Check, known map[string]store.Problem, isMut
 	return news
 }
 
-func (s *Service) tell(ctx context.Context, news []story) error {
+func (s *Service) tell(ctx context.Context, after outcome) error {
 	var opened, over []store.Problem
-	for _, one := range news {
+	for _, one := range after.news {
 		switch {
 		case one.isMuted:
 			if err := s.remember(ctx, []store.Problem{one.problem}); err != nil {
@@ -61,7 +88,19 @@ func (s *Service) tell(ctx context.Context, news []story) error {
 	if err := s.send(ctx, messageAbout(opened...), opened...); err != nil {
 		return err
 	}
-	return s.send(ctx, messageAfter(over...), over...)
+	ending := messageAfter(over...)
+	s.takeBack(after, ending.Key)
+	return s.send(ctx, ending, over...)
+}
+
+func (s *Service) takeBack(after outcome, replacedBy string) {
+	outdated := slices.DeleteFunc(after.ended, func(key string) bool { return key == replacedBy })
+	if len(after.ended) > 0 && after.open == 0 {
+		outdated = append(outdated, category)
+	}
+	if len(outdated) > 0 {
+		s.dependencies.Push.Withdraw(outdated...)
+	}
 }
 
 func (s *Service) send(ctx context.Context, message core.Message, about ...store.Problem) error {

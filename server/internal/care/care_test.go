@@ -172,6 +172,35 @@ func TestASubjectThatIsGoneEndsWithoutAWord(t *testing.T) {
 	bench.wantListed()
 }
 
+func TestMessagesAboutWhatIsOverLeaveThePhones(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	wantWithdrawn := func(want ...string) {
+		t.Helper()
+		if got := bench.Push.Withdrawn(); !slices.Equal(got, want) {
+			t.Fatalf("withdrawn %q, want %q", got, want)
+		}
+	}
+	bench.find("disk", problemOf("a", 1), problemOf("b", 1), problemOf("c", 1))
+	bench.find("key", problemOf("d", 1))
+	bench.look(2)
+	bench.wantTold("4 things need attention: a is wrong\nb is wrong\nc is wrong\nd is wrong")
+	bench.find("disk", fine("a"), problemOf("b", 1), problemOf("c", 1))
+	bench.look(3)
+	bench.wantTold("Solved: a works again.")
+	wantWithdrawn()
+
+	bench.find("disk", fine("b"), fine("c"))
+	bench.look(3)
+	bench.wantTold("Solved: b works again.\nc works again.")
+	wantWithdrawn("problem:disk:b", "problem:disk:c")
+
+	bench.find("key")
+	bench.look(3)
+	bench.wantTold()
+	wantWithdrawn("problem:disk:b", "problem:disk:c", "problem:key:d", category)
+}
+
 func TestACheckThatFailsChangesNothing(t *testing.T) {
 	t.Parallel()
 	for name, problem := range map[string]error{"fails": errAway, "too early": core.ErrTooEarly} {

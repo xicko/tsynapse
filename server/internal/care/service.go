@@ -59,9 +59,10 @@ func (s *Service) look(ctx context.Context) error {
 		return fmt.Errorf("read which problems are muted: %w", err)
 	}
 	var changed bool
-	var news []story
+	var after outcome
 	for _, check := range s.checks {
 		known := ofKind(stored, check.Kind)
+		after.open += countOpen(known)
 		findings, err := s.ask(ctx, check)
 		if err != nil {
 			continue
@@ -71,15 +72,16 @@ func (s *Service) look(ctx context.Context) error {
 				return fmt.Errorf("store a problem: %w", err)
 			}
 			s.log(known[problem.Subject], problem)
+			after.add(known[problem.Subject], problem)
 			known[problem.Subject] = problem
 			changed = true
 		}
-		news = append(news, s.untold(check, known, slices.Contains(muted, check.Kind))...)
+		after.news = append(after.news, s.untold(check, known, slices.Contains(muted, check.Kind))...)
 	}
 	if changed {
 		s.publish()
 	}
-	return s.tell(ctx, news)
+	return s.tell(ctx, after)
 }
 
 func ofKind(stored []store.Problem, kind string) map[string]store.Problem {
