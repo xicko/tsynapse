@@ -17,7 +17,7 @@ export function nextPick(name: string, content: Uint8Array, mimeType?: string): 
   const folder = new Directory(Paths.cache, `picked-${Date.now()}-${picked.length}`);
   folder.create({ intermediates: true, idempotent: true });
   const file = new File(folder, name);
-  file.write(content);
+  file.writeSync(content);
   picked.push({ uri: file.uri, name, lastModified: 0, ...(mimeType ? { mimeType } : {}) });
   return file.uri;
 }

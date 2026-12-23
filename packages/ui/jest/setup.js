@@ -1,5 +1,10 @@
 const { configure } = require('@testing-library/react-native');
 
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));
+
 require('react-native-gesture-handler/jestSetup');
 require('react-native-reanimated').setUpTests();
 

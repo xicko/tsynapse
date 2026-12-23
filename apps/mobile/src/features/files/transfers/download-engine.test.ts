@@ -161,7 +161,7 @@ test('a part that is longer than the file starts over', async () => {
   const { engine } = startDownload();
   engine.pause(onlyTransfer(engine).record.id);
   await settle(100);
-  downloadStore?.append(onlyTransfer(engine).record.id, 0, contentOf(content.length + 5, 3));
+  await downloadStore?.append(onlyTransfer(engine).record.id, 0, contentOf(content.length + 5, 3));
   engine.resume(onlyTransfer(engine).record.id);
   await expectWhole(engine);
 });

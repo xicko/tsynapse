@@ -9,11 +9,11 @@ export function openDigest(uri: string): NativeDigest {
   const hash = sha256.create();
   let hashed = 0;
   return {
-    next: (length) => {
-      const bytes = handle.readBytes(length);
+    next: async (length) => {
+      const bytes = await handle.readBytes(length);
       hash.update(bytes);
       hashed += bytes.length;
-      return Promise.resolve(hashed);
+      return hashed;
     },
     finish: () => bytesToHex(hash.digest()),
     close: () => handle.close(),

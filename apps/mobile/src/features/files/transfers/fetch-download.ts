@@ -42,9 +42,9 @@ export async function fetchDownload(options: FetchDownload): Promise<void> {
     }
   }
 
-  function keep(offset: number, bytes: Uint8Array): void {
+  async function keep(offset: number, bytes: Uint8Array): Promise<void> {
     try {
-      store.append(id, offset, bytes);
+      await store.append(id, offset, bytes);
     } catch (cause) {
       throw new FullDeviceError(cause);
     }
@@ -67,7 +67,7 @@ export async function fetchDownload(options: FetchDownload): Promise<void> {
         throwIfAborted(signal);
         if (bytes.byteLength !== end - offset) throw new ShortPieceError();
         pace.took(bytes.byteLength, Date.now() - askedAt);
-        keep(offset, bytes);
+        await keep(offset, bytes);
         patience.progressed();
         offset = end;
         save({ doneBytes: offset });
@@ -82,7 +82,7 @@ export async function fetchDownload(options: FetchDownload): Promise<void> {
   }
 
   async function check(): Promise<void> {
-    if (sizeBytes === 0) store.append(id, 0, new Uint8Array(0));
+    if (sizeBytes === 0) await store.append(id, 0, new Uint8Array(0));
     show({ name: 'checking', bytes: 0 });
     const arrived = await store.digest(id, {
       signal,

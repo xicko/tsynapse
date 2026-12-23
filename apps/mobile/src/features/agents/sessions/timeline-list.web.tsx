@@ -1,5 +1,5 @@
 import { useDeferredValue, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, type HostInstance, type ScrollViewInstance } from 'react-native';
 
 import { createNearRows, NearRow } from './near-row';
 import { gap, listContent, type TimelineListProps } from './timeline-list-props';
@@ -20,9 +20,9 @@ export function TimelineList<Row>({
   onMoved,
   onResized,
 }: TimelineListProps<Row>) {
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ScrollViewInstance>(null);
   const firstRow = useRef({ key: '', top: 0 });
-  const container = useRef<View>(null);
+  const container = useRef<HostInstance>(null);
   const [width, setWidth] = useState(0);
   const settledWidth = useDeferredValue(width);
 

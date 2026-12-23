@@ -19,7 +19,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 
 const sidePadding = 12;
 
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const [measuredLabel, setMeasuredLabel] = useState<number>();
@@ -37,12 +37,12 @@ export function TabBar({ state, navigation }: TabBarProps) {
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);
     if (!route) return;
-    const event = navigation.emit({
+    const event = emitter.emit({
       type: 'tabPress',
       target: route.key,
       canPreventDefault: true,
     });
-    if (name !== activeName && !event.defaultPrevented) navigation.navigate(name, route.params);
+    if (name !== activeName && !event.defaultPrevented) navigateToTab(route.key);
   };
 
   const openMore = async () => {

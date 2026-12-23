@@ -131,7 +131,7 @@ describe('remote desktop', () => {
     ['windows', 'rdp://full%20address=s:192.0.2.10:3389'],
     ['macOS', 'vnc://192.0.2.10'],
   ])('on %s opens the link of its client', async (os, url) => {
-    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     await openControls(createDevice({ os }));
     fireEvent.press(button('Open Remote Desktop'));
     await waitFor(() => expect(openUrl).toHaveBeenCalledWith(url));

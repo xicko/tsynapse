@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type KeyDownEvent } from 'react-native';
 
 function placeAfterKey(key: string, place: number, count: number): number | undefined {
   switch (key) {
@@ -27,4 +27,6 @@ export function moveFocus(event: KeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-export const arrowKeys = Platform.OS === 'web' ? { onKeyDown: moveFocus } : {};
+const onKeyDown = moveFocus as unknown as (event: KeyDownEvent) => void;
+
+export const arrowKeys = Platform.OS === 'web' ? { onKeyDown } : {};

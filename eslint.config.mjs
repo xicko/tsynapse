@@ -27,4 +27,9 @@ export default defineConfig([
     rules: { 'no-console': 'error' },
   },
   { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
+  { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
+  {
+    files: ['**/older-webkit.ts'],
+    rules: { 'no-extend-native': ['error', { exceptions: ['Array'] }] },
+  },
 ]);

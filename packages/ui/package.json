@@ -30,13 +30,13 @@
     "@tamagui/lucide-icons": "catalog:"
   },
   "devDependencies": {
-    "@react-native/jest-preset": "0.86.3",
+    "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
     "jest": "catalog:",
     "jest-expo": "catalog:",
-    "react-test-renderer": "19.2.3",
+    "react-test-renderer": "19.3.0",
     "typescript": "catalog:"
   }
 }

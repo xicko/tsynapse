@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react-native';
 import { contrast, mix, toRgb, type Rgb } from '@tsynapse/ui/testing';
-import { StyleSheet, type TextStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 type Tree = ReturnType<typeof screen.toJSON>;
 type Host = Exclude<Tree, null | readonly unknown[]>;
@@ -12,9 +12,8 @@ type PaintedText = {
 };
 
 function styleOf({ props }: Host) {
-  const { backgroundColor, color, opacity, position } = StyleSheet.flatten<TextStyle>([
-    props.style as TextStyle,
-  ]);
+  const style = StyleSheet.flatten([props['style'] as StyleProp<TextStyle>]);
+  const { backgroundColor, color, opacity, position } = style ?? {};
   return {
     background: typeof backgroundColor === 'string' ? backgroundColor : undefined,
     color: typeof color === 'string' ? toRgb(color) : undefined,

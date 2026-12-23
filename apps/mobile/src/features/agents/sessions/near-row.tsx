@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type HostInstance } from 'react-native';
 
 const margin = 1_500;
 
@@ -39,7 +39,7 @@ type NearRowProps = {
 };
 
 export function NearRow({ rows, width, children }: NearRowProps) {
-  const element = useRef<View>(null);
+  const element = useRef<HostInstance>(null);
   const [far, setFar] = useState<Box>();
   const height = far?.width === width ? far.height : undefined;
 

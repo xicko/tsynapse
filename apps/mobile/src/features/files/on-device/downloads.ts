@@ -15,13 +15,13 @@ const finishedFolder = (transferId: string) => new Directory(placeOf(transferId)
 const finishedFile = (transferId: string, name: string) =>
   new File(finishedFolder(transferId), safeFileName(name));
 
-function append(transferId: string, offset: number, bytes: Uint8Array): void {
+async function append(transferId: string, offset: number, bytes: Uint8Array): Promise<void> {
   const part = partOf(transferId);
   if (!part.exists) part.create({ intermediates: true });
   const handle = part.open(FileMode.ReadWrite);
   try {
     handle.offset = offset;
-    handle.writeBytes(bytes);
+    await handle.writeBytes(bytes);
   } finally {
     handle.close();
   }

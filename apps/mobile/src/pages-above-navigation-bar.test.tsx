@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -29,9 +29,9 @@ beforeEach(() => {
 function roomBelow(content: string) {
   let room = 0;
   for (let view = screen.getByText(content).parent; view; view = view.parent) {
-    const { style } = view.props as { style?: ViewStyle };
+    const { style } = view.props as { style?: StyleProp<ViewStyle> };
     if (typeof view.type === 'string') {
-      room = Math.max(room, Number(StyleSheet.flatten([style]).paddingBottom ?? 0));
+      room = Math.max(room, Number(StyleSheet.flatten([style])?.paddingBottom ?? 0));
     }
   }
   return room;

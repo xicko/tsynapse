@@ -144,7 +144,7 @@ test.each([
 describe('a link in the output', () => {
   let openURL: jest.SpyInstance;
   beforeEach(() => {
-    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     openURL.mockClear();
   });
 

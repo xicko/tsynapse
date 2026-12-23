@@ -31,12 +31,12 @@ const invalidFields = () =>
     .map(({ props }) => props['aria-label'] as string);
 
 beforeEach(() => {
-  jest.useFakeTimers();
   jobs = [];
   jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
     ...new Intl.DateTimeFormat().resolvedOptions(),
     timeZone: 'Europe/Paris',
   });
+  jest.useFakeTimers();
   hub.answer('get', '/jobs', () => ({ items: jobs }));
   hub.answer('post', '/jobs', ({ body }: FakeRequest) => {
     const job = createJob({ ...(body as Partial<Job>), nextRunAt: '2030-03-10T08:00:00Z' });

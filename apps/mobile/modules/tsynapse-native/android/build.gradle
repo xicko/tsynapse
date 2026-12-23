@@ -27,7 +27,7 @@ tasks.named('preBuild') { dependsOn wirelessAdbModule }
 android {
   namespace 'expo.modules.tsynapsenative'
   sourceSets {
-    main.assets.srcDir moduleAssets
+    main.assets.srcDir moduleAssets.get().asFile
   }
   defaultConfig {
     versionCode 1

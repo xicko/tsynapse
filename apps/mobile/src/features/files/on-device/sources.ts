@@ -30,12 +30,12 @@ export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly
   return (assets ?? []).map(chosenFrom);
 }
 
-function readPiece(file: File, start: number, end: number): Uint8Array<ArrayBuffer> {
+async function readPiece(file: File, start: number, end: number): Promise<Uint8Array<ArrayBuffer>> {
   try {
     const handle = file.open(FileMode.ReadOnly);
     try {
       handle.offset = start;
-      return handle.readBytes(end - start);
+      return await handle.readBytes(end - start);
     } finally {
       handle.close();
     }
@@ -48,10 +48,7 @@ export function findSource(transferId: string): UploadSource | undefined {
   const file = keptCopy(transferId);
   if (!file.exists) return undefined;
   return {
-    read: (start, end) =>
-      new Promise((resolve) => {
-        resolve(readPiece(file, start, end));
-      }),
+    read: (start, end) => readPiece(file, start, end),
     digest: (options) => digestOf(file, options),
   };
 }

@@ -1,6 +1,6 @@
 import { Send, Trash2 } from '@tamagui/lucide-icons';
 import { useRef, useState } from 'react';
-import { Platform, ScrollView } from 'react-native';
+import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Button, Input, Text, View, XStack, YStack } from 'tamagui';
 
@@ -27,7 +27,7 @@ const commandKeyboard = Platform.OS === 'android' ? 'visible-password' : 'ascii-
 export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
   const { runs, run, clear } = useCommands(deviceId);
   const [problem, setProblem] = useState<string>();
-  const transcript = useRef<ScrollView>(null);
+  const transcript = useRef<ScrollViewInstance>(null);
   const followed = useRef('');
   const settled = runs.some(({ status }) => status !== 'pending');
 
