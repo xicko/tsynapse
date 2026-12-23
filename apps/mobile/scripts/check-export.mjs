@@ -34,7 +34,9 @@ function findProblems() {
     }
   }
   if (icons > mostIcons) {
-    problems.push(`the scripts contain ${icons} icons, so babel/icon-imports.js did not work`);
+    problems.push(
+      `the scripts contain ${icons} icons, so the plugin in babel.config.js did not work`,
+    );
   }
   if (!/<script[^>]+src="\/_expo\//.test(read('index.html'))) {
     problems.push('index.html loads no script');
