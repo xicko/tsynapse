@@ -9,6 +9,7 @@ import type {
   OpenedMessage,
   RootResult,
   ServiceState,
+  TailnetState,
   TsynapseNative,
   WidgetKind,
   WirelessAdbState,
@@ -16,7 +17,9 @@ import type {
 
 export type * from './types';
 
-declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }> {
+type AndroidEvents = { onMessageOpened: () => void; onTailnetChanged: () => void };
+
+declare class AndroidModule extends NativeModule<AndroidEvents> {
   getHubUrl(): string | null;
   setHubUrl(hubUrl: string): void;
   start(): void;
@@ -32,6 +35,8 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   showOneTimeCodes(): Promise<CodesResult>;
   openTailscale(): boolean;
   connectTailscale(): void;
+  connectTailscaleIfOff(): void;
+  getTailnet(): TailnetState;
   disconnectTailscale(): void;
   takeOpenedMessage(): OpenedMessage | null;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
@@ -97,6 +102,12 @@ export const tsynapseNative: TsynapseNative = {
     showOneTimeCodes: () => android.showOneTimeCodes(),
   },
   tailscale: {
+    readState: () => android.getTailnet(),
+    onChanged: (listener) => {
+      const subscription = android.addListener('onTailnetChanged', listener);
+      return () => subscription.remove();
+    },
+    connectIfOff: () => android.connectTailscaleIfOff(),
     open: () => android.openTailscale(),
     connect: () => android.connectTailscale(),
     disconnect: () => android.disconnectTailscale(),

@@ -83,13 +83,16 @@ export function ErrorState({ title, message, onRetry }: MessageProps & RetryProp
   );
 }
 
-export function OfflineState({ title, message, onRetry }: MessageProps & RetryProps) {
+type OfflineStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
+
+export function OfflineState({ title, message, onRetry, children }: OfflineStateProps) {
   return (
     <Centered>
       <View role="alert" gap="$2" items="center">
         <Title>{title}</Title>
         <Message>{message}</Message>
       </View>
+      {children}
       <RetryButton onRetry={onRetry} />
     </Centered>
   );

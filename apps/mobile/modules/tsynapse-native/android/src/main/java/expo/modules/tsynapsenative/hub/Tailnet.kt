@@ -30,6 +30,12 @@ internal class TailscaleTunnel(
   private val ownAddresses: () -> List<InetAddress> = ::addressesOfThisDevice,
   private val activeInterfaceOf: (InetAddress) -> String? = ::activeInterface,
 ) : Tunnel {
+  val isUp: Boolean
+    get() = vpnOfTailscale() != null || addressOfInterface() != null
+
+  val otherVpnIsActive: Boolean
+    get() = activeVpn()?.isOfTailscale == false
+
   override fun carries(source: InetAddress?): Boolean = vpnOfTailscale() != null || isInterfaceOfTailscale(source)
 
   fun address(): String? = (addressOfVpn() ?: addressOfInterface())?.hostAddress
@@ -46,12 +52,16 @@ internal class TailscaleTunnel(
   private fun isInterfaceOfTailscale(source: InetAddress?): Boolean =
     source?.isOnTailnet == true && activeInterfaceOf(source)?.startsWith(TAILSCALE_INTERFACE) == true
 
-  private fun vpnOfTailscale(): LinkProperties? {
+  private val LinkProperties.isOfTailscale: Boolean
+    get() = linkAddresses.any { it.address.isOnTailnet }
+
+  private fun vpnOfTailscale(): LinkProperties? = activeVpn()?.takeIf { it.isOfTailscale }
+
+  private fun activeVpn(): LinkProperties? {
     val networks = context.getSystemService(ConnectivityManager::class.java) ?: return null
     val active = networks.activeNetwork ?: return null
     val isVpn = networks.getNetworkCapabilities(active)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-    if (!isVpn) return null
-    return networks.getLinkProperties(active)?.takeIf { link -> link.linkAddresses.any { it.address.isOnTailnet } }
+    return if (isVpn) networks.getLinkProperties(active) else null
   }
 }
 

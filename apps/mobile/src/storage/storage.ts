@@ -4,6 +4,7 @@ export const storage = new MMKV({ id: 'tsynapse' });
 
 export const storageKeys = {
   hubUrl: 'hub-url',
+  hubHeard: 'hub-heard',
   theme: 'theme',
   biometricLock: 'biometric-lock',
   agentsSeen: 'agents-seen',

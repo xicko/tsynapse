@@ -3,6 +3,7 @@ import type {
   OpenedMessage,
   RootResult,
   ServiceState,
+  TailnetState,
   TsynapseNative,
   WirelessAdbState,
 } from 'tsynapse-native';
@@ -46,6 +47,8 @@ export const phone = {
   codes: (): Promise<CodesResult> => Promise.resolve('done'),
   launcherAddsWidgets: true,
   takesWidget: true,
+  tailnet: 'ok' as TailnetState,
+  tailnetListeners: new Set<() => void>(),
 };
 
 export function resetPhone() {
@@ -62,6 +65,13 @@ export function resetPhone() {
   phone.codes = () => Promise.resolve('done');
   phone.launcherAddsWidgets = true;
   phone.takesWidget = true;
+  phone.tailnet = 'ok';
+  phone.tailnetListeners.clear();
+}
+
+export function changeTailnet(state: TailnetState) {
+  phone.tailnet = state;
+  for (const listener of phone.tailnetListeners) listener();
 }
 
 function change(next: Partial<ServiceState>) {
@@ -113,6 +123,14 @@ export const tsynapseNative: TsynapseNative = {
     },
   },
   tailscale: {
+    readState: () => phone.tailnet,
+    onChanged: (listener) => {
+      phone.tailnetListeners.add(listener);
+      return () => phone.tailnetListeners.delete(listener);
+    },
+    connectIfOff: () => {
+      if (phone.tailnet === 'off') phone.calls.push('connect if off');
+    },
     open: () => open('tailscale'),
     connect: () => phone.calls.push('connect'),
     disconnect: () => phone.calls.push('disconnect'),

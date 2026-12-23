@@ -1,11 +1,9 @@
 package expo.modules.tsynapsenative.hub
 
-import android.net.ConnectivityManager
-import android.net.LinkAddress
-import android.net.LinkProperties
 import android.net.NetworkCapabilities
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.useNetwork
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,8 +12,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.net.InetAddress
 
 @RunWith(RobolectricTestRunner::class)
@@ -33,20 +29,6 @@ class TailnetTest {
     }
   }
 
-  private fun useNetwork(transport: Int, address: String, interfaceName: String = "tun0") {
-    val networks = context.getSystemService(ConnectivityManager::class.java)
-    val capabilities = ShadowNetworkCapabilities.newInstance()
-    shadowOf(capabilities).addTransportType(transport)
-    val link = LinkProperties()
-    link.interfaceName = interfaceName
-    link.setLinkAddresses(listOf(linkAddress(address)))
-    shadowOf(networks).setNetworkCapabilities(networks.activeNetwork, capabilities)
-    shadowOf(networks).setLinkProperties(networks.activeNetwork, link)
-  }
-
-  private fun linkAddress(address: String): LinkAddress =
-    LinkAddress::class.java.getConstructor(String::class.java).newInstance("$address/32")
-
   @Test
   fun `the Tailscale app carries a request only while its VPN is the active network`() {
     val tunnel = TailscaleTunnel(context) { null }
@@ -59,6 +41,21 @@ class TailnetTest {
     assertFalse(tunnel.carries(source))
     useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2")
     assertTrue(tunnel.carries(source))
+  }
+
+  @Test
+  fun `knows whether the tailnet is up and whether another VPN is in its place`() {
+    val tunnel = TailscaleTunnel(context)
+    fun seen(transport: Int, address: String): Pair<Boolean, Boolean> {
+      useNetwork(transport, address)
+      return tunnel.isUp to tunnel.otherVpnIsActive
+    }
+    assertEquals(false to false, seen(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5"))
+    assertEquals(false to true, seen(NetworkCapabilities.TRANSPORT_VPN, "10.8.0.2"))
+    assertEquals(true to false, seen(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2"))
+    useNetwork(NetworkCapabilities.TRANSPORT_WIFI, "192.168.1.5")
+    val withoutApp = TailscaleTunnel(context, { listOf(InetAddress.getByName("100.100.1.2")) }) { "tailscale0" }
+    assertTrue(withoutApp.isUp)
   }
 
   @Test

@@ -17,6 +17,7 @@ import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.takeOpenedMessage
 
 private const val MESSAGE_OPENED = "onMessageOpened"
+private const val TAILNET_CHANGED = "onTailnetChanged"
 
 class TsynapseNativeModule : Module() {
   private val context: Context
@@ -31,10 +32,16 @@ class TsynapseNativeModule : Module() {
   @Volatile
   private var openedMessage: Map<String, String>? = null
 
+  private val tellTailnet: () -> Unit = { sendEvent(TAILNET_CHANGED) }
+
   override fun definition() = ModuleDefinition {
     Name("TsynapseNative")
 
-    Events(MESSAGE_OPENED)
+    Events(MESSAGE_OPENED, TAILNET_CHANGED)
+
+    OnStartObserving(TAILNET_CHANGED) { services.tailnet.listeners += tellTailnet }
+    OnStopObserving(TAILNET_CHANGED) { services.tailnet.listeners -= tellTailnet }
+    OnDestroy { services.tailnet.listeners -= tellTailnet }
 
     OnNewIntent { intent ->
       takeOpened(intent)?.let {
@@ -63,8 +70,10 @@ class TsynapseNativeModule : Module() {
     Function("sendWaiting") { services.sendNow() }
 
     Function("openTailscale") { services.tailscale.open() }
-    Function("connectTailscale") { services.tailscale.connect() }
-    Function("disconnectTailscale") { services.tailscale.disconnect() }
+    Function("connectTailscale") { services.tailnet.connect() }
+    Function("connectTailscaleIfOff") { services.tailnet.connectIfOff() }
+    Function("disconnectTailscale") { services.tailnet.disconnect() }
+    Function("getTailnet") { services.tailnet.state().value }
 
     AsyncFunction("readWirelessAdb") Coroutine { -> services.wirelessAdb.state()?.toMap() }
     AsyncFunction("askRootAboutAdb") Coroutine { -> services.wirelessAdb.askRoot().value }

@@ -6,11 +6,13 @@ import expo.modules.tsynapsenative.battery.Battery
 import expo.modules.tsynapsenative.battery.BatteryReporter
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
+import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.hub.NetworkNews
 import expo.modules.tsynapsenative.hub.NetworkWatch
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.TailscaleTunnel
@@ -64,6 +66,7 @@ internal class Services(
   val settings = ServiceSettings(database)
   val outbox = Outbox(database)
   val tailscale = Tailscale(context)
+  val tailnet = TailnetLink(settings, tunnel, tailscale)
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
   private val hub = HubLink(HubApi(tailnetGuard), settings)
@@ -98,7 +101,7 @@ internal class Services(
     changed = adbReports::now,
   )
   val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
-  val watch = HubWatch(settings, hub, tailscale::connect, notice)
+  val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice)
   val mirror = NotificationMirror(
     filter = NotificationFilter(context.packageName),
     reader = NotificationReader(context.packageManager),
@@ -111,7 +114,8 @@ internal class Services(
     deliverLater = schedule::deliver,
   )
   val transfers = Transfers(context, database, tailnetGuard, settings, hub, scope)
-  private val network = NetworkWatch(context, ::networkArrived)
+  val widgets = Widgets(context, settings, hub)
+  private val network = NetworkWatch(context, News())
 
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
@@ -171,9 +175,17 @@ internal class Services(
     return push.register() && delivered
   }
 
-  private fun networkArrived() {
-    mirror.networkArrived()
-    transfers.engine.wake()
+  private inner class News : NetworkNews {
+    override fun arrived() {
+      mirror.networkArrived()
+      transfers.engine.wake()
+      refreshWidgets()
+      tailnet.changed()
+    }
+
+    override fun lost() = tailnet.changed()
+
+    override fun tailnetCameUp() = tailnet.cameUp()
   }
 
   private fun forgetAnnouncement() {

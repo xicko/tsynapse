@@ -8,6 +8,7 @@ import { createQueryRefresher } from '@/events/query-refresher';
 import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
 import { hubFetch } from './hub-fetch';
+import { rememberHeard } from './last-heard';
 import { followAppLifecycle } from './lifecycle';
 import { createQueryClient } from './query-client';
 
@@ -35,6 +36,7 @@ function createSession(hubUrl: string): HubSession {
     onReady: ({ resumed }) => {
       if (resumed) void queryClient.invalidateQueries();
       else refresher.refreshAll();
+      rememberHeard(hubUrl);
       for (const { onReady } of listeners) onReady();
     },
     onEvent: (event) => {
@@ -42,6 +44,11 @@ function createSession(hubUrl: string): HubSession {
       refresher.refresh(staleQueries(event));
       for (const { onEvent } of listeners) onEvent(event);
     },
+  });
+  let connected = false;
+  events.subscribe(() => {
+    if (connected) rememberHeard(hubUrl);
+    connected = events.getStatus() === 'open';
   });
   return {
     hubUrl,

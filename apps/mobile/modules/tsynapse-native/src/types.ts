@@ -53,7 +53,12 @@ export type BackgroundServices = {
   readonly showOneTimeCodes: () => Promise<CodesResult>;
 };
 
+export type TailnetState = 'ok' | 'off' | 'off-without-app';
+
 export type Tailscale = {
+  readonly readState: () => TailnetState;
+  readonly onChanged: (listener: () => void) => () => void;
+  readonly connectIfOff: () => void;
   readonly open: () => boolean;
   readonly connect: () => void;
   readonly disconnect: () => void;

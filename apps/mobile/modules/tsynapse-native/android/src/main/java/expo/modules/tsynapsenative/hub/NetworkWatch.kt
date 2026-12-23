@@ -7,9 +7,18 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import expo.modules.tsynapsenative.logFailure
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class NetworkWatch(private val context: Context, private val arrived: () -> Unit) {
+internal interface NetworkNews {
+  fun arrived()
+
+  fun lost()
+
+  fun tailnetCameUp()
+}
+
+internal class NetworkWatch(private val context: Context, private val news: NetworkNews) {
   private val started = AtomicBoolean()
   private val anyVpn = NetworkRequest.Builder()
     .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
@@ -28,12 +37,23 @@ internal class NetworkWatch(private val context: Context, private val arrived: (
   }
 
   private inner class DefaultNetwork : ConnectivityManager.NetworkCallback() {
-    override fun onAvailable(network: Network) = arrived()
+    override fun onAvailable(network: Network) = news.arrived()
+
+    override fun onLost(network: Network) = news.lost()
   }
 
   private inner class Vpn : ConnectivityManager.NetworkCallback() {
+    private val tailnets = ConcurrentHashMap.newKeySet<Network>()
+
     override fun onLinkPropertiesChanged(network: Network, link: LinkProperties) {
-      if (link.linkAddresses.any { it.address.isOnTailnet }) arrived()
+      if (link.linkAddresses.none { it.address.isOnTailnet }) return
+      if (tailnets.add(network)) news.tailnetCameUp()
+      news.arrived()
+    }
+
+    override fun onLost(network: Network) {
+      tailnets.remove(network)
+      news.lost()
     }
   }
 }

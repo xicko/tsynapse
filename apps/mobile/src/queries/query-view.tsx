@@ -1,8 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { ErrorState, LoadingState, OfflineState, StaleNotice } from '@tsynapse/ui';
+import { ErrorState, LoadingState, StaleNotice } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
 import { useHubMissing } from '@/events/connection-watch';
+import { HubAway } from '@/events/hub-away';
+import { useReach } from '@/events/use-reach';
 import { isUnreachable } from '@/hub/failure';
 import { useOffline } from '@/hub/use-offline';
 
@@ -24,6 +26,7 @@ type QueryViewProps<Data> = {
 export function QueryView<Data>({ query, loading, failed, children }: QueryViewProps<Data>) {
   const { data, error, dataUpdatedAt, refetch } = query;
   const missing = useHubMissing();
+  const reach = useReach();
   const offline = useOffline();
   const problem = useProblem(error);
   const away = offline || isUnreachable(error);
@@ -40,15 +43,7 @@ export function QueryView<Data>({ query, loading, failed, children }: QueryViewP
       </>
     );
   }
-  if (away) {
-    return (
-      <OfflineState
-        title={offline ? 'You are offline' : 'The hub cannot be reached'}
-        message="Check that this device is connected to your tailnet and that the hub is running."
-        onRetry={retry}
-      />
-    );
-  }
+  if (away || reach !== 'ok') return <HubAway reach={reach} onRetry={retry} />;
   if (problem) return <ErrorState title={failed} message={problem} onRetry={retry} />;
   return <LoadingState message={loading} />;
 }

@@ -15,6 +15,7 @@ import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
+import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
 
@@ -58,6 +59,10 @@ internal class ServiceSettings(
   var connectionNoticesEnabled: Boolean
     get() = isOn(CONNECTION_NOTICES, default = true)
     set(enabled) = write(CONNECTION_NOTICES, enabled.toString())
+
+  var tailnetLeftOff: Boolean
+    get() = isOn(TAILNET_LEFT_OFF, default = false)
+    set(leftOff) = write(TAILNET_LEFT_OFF, leftOff.toString())
 
   var announcedConnection: Connection
     get() = database.readableDatabase.readSetting(ANNOUNCED_CONNECTION).let { saved ->

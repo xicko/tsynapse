@@ -4,16 +4,23 @@ import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, XStack } from 'tamagui';
 
-import { useOffline } from '@/hub/use-offline';
-
 import { useHubMissing } from './connection-watch';
+import { useReach } from './use-reach';
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
+const noHub = 'No connection to the hub. Trying again…';
+
+const textFor = {
+  ok: noHub,
+  'no-hub': noHub,
+  'no-tailnet': 'Tailscale is off on this device',
+  'no-network': 'This device is offline',
+} as const;
+
 export function ConnectionLine() {
   const missing = useHubMissing();
-  const offline = useOffline();
-  const text = offline ? 'This device is offline' : 'No connection to the hub. Trying again…';
+  const text = textFor[useReach()];
   return (
     <Reveal open={missing}>
       <XStack
