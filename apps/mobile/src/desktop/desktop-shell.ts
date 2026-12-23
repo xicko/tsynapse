@@ -24,7 +24,7 @@ export type DesktopState = {
   readonly terminal: boolean;
   readonly agent: boolean;
   readonly agentFolders: readonly string[];
-  readonly mirror: boolean;
+  readonly receiveFolder: string | null;
   readonly tray: boolean;
   readonly notifications: boolean;
   readonly nodeReport: NodeReport;
@@ -50,6 +50,7 @@ export type DesktopShell = {
   readonly setMirror: (on: boolean) => Promise<void>;
   readonly addAgentFolder: () => Promise<void>;
   readonly removeAgentFolder: (folder: string) => Promise<void>;
+  readonly setReceive: (on: boolean) => Promise<void>;
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;

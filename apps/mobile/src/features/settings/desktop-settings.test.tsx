@@ -163,6 +163,32 @@ test('folders for agents are added and removed', async () => {
   expect(shell.calls.addAgentFolder).toHaveBeenCalledTimes(1);
 });
 
+test('files are received once a folder is chosen, and the folder can change', async () => {
+  await open();
+  expect(button('Receive files on this computer')).not.toBeChecked();
+  expect(screen.queryByText('Choose another folder')).toBeNull();
+  fireEvent.press(button('Receive files on this computer'));
+  await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledWith(true));
+  await shell.show({ receiveFolder: '/work/received' });
+  expect(button('Receive files on this computer')).toBeChecked();
+  expect(screen.getByText('/work/received')).toBeOnTheScreen();
+  fireEvent.press(screen.getByText('Choose another folder'));
+  await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledTimes(2));
+  expect(shell.calls.setReceive).toHaveBeenLastCalledWith(true);
+  await waitFor(() => expect(button('Receive files on this computer')).not.toBeBusy());
+  fireEvent.press(button('Receive files on this computer'));
+  await waitFor(() => expect(shell.calls.setReceive).toHaveBeenLastCalledWith(false));
+});
+
+test('receiving stays off when no folder is chosen', async () => {
+  await open();
+  shell.calls.setReceive.mockImplementation(() => Promise.resolve());
+  fireEvent.press(button('Receive files on this computer'));
+  await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledWith(true));
+  await waitFor(() => expect(button('Receive files on this computer')).not.toBeBusy());
+  expect(button('Receive files on this computer')).not.toBeChecked();
+});
+
 test('the state of the node is told in words', async () => {
   await open({
     nodeReport: {

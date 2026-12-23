@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "set_mirror",
     "add_agent_folder",
     "remove_agent_folder",
+    "set_receive",
     "set_start_at_login",
     "set_tray",
     "set_notifications",

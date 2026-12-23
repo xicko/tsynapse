@@ -6,6 +6,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::error::{Error, Result};
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Theme {
@@ -24,7 +26,7 @@ pub struct Settings {
     pub terminal: bool,
     pub agent: bool,
     pub agent_folders: Vec<String>,
-    pub mirror: bool,
+    pub receive_folder: Option<String>,
     pub tray: bool,
     pub notifications: bool,
 }
@@ -39,7 +41,7 @@ impl Default for Settings {
             terminal: false,
             agent: false,
             agent_folders: Vec::new(),
-            mirror: false,
+            receive_folder: None,
             tray: true,
             notifications: true,
         }
@@ -51,10 +53,18 @@ impl Settings {
         if self.hub != hub {
             self.terminal = false;
             self.agent = false;
-            self.mirror = false;
+            self.receive_folder = None;
             self.hub_device = None;
             self.hub = hub;
         }
+    }
+
+    pub fn receive_into(&mut self, hub: Option<&String>, folder: Option<String>) -> Result<()> {
+        if folder.is_some() && self.hub.as_ref() != hub {
+            return Err(Error::AnotherHub);
+        }
+        self.receive_folder = folder;
+        Ok(())
     }
 
     pub fn add_agent_folder(&mut self, folder: String) {
@@ -121,7 +131,7 @@ mod tests {
             terminal: true,
             agent: true,
             agent_folders: vec!["/work/one".into()],
-            mirror: true,
+            receive_folder: Some("/work/received".into()),
             tray: false,
             ..Settings::default()
         }
@@ -132,7 +142,8 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::default());
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert!(!settings.terminal && !settings.agent);
+        assert_eq!(settings.receive_folder, None);
     }
 
     #[test]
@@ -176,6 +187,7 @@ mod tests {
         settings.use_hub(Some("http://other.test:7420".into()));
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
         assert_eq!(settings.hub_device, None);
+        assert_eq!(settings.receive_folder, None);
         assert_eq!(settings.agent_folders, ["/work/one"]);
         assert_eq!(settings.hub.as_deref(), Some("http://other.test:7420"));
     }
@@ -186,6 +198,23 @@ mod tests {
         settings.use_hub(None);
         settings.use_hub(Some("http://hub.test:7420".into()));
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
+    }
+
+    #[test]
+    fn a_folder_for_files_counts_only_for_the_hub_it_was_chosen_for() {
+        let mut settings = chosen();
+        let before = settings.hub.clone();
+        settings.use_hub(Some("http://other.test:7420".into()));
+        let refused = settings.receive_into(before.as_ref(), Some("/work/in".into()));
+        assert!(matches!(refused, Err(Error::AnotherHub)));
+        assert_eq!(settings.receive_folder, None);
+        let now = settings.hub.clone();
+        settings
+            .receive_into(now.as_ref(), Some("/work/in".into()))
+            .unwrap();
+        assert_eq!(settings.receive_folder.as_deref(), Some("/work/in"));
+        settings.receive_into(None, None).unwrap();
+        assert_eq!(settings.receive_folder, None);
     }
 
     #[test]

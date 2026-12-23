@@ -5,8 +5,8 @@ import { findShell } from '@/desktop/shell';
 import { AgentFolders } from './agent-folders';
 import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
-import { MirrorNotifications } from './mirror-notifications';
-import { NewsProblem, NodeStatusText } from './node-status';
+import { NodeStatusText } from './node-status';
+import { ReceiveFolder } from './receive-folder';
 
 type DesktopProps = {
   readonly shell: DesktopShell;
@@ -18,9 +18,20 @@ const terminalNote =
 const agentNote =
   'Lets everyone who can use this hub start coding agents here. An agent works as you in the folders below: it can read and change their files and run commands. Changing the hub turns it off.';
 
+const receiveNote =
+  'Your other devices can send files straight into a folder that you choose. A file never replaces another one. Changing the hub turns it off.';
+
 function RemoteAccess({ shell, state }: DesktopProps) {
   return (
     <>
+      <DesktopSwitch
+        label="Receive files on this computer"
+        note={receiveNote}
+        value={state.receiveFolder !== null}
+        change={shell.setReceive}
+      >
+        {state.receiveFolder ? <ReceiveFolder shell={shell} folder={state.receiveFolder} /> : null}
+      </DesktopSwitch>
       <DesktopSwitch
         label="Shell on this computer"
         note={terminalNote}

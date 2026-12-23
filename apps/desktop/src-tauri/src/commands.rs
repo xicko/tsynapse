@@ -127,7 +127,9 @@ pub async fn add_agent_folder(
     questions: State<'_, Questions>,
     window: WebviewWindow,
 ) -> Result<()> {
-    if let Some(folder) = permission::choose_folder(&window, &questions).await? {
+    let title = "Choose a folder that agents may work in";
+    if let Some(folder) = permission::choose_folder(&window, &questions, title).await? {
+        let folder = permission::agent_folder(folder)?;
         desktop.change(|settings| {
             settings.add_agent_folder(folder);
             Ok(())
@@ -142,6 +144,26 @@ pub fn remove_agent_folder(desktop: App<'_>, folder: &str) -> Result<()> {
         settings.remove_agent_folder(folder);
         Ok(())
     })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_receive(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let hub = desktop.settings().hub;
+    let mut folder = None;
+    if on {
+        let title = "Choose the folder for files from your devices";
+        folder = permission::choose_folder(&window, &questions, title).await?;
+        if folder.is_none() {
+            return Ok(());
+        }
+    }
+    desktop.change(|settings| settings.receive_into(hub.as_ref(), folder))?;
     Ok(())
 }
 

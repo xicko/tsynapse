@@ -35,6 +35,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     removeAgentFolder: jest.fn((folder: string) =>
       show({ agentFolders: state.agentFolders.filter((known) => known !== folder) }),
     ),
+    setReceive: jest.fn((on: boolean) => show({ receiveFolder: on ? '/work/received' : null })),
     setStartAtLogin: jest.fn((startAtLogin: boolean) => show({ startAtLogin })),
     setTray: jest.fn((tray: boolean) => show({ tray })),
     setNotifications: jest.fn((notifications: boolean) => show({ notifications })),

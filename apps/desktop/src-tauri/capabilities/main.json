@@ -14,6 +14,7 @@
     "allow-set-mirror",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
+    "allow-set-receive",
     "allow-set-start-at-login",
     "allow-set-tray",
     "allow-set-notifications",

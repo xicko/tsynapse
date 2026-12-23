@@ -25,9 +25,7 @@ pub enum Error {
     #[error("choose a folder for agents first")]
     NoAgentFolder,
     #[error("the name of the folder contains a character that the node cannot read")]
-    AgentFolderName,
-    #[error("{0}")]
-    Mirror(&'static str),
+    FolderName,
     #[error("this version cannot update itself")]
     NoUpdates,
     #[error(transparent)]

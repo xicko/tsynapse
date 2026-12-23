@@ -108,6 +108,7 @@ fn run() -> tauri::Result<()> {
             commands::set_mirror,
             commands::add_agent_folder,
             commands::remove_agent_folder,
+            commands::set_receive,
             commands::set_start_at_login,
             commands::set_tray,
             commands::set_notifications,

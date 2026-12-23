@@ -188,13 +188,14 @@ fn allows(answer: &MessageDialogResult) -> bool {
 pub async fn choose_folder(
     window: &WebviewWindow,
     questions: &Questions,
+    title: &str,
 ) -> Result<Option<String>> {
     let _question = questions.begin(Instant::now())?;
     let (sender, mut answers) = channel(1);
     window
         .dialog()
         .file()
-        .set_title("Choose a folder that agents may work in")
+        .set_title(title)
         .set_parent(window)
         .pick_folder(move |folder| {
             let _ = sender.try_send(folder);
@@ -207,9 +208,15 @@ fn folder_name(folder: &FilePath) -> Result<String> {
     folder
         .as_path()
         .and_then(|path| path.to_str())
-        .filter(|name| !name.contains(','))
         .map(ToOwned::to_owned)
-        .ok_or(Error::AgentFolderName)
+        .ok_or(Error::FolderName)
+}
+
+pub fn agent_folder(folder: String) -> Result<String> {
+    if folder.contains(',') {
+        return Err(Error::FolderName);
+    }
+    Ok(folder)
 }
 
 #[cfg(test)]
@@ -309,8 +316,10 @@ mod tests {
 
     #[test]
     fn a_folder_that_the_node_would_read_as_two_is_refused() {
-        let name = |path: &str| folder_name(&FilePath::Path(PathBuf::from(path)));
-        assert_eq!(name("/work/one two").unwrap(), "/work/one two");
-        assert!(matches!(name("/work/a,/"), Err(Error::AgentFolderName)));
+        let name = |path: &str| folder_name(&FilePath::Path(PathBuf::from(path))).unwrap();
+        let agents = |path: &str| agent_folder(name(path));
+        assert_eq!(agents("/work/one two").unwrap(), "/work/one two");
+        assert!(matches!(agents("/work/a,/"), Err(Error::FolderName)));
+        assert_eq!(name("/work/a,/"), "/work/a,/");
     }
 }

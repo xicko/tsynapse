@@ -17,35 +17,40 @@ const TOOLS_AT_HOME: [&str; 4] = [
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
-    command: &'static str,
-    variables: Vec<(&'static str, String)>,
-    reads_notifications: bool,
+    hub: String,
+    hub_device: Option<String>,
+    capabilities: Vec<&'static str>,
+    agent_folders: Vec<String>,
+    receive_folder: Option<String>,
 }
 
 impl Launch {
     pub fn node(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.node)?;
         let mut capabilities = vec!["battery", "wake", "adb"];
-        let mut variables = Vec::new();
-        let mut reads_notifications = false;
-        if let Some(device) = agreed_device(settings) {
-            if settings.terminal {
-                capabilities.push("terminal");
-            }
-            if settings.agent && !settings.agent_folders.is_empty() {
-                capabilities.push("agent");
-                variables.push(("TSYN_AGENT_ROOTS", settings.agent_folders.join(",")));
-            }
-            if settings.mirror {
-                capabilities.push("notifications");
-                reads_notifications = true;
-            }
-            variables.push(("TSYN_HUB_DEVICE", device));
+        if settings.receive_folder.is_some() {
+            capabilities.push("files");
+        }
+        let mut agent_folders = Vec::new();
+        let hub_device = settings
+            .hub_device
+            .clone()
+            .filter(|_| settings.terminal || settings.agent);
+        let agreed = hub_device.is_some();
+        if agreed && settings.terminal {
+            capabilities.push("terminal");
+        }
+        if agreed && settings.agent && !settings.agent_folders.is_empty() {
+            capabilities.push("agent");
+            agent_folders.clone_from(&settings.agent_folders);
         }
         variables.push(("TSYN_NODE_CAPABILITIES", capabilities.join(",")));
         Some(Self {
-            reads_notifications,
-            ..Self::new("node", hub, variables)
+            hub,
+            hub_device,
+            capabilities,
+            agent_folders,
+            receive_folder: settings.receive_folder.clone(),
         })
     }
 
@@ -89,6 +94,9 @@ impl Launch {
         }
         if let Some(app) = app.filter(|_| self.reads_notifications) {
             environment.insert("TSYN_NOTIFICATION_READER".into(), app.into());
+        }
+        if let Some(folder) = &self.receive_folder {
+            set("TSYN_RECEIVE_DIR", folder.clone());
         }
         environment
     }
@@ -279,9 +287,31 @@ mod tests {
     }
 
     #[test]
-    fn a_right_is_only_for_the_hub_that_was_agreed_to() {
-        let device = |launch: Option<Launch>| {
-            let environment = launch.unwrap().environment([], None, None);
+    fn files_are_only_received_into_a_chosen_folder() {
+        let folder = |settings: Settings| {
+            let environment = Launch::plan(&settings).unwrap().environment([], None);
+            (
+                value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
+                value(&environment, "TSYN_RECEIVE_DIR"),
+            )
+        };
+        assert_eq!(folder(settings()), ("battery,wake,adb".into(), None));
+        assert_eq!(
+            folder(Settings {
+                receive_folder: Some("/work/in, out".into()),
+                ..settings()
+            }),
+            (
+                "battery,wake,adb,files".into(),
+                Some("/work/in, out".into())
+            )
+        );
+    }
+
+    #[test]
+    fn a_shell_and_agents_are_only_for_the_hub_that_was_agreed_to() {
+        let device = |settings: Settings| {
+            let environment = Launch::plan(&settings).unwrap().environment([], None);
             value(&environment, "TSYN_HUB_DEVICE")
         };
         let off = settings();
@@ -347,6 +377,7 @@ mod tests {
             ("TSYN_NODE_CAPABILITIES", "terminal,agent,notifications"),
             ("TSYN_NOTIFICATION_READER", "/tmp/other"),
             ("TSYN_AGENT_ROOTS", "/"),
+            ("TSYN_RECEIVE_DIR", "/"),
             ("TSYN_HUB_DEVICE", "nOTHER9CNTRL"),
             ("tsyn_node_shell", "/tmp/other"),
             ("HOME", "/home/someone"),
@@ -360,6 +391,7 @@ mod tests {
             Some("battery,wake,adb")
         );
         assert_eq!(value(&environment, "TSYN_AGENT_ROOTS"), None);
+        assert_eq!(value(&environment, "TSYN_RECEIVE_DIR"), None);
         assert_eq!(value(&environment, "TSYN_HUB_DEVICE"), None);
         assert_eq!(value(&environment, "TSYN_NOTIFICATION_READER"), None);
         assert_eq!(value(&environment, "tsyn_node_shell"), None);
