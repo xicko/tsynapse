@@ -25,6 +25,14 @@ export function howToTrust(nodeId: string, capability: WithheldCapability['capab
   return `Add ${capability}:${nodeId} to TSYN_TRUSTED_NODES on the hub and start the hub again.`;
 }
 
+const inTheApp = 'Settings > Computers';
+
+export function howToAllow(node: Node, capability: WithheldCapability['capability']): string {
+  if (!node.trust) return howToTrust(node.id, capability);
+  if (node.trust.mayAllow) return `Allow it under ${inTheApp}.`;
+  return `Allow it on your phone under ${inTheApp}. ${howToTrust(node.id, capability)}`;
+}
+
 export function lackOf(node: Node, capability: string): Lack | undefined {
   return node.unavailableCapabilities?.find((lack) => lack.capability === capability);
 }
@@ -38,7 +46,7 @@ export function obstacleTo(
     return { title: 'Not connected', help: 'Turn it on and check that tsyn node runs there.' };
   }
   if (node.withheldCapabilities.some((withheld) => withheld.capability === capability)) {
-    return { title: 'Not trusted by the hub', help: howToTrust(node.id, capability) };
+    return { title: 'Not trusted by the hub', help: howToAllow(node, capability) };
   }
   if (node.capabilities.includes(capability)) return undefined;
   const lack = lackOf(node, capability);

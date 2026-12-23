@@ -1,36 +1,16 @@
-import type { Node, WithheldCapability } from '@tsynapse/api';
+import type { Node } from '@tsynapse/api';
 import { Card, PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { timeAgo } from '@/time/format-time';
 
-import { capabilityName, howToTrust, sentence, type Lack } from './capabilities';
+import { capabilityName, sentence, type Lack } from './capabilities';
+import { Allowed, Withheld } from './trust';
 
 function presence({ connected, disconnectedAt }: Node, now: number): string {
   if (connected) return 'Connected';
   if (!disconnectedAt) return 'Not connected';
   return `Last seen ${timeAgo(disconnectedAt, now)}`;
-}
-
-const uses: Readonly<Record<WithheldCapability['capability'], string>> = {
-  adb: 'control phones',
-  terminal: 'open a terminal',
-  agent: 'run coding agents',
-};
-
-type WithheldProps = WithheldCapability & { readonly nodeId: string };
-
-function Withheld({ nodeId, capability, reason }: WithheldProps) {
-  return (
-    <YStack gap="$1">
-      <Text fontSize="$2" fontWeight="500" color="$warningText">
-        {`Not allowed to ${uses[capability]} yet`}
-      </Text>
-      <Text fontSize="$2" color="$textMuted" select="text">
-        {`${howToTrust(nodeId, capability)} The hub says: ${reason}.`}
-      </Text>
-    </YStack>
-  );
 }
 
 function Unavailable({ capability, reason }: Lack) {
@@ -67,7 +47,10 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
         {node.capabilities.map(capabilityName).join(', ') || 'Nothing available here'}
       </Text>
       {node.withheldCapabilities.map((withheld) => (
-        <Withheld key={withheld.capability} nodeId={node.id} {...withheld} />
+        <Withheld key={withheld.capability} node={node} withheld={withheld} />
+      ))}
+      {node.trust?.given.map((given) => (
+        <Allowed key={given.capability} node={node} given={given} now={now} />
       ))}
       {node.problem ? (
         <Text fontSize="$2" color="$dangerText">
