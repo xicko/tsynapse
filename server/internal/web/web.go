@@ -4,36 +4,51 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/httperror"
 )
 
+const (
+	entryPage  = "index.html"
+	keepForAge = "public, max-age=31536000, immutable"
+	askAgain   = "no-cache"
+	keepNever  = "no-store"
+)
+
+var foldersNamedByContent = []string{"_expo/static/", "assets/"}
+
 func Handler(root fs.FS) http.Handler {
-	files := http.FileServerFS(root)
-	small := newCompressor(root)
-	page := func(response http.ResponseWriter, request *http.Request, name string) {
-		if !small.serve(response, request, name) {
-			http.ServeFileFS(response, request, root, name)
-		}
-	}
+	files := newLibrary(root)
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
-		response.Header().Set("X-Content-Type-Options", "nosniff")
-		response.Header().Set("Referrer-Policy", "no-referrer")
-		response.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
-		if strings.HasPrefix(name, "_expo/static/") {
-			response.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			response.Header().Set("Cache-Control", "no-cache")
+		header := response.Header()
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("Referrer-Policy", "no-referrer")
+		header.Set("Content-Security-Policy", "frame-ancestors 'none'")
+		header.Set("Cache-Control", keepNever)
+		if slices.Contains(strings.Split(request.URL.Path, "/"), "..") {
+			httperror.Write(response, http.StatusBadRequest, "this path leaves its folder")
+			return
 		}
+		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
+		namedByContent := slices.ContainsFunc(foldersNamedByContent, func(folder string) bool { return strings.HasPrefix(name, folder) })
+		cache := askAgain
 		switch {
 		case name != "" && exists(root, name):
-			if !small.serve(response, request, name) {
-				files.ServeHTTP(response, request)
+			if namedByContent {
+				cache = keepForAge
 			}
+		case namedByContent:
+			httperror.Write(response, http.StatusNotFound, "this version of the app has no such file")
+			return
 		case name != "" && exists(root, name+".html"):
-			page(response, request, name+".html")
+			name += ".html"
 		default:
-			page(response, request, "index.html")
+			name = entryPage
+		}
+		if err := files.serve(response, request, name, cache); err != nil {
+			httperror.Write(response, http.StatusInternalServerError, "the file could not be read")
 		}
 	})
 }
