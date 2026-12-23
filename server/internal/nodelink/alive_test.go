@@ -118,7 +118,7 @@ func (c *sleepyClock) sleep(duration time.Duration) {
 func TestALinkThatDiedDuringSleepEndsAtOnce(t *testing.T) {
 	clock := &sleepyClock{}
 	withClock(t, clock.now, smallBuffer, nil, func(t *testing.T, client *client) {
-		time.Sleep(testInterval / 2)
+		time.Sleep(lookInterval + time.Second)
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		clock.sleep(time.Hour)
 		started := time.Now()
