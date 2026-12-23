@@ -5,7 +5,7 @@ import { Dimensions } from 'react-native';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openFromMore } from '@/testing/open-from-more';
+import { openTab } from '@/testing/open-tab';
 
 import { useTerminalStore } from './terminal-store';
 import { emulate, emulators, lastEmulator } from './testing/fake-emulator';
@@ -135,10 +135,10 @@ describe('opening', () => {
   test.each([
     [
       'page',
-      () => act(() => router.navigate('/nodes')),
+      () => act(() => router.navigate('/settings')),
       () => act(() => Promise.resolve().then(() => router.back())),
     ],
-    ['tab', () => pressTab('Devices'), () => openFromMore('Terminals')],
+    ['tab', () => pressTab('Devices'), () => openTab('Terminals')],
   ])('goes on while another %s is looked at, and ends there', async (_, leave, comeBack) => {
     const gate = createGate();
     hub.answer('post', '/terminals', async () => {
@@ -149,7 +149,7 @@ describe('opening', () => {
     await pressLater('Open a terminal on desk');
     leave();
     const elsewhere = app.getPathnameWithParams();
-    expect(elsewhere).toMatch(/^\/(nodes|devices)$/);
+    expect(elsewhere).toMatch(/^\/(settings|devices)$/);
     act(gate.open);
     await waitFor(() => expect(streamsOf('one')).toHaveLength(1));
     expect(app.getPathnameWithParams()).toBe(elsewhere);
@@ -258,7 +258,7 @@ describe('several terminals', () => {
       expect(streamOf(id).url).toMatch(/&takeover=false$/);
     }
     act(() => streamOf('two').end(4001));
-    await openFromMore('Terminals');
+    openTab('Terminals');
     expect(await screen.findByText('Open somewhere else')).toBeOnTheScreen();
     press('Take it back');
     expect(streamOf('two').url).toMatch(/&takeover=true$/);

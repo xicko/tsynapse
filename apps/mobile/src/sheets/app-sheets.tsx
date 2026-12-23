@@ -27,7 +27,7 @@ import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet'
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
 import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
-import { MoreSheet } from '@/navigation/more-sheet';
+import { TabOrderSheet } from '@/navigation/tab-order-sheet';
 
 export const sheets = {
   'adb-help-sheet': AdbHelpSheet,
@@ -47,7 +47,6 @@ export const sheets = {
   'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
-  'more-sheet': MoreSheet,
   'note-text-sheet': NoteTextSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
@@ -55,6 +54,7 @@ export const sheets = {
   'notification-sheet': NotificationSheet,
   'remote-device-sheet': RemoteDeviceSheet,
   'shortcuts-sheet': ShortcutsSheet,
+  'tab-order-sheet': TabOrderSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,

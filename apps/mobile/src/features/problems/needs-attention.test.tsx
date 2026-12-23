@@ -76,14 +76,11 @@ test('a muted kind stays in the list and leaves the dot', async () => {
   ).toBeOnTheScreen();
 });
 
-test('on a phone the dot is at More, and the settings in it say why', async () => {
+test('on a phone the settings on the bar say why', async () => {
   resizeWindow(390);
   await openApp(hub, '/devices');
-  const more = await screen.findByRole('button', { name: 'More, 2 things need attention' });
-  fireEvent.press(more);
-  const sheet = within(await screen.findByTestId('more-sheet'));
   expect(
-    sheet.getByRole('button', { name: /^Settings, 2 things need attention/ }),
+    await screen.findByRole('button', { name: 'Settings, 2 things need attention' }),
   ).toBeOnTheScreen();
 });
 

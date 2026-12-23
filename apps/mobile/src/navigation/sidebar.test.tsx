@@ -129,7 +129,7 @@ test('the open page stays while the window changes its form', async () => {
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
   resizeWindow(390);
   expect(app.getPathname()).toBe('/crons');
-  expect(screen.getByRole('button', { name: /^More, Schedules is open/ })).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: /^Schedules/ })).toBeSelected();
 });
 
 test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', async (theme) => {

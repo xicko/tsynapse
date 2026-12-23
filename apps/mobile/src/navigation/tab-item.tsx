@@ -1,68 +1,83 @@
 import type { X } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
-import { View } from 'tamagui';
+import { motion, settle } from '@tsynapse/ui';
+import { Platform, StyleSheet } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { Text, View } from 'tamagui';
 
 import { BarButton } from './bar-button';
 import { NoticeMark, type Notice } from './notice-mark';
-import { TabLabel } from './tab-label';
 
-type PlaceFaceProps = {
-  readonly title: string;
-  readonly icon: typeof X;
-  readonly active: boolean;
-  readonly mark?: ReactNode;
-};
+const curve = cubicBezier(...settle);
+const largestScale = 2;
 
-function PlaceFace({ title, icon: Icon, active, mark }: PlaceFaceProps) {
-  return (
-    <>
-      <View>
-        <Icon
-          size={24}
-          strokeWidth={active ? 2 : 1.5}
-          color={active ? '$accentText' : '$textMuted'}
-        />
-        {mark}
-      </View>
-      <TabLabel title={title} active={active} />
-    </>
-  );
-}
-
-type BarPlaceProps = {
+type TabItemProps = {
+  readonly role: 'tab' | 'button';
   readonly title: string;
   readonly icon: typeof X;
   readonly width: number;
   readonly active: boolean;
   readonly notice?: Notice | undefined;
   readonly onPress: () => void;
+  readonly onLongPress: () => void;
 };
 
-export function TabItem({ title, icon, width, active, notice, onPress }: BarPlaceProps) {
+function ActiveMark({ active }: { readonly active: boolean }) {
+  const duration = useReducedMotion() ? 0 : motion.standard;
   return (
-    <BarButton
-      role="tab"
-      width={width}
-      aria-label={[title, notice?.text].filter(Boolean).join(', ')}
-      aria-selected={active}
-      onPress={onPress}
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity: active ? 1 : 0,
+          transitionProperty: 'opacity',
+          transitionDuration: duration,
+          transitionTimingFunction: curve,
+        },
+      ]}
     >
-      <PlaceFace title={title} icon={icon} active={active} mark={<NoticeMark notice={notice} />} />
-    </BarButton>
+      <View flex={1} rounded={14} bg="$accentSurface" />
+    </Animated.View>
   );
 }
 
-export function MoreItem({ title, icon, width, active, notice, onPress }: BarPlaceProps) {
-  const state = [active ? `${title} is open` : undefined, notice?.text].filter(Boolean);
+export function TabItem({
+  role,
+  title,
+  icon: Icon,
+  width,
+  active,
+  notice,
+  onPress,
+  onLongPress,
+}: TabItemProps) {
+  const color = active ? '$accentText' : '$textMuted';
   return (
     <BarButton
-      role="button"
+      role={role}
       width={width}
-      aria-label={['More', ...state].join(', ')}
-      aria-haspopup="dialog"
+      aria-label={[title, notice?.text].filter(Boolean).join(', ')}
+      {...(role === 'tab' ? { 'aria-selected': active } : {})}
       onPress={onPress}
+      {...(Platform.OS === 'web' ? {} : { onLongPress })}
     >
-      <PlaceFace title={title} icon={icon} active={active} mark={<NoticeMark notice={notice} />} />
+      <View px={14} py={3}>
+        <ActiveMark active={active} />
+        <View>
+          <Icon size={22} strokeWidth={active ? 2 : 1.5} color={color} />
+          <NoticeMark notice={notice} />
+        </View>
+      </View>
+      <Text
+        fontSize={10}
+        maxFontSizeMultiplier={largestScale}
+        numberOfLines={1}
+        maxW={width - 4}
+        text="center"
+        fontWeight="600"
+        color={color}
+      >
+        {title}
+      </Text>
     </BarButton>
   );
 }

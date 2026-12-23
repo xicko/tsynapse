@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openFromMore } from '@/testing/open-from-more';
+import { openTab } from '@/testing/open-tab';
 import {
   adbNode,
   answerAsConnected,
@@ -90,7 +90,7 @@ describe('the connection', () => {
     pressTab('Devices');
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
     connectOnRequest();
-    await openFromMore('Phone control');
+    openTab('Phone control');
     await waitFor(() => expect(connects()).toBe(3));
   });
 
@@ -141,7 +141,7 @@ describe('the connection', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
     expect(await readsIn(60_000)).toBe(0);
     answerAsConnected(hub);
-    await openFromMore('Phone control');
+    openTab('Phone control');
     await act(() => jest.advanceTimersByTimeAsync(6_000));
     expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
     const often = await readsIn(60_000);

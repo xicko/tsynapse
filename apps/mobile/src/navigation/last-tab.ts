@@ -1,16 +1,15 @@
 import { storage, storageKeys } from '@/storage/storage';
 
-import { tabs, type TabName } from './tabs';
-
-const tabNamed = (wanted: string | undefined) => tabs.find(({ name }) => name === wanted)?.name;
+import { useTabOrder } from './tab-order-store';
+import { tabNamed, type TabName } from './tabs';
 
 export function rememberTab(pathname: string): void {
-  const name = tabNamed(pathname.slice(1));
-  if (name && storage.getString(storageKeys.lastTab) !== name) {
-    storage.set(storageKeys.lastTab, name);
-  }
+  const name = tabNamed(pathname.slice(1))?.name;
+  if (!name) return;
+  useTabOrder.getState().count(name, Date.now());
+  if (storage.getString(storageKeys.lastTab) !== name) storage.set(storageKeys.lastTab, name);
 }
 
 export function lastTab(): TabName {
-  return tabNamed(storage.getString(storageKeys.lastTab)) ?? 'devices';
+  return tabNamed(storage.getString(storageKeys.lastTab))?.name ?? 'devices';
 }

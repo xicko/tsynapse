@@ -1,9 +1,10 @@
 import type { Device } from '@tsynapse/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { openOnTab } from '@/navigation/places';
 import { useNow } from '@/time/use-now';
 
 import { useAdbConnections, useConnectAdb } from './adb-connections';
@@ -90,7 +91,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   if (connecting) return { kind: 'connecting', text: 'Connecting…' };
   if (ready) return { kind: 'ready', text: `Connected through ${nameOf(listed.nodeId)}` };
   if (missingNode !== undefined) {
-    const wayOut = { label: 'Computers', onPress: () => router.push('/nodes') };
+    const wayOut = { label: 'Computers', onPress: () => openOnTab('/nodes') };
     return { kind: 'missing', text: missingNode, wayOut };
   }
   if (refusal) {

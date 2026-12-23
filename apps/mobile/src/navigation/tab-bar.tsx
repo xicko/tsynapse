@@ -1,47 +1,100 @@
-import { Ellipsis } from '@tamagui/lucide-icons';
+import { motion, settle } from '@tsynapse/ui';
 import { router, type Tabs } from 'expo-router';
-import { useRef, useState, type ComponentProps } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { SheetManager } from 'react-native-actions-sheet';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
-import { arrangeTabs } from './arrange-tabs';
 import { arrowKeys } from './arrow-keys';
-import { chooseDestination } from './more-sheet';
-import type { Notice } from './notice-mark';
-import { MoreItem, TabItem } from './tab-item';
-import { estimateLabelWidth, LabelRuler } from './tab-label';
-import { dailyTabs, otherTabs, tabs, type Tab } from './tabs';
+import { offsetToShow, placeWidth, sidesWithNotice } from './bar-places';
+import { settingsPage } from './places';
+import { TabItem } from './tab-item';
+import { useTabOrder } from './tab-order-store';
+import { tabNamed } from './tabs';
 import { useNotices } from './use-notices';
+import { useRanking } from './use-ranking';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const sidePadding = 4;
-const more = { title: 'More', icon: Ellipsis } as const;
-const firstToLeave: readonly Tab['name'][] = ['storage', 'message'];
-const titles = [more.title, ...tabs.map(({ title }) => title)];
+const curve = cubicBezier(...settle);
+const nothingBeside = { before: false, after: false };
+const arrange = () => void SheetManager.show('tab-order-sheet');
+
+function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: boolean }) {
+  const duration = useReducedMotion() ? 0 : motion.standard;
+  return (
+    <View
+      position="absolute"
+      t={5}
+      {...(side === 'l' ? { l: 3 } : { r: 3 })}
+      pointerEvents="none"
+      aria-hidden
+    >
+      <Animated.View
+        testID={shown ? 'notice-beside' : undefined}
+        style={{
+          opacity: shown ? 1 : 0,
+          transitionProperty: 'opacity',
+          transitionDuration: duration,
+          transitionTimingFunction: curve,
+        }}
+      >
+        <View width={7} height={7} rounded={4} bg="$dangerText" />
+      </Animated.View>
+    </View>
+  );
+}
 
 export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const [measured, setMeasured] = useState<Readonly<Record<string, number>>>({});
-  const choosing = useRef(false);
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const isCalm = useReducedMotion();
   const notices = useNotices();
-  const activeName = state.routes[state.index]?.name;
-  const left = insets.left + sidePadding;
-  const right = insets.right + sidePadding;
+  const order = useTabOrder((store) => store.order);
+  useRanking();
+  const bar = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const isDrawn = useRef(false);
+  const [beside, setBeside] = useState(nothingBeside);
 
-  const widthOf = (title: string) => measured[title] ?? estimateLabelWidth(title, fontScale);
-  const { places, moved, moreWidth } = arrangeTabs<Tab>(dailyTabs, firstToLeave, {
-    width: width - left - right,
-    labelWidth: (name) => widthOf(tabs.find((tab) => tab.name === name)?.title ?? name),
-    moreWidth: Math.max(...[more, ...otherTabs].map(({ title }) => widthOf(title))),
+  const places = order.flatMap((name) => tabNamed(name) ?? []);
+  const count = places.length + 1;
+  const room = windowWidth - insets.left - insets.right;
+  const width = placeWidth(room, count, fontScale);
+  const activeName = state.routes[state.index]?.name;
+  const activeIndex = places.findIndex(({ name }) => name === activeName);
+  const noticed = [...order, settingsPage.name]
+    .flatMap((name, index) => (notices[name] ? [index] : []))
+    .join();
+
+  const look = (at: number) => {
+    offset.current = at;
+    const indexes = noticed ? noticed.split(',').map(Number) : [];
+    const next = sidesWithNotice(indexes, width, { offset: at, room });
+    setBeside((now) => (now.before === next.before && now.after === next.after ? now : next));
+  };
+
+  const follow = (animated: boolean) => {
+    const before = offset.current;
+    const at = offsetToShow(Math.max(0, activeIndex), { width, count, offset: before, room });
+    if (at !== before) bar.current?.scrollTo({ x: at, animated });
+    look(at);
+  };
+  const start = () => {
+    follow(isDrawn.current && !isCalm);
+    isDrawn.current = true;
+  };
+
+  const now = useRef({ follow, look });
+  useEffect(() => {
+    now.current = { follow, look };
   });
-  const behindMore = [...moved, ...otherTabs];
-  const openBehindMore = behindMore.find(({ name }) => name === activeName);
-  const hidden = [...behindMore.map(({ name }) => name), 'settings' as const].flatMap(
-    (name) => notices[name] ?? [],
-  );
+  useEffect(() => {
+    if (isDrawn.current) now.current.follow(!isCalm);
+  }, [activeIndex, isCalm]);
+  useEffect(() => now.current.look(offset.current), [noticed, width, room]);
 
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);
@@ -50,59 +103,54 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
     if (name !== activeName && !event.defaultPrevented) navigateToTab(route.key);
   };
 
-  const openMore = async () => {
-    if (choosing.current) return;
-    choosing.current = true;
-    const problems = Object.fromEntries(
-      Object.entries<Notice | undefined>(notices).flatMap(([name, notice]) =>
-        notice ? [[name, notice.text]] : [],
-      ),
-    );
-    const chosen = await chooseDestination({ tabs: behindMore, problems });
-    choosing.current = false;
-    if (chosen === 'nodes' || chosen === 'settings') router.push(`/${chosen}`);
-    else if (chosen !== undefined) open(chosen);
-  };
-
   return (
-    <XStack
-      pl={left}
-      pr={right}
+    <View
+      pl={insets.left}
+      pr={insets.right}
       pb={insets.bottom}
-      items="center"
-      justify="center"
       bg="$surface"
       borderTopWidth={1}
       borderColor="$borderColor"
     >
-      <LabelRuler
-        titles={titles}
-        onMeasure={(title, labelWidth) =>
-          setMeasured((known) =>
-            known[title] === labelWidth ? known : { ...known, [title]: labelWidth },
-          )
-        }
-      />
-      <XStack testID="tab-list" role="tablist" {...arrowKeys} items="center">
-        {places.map(({ item: { name, title, icon }, width: placeWidth }) => (
+      <View>
+        <ScrollView
+          ref={bar}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={32}
+          onScroll={({ nativeEvent }) => look(nativeEvent.contentOffset.x)}
+          onContentSizeChange={start}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+        >
+          <XStack testID="tab-list" role="tablist" {...arrowKeys}>
+            {places.map(({ name, title, icon }) => (
+              <TabItem
+                key={name}
+                role="tab"
+                title={title}
+                icon={icon}
+                width={width}
+                active={name === activeName}
+                notice={notices[name]}
+                onPress={() => open(name)}
+                onLongPress={arrange}
+              />
+            ))}
+          </XStack>
           <TabItem
-            key={name}
-            title={title}
-            icon={icon}
-            width={placeWidth}
-            active={name === activeName}
-            notice={notices[name]}
-            onPress={() => open(name)}
+            {...settingsPage}
+            role="button"
+            width={width}
+            active={false}
+            notice={notices.settings}
+            onPress={() => router.push('/settings')}
+            onLongPress={arrange}
           />
-        ))}
-      </XStack>
-      <MoreItem
-        {...(openBehindMore ?? more)}
-        width={moreWidth}
-        active={openBehindMore !== undefined}
-        notice={hidden[0]}
-        onPress={() => void openMore()}
-      />
-    </XStack>
+        </ScrollView>
+        <MoreToSee side="l" shown={beside.before} />
+        <MoreToSee side="r" shown={beside.after} />
+      </View>
+    </View>
   );
 }

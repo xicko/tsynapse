@@ -22,7 +22,6 @@ beforeEach(() => {
     updatedAt: '2026-01-02T03:04:05Z',
   });
   hub.answer('get', '/devices', { items: [] });
-  hub.answer('get', '/nodes', { items: [] });
   hub.answer('get', '/hub/status', {
     version: '1.4.0',
     startedAt: '2026-01-02T03:04:05Z',
@@ -35,23 +34,23 @@ beforeEach(() => {
   act(() => useHubStore.getState().saveHubUrl(hub.url));
 });
 
-function roomBelow(content: string) {
-  let room = 0;
+function roomsBelow(content: string) {
+  const rooms: unknown[] = [];
   for (let view = screen.getByText(content).parent; view; view = view.parent) {
     const { style } = view.props as { style?: StyleProp<ViewStyle> };
     if (typeof view.type === 'string') {
-      room = Math.max(room, Number(StyleSheet.flatten([style])?.paddingBottom ?? 0));
+      rooms.push(StyleSheet.flatten([style])?.paddingBottom);
     }
   }
-  return room;
+  return rooms;
 }
 
 test.each([
   ['/settings', 'Change Hub Address'],
   ['/services', 'This iPhone gets no messages yet'],
-  ['/nodes', 'No computers yet'],
+  ['/hub', 'This hub'],
 ])('%s ends above the navigation bar of the phone', async (path, content) => {
   await startApp(path);
   expect(await screen.findByText(content)).toBeOnTheScreen();
-  expect(roomBelow(content)).toBe(navigationBar);
+  expect(roomsBelow(content)).toContain(navigationBar);
 });

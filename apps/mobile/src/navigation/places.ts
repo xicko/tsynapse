@@ -1,12 +1,10 @@
-import { Server, Settings } from '@tamagui/lucide-icons';
+import { Settings } from '@tamagui/lucide-icons';
 import { router, type Href } from 'expo-router';
 
 import { tabs, type TabName } from './tabs';
 
-export const ownPages = [
-  { name: 'nodes', title: 'Computers', icon: Server },
-  { name: 'settings', title: 'Settings', icon: Settings },
-] as const;
+export const settingsPage = { name: 'settings', title: 'Settings', icon: Settings } as const;
+export const ownPages = [settingsPage] as const;
 
 export type PageName = (typeof ownPages)[number]['name'];
 export type PlaceName = TabName | PageName;

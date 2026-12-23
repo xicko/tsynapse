@@ -4,12 +4,10 @@ import { tabs } from '@/navigation/tabs';
 
 import { shortcutLabel } from './use-shortcut';
 
-const numbered: readonly PlaceName[] = [...tabs.map(({ name }) => name), 'nodes'];
-
 export type PageKey = { readonly name: PlaceName; readonly letter: string };
 
 export const pageKeys: readonly PageKey[] = [
-  ...numbered.map((name, index) => ({ name, letter: String(index + 1) })),
+  ...tabs.map(({ name }, index) => ({ name, letter: String(index + 1) })),
   { name: 'settings', letter: ',' },
 ];
 

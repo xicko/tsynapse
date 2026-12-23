@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
-import { openFromMore } from '@/testing/open-from-more';
+import { openTab } from '@/testing/open-tab';
 import { answerAsConnected, openShellTab, phone, tablet } from '@/testing/open-shell-tab';
 
 import { useRemoteStore } from './remote-store';
@@ -186,7 +186,7 @@ describe('a command that does not end', () => {
       expect.objectContaining({ deviceId: phone.id, arguments: ['logcat'] }),
     ]);
     expect(commands()).toEqual([]);
-    await openFromMore('Phone control');
+    openTab('Phone control');
     fireEvent.press(await screen.findByRole('button', { name: /^Live: logcat, since/ }));
     await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=live-1'));
   });

@@ -4,12 +4,12 @@ import { tamaguiConfig } from '@tsynapse/ui';
 import { screen } from 'expo-router/testing-library';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
-import { closeSheet } from '@/testing/open-shell-tab';
 import { paintedText } from '@/testing/painted-text';
 import { storage, storageKeys } from '@/storage/storage';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 import { useThemeStore } from '@/theme/theme-store';
 
+import { savedOrder, savedUse, useTabOrder } from './tab-order-store';
 import { tabs } from './tabs';
 
 const agents = installFakeAgents();
@@ -32,44 +32,22 @@ const failing: Job = {
   },
 };
 
-function measureLabel(title: string, width: number) {
-  const ruler = screen.getByTestId(`ruler ${title}`, { includeHiddenElements: true });
-  fireEvent(ruler, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 0 } } });
-}
-
-const daily = ['Devices', 'Notifications', 'Agents', 'Notes', 'Files'];
-const others = ['Terminals', 'Phone control', 'Schedules'];
+const usual = tabs.map(({ title }) => title);
 const bar = () => screen.getByTestId('tab-list');
 const tabsOnBar = () => within(bar()).getAllByRole('tab');
 const namesOnBar = () => tabsOnBar().map((tab) => String(tab.props['aria-label']).split(',')[0]);
-const moreButton = () => screen.getByRole('button', { name: /^More/ });
 const pressTab = (name: string | RegExp) =>
   fireEvent.press(within(bar()).getByRole('tab', { name }));
+const scroller = () => screen.UNSAFE_getByProps({ horizontal: true, scrollEventThrottle: 32 });
 
 function expectOpen(title: string) {
-  if (daily.includes(title)) {
-    const selected = within(bar()).getByRole('tab', { selected: true });
-    expect(selected).toHaveAccessibleName(new RegExp(`^${title}`));
-    expect(moreButton()).toHaveAccessibleName(/^More(?!, .* is open)/);
-    return;
-  }
-  expect(within(bar()).queryByRole('tab', { selected: true })).toBeNull();
-  expect(moreButton()).toHaveAccessibleName(new RegExp(`^More, ${title} is open`));
-  expect(within(moreButton()).getByText(title)).toBeOnTheScreen();
+  const selected = within(bar()).getAllByRole('tab', { selected: true });
+  expect(selected).toHaveLength(1);
+  expect(selected[0]).toHaveAccessibleName(new RegExp(`^${title}`));
 }
-
-const choice = (name: string | RegExp) =>
-  within(screen.getByTestId('more-sheet')).getByRole('button', { name });
-
-async function openMore() {
-  fireEvent.press(moreButton());
-  return within(await screen.findByTestId('more-sheet'));
-}
-
-const sheetClosed = () =>
-  waitFor(() => expect(screen.queryByTestId('more-sheet')).not.toBeOnTheScreen());
 
 beforeEach(() => {
+  act(() => useTabOrder.setState(useTabOrder.getInitialState(), true));
   const session = agents.session({ state: 'waiting' });
   agents.approval(session);
   agents.approval(session);
@@ -79,118 +57,106 @@ afterEach(restoreWindow);
 
 describe.each([320, 390])('on a phone of %i pixels', (width) => {
   test.each(tabs.map(({ name, title }) => [title, name] as const))(
-    '%s is named on the bar, and no other place moves',
+    '%s is marked on the bar, and no other place moves',
     async (title, name) => {
       resizeWindow(width);
       await agents.open(`/${name}`);
       const waiting = await within(bar()).findByRole('tab', { name: 'Agents, 2 requests wait' });
       expect(within(waiting).getByText('2')).toBeOnTheScreen();
-      expect(namesOnBar()).toEqual(daily);
+      expect(namesOnBar()).toEqual(usual);
       expectOpen(title);
     },
   );
 });
 
-describe('More', () => {
+describe('the bar', () => {
   beforeEach(() => resizeWindow(390));
 
-  test('has the other pages, the computers and the settings, each with its purpose', async () => {
-    await agents.open('/devices');
-    const sheet = await openMore();
-    for (const title of [...others, 'Computers', 'Settings'])
-      expect(sheet.getByRole('button', { name: new RegExp(`^${title}, `) })).toBeOnTheScreen();
-    for (const title of daily)
-      expect(sheet.queryByRole('button', { name: new RegExp(`^${title}`) })).toBeNull();
-  });
-
-  test('opens a page and shows its name in its own place', async () => {
+  test('ends with the settings, which are no tab', async () => {
     const app = await agents.open('/devices');
-    await openMore();
-    fireEvent.press(choice(/^Schedules/));
-    await waitFor(() => expect(app.getPathname()).toBe('/crons'));
-    await sheetClosed();
-    expectOpen('Schedules');
-    pressTab('Devices');
-    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-    expectOpen('Devices');
-  });
-
-  test.each([
-    ['Computers', '/nodes'],
-    ['Settings', '/settings'],
-  ])('leads to the %s', async (title, path) => {
-    const app = await agents.open('/devices');
-    await openMore();
-    fireEvent.press(choice(new RegExp(`^${title}`)));
-    await waitFor(() => expect(app.getPathname()).toBe(path));
-  });
-
-  test('closed without a choice, it changes nothing and opens again', async () => {
-    const app = await agents.open('/shell');
-    await openMore();
-    await closeSheet('more-sheet');
-    expect(app.getPathname()).toBe('/shell');
-    expectOpen('Phone control');
-    expect((await openMore()).getByRole('button', { name: /^Terminals/ })).toBeOnTheScreen();
-  });
-
-  test('double presses open one sheet and one page', async () => {
-    const app = await agents.open('/devices');
-    fireEvent.press(moreButton());
-    await openMore();
-    fireEvent.press(choice(/^Schedules/));
-    fireEvent.press(choice(/^Schedules/));
-    await waitFor(() => expect(app.getPathname()).toBe('/crons'));
-    await sheetClosed();
-    pressTab('Devices');
-    await agents.wait(1_000);
-    expect(app.getPathname()).toBe('/devices');
-  });
-
-  test('a choice still opens after the window became wide', async () => {
-    const app = await agents.open('/devices');
-    await openMore();
-    resizeWindow(1280);
-    fireEvent.press(choice(/^Schedules/));
-    await waitFor(() => expect(app.getPathname()).toBe('/crons'));
-    await sheetClosed();
-    expect(screen.queryByTestId('tab-list')).not.toBeOnTheScreen();
-  });
-
-  test('is not one of the tabs for a screen reader', async () => {
-    await agents.open('/devices');
     expect(within(bar()).queryByRole('button')).not.toBeOnTheScreen();
+    fireEvent.press(screen.getAllByRole('button', { name: 'Settings' }).at(-1) ?? bar());
+    await waitFor(() => expect(app.getPathname()).toBe('/settings'));
+  });
+
+  test('scrolls to the open page when that is out of view, and not otherwise', async () => {
+    const app = await agents.open('/devices');
+    const scrollTo = jest.fn();
+    const drawn = scroller().instance as { scrollTo: unknown };
+    drawn.scrollTo = scrollTo;
+    fireEvent(scroller(), 'contentSizeChange', 709, 56);
+    expect(scrollTo).not.toHaveBeenCalled();
+    pressTab('Agents');
+    await waitFor(() => expect(app.getPathname()).toBe('/agents'));
+    expect(scrollTo).not.toHaveBeenCalled();
+    pressTab('Schedules');
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+    expect(scrollTo).toHaveBeenCalledWith({ x: expect.any(Number) as number, animated: true });
   });
 });
 
 describe('a schedule that fails', () => {
   beforeEach(() => agents.hub.answer('get', '/jobs', { items: [failing] }));
 
-  test('marks More and is named in it', async () => {
+  test('is said at its place, and the edge says so while that is out of view', async () => {
     resizeWindow(390);
     await agents.open('/devices');
-    expect(await screen.findByRole('button', { name: 'More, 1 schedule fails' })).toBeOnTheScreen();
-    expect(within(moreButton()).getByTestId('problem-dot')).toBeOnTheScreen();
-    await openMore();
-    expect(choice(/^Schedules, 1 schedule fails/)).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('tab', { name: 'Schedules, 1 schedule fails' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('notice-beside', { includeHiddenElements: true })).toBeTruthy();
+    fireEvent.scroll(scroller(), { nativeEvent: { contentOffset: { x: 150, y: 0 } } });
+    expect(screen.queryAllByTestId('notice-beside', { includeHiddenElements: true })).toEqual([]);
   });
 });
 
-describe('large text', () => {
-  test('leaves fewer pages from the first picture on', async () => {
-    resizeWindow(320, 2);
-    await agents.open('/notifications');
-    expect(namesOnBar()).toEqual(['Devices', 'Notifications', 'Agents']);
-    expectOpen('Notifications');
+describe('the order', () => {
+  const openSheet = async () => {
+    fireEvent.press(await screen.findByRole('button', { name: 'Bottom Bar' }));
+    return within(await screen.findByTestId('tab-order-sheet'));
+  };
+
+  test('is ranked by use after the app was away, never while it is looked at', async () => {
+    resizeWindow(390);
+    const app = await agents.open('/devices');
+    for (let round = 0; round < 4; round += 1) {
+      for (const [title, path] of [
+        ['Schedules', '/crons'],
+        ['Devices', '/devices'],
+      ] as const) {
+        pressTab(title);
+        await waitFor(() => expect(app.getPathname()).toBe(path));
+      }
+    }
+    expect(namesOnBar()).toEqual(usual);
+    act(() => useTabOrder.getState().rankAgain(Date.now()));
+    expect(namesOnBar().slice(0, 3)).toEqual(['Devices', 'Schedules', 'Notifications']);
   });
 
-  test('that grows while the notes are open moves them behind More', async () => {
+  test('can be set by hand and is kept', async () => {
     resizeWindow(390);
-    await agents.open('/message');
-    expect(namesOnBar()).toEqual(daily);
-    for (const { title } of tabs) measureLabel(title, title.length * 9);
-    expect(namesOnBar()).toEqual(['Devices', 'Notifications', 'Agents']);
-    expect(moreButton()).toHaveAccessibleName(/^More, Notes is open/);
+    await agents.open('/settings');
+    const sheet = await openSheet();
+    expect(sheet.getByRole('radio', { name: 'By use' })).toBeChecked();
+    expect(sheet.getByRole('button', { name: 'Move Notifications forward' })).toBeDisabled();
+    expect(sheet.queryByRole('button', { name: /Move Devices/ })).toBeNull();
+    fireEvent.press(sheet.getByRole('button', { name: 'Move Files forward' }));
+    fireEvent.press(sheet.getByRole('button', { name: 'Move Files forward' }));
+    expect(sheet.getByRole('radio', { name: 'My own order' })).toBeChecked();
+    const wanted = ['devices', 'notifications', 'storage', 'agents'];
+    expect(useTabOrder.getState().order.slice(0, 4)).toEqual(wanted);
+    expect(savedOrder()).toEqual({ order: useTabOrder.getState().order, byUse: false });
+    act(() => useTabOrder.getState().rankAgain(Date.now()));
+    expect(useTabOrder.getState().order.slice(0, 4)).toEqual(wanted);
+  });
+
+  test('that is damaged falls back to the usual one', () => {
+    storage.set(storageKeys.tabOrder, '{"order":["crons","nowhere",7]');
+    expect(savedOrder().byUse).toBe(true);
+    storage.set(storageKeys.tabOrder, '{"order":["crons","nowhere",7]}');
+    expect(savedOrder().order.slice(0, 3)).toEqual(['devices', 'crons', 'notifications']);
+    storage.set(storageKeys.tabUse, '{"crons":{"score":"many"},"x":{"score":1,"at":1}}');
+    expect(savedUse()).toEqual({});
   });
 });
 
@@ -200,7 +166,7 @@ test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', 
   await agents.open('/devices');
   await waitFor(() => expect(within(bar()).getByText('2')).toBeOnTheScreen());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'tab-list');
-  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...daily, '2']));
+  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...usual, '2']));
   expect(texts.filter(({ contrast }) => contrast < readable)).toEqual([]);
 });
 

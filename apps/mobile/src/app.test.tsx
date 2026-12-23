@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { useHubStore } from '@/hub/hub-store';
-import { dailyTabs } from '@/navigation/tabs';
+import { tabs } from '@/navigation/tabs';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
@@ -104,9 +104,9 @@ describe('with a hub', () => {
     expect(screen.queryByText('Connect to your hub')).toBeNull();
   });
 
-  test('every daily page opens from the bar and says which one is open', async () => {
+  test('every page opens from the bar and says which one is open', async () => {
     const app = await startApp();
-    for (const { name, title } of dailyTabs) {
+    for (const { name, title } of tabs) {
       fireEvent.press(screen.getByRole('tab', { name: title }));
       await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
       expect(screen.getByRole('tab', { name: title })).toBeSelected();
@@ -118,12 +118,12 @@ describe('with a hub', () => {
     const app = await startApp('/settings');
     fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-    fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    const [inHeader] = screen.getAllByRole('button', { name: 'Settings' });
+    fireEvent.press(inHeader ?? screen.root);
     await waitFor(() => expect(app.getPathname()).toBe('/settings'));
     fireEvent.press(screen.getByRole('button', { name: 'Computers' }));
     await waitFor(() => expect(app.getPathname()).toBe('/nodes'));
-    fireEvent.press(screen.getAllByRole('button', { name: 'Back' }).at(-1) ?? screen.root);
-    await waitFor(() => expect(app.getPathname()).toBe('/settings'));
+    expect(screen.getByRole('tab', { name: 'Computers' })).toBeSelected();
   });
 
   test('an unknown link offers a way out', async () => {

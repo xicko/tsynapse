@@ -1,4 +1,12 @@
-import { Activity, Bell, Globe, HeartPulse, QrCode, Server } from '@tamagui/lucide-icons';
+import {
+  Activity,
+  Bell,
+  Globe,
+  HeartPulse,
+  PanelBottom,
+  QrCode,
+  Server,
+} from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -9,6 +17,8 @@ import { tsynapseNative } from 'tsynapse-native';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { findShell } from '@/desktop/shell';
 import { NeedsAttention } from '@/features/problems/needs-attention';
+import { useHasSidebar } from '@/navigation/layout-store';
+import { openOnTab } from '@/navigation/places';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { AndroidApp } from './android-app';
@@ -27,6 +37,7 @@ const themes = [
 
 export function SettingsScreen() {
   const { choice, choose } = useThemeStore();
+  const hasSidebar = useHasSidebar();
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
@@ -43,7 +54,14 @@ export function SettingsScreen() {
               icon={QrCode}
               onPress={() => void SheetManager.show('add-device-sheet')}
             />
-            <Row title="Computers" icon={Server} onPress={() => router.push('/nodes')} />
+            <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
+            {hasSidebar ? null : (
+              <Row
+                title="Bottom Bar"
+                icon={PanelBottom}
+                onPress={() => void SheetManager.show('tab-order-sheet')}
+              />
+            )}
             <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />
             {tsynapseNative.services ? (
               <Row

@@ -7,6 +7,7 @@ import { tsynapseNative } from 'tsynapse-native';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
+import { openOnTab } from '@/navigation/places';
 import { sinceTime } from '@/time/format-time';
 
 import type { HelpTopic } from './adb-help-sheet';
@@ -83,7 +84,7 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
       };
     case 'no-computer':
     case 'older-node':
-      return { label: 'Computers', onPress: () => router.push('/nodes') };
+      return { label: 'Computers', onPress: () => openOnTab('/nodes') };
     case undefined:
     default:
       return retry && { label: 'Try again', onPress: retry };

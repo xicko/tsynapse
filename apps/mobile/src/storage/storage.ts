@@ -13,6 +13,8 @@ export const storageKeys = {
   terminalTextSize: 'terminal-text-size',
   terminalScreenReader: 'terminal-screen-reader',
   lastTab: 'last-tab',
+  tabOrder: 'tab-order',
+  tabUse: 'tab-use',
   sidebarCollapsed: 'sidebar-collapsed',
   listWidth: 'list-width',
   hiddenTroubles: 'hidden-troubles',

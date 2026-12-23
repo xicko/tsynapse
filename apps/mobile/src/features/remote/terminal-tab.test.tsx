@@ -10,7 +10,7 @@ import { Keyboard, Platform } from 'react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openFromMore } from '@/testing/open-from-more';
+import { openTab } from '@/testing/open-tab';
 import {
   answerAsConnected,
   openShellTab,
@@ -139,7 +139,7 @@ test('a command goes on while the screen is left and its answer is there on retu
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   running.open();
   await act(() => jest.advanceTimersByTimeAsync(10 * 60_000));
-  await openFromMore('Phone control');
+  openTab('Phone control');
   expect(await screen.findByText('Test Phone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(1);
 });
