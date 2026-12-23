@@ -63,13 +63,3 @@ func (s *Service) forget(ctx context.Context, nodeID string) error {
 		return nil
 	})
 }
-
-func (s *Service) departed(ctx context.Context) (func(nodeID string) bool, error) {
-	devices, err := s.dependencies.Devices.List(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list the devices of the tailnet: %w", err)
-	}
-	return func(nodeID string) bool {
-		return len(devices) > 0 && !slices.ContainsFunc(devices, func(device core.Device) bool { return device.ID == nodeID })
-	}, nil
-}

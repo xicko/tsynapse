@@ -119,7 +119,8 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		}
 		node.Trust.MayAllow = node.Trust.Refusal == ""
 		node.Connected = slices.Contains(linked, row.ID)
-		node.LeftTailnet = !node.Connected && hasLeft(row.ID)
+		_, isKnown := names[row.ID]
+		node.LeftTailnet = !node.Connected && !isKnown && len(names) > 0
 		if s.rivals.fight(row.ID, time.Now()) {
 			node.Problem = rivalsProblem
 		}
