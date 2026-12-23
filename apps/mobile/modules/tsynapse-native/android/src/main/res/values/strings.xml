@@ -2,6 +2,7 @@
   <string name="tsynapse_mirror_label">tsynapse notification mirror</string>
   <string name="tsynapse_channel_urgent">Urgent</string>
   <string name="tsynapse_channel_default">Messages</string>
+  <string name="tsynapse_channel_quiet">Summaries</string>
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_connection_lost_title">The hub cannot be reached</string>
   <string name="tsynapse_connection_lost_text">Notifications wait on this phone. Check Tailscale and the hub.</string>

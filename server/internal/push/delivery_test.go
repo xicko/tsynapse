@@ -67,6 +67,29 @@ func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
 	}
 }
 
+func TestEachKindOfMessageHasItsChannel(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		message  core.Message
+		channel  string
+		priority string
+		sound    bool
+	}{
+		"normal":           {core.Message{}, "default", "NORMAL", false},
+		"quiet":            {core.Message{Quiet: true}, "quiet", "NORMAL", false},
+		"urgent":           {core.Message{Urgent: true}, "urgent", "HIGH", true},
+		"urgent and quiet": {core.Message{Urgent: true, Quiet: true}, "urgent", "HIGH", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			made := newFCMMessage("phone", message{Message: test.message}, time.Now())
+			if made.Android.Notification.ChannelID != test.channel || made.Android.Priority != test.priority || (made.Apple.Payload != nil) != test.sound {
+				t.Errorf("sent as %+v %+v", made.Android, made.Apple)
+			}
+		})
+	}
+}
+
 func wantLife(t *testing.T, sent fcmMessage, want time.Duration) {
 	t.Helper()
 	life, err := time.ParseDuration(sent.Android.TimeToLive)

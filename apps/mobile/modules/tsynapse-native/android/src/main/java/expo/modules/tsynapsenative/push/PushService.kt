@@ -21,13 +21,17 @@ internal class PushService : FirebaseMessagingService() {
       .setContentTitle(shown.title)
       .setContentText(shown.body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(shown.body))
-      .setPriority(
-        if (channel == Channels.URGENT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT
-      )
-      .setDefaults(NotificationCompat.DEFAULT_ALL)
+      .setPriority(priorityOf(channel))
+      .setDefaults(if (channel == Channels.QUIET) 0 else NotificationCompat.DEFAULT_ALL)
       .setContentIntent(openAppIntent(this, tag, message.data, message.messageId))
       .setAutoCancel(true)
       .build()
     NotificationManagerCompat.from(this).notify(tag, 0, notification)
+  }
+
+  private fun priorityOf(channel: String) = when (channel) {
+    Channels.URGENT -> NotificationCompat.PRIORITY_HIGH
+    Channels.QUIET -> NotificationCompat.PRIORITY_LOW
+    else -> NotificationCompat.PRIORITY_DEFAULT
   }
 }

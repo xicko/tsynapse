@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.testing.context
@@ -61,6 +62,32 @@ class PushServiceTest {
     service.onMessageReceived(shown("message-1", "one"))
     service.onMessageReceived(shown("message-2", "two", channel = "default"))
     assertEquals(setOf("message-1", "message-2"), notifications.activeNotifications.map { it.tag }.toSet())
+  }
+
+  @Test
+  fun `a quiet message makes no sound`() {
+    service.onMessageReceived(shown("catch-up:1", "Chat 80", channel = "quiet"))
+    val posted = notifications.activeNotifications.single().notification
+    assertEquals("quiet", posted.channelId)
+    assertEquals(NotificationManager.IMPORTANCE_LOW, notifications.getNotificationChannel("quiet").importance)
+    assertEquals(0, posted.defaults)
+  }
+
+  @Test
+  fun `a message with the same key replaces the one on the screen`() {
+    service.onMessageReceived(shown("catch-up:1", "Chat 80", channel = "quiet"))
+    service.onMessageReceived(shown("catch-up:1", "Chat 82", channel = "quiet"))
+    val posted = notifications.activeNotifications.single()
+    assertEquals("catch-up:1" to 0, posted.tag to posted.id)
+    assertEquals("Chat 82", posted.notification.extras.getString(Notification.EXTRA_TEXT))
+  }
+
+  @Test
+  fun `a message for a channel that this app does not have is still shown`() {
+    service.onMessageReceived(shown("message-1", "one", channel = "from a newer hub"))
+    assertEquals("default", notifications.activeNotifications.single().notification.channelId)
+    val declared = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA).metaData
+    assertEquals("default", declared.getString("com.google.firebase.messaging.default_notification_channel_id"))
   }
 
   @Test

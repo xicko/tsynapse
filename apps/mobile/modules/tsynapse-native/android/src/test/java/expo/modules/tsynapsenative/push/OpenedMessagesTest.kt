@@ -57,6 +57,7 @@ class OpenedMessagesTest {
   fun `knows the channels of the hub`() {
     assertEquals("urgent", Channels.forMessage("urgent"))
     assertEquals("default", Channels.forMessage("default"))
+    assertEquals("quiet", Channels.forMessage("quiet"))
     assertEquals("default", Channels.forMessage("something new"))
     assertEquals("default", Channels.forMessage(null))
   }

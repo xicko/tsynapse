@@ -8,9 +8,10 @@ import expo.modules.tsynapsenative.R
 internal object Channels {
   const val URGENT = "urgent"
   const val DEFAULT = "default"
+  const val QUIET = "quiet"
   const val CONNECTION = "connection"
 
-  private val pushChannels = setOf(URGENT, DEFAULT)
+  private val pushChannels = setOf(URGENT, DEFAULT, QUIET)
 
   fun forMessage(requested: String?): String = requested?.takeIf { it in pushChannels } ?: DEFAULT
 
@@ -18,6 +19,7 @@ internal object Channels {
     val channels = listOf(
       channel(context, URGENT, NotificationManagerCompat.IMPORTANCE_HIGH, R.string.tsynapse_channel_urgent),
       channel(context, DEFAULT, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.tsynapse_channel_default),
+      channel(context, QUIET, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_quiet),
       channel(context, CONNECTION, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_connection),
     )
     NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels)

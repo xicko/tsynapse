@@ -30,6 +30,7 @@ const (
 	fcmLongestLife   = 28 * 24 * time.Hour
 	channelDefault   = "default"
 	channelUrgent    = "urgent"
+	channelQuiet     = "quiet"
 	categoryKey      = "category"
 	appleUrgent      = "10"
 	appleConsiderate = "5"
@@ -194,7 +195,7 @@ func newFCMMessage(token string, outgoing message, now time.Time) fcmMessage {
 		Android: fcmAndroid{
 			Priority:     "NORMAL",
 			TimeToLive:   timeToLive(outgoing, now),
-			Notification: fcmAndroidNotification{ChannelID: channelDefault, Tag: outgoing.Key},
+			Notification: fcmAndroidNotification{ChannelID: channelOf(outgoing), Tag: outgoing.Key},
 		},
 		Apple: fcmApple{
 			Headers: map[string]string{
@@ -209,11 +210,21 @@ func newFCMMessage(token string, outgoing message, now time.Time) fcmMessage {
 	}
 	if outgoing.Urgent {
 		made.Android.Priority = "HIGH"
-		made.Android.Notification.ChannelID = channelUrgent
 		made.Apple.Headers["apns-priority"] = appleUrgent
 		made.Apple.Payload = map[string]any{"aps": map[string]string{"sound": "default"}}
 	}
 	return made
+}
+
+func channelOf(outgoing message) string {
+	switch {
+	case outgoing.Urgent:
+		return channelUrgent
+	case outgoing.Quiet:
+		return channelQuiet
+	default:
+		return channelDefault
+	}
 }
 
 func timeToLive(outgoing message, now time.Time) string {

@@ -240,7 +240,7 @@ On a rooted phone the same module can open ADB for the tailnet, or use a port th
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
 
 - **What the app gets from FCM:** a notification with a title and a body, and data with `category` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category.
-- **Android channels:** `urgent` for urgent messages, `default` for the rest. The app creates both. Android uses the default channel from the app's manifest when a channel is missing.
+- **Android channels:** `urgent` for urgent messages, `quiet` for those without a sound, such as a summary, and `default` for the rest. The app creates them. Android uses the default channel from the app's manifest when a channel is missing.
 - **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
 - **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours.
