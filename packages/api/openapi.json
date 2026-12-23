@@ -4895,6 +4895,41 @@
         ]
       }
     },
+    "/devices/{deviceId}/push-tests": {
+      "post": {
+        "operationId": "test-push",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a test message to the calling device, and say why when that fails",
+        "tags": [
+          "push"
+        ]
+      }
+    },
     "/devices/{deviceId}/push-tokens/{provider}": {
       "delete": {
         "operationId": "delete-push-token",

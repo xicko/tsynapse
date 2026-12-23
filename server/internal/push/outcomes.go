@@ -73,6 +73,8 @@ func saidAboutTheWay(err error) (failure, meaning) {
 	switch {
 	case failed.code == fcmUnregistered:
 		return *failed, saysItWorks
+	case failed.code == fcmOtherProject:
+		return *failed, saysNothing
 	case failed.status == http.StatusUnauthorized, failed.status == http.StatusForbidden:
 		return *failed, saysItIsRefused
 	case failed.provider == providerGoogle && failed.status == http.StatusBadRequest:

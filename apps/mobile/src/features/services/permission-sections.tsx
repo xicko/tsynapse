@@ -6,6 +6,7 @@ import { useNow } from '@/time/use-now';
 
 import { openScreen } from './open-screen';
 import { OneTimeCodes } from './one-time-codes';
+import { PushTestAnswer, PushTestRow, usePushTest } from './push-test';
 import { leftOutText, waitingText } from './queue-text';
 import { Hint, StatusRow } from './service-rows';
 
@@ -51,6 +52,7 @@ function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
 
 function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   const { notificationsAllowed, pushSetUp } = state;
+  const test = usePushTest();
   const change = () => {
     if (notificationsAllowed) openScreen(services.openNotificationSettings);
     else void services.allowNotifications().then(onChanged, onChanged);
@@ -61,7 +63,9 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         <StatusRow label="Notifications" on={notificationsAllowed} onPress={change}>
           {notificationsAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
+        {notificationsAllowed && pushSetUp ? <PushTestRow test={test} /> : null}
       </Group>
+      <PushTestAnswer test={test} />
       {pushSetUp ? null : (
         <Hint>
           This build has no Firebase settings, so the hub cannot send messages to this phone.

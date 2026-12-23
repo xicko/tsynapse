@@ -27,6 +27,8 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return openedIn('/notifications', notificationId);
     case 'problems':
       return '/settings';
+    case 'test':
+      return '/services';
     default:
       return agentPushHref(message);
   }

@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
+import { Platform } from 'react-native';
 import { SheetProvider } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,6 +39,8 @@ function StackPage({ options, children }: StackPageProps) {
 
 const noBackButton = () => null;
 
+const servicesTitle = Platform.OS === 'ios' ? 'Push Messages' : 'Background Services';
+
 function BackToAgents() {
   return <BackOrTo fallback="/agents" />;
 }
@@ -67,7 +70,7 @@ export default function HubLayout() {
                 >
                   <Stack.Screen name="index" options={{ headerShown: false }} />
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="services" options={page('Background Services')} />
+                  <Stack.Screen name="services" options={page(servicesTitle)} />
                   <Stack.Screen name="settings" options={page('Settings')} />
                   <Stack.Screen
                     name="setup"

@@ -1,10 +1,12 @@
 import { EmptyState, ErrorState, LoadingState } from '@tsynapse/ui';
+import { Platform } from 'react-native';
 import { ScrollView } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
 
 import { ConnectionSection } from './connection-section';
+import { IphoneMessages } from './iphone-messages';
 import { PermissionSections } from './permission-sections';
 import { useServiceState } from './service-state';
 import { TailscaleSection } from './tailscale-section';
@@ -47,6 +49,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
 export function ServicesScreen() {
   const { services } = tsynapseNative;
   if (services) return <Services services={services} />;
+  if (Platform.OS === 'ios') return <IphoneMessages />;
   return (
     <EmptyState
       title="Only on Android"

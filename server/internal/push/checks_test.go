@@ -32,6 +32,7 @@ func TestWhatAnAnswerSaysAboutTheWay(t *testing.T) {
 		"accepted":          {nil, saysItWorks},
 		"an old token":      {&failure{provider: providerFCM, status: http.StatusNotFound, code: fcmUnregistered}, saysItWorks},
 		"a refused key":     {&failure{provider: providerGoogle, status: http.StatusBadRequest, code: "invalid_grant"}, saysItIsRefused},
+		"another project":   {&failure{provider: providerFCM, status: http.StatusForbidden, code: fcmOtherProject}, saysNothing},
 		"a refused project": {&failure{provider: providerFCM, status: http.StatusForbidden}, saysItIsRefused},
 		"no internet":       {&failure{provider: providerFCM, cause: errors.New("no route")}, saysItFails},
 		"too many":          {&failure{provider: providerNtfy, status: http.StatusTooManyRequests}, saysItFails},

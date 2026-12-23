@@ -66,6 +66,7 @@ test.each([
   ['note', '/message'],
   ['jobs', '/crons'],
   ['problems', '/settings'],
+  ['test', '/services'],
   ['files', '/storage'],
   ['broadcast', '/devices'],
   ['something new', '/devices'],

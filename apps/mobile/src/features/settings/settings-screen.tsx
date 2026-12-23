@@ -1,4 +1,4 @@
-import { Activity, Globe, HeartPulse, QrCode, Server } from '@tamagui/lucide-icons';
+import { Activity, Bell, Globe, HeartPulse, QrCode, Server } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -48,6 +48,9 @@ export function SettingsScreen() {
                 icon={Activity}
                 onPress={() => router.push('/services')}
               />
+            ) : null}
+            {Platform.OS === 'ios' ? (
+              <Row title="Push Messages" icon={Bell} onPress={() => router.push('/services')} />
             ) : null}
           </Group>
           <View pt="$2">

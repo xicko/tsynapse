@@ -24,6 +24,7 @@ const (
 	fcmAddress      = "https://fcm.googleapis.com"
 	fcmScope        = "https://www.googleapis.com/auth/firebase.messaging"
 	fcmUnregistered = "UNREGISTERED"
+	fcmOtherProject = "SENDER_ID_MISMATCH"
 	fcmQuotaDelay   = time.Minute
 )
 
