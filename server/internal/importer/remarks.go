@@ -15,6 +15,10 @@ func (r *run) remarks(report *Report) []string {
 			"Files and notifications of the others keep the old id: %s. If one of them is still in use, name it with --device old=new.",
 			strings.Join(r.unmatched, ", ")))
 	}
+	if r.noSettings {
+		remarks = append(remarks,
+			"tsync has no stored settings, so those of tsynapse stay. In tsync alerts are off until somebody switches them on, in tsynapse they are on until somebody switches them off.")
+	}
 	jobs := "Jobs are imported switched off, so that a reminder does not come twice."
 	if r.activeJobs > 0 {
 		jobs = fmt.Sprintf("%s %d of the jobs in this run are switched on in tsync.", jobs, r.activeJobs)

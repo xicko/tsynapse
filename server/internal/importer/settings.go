@@ -25,11 +25,15 @@ func (o old) muted() []string {
 	return ids
 }
 
+func (o old) hasSettings() bool {
+	return slices.ContainsFunc(o.settings, func(item tsync.OldSettings) bool { return item.ID == settingsID })
+}
+
 func (r *run) takeSettings(ctx context.Context, item tsync.OldSettings) (verdict, error) {
 	if item.ID != settingsID {
 		return skipped("tsync itself does not use this document"), nil
 	}
-	alerts := item.AlertsEnabled == nil || *item.AlertsEnabled
+	alerts := item.AlertsEnabled != nil && *item.AlertsEnabled
 	wake := item.WakeEnabled == nil || *item.WakeEnabled
 	turnsOffAlerts, turnsOffWake := r.settings.AlertsEnabled && !alerts, r.settings.WakeEnabled && !wake
 	decision := verdict{outcome: outcomePresent}
@@ -37,7 +41,7 @@ func (r *run) takeSettings(ctx context.Context, item tsync.OldSettings) (verdict
 		decision.outcome = outcomeImported
 	}
 	if turnsOffAlerts {
-		decision.notes = append(decision.notes, "alerts are switched off in tsync, so they are off in tsynapse too. Switch them on in the settings of tsynapse if you want them")
+		decision.notes = append(decision.notes, "alerts are off in tsync, so they are off in tsynapse too. Switch them on in the settings of tsynapse if you want them")
 	}
 	if turnsOffWake {
 		decision.notes = append(decision.notes, "waking computers is switched off in tsync, so it is off in tsynapse too")

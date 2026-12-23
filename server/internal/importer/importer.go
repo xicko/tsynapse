@@ -115,6 +115,7 @@ type run struct {
 	unmatched     []string
 	planned       int64
 	activeJobs    int
+	noSettings    bool
 }
 
 func (i Importer) prepare(ctx context.Context) (*run, error) {
@@ -215,6 +216,7 @@ func (r *run) importAll(ctx context.Context, report *Report) error {
 	if err != nil {
 		return err
 	}
+	r.noSettings = !found.hasSettings()
 	if err := r.checkDevices(found); err != nil {
 		return err
 	}

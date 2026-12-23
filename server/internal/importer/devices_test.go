@@ -68,21 +68,44 @@ func TestADeviceThatLeavesDuringTheImportIsSkipped(t *testing.T) {
 	}
 }
 
-func TestSettingsThatNobodyChoseChangeNothing(t *testing.T) {
-	w := newWorld(t)
-	w.insert(tsync.Settings,
-		bson.M{"_id": settingsID, "alert": bson.M{}, "wol": bson.M{"enabled": "yes"}},
-		bson.M{"_id": "other", "alert": bson.M{"enabled": false, "denylist": bson.A{laptop}}},
-	)
-	report := w.run()
-	if got := countsOf(report)[kindSettings]; got != (counts{found: 2, present: 1, skipped: 1}) {
-		t.Errorf("counted %+v", got)
-	}
-	if got := countsOf(report)[kindMuted]; got != (counts{}) {
-		t.Errorf("muted devices of a foreign document counted as %+v", got)
-	}
-	if w.count("SELECT count(*) FROM settings WHERE alerts_enabled AND wake_enabled") != 1 {
-		t.Error("the settings changed")
+func TestAMissingSettingCountsLikeInTsync(t *testing.T) {
+	for name, test := range map[string]struct {
+		document     bson.M
+		want         counts
+		alerts, wake bool
+	}{
+		"nothing chosen":      {bson.M{"alert": bson.M{}, "wol": bson.M{"enabled": "yes"}}, counts{found: 2, imported: 1, skipped: 1}, false, true},
+		"only waking":         {bson.M{"wol": bson.M{"enabled": false, "port": 2500}}, counts{found: 2, imported: 1, skipped: 1}, false, false},
+		"alerts switched on":  {bson.M{"alert": bson.M{"enabled": true}}, counts{found: 2, present: 1, skipped: 1}, true, true},
+		"no settings at all":  {nil, counts{found: 1, skipped: 1}, true, true},
+		"alerts that are odd": {bson.M{"alert": bson.A{1}}, counts{found: 2, imported: 1, skipped: 1}, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			w.insert(tsync.Settings, bson.M{"_id": "other", "alert": bson.M{"enabled": false, "denylist": bson.A{laptop}}})
+			if test.document != nil {
+				test.document["_id"] = settingsID
+				w.insert(tsync.Settings, test.document)
+			}
+			for _, world := range []*world{w.dry(), w} {
+				report := world.run()
+				if got := countsOf(report)[kindSettings]; got != test.want {
+					t.Errorf("counted %+v, want %+v", got, test.want)
+				}
+				if got := countsOf(report)[kindMuted]; got != (counts{}) {
+					t.Errorf("muted devices of a foreign document counted as %+v", got)
+				}
+				if test.want.imported == 1 {
+					w.wantNote(report, kindSettings, settingsID, "alerts are off in tsync")
+				}
+				if remarks := strings.Join(report.Remarks, " "); strings.Contains(remarks, "no stored settings") != (test.document == nil) {
+					t.Errorf("the remarks are %s", remarks)
+				}
+			}
+			if w.count("SELECT count(*) FROM settings WHERE alerts_enabled = $1 AND wake_enabled = $2", test.alerts, test.wake) != 1 {
+				t.Errorf("the settings are not alerts %t and waking %t", test.alerts, test.wake)
+			}
+		})
 	}
 }
 
