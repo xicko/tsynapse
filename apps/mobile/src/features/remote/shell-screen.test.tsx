@@ -298,7 +298,7 @@ describe('without a computer that runs ADB', () => {
   });
 
   test('a computer without adb says so', async () => {
-    const lacking = {
+    const lacking: Node = {
       ...adbNode,
       capabilities: [],
       unavailableCapabilities: [{ capability: 'adb', reason: 'adb was not found' }],
