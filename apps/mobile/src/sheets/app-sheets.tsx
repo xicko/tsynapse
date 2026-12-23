@@ -27,6 +27,8 @@ import { MoreSheet } from '@/navigation/more-sheet';
 
 export const sheets = {
   'adb-port-sheet': AdbPortSheet,
+  'add-computer-sheet': AddComputerSheet,
+  'add-device-sheet': AddDeviceSheet,
   'arrivals-sheet': ArrivalsSheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,

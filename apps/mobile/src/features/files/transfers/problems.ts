@@ -77,7 +77,8 @@ export const stops = {
     remedy: 'continue',
   },
   uploadGone: {
-    problem: 'The hub no longer has this upload. It keeps an unfinished one for a day.',
+    problem:
+      'The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.',
     remedy: 'restart',
   },
   mismatch: {

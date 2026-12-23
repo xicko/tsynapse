@@ -55,6 +55,7 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 			watcher.desk.broken = fmt.Errorf("pass on how many requests wait: %w", err)
 		}
 	})
+	reader.nodeTellsFiles = nodeTellsFiles
 	shownBefore, err := openMemory(memoryFile)
 	if err != nil {
 		logger.Warn("start without knowing what was shown before", "error", err)

@@ -251,9 +251,8 @@ cat
         let folder = tempfile::tempdir().unwrap();
         install_with_messages_of(folder.path(), "node");
         let (sender, shown) = channel();
-        let desktop = start_with(folder.path(), move |message| {
-            let _ = sender.send(message.title);
-        });
+        let show = move |message: Message| drop(sender.send(message.title));
+        let desktop = start_with(folder.path(), show, |_| {});
         choose(&desktop, |settings| {
             settings.use_hub(Some("http://hub.test".into()));
         });
@@ -299,7 +298,10 @@ cat
         let folder = tempfile::tempdir().unwrap();
         install(folder.path());
         let (sender, counts) = channel();
-        let desktop = start_with(folder.path(), |_| {}, move |count| drop(sender.send(count)));
+        let count = move |waiting| {
+            let _ = sender.send(waiting);
+        };
+        let desktop = start_with(folder.path(), |_| {}, count);
         let until = |wanted: usize| {
             while counts.recv_timeout(Duration::from_secs(10)).unwrap() != wanted {}
         };

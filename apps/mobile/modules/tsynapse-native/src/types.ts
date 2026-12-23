@@ -250,4 +250,5 @@ export type TsynapseNative = {
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;
   readonly transfers: NativeTransfers | null;
+  readonly widgets: HomeWidgets | null;
 };

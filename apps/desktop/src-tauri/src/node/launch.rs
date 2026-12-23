@@ -83,10 +83,12 @@ impl Launch {
         app: Option<&Path>,
     ) -> BTreeMap<OsString, OsString> {
         let mut environment = self::inherited(inherited);
-        let path = search_path(&environment, home);
-        environment.insert(path_name(&environment), path);
-        for (name, value) in &self.variables {
-            environment.insert(name.into(), value.into());
+        let mut set = |name: &str, value: OsString| environment.insert(name.into(), value);
+        set("TSYN_HUB_URL", self.hub.as_str().into());
+        set("TSYN_NODE_STOP_WITH_INPUT", "true".into());
+        set("TSYN_LOG_LEVEL", "info".into());
+        if let Some(device) = &self.device {
+            set("TSYN_HUB_DEVICE", device.into());
         }
         if let Some(folder) = &self.receive_folder {
             set("TSYN_RECEIVE_DIR", folder.into());

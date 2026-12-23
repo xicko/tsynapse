@@ -91,6 +91,12 @@ test('each root request reaches its own function of the phone', async () => {
   expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
 });
 
+test('a widget is asked for by its kind', () => {
+  expect(tsynapseNative.widgets?.canAdd()).toBe(true);
+  expect(tsynapseNative.widgets?.add('devices')).toBe(true);
+  expect(called('addWidget')).toHaveBeenCalledWith('devices');
+});
+
 test('each request about files reaches its own function of the phone', async () => {
   const { documents, transfers } = tsynapseNative;
   const uri = 'content://provider.test/document/1';

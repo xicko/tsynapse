@@ -6,7 +6,7 @@ use std::{
 use tauri::async_runtime::block_on;
 
 use super::*;
-use crate::settings::Settings;
+use crate::{node::Message, settings::Settings};
 
 #[cfg(unix)]
 mod scripts;

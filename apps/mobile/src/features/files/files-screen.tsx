@@ -21,7 +21,7 @@ import { FilePage } from './file-page';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
 import { LatestArrival } from './latest-arrival';
-import type { ChosenFile } from './on-device/types';
+import { openUploadSheet } from './open-upload-sheet';
 import { TransfersPanel } from './transfers/transfers-panel';
 import { openFile } from './use-file-menu';
 

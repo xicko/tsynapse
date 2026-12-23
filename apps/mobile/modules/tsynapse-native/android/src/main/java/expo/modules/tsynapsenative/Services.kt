@@ -114,7 +114,7 @@ internal class Services(
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = schedule::deliver,
   )
-  private val network: NetworkWatch = NetworkWatch(context, ::networkArrived, ::networkCostChanged)
+  private val network: NetworkWatch = NetworkWatch(context, News())
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   val transfers: Transfers = Transfers(context, database, tailnetGuard, settings, hub, scope, wifi)
   val widgets = Widgets(context, settings, hub)
@@ -199,10 +199,8 @@ internal class Services(
     override fun lost() = tailnet.changed()
 
     override fun tailnetCameUp() = tailnet.cameUp()
-  }
 
-  private fun networkCostChanged() {
-    transfers.look()
+    override fun costChanged() = transfers.look()
   }
 
   private fun forgetAnnouncement() {

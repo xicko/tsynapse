@@ -19,14 +19,19 @@ export async function deviceIsUnprotected(): Promise<boolean> {
   return (await getEnrolledLevelAsync()) === SecurityLevel.NONE;
 }
 
-export async function authenticate(): Promise<boolean> {
+export async function authenticate(promptMessage = 'Unlock tsynapse'): Promise<boolean> {
   const { ask, answered } = useLockStore.getState();
   ask();
   let recognised = false;
   try {
-    recognised = (await authenticateAsync({ promptMessage: 'Unlock tsynapse' })).success;
+    recognised = (await authenticateAsync({ promptMessage })).success;
   } finally {
     answered(recognised);
   }
   return recognised;
+}
+
+export async function ownerAgrees(promptMessage: string): Promise<boolean> {
+  if (Platform.OS === 'web' || (await deviceIsUnprotected())) return true;
+  return authenticate(promptMessage);
 }

@@ -1,4 +1,5 @@
 use std::{
+    env,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
 };
@@ -37,6 +38,7 @@ pub struct Desktop {
     tsyn: PathBuf,
     state: Mutex<State>,
     show_message: Box<dyn Fn(Message) + Send + Sync>,
+    show_requests: Box<dyn Fn(usize) + Send + Sync>,
     node: Supervisor,
     news: Supervisor,
 }
@@ -79,28 +81,19 @@ impl Desktop {
                     watcher: None,
                 }),
                 show_message: setup.show_message,
+                show_requests: setup.show_requests,
                 node: Supervisor::new(setup.tsyn.clone(), move |event| {
                     if let Some(desktop) = node_owner.upgrade() {
                         desktop.follow(event, |view, report| view.node_report = report);
                     }
                 }),
                 news: Supervisor::new(setup.tsyn, move |event| {
-                    let Some(desktop) = news_owner.upgrade() else {
-                        return;
-                    };
-                    match event {
-                        Event::Report(report) => {
-                            if !matches!(report.status, Status::Linked { .. }) {
-                                (setup.show_requests)(0);
-                            }
-                            desktop.show(|view| view.news_status = report.status);
+                    if let Some(desktop) = news_owner.upgrade() {
+                        if matches!(&event, Event::Report(report) if !matches!(report.status, Status::Linked { .. }))
+                        {
+                            (desktop.show_requests)(0);
                         }
-                        Event::News(News::Requests { waiting }) => (setup.show_requests)(waiting),
-                        Event::News(News::Message(message)) => {
-                            if desktop.settings().notifications {
-                                (setup.show_message)(message);
-                            }
-                        }
+                        desktop.follow(event, |view, report| view.news_status = report.status);
                     }
                 }),
             }
@@ -181,7 +174,8 @@ impl Desktop {
     fn follow(&self, event: Event, note: impl FnOnce(&mut View, Report)) {
         match event {
             Event::Report(report) => self.show(|view| note(view, report)),
-            Event::Message(message) => {
+            Event::News(News::Requests { waiting }) => (self.show_requests)(waiting),
+            Event::News(News::Message(message)) => {
                 if self.settings().notifications {
                     (self.show_message)(message);
                 }

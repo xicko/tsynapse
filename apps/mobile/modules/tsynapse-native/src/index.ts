@@ -11,4 +11,5 @@ export const tsynapseNative: TsynapseNative = {
   wirelessAdb: null,
   documents: null,
   transfers: null,
+  widgets: null,
 };

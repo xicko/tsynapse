@@ -10,11 +10,17 @@ import expo.modules.tsynapsenative.logFailure
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class NetworkWatch(
-  context: Context,
-  private val arrived: () -> Unit,
-  private val costChanged: () -> Unit,
-) {
+internal interface NetworkNews {
+  fun arrived()
+
+  fun lost()
+
+  fun tailnetCameUp()
+
+  fun costChanged()
+}
+
+internal class NetworkWatch(context: Context, private val news: NetworkNews) {
   private val networks: ConnectivityManager? = context.getSystemService(ConnectivityManager::class.java)
   private val started = AtomicBoolean()
   private val beneathVpn = ConcurrentHashMap<Network, Boolean>()
@@ -68,13 +74,15 @@ internal class NetworkWatch(
   private inner class DefaultNetwork : ConnectivityManager.NetworkCallback() {
     private var wasFree: Boolean? = null
 
-    override fun onAvailable(network: Network) = arrived()
+    override fun onAvailable(network: Network) = news.arrived()
+
+    override fun onLost(network: Network) = news.lost()
 
     override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
       val isFree = capabilities.isFree
       if (isFree == wasFree) return
       wasFree = isFree
-      costChanged()
+      news.costChanged()
     }
   }
 
@@ -98,11 +106,11 @@ internal class NetworkWatch(
       val isFree = capabilities.isFree && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
       val wasFree = beneathVpn.put(network, isFree)
       knowsBeneathVpn = true
-      if (isFree != wasFree) costChanged()
+      if (isFree != wasFree) news.costChanged()
     }
 
     override fun onLost(network: Network) {
-      if (beneathVpn.remove(network) != null) costChanged()
+      if (beneathVpn.remove(network) != null) news.costChanged()
     }
   }
 }
