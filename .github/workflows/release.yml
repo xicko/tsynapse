@@ -24,7 +24,7 @@ jobs:
           cache-dependency-path: |
             server/go.sum
             server/monterey/go.sum
-      - run: pnpm release --version "$GITHUB_REF_NAME"
+      - run: pnpm release --unsigned --version "$GITHUB_REF_NAME"
       - run: gh release create "$GITHUB_REF_NAME" deploy/dist/tsynapse-*.tar.gz --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

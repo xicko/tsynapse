@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const versionSetting = 'github.com/xicko/tsynapse/server/internal/version.release';
+const versionPackage = 'github.com/xicko/tsynapse/server/internal/version';
 const versionPattern = /^[0-9A-Za-z][0-9A-Za-z._-]{0,99}$/;
 const oldMac = { suffix: '-macos12', minimumSystem: '12.0', modules: 'monterey/go.mod' };
 
@@ -31,9 +31,10 @@ export async function goVersionOf(modules) {
   return version;
 }
 
-export async function goBuild({ program, version, server, folder }) {
+export async function goBuild({ program, version, builtAt, server, folder }) {
   const { os, arch, name, modules } = program;
-  const settings = `-ldflags=-s -w -X ${versionSetting}=${checkVersion(version)}`;
+  if (!Number.isSafeInteger(builtAt) || builtAt <= 0) throw new Error('a build needs its time');
+  const settings = `-ldflags=-s -w -X ${versionPackage}.release=${checkVersion(version)} -X ${versionPackage}.builtAt=${builtAt}`;
   const command = ['build', '-trimpath', settings, '-o', join(folder, name)];
   const environment = { GOOS: os, GOARCH: arch, CGO_ENABLED: '0' };
   if (modules) {

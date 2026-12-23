@@ -51,6 +51,7 @@ test('the program for macOS 12 is built with modules and a Go of its own', async
   const { command, environment } = await goBuild({
     program: old,
     version: '1.2.3',
+    builtAt: 1766534400,
     server,
     folder: '/out',
   });
@@ -58,9 +59,12 @@ test('the program for macOS 12 is built with modules and a Go of its own', async
   assert.match(environment.GOTOOLCHAIN, /^go1\.26\./);
   assert.equal(environment.GOARCH, 'amd64');
   const present = programs.find(({ name }) => name === 'tsyn-darwin-amd64');
-  const build = await goBuild({ program: present, version: '1.2.3', server, folder: '/out' });
+  const wanted = { program: present, version: '1.2.3', server, folder: '/out' };
+  const build = await goBuild({ ...wanted, builtAt: 1766534400 });
   assert.equal(build.environment.GOTOOLCHAIN, undefined);
-  assert.ok(build.command.some((word) => word.endsWith('version.release=1.2.3')));
+  const settings = build.command.find((word) => word.startsWith('-ldflags='));
+  assert.match(settings, /version\.release=1\.2\.3 -X \S+version\.builtAt=1766534400$/);
+  await assert.rejects(goBuild(wanted), /needs its time/);
 });
 
 test('the modules for macOS 12 have the same source as the others', async () => {
