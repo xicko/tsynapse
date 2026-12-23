@@ -36,7 +36,7 @@ export function useTerminalExists(terminalId: string): () => Promise<boolean> {
   const { queryClient } = useHub();
   const options = useListOptions();
   return async () => {
-    const { items } = await queryClient.fetchQuery({ ...options, retry: false });
+    const { items } = await queryClient.query({ ...options, staleTime: 0, retry: false });
     return items.some(({ id }) => id === terminalId);
   };
 }

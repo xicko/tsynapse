@@ -43,7 +43,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
   const submit = () => {
     if (!payload) return;
     if (directory.trim() === '') {
-      form.report({ directory: 'Enter the full path of a folder.' });
+      form.report({ directory: 'Enter a folder.' });
       return;
     }
     void form.save(async () => {
@@ -63,7 +63,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
       <SheetScroll>
         <TextField
           label="Folder"
-          placeholder="/home/me/projects"
+          placeholder="~/projects"
           value={directory}
           error={form.problems.directory}
           maxLength={longestPath}

@@ -2,7 +2,6 @@ import { FolderOpen } from '@tamagui/lucide-icons';
 import { Card, PlatformIcon } from '@tsynapse/ui';
 import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
 
-import { computerName } from '@/features/agents/names';
 import { PlainText } from '@/features/agents/text/plain-text-view';
 
 import type { Host, Obstacle } from './hosts';
@@ -16,7 +15,7 @@ function UnusableHost({ node, obstacle }: UnusableHostProps) {
         <PlatformIcon platform={node.os} />
         <YStack flex={1} minW={0}>
           <Text fontWeight="600" color="$color10" numberOfLines={1}>
-            {computerName(node)}
+            {node.displayName}
           </Text>
           <Text fontSize="$2" fontWeight="500" color="$orange9">
             {obstacle.title}
@@ -40,7 +39,7 @@ type StartRowProps = {
 export function StartRow({ host, busy, onOpen, onChooseFolder }: StartRowProps) {
   const { node, obstacle } = host;
   if (obstacle) return <UnusableHost node={node} obstacle={obstacle} />;
-  const name = computerName(node);
+  const name = node.displayName;
   return (
     <XStack gap="$2">
       <Button

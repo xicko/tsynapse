@@ -12,6 +12,7 @@ type KeyButtonProps = {
   readonly caption?: string;
   readonly icon?: typeof Check;
   readonly repeats?: boolean;
+  readonly grows?: boolean;
   readonly onPress: () => void;
 };
 
@@ -20,7 +21,7 @@ const shape = {
   size: '$3',
   height: 44,
   minW: 44,
-  grow: 1,
+  shrink: 0,
   px: '$2',
   rounded: '$3',
   fontSize: '$4',
@@ -40,11 +41,19 @@ function useRepeat(onPress: () => void) {
   };
 }
 
-export function KeyButton({ label, caption, icon, repeats = false, onPress }: KeyButtonProps) {
+export function KeyButton({
+  label,
+  caption,
+  icon,
+  repeats = false,
+  grows = true,
+  onPress,
+}: KeyButtonProps) {
   const repeat = useRepeat(onPress);
   return (
     <Button
       {...shape}
+      grow={grows ? 1 : 0}
       aria-label={label}
       icon={icon}
       onPress={onPress}
@@ -72,6 +81,7 @@ export function ModifierButton({ label, caption, hold, onPress }: ModifierButton
   return (
     <Button
       {...shape}
+      grow={1}
       aria-label={`${label}${holdNames[hold]}`}
       aria-pressed={hold !== 'off'}
       themeInverse={hold !== 'off'}

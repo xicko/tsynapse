@@ -108,13 +108,22 @@ export function KeyBar({ holds, onKey, onSymbol, onPaste, onCopy, onHideKeyboard
         label="Symbols"
         before={
           <>
-            {onCopy ? <KeyButton label="Copy" icon={ClipboardCopy} onPress={onCopy} /> : null}
-            {onPaste ? <KeyButton label="Paste" icon={ClipboardPaste} onPress={onPaste} /> : null}
+            {onCopy ? (
+              <KeyButton label="Copy" icon={ClipboardCopy} grows={false} onPress={onCopy} />
+            ) : null}
+            {onPaste ? (
+              <KeyButton label="Paste" icon={ClipboardPaste} grows={false} onPress={onPaste} />
+            ) : null}
           </>
         }
         after={
           onHideKeyboard ? (
-            <KeyButton label="Hide keyboard" icon={KeyboardOff} onPress={onHideKeyboard} />
+            <KeyButton
+              label="Hide keyboard"
+              icon={KeyboardOff}
+              grows={false}
+              onPress={onHideKeyboard}
+            />
           ) : null
         }
       >
