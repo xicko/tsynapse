@@ -147,6 +147,16 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **What the owner had dismissed** on the device it came from is not pushed.
 - **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
 
+## What a device is
+
+Tailscale knows the name of a device and the kind of its system, like `android`. The rest a device says by itself, and the hub keeps it as `facts`: phone, tablet, laptop, desktop or server, the model, the system with its version, the name in its settings and the version of tsynapse.
+
+- **A computer** says it in the greeting of its node, each time the link opens.
+- **An Android device** sends `PUT /devices/{deviceId}/facts` with the battery, when something changed and otherwise once a day.
+- **A device without tsynapse** has no facts. The app then shows the system that Tailscale names, and its address.
+
+The facts are only shown. Nothing decides by them who may do what, because a device could say anything.
+
 ## Waking computers
 
 A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.
