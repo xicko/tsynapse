@@ -15,6 +15,7 @@ import { BackButton, BackOrTo } from '@/navigation/back-button';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
 import { WithSidebar } from '@/navigation/with-sidebar';
+import { PaletteHost } from '@/palette/palette-host';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -67,6 +68,7 @@ export default function HubLayout() {
             </WithSidebar>
           </ConnectionWatch>
           <AppSheets />
+          <PaletteHost />
           <PhoneServices />
           <OwnBattery />
         </SheetProvider>

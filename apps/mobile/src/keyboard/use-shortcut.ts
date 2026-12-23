@@ -1,3 +1,10 @@
-export function useSidebarShortcut(_toggle: () => void, _enabled: boolean): string | undefined {
+export type ShortcutOptions = {
+  readonly enabled?: boolean;
+  readonly inTerminal?: string;
+};
+
+export function shortcutLabel(_letter: string): string | undefined {
   return undefined;
 }
+
+export function useShortcut(_letter: string, _run: () => void, _options?: ShortcutOptions): void {}

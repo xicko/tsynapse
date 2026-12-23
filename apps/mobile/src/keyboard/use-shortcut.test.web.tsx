@@ -2,13 +2,14 @@ import { TextInput } from 'react-native';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
-import { useSidebarShortcut } from './use-sidebar-shortcut';
+import { shortcutLabel, useShortcut } from './use-shortcut';
 
 const toggle = jest.fn();
 let agent: jest.SpyInstance;
 
 function Shortcut({ enabled }: { readonly enabled: boolean }) {
-  return <p>{useSidebarShortcut(toggle, enabled)}</p>;
+  useShortcut('b', toggle, { enabled, inTerminal: 'p' });
+  return <p>{shortcutLabel('b')}</p>;
 }
 
 async function press(
@@ -73,10 +74,13 @@ test('the keys work in a field, and Ctrl+B goes to the shell in a terminal', asy
   expect(await press('b', { ctrlKey: true }, field)).toBe(true);
   expect(toggle).toHaveBeenCalledTimes(1);
   expect(await press('b', { ctrlKey: true }, terminal)).toBe(false);
+  expect(await press('P', { ctrlKey: true, shiftKey: true }, field)).toBe(false);
   expect(toggle).toHaveBeenCalledTimes(1);
+  expect(await press('P', { ctrlKey: true, shiftKey: true }, terminal)).toBe(true);
+  expect(toggle).toHaveBeenCalledTimes(2);
 
   agent.mockReturnValue('Macintosh');
   expect(await press('b', { metaKey: true }, terminal)).toBe(true);
-  expect(toggle).toHaveBeenCalledTimes(2);
+  expect(toggle).toHaveBeenCalledTimes(3);
   await remove();
 });

@@ -1,6 +1,7 @@
 type Entry = { readonly target: Element };
 
 export function layOutAt(width: number, height: number) {
+  Element.prototype.scrollIntoView = () => undefined;
   Object.assign(window, { innerWidth: width, innerHeight: height });
   for (const [name, value] of [
     ['clientWidth', width],

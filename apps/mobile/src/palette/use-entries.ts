@@ -1,0 +1,44 @@
+import { useSettled } from '@/components/use-settled';
+
+import { useComputerEntries, useDeviceEntries } from './device-entries';
+import type { Entry } from './entry';
+import { findEntries } from './find-entries';
+import { useActionEntries, usePageEntries } from './page-entries';
+import { usePaletteStore } from './palette-store';
+import {
+  useFileEntries,
+  useJobEntries,
+  useSessionEntries,
+  useTerminalEntries,
+} from './work-entries';
+
+export type EntryGroup = { readonly title?: string; readonly entries: readonly Entry[] };
+
+export function useEntryGroups(typed: string) {
+  const wanted = typed.trim();
+  const recent = usePaletteStore((state) => state.recent);
+  const pages = usePageEntries();
+  const actions = useActionEntries();
+  const parts = [
+    useDeviceEntries(),
+    useSessionEntries(),
+    useTerminalEntries(),
+    useJobEntries(),
+    useComputerEntries(),
+    useFileEntries(useSettled(wanted)),
+  ];
+  const entries = [...pages, ...actions, ...parts.flatMap((part) => part.entries)];
+  const used = recent.flatMap((id) => entries.find((entry) => entry.id === id) ?? []);
+  const unused = (some: readonly Entry[]) => some.filter((entry) => !used.includes(entry));
+  const start: readonly EntryGroup[] = [
+    { title: 'Used last', entries: used },
+    { title: 'Actions', entries: unused(actions) },
+    { title: 'Pages', entries: unused(pages) },
+  ];
+  const groups = wanted ? [{ entries: findEntries(entries, wanted) }] : start;
+  return {
+    groups: groups.filter((group) => group.entries.length > 0),
+    isPending: parts.some((part) => part.isPending),
+    isMissing: parts.some((part) => part.isError),
+  };
+}

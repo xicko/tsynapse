@@ -1,0 +1,73 @@
+import { useEffect } from 'react';
+import { styled, Text, XStack, YStack } from 'tamagui';
+
+import type { Entry } from './entry';
+
+const Option = styled(XStack, {
+  role: 'option',
+  items: 'center',
+  gap: '$3',
+  minH: 48,
+  px: '$3',
+  py: '$1.5',
+  rounded: '$3',
+  cursor: 'pointer',
+  variants: {
+    chosen: { true: { bg: '$control' } },
+    off: { true: { cursor: 'default' } },
+  } as const,
+});
+
+type EntryRowProps = {
+  readonly entry: Entry;
+  readonly optionId: string;
+  readonly chosen: boolean;
+  readonly saysKind: boolean;
+  readonly onPoint: () => void;
+  readonly onChoose: () => void;
+};
+
+const keepsTheField = {
+  onMouseDown: (event: MouseEvent) => event.preventDefault(),
+} as object;
+
+export function EntryRow({ entry, optionId, chosen, saysKind, onPoint, onChoose }: EntryRowProps) {
+  const { label, detail, blocked, icon: Icon, kind, keys } = entry;
+  const off = blocked !== undefined;
+  const second = blocked ?? detail;
+  const hint = keys ?? (saysKind ? kind : undefined);
+
+  useEffect(() => {
+    if (chosen) document.getElementById(optionId)?.scrollIntoView({ block: 'nearest' });
+  }, [chosen, optionId]);
+
+  return (
+    <Option
+      id={optionId}
+      aria-selected={chosen}
+      aria-disabled={off}
+      chosen={chosen}
+      off={off}
+      onPress={onChoose}
+      {...keepsTheField}
+      {...{ onMouseMove: onPoint }}
+    >
+      <Icon size={20} strokeWidth={1.7} color="$textMuted" />
+      <YStack flex={1} minW={0}>
+        <Text numberOfLines={1} fontSize="$3" color={off ? '$textMuted' : '$color'}>
+          {label}
+        </Text>
+        {second ? (
+          <Text numberOfLines={1} fontSize="$2" color="$textMuted">
+            {second}
+          </Text>
+        ) : null}
+      </YStack>
+      {hint ? (
+        <Text shrink={0} fontSize="$2" color="$textMuted">
+          {hint}
+        </Text>
+      ) : null}
+    </Option>
+  );
+}

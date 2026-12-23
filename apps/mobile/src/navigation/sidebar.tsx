@@ -1,4 +1,4 @@
-import { PanelLeftClose, PanelLeftOpen } from '@tamagui/lucide-icons';
+import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
 import { motion, settle, StatusDot } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { ScrollView } from 'react-native';
@@ -9,13 +9,14 @@ import { Separator, View, YStack } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { useEventsStatus } from '@/events/use-events-status';
+import { shortcutLabel, useShortcut } from '@/keyboard/use-shortcut';
+import { hasPalette, usePaletteStore } from '@/palette/palette-store';
 
 import { useLayoutStore, useSidebar } from './layout-store';
 import { goTo, ownPages, placeOf, type PlaceName } from './places';
 import { SidebarRow } from './sidebar-row';
 import { dailyTabs, otherTabs, type TabName } from './tabs';
 import { useNotices } from './use-notices';
-import { useSidebarShortcut } from './use-sidebar-shortcut';
 
 const curve = cubicBezier(...settle);
 
@@ -39,7 +40,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const { canOpen, open, width } = useSidebar();
   const toggle = useLayoutStore((state) => state.toggleSidebar);
-  const shortcut = useSidebarShortcut(toggle, canOpen);
+  const search = usePaletteStore((state) => state.show);
+  useShortcut('b', toggle, { enabled: canOpen });
   const notices = useNotices();
   const duration = useReducedMotion() ? 0 : motion.standard;
   const current = placeOf(pathname);
@@ -83,6 +85,16 @@ export function Sidebar() {
         borderColor="$borderColor"
       >
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>
+          {hasPalette ? (
+            <SidebarRow
+              role="button"
+              title="Search"
+              icon={Search}
+              open={open}
+              hint={shortcutLabel('k')}
+              onPress={search}
+            />
+          ) : null}
           {dailyTabs.map(row)}
           <Separator my={8} mx={16} borderColor="$borderColor" />
           {otherTabs.map(row)}
@@ -96,7 +108,7 @@ export function Sidebar() {
               title={open ? 'Collapse' : 'Show names'}
               icon={open ? PanelLeftClose : PanelLeftOpen}
               open={open}
-              hint={shortcut}
+              hint={shortcutLabel('b')}
               onPress={toggle}
             />
           ) : null}
