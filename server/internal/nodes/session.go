@@ -111,6 +111,11 @@ func (s *session) guarded(method string, handle nodelink.Handler) nodelink.Handl
 	}
 }
 
+func (s *session) wasReplaced() bool {
+	link := s.link.Load()
+	return link != nil && !s.service.registry.Holds(link)
+}
+
 func (s *session) leave() {
 	link := s.link.Load()
 	if link == nil || !s.service.registry.Remove(link) {

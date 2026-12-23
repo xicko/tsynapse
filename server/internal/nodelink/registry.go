@@ -44,6 +44,12 @@ func (r *Registry) Add(nodeID string, capabilities []Capability, peer *Peer) *Li
 	return link
 }
 
+func (r *Registry) Holds(link *Link) bool {
+	r.mutex.RLock()
+	defer r.mutex.RUnlock()
+	return r.links[link.NodeID] == link
+}
+
 func (r *Registry) Remove(link *Link) bool {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()

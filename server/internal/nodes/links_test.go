@@ -180,6 +180,23 @@ func TestAWaitingGreetingEndsWithItsLink(t *testing.T) {
 	}
 }
 
+func TestAReplacedLinkSaysSo(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.link(laptop, nodelink.CapabilityWake)
+	second := h.link(laptop, nodelink.CapabilityWake)
+	h.eventually("the hub says why the first link ended", func() bool {
+		return strings.Count(h.logs.String(), errReplaced.Error()) == 1
+	})
+	second.unlink()
+	h.eventually("the second link ends for another reason", func() bool {
+		return strings.Count(h.logs.String(), "node link closed") == 2
+	})
+	if count := strings.Count(h.logs.String(), errReplaced.Error()); count != 1 {
+		t.Fatalf("%d links were called replaced, want 1", count)
+	}
+}
+
 func TestHelloIsAcceptedOnce(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

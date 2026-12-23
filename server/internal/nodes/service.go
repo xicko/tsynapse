@@ -2,6 +2,7 @@ package nodes
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -13,6 +14,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes/store"
 )
+
+var errReplaced = errors.New("a newer link of this computer took its place")
 
 type Service struct {
 	dependencies core.Dependencies
@@ -79,6 +82,9 @@ func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
 	session := &session{service: s, caller: caller}
 	session.peer = nodelink.NewPeer(connection, "h", s.handlers(session), s.dependencies.Logger)
 	err = session.peer.Run(request.Context())
+	if session.wasReplaced() {
+		err = errReplaced
+	}
 	s.dependencies.Logger.Info("node link closed", "node", caller.DeviceID, "reason", err)
 	session.leave()
 }
