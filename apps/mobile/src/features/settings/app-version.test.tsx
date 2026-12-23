@@ -80,7 +80,7 @@ test('the permission of Android is asked for only when it is missing', async () 
   expect(phone.calls).toEqual(['install permission']);
   act(() => changeUpdate({ mayInstall: true }));
   await waitFor(() =>
-    expect(screen.queryByText('Allow this app to install its updates')).toBeNull(),
+    expect(screen.queryByText('Allow this app to install its updates')).not.toBeOnTheScreen(),
   );
 });
 
