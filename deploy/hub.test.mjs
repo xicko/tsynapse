@@ -233,6 +233,15 @@ test('trust is added to what was trusted, and nonsense is refused', async (t) =>
   assert.equal(existsSync(join(computer.home, 'hub.env.before')), false);
 });
 
+test('the hub can read a credentials file that nobody else can', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  const file = join('credentials', 'fcm.json');
+  writeFileSync(join(computer.home, file), '{}', { mode: 0o600 });
+  succeeded(computer.hub('start'));
+  assert.deepEqual([computer.mode('.'), computer.mode('credentials')], ['700', '755']);
+  assert.equal(computer.mode(file), '644');
+});
+
 test('removing the hub keeps its data until that is asked for', async (t) => {
   const computer = await computerWith(t, 'v1', 'v2');
   computer.write('a note');

@@ -79,6 +79,8 @@ run_once() {
 }
 
 start() {
+  mkdir -p "$home/credentials"
+  chmod -R u=rwX,go=rX "$home/credentials"
   if ! compose up --detach --wait --wait-timeout 180 --remove-orphans; then
     compose logs --no-log-prefix --tail 20 hub >&2 || true
     return 1
@@ -138,7 +140,7 @@ prepare_home() {
       *[!0-9A-Za-z@.,_+-]* | '') fail 'name the login that may use the hub, the one you use for Tailscale: hub.sh install me@example.com' ;;
     esac
   fi
-  mkdir -p "$home/releases" "$home/backups" "$home/credentials"
+  mkdir -p "$home/releases" "$home/backups"
   chmod 700 "$home"
   only_one
   if [ ! -f "$hub_settings" ]; then
