@@ -31,6 +31,12 @@ export function openOnTab(href: Href): void {
   router.navigate(href);
 }
 
+export function openPage(href: Href): void {
+  const pathname = typeof href === 'string' ? href : href.pathname;
+  if (tabs.some(({ name }) => pathname === `/${name}`)) openOnTab(href);
+  else router.navigate(href);
+}
+
 export function goTo(name: PlaceName, pathname: string): void {
   const href = `/${name}` as const;
   const current = pathname.slice(1);

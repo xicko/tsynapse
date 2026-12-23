@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import type { OpenedMessage } from 'tsynapse-native';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -75,6 +76,18 @@ test.each([
   const app = await startApp();
   openMessage({ category });
   await waitFor(() => expect(app.getPathname()).toBe(path));
+});
+
+test('a message of a list goes back to the tabs instead of opening them a second time', async () => {
+  hub.respond('get', '/devices/{deviceId}', () => json(404, { status: 404, title: 'Not Found' }));
+  useSavedHub();
+  const app = await startApp();
+  openMessage({ category: 'devices', deviceId: 'device1' });
+  await waitFor(() => expect(app.getPathname()).toBe('/devices/device1'));
+  expect(router.canDismiss()).toBe(true);
+  openMessage({ category: 'note' });
+  await waitFor(() => expect(app.getPathname()).toBe('/message'));
+  expect(router.canDismiss()).toBe(false);
 });
 
 test('a message closes the sheet that is open and then shows its own', async () => {

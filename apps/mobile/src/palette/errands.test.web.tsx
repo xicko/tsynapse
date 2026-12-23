@@ -17,7 +17,11 @@ const mockClose = jest.fn();
 
 jest.mock('expo-router', () => ({
   usePathname: () => '/devices',
-  router: { push: jest.fn(), navigate: (to: unknown) => mockNavigate(to) as unknown },
+  router: {
+    push: jest.fn(),
+    canDismiss: () => false,
+    navigate: (to: unknown) => mockNavigate(to) as unknown,
+  },
 }));
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
 jest.mock('@/navigation/close-sheets', () => ({ closeSheets: () => mockClose() as unknown }));

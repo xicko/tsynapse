@@ -1,0 +1,71 @@
+import { Bot, X } from '@tamagui/lucide-icons';
+import type { AgentApproval } from '@tsynapse/api';
+import { Reveal } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { Platform } from 'react-native';
+import { Text, View, XStack } from 'tamagui';
+
+import { openApproval } from '../open-agent';
+
+import { useLookedAtStore } from './looked-at-store';
+import { useNewRequests } from './new-requests';
+
+const pressable = {
+  ...(Platform.OS === 'web' ? {} : { accessible: true }),
+  tag: 'button',
+  role: 'button',
+  minH: 44,
+  borderWidth: 0,
+  bg: 'transparent',
+  items: 'center',
+  cursor: 'pointer',
+  pressStyle: { bg: '$accentBorder' },
+  focusVisibleStyle: {
+    outlineColor: '$outlineColor',
+    outlineStyle: 'solid',
+    outlineWidth: 2,
+    outlineOffset: -2,
+  },
+} as const;
+
+function textFor(requests: readonly AgentApproval[]): string {
+  const [first] = requests;
+  if (first && requests.length === 1) return `An agent waits for your answer: ${first.tool}`;
+  return `${requests.length} agents wait for your answer`;
+}
+
+export function RequestLine() {
+  const requests = useNewRequests();
+  const look = useLookedAtStore((state) => state.look);
+  const text = textFor(requests);
+  const hide = () => look(requests.map(({ id }) => id));
+  const review = () => {
+    const [first] = requests;
+    if (first && requests.length === 1) openApproval(first.id);
+    else router.navigate('/agents');
+  };
+  return (
+    <Reveal open={requests.length > 0}>
+      <XStack mb="$2" bg="$accentSurface">
+        <XStack
+          {...pressable}
+          aria-label={`${text}. Review`}
+          aria-live="polite"
+          flex={1}
+          gap="$2"
+          pl="$4"
+          pr="$2"
+          onPress={review}
+        >
+          <Bot size={16} color="$accentText" />
+          <Text shrink={1} fontSize="$2" fontWeight="600" color="$accentText" numberOfLines={2}>
+            {text}
+          </Text>
+        </XStack>
+        <View {...pressable} aria-label="Hide" width={44} justify="center" onPress={hide}>
+          <X size={16} color="$accentText" />
+        </View>
+      </XStack>
+    </Reveal>
+  );
+}

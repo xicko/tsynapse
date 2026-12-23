@@ -3,14 +3,17 @@ import type { ReactElement } from 'react';
 import { Platform, View } from 'react-native';
 
 import { ConnectionLine } from '@/events/connection-line';
+import { RequestLine } from '@/features/agents/approvals/request-line';
 
 const shownPage = { flex: 1 };
 const hiddenPage = Platform.OS === 'web' ? { flex: 1, visibility: 'hidden' as const } : shownPage;
 
 export function PageFrame({ children }: { readonly children: ReactElement }) {
+  const focused = useIsFocused();
   return (
-    <View style={useIsFocused() ? shownPage : hiddenPage}>
+    <View style={focused ? shownPage : hiddenPage}>
       <ConnectionLine />
+      {focused ? <RequestLine /> : null}
       <View style={shownPage}>{children}</View>
     </View>
   );

@@ -1,9 +1,10 @@
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { tsynapseNative, type PushMessages } from 'tsynapse-native';
 
 import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
+import { openPage } from '@/navigation/places';
 
 import { screenFor } from './opened-message';
 
@@ -12,7 +13,7 @@ async function showOpenedMessage(push: PushMessages) {
   const screen = message ? screenFor(message) : undefined;
   if (!screen) return;
   await closeSheets();
-  router.navigate(screen);
+  openPage(screen);
 }
 
 export function PhoneServices() {

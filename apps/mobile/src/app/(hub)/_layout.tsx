@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { ConnectionWatch } from '@/events/connection-watch';
+import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
@@ -94,6 +95,7 @@ export default function HubLayout() {
             <AppShortcuts />
             <Errands />
             <PhoneServices />
+            <NewRequestWatch />
             <OwnBattery />
           </SheetProvider>
         </WaitingChanges>

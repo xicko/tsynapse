@@ -42,6 +42,7 @@ export function ConnectionLine() {
         gap="$2"
         minH={44}
         width="100%"
+        mb="$2"
         px="$4"
         borderWidth={0}
         bg="$warningSurface"

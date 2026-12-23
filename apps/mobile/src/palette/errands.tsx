@@ -1,11 +1,11 @@
 import { showToast } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 
 import type { DesktopShell, Errand } from '@/desktop/desktop-shell';
 import { findShell } from '@/desktop/shell';
 import { screenFor } from '@/features/services/opened-message';
 import { closeSheets } from '@/navigation/close-sheets';
+import { openPage } from '@/navigation/places';
 
 import { useActionEntries, usePageEntries } from './page-entries';
 import { usePaletteStore } from './palette-store';
@@ -28,7 +28,7 @@ function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
       if (!screen) return;
       hide();
       await closeSheets();
-      router.navigate(screen);
+      openPage(screen);
       return;
     }
     if (errand === 'search') {

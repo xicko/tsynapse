@@ -10,6 +10,7 @@ import { act } from '@testing-library/react-native';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
+import { useLookedAtStore } from '../approvals/looked-at-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
@@ -170,6 +171,7 @@ export function installFakeAgents() {
     });
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
+    useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
 
     hub.answer('get', '/settings', {
