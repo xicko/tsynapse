@@ -54,6 +54,7 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 		TimeZone:   row.TimeZone,
 		Parameters: parameters,
 		Enabled:    row.Enabled,
+		Healthy:    row.Healthy,
 		CreatedAt:  row.CreatedAt,
 		UpdatedAt:  row.UpdatedAt,
 	}

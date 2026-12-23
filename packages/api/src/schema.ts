@@ -1216,6 +1216,8 @@ export interface components {
       /** Format: date-time */
       readonly createdAt: string;
       readonly enabled: boolean;
+      /** @description What a health check found last. Absent before the first check and for other kinds */
+      readonly healthy?: boolean;
       /** Format: uuid */
       readonly id: string;
       /** @enum {string} */

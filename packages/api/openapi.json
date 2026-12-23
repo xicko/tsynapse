@@ -1053,6 +1053,10 @@
           "enabled": {
             "type": "boolean"
           },
+          "healthy": {
+            "description": "What a health check found last. Absent before the first check and for other kinds",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"

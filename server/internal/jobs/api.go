@@ -37,6 +37,7 @@ type Job struct {
 	Enabled    bool          `json:"enabled"`
 	NextRunAt  *time.Time    `json:"nextRunAt,omitempty"`
 	LastRun    *JobRun       `json:"lastRun,omitempty"`
+	Healthy    *bool         `json:"healthy,omitempty" doc:"What a health check found last. Absent before the first check and for other kinds"`
 	CreatedAt  time.Time     `json:"createdAt"`
 	UpdatedAt  time.Time     `json:"updatedAt"`
 }
