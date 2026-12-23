@@ -46,10 +46,13 @@ func programsWithThisOne(t *testing.T) string {
 		t.Fatal(err)
 	}
 	directory := t.TempDir()
-	name := "tsyn-" + runtime.GOOS + "-" + runtime.GOARCH
+	name := "tsyn-" + runtime.GOOS + "-translated-or-not"
 	sum := sha256.Sum256(content)
-	described := fmt.Sprintf(`{"version":"1.2.3","programs":[{"name":%q,"os":%q,"arch":%q,"sizeBytes":%d,"sha256":%q}]}`,
-		name, runtime.GOOS, runtime.GOARCH, len(content), hex.EncodeToString(sum[:]))
+	forProcessor := func(processor string) string {
+		return fmt.Sprintf(`{"name":%q,"os":%q,"arch":%q,"sizeBytes":%d,"sha256":%q}`,
+			name, runtime.GOOS, processor, len(content), hex.EncodeToString(sum[:]))
+	}
+	described := fmt.Sprintf(`{"version":"1.2.3","programs":[%s,%s]}`, forProcessor("amd64"), forProcessor("arm64"))
 	for file, content := range map[string][]byte{name: content, "programs.json": []byte(described)} {
 		if err := os.WriteFile(filepath.Join(directory, file), content, 0o600); err != nil {
 			t.Fatal(err)
