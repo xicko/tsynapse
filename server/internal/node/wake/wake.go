@@ -12,11 +12,12 @@ import (
 
 type Executor struct {
 	routes func() ([]route, error)
+	cards  func(ctx context.Context) ([]card, error)
 	logger *slog.Logger
 }
 
 func New(_ config.Node, logger *slog.Logger) *Executor {
-	return &Executor{routes: systemRoutes, logger: logger}
+	return &Executor{routes: systemRoutes, cards: readCards, logger: logger}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -32,16 +33,12 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{nodelink.MethodWakeSend: e.send}
 }
 
-func (e *Executor) Run(context.Context, node.Caller) error {
-	return nil
-}
-
 func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.WakeSend
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the wake request is not valid")
 	}
-	packet, err := magicPacket(request.MACAddress)
+	packets, err := magicPackets(request)
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "%v", err)
 	}
@@ -51,8 +48,8 @@ func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	}
 	sent := false
 	for _, target := range routes {
-		if err := sendPacket(ctx, target, packet); err != nil {
-			e.logger.Warn("send a wake-on-LAN packet", "destination", target.destination, "error", err)
+		if err := sendPackets(ctx, target, packets); err != nil {
+			e.logger.Warn("send wake-on-LAN packets", "destination", target.destination, "error", err)
 			continue
 		}
 		sent = true

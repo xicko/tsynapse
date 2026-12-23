@@ -30,6 +30,8 @@ const (
 	MethodNotificationsMirror      = "notifications.mirror"
 	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
 
+	MethodWakeCards = "wake.cards"
+
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"
 	MethodADBConnect   = "adb.connect"
@@ -67,25 +69,29 @@ type MirroredNotification struct {
 	PostedAt     time.Time `json:"postedAt"`
 }
 
-type MirroredItem struct {
-	Sequence int64                `json:"sequence"`
-	Content  MirroredNotification `json:"content"`
+type CardMedium string
+
+const (
+	MediumWired    CardMedium = "wired"
+	MediumWireless CardMedium = "wireless"
+	MediumUnknown  CardMedium = "unknown"
+)
+
+type WakeCard struct {
+	MACAddress string       `json:"macAddress"`
+	Name       string       `json:"name,omitempty"`
+	Medium     CardMedium   `json:"medium"`
+	Address    netip.Prefix `json:"address"`
+	Router     string       `json:"router,omitempty"`
 }
 
-type MirrorBatch struct {
-	QueueID   string         `json:"queueId"`
-	SentAt    time.Time      `json:"sentAt"`
-	Remaining int            `json:"remaining"`
-	Items     []MirroredItem `json:"items"`
-}
-
-type MirrorReceipt struct {
-	LastSequence int64 `json:"lastSequence"`
-	Refused      int   `json:"refused,omitempty"`
+type WakeCards struct {
+	Cards []WakeCard `json:"cards"`
 }
 
 type WakeSend struct {
-	MACAddress string `json:"macAddress"`
+	MACAddress   string   `json:"macAddress"`
+	MACAddresses []string `json:"macAddresses,omitempty"`
 }
 
 type ADBDevice struct {

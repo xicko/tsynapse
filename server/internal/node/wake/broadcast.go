@@ -55,15 +55,17 @@ func broadcastAddress(prefix netip.Prefix) netip.Addr {
 	return netip.AddrFrom4(address)
 }
 
-func sendPacket(ctx context.Context, target route, packet []byte) error {
+func sendPackets(ctx context.Context, target route, packets [][]byte) error {
 	dialer := net.Dialer{LocalAddr: net.UDPAddrFromAddrPort(netip.AddrPortFrom(target.source, 0))}
 	connection, err := dialer.DialContext(ctx, "udp4", target.destination.String())
 	if err != nil {
 		return fmt.Errorf("open a socket: %w", err)
 	}
 	defer func() { _ = connection.Close() }()
-	if _, err := connection.Write(packet); err != nil {
-		return fmt.Errorf("send a packet: %w", err)
+	for _, packet := range packets {
+		if _, err := connection.Write(packet); err != nil {
+			return fmt.Errorf("send a packet: %w", err)
+		}
 	}
 	return nil
 }

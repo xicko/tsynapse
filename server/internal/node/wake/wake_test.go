@@ -34,6 +34,32 @@ func TestMagicPacket(t *testing.T) {
 	}
 }
 
+func TestAPacketForEveryCard(t *testing.T) {
+	t.Parallel()
+	const second = "00:00:5e:00:53:02"
+	tests := map[string]struct {
+		request nodelink.WakeSend
+		want    []string
+	}{
+		"an old hub":  {nodelink.WakeSend{MACAddress: macAddress}, []string{macAddress}},
+		"a new hub":   {nodelink.WakeSend{MACAddress: macAddress, MACAddresses: []string{macAddress, second}}, []string{macAddress, second}},
+		"a wrong one": {nodelink.WakeSend{MACAddress: macAddress, MACAddresses: []string{macAddress, "nope"}}, nil},
+		"too many":    {nodelink.WakeSend{MACAddress: macAddress, MACAddresses: slices.Repeat([]string{second}, mostAddresses)}, nil},
+	}
+	for name, test := range tests {
+		packets, err := magicPackets(test.request)
+		if (err != nil) != (test.want == nil) || len(packets) != len(test.want) {
+			t.Errorf("%s: %d packets, %v", name, len(packets), err)
+			continue
+		}
+		for index, address := range test.want {
+			if want, _ := magicPacket(address); !bytes.Equal(packets[index], want) {
+				t.Errorf("%s: packet %d = %x", name, index, packets[index])
+			}
+		}
+	}
+}
+
 func network(t *testing.T, text string) net.Addr {
 	t.Helper()
 	address, parsed, err := net.ParseCIDR(text)
@@ -45,7 +71,6 @@ func network(t *testing.T, text string) net.Addr {
 
 func TestBroadcastRoutes(t *testing.T) {
 	t.Parallel()
-	const ethernet = net.FlagUp | net.FlagBroadcast | net.FlagMulticast | net.FlagRunning
 	tests := map[string]struct {
 		flags     net.Flags
 		addresses []string
