@@ -70,6 +70,18 @@ test('an owner is named only for a device of somebody else', async () => {
   expect(screen.queryByText(/someone@example\.com/)).toBeNull();
 });
 
+test('a computer without a battery does not say that its battery is left out', async () => {
+  const config = { ...phone.config, batterySyncEnabled: false };
+  const facts = { model: 'Mac mini', system: 'macOS 15.8', chosenName: 'mini', appVersion: '1' };
+  devices = [
+    createDevice({ id: 'mini', config, facts: { ...facts, kind: 'desktop' } }),
+    createDevice({ id: 'book', config, facts: { ...facts, kind: 'laptop', model: 'MacBook' } }),
+  ];
+  await openDevices();
+  expect(screen.getByText('Mac mini · macOS 15.8')).toBeOnTheScreen();
+  expect(screen.getByText('MacBook · macOS 15.8 · Battery sync off')).toBeOnTheScreen();
+});
+
 test('a device says what it is in the list and on its page', async () => {
   const facts = {
     kind: 'laptop',
