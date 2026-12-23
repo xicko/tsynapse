@@ -28,7 +28,8 @@ type Note struct {
 }
 
 type CreateNoteInput struct {
-	Body struct {
+	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one note. The same request sent again with it answers with that note instead of storing a second one"`
+	Body           struct {
 		Body string `json:"body" minLength:"1" maxLength:"20000"`
 	}
 }
@@ -66,7 +67,7 @@ func (s *Service) create(ctx context.Context, input *CreateNoteInput) (*core.Cre
 		return nil, huma.Error422UnprocessableEntity("the note is blank",
 			&huma.ErrorDetail{Location: "body.body", Message: "expected text that is not blank"})
 	}
-	note, err := s.send(ctx, caller, body)
+	note, err := s.send(ctx, caller, body, input.IdempotencyKey)
 	if err != nil {
 		return nil, err
 	}

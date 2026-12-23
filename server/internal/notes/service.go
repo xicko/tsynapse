@@ -2,12 +2,15 @@ package notes
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -20,6 +23,8 @@ const (
 	pushTextLimit = 200
 	pushCategory  = "note"
 )
+
+var errReused = huma.Error409Conflict("this Idempotency-Key belongs to another note")
 
 type Service struct {
 	queries *store.Queries
@@ -45,21 +50,39 @@ func (s *Service) Run(context.Context) error {
 	return nil
 }
 
-func (s *Service) send(ctx context.Context, caller identity.Caller, body string) (store.Note, error) {
+func (s *Service) send(ctx context.Context, caller identity.Caller, body, key string) (store.Note, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
-	note, err := s.queries.CreateNote(ctx, store.CreateNoteParams{
+	parameters := store.CreateNoteParams{
 		DeviceID:   caller.DeviceID,
 		DeviceName: caller.DeviceName,
 		Body:       body,
 		CreatedAt:  s.now(),
-	})
+	}
+	if key != "" {
+		parameters.IdempotencyKey = &key
+	}
+	note, err := s.queries.CreateNote(ctx, parameters)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.repeated(ctx, caller, body, key)
+	}
 	if err != nil {
 		return store.Note{}, fmt.Errorf("store a note: %w", err)
 	}
 	s.events.Publish(events.NoteCreated, events.NoteData{NoteID: note.ID.String(), DeviceID: note.DeviceID})
 	if err := s.push.Send(ctx, pushMessage(note, core.CallerName(ctx, s.devices, caller))); err != nil {
 		s.logger.Error("a note was not pushed", "note", note.ID, "error", err)
+	}
+	return note, nil
+}
+
+func (s *Service) repeated(ctx context.Context, caller identity.Caller, body, key string) (store.Note, error) {
+	note, err := s.queries.GetRepeatedNote(ctx, store.GetRepeatedNoteParams{DeviceID: caller.DeviceID, IdempotencyKey: key})
+	if err != nil {
+		return store.Note{}, fmt.Errorf("look for the note with the same idempotency key: %w", err)
+	}
+	if note.Body != body {
+		return store.Note{}, errReused
 	}
 	return note, nil
 }

@@ -11,9 +11,10 @@ import (
 )
 
 type Note struct {
-	ID         uuid.UUID
-	DeviceID   string
-	DeviceName string
-	Body       string
-	CreatedAt  time.Time
+	ID             uuid.UUID
+	DeviceID       string
+	DeviceName     string
+	Body           string
+	CreatedAt      time.Time
+	IdempotencyKey *string
 }

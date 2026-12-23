@@ -3463,7 +3463,10 @@ export interface operations {
   readonly 'create-note': {
     readonly parameters: {
       readonly query?: never;
-      readonly header?: never;
+      readonly header?: {
+        /** @description Made up by the client for one note. The same request sent again with it answers with that note instead of storing a second one */
+        readonly 'Idempotency-Key'?: string;
+      };
       readonly path?: never;
       readonly cookie?: never;
     };

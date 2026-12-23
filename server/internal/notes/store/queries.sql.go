@@ -13,16 +13,18 @@ import (
 )
 
 const createNote = `-- name: CreateNote :one
-INSERT INTO notes (device_id, device_name, body, created_at)
-VALUES ($1, $2, $3, $4)
-RETURNING id, device_id, device_name, body, created_at
+INSERT INTO notes (device_id, device_name, body, created_at, idempotency_key)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (device_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
+RETURNING id, device_id, device_name, body, created_at, idempotency_key
 `
 
 type CreateNoteParams struct {
-	DeviceID   string
-	DeviceName string
-	Body       string
-	CreatedAt  time.Time
+	DeviceID       string
+	DeviceName     string
+	Body           string
+	CreatedAt      time.Time
+	IdempotencyKey *string
 }
 
 func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, error) {
@@ -31,6 +33,7 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 		arg.DeviceName,
 		arg.Body,
 		arg.CreatedAt,
+		arg.IdempotencyKey,
 	)
 	var i Note
 	err := row.Scan(
@@ -39,6 +42,7 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 		&i.DeviceName,
 		&i.Body,
 		&i.CreatedAt,
+		&i.IdempotencyKey,
 	)
 	return i, err
 }
@@ -55,8 +59,32 @@ func (q *Queries) DeleteNote(ctx context.Context, id uuid.UUID) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const getRepeatedNote = `-- name: GetRepeatedNote :one
+SELECT id, device_id, device_name, body, created_at, idempotency_key FROM notes
+WHERE device_id = $1 AND idempotency_key = $2::text
+`
+
+type GetRepeatedNoteParams struct {
+	DeviceID       string
+	IdempotencyKey string
+}
+
+func (q *Queries) GetRepeatedNote(ctx context.Context, arg GetRepeatedNoteParams) (Note, error) {
+	row := q.db.QueryRow(ctx, getRepeatedNote, arg.DeviceID, arg.IdempotencyKey)
+	var i Note
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.Body,
+		&i.CreatedAt,
+		&i.IdempotencyKey,
+	)
+	return i, err
+}
+
 const listNotes = `-- name: ListNotes :many
-SELECT id, device_id, device_name, body, created_at FROM notes
+SELECT id, device_id, device_name, body, created_at, idempotency_key FROM notes
 WHERE id < $1
 ORDER BY id DESC
 LIMIT $2::bigint
@@ -82,6 +110,7 @@ func (q *Queries) ListNotes(ctx context.Context, arg ListNotesParams) ([]Note, e
 			&i.DeviceName,
 			&i.Body,
 			&i.CreatedAt,
+			&i.IdempotencyKey,
 		); err != nil {
 			return nil, err
 		}
