@@ -85,6 +85,15 @@ func (c *child) hear(word string) {
 	c.links <- word == wordLinked
 }
 
+func (c *child) hasNews() bool {
+	select {
+	case <-c.ended:
+		return true
+	default:
+		return len(c.links) > 0
+	}
+}
+
 func (c *child) mayLeave() {
 	_, _ = io.WriteString(c.input, wordLeave+"\n")
 }

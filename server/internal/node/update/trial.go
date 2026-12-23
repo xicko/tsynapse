@@ -140,7 +140,9 @@ func (u *Updater) watch(ctx context.Context, running *child, waited *time.Durati
 				proven.Stop()
 			}
 		case <-proven.C:
-			return nil
+			if !running.hasNews() {
+				return nil
+			}
 		case <-probe.C:
 			if isLinked || !u.hubIsThere(ctx) {
 				continue

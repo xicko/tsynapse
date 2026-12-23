@@ -35,7 +35,7 @@ func TestAProgramThatDoesNotWorkIsLeftOut(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			laptop := newLaptop(t)
-			laptop.pace.Trial.Patience, laptop.pace.Trial.Leaving = test.patience, test.leaving
+			laptop.pace.Trial.Patience, laptop.pace.Trial.Leaving, laptop.pace.Trial.Proven = test.patience, test.leaving, patience
 			laptop.release(t, newRelease, oldTime+1, test.behaviour)
 			for attempt := range mostAttempts {
 				laptop.hear(t, newRelease)
@@ -65,6 +65,21 @@ func TestAProgramThatDoesNotWorkIsLeftOut(t *testing.T) {
 			}
 			laptop.wantFiles(t, third, laptop.first)
 		})
+	}
+}
+
+func TestAProgramThatEndedWhileTheComputerSleptIsNotProven(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	laptop.pace.Trial.Proven = time.Nanosecond
+	for range 500 {
+		asleep := &child{links: make(chan bool, 1), ended: make(chan struct{}), errors: &lastWords{}}
+		asleep.links <- true
+		close(asleep.ended)
+		waited := time.Duration(0)
+		if laptop.watch(t.Context(), asleep, &waited) == nil {
+			t.Fatal("a program that ended counts as proven")
+		}
 	}
 }
 
