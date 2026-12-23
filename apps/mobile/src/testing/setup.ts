@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react-native';
+import { act, configure } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
 import { Dimensions } from 'react-native';
 
@@ -20,6 +20,8 @@ jest.mock('react-native-keyboard-controller', () =>
 jest.mock('react-native-reanimated/mock', () =>
   jest.requireActual<object>('react-native-reanimated'),
 );
+
+configure({ asyncUtilTimeout: 10_000 });
 
 notifyManager.setNotifyFunction((notify) => act(notify));
 

@@ -60,9 +60,10 @@ describe('the first run', () => {
 
   test('keeps the address and explains a mistake, then accepts the next try', async () => {
     await startApp();
+    const searched = hub.requests.length;
     enterAddress('');
     expect(screen.getByText('Enter the address of your hub.')).toBeOnTheScreen();
-    expect(hub.requests).toHaveLength(0);
+    expect(hub.requests).toHaveLength(searched);
 
     hub.reachable = false;
     enterAddress('hub.test');

@@ -166,8 +166,11 @@ describe('after the app was away', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Unlock' }));
     await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
     beAway(10_000);
-    act(() => answer({ success: true }));
-    await waitFor(() => expect(unlockButton()).toBeNull());
+    await act(() => {
+      answer({ success: true });
+      return Promise.resolve();
+    });
+    expect(unlockButton()).toBeNull();
     expect(device.authenticateAsync).toHaveBeenCalledTimes(1);
   });
 
