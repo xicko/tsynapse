@@ -8,7 +8,7 @@ type TimeLeftProps = TextProps & { readonly until: string };
 export function TimeLeft({ until, ...props }: TimeLeftProps) {
   const left = timeLeft(until, useNow(1_000));
   return (
-    <Text fontSize="$2" color="$color10" fontVariant={['tabular-nums']} {...props}>
+    <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']} {...props}>
       {left ? `${left} left` : 'Time is up'}
     </Text>
   );

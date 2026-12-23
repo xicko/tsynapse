@@ -39,15 +39,15 @@ export function MultilineField({
   return (
     <YStack gap="$2">
       {labelShown ? (
-        <Text fontSize="$3" color="$color9">
+        <Text fontSize="$3" color="$textMuted">
           {label}
         </Text>
       ) : null}
       <TextArea
         borderWidth={1}
-        borderColor={error ? '$red9' : '$borderColor'}
+        borderColor={error ? '$danger' : '$borderColor'}
         verticalAlign="top"
-        placeholderTextColor="$color9"
+        placeholderTextColor="$textMuted"
         onKeyPress={submitOnShortcut}
         {...growing}
         {...input}
@@ -60,7 +60,7 @@ export function MultilineField({
           id={id}
           role={error ? 'alert' : undefined}
           fontSize="$2"
-          color={error ? '$red9' : '$color9'}
+          color={error ? '$dangerText' : '$textMuted'}
         >
           {error ?? hint}
         </Text>

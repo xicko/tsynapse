@@ -23,10 +23,10 @@ export function howToTrust(nodeId: string, capability: WithheldCapability['capab
 function Withheld({ nodeId, capability, reason }: WithheldProps) {
   return (
     <YStack gap="$1">
-      <Text fontSize="$2" fontWeight="500" color="$orange9">
+      <Text fontSize="$2" fontWeight="500" color="$warningText">
         {`Not allowed to ${uses[capability]} yet`}
       </Text>
-      <Text fontSize="$2" color="$color10" select="text">
+      <Text fontSize="$2" color="$textMuted" select="text">
         {`${howToTrust(nodeId, capability)} The hub says: ${reason}.`}
       </Text>
     </YStack>
@@ -42,15 +42,15 @@ export function NodeCard({ node }: { readonly node: Node }) {
           <Text fontWeight="600" numberOfLines={1}>
             {node.displayName}
           </Text>
-          <Text fontSize="$2" color={node.connected ? '$green10' : '$color9'}>
+          <Text fontSize="$2" color={node.connected ? '$successText' : '$textMuted'}>
             {presence(node)}
           </Text>
         </YStack>
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {node.version}
         </Text>
       </XStack>
-      <Text fontSize="$2" color="$color10">
+      <Text fontSize="$2" color="$textMuted">
         {node.capabilities.length > 0 ? node.capabilities.join(', ') : 'Nothing available here'}
       </Text>
       {node.withheldCapabilities.map((withheld) => (

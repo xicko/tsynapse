@@ -1,55 +1,28 @@
-import { Check, X } from '@tamagui/lucide-icons';
+import { Badge, Row } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Button, Text, type ButtonProps } from 'tamagui';
+import { Text } from 'tamagui';
 
-type GroupProps = Omit<ButtonProps, 'children' | 'onPress'>;
-
-type StatusRowProps = GroupProps & {
+type StatusRowProps = {
   readonly label: string;
   readonly on: boolean;
   readonly children: string;
   readonly onPress: () => void;
 };
 
-export function StatusRow({ label, on, children, onPress, ...group }: StatusRowProps) {
+export function StatusRow({ label, on, children, onPress }: StatusRowProps) {
   return (
-    <Button
-      {...group}
-      justify="flex-start"
-      aria-label={`${label}: ${children}`}
-      icon={on ? Check : X}
+    <Row
+      title={label}
+      label={`${label}: ${children}`}
+      trailing={<Badge tone={on ? 'success' : 'warning'}>{children}</Badge>}
       onPress={onPress}
-    >
-      {children}
-    </Button>
-  );
-}
-
-type SwitchRowProps = GroupProps & {
-  readonly label: string;
-  readonly on: boolean;
-  readonly onChange: (on: boolean) => void;
-};
-
-export function SwitchRow({ label, on, onChange, ...group }: SwitchRowProps) {
-  return (
-    <Button
-      {...group}
-      justify="flex-start"
-      role="switch"
-      aria-label={label}
-      aria-checked={on}
-      icon={on ? Check : X}
-      onPress={() => onChange(!on)}
-    >
-      {label}
-    </Button>
+    />
   );
 }
 
 export function Hint({ children }: { readonly children: ReactNode }) {
   return (
-    <Text px="$2" pt="$2" fontSize="$2" color="$color11">
+    <Text px="$4" fontSize="$2" color="$textMuted">
       {children}
     </Text>
   );

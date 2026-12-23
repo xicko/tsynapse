@@ -1,8 +1,8 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, showToast } from '@tsynapse/ui';
+import { BottomSheet, Button, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { CopyButton } from '@/features/devices/copy-button';
@@ -55,16 +55,16 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
         <YStack>
           {facts.map((fact) =>
             fact ? (
-              <Text key={fact} color="$color9">
+              <Text key={fact} color="$textMuted">
                 {fact}
               </Text>
             ) : null,
           )}
-          <Text color="$color9">{`${exactTime(postedAt, now)} (${timeAgo(postedAt, now)})`}</Text>
+          <Text color="$textMuted">{`${exactTime(postedAt, now)} (${timeAgo(postedAt, now)})`}</Text>
         </YStack>
       </SheetScroll>
       {remove.error ? (
-        <Text role="alert" fontSize="$2" color="$red10">
+        <Text role="alert" fontSize="$2" color="$dangerText">
           {failureMessage(remove.error)}
         </Text>
       ) : null}
@@ -80,11 +80,9 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
           Block this app
         </Button>
         <Button
-          color="$red10"
-          icon={remove.isPending ? <Spinner size="small" color="$red10" /> : Trash2}
-          disabled={remove.isPending}
-          aria-disabled={remove.isPending}
-          aria-busy={remove.isPending}
+          color="$dangerText"
+          icon={Trash2}
+          busy={remove.isPending}
           onPress={() => remove.mutate(undefined, { onSuccess: () => void closeDeleted() })}
         >
           Delete

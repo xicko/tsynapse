@@ -1,8 +1,8 @@
 import { Fingerprint } from '@tamagui/lucide-icons';
-import { showToast } from '@tsynapse/ui';
+import { Button, showToast } from '@tsynapse/ui';
 import { useEffect, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Button, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { authenticate, deviceIsUnprotected } from './authenticate';
 import { useLockStore } from './lock-store';

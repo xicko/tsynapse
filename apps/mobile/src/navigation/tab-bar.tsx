@@ -61,9 +61,9 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
       gap={gap}
       items="center"
       justify="center"
-      bg="$background"
+      bg="$surface"
       borderTopWidth={1}
-      borderColor="$color3"
+      borderColor="$borderColor"
     >
       <LabelRuler onMeasure={setMeasuredLabel} />
       <XStack
@@ -92,7 +92,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
           aria-haspopup="dialog"
           onPress={() => void openMore()}
         >
-          <Ellipsis strokeWidth={1.3} color="$color8" />
+          <Ellipsis strokeWidth={1.3} color="$textFaint" />
         </BarButton>
       ) : null}
     </XStack>

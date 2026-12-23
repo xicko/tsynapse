@@ -117,7 +117,7 @@ test('the rest of the screen works while the hub fails', async () => {
   renderWithHub(hub, <SettingsScreen />);
   expect(await screen.findByText('the database is away')).toBeOnTheScreen();
   const before = useThemeStore.getState().theme;
-  fireEvent.press(screen.getByText('Toggle Theme'));
+  fireEvent.press(screen.getByRole('button', { name: 'Toggle Theme' }));
   expect(useThemeStore.getState().theme).not.toBe(before);
   expect(storage.getString(storageKeys.theme)).toBe(useThemeStore.getState().theme);
 });

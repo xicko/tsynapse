@@ -1,8 +1,9 @@
+import { Button } from '@tsynapse/ui';
 import type { AdbResult } from '@tsynapse/api';
 import { CornerUpLeft, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Spinner, Text, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 
@@ -39,18 +40,18 @@ function Output({ result }: { readonly result: AdbResult }) {
       <Text
         fontSize="$2"
         select="text"
-        color={shown ? '$color' : '$color9'}
+        color={shown ? '$color' : '$textMuted'}
         style={{ fontFamily: monospace }}
       >
         {shown || 'No output'}
       </Text>
       {truncated ? (
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           The hub kept only the first part of this output.
         </Text>
       ) : null}
       {exitCode === 0 ? null : (
-        <Text fontSize="$2" color="$red9">
+        <Text fontSize="$2" color="$dangerText">
           {`Exit code ${exitCode}`}
         </Text>
       )}
@@ -67,7 +68,7 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
   return (
     <XStack items="center" gap="$3">
       <Spinner size="small" color="$color" />
-      <Text flex={1} role="status" fontSize="$2" color="$color10">
+      <Text flex={1} role="status" fontSize="$2" color="$textMuted">
         Running. You can leave this screen meanwhile.
       </Text>
       <Button aria-label="Stop command" icon={Square} onPress={() => controller.abort()}>
@@ -80,10 +81,10 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
 export function CommandCard({ run, onReuse }: CommandCardProps) {
   const { text, startedAt, status, result, problem, controller } = run;
   return (
-    <YStack p="$3" gap="$2" rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$color2">
+    <YStack p="$3" gap="$2" rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
       <XStack items="center" gap="$2">
         <YStack flex={1}>
-          <Text fontSize="$1" color="$color9">
+          <Text fontSize="$1" color="$textMuted">
             {new Date(startedAt).toLocaleTimeString()}
           </Text>
           <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: monospace }}>
@@ -92,7 +93,7 @@ export function CommandCard({ run, onReuse }: CommandCardProps) {
         </YStack>
         {result?.output ? <CopyButton iconOnly label="Copy output" text={result.output} /> : null}
         <Button
-          chromeless
+          look="ghost"
           width={44}
           height={44}
           p={0}
@@ -104,7 +105,7 @@ export function CommandCard({ run, onReuse }: CommandCardProps) {
       {status === 'pending' ? <Running controller={controller} /> : null}
       {result ? <Output result={result} /> : null}
       {problem ? (
-        <Text role="alert" fontSize="$2" color="$red9">
+        <Text role="alert" fontSize="$2" color="$dangerText">
           {problem}
         </Text>
       ) : null}

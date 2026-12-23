@@ -9,7 +9,7 @@ type NoticeProps = {
 };
 
 export function Notice({ title, message, tone = 'warning' }: NoticeProps) {
-  const color = tone === 'error' ? '$red10' : '$orange10';
+  const color = tone === 'error' ? '$dangerText' : '$warningText';
   return (
     <YStack
       role="alert"
@@ -17,13 +17,13 @@ export function Notice({ title, message, tone = 'warning' }: NoticeProps) {
       p="$3"
       rounded="$4"
       borderWidth={1}
-      borderColor={tone === 'error' ? '$red8' : '$orange8'}
+      borderColor={tone === 'error' ? '$dangerBorder' : '$warningBorder'}
     >
       <Text fontWeight="600" color={color}>
         {title}
       </Text>
       {message ? (
-        <PlainText fontSize="$2" color="$color11">
+        <PlainText fontSize="$2" color="$color">
           {message}
         </PlainText>
       ) : null}

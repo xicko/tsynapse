@@ -1,6 +1,6 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { Card, PlatformIcon } from '@tsynapse/ui';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Button, Card, PlatformIcon } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 
@@ -14,15 +14,15 @@ function UnusableHost({ node, obstacle }: UnusableHostProps) {
       <XStack gap="$3" items="center">
         <PlatformIcon platform={node.os} />
         <YStack flex={1} minW={0}>
-          <Text fontWeight="600" color="$color10" numberOfLines={1}>
+          <Text fontWeight="600" color="$textMuted" numberOfLines={1}>
             {node.displayName}
           </Text>
-          <Text fontSize="$2" fontWeight="500" color="$orange9">
+          <Text fontSize="$2" fontWeight="500" color="$warningText">
             {obstacle.title}
           </Text>
         </YStack>
       </XStack>
-      <PlainText fontSize="$2" color="$color10">
+      <PlainText fontSize="$2" color="$textMuted">
         {obstacle.help}
       </PlainText>
     </Card>
@@ -49,15 +49,9 @@ export function StartRow({ host, busy, onOpen, onChooseFolder }: StartRowProps) 
         minH={52}
         px="$3"
         justify="flex-start"
-        icon={
-          busy ? (
-            <Spinner size="small" color="$color" />
-          ) : (
-            <PlatformIcon platform={node.os} size={22} />
-          )
-        }
+        icon={<PlatformIcon platform={node.os} size={22} />}
         aria-label={`Open a terminal on ${name}`}
-        aria-busy={busy}
+        busy={busy}
         onPress={onOpen}
       >
         <Button.Text grow={1} text="left" numberOfLines={1}>

@@ -1,20 +1,11 @@
-import { BottomSheet, palette } from '@tsynapse/ui';
+import { BottomSheet, Group, Row } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Button, YGroup } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
-import { touchTarget } from './arrange-tabs';
 import type { Tab } from './tabs';
 
 const sheetId = 'more-tabs-sheet';
-
-const focusRing = {
-  outlineColor: palette.brand[8],
-  outlineStyle: 'solid',
-  outlineWidth: 2,
-  outlineOffset: -2,
-} as const;
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -33,22 +24,16 @@ export function MoreTabsSheet({ payload: tabs = [] }: SheetProps<'more-tabs-shee
   return (
     <BottomSheet id={sheetId} title="More">
       <SheetScroll>
-        <YGroup gap="$0.5">
+        <Group>
           {tabs.map(({ name, title, icon }) => (
-            <Button
+            <Row
               key={name}
-              justify="flex-start"
-              height="auto"
-              minH={touchTarget}
-              py="$2"
+              title={title}
               icon={icon}
-              focusVisibleStyle={focusRing}
               onPress={() => void SheetManager.hide(sheetId, { payload: name })}
-            >
-              {title}
-            </Button>
+            />
           ))}
-        </YGroup>
+        </Group>
       </SheetScroll>
     </BottomSheet>
   );

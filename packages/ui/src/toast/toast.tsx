@@ -8,7 +8,7 @@ import Toast, {
 } from 'react-native-toast-message';
 import { Text, View, YStack } from 'tamagui';
 
-import { palette } from '../theme/palette';
+import { tones, white } from '../theme/palette';
 
 type ToastTone = 'info' | 'error';
 
@@ -19,9 +19,9 @@ type ToastRequest = {
 };
 
 export const toastColors = {
-  text: palette.gray[1],
-  info: palette.blue[8],
-  error: palette.red[9],
+  text: white,
+  info: tones.light.accent.solid,
+  error: tones.light.danger.solid,
 } as const;
 
 function ToastCard({

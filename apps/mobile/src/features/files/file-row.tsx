@@ -25,7 +25,7 @@ export function FileRow({ name, mediaType, detail, whole = false, children }: Fi
             {name}
           </Text>
         )}
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {detail}
         </Text>
       </YStack>

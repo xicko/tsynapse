@@ -1,5 +1,5 @@
 import { FileUp, Upload, X } from '@tamagui/lucide-icons';
-import { BottomSheet, showToast } from '@tsynapse/ui';
+import { BottomSheet, Button, showToast } from '@tsynapse/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import {
@@ -8,7 +8,7 @@ import {
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { DropZone } from './drop-zone';
 import { formatBytes } from './file-facts';
@@ -102,13 +102,11 @@ function ChooseButton({ opening, small, onPress }: ChooseButtonProps) {
       height={small ? undefined : 160}
       borderWidth={1}
       borderStyle="dashed"
-      borderColor="$color8"
-      bg="$color1"
+      borderColor="$borderStrong"
+      bg="$surface"
       flexDirection={small ? 'row' : 'column'}
-      icon={opening ? <Spinner size="small" color="$color10" /> : <FileUp color="$color10" />}
-      disabled={opening}
-      aria-disabled={opening}
-      aria-busy={opening}
+      icon={<FileUp color="$textMuted" />}
+      busy={opening}
       onPress={onPress}
     >
       {opening ? 'Opening…' : small ? 'Choose more files' : hint}
@@ -153,7 +151,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 detail={formatBytes(file.sizeBytes)}
               >
                 <Button
-                  chromeless
+                  look="ghost"
                   width={44}
                   p={0}
                   icon={X}
@@ -187,7 +185,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               </>
             ) : null}
             {problem ? (
-              <Text role="alert" fontSize="$3" color="$red9">
+              <Text role="alert" fontSize="$3" color="$dangerText">
                 {problem}
               </Text>
             ) : null}
@@ -195,10 +193,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
               <Button
                 flex={1}
-                themeInverse
+                look="primary"
                 icon={Upload}
                 disabled={!ready}
-                aria-disabled={!ready}
                 opacity={ready ? 1 : 0.5}
                 onPress={upload}
               >

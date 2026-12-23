@@ -1,13 +1,13 @@
-import { EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
-import { Button, Spinner, Text, View, YStack } from 'tamagui';
+import { Spinner, Text, View, YStack } from 'tamagui';
 
 import { QueryView, type QueryState } from './query-view';
 import { loadMore, type LoadableQuery } from './load-more';
 import { useManualRefresh } from './use-manual-refresh';
 
-const gap = 13;
+const gap = 12;
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type QueryListProps<Item> = {
@@ -33,7 +33,7 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
   if (!failed) return null;
   return (
     <YStack items="center" gap="$2" p="$4">
-      <Text color="$color10">Could not load more.</Text>
+      <Text color="$textMuted">Could not load more.</Text>
       <Button onPress={onRetry}>Load more</Button>
     </YStack>
   );
@@ -73,7 +73,7 @@ export function QueryList<Item>({
             </View>
           )}
           columnWrapperStyle={columns > 1 ? { gap } : undefined}
-          contentContainerStyle={{ flexGrow: 1, gap, padding: gap, paddingBottom: gap + spareEnd }}
+          contentContainerStyle={{ flexGrow: 1, gap, padding: 16, paddingBottom: 16 + spareEnd }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}

@@ -1,5 +1,5 @@
+import { Button } from '@tsynapse/ui';
 import type { WirelessAdbState } from 'tsynapse-native';
-import { Button } from 'tamagui';
 
 import { useChangeConfig } from '@/features/devices/device-config';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';

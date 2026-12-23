@@ -18,7 +18,7 @@ export function ToolCard({ title, icon: Icon, description, children }: ToolCardP
           <Icon size={20} />
           <H4 size="$5">{title}</H4>
         </XStack>
-        <Paragraph size="$2" color="$color10">
+        <Paragraph size="$2" color="$textMuted">
           {description}
         </Paragraph>
         {children}

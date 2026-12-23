@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { IdCard, Info, ScreenShare, Terminal } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
 import {
@@ -9,13 +9,13 @@ import {
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { Button, YGroup, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { openShell } from '@/features/remote/open-shell';
 import { QueryView } from '@/queries/query-view';
 
 import { ConfigSwitches } from './config-switches';
-import { CopyButton } from './copy-button';
+import { CopyRow } from './copy-button';
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { useDevice } from './devices-queries';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
@@ -37,23 +37,19 @@ function AndroidControls({ device }: { readonly device: Device }) {
   const address = adbAddress(device);
   return (
     <>
-      <Button
-        justify="flex-start"
+      <Row
+        title={address ? `ADB port: ${device.config.adbPort}` : 'Set ADB port'}
         icon={IdCard}
         onPress={() =>
           void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } })
         }
-      >
-        {address ? `ADB port: ${device.config.adbPort}` : 'Set ADB port'}
-      </Button>
+      />
       {address ? (
-        <Button
-          justify="flex-start"
+        <Row
+          title="Open Shell"
           icon={Terminal}
           onPress={() => void hide().then(() => openShell(device.id))}
-        >
-          Open Shell
-        </Button>
+        />
       ) : null}
     </>
   );
@@ -68,23 +64,19 @@ function ComputerControls({ device }: { readonly device: Device }) {
         <WakeButton device={device} onWoken={() => void hide()} />
       ) : null}
       {remoteDesktop ? (
-        <Button
-          justify="flex-start"
+        <Row
+          title="Open Remote Desktop"
           icon={ScreenShare}
           onPress={() => void hide().then(() => openRemoteDesktop(remoteDesktop))}
-        >
-          Open Remote Desktop
-        </Button>
+        />
       ) : null}
-      <Button
-        justify="flex-start"
+      <Row
+        title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
         icon={IdCard}
         onPress={() =>
           void SheetManager.show('mac-address-sheet', { payload: { deviceId: device.id } })
         }
-      >
-        {macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
-      </Button>
+      />
     </>
   );
 }
@@ -98,10 +90,10 @@ function Controls({ device, fromDetails }: ControlsProps) {
   const address = mainAddress(device);
   return (
     <YStack gap="$3">
-      <YGroup gap="$0.5">
+      <Group>
         {fromDetails ? null : (
-          <Button
-            justify="flex-start"
+          <Row
+            title="Details"
             icon={Info}
             onPress={() =>
               void hide().then(() =>
@@ -111,14 +103,12 @@ function Controls({ device, fromDetails }: ControlsProps) {
                 }),
               )
             }
-          >
-            Details
-          </Button>
+          />
         )}
-        {address ? <CopyButton align="flex-start" label="Copy IP" text={address} /> : null}
+        {address ? <CopyRow label="Copy IP" text={address} /> : null}
         {isAndroid(device) ? <AndroidControls device={device} /> : null}
         {isComputer(device) ? <ComputerControls device={device} /> : null}
-      </YGroup>
+      </Group>
       <ConfigSwitches device={device} />
     </YStack>
   );

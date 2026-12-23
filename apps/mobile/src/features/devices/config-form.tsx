@@ -1,8 +1,8 @@
-import { BottomSheet, showToast, TextField } from '@tsynapse/ui';
+import { BottomSheet, Button, showToast, TextField } from '@tsynapse/ui';
 import { Check, Trash2, Wifi } from '@tamagui/lucide-icons';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, Spinner, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
@@ -117,21 +117,12 @@ export function ConfigForm({
             {...half}
             icon={Trash2}
             disabled={saving}
-            aria-disabled={saving}
             onPress={() => void save(removal, `${label} removed`)}
           >
             Remove
           </Button>
         )}
-        <Button
-          {...half}
-          themeInverse
-          icon={saving ? <Spinner size="small" color="$color" /> : Check}
-          disabled={saving}
-          aria-disabled={saving}
-          aria-busy={saving}
-          onPress={submit}
-        >
+        <Button {...half} look="primary" icon={Check} busy={saving} onPress={submit}>
           {saving ? 'Saving…' : 'Save'}
         </Button>
       </XStack>

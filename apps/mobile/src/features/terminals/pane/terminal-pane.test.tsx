@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { palette } from '@tsynapse/ui';
+import { tamaguiConfig } from '@tsynapse/ui';
 import * as Clipboard from 'expo-clipboard';
 import { Linking } from 'react-native';
 
@@ -77,7 +77,7 @@ describe('the key bar', () => {
   test.each(['dark', 'light'] as const)('can be read in the %s theme', (theme) => {
     act(() => useThemeStore.setState({ theme }));
     press('Control');
-    const painted = paintedText(theme === 'dark' ? palette.gray[12] : palette.gray[1]);
+    const painted = paintedText(tamaguiConfig.themes[theme].background.val);
     const captions = painted.filter(({ text }) => ['Esc', 'Ctrl', '|', '~'].includes(text));
     expect(captions).toHaveLength(4);
     expect(captions.filter(({ contrast }) => contrast < 4.5)).toEqual([]);

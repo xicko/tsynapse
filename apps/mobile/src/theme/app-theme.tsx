@@ -9,7 +9,7 @@ import { useThemeStore } from './theme-store';
 
 function navigationTheme(theme: ThemeName) {
   const base = theme === 'dark' ? DarkTheme : DefaultTheme;
-  const { background, color, borderColor, brand8 } = tamaguiConfig.themes[theme];
+  const { background, color, borderColor, accentText } = tamaguiConfig.themes[theme];
   return {
     ...base,
     colors: {
@@ -18,7 +18,7 @@ function navigationTheme(theme: ThemeName) {
       card: background.val,
       text: color.val,
       border: borderColor.val,
-      primary: brand8.val,
+      primary: accentText.val,
     },
   };
 }

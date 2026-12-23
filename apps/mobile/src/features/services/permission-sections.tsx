@@ -1,6 +1,5 @@
 import { Info } from '@tamagui/lucide-icons';
-import { Section } from '@tsynapse/ui';
-import { Button, YGroup } from 'tamagui';
+import { Group, Row, Section } from '@tsynapse/ui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
 import { openScreen } from './open-screen';
@@ -22,7 +21,7 @@ function MirrorSection({ services, state }: ServiceSectionProps) {
   const { mirrorAllowed, waitingNotifications } = state;
   return (
     <Section label="Send notifications of this phone to the hub">
-      <YGroup gap="$0.5">
+      <Group>
         <StatusRow
           label="Notification access"
           on={mirrorAllowed}
@@ -31,11 +30,9 @@ function MirrorSection({ services, state }: ServiceSectionProps) {
           {mirrorAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
         {mirrorAllowed ? null : (
-          <Button justify="flex-start" icon={Info} onPress={() => openScreen(services.openAppInfo)}>
-            App Info
-          </Button>
+          <Row title="App Info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
         )}
-      </YGroup>
+      </Group>
       {mirrorAllowed ? null : (
         <Hint>
           If Android calls this a restricted setting, open App Info, then the menu at the top right,
@@ -55,9 +52,11 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   };
   return (
     <Section label="Show notifications on this phone">
-      <StatusRow label="Notifications" on={notificationsAllowed} onPress={change}>
-        {notificationsAllowed ? 'Allowed' : 'Not allowed'}
-      </StatusRow>
+      <Group>
+        <StatusRow label="Notifications" on={notificationsAllowed} onPress={change}>
+          {notificationsAllowed ? 'Allowed' : 'Not allowed'}
+        </StatusRow>
+      </Group>
       {pushSetUp ? null : (
         <Hint>
           This build has no Firebase settings, so the hub cannot send messages to this phone.
@@ -72,13 +71,15 @@ function BatterySection({ services, state }: ServiceSectionProps) {
   const { openAppInfo, askForUnrestrictedBattery } = services;
   return (
     <Section label="Battery use">
-      <StatusRow
-        label="Battery use"
-        on={batteryUnrestricted}
-        onPress={() => openScreen(batteryUnrestricted ? openAppInfo : askForUnrestrictedBattery)}
-      >
-        {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
-      </StatusRow>
+      <Group>
+        <StatusRow
+          label="Battery use"
+          on={batteryUnrestricted}
+          onPress={() => openScreen(batteryUnrestricted ? openAppInfo : askForUnrestrictedBattery)}
+        >
+          {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
+        </StatusRow>
+      </Group>
       {batteryUnrestricted ? null : (
         <Hint>Android delays notifications and battery updates while the phone sleeps.</Hint>
       )}

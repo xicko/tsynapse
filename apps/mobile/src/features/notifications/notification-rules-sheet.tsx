@@ -1,8 +1,8 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, confirm } from '@tsynapse/ui';
+import { BottomSheet, Button, confirm } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
-import { Button, Spinner, Text, View, XStack, YGroup, YStack } from 'tamagui';
+import { Text, View, XStack, YGroup, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
@@ -37,28 +37,26 @@ function RuleRow({ rule, scope }: RuleRowProps) {
     if (agreed) mutate();
   };
   return (
-    <XStack bg="$color3" items="center" gap="$2" pl="$4" pr="$2" py="$2">
+    <XStack bg="$field" items="center" gap="$2" pl="$4" pr="$2" py="$2">
       <YStack flex={1} minW={0}>
         <Text>{rule.pattern}</Text>
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
         {error ? (
-          <Text role="alert" fontSize="$2" color="$red10">
+          <Text role="alert" fontSize="$2" color="$dangerText">
             {`Not deleted: ${failureMessage(error)}`}
           </Text>
         ) : null}
       </YStack>
       <Button
-        chromeless
+        look="ghost"
         width={44}
         height={44}
         p={0}
         aria-label={`Delete the rule for ${rule.pattern}`}
-        aria-busy={isPending}
-        aria-disabled={isPending}
-        disabled={isPending}
-        icon={isPending ? <Spinner size="small" color="$color" /> : Trash2}
+        busy={isPending}
+        icon={Trash2}
         onPress={() => void remove()}
       />
     </XStack>
@@ -74,7 +72,7 @@ function RuleList() {
       {(items) => (
         <SheetScroll>
           {items.length === 0 ? (
-            <Text color="$color10">
+            <Text color="$textMuted">
               Nothing is blocked. A rule keeps notifications of an app, or with a text, out of this
               list and off your devices.
             </Text>
@@ -90,11 +88,7 @@ function RuleList() {
             </YGroup>
           )}
           {hasNextPage ? (
-            <Button
-              disabled={isFetchingNextPage}
-              aria-busy={isFetchingNextPage}
-              onPress={() => void fetchNextPage()}
-            >
+            <Button busy={isFetchingNextPage} onPress={() => void fetchNextPage()}>
               Load more
             </Button>
           ) : null}
@@ -111,7 +105,7 @@ export function NotificationRulesSheet() {
         <RuleList />
       </View>
       <Button
-        themeInverse
+        look="primary"
         icon={Plus}
         onPress={() => void SheetManager.show('notification-rule-sheet')}
       >

@@ -1,9 +1,9 @@
 import { Upload } from '@tamagui/lucide-icons';
-import { showToast } from '@tsynapse/ui';
+import { Button, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, View, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { QueryList } from '@/queries/query-list';
 
@@ -59,7 +59,7 @@ export function FilesScreen() {
           width={48}
           height={48}
           p={0}
-          themeInverse
+          look="primary"
           icon={<Upload size={20} />}
           aria-label="Upload files"
           onPress={() => openUploadSheet()}

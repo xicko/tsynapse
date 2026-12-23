@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import { FolderDown, Share2 } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Button, Text } from 'tamagui';
+import { Text } from 'tamagui';
 
 import { downloadStore } from '../on-device/downloads';
 import type { DownloadRecord, Transfer } from './transfer';
@@ -49,7 +50,6 @@ export function DownloadActions({ transfer: { record } }: { readonly transfer: T
           icon={FolderDown}
           aria-label={`Save ${record.name} to a folder`}
           disabled={busy}
-          aria-disabled={busy}
           onPress={() => void act(saveToFolder)}
         >
           Save to a folder
@@ -60,7 +60,6 @@ export function DownloadActions({ transfer: { record } }: { readonly transfer: T
         icon={Share2}
         aria-label={`Open or share ${record.name}`}
         disabled={busy}
-        aria-disabled={busy}
         onPress={() => void act(share)}
       >
         Open or share
@@ -69,7 +68,7 @@ export function DownloadActions({ transfer: { record } }: { readonly transfer: T
         <Text
           role={outcome.failed ? 'alert' : 'status'}
           fontSize="$3"
-          color={outcome.failed ? '$red9' : '$color10'}
+          color={outcome.failed ? '$dangerText' : '$textMuted'}
         >
           {outcome.text}
         </Text>

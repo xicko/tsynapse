@@ -11,9 +11,9 @@ export function BottomBar({ children }: { readonly children: ReactNode }) {
       px="$4"
       pt="$3"
       pb={Math.max(insets.bottom, 12)}
-      bg="$background"
+      bg="$surface"
       borderTopWidth={1}
-      borderColor="$color3"
+      borderColor="$borderColor"
     >
       <YStack gap="$2" width="100%" maxW={readingWidth} self="center">
         {children}

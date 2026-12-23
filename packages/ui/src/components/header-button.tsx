@@ -1,5 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
-import { Button } from 'tamagui';
+import { Button } from './button';
 
 type HeaderButtonProps = {
   readonly label: string;

@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import type { Notification } from '@tsynapse/api';
 import { memo } from 'react';
-import { Button, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { exactTime, timeAgo } from '@/time/format-time';
 
@@ -30,13 +31,14 @@ export const NotificationRow = memo(function NotificationRow({
   return (
     <Button
       height="auto"
+      bg="$surface"
       py="$3"
       items="flex-start"
       gap="$1"
-      borderTopLeftRadius={first ? 8 : 0}
-      borderTopRightRadius={first ? 8 : 0}
-      borderBottomLeftRadius={last ? 8 : 0}
-      borderBottomRightRadius={last ? 8 : 0}
+      borderTopLeftRadius={first ? 16 : 0}
+      borderTopRightRadius={first ? 16 : 0}
+      borderBottomLeftRadius={last ? 16 : 0}
+      borderBottomRightRadius={last ? 16 : 0}
       icon={<AppIcon name={appName} url={iconUrl} />}
       onPress={() => onOpen(notification)}
     >
@@ -55,14 +57,14 @@ export const NotificationRow = memo(function NotificationRow({
           </Text>
         ) : null}
         {deviceName ? (
-          <Text color="$color9" text="left" numberOfLines={1}>
+          <Text color="$textMuted" text="left" numberOfLines={1}>
             {deviceName}
           </Text>
         ) : null}
-        <Text color="$color9" text="left" numberOfLines={1}>
+        <Text color="$textMuted" text="left" numberOfLines={1}>
           {appName}
         </Text>
-        <Text color="$color9" text="left">
+        <Text color="$textMuted" text="left">
           {`${exactTime(postedAt, now)} (${timeAgo(postedAt, now)})`}
         </Text>
       </YStack>

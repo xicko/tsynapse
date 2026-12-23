@@ -1,7 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { X } from '@tamagui/lucide-icons';
-import { confirm } from '@tsynapse/ui';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Button, confirm } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/features/agents/time';
 import { revealHidden } from '@/features/agents/text/plain-text';
@@ -59,7 +59,7 @@ export function TerminalRow({
         px="$3"
         py="$2"
         justify="flex-start"
-        themeInverse={active}
+        look={active ? 'selected' : 'secondary'}
         aria-label={`${computer}, ${details}`}
         aria-current={active ? 'true' : undefined}
         onPress={onShow}
@@ -68,7 +68,7 @@ export function TerminalRow({
           <Text fontWeight="600" text="left" numberOfLines={1}>
             {computer}
           </Text>
-          <Text fontSize="$2" color="$color10" text="left" numberOfLines={2}>
+          <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={2}>
             {details}
           </Text>
         </YStack>
@@ -78,9 +78,9 @@ export function TerminalRow({
         height="auto"
         minH={52}
         p={0}
-        icon={closing.isPending ? <Spinner size="small" color="$color" /> : X}
+        icon={X}
         aria-label={`Close the terminal on ${computer}, ${since}`}
-        aria-busy={closing.isPending}
+        busy={closing.isPending}
         onPress={() => void close()}
       />
     </XStack>

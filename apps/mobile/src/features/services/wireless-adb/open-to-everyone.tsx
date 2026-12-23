@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import { Lock, Unplug, X } from '@tamagui/lucide-icons';
-import { Button, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import type { HubPortState } from './hub-port';
 import type { RootChange } from './wireless-adb-state';
@@ -13,7 +14,7 @@ type OpenToEveryoneProps = {
 
 function Explanation({ children }: { readonly children: string }) {
   return (
-    <Text fontSize="$2" color="$color11">
+    <Text fontSize="$2" color="$color">
       {children}
     </Text>
   );
@@ -22,8 +23,8 @@ function Explanation({ children }: { readonly children: string }) {
 export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProps) {
   const isUsed = hub.port === port;
   return (
-    <YStack role="alert" gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$red8">
-      <Text fontWeight="600" color="$red10">{`Port ${port} is open to every network`}</Text>
+    <YStack role="alert" gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$dangerBorder">
+      <Text fontWeight="600" color="$dangerText">{`Port ${port} is open to every network`}</Text>
       <Explanation>
         Something else on this phone opened it, for example a Magisk module, or the limit was lost.
         Every network this phone joins and every app on it can reach ADB.

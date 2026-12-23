@@ -1,15 +1,16 @@
 import { Check, X } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
+  Button,
+  type Choice,
   ChoiceGroup,
   MultiChoiceGroup,
   PlatformIcon,
   TextField,
-  type Choice,
 } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Button, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
@@ -101,7 +102,7 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
       </SheetScroll>
       <XStack gap="$3">
         <Button onPress={() => setFilter(noFilter)}>Reset</Button>
-        <Button flex={1} themeInverse icon={Check} onPress={apply}>
+        <Button flex={1} look="primary" icon={Check} onPress={apply}>
           Apply
         </Button>
       </XStack>

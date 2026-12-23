@@ -1,9 +1,9 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
 import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
-import { Button, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { ListFooter } from '@/queries/query-list';
@@ -43,7 +43,7 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
   const now = useNow(minute);
   if (row.kind === 'heading') {
     return (
-      <Text role="heading" fontSize="$3" color="$color9" mt="$2">
+      <Text role="heading" fontSize="$3" color="$textMuted" mt="$2">
         {row.title}
       </Text>
     );
@@ -67,9 +67,9 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
 
 function StartBar() {
   return (
-    <YStack px="$3" py="$2" bg="$background" borderTopWidth={1} borderColor="$color3">
+    <YStack px="$3" py="$2" bg="$background" borderTopWidth={1} borderColor="$borderColor">
       <Button
-        themeInverse
+        look="primary"
         icon={Plus}
         width="100%"
         maxW={420}

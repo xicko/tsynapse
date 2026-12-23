@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
-import { Button, XStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { activeFilters, noFilter, type NotificationFilter } from './notification-filter';
 
@@ -30,7 +31,7 @@ export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersPro
             </Button.Text>
           </Button>
         ))}
-        <Button chromeless px="$3" onPress={() => onChange(noFilter)}>
+        <Button look="ghost" px="$3" onPress={() => onChange(noFilter)}>
           Clear all
         </Button>
       </XStack>

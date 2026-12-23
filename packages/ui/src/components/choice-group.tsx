@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
+import { Button } from './button';
 
 export type Choice<Value> = {
   readonly value: Value;
@@ -44,7 +45,7 @@ function ChoiceButtons<Value extends string | number>({
   const note = error ?? hint;
   return (
     <YStack role={role === 'radio' ? 'radiogroup' : 'group'} aria-label={label} gap="$2">
-      <Text fontSize="$3" color="$color9">
+      <Text fontSize="$3" color="$textMuted">
         {label}
       </Text>
       <XStack flexWrap="wrap" gap="$2">
@@ -56,9 +57,9 @@ function ChoiceButtons<Value extends string | number>({
               role={role}
               aria-checked={selected}
               aria-label={name}
-              aria-disabled={disabled}
+
               disabled={disabled}
-              themeInverse={selected}
+              look={selected ? 'selected' : 'secondary'}
               height="auto"
               minH={44}
               maxW="100%"
@@ -74,7 +75,11 @@ function ChoiceButtons<Value extends string | number>({
         })}
       </XStack>
       {note ? (
-        <Text fontSize="$2" role={error ? 'alert' : undefined} color={error ? '$red9' : '$color9'}>
+        <Text
+          fontSize="$2"
+          role={error ? 'alert' : undefined}
+          color={error ? '$dangerText' : '$textMuted'}
+        >
           {note}
         </Text>
       ) : null}

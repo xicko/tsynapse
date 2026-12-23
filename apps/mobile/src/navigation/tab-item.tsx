@@ -1,4 +1,3 @@
-import { palette } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import Animated, {
   withTiming,
@@ -51,14 +50,9 @@ function WaitingBadge({ count }: { readonly count: number }) {
       rounded={9}
       items="center"
       justify="center"
-      bg={palette.red[9]}
+      bg="$danger"
     >
-      <Text
-        fontSize={11}
-        maxFontSizeMultiplier={largestBadgeScale}
-        fontWeight="700"
-        color={palette.gray[1]}
-      >
+      <Text fontSize={11} maxFontSizeMultiplier={largestBadgeScale} fontWeight="700" color="$white">
         {count > mostShown ? `${mostShown}+` : count}
       </Text>
     </View>
@@ -86,7 +80,7 @@ export function TabItem({
       onPress={onPress}
     >
       <View>
-        {active ? <Icon /> : <Icon strokeWidth={1.3} color="$color8" />}
+        {active ? <Icon color="$accentText" /> : <Icon strokeWidth={1.3} color="$textFaint" />}
         <WaitingBadge count={waiting} />
       </View>
       {active ? (

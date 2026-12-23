@@ -1,10 +1,10 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { EmptyState, PlatformIcon } from '@tsynapse/ui';
+import { Button, EmptyState, PlatformIcon } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, SizableText, Tabs, Text, View, XStack } from 'tamagui';
+import { SizableText, Tabs, Text, View, XStack } from 'tamagui';
 
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
@@ -33,7 +33,7 @@ function findSelected(devices: readonly Device[], chosenId: string | null): Devi
 function DeviceSelector({ selected }: { readonly selected: Device | undefined }) {
   return (
     <Button
-      chromeless
+      look="ghost"
       rounded={0}
       height={48}
       borderBottomWidth={1}
@@ -92,7 +92,7 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
               bg="$background"
               pressStyle={{ bg: '$backgroundPress' }}
               borderBottomWidth={section === value ? 2 : 0}
-              borderBottomColor="$color12"
+              borderBottomColor="$accentText"
             >
               <SizableText>{title}</SizableText>
             </Tabs.Tab>

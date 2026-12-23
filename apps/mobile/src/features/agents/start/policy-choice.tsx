@@ -25,7 +25,7 @@ export function PolicyChoice({ policy, onChange }: PolicyChoiceProps) {
           />
         ))}
       </YStack>
-      <Text fontSize="$2" color="$color9">
+      <Text fontSize="$2" color="$textMuted">
         What you allowed in the settings of the agent on that computer does not ask, unless it may
         only read.
       </Text>

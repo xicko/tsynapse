@@ -1,9 +1,9 @@
 import type { Device } from '@tsynapse/api';
 import { SlidersHorizontal } from '@tamagui/lucide-icons';
-import { PlatformIcon } from '@tsynapse/ui';
+import { Button, PlatformIcon } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, H4, ScrollView, Text, XStack, YStack } from 'tamagui';
+import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { BatteryBar } from './battery-bar';
 import { CopyButton } from './copy-button';
@@ -23,7 +23,7 @@ function RawDevice({ device }: DeviceProps) {
   return (
     <YStack gap="$3">
       <CopyButton label="Copy" text={text} />
-      <Text fontSize="$2" color="$color11" select="text">
+      <Text fontSize="$2" color="$color" select="text">
         {text}
       </Text>
     </YStack>
@@ -92,7 +92,7 @@ export function DeviceDetails({ device }: DeviceProps) {
           <PlatformIcon platform={device.os} size={28} />
           <YStack flex={1}>
             <H4 numberOfLines={2}>{device.displayName}</H4>
-            <Text fontSize="$2" color="$color10" numberOfLines={1}>
+            <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
               {ownerOf(device)}
             </Text>
           </YStack>

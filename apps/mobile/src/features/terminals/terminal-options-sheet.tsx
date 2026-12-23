@@ -1,10 +1,9 @@
 import { AArrowDown, AArrowUp, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Section } from '@tsynapse/ui';
+import { BottomSheet, Button, Section, SwitchRow } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
-import { SwitchRow } from '@/features/settings/switch-row';
 import { showFailure } from '@/hub/show-failure';
 
 import { canDetectScreenReader } from './pane/use-screen-reader';
@@ -68,7 +67,6 @@ function ScreenReader() {
       <SwitchRow
         label="Read the output to a screen reader"
         value={screenReader}
-        saving={false}
         onChange={setScreenReader}
       />
     </Section>
@@ -90,7 +88,7 @@ function Shortcuts() {
       {shortcutsHere().map(([action, keys]) => (
         <XStack key={keys} justify="space-between" gap="$3">
           <Text shrink={1}>{action}</Text>
-          <Text color="$color10">{keys}</Text>
+          <Text color="$textMuted">{keys}</Text>
         </XStack>
       ))}
     </Section>
@@ -107,7 +105,7 @@ function CloseTerminal({ terminalId, computer }: OptionsRequest) {
     });
   };
   return (
-    <Button icon={Trash2} aria-busy={closing.isPending} onPress={() => void close()}>
+    <Button icon={Trash2} busy={closing.isPending} onPress={() => void close()}>
       {closing.isPending ? 'Closing…' : 'Close the terminal'}
     </Button>
   );

@@ -11,23 +11,23 @@ export function TextField({ label, hint, error, ...input }: TextFieldProps) {
   const id = useId();
   return (
     <YStack gap="$2">
-      <Text fontSize="$3" color="$color9">
+      <Text fontSize="$3" color="$textMuted">
         {label}
       </Text>
       <Input
         borderWidth={1}
-        borderColor={error ? '$red9' : '$borderColor'}
+        borderColor={error ? '$danger' : '$borderColor'}
         {...input}
         aria-label={label}
         aria-invalid={error !== undefined}
         aria-describedby={error || hint ? id : undefined}
       />
       {error ? (
-        <Text id={id} role="alert" fontSize="$2" color="$red9">
+        <Text id={id} role="alert" fontSize="$2" color="$dangerText">
           {error}
         </Text>
       ) : hint ? (
-        <Text id={id} fontSize="$2" color="$color9">
+        <Text id={id} fontSize="$2" color="$textMuted">
           {hint}
         </Text>
       ) : null}

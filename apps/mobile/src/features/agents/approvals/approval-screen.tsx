@@ -1,8 +1,9 @@
+import { Button } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Button, Text, View, YStack } from 'tamagui';
+import { Text, View, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { QueryView } from '@/queries/query-view';
@@ -33,12 +34,12 @@ function Request({ summary }: { readonly summary: string }) {
   const size = requestSize(summary);
   return (
     <YStack gap="$2">
-      <Text role="heading" fontSize="$3" color="$color9">
+      <Text role="heading" fontSize="$3" color="$textMuted">
         {size ? `The whole request, ${size}` : 'The whole request'}
       </Text>
-      <YStack p="$3" rounded="$4" bg="$color2" borderWidth={1} borderColor="$borderColor">
+      <YStack p="$3" rounded="$4" bg="$surface" borderWidth={1} borderColor="$borderColor">
         {summary === '' ? (
-          <Text color="$color10">The request has no arguments.</Text>
+          <Text color="$textMuted">The request has no arguments.</Text>
         ) : (
           inParts(summary).map((part, index) => (
             <PlainText key={index} code fontSize="$2">

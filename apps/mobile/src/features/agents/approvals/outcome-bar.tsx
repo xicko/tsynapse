@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { router } from 'expo-router';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { approvalHref } from '../agent-routes';
 import { BottomBar } from '../bottom-bar';
@@ -33,12 +34,12 @@ export function OutcomeBar({ approval, tooLate }: OutcomeBarProps) {
       <YStack role="status" gap="$1">
         <Text fontWeight="600">{outcomeOf(approval, device)}</Text>
         {showReason ? (
-          <PlainText fontSize="$2" color="$color10">
+          <PlainText fontSize="$2" color="$textMuted">
             {approval.reason ?? ''}
           </PlainText>
         ) : null}
         {approval.decidedAt ? (
-          <Text fontSize="$2" color="$color9">
+          <Text fontSize="$2" color="$textMuted">
             {`At ${clockTime(approval.decidedAt)}`}
           </Text>
         ) : null}

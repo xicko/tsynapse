@@ -1,8 +1,8 @@
 import type { Note } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
-import { confirm } from '@tsynapse/ui';
+import { Button, confirm } from '@tsynapse/ui';
 import { memo, useState } from 'react';
-import { Button, Spinner, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { exactTime } from '@/time/format-time';
@@ -42,12 +42,12 @@ export const NoteRow = memo(function NoteRow({ note, own, now }: NoteRowProps) {
           flex={1}
           numberOfLines={1}
           fontSize="$1"
-          color={own ? '$brand9' : '$color9'}
+          color={own ? '$accentText' : '$textMuted'}
           fontWeight={own ? '700' : '400'}
         >
           {firstLabel(deviceName)}
         </Text>
-        <Text fontSize="$1" color="$color9">
+        <Text fontSize="$1" color="$textMuted">
           {exactTime(createdAt, now)}
         </Text>
       </XStack>
@@ -56,19 +56,17 @@ export const NoteRow = memo(function NoteRow({ note, own, now }: NoteRowProps) {
       </Text>
       <XStack justify="flex-end" flexWrap="wrap" gap="$2">
         {long ? (
-          <Button chromeless aria-expanded={open} onPress={() => setOpen(!open)}>
+          <Button look="ghost" aria-expanded={open} onPress={() => setOpen(!open)}>
             {open ? 'Show less' : 'Show all'}
           </Button>
         ) : null}
         <Button
-          chromeless
+          look="ghost"
           width={44}
           p={0}
           aria-label="Delete note"
-          aria-busy={isPending}
-          aria-disabled={isPending}
-          disabled={isPending}
-          icon={isPending ? <Spinner size="small" color="$color" /> : Trash2}
+          busy={isPending}
+          icon={Trash2}
           onPress={() => void remove()}
         />
         <CopyButton label="Copy all" text={body} />

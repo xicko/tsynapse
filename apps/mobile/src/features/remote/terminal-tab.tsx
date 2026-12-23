@@ -1,8 +1,9 @@
+import { Button } from '@tsynapse/ui';
 import { Send, Trash2 } from '@tamagui/lucide-icons';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Button, Input, Text, View, XStack, YStack } from 'tamagui';
+import { Input, Text, View, XStack, YStack } from 'tamagui';
 
 import { Problem } from '@/features/devices/problem';
 
@@ -74,7 +75,7 @@ export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
           ))}
           {runs.length > 0 ? null : (
             <View flex={1} items="center" justify="center" py="$8">
-              <Text text="center" color="$color10">
+              <Text text="center" color="$textMuted">
                 No output yet. Start by sending a command.
               </Text>
             </View>

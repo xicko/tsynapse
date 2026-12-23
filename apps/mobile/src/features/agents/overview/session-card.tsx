@@ -1,4 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
+import { Badge } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, XStack } from 'tamagui';
 
@@ -32,12 +33,8 @@ export function SessionCard({ session, computer, news, now }: SessionCardProps) 
       <XStack justify="space-between" items="center" gap="$3">
         <SessionState state={state} />
         <XStack items="center" gap="$2" shrink={1}>
-          {news ? (
-            <Text fontSize="$1" fontWeight="600" color="$white" bg="$blue8" px="$2" rounded="$3">
-              New
-            </Text>
-          ) : null}
-          <Text fontSize="$2" color="$color9">
+          {news ? <Badge tone="accent">New</Badge> : null}
+          <Text fontSize="$2" color="$textMuted">
             {when}
           </Text>
         </XStack>
@@ -45,15 +42,15 @@ export function SessionCard({ session, computer, news, now }: SessionCardProps) 
       <Text fontWeight="600" numberOfLines={2}>
         {revealHidden(title)}
       </Text>
-      <Text fontSize="$2" color="$color10" numberOfLines={2}>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
         {revealHidden(prompt.slice(0, promptPreview).trim())}
       </Text>
       {failure ? (
-        <Text fontSize="$2" color="$red10" numberOfLines={3}>
+        <Text fontSize="$2" color="$dangerText" numberOfLines={3}>
           {revealHidden(failure)}
         </Text>
       ) : null}
-      <Text fontSize="$2" color="$color9" numberOfLines={1}>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
         {place}
       </Text>
     </CardButton>

@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { Button, Input, Spinner, Text, XGroup, YStack } from 'tamagui';
+import { Input, Text, XGroup, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 
@@ -49,7 +50,7 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
   return (
     <YStack gap="$2">
       {problem ? (
-        <Text role="alert" fontSize="$2" color="$red9">
+        <Text role="alert" fontSize="$2" color="$dangerText">
           {problem}
         </Text>
       ) : null}
@@ -62,7 +63,7 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
           maxH={tallest}
           py="$3"
           borderWidth={1}
-          borderColor={problem ? '$red9' : '$borderColor'}
+          borderColor={problem ? '$danger' : '$borderColor'}
           placeholder="Message…"
           aria-label="Message"
           aria-invalid={problem !== undefined}
@@ -81,9 +82,7 @@ export function NoteComposer({ onSent }: { readonly onSent: () => void }) {
           borderLeftWidth={0}
           borderColor="$borderColor"
           disabled={blocked}
-          aria-disabled={blocked}
-          aria-busy={isPending}
-          icon={isPending ? <Spinner size="small" color="$color" /> : undefined}
+          busy={isPending}
           onPress={send}
         >
           {isPending ? 'Sending…' : 'Send'}

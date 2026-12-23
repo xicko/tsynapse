@@ -1,5 +1,6 @@
+import { Card, Section } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Separator, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack } from 'tamagui';
 
 import { CopyButton } from './copy-button';
 
@@ -10,13 +11,11 @@ type FactSectionProps = {
 
 export function FactSection({ title, children }: FactSectionProps) {
   return (
-    <YStack gap="$2">
-      <Text role="heading" fontSize="$3" fontWeight="700" letterSpacing={1} color="$color10">
-        {title.toUpperCase()}
-      </Text>
-      <Separator />
-      <YStack gap="$1">{children}</YStack>
-    </YStack>
+    <Section label={title}>
+      <Card py="$2" gap="$1">
+        {children}
+      </Card>
+    </Section>
   );
 }
 
@@ -29,7 +28,7 @@ type FactRowProps = {
 export function FactRow({ label, value, canCopy = false }: FactRowProps) {
   return (
     <XStack items="center" gap="$2" minH={canCopy ? 44 : 28}>
-      <Text flex={1} fontSize="$3" color="$color9">
+      <Text flex={1} fontSize="$3" color="$textMuted">
         {label}
       </Text>
       <Text flex={2} fontSize="$3" fontWeight="500" text="right" select="text">

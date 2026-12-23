@@ -17,8 +17,13 @@ export function ProgressBar({ label, percent, quiet = false }: ProgressBarProps)
       aria-valuemax={100}
       aria-valuenow={percent}
     >
-      <View height={6} rounded={3} overflow="hidden" bg="$color4">
-        <View height={6} rounded={3} width={`${percent}%`} bg={quiet ? '$color8' : '$brand8'} />
+      <View height={6} rounded={3} overflow="hidden" bg="$control">
+        <View
+          height={6}
+          rounded={3}
+          width={`${percent}%`}
+          bg={quiet ? '$borderStrong' : '$accent'}
+        />
       </View>
     </Group>
   );

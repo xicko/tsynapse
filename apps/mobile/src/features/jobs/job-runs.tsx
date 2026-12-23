@@ -20,16 +20,16 @@ function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
   const { label, color } = runState(run);
   const facts = [triggers[run.trigger], runLength(run)].filter(Boolean).join(' · ');
   return (
-    <YStack bg="$color3" px="$4" py="$3" gap="$1">
+    <YStack bg="$field" px="$4" py="$3" gap="$1">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
         <Text fontWeight="600" color={color}>
           {label}
         </Text>
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {facts}
         </Text>
       </XStack>
-      <Text fontSize="$2" color="$color9">
+      <Text fontSize="$2" color="$textMuted">
         {`${exactTime(run.startedAt, now)} (${timeAgo(run.startedAt, now)})`}
       </Text>
       {run.message ? <Text select="text">{run.message}</Text> : null}
@@ -69,7 +69,7 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
       ListHeaderComponent={
         <YStack gap="$3" pb="$3">
           {header}
-          <Text role="heading" color="$color9">
+          <Text role="heading" color="$textMuted">
             History
           </Text>
           {problem ? (
@@ -81,7 +81,11 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
         </YStack>
       }
       ListEmptyComponent={
-        isPending && !problem ? <Spinner color="$color" /> : <Text color="$color10">{nothing}</Text>
+        isPending && !problem ? (
+          <Spinner color="$color" />
+        ) : (
+          <Text color="$textMuted">{nothing}</Text>
+        )
       }
       ListFooterComponent={
         <ListFooter

@@ -1,6 +1,6 @@
 import { FolderOpen, Pause, Play, RotateCcw, X } from '@tamagui/lucide-icons';
-import { Card, confirm, showToast } from '@tsynapse/ui';
-import { Button, XStack } from 'tamagui';
+import { Button, Card, confirm, showToast } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
 import { chooseFiles } from '../on-device/sources';
@@ -94,7 +94,7 @@ function PauseButton({ transfer }: { readonly transfer: Transfer }) {
   if (isRunning(transfer)) {
     return (
       <Button
-        chromeless
+        look="ghost"
         width={44}
         p={0}
         icon={Pause}
@@ -106,7 +106,7 @@ function PauseButton({ transfer }: { readonly transfer: Transfer }) {
   if (transfer.phase.name !== 'paused') return null;
   return (
     <Button
-      chromeless
+      look="ghost"
       width={44}
       p={0}
       icon={Play}
@@ -130,7 +130,7 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
         <XStack>
           <PauseButton transfer={transfer} />
           <Button
-            chromeless
+            look="ghost"
             width={44}
             p={0}
             icon={X}

@@ -1,9 +1,9 @@
 import type { Device } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet } from '@tsynapse/ui';
+import { BottomSheet, Button } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
 import { ScrollView, SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
-import { Button, H6, Text, XStack, YGroup, YStack } from 'tamagui';
+import { H6, Text, XStack, YGroup, YStack } from 'tamagui';
 
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
@@ -44,7 +44,7 @@ function DeviceOption({ device, chosen }: DeviceOptionProps) {
       height="auto"
       minH={44}
       py="$3"
-      themeInverse={selected}
+      look={selected ? 'selected' : 'secondary'}
       role="radio"
       aria-checked={selected}
       aria-label={`${device.displayName}, ${status}`}

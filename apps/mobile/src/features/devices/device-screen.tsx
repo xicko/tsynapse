@@ -1,7 +1,7 @@
 import { ApiError } from '@tsynapse/api';
-import { EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
 

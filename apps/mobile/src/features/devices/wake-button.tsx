@@ -1,8 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Power } from '@tamagui/lucide-icons';
-import { showToast } from '@tsynapse/ui';
-import { Button, Spinner, YStack } from 'tamagui';
+import { Row, showToast } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
@@ -46,17 +46,14 @@ export function WakeButton({ device: { id, displayName }, onWoken }: WakeButtonP
   };
 
   return (
-    <YStack gap="$1">
-      <Button
-        justify="flex-start"
-        icon={waking ? <Spinner size="small" color="$color" /> : Power}
-        disabled={waking}
-        aria-disabled={waking}
-        aria-busy={waking}
+    <YStack>
+      <Row
+        title={waking ? 'Waking…' : 'Wake on LAN'}
+        icon={Power}
+        busy={waking}
+        trailing={null}
         onPress={wake}
-      >
-        {waking ? 'Waking…' : 'Wake on LAN'}
-      </Button>
+      />
       <Problem message={error ? failureMessage(error) : undefined} />
     </YStack>
   );

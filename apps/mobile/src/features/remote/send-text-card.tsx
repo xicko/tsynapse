@@ -1,8 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Keyboard } from '@tamagui/lucide-icons';
-import { TextField } from '@tsynapse/ui';
+import { Button, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Button, Spinner } from 'tamagui';
 
 import { useDeviceInput } from './device-input';
 import { createSecret } from './secret';
@@ -45,13 +44,7 @@ export function SendTextCard({ device }: { readonly device: Device }) {
         autoComplete="off"
         autoCapitalize="none"
       />
-      <Button
-        disabled={busy || text === ''}
-        aria-disabled={busy || text === ''}
-        aria-busy={busy}
-        icon={busy ? <Spinner size="small" color="$color" /> : undefined}
-        onPress={submit}
-      >
+      <Button disabled={busy || text === ''} busy={busy} onPress={submit}>
         {busy ? 'Sending…' : 'Type'}
       </Button>
     </ToolCard>

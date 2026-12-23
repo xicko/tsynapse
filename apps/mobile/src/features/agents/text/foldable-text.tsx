@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
-import { Button, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { fold, type FoldedText } from './plain-text';
 import { PlainText } from './plain-text-view';
@@ -33,10 +34,10 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
       </PlainText>
       {folded.hiddenCharacters > 0 ? (
         <Button
-          chromeless
+          look="ghost"
           px="$2"
           ml="$-2"
-          color="$color10"
+          color="$textMuted"
           aria-expanded={unfolded}
           onPress={() => toggle(id)}
         >

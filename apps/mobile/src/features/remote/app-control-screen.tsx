@@ -1,11 +1,11 @@
 import type { Device } from '@tsynapse/api';
 import { ExternalLink, Info, RefreshCcw, SlidersHorizontal } from '@tamagui/lucide-icons';
-import { EmptyState, PlatformIcon, Section } from '@tsynapse/ui';
+import { Button, EmptyState, PlatformIcon, Section } from '@tsynapse/ui';
 import { reloadAppAsync } from 'expo';
 import { router } from 'expo-router';
 import { Linking, Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, ScrollView, Text, XStack, YGroup, YStack } from 'tamagui';
+import { ScrollView, Text, XStack, YGroup, YStack } from 'tamagui';
 
 import { BatteryBar } from '@/features/devices/battery-bar';
 import { ConfigSwitches } from '@/features/devices/config-switches';
@@ -31,7 +31,7 @@ function ThisDevice({ device }: { readonly device: Device }) {
             <Text fontWeight="600" numberOfLines={1}>
               {device.displayName}
             </Text>
-            <Text fontSize="$2" color="$color9">
+            <Text fontSize="$2" color="$textMuted">
               {mainAddress(device)}
             </Text>
           </YStack>

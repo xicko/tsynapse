@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import { FolderInput } from '@tamagui/lucide-icons';
-import { Button, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 

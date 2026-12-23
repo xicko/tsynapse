@@ -120,7 +120,7 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
           onChange={(timeZone) => change({ timeZone }, 'timeZone')}
         />
         {runs ? (
-          <Text role="status" color="$color10">
+          <Text role="status" color="$textMuted">
             {runs}
           </Text>
         ) : null}

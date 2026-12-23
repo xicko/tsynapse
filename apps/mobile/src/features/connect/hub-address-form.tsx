@@ -1,6 +1,6 @@
-import { TextField } from '@tsynapse/ui';
+import { Button, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Button, Spinner, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { useHubCheck } from './use-hub-check';
 
@@ -37,14 +37,7 @@ export function HubAddressForm({ submitLabel, onConnected }: HubAddressFormProps
         autoComplete="off"
         autoCapitalize="none"
       />
-      <Button
-        themeInverse
-        disabled={checking}
-        aria-disabled={checking}
-        aria-busy={checking}
-        icon={checking ? <Spinner color="$color" /> : undefined}
-        onPress={() => void submit()}
-      >
+      <Button look="primary" busy={checking} onPress={() => void submit()}>
         {checking ? 'Checking…' : submitLabel}
       </Button>
     </YStack>

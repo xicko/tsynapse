@@ -32,9 +32,11 @@ export function FileCard({ file, now }: FileCardProps) {
           grow={1}
           p="$3"
           gap="$3"
-          rounded={8}
-          bg={pressed ? '$color4' : '$color2'}
-          hoverStyle={{ bg: '$color3' }}
+          rounded="$5"
+          borderWidth={1}
+          borderColor="$borderColor"
+          bg={pressed ? '$surfacePress' : '$surface'}
+          hoverStyle={{ bg: '$surfaceHover' }}
         >
           <FileBadge name={name} mediaType={mediaType} />
           <YStack gap="$1">
@@ -42,7 +44,7 @@ export function FileCard({ file, now }: FileCardProps) {
               {name}
             </Text>
             {expiry ? (
-              <Text text="left" fontSize="$2" fontWeight="500" color="$red9">
+              <Text text="left" fontSize="$2" fontWeight="500" color="$dangerText">
                 {expiry}
               </Text>
             ) : null}
@@ -51,10 +53,10 @@ export function FileCard({ file, now }: FileCardProps) {
                 {delivery}
               </Text>
             ) : null}
-            <Text text="left" fontSize="$3" color="$color9" numberOfLines={1}>
+            <Text text="left" fontSize="$3" color="$textMuted" numberOfLines={1}>
               {size}
             </Text>
-            <Text text="left" fontSize="$2" color="$color9" numberOfLines={2}>
+            <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={2}>
               {`${exactTime(createdAt, now)} (${added})`}
             </Text>
           </YStack>

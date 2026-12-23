@@ -38,10 +38,10 @@ export function ApprovalCard({ approval }: { readonly approval: AgentApproval })
         {fold(approval.summary, preview).shown}
       </PlainText>
       <XStack justify="space-between" items="center" gap="$3">
-        <Text fontSize="$2" color="$color9" numberOfLines={1} shrink={1}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1}>
           {place}
         </Text>
-        <Text fontSize="$2" fontWeight="600" color="$orange9">
+        <Text fontSize="$2" fontWeight="600" color="$warningText">
           Review
         </Text>
       </XStack>

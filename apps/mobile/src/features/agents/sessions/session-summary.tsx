@@ -1,7 +1,8 @@
+import { Button } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { readingWidth } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
@@ -39,10 +40,10 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
   const place = `${computer} · ${folderName(session.directory)}`;
   const action = open ? 'Hide the details' : 'Show the details';
   return (
-    <YStack borderBottomWidth={1} borderColor="$color3">
+    <YStack borderBottomWidth={1} borderColor="$borderColor">
       <YStack width="100%" maxW={readingWidth + 32} self="center">
         <Button
-          chromeless
+          look="ghost"
           height="auto"
           minH={44}
           px="$4"
@@ -53,7 +54,7 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
             <SessionState state={session.state} />
-            <Text flex={1} minW={0} text="left" fontSize="$2" color="$color9" numberOfLines={1}>
+            <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
               {place}
             </Text>
             <Chevron size={18} />

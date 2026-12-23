@@ -120,16 +120,16 @@ describe('details', () => {
   test('show at once what the list knew, formatted, with the raw answer on request', async () => {
     hub.answer('get', '/devices/{deviceId}', () => new Promise<never>(() => undefined));
     await openPhone();
-    expect(screen.getByText('NETWORK')).toBeOnTheScreen();
+    expect(screen.getByText('Network')).toBeOnTheScreen();
     expect(screen.getByText('2001:db8::10')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Copy ADB' })).toBeOnTheScreen();
     expect(screen.queryByText(/"displayName"/)).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Show raw' }));
     expect(screen.getByText(/"displayName": "phone"/)).toBeOnTheScreen();
-    expect(screen.queryByText('NETWORK')).toBeNull();
+    expect(screen.queryByText('Network')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Show formatted' }));
-    expect(screen.getByText('NETWORK')).toBeOnTheScreen();
+    expect(screen.getByText('Network')).toBeOnTheScreen();
   });
 
   test('open from a direct link and follow the events of that device', async () => {

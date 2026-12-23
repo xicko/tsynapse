@@ -1,8 +1,7 @@
-import { Section } from '@tsynapse/ui';
-import { YGroup } from 'tamagui';
+import { Group, Section, SwitchRow } from '@tsynapse/ui';
 
 import type { ServiceSectionProps } from './permission-sections';
-import { Hint, SwitchRow } from './service-rows';
+import { Hint } from './service-rows';
 
 function connectionHint(on: boolean, canConnect: boolean): string {
   if (!canConnect)
@@ -16,10 +15,10 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
   const { connectionService, connectionNotices, tailscaleInstalled } = state;
   return (
     <Section label="Connection service">
-      <YGroup gap="$0.5">
+      <Group>
         <SwitchRow
           label="Keep this phone connected"
-          on={connectionService}
+          value={connectionService}
           onChange={(on) => {
             services.setConnectionService(on);
             onChanged();
@@ -28,14 +27,14 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
         {connectionService ? (
           <SwitchRow
             label="Tell me when the hub is lost"
-            on={connectionNotices}
+            value={connectionNotices}
             onChange={(on) => {
               services.setConnectionNotices(on);
               onChanged();
             }}
           />
         ) : null}
-      </YGroup>
+      </Group>
       <Hint>{connectionHint(connectionService, tailscaleInstalled)}</Hint>
     </Section>
   );

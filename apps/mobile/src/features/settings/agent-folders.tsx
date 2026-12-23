@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import { FolderPlus, X } from '@tamagui/lucide-icons';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 
@@ -20,7 +21,7 @@ export function AgentFolders({ shell, folders }: AgentFoldersProps) {
             {folder}
           </Text>
           <Button
-            chromeless
+            look="ghost"
             icon={X}
             aria-label={`Remove ${folder}`}
             disabled={busy}

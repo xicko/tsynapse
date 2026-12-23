@@ -41,8 +41,8 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
 const hasProblem = ({ state }: ProgramStatus) => state === 'unlinked' || state === 'stopped';
 
 function colorOf(status: ProgramStatus) {
-  if (status.state === 'linked') return '$green10';
-  return hasProblem(status) ? '$red10' : '$color10';
+  if (status.state === 'linked') return '$successText';
+  return hasProblem(status) ? '$dangerText' : '$textMuted';
 }
 
 type StatusProps = { readonly status: ProgramStatus; readonly missing?: readonly Lack[] };
@@ -61,7 +61,7 @@ export function NewsProblem({ status }: { readonly status: ProgramStatus }) {
 
 function Lacks({ label, lacks }: { readonly label: string; readonly lacks: readonly Lack[] }) {
   return lacks.map(({ capability, reason }) => (
-    <Text key={capability} fontSize="$2" color="$color10" style={{ overflowWrap: 'anywhere' }}>
+    <Text key={capability} fontSize="$2" color="$textMuted" style={{ overflowWrap: 'anywhere' }}>
       {`${label}: ${nameOf(capability)}. ${reason}`}
     </Text>
   ));

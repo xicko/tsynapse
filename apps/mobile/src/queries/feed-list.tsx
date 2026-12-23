@@ -1,8 +1,8 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Button, View } from 'tamagui';
+import { View } from 'tamagui';
 
 import type { FeedItem } from './feed-pages';
 import { ListFooter } from './query-list';
@@ -89,7 +89,7 @@ export function FeedList<Item extends FeedItem>({
       >
         {waiting > 0 ? (
           <Button
-            themeInverse
+            look="primary"
             rounded={22}
             icon={upwards ? ArrowDown : ArrowUp}
             onPress={feed.showNewest}

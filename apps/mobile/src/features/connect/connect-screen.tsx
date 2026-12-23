@@ -50,7 +50,7 @@ export function ConnectScreen() {
         <YStack width="100%" maxW={480} p="$5" gap="$5">
           <YStack gap="$2">
             <H4>Connect to your hub</H4>
-            <Text color="$color10">
+            <Text color="$textMuted">
               tsynapse talks to one hub on your tailnet. Connect this device to Tailscale first.
             </Text>
           </YStack>

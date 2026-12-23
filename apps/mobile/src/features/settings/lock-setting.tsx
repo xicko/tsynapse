@@ -1,6 +1,4 @@
-import { Fingerprint } from '@tamagui/lucide-icons';
-import { Section, showToast } from '@tsynapse/ui';
-import { Button } from 'tamagui';
+import { Group, Section, showToast, SwitchRow } from '@tsynapse/ui';
 
 import { authenticate, findLockProblem } from '@/lock/authenticate';
 import { useLockStore } from '@/lock/lock-store';
@@ -19,9 +17,14 @@ export function LockSetting() {
   const lockEnabled = useLockStore((state) => state.lockEnabled);
   return (
     <Section label="Security">
-      <Button justify="flex-start" icon={Fingerprint} onPress={() => void toggleLock()}>
-        {`Biometric lock: ${lockEnabled ? 'Enabled' : 'Disabled'}`}
-      </Button>
+      <Group>
+        <SwitchRow
+          label="Biometric lock"
+          hint="Asks for your fingerprint or face when the app opens"
+          value={lockEnabled}
+          onChange={() => void toggleLock()}
+        />
+      </Group>
     </Section>
   );
 }

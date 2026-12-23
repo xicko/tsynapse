@@ -1,10 +1,10 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Section } from '@tsynapse/ui';
+import { Button, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Button, Spinner, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
@@ -147,7 +147,7 @@ export function StartForm({ options, initial }: StartFormProps) {
           />
           <Section label="Where">
             {tried && targetError ? (
-              <Text role="alert" fontSize="$2" color="$red10">
+              <Text role="alert" fontSize="$2" color="$dangerText">
                 {targetError}
               </Text>
             ) : null}
@@ -172,14 +172,11 @@ export function StartForm({ options, initial }: StartFormProps) {
       <BottomBar>
         <StartFailure error={start.error} />
         <Button
-          themeInverse
+          look="primary"
           width="100%"
           maxW={420}
           self="center"
-          icon={start.isPending ? <Spinner color="$color" /> : undefined}
-          disabled={start.isPending}
-          aria-disabled={start.isPending}
-          aria-busy={start.isPending}
+          busy={start.isPending}
           onPress={submit}
         >
           {start.isPending ? 'Starting…' : startLabel(targets.length)}

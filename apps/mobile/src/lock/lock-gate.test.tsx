@@ -60,16 +60,16 @@ test('a device that lost its screen lock does not lock the owner out', async () 
 
 test('the lock is turned on and off only by the owner', async () => {
   open();
-  const row = () => screen.getByText(/Biometric lock/);
-  expect(row()).toHaveTextContent('Biometric lock: Disabled');
+  const row = () => screen.getByRole('switch', { name: 'Biometric lock' });
+  expect(row()).not.toBeChecked();
 
   device.authenticateAsync.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
   fireEvent.press(row());
   await waitFor(() => expect(device.authenticateAsync).toHaveBeenCalledTimes(1));
-  expect(row()).toHaveTextContent('Biometric lock: Disabled');
+  expect(row()).not.toBeChecked();
 
   fireEvent.press(row());
-  await waitFor(() => expect(row()).toHaveTextContent('Biometric lock: Enabled'));
+  await waitFor(() => expect(row()).toBeChecked());
   expect(storage.getString(storageKeys.biometricLock)).toBe('on');
   expect(screen.getByText('private')).toBeOnTheScreen();
 });
@@ -77,7 +77,7 @@ test('the lock is turned on and off only by the owner', async () => {
 test('a device without a fingerprint says why the lock is not available', async () => {
   device.isEnrolledAsync.mockResolvedValue(false);
   open();
-  fireEvent.press(screen.getByText(/Biometric lock/));
+  fireEvent.press(screen.getByRole('switch', { name: 'Biometric lock' }));
   expect(await screen.findByText(/Set up a fingerprint/)).toBeOnTheScreen();
   expect(useLockStore.getState().lockEnabled).toBe(false);
 });

@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import type { Node } from '@tsynapse/api';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { useOffline } from '@/hub/use-offline';
 
@@ -103,14 +104,19 @@ export function PaneNotice(props: PaneNoticeProps) {
     >
       <Text fontWeight="600">{title}</Text>
       {message ? (
-        <Text fontSize="$2" color="$color10">
+        <Text fontSize="$2" color="$textMuted">
           {message}
         </Text>
       ) : null}
       {actions.length > 0 ? (
         <XStack gap="$2" flexWrap="wrap">
           {actions.map(({ label, onPress }, index) => (
-            <Button key={label} height={44} themeInverse={index === 0} onPress={onPress}>
+            <Button
+              key={label}
+              height={44}
+              look={index === 0 ? 'primary' : 'secondary'}
+              onPress={onPress}
+            >
               {label}
             </Button>
           ))}

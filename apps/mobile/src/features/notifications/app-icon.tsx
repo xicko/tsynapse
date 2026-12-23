@@ -29,11 +29,11 @@ export function AppIcon({ name, url }: AppIconProps) {
       width={size}
       height={size}
       rounded={rounded}
-      bg="$color5"
+      bg="$control"
       items="center"
       justify="center"
     >
-      <Text fontSize={18} fontWeight="600" color="$color11">
+      <Text fontSize={18} fontWeight="600" color="$color">
         {initial.toUpperCase()}
       </Text>
     </View>

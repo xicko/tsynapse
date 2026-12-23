@@ -1,11 +1,11 @@
+import { Button } from '@tsynapse/ui';
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import { router, type Href } from 'expo-router';
-import { Button } from 'tamagui';
 
 export function BackOrTo({ fallback }: { readonly fallback: Href }) {
   return (
     <Button
-      chromeless
+      look="ghost"
       aria-label="Back"
       width={44}
       height={44}

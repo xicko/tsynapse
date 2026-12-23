@@ -1,8 +1,8 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
-import { Card, PlatformIcon, TextField } from '@tsynapse/ui';
+import { Button, Card, PlatformIcon, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import type { Answer } from '@/hub/unwrap';
 
@@ -109,7 +109,7 @@ function MoreOptions({ choice, onChange, roots, onAdd }: MoreOptionsProps) {
   const [open, setOpen] = useState(choice.model !== '');
   if (!open) {
     return (
-      <Button chromeless self="flex-start" px="$2" icon={Plus} onPress={() => setOpen(true)}>
+      <Button look="ghost" self="flex-start" px="$2" icon={Plus} onPress={() => setOpen(true)}>
         Another folder or model
       </Button>
     );
@@ -146,15 +146,15 @@ function UnusableComputer({ node, obstacle }: UnusableComputerProps) {
       <XStack gap="$3" items="center">
         <PlatformIcon platform={node.os} />
         <YStack flex={1} minW={0}>
-          <Text fontWeight="600" color="$color10">
+          <Text fontWeight="600" color="$textMuted">
             {node.displayName}
           </Text>
-          <Text fontSize="$2" fontWeight="500" color="$orange9">
+          <Text fontSize="$2" fontWeight="500" color="$warningText">
             {obstacle.title}
           </Text>
         </YStack>
       </XStack>
-      <PlainText fontSize="$2" color="$color10">
+      <PlainText fontSize="$2" color="$textMuted">
         {obstacle.help}
       </PlainText>
     </Card>
@@ -166,7 +166,7 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
   if (obstacle) return <UnusableComputer node={node} obstacle={obstacle} />;
   const agent = agents.find(({ name }) => name === choice?.provider) ?? agents[0];
   return (
-    <Card p="$2" borderColor={choice ? '$blue8' : '$borderColor'}>
+    <Card p="$2" borderColor={choice ? '$infoBorder' : '$borderColor'}>
       <ChoiceRow
         kind="checkbox"
         label={node.displayName}

@@ -20,7 +20,15 @@ export function NotesScreen() {
         behavior="padding"
         style={{ flex: 1, width: '100%', maxWidth: readingWidth, alignSelf: 'center' }}
       >
-        <View flex={1} mb="$4" rounded="$4" overflow="hidden" bg="$color2">
+        <View
+          flex={1}
+          mb="$4"
+          rounded="$5"
+          borderWidth={1}
+          borderColor="$borderColor"
+          overflow="hidden"
+          bg="$surface"
+        >
           <FeedList
             feed={notes}
             newestAt="bottom"

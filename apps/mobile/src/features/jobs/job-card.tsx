@@ -1,8 +1,8 @@
 import type { Job } from '@tsynapse/api';
-import { Card, confirm } from '@tsynapse/ui';
+import { Button, Card, confirm } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { exactTime, relativeTime, timeAgo, timeInZone } from '@/time/format-time';
 
@@ -27,7 +27,7 @@ function nextRun({ enabled, nextRunAt, timeZone }: Job, now: number): string {
 function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: number }) {
   if (!lastRun) {
     return (
-      <Text fontSize="$2" color="$color9">
+      <Text fontSize="$2" color="$textMuted">
         Never ran
       </Text>
     );
@@ -40,12 +40,12 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
         <Text fontSize="$2" fontWeight="600" color={color}>
           {label}
         </Text>
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {`${exactTime(startedAt, now)} (${timeAgo(startedAt, now)})`}
         </Text>
       </XStack>
       {message ? (
-        <Text fontSize="$2" color="$color9" numberOfLines={3}>
+        <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
           {message}
         </Text>
       ) : null}
@@ -75,29 +75,26 @@ export function JobCard({ job, now, opensHistory = false, onDeleted }: JobCardPr
         </Text>
         <JobSwitch job={job} />
       </XStack>
-      <Text color="$color10">{`${kindLabel(job.kind)} · ${describeSchedule(job.schedule)}`}</Text>
-      <Text fontSize="$2" color="$color10" numberOfLines={opensHistory ? 2 : undefined}>
+      <Text color="$textMuted">{`${kindLabel(job.kind)} · ${describeSchedule(job.schedule)}`}</Text>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={opensHistory ? 2 : undefined}>
         {subjectOf(job)}
       </Text>
-      <Text fontSize="$2" color="$color10">
+      <Text fontSize="$2" color="$textMuted">
         {nextRun(job, now)}
       </Text>
       <LastRun job={job} now={now} />
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
         <Button
-          chromeless
+          look="dangerGhost"
           px="$3"
-          color="$red9"
           aria-label={`Delete ${job.name}`}
-          disabled={remove.isPending}
-          aria-disabled={remove.isPending}
-          aria-busy={remove.isPending}
+          busy={remove.isPending}
           onPress={() => void askAndDelete()}
         >
           Delete
         </Button>
         <Button
-          chromeless
+          look="ghost"
           px="$3"
           aria-label={`Edit ${job.name}`}
           onPress={() => void SheetManager.show('job-sheet', { payload: { job } })}
@@ -106,7 +103,7 @@ export function JobCard({ job, now, opensHistory = false, onDeleted }: JobCardPr
         </Button>
         {opensHistory ? (
           <Button
-            chromeless
+            look="ghost"
             px="$3"
             aria-label={`History of ${job.name}`}
             onPress={() => router.push({ pathname: '/jobs/[jobId]', params: { jobId: job.id } })}
@@ -115,12 +112,10 @@ export function JobCard({ job, now, opensHistory = false, onDeleted }: JobCardPr
           </Button>
         ) : null}
         <Button
-          themeInverse
+          look="primary"
           px="$3"
           aria-label={`Run ${job.name} now`}
-          disabled={running}
-          aria-disabled={running}
-          aria-busy={running}
+          busy={running}
           onPress={running ? undefined : () => run.mutate()}
         >
           {running ? 'Running…' : 'Run now'}

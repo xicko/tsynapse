@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import { Search, X } from '@tamagui/lucide-icons';
-import { Button, Input, View, XStack } from 'tamagui';
+import { Input, View, XStack } from 'tamagui';
 
 type FileSearchProps = {
   readonly value: string;
@@ -26,11 +27,11 @@ export function FileSearch({ value, onChange }: FileSearchProps) {
         onChangeText={onChange}
       />
       <View position="absolute" l={12} pointerEvents="none">
-        <Search size={18} color="$color9" />
+        <Search size={18} color="$textMuted" />
       </View>
       {value ? (
         <Button
-          chromeless
+          look="ghost"
           position="absolute"
           r={0}
           width={44}

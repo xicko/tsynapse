@@ -20,7 +20,7 @@ export function MirrorNotifications({ shell, state }: MirrorNotificationsProps) 
   if (state.system === 'macos') {
     return (
       <Section label={label}>
-        <Text fontSize="$2" color="$color10">
+        <Text fontSize="$2" color="$textMuted">
           {macNote}
         </Text>
       </Section>

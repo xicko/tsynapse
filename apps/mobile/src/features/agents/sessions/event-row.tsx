@@ -19,8 +19,8 @@ const stateTexts: Readonly<Record<string, string>> = {
 
 function Prompt({ id, event }: EventProps) {
   return (
-    <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$color3">
-      <Text fontSize="$1" color="$color9">
+    <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$field">
+      <Text fontSize="$1" color="$textMuted">
         {`You, ${clockTime(event.at)}`}
       </Text>
       <FoldableText id={id} kind="prose">
@@ -40,12 +40,12 @@ function Message({ id, event }: EventProps) {
 
 function ToolCall({ id, event }: EventProps) {
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$blue8" gap="$1">
+    <YStack pl="$3" borderLeftWidth={2} borderColor="$infoBorder" gap="$1">
       <PlainText fontSize="$2" fontWeight="600">
         {event.tool || 'Tool'}
       </PlainText>
       {event.detail ? (
-        <FoldableText id={id} kind="code" fontSize="$1" color="$color10">
+        <FoldableText id={id} kind="code" fontSize="$1" color="$textMuted">
           {event.detail}
         </FoldableText>
       ) : null}
@@ -56,12 +56,17 @@ function ToolCall({ id, event }: EventProps) {
 function ToolResult({ id, event }: EventProps) {
   const failed = event.detail === 'failed';
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor={failed ? '$red8' : '$color5'} gap="$1">
-      <PlainText fontSize="$1" color={failed ? '$red10' : '$color9'}>
+    <YStack
+      pl="$3"
+      borderLeftWidth={2}
+      borderColor={failed ? '$dangerBorder' : '$borderStrong'}
+      gap="$1"
+    >
+      <PlainText fontSize="$1" color={failed ? '$dangerText' : '$textMuted'}>
         {`${event.tool || 'Tool'} ${failed ? 'failed' : 'answered'}`}
       </PlainText>
       {event.text ? (
-        <FoldableText id={id} kind="code" fontSize="$1" color="$color10">
+        <FoldableText id={id} kind="code" fontSize="$1" color="$textMuted">
           {event.text}
         </FoldableText>
       ) : null}
@@ -74,7 +79,7 @@ function StateChange({ event }: EventProps) {
   const change = [tool, detail || (stateTexts[text] ?? text)].filter(Boolean).join(': ');
   return (
     <XStack justify="center" py="$1">
-      <PlainText fontSize="$1" color="$color9" text="center">
+      <PlainText fontSize="$1" color="$textMuted" text="center">
         {`${change} · ${clockTime(at)}`}
       </PlainText>
     </XStack>
@@ -83,8 +88,8 @@ function StateChange({ event }: EventProps) {
 
 function Problem({ id, event }: EventProps) {
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$red8">
-      <FoldableText id={id} kind="prose" color="$red10">
+    <YStack pl="$3" borderLeftWidth={2} borderColor="$dangerBorder">
+      <FoldableText id={id} kind="prose" color="$dangerText">
         {event.text ?? ''}
       </FoldableText>
     </YStack>

@@ -1,6 +1,5 @@
-import { EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { Button } from 'tamagui';
 
 export default function NotFound() {
   return (

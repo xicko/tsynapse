@@ -1,5 +1,6 @@
+import { Button } from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { Button, Text, XStack, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 const hour = 60 * 60;
 const day = 24 * hour;
@@ -31,7 +32,7 @@ type KeepForProps = {
 export function KeepFor({ label: question, value, onChange }: KeepForProps) {
   return (
     <YStack gap="$2" role="radiogroup" aria-label={question}>
-      <Text fontSize="$3" color="$color9">
+      <Text fontSize="$3" color="$textMuted">
         {question}
       </Text>
       <XStack flexWrap="wrap" gap="$2">
@@ -41,7 +42,7 @@ export function KeepFor({ label: question, value, onChange }: KeepForProps) {
             role="radio"
             aria-label={label}
             aria-checked={seconds === value}
-            themeInverse={seconds === value}
+            look={seconds === value ? 'selected' : 'secondary'}
             px="$3"
             onPress={() => onChange(seconds)}
           >

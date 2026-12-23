@@ -1,4 +1,5 @@
-import { Button, H4, ScrollView, Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Button } from '@tsynapse/ui';
+import { H4, ScrollView, Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useDeviceInput } from './device-input';
 import { quickActionGroups, type QuickAction } from './quick-actions';
@@ -41,7 +42,7 @@ function SendingStatus({ sending }: { readonly sending: number }) {
       {sending > 0 ? (
         <>
           <Spinner size="small" color="$color" />
-          <Text fontSize="$2" color="$color10">
+          <Text fontSize="$2" color="$textMuted">
             {sending > 1 ? `Sending, ${sending} waiting…` : 'Sending…'}
           </Text>
         </>

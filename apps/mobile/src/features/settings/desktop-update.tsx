@@ -1,7 +1,7 @@
 import { Download, RefreshCw } from '@tamagui/lucide-icons';
-import { Section } from '@tsynapse/ui';
+import { Button, Section } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Button, Text } from 'tamagui';
+import { Text } from 'tamagui';
 
 import type { DesktopShell, DesktopState, DesktopUpdate } from '@/desktop/desktop-shell';
 
@@ -55,7 +55,7 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
     <Section label="Desktop app">
       {state.updates && !found ? <UpdateButton shell={shell} onFound={setFound} /> : null}
       {found ? <InstallButton shell={shell} /> : null}
-      <Text fontSize="$2" color="$color10">
+      <Text fontSize="$2" color="$textMuted">
         {describe(state.version, found)}
       </Text>
     </Section>

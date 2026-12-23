@@ -1,6 +1,6 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, confirm, ErrorState, LoadingState, showToast } from '@tsynapse/ui';
+import { BottomSheet, Button, confirm, ErrorState, LoadingState, showToast } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
 import {
   ScrollView,
@@ -8,7 +8,7 @@ import {
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { Button, Spinner, Text, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useProblem } from '@/queries/use-problem';
@@ -38,7 +38,7 @@ function Fact({ label, value }: { readonly label: string; readonly value: string
   if (!value) return null;
   return (
     <YStack gap="$1">
-      <Text fontSize="$2" color="$color9">
+      <Text fontSize="$2" color="$textMuted">
         {label}
       </Text>
       <Text select="text" wordWrap="break-word">
@@ -51,7 +51,7 @@ function Fact({ label, value }: { readonly label: string; readonly value: string
 function Problem({ error }: { readonly error: unknown }) {
   if (!error) return null;
   return (
-    <Text role="alert" fontSize="$3" color="$red9">
+    <Text role="alert" fontSize="$3" color="$dangerText">
       {failureMessage(error)}
     </Text>
   );
@@ -70,11 +70,9 @@ function BrowserDownload({ file }: { readonly file: HubFile }) {
     <>
       <Button
         justify="flex-start"
-        themeInverse
+        look="primary"
         icon={Download}
-        disabled={isPending}
-        aria-disabled={isPending}
-        aria-busy={isPending}
+        busy={isPending}
         onPress={download}
       >
         Download
@@ -96,10 +94,9 @@ function PhoneDownload({ file }: { readonly file: HubFile }) {
   return (
     <Button
       justify="flex-start"
-      themeInverse
+      look="primary"
       icon={Download}
       disabled={running}
-      aria-disabled={running}
       onPress={download}
     >
       {running ? 'Downloading…' : 'Download'}
@@ -127,14 +124,12 @@ function DeleteButton({ file }: { readonly file: HubFile }) {
     <>
       <Button
         justify="flex-start"
-        theme="red"
-        icon={isPending ? <Spinner size="small" color="$red10" /> : <Trash2 color="$red10" />}
-        disabled={isPending}
-        aria-disabled={isPending}
-        aria-busy={isPending}
+        look="dangerSoft"
+        icon={<Trash2 color="$dangerText" />}
+        busy={isPending}
         onPress={() => void remove()}
       >
-        <Text color="$red10">{isPending ? 'Deleting…' : 'Delete'}</Text>
+        <Text color="$dangerText">{isPending ? 'Deleting…' : 'Delete'}</Text>
       </Button>
       <Problem error={error} />
     </>

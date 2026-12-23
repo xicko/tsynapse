@@ -9,9 +9,9 @@ export const jobKinds = [
 ] as const satisfies readonly { readonly value: JobKind; readonly label: string }[];
 
 const runStates = {
-  running: { label: 'Running…', color: '$color10' },
-  succeeded: { label: 'Succeeded', color: '$green10' },
-  failed: { label: 'Failed', color: '$red10' },
+  running: { label: 'Running…', color: '$textMuted' },
+  succeeded: { label: 'Succeeded', color: '$successText' },
+  failed: { label: 'Failed', color: '$dangerText' },
 } as const;
 
 export function kindLabel(kind: JobKind): string {

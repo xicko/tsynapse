@@ -1,9 +1,9 @@
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp, RotateCcw, Square } from '@tamagui/lucide-icons';
-import { confirm } from '@tsynapse/ui';
+import { Button, confirm } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Spinner, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 
@@ -42,11 +42,10 @@ function SquareButton({
       aria-label={label}
       width={44}
       p={0}
-      themeInverse={primary}
-      icon={busy ? <Spinner color="$color" /> : <Icon size={20} />}
+      look={primary ? 'primary' : 'secondary'}
+      icon={<Icon size={20} />}
       disabled={off}
-      aria-disabled={off}
-      aria-busy={busy}
+      busy={busy}
       opacity={disabled ? 0.4 : 1}
       onPress={onPress}
     />

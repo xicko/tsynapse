@@ -11,7 +11,7 @@ export function FileSpace() {
   const problem = useProblem(error);
   if (!data) {
     return (
-      <Text fontSize="$2" color="$color9">
+      <Text fontSize="$2" color="$textMuted">
         {problem ? 'The free space on the hub is unknown.' : 'Reading the free space on the hub…'}
       </Text>
     );
@@ -21,10 +21,10 @@ export function FileSpace() {
   return (
     <YStack gap="$2">
       <XStack flexWrap="wrap" justify="space-between" columnGap="$3">
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {`${formatBytes(availableBytes)} free of ${formatBytes(totalBytes)}`}
         </Text>
-        <Text fontSize="$2" color="$color9">
+        <Text fontSize="$2" color="$textMuted">
           {`Files: ${formatBytes(usedBytes)}`}
         </Text>
       </XStack>

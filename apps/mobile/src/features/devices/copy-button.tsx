@@ -1,7 +1,7 @@
+import { Button, Row } from '@tsynapse/ui';
 import { Check, ClipboardCopy, X } from '@tamagui/lucide-icons';
 import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Button } from 'tamagui';
 
 type Outcome = 'copied' | 'failed';
 
@@ -13,10 +13,9 @@ type CopyButtonProps = {
   readonly label: string;
   readonly text: string;
   readonly iconOnly?: boolean;
-  readonly align?: 'center' | 'flex-start';
 };
 
-export function CopyButton({ label, text, iconOnly = false, align = 'center' }: CopyButtonProps) {
+function useCopy(label: string, text: string) {
   const [outcome, setOutcome] = useState<Outcome>();
 
   useEffect(() => {
@@ -31,13 +30,25 @@ export function CopyButton({ label, text, iconOnly = false, align = 'center' }: 
       () => setOutcome('failed'),
     );
 
-  const caption = outcome === undefined ? label : results[outcome];
+  return {
+    caption: outcome === undefined ? label : results[outcome],
+    icon: outcome === undefined ? ClipboardCopy : icons[outcome],
+    copy,
+  };
+}
+
+export function CopyRow({ label, text }: Pick<CopyButtonProps, 'label' | 'text'>) {
+  const { caption, icon, copy } = useCopy(label, text);
+  return <Row title={caption} icon={icon} trailing={null} onPress={copy} />;
+}
+
+export function CopyButton({ label, text, iconOnly = false }: CopyButtonProps) {
+  const { caption, icon, copy } = useCopy(label, text);
   return (
     <Button
-      justify={align}
-      {...(iconOnly ? { chromeless: true, width: 44, height: 44, p: 0 } : {})}
+      {...(iconOnly ? { look: 'ghost' as const, width: 44, height: 44, p: 0 } : {})}
       aria-label={caption}
-      icon={outcome === undefined ? ClipboardCopy : icons[outcome]}
+      icon={icon}
       onPress={copy}
     >
       {iconOnly ? undefined : caption}

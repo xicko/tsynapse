@@ -1,5 +1,5 @@
+import { Button } from '@tsynapse/ui';
 import type { Check } from '@tamagui/lucide-icons';
-import { Button } from 'tamagui';
 
 import type { Hold } from './holds';
 import { keepFocus } from './keep-focus';
@@ -67,7 +67,7 @@ export function ModifierButton({ label, caption, hold, onPress }: ModifierButton
       grow={1}
       aria-label={`${label}${holdNames[hold]}`}
       aria-pressed={hold !== 'off'}
-      themeInverse={hold !== 'off'}
+      look={hold !== 'off' ? 'selected' : 'secondary'}
       textProps={{ textDecorationLine: hold === 'locked' ? 'underline' : 'none' }}
       onPress={onPress}
     >

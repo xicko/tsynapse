@@ -1,10 +1,10 @@
 import type { Terminal } from '@tsynapse/api';
 import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
-import { HeaderButton } from '@tsynapse/ui';
+import { Button, HeaderButton } from '@tsynapse/ui';
 import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
 import { ScrollView, useWindowDimensions, type HostInstance } from 'react-native';
-import { Button, Text, View, XStack, type TamaguiElement } from 'tamagui';
+import { Text, View, XStack, type TamaguiElement } from 'tamagui';
 
 import { useComputers } from '@/features/agents/use-computers';
 import { showFailure } from '@/hub/show-failure';
@@ -32,7 +32,7 @@ function TerminalSelector({ ref, name, onPress }: SelectorProps) {
   return (
     <Button
       ref={ref}
-      chromeless
+      look="ghost"
       height={44}
       px="$3"
       maxW="100%"

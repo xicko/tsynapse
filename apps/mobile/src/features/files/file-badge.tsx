@@ -13,15 +13,15 @@ import { View } from 'tamagui';
 import { kindOf } from './file-kind';
 
 const badges = {
-  image: { icon: FileImage, color: '$blue10', bg: '$blue3' },
-  video: { icon: FileVideo, color: '$violet10', bg: '$violet3' },
-  audio: { icon: FileAudio, color: '$orange10', bg: '$orange3' },
-  spreadsheet: { icon: FileSpreadsheet, color: '$green10', bg: '$green3' },
-  archive: { icon: FileArchive, color: '$yellow10', bg: '$yellow3' },
-  pdf: { icon: FileText, color: '$red10', bg: '$red3' },
-  document: { icon: FileText, color: '$color11', bg: '$color3' },
-  code: { icon: FileCode, color: '$cyan10', bg: '$cyan3' },
-  other: { icon: File, color: '$color11', bg: '$color3' },
+  image: { icon: FileImage, color: '$infoText', bg: '$infoSurface' },
+  video: { icon: FileVideo, color: '$violetText', bg: '$violetSurface' },
+  audio: { icon: FileAudio, color: '$warningText', bg: '$warningSurface' },
+  spreadsheet: { icon: FileSpreadsheet, color: '$successText', bg: '$successSurface' },
+  archive: { icon: FileArchive, color: '$warningText', bg: '$warningSurface' },
+  pdf: { icon: FileText, color: '$dangerText', bg: '$dangerSurface' },
+  document: { icon: FileText, color: '$color', bg: '$field' },
+  code: { icon: FileCode, color: '$cyanText', bg: '$cyanSurface' },
+  other: { icon: File, color: '$color', bg: '$field' },
 } as const;
 
 type FileBadgeProps = {
@@ -32,7 +32,7 @@ type FileBadgeProps = {
 export function FileBadge({ name, mediaType }: FileBadgeProps) {
   const { icon: Icon, color, bg } = badges[kindOf(name, mediaType)];
   return (
-    <View width={40} height={40} shrink={0} bg={bg} rounded={8} items="center" justify="center">
+    <View width={40} height={40} shrink={0} bg={bg} rounded="$3" items="center" justify="center">
       <Icon size={20} color={color} />
     </View>
   );

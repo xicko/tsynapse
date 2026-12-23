@@ -14,7 +14,14 @@ export function estimateLabelWidth(fontScale: number): number {
 
 export function TabLabel({ title }: { readonly title: string }) {
   return (
-    <Text fontSize={fontSize} maxFontSizeMultiplier={largestScale} numberOfLines={1} text="center">
+    <Text
+      fontSize={fontSize}
+      maxFontSizeMultiplier={largestScale}
+      numberOfLines={1}
+      text="center"
+      fontWeight="600"
+      color="$accentText"
+    >
       {title}
     </Text>
   );

@@ -1,9 +1,9 @@
 import { Activity, Globe, Palette, Server } from '@tamagui/lucide-icons';
-import { Section } from '@tsynapse/ui';
+import { Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { Button, ScrollView, YGroup, YStack } from 'tamagui';
+import { ScrollView, Text, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { useThemeStore } from '@/theme/theme-store';
@@ -13,31 +13,33 @@ import { HubSettings } from './hub-settings';
 import { LockSetting } from './lock-setting';
 
 export function SettingsScreen() {
-  const toggleTheme = useThemeStore((state) => state.toggleTheme);
+  const { theme, toggleTheme } = useThemeStore();
   return (
     <ScrollView bg="$background">
-      <YStack p="$3" gap="$4">
+      <YStack width="100%" maxW={760} self="center" p="$4" pb="$8" gap="$5">
         <Section label="General">
-          <YGroup gap="$0.5">
-            <Button justify="flex-start" icon={Palette} onPress={toggleTheme}>
-              Toggle Theme
-            </Button>
-            <Button
-              justify="flex-start"
+          <Group>
+            <Row
+              title="Theme"
+              label="Toggle Theme"
+              icon={Palette}
+              trailing={<Text color="$textMuted">{theme === 'dark' ? 'Dark' : 'Light'}</Text>}
+              onPress={toggleTheme}
+            />
+            <Row
+              title="Change Hub Address"
               icon={Globe}
               onPress={() => void SheetManager.show('hub-address-sheet')}
-            >
-              Change Hub Address
-            </Button>
-            <Button justify="flex-start" icon={Server} onPress={() => router.push('/nodes')}>
-              Computers
-            </Button>
+            />
+            <Row title="Computers" icon={Server} onPress={() => router.push('/nodes')} />
             {tsynapseNative.services ? (
-              <Button justify="flex-start" icon={Activity} onPress={() => router.push('/services')}>
-                Background Services
-              </Button>
+              <Row
+                title="Background Services"
+                icon={Activity}
+                onPress={() => router.push('/services')}
+              />
             ) : null}
-          </YGroup>
+          </Group>
         </Section>
         <HubSettings />
         <DesktopSettings />

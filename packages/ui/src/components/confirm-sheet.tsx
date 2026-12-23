@@ -1,5 +1,6 @@
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Button, Text, XStack } from 'tamagui';
+import { Text, XStack } from 'tamagui';
+import { Button } from './button';
 
 import { BottomSheet } from './bottom-sheet';
 
@@ -31,7 +32,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
         <Button flex={1} onPress={() => answer(false)}>
           Cancel
         </Button>
-        <Button flex={1} themeInverse onPress={() => answer(true)}>
+        <Button flex={1} look="primary" onPress={() => answer(true)}>
           {payload?.confirmLabel}
         </Button>
       </XStack>

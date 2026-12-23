@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Button, Spinner, Text, View, XStack } from 'tamagui';
+import { Spinner, Text, View, XStack } from 'tamagui';
+import { Button } from './button';
 
 type RetryProps = {
   readonly onRetry?: (() => void) | undefined;
@@ -24,7 +25,7 @@ function Title({ children, danger = false }: { readonly children: string; danger
       text="center"
       fontSize="$5"
       fontWeight={danger ? '700' : '600'}
-      color={danger ? '$red10' : '$color'}
+      color={danger ? '$dangerText' : '$color'}
     >
       {children}
     </Text>
@@ -34,7 +35,7 @@ function Title({ children, danger = false }: { readonly children: string; danger
 function Message({ children }: { readonly children: string | undefined }) {
   if (!children) return null;
   return (
-    <Text text="center" maxW={420} color="$color10">
+    <Text text="center" maxW={420} color="$textMuted">
       {children}
     </Text>
   );
@@ -49,7 +50,7 @@ export function LoadingState({ message }: { readonly message: string }) {
   return (
     <View flex={1} justify="center" items="center" bg="$background" aria-busy role="status">
       <Spinner size="large" color="$color" />
-      <Text mt="$3" color="$color10">
+      <Text mt="$3" color="$textMuted">
         {message}
       </Text>
     </View>
@@ -103,9 +104,9 @@ export function StaleNotice({ message, onRetry }: { readonly message: string } &
       gap="$3"
       px="$4"
       py="$2"
-      bg="$color3"
+      bg="$field"
     >
-      <Text flex={1} fontSize="$2" color="$color11">
+      <Text flex={1} fontSize="$2" color="$color">
         {message}
       </Text>
       <RetryButton onRetry={onRetry} />

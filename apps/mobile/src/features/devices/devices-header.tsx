@@ -1,7 +1,8 @@
+import { Button } from '@tsynapse/ui';
 import type { Device } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { Button, Spinner, Text, XStack } from 'tamagui';
+import { Text, XStack } from 'tamagui';
 
 import { deviceFilters, type DeviceFilter } from './device-order';
 
@@ -35,22 +36,22 @@ export function DevicesHeader({
       justify="space-between"
       flexWrap="wrap"
       gap="$2"
-      px={13}
+      px="$4"
       pt="$2"
       bg="$background"
     >
-      <Text role="status" fontSize="$2" color="$color10">
+      <Text role="status" fontSize="$2" color="$textMuted">
         {`${online} online · ${shown} shown`}
       </Text>
       <XStack gap="$2" flexWrap="wrap">
         {Platform.OS === 'web' ? (
           <Button
             aria-label="Refresh"
-            aria-busy={refreshing}
+            busy={refreshing}
             width={44}
             height={44}
             p={0}
-            icon={refreshing ? <Spinner size="small" color="$color" /> : RefreshCw}
+            icon={RefreshCw}
             onPress={onRefresh}
           />
         ) : null}
@@ -63,7 +64,7 @@ export function DevicesHeader({
               height={44}
               px="$3"
               fontSize="$2"
-              themeInverse={filter === value}
+              look={filter === value ? 'selected' : 'secondary'}
               onPress={() => onFilter(value)}
             >
               {filterLabels[value]}

@@ -1,8 +1,9 @@
+import { Button } from '@tsynapse/ui';
 import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { ArrowDown } from '@tamagui/lucide-icons';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Button, Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
@@ -32,7 +33,7 @@ function EarlierHeader({ available, loading, failed, load }: EarlierEvents) {
   if (loading) return <Spinner p="$3" color="$color" />;
   if (!available) {
     return (
-      <Text text="center" fontSize="$1" color="$color9">
+      <Text text="center" fontSize="$1" color="$textMuted">
         The start of the session
       </Text>
     );
@@ -40,7 +41,7 @@ function EarlierHeader({ available, loading, failed, load }: EarlierEvents) {
   return (
     <YStack items="center" gap="$2">
       {failed ? (
-        <Text role="alert" color="$red10">
+        <Text role="alert" color="$dangerText">
           Could not load what happened before.
         </Text>
       ) : null}
@@ -52,11 +53,11 @@ function EarlierHeader({ available, loading, failed, load }: EarlierEvents) {
 function NewsLine() {
   return (
     <XStack items="center" gap="$3">
-      <View flex={1} height={1} bg="$blue8" />
-      <Text role="heading" fontSize="$1" fontWeight="600" color="$blue9">
+      <View flex={1} height={1} bg="$info" />
+      <Text role="heading" fontSize="$1" fontWeight="600" color="$infoText">
         Since you looked
       </Text>
-      <View flex={1} height={1} bg="$blue8" />
+      <View flex={1} height={1} bg="$info" />
     </XStack>
   );
 }
@@ -129,7 +130,7 @@ function Output({ session, timeline, end }: OutputProps) {
           b="$3"
           self="center"
           rounded={22}
-          themeInverse
+          look="primary"
           icon={ArrowDown}
           onPress={jumpToEnd}
         >

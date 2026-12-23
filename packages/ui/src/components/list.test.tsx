@@ -1,0 +1,41 @@
+import { screen, userEvent } from '@testing-library/react-native';
+
+import { renderThemed } from '../testing/render';
+import { Group, Row, SwitchRow } from './list';
+
+const toggle = () => screen.getByRole('switch', { name: 'Alerts' });
+
+test('a row reads its title and detail and opens', async () => {
+  const open = jest.fn();
+  renderThemed(
+    <Group>
+      <Row title="Hub" detail="home-hub" onPress={open} />
+    </Group>,
+  );
+  await userEvent.press(screen.getByRole('button', { name: 'Hub, home-hub' }));
+  expect(open).toHaveBeenCalledTimes(1);
+});
+
+test('a busy row does nothing', async () => {
+  const open = jest.fn();
+  renderThemed(<Row title="Hub" busy onPress={open} />);
+  await userEvent.press(screen.getByRole('button', { name: 'Hub' }));
+  expect(open).not.toHaveBeenCalled();
+});
+
+test('a switch reports the other value and stays usable while it saves', async () => {
+  const change = jest.fn();
+  renderThemed(<SwitchRow label="Alerts" value saving onChange={change} />);
+  expect(toggle()).toBeChecked();
+  expect(toggle()).toBeBusy();
+  await userEvent.press(toggle());
+  expect(change).toHaveBeenCalledWith(false);
+});
+
+test('a switch without a known value cannot be used and says so', async () => {
+  const change = jest.fn();
+  renderThemed(<SwitchRow label="Alerts" value={undefined} onChange={change} />);
+  expect(screen.getByText('No data')).toBeOnTheScreen();
+  await userEvent.press(toggle());
+  expect(change).not.toHaveBeenCalled();
+});

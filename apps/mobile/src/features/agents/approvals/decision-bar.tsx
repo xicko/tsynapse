@@ -1,7 +1,8 @@
+import { Button } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Button, Spinner, Text, XStack } from 'tamagui';
+import { Text, XStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 
@@ -72,7 +73,7 @@ export function DecisionBar({
         />
       ) : null}
       {blocked ? (
-        <Text fontSize="$2" color="$color11">
+        <Text fontSize="$2" color="$color">
           {blocked}
         </Text>
       ) : null}
@@ -80,10 +81,9 @@ export function DecisionBar({
         <Button
           key={ready ? 'deny' : 'deny later'}
           width={buttonWidth}
-          icon={sending === 'deny' ? <Spinner color="$color" /> : X}
+          icon={X}
           disabled={isPending || !ready}
-          aria-disabled={isPending || !ready}
-          aria-busy={sending === 'deny'}
+          busy={sending === 'deny'}
           onPress={deny}
         >
           Deny
@@ -91,12 +91,11 @@ export function DecisionBar({
         <TimeLeft until={approval.expiresAt} flex={1} text="center" />
         <Button
           key={blocked === undefined ? 'allow' : 'allow later'}
-          themeInverse
+          look="primary"
           width={buttonWidth}
-          icon={sending === 'allow' ? <Spinner color="$color" /> : Check}
+          icon={Check}
           disabled={isPending || blocked !== undefined}
-          aria-disabled={isPending || blocked !== undefined}
-          aria-busy={sending === 'allow'}
+          busy={sending === 'allow'}
           opacity={blocked === undefined ? 1 : 0.4}
           onPress={allow}
         >
@@ -104,7 +103,7 @@ export function DecisionBar({
         </Button>
       </XStack>
       {explaining ? null : (
-        <Button chromeless self="flex-start" ml="$-3" onPress={() => setExplaining(true)}>
+        <Button look="ghost" self="flex-start" ml="$-3" onPress={() => setExplaining(true)}>
           Deny with a reason…
         </Button>
       )}

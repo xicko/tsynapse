@@ -1,5 +1,5 @@
 import type { Terminal } from '@tsynapse/api';
-import { palette, showToast } from '@tsynapse/ui';
+import { showToast, tamaguiConfig } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
@@ -132,7 +132,7 @@ export function TerminalPane({
             fillsWindow={Platform.OS !== 'web'}
             settings={{
               theme: emulatorTheme(themeName),
-              focusColor: palette.brand[8],
+              focusColor: tamaguiConfig.themes[themeName].outlineColor.val,
               fontSize,
               label: `Terminal on ${computer}`,
               touch,

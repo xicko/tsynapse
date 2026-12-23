@@ -1,6 +1,7 @@
+import { Button } from '@tsynapse/ui';
 import { CheckSquare, Circle, CircleDot, Square } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Button, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '../text/plain-text-view';
 
@@ -31,7 +32,7 @@ export function ChoiceRow({
   const Icon = icons[kind][chosen ? 'on' : 'off'];
   return (
     <Button
-      chromeless
+      look="ghost"
       height="auto"
       minH={44}
       p="$2"
@@ -43,7 +44,7 @@ export function ChoiceRow({
     >
       <XStack flex={1} minW={0} items="center" gap="$3">
         <View width={20} shrink={0}>
-          <Icon size={20} color={chosen ? '$blue9' : '$color9'} />
+          <Icon size={20} color={chosen ? '$accentText' : '$textMuted'} />
         </View>
         <YStack flex={1} minW={0}>
           <PlainText
@@ -56,7 +57,7 @@ export function ChoiceRow({
             {label}
           </PlainText>
           {explanation ? (
-            <Text text="left" fontSize="$2" color="$color10">
+            <Text text="left" fontSize="$2" color="$textMuted">
               {explanation}
             </Text>
           ) : null}

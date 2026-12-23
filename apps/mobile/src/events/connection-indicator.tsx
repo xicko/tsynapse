@@ -1,5 +1,4 @@
 import { CheckCircle2, XCircle } from '@tamagui/lucide-icons';
-import { palette } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { useEventsStatus } from './use-events-status';
@@ -14,7 +13,7 @@ export function ConnectionIndicator() {
       items="center"
       justify="center"
     >
-      {connected ? <CheckCircle2 color="$green8" /> : <XCircle color={palette.red[8]} />}
+      {connected ? <CheckCircle2 color="$successText" /> : <XCircle color="$dangerText" />}
     </View>
   );
 }

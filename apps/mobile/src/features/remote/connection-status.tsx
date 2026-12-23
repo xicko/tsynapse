@@ -1,7 +1,8 @@
+import { Button } from '@tsynapse/ui';
 import type { AdbConnection, Device, Node } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
-import { Button, Spinner, Text, XStack } from 'tamagui';
+import { Spinner, Text, XStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
@@ -84,12 +85,12 @@ export function ConnectionStatus({ device }: { readonly device: Device }) {
         shrink={1}
         select="text"
         fontSize="$2"
-        color={problem ? '$red9' : ready ? '$green10' : '$color10'}
+        color={problem ? '$dangerText' : ready ? '$successText' : '$textMuted'}
       >
         {connecting ? 'Connecting ADB…' : checking ? 'Checking ADB…' : (problem ?? text)}
       </Text>
       {canConnect && !waiting ? (
-        <Button chromeless height={44} px="$3" onPress={connect}>
+        <Button look="ghost" height={44} px="$3" onPress={connect}>
           Connect
         </Button>
       ) : null}

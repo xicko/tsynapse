@@ -1,10 +1,10 @@
 import { CodeXml, Search } from '@tamagui/lucide-icons';
-import { Section, showToast } from '@tsynapse/ui';
-import { Button, Text, YGroup } from 'tamagui';
+import { Button, Group, Section, showToast, SwitchRow } from '@tsynapse/ui';
+import { Text } from 'tamagui';
 import type { WirelessAdb, WirelessAdbState } from 'tsynapse-native';
 
 import { openScreen } from '../open-screen';
-import { Hint, SwitchRow } from '../service-rows';
+import { Hint } from '../service-rows';
 import { HubPort, useHubPort } from './hub-port';
 import { OpenToEveryone } from './open-to-everyone';
 import { askToKeep, askToLimit, askToOpen } from './root-questions';
@@ -61,11 +61,11 @@ function isAgreed(change: RootChange, state: WirelessAdbState): Promise<boolean>
 function PortRows({ state, busy, onChange }: RootRowProps) {
   const { access, port } = state;
   return (
-    <YGroup gap="$0.5">
+    <Group>
       {access === 'everywhere' ? null : (
         <SwitchRow
           label={`Open port ${port} to your tailnet`}
-          on={access === 'tailnet'}
+          value={access === 'tailnet'}
           disabled={busy}
           onChange={(on) => onChange(on ? 'open' : 'close')}
         />
@@ -73,12 +73,12 @@ function PortRows({ state, busy, onChange }: RootRowProps) {
       {isKept(state) || canBeKept(state) ? (
         <SwitchRow
           label="Open it again after a restart"
-          on={isKept(state)}
+          value={isKept(state)}
           disabled={busy}
           onChange={(on) => onChange(on ? 'keepAfterRestart' : 'forgetAfterRestart')}
         />
       ) : null}
-    </YGroup>
+    </Group>
   );
 }
 
@@ -150,7 +150,7 @@ function RootedPhone({ wirelessAdb, state }: RootedPhoneProps) {
       <PortRows {...row} />
       <ModuleHints {...state} />
       {access === 'everywhere' ? null : <Hint>{explain(state)}</Hint>}
-      <Text aria-live="polite" px="$2" fontSize="$2" color="$color11">
+      <Text aria-live="polite" px="$2" fontSize="$2" color="$color">
         {root.isPending ? 'Waiting for root. Your root app may ask you.' : root.problem}
       </Text>
       {root.result === 'debugging-off' ? (

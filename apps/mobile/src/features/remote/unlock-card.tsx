@@ -1,8 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Unlock } from '@tamagui/lucide-icons';
-import { TextField } from '@tsynapse/ui';
+import { Button, TextField } from '@tsynapse/ui';
 import { useCallback, useState } from 'react';
-import { Button, Spinner } from 'tamagui';
 
 import { ToolCard } from './tool-card';
 import { findPinProblem, useUnlock } from './unlock';
@@ -54,14 +53,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
         textContentType="oneTimeCode"
         importantForAutofill="no"
       />
-      <Button
-        themeInverse
-        disabled={unlocking}
-        aria-disabled={unlocking}
-        aria-busy={unlocking}
-        icon={unlocking ? <Spinner size="small" color="$color" /> : undefined}
-        onPress={submit}
-      >
+      <Button look="primary" busy={unlocking} onPress={submit}>
         {unlocking ? 'Unlocking…' : 'Unlock'}
       </Button>
     </ToolCard>
