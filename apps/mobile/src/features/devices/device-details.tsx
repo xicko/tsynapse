@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Button, PlatformIcon } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
@@ -10,7 +10,8 @@ import { BatteryBar } from './battery-bar';
 import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { DeviceControls } from './device-controls';
-import { adbAddress, isAndroid, isComputer, ownerOf } from './device-facts';
+import { adbAddress, isAndroid, isComputer, ownerOf, systemOf } from './device-facts';
+import { DeviceMark } from './device-mark';
 import { FactRow, FactSection } from './fact-section';
 import { macAddressOf, originOfMacAddress } from './mac-address';
 import { SenderSection } from './sender-section';
@@ -51,9 +52,15 @@ function MacAddress({ device }: DeviceProps) {
 
 function Facts({ device }: DeviceProps) {
   const now = useNow();
-  const { config, battery, keyExpiresAt } = device;
+  const { config, battery, keyExpiresAt, facts } = device;
   return (
     <YStack gap="$5">
+      <FactSection title="Device">
+        {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
+        <FactRow label="System" value={systemOf(device)} />
+        {facts?.chosenName ? <FactRow label="Calls itself" value={facts.chosenName} /> : null}
+        {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
+      </FactSection>
       <FactSection title="Battery">
         {battery ? <BatteryBar battery={battery} now={now} /> : null}
         <FactRow
@@ -67,7 +74,6 @@ function Facts({ device }: DeviceProps) {
         <FactRow canCopy label="Hostname" value={device.hostname} />
         <FactRow canCopy label="ID" value={device.id} />
         <FactRow label="Owner" value={device.ownerLogin} />
-        <FactRow label="OS" value={device.os} />
         {device.tags.length > 0 ? <FactRow label="Tags" value={device.tags.join(', ')} /> : null}
       </FactSection>
       <FactSection title="Network">
@@ -102,7 +108,7 @@ export function DeviceDetails({ device }: DeviceProps) {
     <ScrollView bg="$background">
       <YStack width="100%" maxW={760} self="center" p="$4" pb="$8" gap="$4">
         <XStack items="center" gap="$3">
-          <PlatformIcon platform={device.os} size={28} />
+          <DeviceMark device={device} />
           <YStack flex={1}>
             <H4 numberOfLines={2}>{device.displayName}</H4>
             <Text fontSize="$2" color="$textMuted" numberOfLines={1}>

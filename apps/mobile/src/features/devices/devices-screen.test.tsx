@@ -53,8 +53,8 @@ test('this device leads, then what is on, then what is off', async () => {
   for (const heading of ['This device', 'Online', 'Offline']) {
     expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
   }
-  expect(screen.getByText('android · 192.0.2.10')).toBeOnTheScreen();
-  expect(screen.getByText('android · 192.0.2.10 · Battery sync off')).toBeOnTheScreen();
+  expect(screen.getByText('Android · 192.0.2.10')).toBeOnTheScreen();
+  expect(screen.getByText('Android · 192.0.2.10 · Battery sync off')).toBeOnTheScreen();
   expect(screen.getByText('Never seen')).toBeOnTheScreen();
 });
 
@@ -65,8 +65,29 @@ test('an owner is named only for a device of somebody else', async () => {
     createDevice({ id: 'shared', ownerLogin: 'friend@example.com' }),
   ];
   await openDevices();
-  expect(screen.getByText('android · 192.0.2.10 · friend@example.com')).toBeOnTheScreen();
+  expect(screen.getByText('Android · 192.0.2.10 · friend@example.com')).toBeOnTheScreen();
   expect(screen.queryByText(/someone@example\.com/)).toBeNull();
+});
+
+test('a device says what it is in the list and on its page', async () => {
+  const facts = {
+    kind: 'laptop',
+    model: 'Test Book 14',
+    system: 'macOS 12.7.6',
+    chosenName: 'Reading corner',
+    appVersion: '0.1.0',
+  } as const;
+  const book = createDevice({ id: 'book', os: 'macOS', facts });
+  const away = createDevice({ id: 'away', online: false, facts });
+  devices = [book, away];
+  hub.answer('get', '/devices/{deviceId}', book);
+  await openDevices();
+  expect(screen.getByText('Test Book 14 · macOS 12.7.6')).toBeOnTheScreen();
+  expect(screen.getByText(/^Seen [^·]*$/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: /^book, / }));
+  expect(await screen.findByText('Reading corner')).toBeOnTheScreen();
+  expect(screen.getByText('macOS 12.7.6')).toBeOnTheScreen();
+  expect(screen.getByText('0.1.0')).toBeOnTheScreen();
 });
 
 test('an empty tailnet says so', async () => {

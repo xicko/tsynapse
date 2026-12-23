@@ -5,9 +5,11 @@ import {
   originOfFoundPort,
   isAndroid,
   isComputer,
+  kindOf,
   mainAddress,
   ownerOf,
   summaryOf,
+  systemOf,
 } from './device-facts';
 
 test.each([
@@ -22,6 +24,20 @@ test.each([
 ])('%s is a phone or a computer', (os, android, computer) => {
   expect(isAndroid({ os })).toBe(android);
   expect(isComputer({ os })).toBe(computer);
+});
+
+test.each([
+  ['android', undefined, 'phone', 'Android'],
+  ['iOS', undefined, 'phone', 'iOS'],
+  ['darwin', undefined, 'unknown', 'macOS'],
+  ['freebsd', undefined, 'unknown', 'freebsd'],
+  ['android', { kind: 'tablet', system: 'Android 16' }, 'tablet', 'Android 16'],
+  ['linux', { kind: 'unknown' }, 'unknown', 'Linux'],
+  ['macOS', { kind: 'laptop', system: 'macOS 12.7.6' }, 'laptop', 'macOS 12.7.6'],
+] as const)('%s that says %j is a %s with %s', (os, facts, kind, system) => {
+  const device = createDevice({ os, ...(facts ? { facts } : {}) });
+  expect(kindOf(device)).toBe(kind);
+  expect(systemOf(device)).toBe(system);
 });
 
 test('the main address is the IPv4 one when there is one', () => {

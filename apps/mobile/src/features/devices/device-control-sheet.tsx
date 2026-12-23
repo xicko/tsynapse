@@ -10,7 +10,7 @@ import {
 import { QueryView } from '@/queries/query-view';
 
 import { DeviceControls } from './device-controls';
-import { mainAddress } from './device-facts';
+import { mainAddress, systemOf } from './device-facts';
 import { useDevice } from './devices-queries';
 
 const sheetId = 'device-control-sheet';
@@ -34,7 +34,10 @@ function DeviceSheet({ deviceId }: SheetPayload) {
     <BottomSheet
       id={sheetId}
       title={device?.displayName ?? 'Device'}
-      subtitle={device && [device.os, mainAddress(device)].filter(Boolean).join(' - ')}
+      subtitle={
+        device &&
+        [device.facts?.model, systemOf(device), mainAddress(device)].filter(Boolean).join(' · ')
+      }
     >
       <ScrollView style={{ maxHeight: height * shareOfScreen }}>
         <QueryView query={query} loading="Loading the device…" failed="Could not load the device">

@@ -1,6 +1,29 @@
-import type { Device, FoundAdbPort } from '@tsynapse/api';
+import type { Device, DeviceFacts, FoundAdbPort } from '@tsynapse/api';
 
 const phones = new Set(['android', 'ios', 'tvos']);
+
+const usualSpelling: Readonly<Record<string, string>> = {
+  android: 'Android',
+  ios: 'iOS',
+  tvos: 'tvOS',
+  macos: 'macOS',
+  darwin: 'macOS',
+  linux: 'Linux',
+  windows: 'Windows',
+};
+
+type Described = Pick<Device, 'os' | 'facts'>;
+
+export type DeviceKind = DeviceFacts['kind'];
+
+export function systemOf({ os, facts }: Described): string {
+  return facts?.system ?? usualSpelling[os.toLowerCase()] ?? os;
+}
+
+export function kindOf({ os, facts }: Described): DeviceKind {
+  if (facts && facts.kind !== 'unknown') return facts.kind;
+  return phones.has(os.toLowerCase()) ? 'phone' : 'unknown';
+}
 
 export function isAndroid({ os }: Pick<Device, 'os'>): boolean {
   return os.toLowerCase() === 'android';
