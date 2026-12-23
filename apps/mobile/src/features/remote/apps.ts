@@ -1,0 +1,105 @@
+import type { ActOnAppInputBody, Device, DeviceApp, DeviceAppList } from '@tsynapse/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { showToast } from '@tsynapse/ui';
+
+import { isUnreachable } from '@/hub/failure';
+import { hubFetchWithin } from '@/hub/hub-fetch';
+import { useHub } from '@/hub/hub-session';
+import { unwrap } from '@/hub/unwrap';
+
+import { useConnectionCheck } from './adb-connections';
+import { remoteKeys } from './keys';
+import { forgetAfter, remoteLimit } from './limits';
+import { showObstacle } from './obstacles';
+
+const listLastsFor = 60_000;
+
+export type AppAction = ActOnAppInputBody['action'];
+
+type Request = { readonly app: DeviceApp; readonly action: AppAction };
+
+export const nameOf = ({ name, package: id }: DeviceApp) => name ?? id;
+
+export function findApps(apps: readonly DeviceApp[], search: string): readonly DeviceApp[] {
+  const wanted = search.trim().toLowerCase();
+  if (wanted === '') return apps;
+  return apps.filter(
+    (app) =>
+      nameOf(app).toLowerCase().includes(wanted) || app.package.toLowerCase().includes(wanted),
+  );
+}
+
+export function useApps(deviceId: string) {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: remoteKeys.apps(deviceId),
+    queryFn: ({ signal }): Promise<DeviceAppList> =>
+      unwrap(
+        api.GET('/devices/{deviceId}/apps', {
+          params: { path: { deviceId } },
+          signal,
+          fetch: hubFetchWithin(remoteLimit),
+        }),
+      ),
+    select: ({ items }) => items,
+    staleTime: listLastsFor,
+    retry: false,
+  });
+}
+
+function doneMessage({ app, action }: Request, phone: string): string {
+  switch (action) {
+    case 'open':
+      return `${nameOf(app)} is open on ${phone}`;
+    case 'stop':
+      return `${nameOf(app)} was stopped`;
+    case 'info':
+      return `${phone} shows the page of ${nameOf(app)}`;
+    case 'uninstall':
+      return `${nameOf(app)} was removed from ${phone}`;
+  }
+}
+
+export function useActOnApp(device: Device) {
+  const { id: deviceId, displayName } = device;
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const checkConnection = useConnectionCheck(deviceId);
+  const queryKey = remoteKeys.apps(deviceId);
+  const { mutate, isPending, variables } = useMutation({
+    mutationKey: remoteKeys.appAction(deviceId),
+    scope: { id: `adb-apps-${deviceId}` },
+    gcTime: forgetAfter,
+    mutationFn: async ({ app, action }: Request) => {
+      await api.POST('/devices/{deviceId}/apps/{package}/actions', {
+        params: { path: { deviceId, package: app.package } },
+        body: { action },
+        fetch: hubFetchWithin(remoteLimit),
+      });
+    },
+    onSuccess: async (_done, request) => {
+      showToast({ title: doneMessage(request, displayName) });
+      if (request.action !== 'uninstall') return;
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<DeviceAppList>(
+        queryKey,
+        (list) =>
+          list && {
+            ...list,
+            items: list.items.filter((app) => app.package !== request.app.package),
+          },
+      );
+    },
+    onError: (error, { app }) =>
+      showObstacle(
+        isUnreachable(error) ? 'Not confirmed' : `Nothing was done with ${nameOf(app)}`,
+        error,
+        device,
+      ),
+    onSettled: (_done, error) => checkConnection(error),
+  });
+  return {
+    act: (app: DeviceApp, action: AppAction) => mutate({ app, action }),
+    running: isPending ? variables : undefined,
+  };
+}
