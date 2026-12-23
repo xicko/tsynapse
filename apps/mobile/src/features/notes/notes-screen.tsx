@@ -11,7 +11,7 @@ import { useNow } from '@/time/use-now';
 import { NoteComposer } from './note-composer';
 import { NoteRow } from './note-row';
 import { noteRows, waitingRows, type NoteListRow } from './note-rows';
-import { useNotes } from './notes-queries';
+import { useNotes, useRemovedNotes } from './notes-queries';
 import { WaitingRow } from './waiting/waiting-row';
 import { mostWaiting, useWaitingStore } from './waiting/waiting-store';
 
@@ -34,6 +34,7 @@ function DayName({ children }: { readonly children: string }) {
 export function NotesScreen() {
   const { hubUrl } = useHub();
   const notes = useNotes();
+  const removed = useRemovedNotes();
   const { text, setText } = useDraft('note');
   const waiting = useWaitingStore((state) => state.notes).filter((note) => note.hubUrl === hubUrl);
   const { current, devices } = useTailnetDevices();
@@ -92,7 +93,13 @@ export function NotesScreen() {
             }}
             countNew={(count) => `${count} new note${count === 1 ? '' : 's'}`}
             gap={0}
-            rowsOf={(items) => [...waitingRows(waiting), ...noteRows(items, now)]}
+            rowsOf={(items) => [
+              ...waitingRows(waiting),
+              ...noteRows(
+                items.filter(({ id }) => !removed.has(id)),
+                now,
+              ),
+            ]}
             keyOf={({ key }) => key}
             renderRow={renderRow}
           />

@@ -166,31 +166,28 @@ async function confirmDelete() {
   await sheetToClose('Delete this rule?');
 }
 
-test('says at the rule why it was not deleted and lets it be tried again', async () => {
+test('a rule that was not deleted comes back, and a message says why', async () => {
   hub.fail('delete', '/notification-rules/{ruleId}', 500, { detail: away });
   await openRules();
   await confirmDelete();
-  expect(await rulesSheet().findByRole('alert')).toHaveTextContent(`Not deleted: ${away}`);
-  expect(screen.queryAllByRole('alert')).toHaveLength(1);
-  expect(rulesSheet().getByText('pattern 1')).toBeOnTheScreen();
+  expect(await openRulesWindow().findByText('Rule not deleted')).toBeOnTheScreen();
+  expect(screen.getByText(away)).toBeOnTheScreen();
+  expect(await rulesSheet().findByText('pattern 1')).toBeOnTheScreen();
   hub.respond('delete', '/notification-rules/{ruleId}', () => {
     rules = rules.slice(1);
     return new Response(null, { status: 204 });
   });
   await confirmDelete();
   await waitFor(() => expect(screen.queryByText('pattern 1')).not.toBeOnTheScreen());
-  expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test.each(['light', 'dark'] as const)('every rule is readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
-  hub.fail('delete', '/notification-rules/{ruleId}', 500, { detail: away });
   await openRules();
-  await confirmDelete();
-  await rulesSheet().findByRole('alert');
+  await rulesSheet().findByText('pattern 1');
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'notification-rules-sheet');
   expect(texts.map(({ text }) => text)).toEqual(
-    expect.arrayContaining(['pattern 1', 'Text · Every device', `Not deleted: ${away}`]),
+    expect.arrayContaining(['pattern 1', 'Text · Every device']),
   );
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });
@@ -209,7 +206,7 @@ test('says that a rule was not deleted after the rules were closed', async () =>
   expect(screen.getByText(away)).toBeOnTheScreen();
 });
 
-test('a rule that is being deleted is still busy when the rules are opened again', async () => {
+test('a rule that is being deleted stays away when the rules are opened again', async () => {
   const deleting = holdThenFail(hub, 'delete', '/notification-rules/{ruleId}', away);
   await openRules();
   await confirmDelete();
@@ -219,11 +216,11 @@ test('a rule that is being deleted is still busy when the rules are opened again
     expect(screen.queryByTestId('notification-rules-sheet')).not.toBeOnTheScreen(),
   );
   await showRules();
-  const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
-  expect(remove).toBeBusy();
+  await rulesSheet().findByText('com.example.game');
+  expect(rulesSheet().queryByText('pattern 1')).toBeNull();
   deleting.open();
   expect(await openRulesWindow().findByText('Rule not deleted')).toBeOnTheScreen();
-  await waitFor(() => expect(remove).not.toBeBusy());
+  expect(await rulesSheet().findByText('pattern 1')).toBeOnTheScreen();
 });
 
 test('loads the rest of a long list on request', async () => {

@@ -17,12 +17,14 @@ type HubListener = {
   readonly onReady: () => void;
 };
 
-type HubSession = {
+export type HubSession = {
   readonly hubUrl: string;
   readonly api: Api;
   readonly events: EventsConnection;
   readonly queryClient: QueryClient;
   readonly listen: (listener: HubListener) => () => void;
+  readonly isOver: () => boolean;
+  readonly begin: () => () => void;
 };
 
 const HubContext = createContext<HubSession | null>(null);
@@ -46,6 +48,7 @@ function createSession(hubUrl: string): HubSession {
     },
   });
   let connected = false;
+  let over = false;
   events.subscribe(() => {
     if (connected) rememberHeard(hubUrl);
     connected = events.getStatus() === 'open';
@@ -59,6 +62,16 @@ function createSession(hubUrl: string): HubSession {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    isOver: () => over,
+    begin: () => {
+      over = false;
+      events.start();
+      return () => {
+        over = true;
+        events.stop();
+        queryClient.clear();
+      };
+    },
   };
 }
 
@@ -71,14 +84,13 @@ export function HubSessionProvider({ hubUrl, children }: HubSessionProviderProps
   const [session] = useState(() => createSession(hubUrl));
 
   useEffect(() => {
-    session.events.start();
+    const end = session.begin();
     const unfollow = followAppLifecycle(session);
     const stopSaving = keepSaving(session.queryClient);
     return () => {
       unfollow();
       stopSaving();
-      session.events.stop();
-      session.queryClient.clear();
+      end();
     };
   }, [session]);
 

@@ -1,4 +1,4 @@
 export const noteKeys = {
   list: ['notes', 'list'],
-  remove: (noteId: string) => ['notes', 'remove', noteId],
+  remove: ['notes', 'remove'],
 } as const;

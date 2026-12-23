@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, XStack } from 'tamagui';
 
+import { useWaitingChanges } from '@/changes/use-pending-changes';
+
 import { useHubMissing } from './connection-watch';
 import { useReach } from './use-reach';
 
@@ -14,20 +16,26 @@ const noHub = 'No connection to the hub. Trying again…';
 const textFor = {
   ok: noHub,
   'no-hub': noHub,
-  'no-tailnet': 'Tailscale is off on this device',
-  'no-network': 'This device is offline',
+  'no-tailnet': 'Tailscale is off on this device.',
+  'no-network': 'This device is offline.',
 } as const;
+
+function waitingText(count: number): string {
+  return count === 1 ? '1 change waits.' : `${count} changes wait.`;
+}
 
 export function ConnectionLine() {
   const missing = useHubMissing();
-  const text = textFor[useReach()];
+  const reach = textFor[useReach()];
+  const waiting = useWaitingChanges();
+  const text = waiting > 0 ? `${reach} ${waitingText(waiting)}` : reach;
   return (
     <Reveal open={missing}>
       <XStack
         {...reachable}
         tag="button"
         role="button"
-        aria-label={`${text}. Show what to do`}
+        aria-label={`${text} Show what to do`}
         aria-live="polite"
         items="center"
         justify="center"

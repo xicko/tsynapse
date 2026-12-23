@@ -153,7 +153,7 @@ test('quick changes of one switch are sent in order and end with the last one', 
   expect(batterySync()).not.toBeChecked();
 });
 
-test('a hub that stops answering leaves no change that only looks saved', async () => {
+test('a hub that stops answering gets the change when it is back', async () => {
   await openControls();
   hub.answer('patch', '/devices/{deviceId}/config', () => new Promise<never>(() => undefined));
   fireEvent.press(batterySync());
@@ -161,9 +161,16 @@ test('a hub that stops answering leaves no change that only looks saved', async 
   expect(batterySync()).toBeBusy();
   expect(syncIsOff()).toBe(true);
   await act(() => jest.advanceTimersByTimeAsync(2_000));
-  expect(screen.getByText('Change not confirmed')).toBeOnTheScreen();
-  expect(batterySync()).toBeChecked();
-  expect(syncIsOff()).toBe(false);
+  expect(screen.getByText('Waits for the hub')).toBeOnTheScreen();
+  expect(batterySync()).not.toBeBusy();
+  expect(batterySync()).not.toBeChecked();
+  hub.answer('patch', '/devices/{deviceId}/config', ({ body }) => {
+    phone = { ...phone, config: { ...phone.config, ...(body as object) } };
+    return phone.config;
+  });
+  await act(() => jest.advanceTimersByTimeAsync(24_000));
+  expect(screen.queryByText('Waits for the hub')).toBeNull();
+  expect(batterySync()).not.toBeChecked();
 });
 
 test('a change made elsewhere reaches the open sheet', async () => {

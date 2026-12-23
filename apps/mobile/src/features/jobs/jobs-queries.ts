@@ -2,14 +2,15 @@ import type { Api, CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse
 import {
   useInfiniteQuery,
   useMutation,
-  useMutationState,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { useHub } from '@/hub/hub-session';
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
+import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
@@ -112,27 +113,38 @@ export function useChangeJob(jobId: string) {
   });
 }
 
-export function useJobSwitch(job: Job) {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const mutationKey = jobKeys.enable(job.id);
-  const { mutate } = useMutation({
-    mutationKey,
-    scope: { id: mutationKey.join(' ') },
-    mutationFn: (enabled: boolean) =>
-      unwrap(
-        api.PATCH('/jobs/{jobId}', { params: { path: { jobId: job.id } }, body: { enabled } }),
-      ),
+type JobSwitchChange = {
+  readonly jobId: string;
+  readonly name: string;
+  readonly enabled: boolean;
+};
+
+export function jobSwitch(session: HubSession) {
+  const { api, queryClient } = session;
+  return waitForHub(session, {
+    mutationKey: jobKeys.enable,
+    mutationFn: ({ jobId, enabled }: JobSwitchChange) =>
+      unwrap(api.PATCH('/jobs/{jobId}', { params: { path: { jobId } }, body: { enabled } })),
     onSuccess: (saved) => storeJob(queryClient, saved),
-    onError: (error) => showFailure(`${job.name} was not changed`, error),
+    onError: (error, { name }) => showFailure(`${name} was not changed`, error),
     onSettled: () => refreshJobs(queryClient),
   });
-  const unsaved = useMutationState({
-    filters: { mutationKey, status: 'pending' },
-    select: (mutation) => mutation.state.variables as boolean,
-  }).at(-1);
-  const enabled = unsaved ?? job.enabled;
-  return { enabled, saving: unsaved !== undefined, toggle: () => mutate(!enabled) };
+}
+
+export function useJobSwitch(job: Job) {
+  const { mutate } = useMutation({
+    ...jobSwitch(useHub()),
+    scope: { id: `job-switch-${job.id}` },
+  });
+  const unsaved = usePendingChanges<JobSwitchChange>(jobKeys.enable)
+    .filter(({ values }) => values.jobId === job.id)
+    .at(-1);
+  const enabled = unsaved?.values.enabled ?? job.enabled;
+  return {
+    enabled,
+    saving: unsaved !== undefined,
+    toggle: () => mutate({ jobId: job.id, name: job.name, enabled: !enabled }),
+  };
 }
 
 export function useDeleteJob(job: Job) {

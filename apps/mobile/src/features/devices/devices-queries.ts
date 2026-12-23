@@ -11,7 +11,7 @@ function useWithUnsaved() {
   const unsaved = useUnsavedConfig();
   return (device: Device): Device => ({
     ...device,
-    config: withChange(device.config, unsaved(device.id)),
+    config: withChange(device.config, unsaved(device.id).change),
   });
 }
 

@@ -81,7 +81,7 @@ test('a refused change goes back and says why, without undoing the other switch'
   await waitFor(() => expect(wake()).not.toBeChecked());
 });
 
-test('a hub that stops answering leaves no change that only looks saved', async () => {
+test('a hub that stops answering gets the changes in their order when it is back', async () => {
   jest.useFakeTimers();
   await open();
   const silent = () => new Promise<never>(() => undefined);
@@ -95,13 +95,15 @@ test('a hub that stops answering leaves no change that only looks saved', async 
 
   hub.answer('patch', '/settings', store);
   await act(() => jest.advanceTimersByTimeAsync(2_000));
-  expect(screen.getByText('Change not confirmed')).toBeOnTheScreen();
-  expect(screen.getByText(/may or may not have been made/)).toBeOnTheScreen();
-  expect(alerts()).toBeChecked();
+  expect(screen.getAllByText('Waits for the hub')).toHaveLength(2);
+  expect(screen.queryByText('Not saved')).toBeNull();
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(screen.queryByText('Waits for the hub')).toBeNull();
+  expect(alerts()).not.toBeChecked();
   expect(alerts()).not.toBeBusy();
   expect(wake()).not.toBeChecked();
   expect(wake()).not.toBeBusy();
-  expect(saved).toMatchObject({ alertsEnabled: true, wakeEnabled: false });
+  expect(saved).toMatchObject({ alertsEnabled: false, wakeEnabled: false });
 });
 
 test('a change made on another device arrives through its event', async () => {

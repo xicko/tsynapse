@@ -1,0 +1,43 @@
+import type { MutationOptions } from '@tanstack/react-query';
+import { useEffect, useState, type ReactNode } from 'react';
+
+import { configChange } from '@/features/devices/device-config';
+import { jobSwitch } from '@/features/jobs/jobs-queries';
+import { noteRemoval } from '@/features/notes/notes-queries';
+import { ruleRemoval } from '@/features/notifications/rules-queries';
+import { notificationRemoval } from '@/features/notifications/use-put-away';
+import { settingsChange } from '@/features/settings/settings-queries';
+import { useHub, type HubSession } from '@/hub/hub-session';
+
+import { keepChanges, restoreChanges } from './saved-changes';
+
+function restore(session: HubSession): void {
+  const { queryClient, hubUrl } = session;
+  const register = <Data, Variables>({
+    mutationKey,
+    ...options
+  }: MutationOptions<Data, Error, Variables>) => {
+    if (mutationKey) queryClient.setMutationDefaults(mutationKey, options);
+  };
+  register(settingsChange(session));
+  register(configChange(session));
+  register(jobSwitch(session));
+  register(noteRemoval(session));
+  register(notificationRemoval(session));
+  register(ruleRemoval(session));
+  restoreChanges(queryClient, hubUrl);
+}
+
+export function WaitingChanges({ children }: { readonly children: ReactNode }) {
+  const session = useHub();
+  useState(() => restore(session));
+
+  useEffect(() => {
+    const { queryClient, hubUrl } = session;
+    const stop = keepChanges(queryClient, hubUrl);
+    void queryClient.resumePausedMutations();
+    return stop;
+  }, [session]);
+
+  return children;
+}

@@ -1,12 +1,13 @@
 import type { CreateNotificationRuleInputBody } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useLateFailure } from '@/components/use-late-failure';
-import { useHub } from '@/hub/hub-session';
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
+import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions } from '@/queries/pages';
-import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { notificationKeys } from './keys';
 
@@ -40,15 +41,19 @@ export function useCreateRule() {
   });
 }
 
-export function useDeleteRule(ruleId: string) {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const reportLateFailure = useLateFailure('Rule not deleted');
-  return useSingleMutation({
-    mutationKey: notificationKeys.removeRule(ruleId),
-    mutationFn: () =>
+export function ruleRemoval(session: HubSession) {
+  const { api, queryClient } = session;
+  return waitForHub(session, {
+    mutationKey: notificationKeys.removeRule,
+    mutationFn: (ruleId: string) =>
       ignoreMissing(api.DELETE('/notification-rules/{ruleId}', { params: { path: { ruleId } } })),
-    onError: reportLateFailure,
+    onError: (error) => showFailure('Rule not deleted', error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.rules }),
   });
+}
+
+export function useRemovals() {
+  const removals = usePendingChanges<string>(notificationKeys.removeRule);
+  const { mutate } = useMutation(ruleRemoval(useHub()));
+  return { removed: new Set(removals.map(({ values }) => values)), remove: mutate };
 }

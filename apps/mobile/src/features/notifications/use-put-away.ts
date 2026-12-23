@@ -1,9 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { showToast, timeToAct } from '@tsynapse/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useHub } from '@/hub/hub-session';
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
+import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { withoutItem } from '@/queries/pages';
@@ -19,18 +21,15 @@ function titleOf({ length }: Ids): string {
   return length === 1 ? 'Notification deleted' : `${length} notifications deleted`;
 }
 
-export function usePutAway() {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const [away, setAway] = useState(none);
-  const waiting = useRef(new Map<Ids, Timer>());
+function without(ids: ReadonlySet<string>, removed: Ids): ReadonlySet<string> {
+  return new Set([...ids].filter((id) => !removed.includes(id)));
+}
+
+export function notificationRemoval(session: HubSession) {
+  const { api, queryClient } = session;
   const lists = { queryKey: notificationKeys.lists };
   const mutationKey = notificationKeys.putAway;
-
-  const bringBack = (ids: Ids) =>
-    setAway((before) => new Set([...before].filter((id) => !ids.includes(id))));
-
-  const { mutate } = useMutation({
+  return waitForHub(session, {
     mutationKey,
     scope: { id: mutationKey.join() },
     mutationFn: (notificationId: string) =>
@@ -41,14 +40,22 @@ export function usePutAway() {
       await queryClient.cancelQueries(lists);
       queryClient.setQueriesData(lists, withoutItem(id));
     },
-    onError: (error, id) => {
-      bringBack([id]);
-      showFailure('Notification not deleted', error);
-    },
+    onError: (error) => showFailure('Notification not deleted', error),
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) === 1) void queryClient.invalidateQueries(lists);
     },
   });
+}
+
+export function usePutAway() {
+  const [hidden, setHidden] = useState(none);
+  const waiting = useRef(new Map<Ids, Timer>());
+  const removals = usePendingChanges<string>(notificationKeys.putAway);
+  const away = new Set([...hidden, ...removals.map(({ values }) => values)]);
+
+  const bringBack = (ids: Ids) => setHidden((before) => without(before, ids));
+
+  const { mutate } = useMutation(notificationRemoval(useHub()));
 
   useEffect(() => {
     const kept = waiting.current;
@@ -56,6 +63,7 @@ export function usePutAway() {
       for (const [ids, timer] of kept) {
         clearTimeout(timer);
         for (const id of ids) mutate(id);
+        setHidden((before) => without(before, ids));
       }
       kept.clear();
     };
@@ -69,10 +77,11 @@ export function usePutAway() {
   }, [mutate]);
 
   const putAway = (ids: Ids) => {
-    setAway((before) => new Set([...before, ...ids]));
+    setHidden((before) => new Set([...before, ...ids]));
     const timer = setTimeout(() => {
       waiting.current.delete(ids);
       for (const id of ids) mutate(id);
+      bringBack(ids);
     }, timeToAct);
     waiting.current.set(ids, timer);
     const undo = () => {

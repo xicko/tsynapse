@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { SheetProvider } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { WaitingChanges } from '@/changes/waiting-changes';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
@@ -50,30 +51,38 @@ export default function HubLayout() {
   return (
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
-        <SheetProvider>
-          <TransferRunner />
-          <NoteRunner />
-          <ConnectionWatch>
-            <WithSidebar>
-              <Stack screenOptions={{ ...pageOptions, headerTitleAlign }} screenLayout={StackPage}>
-                <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="services" options={page('Background Services')} />
-                <Stack.Screen name="settings" options={page('Settings')} />
-                <Stack.Screen name="nodes" options={page('Computers')} />
-                <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-                <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
-                <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
-                <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
-                <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
-              </Stack>
-            </WithSidebar>
-          </ConnectionWatch>
-          <AppSheets />
-          <PaletteHost />
-          <PhoneServices />
-          <OwnBattery />
-        </SheetProvider>
+        <WaitingChanges>
+          <SheetProvider>
+            <TransferRunner />
+            <NoteRunner />
+            <ConnectionWatch>
+              <WithSidebar>
+                <Stack
+                  screenOptions={{ ...pageOptions, headerTitleAlign }}
+                  screenLayout={StackPage}
+                >
+                  <Stack.Screen name="index" options={{ headerShown: false }} />
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="services" options={page('Background Services')} />
+                  <Stack.Screen name="settings" options={page('Settings')} />
+                  <Stack.Screen name="nodes" options={page('Computers')} />
+                  <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+                  <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+                  <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
+                  <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
+                  <Stack.Screen
+                    name="agents/approvals/[approvalId]"
+                    options={agentPage('Request')}
+                  />
+                </Stack>
+              </WithSidebar>
+            </ConnectionWatch>
+            <AppSheets />
+            <PaletteHost />
+            <PhoneServices />
+            <OwnBattery />
+          </SheetProvider>
+        </WaitingChanges>
       </HubSessionProvider>
     </LockGate>
   );

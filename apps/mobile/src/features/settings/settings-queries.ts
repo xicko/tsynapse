@@ -1,10 +1,11 @@
 import type { Settings, UpdateSettingsInputBody } from '@tsynapse/api';
-import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
-import { showToast } from '@tsynapse/ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
 import { hubFetchWithin } from '@/hub/hub-fetch';
-import { useHub } from '@/hub/hub-session';
+import { useHub, type HubSession } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 
 import { settingsKeys } from './keys';
@@ -19,19 +20,15 @@ export function useSettings() {
     queryKey: settingsKeys.current,
     queryFn: ({ signal }) => unwrap(api.GET('/settings', { signal })),
   });
-  const changes = useMutationState({
-    filters: { mutationKey: settingsKeys.change, status: 'pending' },
-    select: (mutation) => mutation.state.variables as SettingsChange,
-  });
-  const unsaved = changes.reduce<SettingsChange>((all, change) => ({ ...all, ...change }), {});
+  const changes = usePendingChanges<SettingsChange>(settingsKeys.change);
+  const unsaved = changes.reduce<SettingsChange>((all, { values }) => ({ ...all, ...values }), {});
   const settings: Settings | undefined = query.data && { ...query.data, ...unsaved };
-  return { ...query, settings, unsaved };
+  return { ...query, settings, unsaved, waits: changes.some(({ waits }) => waits) };
 }
 
-export function useChangeSettings() {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  return useMutation({
+export function settingsChange(session: HubSession) {
+  const { api, queryClient } = session;
+  return waitForHub(session, {
     mutationKey: settingsKeys.change,
     scope: { id: 'settings' },
     mutationFn: (change: SettingsChange) =>
@@ -40,12 +37,11 @@ export function useChangeSettings() {
       await queryClient.cancelQueries({ queryKey: settingsKeys.current });
       queryClient.setQueryData(settingsKeys.current, saved);
     },
-    onError: (error) =>
-      showToast({
-        title: isUnreachable(error) ? 'Change not confirmed' : 'Not saved',
-        message: failureMessage(error),
-        tone: 'error',
-      }),
+    onError: (error) => showFailure('Not saved', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: settingsKeys.current }),
   });
+}
+
+export function useChangeSettings() {
+  return useMutation(settingsChange(useHub()));
 }

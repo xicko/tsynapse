@@ -1,11 +1,13 @@
 import type { Device, DeviceConfig, DeviceList, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
+import { useMutation, type QueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
 import { remoteKeys } from '@/features/remote/keys';
 import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
-import { useHub } from '@/hub/hub-session';
+import { useHub, type HubSession } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { deviceKeys } from './keys';
@@ -30,42 +32,40 @@ export function withChange(config: DeviceConfig, change: ConfigChange): DeviceCo
   };
 }
 
-export function useUnsavedConfig(): (deviceId: string) => ConfigChange {
-  const requests = useMutationState({
-    filters: { mutationKey: deviceKeys.configChange, status: 'pending' },
-    select: (mutation) => mutation.state.variables as ChangeRequest,
-  });
-  return (deviceId) =>
-    requests
-      .filter((request) => request.deviceId === deviceId)
-      .reduce<ConfigChange>((all, { change }) => ({ ...all, ...change }), {});
+export type UnsavedConfig = { readonly change: ConfigChange; readonly waits: boolean };
+
+export function useUnsavedConfig(): (deviceId: string) => UnsavedConfig {
+  const requests = usePendingChanges<ChangeRequest>(deviceKeys.configChange);
+  return (deviceId) => {
+    const own = requests.filter(({ values }) => values.deviceId === deviceId);
+    return {
+      change: own.reduce<ConfigChange>((all, { values }) => ({ ...all, ...values.change }), {}),
+      waits: own.some(({ waits }) => waits),
+    };
+  };
 }
 
-export function useChangeConfig(deviceId: string) {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const queryKeys = [deviceKeys.list, deviceKeys.detail(deviceId)];
+function store(queryClient: QueryClient, deviceId: string, config: DeviceConfig): void {
+  queryClient.setQueryData<Device>(
+    deviceKeys.detail(deviceId),
+    (device) => device && { ...device, config },
+  );
+  queryClient.setQueryData<DeviceList>(
+    deviceKeys.list,
+    (list) =>
+      list && {
+        items: list.items.map((device) =>
+          device.id === deviceId ? { ...device, config } : device,
+        ),
+      },
+  );
+}
 
-  const store = (config: DeviceConfig) => {
-    queryClient.setQueryData<Device>(
-      deviceKeys.detail(deviceId),
-      (device) => device && { ...device, config },
-    );
-    queryClient.setQueryData<DeviceList>(
-      deviceKeys.list,
-      (list) =>
-        list && {
-          items: list.items.map((device) =>
-            device.id === deviceId ? { ...device, config } : device,
-          ),
-        },
-    );
-  };
-
-  const { mutateAsync, isPending, error } = useMutation({
+export function configChange(session: HubSession) {
+  const { api, queryClient } = session;
+  return waitForHub(session, {
     mutationKey: deviceKeys.configChange,
-    scope: { id: `device-config-${deviceId}` },
-    mutationFn: ({ change }: ChangeRequest) =>
+    mutationFn: ({ deviceId, change }: ChangeRequest) =>
       unwrap(
         api.PATCH('/devices/{deviceId}/config', {
           params: { path: { deviceId } },
@@ -73,18 +73,38 @@ export function useChangeConfig(deviceId: string) {
           fetch: hubFetchWithin(saveLimit),
         }),
       ),
-    onSuccess: store,
+    onSuccess: (config, { deviceId }) => store(queryClient, deviceId, config),
     onError: (failure) =>
       showToast({
         title: isUnreachable(failure) ? 'Change not confirmed' : 'Not saved',
         message: failureMessage(failure),
         tone: 'error',
       }),
-    onSettled: (_config, _error, { change: { adbPort } }) => {
+    onSettled: (_config, _error, { deviceId, change: { adbPort } }) => {
+      const queryKeys = [deviceKeys.list, deviceKeys.detail(deviceId)];
       const stale = adbPort === undefined ? queryKeys : [...queryKeys, remoteKeys.connections];
       for (const queryKey of stale) void queryClient.invalidateQueries({ queryKey });
     },
   });
+}
+
+const askedNow = { meta: {}, networkMode: 'always', retry: false } as const;
+
+function useConfigMutation(deviceId: string, waits: boolean) {
+  return useMutation({
+    ...configChange(useHub()),
+    ...(waits ? undefined : askedNow),
+    scope: { id: `device-config-${deviceId}` },
+  });
+}
+
+export function useConfigSwitch(deviceId: string) {
+  const { mutate, error } = useConfigMutation(deviceId, true);
+  return { change: (values: ConfigChange) => mutate({ deviceId, change: values }), error };
+}
+
+export function useChangeConfig(deviceId: string) {
+  const { mutateAsync, isPending, error } = useConfigMutation(deviceId, false);
 
   const change = (values: ConfigChange): Promise<boolean> =>
     mutateAsync({ deviceId, change: values }).then(

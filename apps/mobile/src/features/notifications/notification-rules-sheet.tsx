@@ -5,11 +5,10 @@ import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, View, XStack, YGroup, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
-import { failureMessage } from '@/hub/failure';
 import { QueryView } from '@/queries/query-view';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
-import { useDeleteRule, useRules } from './rules-queries';
+import { useRemovals, useRules } from './rules-queries';
 
 const sheetId = 'notification-rules-sheet';
 
@@ -24,10 +23,10 @@ const kinds = { app: 'App', text: 'Text' } as const;
 type RuleRowProps = {
   readonly rule: NotificationRule;
   readonly scope: string | undefined;
+  readonly onRemove: () => void;
 };
 
-function RuleRow({ rule, scope }: RuleRowProps) {
-  const { mutate, isPending, error } = useDeleteRule(rule.id);
+function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
   const remove = async () => {
     const agreed = await confirm({
       title: 'Delete this rule?',
@@ -35,7 +34,7 @@ function RuleRow({ rule, scope }: RuleRowProps) {
       confirmLabel: 'Delete',
       destroys: true,
     });
-    if (agreed) mutate();
+    if (agreed) onRemove();
   };
   return (
     <XStack bg="$field" items="center" gap="$2" pl="$4" pr="$2" py="$2">
@@ -44,11 +43,6 @@ function RuleRow({ rule, scope }: RuleRowProps) {
         <Text fontSize="$2" color="$textMuted">
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
-        {error ? (
-          <Text role="alert" fontSize="$2" color="$dangerText">
-            {`Not deleted: ${failureMessage(error)}`}
-          </Text>
-        ) : null}
       </YStack>
       <Button
         look="ghost"
@@ -56,7 +50,6 @@ function RuleRow({ rule, scope }: RuleRowProps) {
         height={44}
         p={0}
         aria-label={`Delete the rule for ${rule.pattern}`}
-        busy={isPending}
         icon={Trash2}
         onPress={() => void remove()}
       />
@@ -66,35 +59,40 @@ function RuleRow({ rule, scope }: RuleRowProps) {
 
 function RuleList() {
   const rules = useRules();
+  const { removed, remove } = useRemovals();
   const { nameOf } = useTailnetDevices();
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = rules;
   return (
     <QueryView query={rules} loading="Loading rules…" failed="Could not load the rules">
-      {(items) => (
-        <SheetScroll>
-          {items.length === 0 ? (
-            <Text color="$textMuted">
-              Nothing is blocked. A rule keeps notifications of an app, or with a text, out of this
-              list and off your devices.
-            </Text>
-          ) : (
-            <YGroup gap="$0.5">
-              {items.map((rule) => (
-                <RuleRow
-                  key={rule.id}
-                  rule={rule}
-                  scope={rule.deviceId ? nameOf(rule.deviceId) : 'Every device'}
-                />
-              ))}
-            </YGroup>
-          )}
-          {hasNextPage ? (
-            <Button busy={isFetchingNextPage} onPress={() => void fetchNextPage()}>
-              Load more
-            </Button>
-          ) : null}
-        </SheetScroll>
-      )}
+      {(all) => {
+        const items = all.filter(({ id }) => !removed.has(id));
+        return (
+          <SheetScroll>
+            {items.length === 0 ? (
+              <Text color="$textMuted">
+                Nothing is blocked. A rule keeps notifications of an app, or with a text, out of
+                this list and off your devices.
+              </Text>
+            ) : (
+              <YGroup gap="$0.5">
+                {items.map((rule) => (
+                  <RuleRow
+                    key={rule.id}
+                    rule={rule}
+                    scope={rule.deviceId ? nameOf(rule.deviceId) : 'Every device'}
+                    onRemove={() => remove(rule.id)}
+                  />
+                ))}
+              </YGroup>
+            )}
+            {hasNextPage ? (
+              <Button busy={isFetchingNextPage} onPress={() => void fetchNextPage()}>
+                Load more
+              </Button>
+            ) : null}
+          </SheetScroll>
+        );
+      }}
     </QueryView>
   );
 }

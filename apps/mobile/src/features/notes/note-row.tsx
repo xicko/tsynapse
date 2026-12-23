@@ -33,7 +33,7 @@ export const NoteRow = memo(function NoteRow({
   now,
 }: NoteRowProps) {
   const { id, body, deviceName, createdAt } = note;
-  const { mutate, isPending } = useDeleteNote(id);
+  const deleteNote = useDeleteNote();
 
   const remove = async () => {
     const agreed = await confirm({
@@ -42,7 +42,7 @@ export const NoteRow = memo(function NoteRow({
       confirmLabel: 'Delete',
       destroys: true,
     });
-    if (agreed) mutate();
+    if (agreed) deleteNote(id);
   };
   const removal = {
     name: 'delete',
@@ -64,7 +64,7 @@ export const NoteRow = memo(function NoteRow({
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />
-          <BinButton label="Delete note" busy={isPending} onPress={() => void remove()} />
+          <BinButton label="Delete note" onPress={() => void remove()} />
         </>
       }
     />

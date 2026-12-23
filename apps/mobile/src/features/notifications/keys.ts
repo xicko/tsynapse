@@ -6,5 +6,5 @@ export const notificationKeys = {
   putAway: ['notifications', 'put-away'],
   senders: ['notifications', 'senders'],
   rules: ['notifications', 'rules'],
-  removeRule: (ruleId: string) => ['notifications', 'remove-rule', ruleId],
+  removeRule: ['notifications', 'remove-rule'],
 } as const;

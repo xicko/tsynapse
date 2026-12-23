@@ -1,11 +1,12 @@
 import { Group, StaleNotice, SwitchRow } from '@tsynapse/ui';
 
+import { switchState } from '@/changes/switch-state';
 import { useProblem } from '@/queries/use-problem';
 
 import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
 
 export function HubSettings() {
-  const { settings, unsaved, error, refetch } = useSettings();
+  const { settings, unsaved, waits, error, refetch } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
   const problem = useProblem(error);
@@ -18,14 +19,14 @@ export function HubSettings() {
           label="Device alerts"
           hint="A message when a device comes or goes"
           value={settings?.alertsEnabled}
-          saving={unsaved.alertsEnabled !== undefined}
+          {...switchState(unsaved.alertsEnabled !== undefined, waits)}
           onChange={(alertsEnabled) => save({ alertsEnabled })}
         />
         <SwitchRow
           label="Wake-on-LAN"
           hint="Lets this hub turn on sleeping computers"
           value={settings?.wakeEnabled}
-          saving={unsaved.wakeEnabled !== undefined}
+          {...switchState(unsaved.wakeEnabled !== undefined, waits)}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
         />
       </Group>
