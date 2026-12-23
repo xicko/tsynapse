@@ -80,16 +80,21 @@ func TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings(t *testing.T) {
 	}
 }
 
-func TestTheChoiceToSleepIsKept(t *testing.T) {
-	laptop := newMachine(t, "linux")
-	laptop.mustInstall(t, ourHub)
-	if value, set := laptop.values(t)[awakeSetting]; set {
-		t.Fatalf("%s = %q without a choice", awakeSetting, value)
-	}
-	laptop.mustInstall(t, Options{StayAwake: "false"})
-	laptop.mustInstall(t, Options{})
-	if value := laptop.values(t)[awakeSetting]; value != "false" {
-		t.Fatalf("%s = %q, want the choice of the owner", awakeSetting, value)
+func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
+	for setting, choice := range map[string]Options{
+		awakeSetting:   {StayAwake: "false"},
+		backupsSetting: {KeepBackups: "false"},
+	} {
+		laptop := newMachine(t, "linux")
+		laptop.mustInstall(t, ourHub)
+		if value, set := laptop.values(t)[setting]; set {
+			t.Fatalf("%s = %q without a choice", setting, value)
+		}
+		laptop.mustInstall(t, choice)
+		laptop.mustInstall(t, Options{})
+		if value := laptop.values(t)[setting]; value != "false" {
+			t.Fatalf("%s = %q, want the choice of the owner", setting, value)
+		}
 	}
 }
 
@@ -165,6 +170,7 @@ func TestBadOptionsChangeNothing(t *testing.T) {
 		"files without a folder":   {Options{Hub: hubAddress, Capabilities: "files"}, "--receive-dir"},
 		"files in a relative path": {Options{Hub: hubAddress, Capabilities: "files", ReceiveDir: "in"}, `"in" is not a full path`},
 		"awake for how long":       {Options{Hub: hubAddress, StayAwake: "always"}, "--stay-awake is either true or false"},
+		"copies of how many":       {Options{Hub: hubAddress, KeepBackups: "7"}, "--keep-backups is either true or false"},
 		"agent in a relative path": {Options{Hub: hubAddress, Capabilities: "agent", AgentRoots: "code"}, `"code" is not a full path`},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -354,6 +360,23 @@ func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
 	}
 	if _, err := os.Stat(laptop.programs); !os.IsNotExist(err) {
 		t.Fatalf("the program folder was left behind: %v", err)
+	}
+}
+
+func TestUninstallingKeepsTheCopiesOfBackups(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	copies := filepath.Join(laptop.folder(), copiesName, "0197c0de-0000-7000-8000-000000000001")
+	if err := errors.Join(os.MkdirAll(copies, 0o700), os.WriteFile(filepath.Join(copies, "tsynapse.tar"), nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if output := laptop.mustUninstall(t); !strings.Contains(output, "copies of the backups") {
+			t.Fatalf("the owner reads nothing about the copies: %s", output)
+		}
+		if files := laptop.files(t); len(files) != 1 || !strings.HasSuffix(files[0], "tsynapse.tar") {
+			t.Fatalf("left behind: %q", files)
+		}
 	}
 }
 

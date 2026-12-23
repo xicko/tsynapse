@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/agent"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
+	"github.com/xicko/tsynapse/server/internal/node/copies"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
@@ -24,5 +25,6 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 		agent.New(settings, logger),
 		files.New(settings, output, logger),
 		notifications.New(settings, logger),
+		copies.New(settings, copies.Folder, logger),
 	}
 }

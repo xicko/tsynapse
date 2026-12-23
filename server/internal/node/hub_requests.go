@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,13 +39,21 @@ func (h *HubRequests) FileContent(ctx context.Context, fileID string, offset int
 	if err != nil {
 		return nil, fmt.Errorf("read the id of a file: %w", err)
 	}
-	address := *h.address
-	address.Path += "/files/" + id.String() + "/content"
+	return h.get(ctx, h.address.JoinPath("files", id.String(), "content"), http.Header{"Range": {fmt.Sprintf("bytes=%d-", offset)}})
+}
+
+func (h *HubRequests) Rest(ctx context.Context, offset int64, path ...string) (*http.Response, error) {
+	address := h.address.JoinPath(path...)
+	address.RawQuery = url.Values{"offset": {strconv.FormatInt(offset, 10)}}.Encode()
+	return h.get(ctx, address, http.Header{})
+}
+
+func (h *HubRequests) get(ctx context.Context, address *url.URL, header http.Header) (*http.Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address.String(), nil)
 	if err != nil {
 		return nil, fmt.Errorf("ask the hub for a file: %w", err)
 	}
-	request.Header.Set("Range", fmt.Sprintf("bytes=%d-", offset))
+	request.Header = header
 	response, err := h.client.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("ask the hub for a file: %w", err)

@@ -28,6 +28,7 @@ var commands = map[string]command{
 	"migrate":      runMigrate,
 	"backup":       runBackup,
 	"backups":      runBackups,
+	"copies":       runCopies,
 	"restore":      runRestore,
 	"import-tsync": runImport,
 	"health":       runHealth,
@@ -60,6 +61,7 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, terminal, agent, notifications and files (default battery,wake,adb)")
 	options.StringVar(&chosen.AgentRoots, "agent-roots", "", "the `folders` where coding agents may work, separated by commas")
 	options.StringVar(&chosen.ReceiveDir, "receive-dir", "", "the `folder` for files that are sent to this computer")
+	options.StringVar(&chosen.KeepBackups, "keep-backups", "", "`true` or false: let a phone that belongs to you choose this computer to keep copies of the backups of the hub (default true)")
 	options.StringVar(&chosen.StayAwake, "stay-awake", "", "`true` or false: keep this computer awake while an agent works, a terminal is in use or a file arrives (default true)")
 	if err := parse(options, arguments); err != nil {
 		return err

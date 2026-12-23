@@ -34,6 +34,7 @@ Usage:
   tsyn migrate        prepare the database for this version, as the hub does at its start
   tsyn backup         write the data of the hub to standard output
   tsyn backups        list the backups that the hub keeps
+  tsyn copies         list the copies of backups on this computer, or write one to a file
   tsyn restore        read a backup from standard input
   tsyn import-tsync   show what can be copied from tsync, or copy it
   tsyn health         ask the hub on this computer if it is ready

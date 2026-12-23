@@ -20,6 +20,7 @@ const (
 	logName           = "node.log"
 	agentsName        = "agents"
 	filesName         = "files"
+	copiesName        = "backups"
 	desktopFolderName = "com.xicko.tsynapse.desktop"
 	cacheName         = "tsynapse-node"
 

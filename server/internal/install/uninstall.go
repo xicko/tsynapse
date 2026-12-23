@@ -66,7 +66,8 @@ func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error
 	if c.hasDesktopApp() {
 		shared = []string{agentsName, filesName}
 	}
-	if len(shared)+len(neededUntilItStops) == 0 {
+	hasCopies := c.hasCopies()
+	if len(shared)+len(neededUntilItStops) == 0 && !hasCopies {
 		return removeOnceClosed(c.folder())
 	}
 	entries, err := os.ReadDir(c.folder())
@@ -77,6 +78,10 @@ func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error
 		return fmt.Errorf("list the settings folder: %w", err)
 	}
 	for _, entry := range entries {
+		if hasCopies && entry.Name() == copiesName {
+			say("kept %s with the copies of the backups of the hub. Delete it yourself if you do not need them", filepath.Join(c.folder(), copiesName))
+			continue
+		}
 		if slices.Contains(shared, entry.Name()) {
 			say("kept %s, because the desktop app uses it too", filepath.Join(c.folder(), entry.Name()))
 			continue
@@ -92,6 +97,11 @@ func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error
 		}
 	}
 	return nil
+}
+
+func (c Computer) hasCopies() bool {
+	entries, err := os.ReadDir(filepath.Join(c.folder(), copiesName))
+	return err == nil && len(entries) > 0
 }
 
 func removeOnceClosed(path string) error {

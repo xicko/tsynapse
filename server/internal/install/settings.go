@@ -18,6 +18,7 @@ const (
 	rootsSetting        = "TSYN_AGENT_ROOTS"
 	receiveSetting      = "TSYN_RECEIVE_DIR"
 	awakeSetting        = "TSYN_NODE_STAY_AWAKE"
+	backupsSetting      = "TSYN_NODE_KEEP_BACKUPS"
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
@@ -63,11 +64,11 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	if options.ReceiveDir != "" {
 		values[receiveSetting] = options.ReceiveDir
 	}
-	if options.StayAwake != "" {
-		if options.StayAwake != "true" && options.StayAwake != "false" {
-			return nil, nil, errors.New("--stay-awake is either true or false")
-		}
-		values[awakeSetting] = options.StayAwake
+	if err := choose(values, awakeSetting, "--stay-awake", options.StayAwake); err != nil {
+		return nil, nil, err
+	}
+	if err := choose(values, backupsSetting, "--keep-backups", options.KeepBackups); err != nil {
+		return nil, nil, err
 	}
 	if err := checkFolders(values); err != nil {
 		return nil, nil, err
@@ -79,6 +80,18 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 		values[logSetting] = c.logFile()
 	}
 	return values, notes, nil
+}
+
+func choose(values map[string]string, name, option, answer string) error {
+	switch answer {
+	case "":
+		return nil
+	case "true", "false":
+		values[name] = answer
+		return nil
+	default:
+		return fmt.Errorf("%s is either true or false", option)
+	}
 }
 
 func assign(values map[string]string, name, value string) {
