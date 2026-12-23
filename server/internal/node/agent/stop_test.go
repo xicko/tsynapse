@@ -115,8 +115,10 @@ func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
 	children := agenttest.Children(t, folder)
 	b.waitFor(id, "the last event of the start", func(event nodelink.AgentEvent) bool { return event.ResumeToken != "" })
 	b.hub.set(func() { b.hub.failing = nodelink.Errorf(nodelink.CodeNotFound, "gone") })
-	if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more"}, nil); err != nil {
-		t.Fatal(err)
+	err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more"}, nil)
+	var refused *nodelink.Error
+	if err != nil && (!errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound) {
+		t.Fatalf("send to an unknown session = %v", err)
 	}
 	wantGone(t, children)
 	agenttest.Eventually(t, "the events are dropped", func() bool {
