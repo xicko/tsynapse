@@ -51,6 +51,23 @@ func TestSettingsOfDevicesReachTheHub(t *testing.T) {
 	}
 }
 
+func TestADeviceThatLeavesDuringTheImportIsSkipped(t *testing.T) {
+	w := newWorld(t)
+	current, err := w.importer.prepare(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer current.close()
+	w.execute("UPDATE devices SET removed_at = now() WHERE id = $1", phoneID)
+	decision, err := current.takeMuted(t.Context(), phone)
+	if err != nil || decision.reason != reasonNoDevice {
+		t.Errorf("takeMuted() = %+v, %v, want it skipped", decision, err)
+	}
+	if w.count("SELECT count(*) FROM device_configs") != 0 || w.count("SELECT count(*) FROM tsync_imports") != 0 {
+		t.Error("the import stored something for the device")
+	}
+}
+
 func TestSettingsThatNobodyChoseChangeNothing(t *testing.T) {
 	w := newWorld(t)
 	w.insert(tsync.Settings,

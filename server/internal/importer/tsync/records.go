@@ -135,7 +135,7 @@ func (d Document) File(zone *time.Location) File {
 	file := File{
 		ID:        d.id(),
 		StoredIn:  d.text("storedIn"),
-		DeviceID:  d.reference("tailscaleId"),
+		DeviceID:  d.sender(),
 		Name:      d.text("name"),
 		Path:      d.text("path"),
 		Bucket:    d.text("supabaseBucket"),
@@ -155,7 +155,7 @@ func (d Document) Notification(zone *time.Location) Notification {
 	notification := Notification{
 		ID:           d.id(),
 		Kind:         d.text("type"),
-		DeviceID:     d.reference("tailscaleId"),
+		DeviceID:     d.sender(),
 		Package:      d.text("android", "packageName"),
 		Title:        d.text("android", "title"),
 		BigTitle:     d.text("android", "titleBig"),
@@ -172,5 +172,5 @@ func (d Document) Notification(zone *time.Location) Notification {
 }
 
 func (d Document) DeviceID() string {
-	return d.reference("tailscaleId")
+	return d.sender()
 }

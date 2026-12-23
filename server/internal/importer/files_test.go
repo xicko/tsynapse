@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -317,6 +318,31 @@ func TestARowThatTheHubDropsIsTriedAgain(t *testing.T) {
 	w.sweep()
 	if entries, err := os.ReadDir(w.filesDir()); err != nil || len(entries) != 2 {
 		t.Errorf("%d entries are left, %v, want the marker and one file", len(entries), err)
+	}
+}
+
+func TestAFileThatArrivedIsNotTakenBack(t *testing.T) {
+	w := newWorld(t)
+	w.insert(tsync.Files, w.stored("a.txt", "content"))
+	w.run()
+	current, err := w.importer.prepare(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer current.close()
+	finished, unfinished := uuid.MustParse(w.text("SELECT id::text FROM files")), uuid.New()
+	w.execute("INSERT INTO files (id, device_id, name, size_bytes) VALUES ($1, 'x', 'x', 1)", unfinished)
+	if err := os.WriteFile(filepath.Join(w.filesDir(), unfinished.String()), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for id, stays := range map[uuid.UUID]bool{finished: true, unfinished: false} {
+		if err := current.withdraw(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
+		_, err := os.Stat(filepath.Join(w.filesDir(), id.String()))
+		if (err == nil) != stays || (w.count("SELECT count(*) FROM files WHERE id = $1", id) == 1) != stays {
+			t.Errorf("after taking it back, the content is there: %v, want %t", err, stays)
+		}
 	}
 }
 

@@ -58,6 +58,18 @@ func (d Document) reference(path ...string) string {
 	return identifier(value)
 }
 
+func (d Document) sender() string {
+	if strings.TrimSpace(d.text("tailscaleId")) == "" && d.isText("tailscaleId") {
+		return ""
+	}
+	return d.reference("tailscaleId")
+}
+
+func (d Document) isText(path ...string) bool {
+	value, found := d.value(path...)
+	return found && value.Type == bson.TypeString
+}
+
 func (d Document) text(path ...string) string {
 	value, found := d.value(path...)
 	if !found {

@@ -122,8 +122,16 @@ func TestIdentifiers(t *testing.T) {
 	if document(t, bson.M{"name": "x"}).id() == document(t, bson.M{"name": "y"}).id() {
 		t.Error("two documents without an id share one")
 	}
-	if document(t, bson.M{"tailscaleId": nil}).reference("tailscaleId") != "" {
-		t.Error("null was taken for a device")
+	for _, nobody := range []any{nil, "", " "} {
+		if sender := document(t, bson.M{"tailscaleId": nobody}).DeviceID(); sender != "" {
+			t.Errorf("%#v was taken for the device %s", nobody, sender)
+		}
+	}
+	if document(t, bson.M{"tailscaleId": nil}).BlockRule(time.UTC).DeviceID != "" {
+		t.Error("a rule for every device was tied to one")
+	}
+	if document(t, bson.M{"tailscaleId": ""}).BlockRule(time.UTC).DeviceID == "" {
+		t.Error("a rule that matched no device in tsync now matches all of them")
 	}
 }
 
@@ -150,5 +158,6 @@ func TestRecordsOfWrongTypesDoNotStopAnything(t *testing.T) {
 	cut := document(t, bson.M{"_id": "x", "name": "name", "createdAt": time.Now()})
 	cut.raw = cut.raw[:len(cut.raw)-6]
 	cut.Job(time.UTC)
+	cut.File(time.UTC)
 	Document{}.Notification(time.UTC)
 }

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"tailscale.com/ipn/ipnstate"
 
 	"github.com/xicko/tsynapse/server/internal/importer/store"
@@ -185,6 +186,9 @@ func (r *run) fillConfig(ctx context.Context, kind, id string, wanted deviceConf
 		MacAddress:         wanted.macAddress,
 		AdbPort:            wanted.adbPort,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return skipped(reasonNoDevice), nil
+	}
 	return verdict{outcome: outcome}, err
 }
 
