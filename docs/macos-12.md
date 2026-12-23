@@ -63,7 +63,7 @@ The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/
 
 ## Trying it on the Mac
 
-No Mac with macOS 12 was at hand when this was built. Closing the page after 10 minutes and a message after 30 minutes were tested in parts, and never in the finished app, on any Mac. These steps are what is left to try:
+No Mac with macOS 12 was at hand when this was built. On macOS 15, `tsyn news` by itself, also the Intel one, was quiet for 31 minutes and then showed a message once. After it was frozen for 10 minutes, it linked again and showed what it had missed once. The finished app was never seen closing its page after 10 minutes, or showing a message after 30, on any Mac. These steps are what is left to try:
 
 1. Copy the app to Applications and start it. macOS refuses it the first time: right-click it and choose **Open**.
 2. Enter the address of the hub. The settings screen should say that the node is linked, and the devices should show.
