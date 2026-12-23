@@ -8,14 +8,23 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.Os
 import expo.modules.tsynapsenative.logFailure
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.concurrent.TimeUnit.SECONDS
 
 private const val COPY_BUFFER = 1 shl 20
 private const val SPARE_BYTES = 50L shl 20
+
+private val providersOfThisPhone = setOf(
+  "com.android.externalstorage.documents",
+  "com.android.providers.downloads.documents",
+  "com.android.providers.media.documents",
+)
 
 internal data class Document(
   val uri: Uri,
@@ -30,16 +39,18 @@ internal class NoRoomException : IOException("this phone has no room for a copy"
 internal class Documents(
   context: Context,
   private val mostPermissions: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 500 else 120,
+  private val storedHere: Set<String> = providersOfThisPhone,
 ) {
   private val resolver = context.contentResolver
 
   fun describe(uri: Uri): Document? = try {
-    resolver.query(uri, null, null, null, null)?.use { row ->
-      if (row.moveToFirst()) read(uri, row) else null
-    }
+    resolver.query(uri, null, null, null, null)
+      ?.use { row -> if (row.moveToFirst()) read(uri, row) else null }
+      ?.let { if (uri.authority in storedHere) asStored(it) else it }
   } catch (failure: RuntimeException) {
-    logFailure("asking about a chosen file", failure)
-    null
+    unknown(failure)
+  } catch (failure: IOException) {
+    unknown(failure)
   }
 
   fun isUnchanged(uri: Uri, size: Long, modifiedAt: Long?): Boolean {
@@ -85,6 +96,23 @@ internal class Documents(
       target.delete()
       throw failure
     }
+  }
+
+  private fun unknown(failure: Exception): Document? {
+    logFailure("asking about a chosen file", failure)
+    return null
+  }
+
+  private fun asStored(document: Document): Document = descriptorOf(document.uri).use { file ->
+    val size = file.statSize
+    if (size < 0) document else document.copy(size = size, modifiedAt = file.modifiedAt() ?: document.modifiedAt)
+  }
+
+  private fun ParcelFileDescriptor.modifiedAt(): Long? = try {
+    Os.fstat(fileDescriptor).st_mtime.takeIf { it > 0 }?.let(SECONDS::toMillis)
+  } catch (failure: ErrnoException) {
+    logFailure("asking when a chosen file changed", failure)
+    null
   }
 
   private fun descriptorOf(uri: Uri): ParcelFileDescriptor =

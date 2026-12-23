@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.documents
 
 import android.net.Uri
+import expo.modules.tsynapsenative.testing.DOCUMENTS
 import expo.modules.tsynapsenative.testing.FakeDocuments
 import expo.modules.tsynapsenative.testing.context
 import org.junit.Assert.assertArrayEquals
@@ -53,6 +54,20 @@ class DocumentsTest {
     provider.stored.clear()
     assertNull(documents.describe(uri))
     assertFalse(documents.isUnchanged(uri, 5_000, null))
+  }
+
+  @Test
+  fun `notices a change on this phone that the index has not seen`() {
+    val here = Documents(context, storedHere = setOf(DOCUMENTS))
+    val uri = provider.store("video.mp4", content)
+    val document = provider.stored.getValue("video.mp4")
+    assertTrue(here.isUnchanged(uri, 5_000, null))
+    document.file.appendText("more")
+    assertEquals(5_000L, document.size)
+    assertTrue(documents.isUnchanged(uri, 5_000, null))
+    assertFalse(here.isUnchanged(uri, 5_000, null))
+    document.file.delete()
+    assertNull(here.describe(uri))
   }
 
   @Test
