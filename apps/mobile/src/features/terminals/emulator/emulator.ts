@@ -1,5 +1,4 @@
 import { FitAddon } from '@xterm/addon-fit';
-import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal } from '@xterm/xterm';
 
@@ -7,6 +6,8 @@ import { fromBase64 } from '../connection/bytes';
 
 import type { EmulatorCommand, EmulatorEvents, EmulatorSettings } from './emulator-types';
 import { keySequence } from './key-sequence';
+import { limitMarks } from './limit-marks';
+import { limitMemory } from './limit-memory';
 import { linkTarget } from './link-target';
 import { createOutputWriter } from './output-writer';
 import { attachSoftKeyboard } from './soft-keyboard';
@@ -113,8 +114,7 @@ export function createEmulator(
   }
 
   terminal.loadAddon(fitter);
-  terminal.loadAddon(new Unicode11Addon());
-  terminal.unicode.activeVersion = '11';
+  limitMarks(terminal);
   terminal.loadAddon(new WebLinksAddon(onLink));
   terminal.attachCustomKeyEventHandler(onShortcut);
   terminal.onBinary(events.onBinary);
@@ -138,10 +138,10 @@ export function createEmulator(
   });
 
   terminal.open(host);
-  host.addEventListener('paste', onPaste, { capture: true, signal: listening.signal });
-  const field = settings.touch
-    ? attachSoftKeyboard(terminal, { onType: type, onInsert: events.onPaste })
-    : terminal.textarea;
+  limitMemory(terminal);
+  const capturing = { capture: true, signal: listening.signal };
+  host.addEventListener('paste', onPaste, capturing);
+  const field = settings.touch ? attachSoftKeyboard(terminal, { onType: type, onInsert: events.onPaste }) : terminal.textarea;
   field?.setAttribute('aria-label', settings.label);
   const detachTouch = attachTouch(host, terminal);
   const resizing = new ResizeObserver(fitSoon);
