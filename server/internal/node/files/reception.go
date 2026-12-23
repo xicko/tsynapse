@@ -285,7 +285,7 @@ func (r *reception) receive(ctx context.Context, expected *arrival, content io.R
 	}
 	if err == nil && expected.finished.Load() {
 		r.logger.Info("a file arrived", "way", "direct", "sender", expected.expected.SenderID, "bytes", expected.expected.SizeBytes)
-		r.announcer.add(arrived{name: expected.name, senderID: expected.expected.SenderID, senderName: expected.expected.SenderName})
+		r.announcer.addFile(r.ledger, expected.transfer().place, arrived{name: expected.name, senderID: expected.expected.SenderID, senderName: expected.expected.SenderName})
 		r.reporter.news.ring()
 	}
 	return err

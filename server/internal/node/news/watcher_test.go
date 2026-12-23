@@ -98,7 +98,7 @@ func (h *liveHub) publish(connection *websocket.Conn, event string) {
 func (h *liveHub) waitUntilRead() {
 	h.t.Helper()
 	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if h.asked("/api/v1/"+string(topics[len(topics)-1])) > 0 {
+		if h.asked("/api/v1/file-entries") > 0 {
 			return
 		}
 	}

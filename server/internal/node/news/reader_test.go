@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -24,12 +25,12 @@ const (
 type fakeHub struct {
 	answers map[string]string
 	asked   []string
-	unknown string
+	unknown []string
 }
 
 func (h *fakeHub) Read(_ context.Context, path string, query url.Values, result any) error {
 	h.asked = append(h.asked, path+"?"+query.Encode())
-	if path == h.unknown {
+	if slices.Contains(h.unknown, path) {
 		return node.ErrUnknownPath
 	}
 	answer, found := h.answers[path]
@@ -49,7 +50,7 @@ type desktop struct {
 
 func newDesktop(t *testing.T) *desktop {
 	t.Helper()
-	d := &desktop{t: t, hub: &fakeHub{answers: map[string]string{
+	d := &desktop{t: t, hub: &fakeHub{unknown: []string{"/file-entries"}, answers: map[string]string{
 		"/me":              me,
 		"/devices":         `{"items":[{"id":"phone","displayName":"My phone"}]}`,
 		"/notifications":   empty,
@@ -108,6 +109,39 @@ func TestAFileForAnotherComputerIsNotShownHere(t *testing.T) {
 	d.reads(Message{Title: "New file", Body: "for this one.txt"}, Message{Title: "New file", Body: "for everyone.txt"})
 }
 
+func TestAGroupIsShownOnceWhenItIsThere(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.hub.answers["/file-entries"], d.hub.unknown = empty, nil
+	d.reads()
+	group := `{"group":{"id":"1","deviceId":"phone","name":"Trip","count":40,"arrived":%d,"arrivedAt":"%s"}}`
+	now := time.Now().UTC().Format(time.RFC3339)
+	d.hub.answers["/file-entries"] = `{"items":[{"file":{"id":"2","deviceId":"phone","name":"photo.jpg"}},` + fmt.Sprintf(group, 39, now) + `]}`
+	d.reads(Message{Title: "New file", Body: "photo.jpg"})
+	d.hub.answers["/file-entries"] = `{"items":[` + fmt.Sprintf(group, 40, now) + `]}`
+	d.reads(Message{Title: "40 new files", Body: "Trip"})
+	d.reads()
+
+	missing := strings.Replace(group, `"id":"1"`, `"id":"3"`, 1)
+	d.hub.answers["/file-entries"] = `{"items":[` + fmt.Sprintf(missing, 38, "2026-01-01T00:00:00Z") + `]}`
+	d.reads(Message{Title: "38 of 40 files", Body: "Trip"})
+	d.reads()
+	d.hub.answers["/file-entries"] = `{"items":[` + fmt.Sprintf(missing, 40, now) + `]}`
+	d.reads(Message{Title: "40 new files", Body: "Trip"})
+}
+
+func TestAGroupThatCameStraightIsShownOnce(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	arrived := `{"id":"%d","senderId":"phone","recipientId":"desk","name":"%d.jpg","way":"direct","group":{"key":"trip-0001","name":"Trip","count":3,"arrived":%d}}`
+	d.hub.answers["/file-arrivals"] = `{"items":[` + fmt.Sprintf(arrived, 1, 1, 1) + `]}`
+	d.reads()
+	d.hub.answers["/file-arrivals"] = `{"items":[` + fmt.Sprintf(arrived, 3, 3, 3) + "," + fmt.Sprintf(arrived, 2, 2, 3) + "," + fmt.Sprintf(arrived, 1, 1, 3) + `]}`
+	d.reads(Message{Title: "Trip from My phone", Body: "3 files are on this computer now"})
+	d.reads()
+}
+
 func TestAFileThatTheNodeTakesIsLeftToTheNode(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)
@@ -137,7 +171,7 @@ func TestAHubWithoutAHistoryIsNoProblem(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)
 	delete(d.hub.answers, "/file-arrivals")
-	d.hub.unknown = "/file-arrivals"
+	d.hub.unknown = append(d.hub.unknown, "/file-arrivals")
 	d.reads()
 	if d.logs.Len() != 0 {
 		t.Fatalf("it logged %s", d.logs.String())

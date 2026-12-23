@@ -53,7 +53,13 @@ type deliveries struct {
 
 func transferOf(file nodelink.WaitingFile) transfer {
 	stored := transferKey(hubSource, file.FileID)
-	wanted := transfer{key: stored, storedAs: stored, sum: file.SHA256, sizeBytes: file.SizeBytes}
+	wanted := transfer{
+		key:       stored,
+		storedAs:  stored,
+		sum:       file.SHA256,
+		sizeBytes: file.SizeBytes,
+		place:     placementOf(file.SenderID, file.Group, file.Folder),
+	}
 	if file.Key != "" {
 		wanted.key = transferKey(file.SenderID, file.Key)
 	}
@@ -122,7 +128,7 @@ func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error
 	}
 	if err == nil {
 		d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
-		d.announcer.add(arrived{name: name, senderID: file.SenderID, senderName: file.SenderName})
+		d.announcer.addFile(d.ledger, wanted.place, arrived{name: name, senderID: file.SenderID, senderName: file.SenderName})
 	}
 	return err
 }

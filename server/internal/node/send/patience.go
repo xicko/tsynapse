@@ -2,9 +2,10 @@ package send
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/rand/v2"
+	"math/big"
 	"net/http"
 	"slices"
 	"time"
@@ -50,7 +51,7 @@ func (p *patience) waitAfter(ctx context.Context, cause error) error {
 		return fmt.Errorf("gave up after waiting for %s: %w", waited.Round(time.Second), cause)
 	}
 	delay := min(longestDelay, firstDelay<<min(p.failures, 5))
-	delay = delay/2 + rand.N(delay/2)
+	delay = jittered(delay)
 	p.failures++
 	p.waited += delay
 	return p.pause(ctx, delay)
@@ -87,4 +88,12 @@ func sleep(ctx context.Context, delay time.Duration) error {
 	case <-time.After(delay):
 		return nil
 	}
+}
+
+func jittered(delay time.Duration) time.Duration {
+	part, err := rand.Int(rand.Reader, big.NewInt(int64(delay/2)))
+	if err != nil {
+		return delay
+	}
+	return delay/2 + time.Duration(part.Int64())
 }

@@ -25,6 +25,7 @@ type transfer struct {
 	sum       string
 	sizeBytes int64
 	direct    *nodelink.FileReceived
+	place     *placement
 }
 
 func transferKey(senderID, key string) string {
@@ -36,6 +37,7 @@ type ledger struct {
 	archive archive
 	logger  *slog.Logger
 
+	placing sync.Mutex
 	mutex   sync.Mutex
 	records map[string]record
 	inUse   map[string]bool
@@ -200,7 +202,11 @@ func (l *ledger) knowsPart(key, name string) bool {
 }
 
 func (l *ledger) finish(done transfer) {
-	l.remember(record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes, Untold: done.direct})
+	stored := record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes, Untold: done.direct}
+	if done.place != nil {
+		stored.Group = done.place.key
+	}
+	l.remember(stored)
 	if done.storedAs != done.key {
 		l.forget(done.key)
 		l.forgetSaved(done.key)

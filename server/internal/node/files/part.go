@@ -13,7 +13,10 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"syscall"
+
+	"github.com/xicko/tsynapse/server/internal/filename"
 )
 
 const (
@@ -228,7 +231,7 @@ func (p *part) keep(name string) (string, error) {
 	if err := p.close(); err != nil {
 		return "", storageError(err)
 	}
-	given, err := p.place(name)
+	given, err := p.putAway(name)
 	if err != nil {
 		return "", storageError(err)
 	}
@@ -246,24 +249,28 @@ func (p *part) close() error {
 	return err
 }
 
-func (p *part) place(name string) (given string, failure error) {
-	for _, wanted := range safeNames(name) {
-		if given, failure = p.placeAs(wanted); failure == nil {
+func (p *part) putAway(name string) (given string, failure error) {
+	directory, err := p.ledger.directoryFor(p.root, p.place)
+	if err != nil {
+		return "", err
+	}
+	for _, wanted := range filename.Candidates(name) {
+		if given, failure = p.putAwayAs(directory, wanted); failure == nil {
 			return given, nil
 		}
 	}
 	return "", failure
 }
 
-func (p *part) placeAs(name string) (string, error) {
+func (p *part) putAwayAs(directory, name string) (string, error) {
 	for number := 1; number <= mostCopies; number++ {
-		given := numbered(name, number)
-		if err := p.claim(given); !errors.Is(err, fs.ErrExist) {
+		given := filename.Numbered(name, number)
+		if err := p.claim(filepath.Join(directory, given)); !errors.Is(err, fs.ErrExist) {
 			return given, err
 		}
 	}
-	given := labelled(name, rand.Text())
-	return given, p.claim(given)
+	given := filename.Labelled(name, rand.Text())
+	return given, p.claim(filepath.Join(directory, given))
 }
 
 func (p *part) claim(free string) error {

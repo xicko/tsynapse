@@ -50,6 +50,29 @@ func TestSendPutsFilesOnTheHub(t *testing.T) {
 			t.Fatalf("send %v gives %q, %v", step.arguments, got, err)
 		}
 	}
+	folder := filepath.Join(t.TempDir(), "Holiday")
+	for _, name := range []string{"map.txt", "day 1/a.txt", "day 1/b.txt"} {
+		place := filepath.Join(folder, name)
+		if err := os.MkdirAll(filepath.Dir(place), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(place, []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, want := range []string{"Holiday (3 files) is on the hub for every device", "Holiday (3 files) was sent before and did not change. --again sends it once more"} {
+		if got, err := sendWith(t, "", folder); err != nil || got != want {
+			t.Fatalf("a folder gives %q, %v", got, err)
+		}
+	}
+	var entries struct{ Items []files.FileEntry }
+	if err := json.Unmarshal(call(t, "GET", hub+"/api/v1/file-entries", "", nil), &entries); err != nil {
+		t.Fatal(err)
+	}
+	if len(entries.Items) != 4 || entries.Items[0].Group == nil || entries.Items[0].Group.Arrived != 3 {
+		t.Fatalf("the hub lists %+v", entries.Items)
+	}
+	call(t, "DELETE", hub+"/api/v1/file-groups/"+entries.Items[0].Group.ID, "", nil)
 	if _, err := sendWith(t, "", report, "--to", "nowhere"); err == nil || !strings.Contains(err.Error(), `there is no device "nowhere"`) {
 		t.Fatalf("an unknown device gives %v", err)
 	}

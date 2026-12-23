@@ -26,14 +26,16 @@ const (
 	day             = 24 * time.Hour
 	redrawEvery     = 200 * time.Millisecond
 	eraseLine       = "\r\x1b[K"
-	sendDescription = `Usage: tsyn send [options] file...
+	sendDescription = `Usage: tsyn send [options] file or folder...
 
 Sends files to one device with --to, or to every device without it. A file goes
 straight to a computer that is on, and otherwise waits on the hub. The same
-command goes on where it was interrupted. "-" sends the standard input and needs
---name.
+command goes on where it was interrupted. A folder keeps its structure and is one
+entry on the hub, and so are more than 3 files. "-" sends the standard input and
+needs --name.
 
   tsyn send report.pdf --to desk
+  tsyn send holiday/ --to desk
   pg_dump notes | tsyn send - --name notes.sql --keep 7d
 
 `
@@ -72,13 +74,64 @@ func runSend(ctx context.Context, arguments []string, input io.Reader, output io
 			return err
 		}
 	}
-	for _, path := range chosen.files {
-		parcel.Path = path
-		if err := sendOne(ctx, sender, parcel, input, output, line); err != nil {
+	bundles, err := send.Pack(chosen.files, parcel)
+	if err != nil {
+		return err
+	}
+	for _, bundle := range bundles {
+		if bundle.IsGroup() {
+			err = sendGroup(ctx, sender, bundle, output, line)
+		} else {
+			err = sendOne(ctx, sender, bundle.Parcels[0], input, output, line)
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func sendGroup(ctx context.Context, sender *send.Sender, bundle send.Bundle, output io.Writer, line *progressLine) error {
+	defer func() { line.before = "" }()
+	total := len(bundle.Parcels)
+	ways := map[send.Way]int{}
+	var problems []error
+	for index, parcel := range bundle.Parcels {
+		line.before = fmt.Sprintf("%s  %d of %d  ", bundle.Name, index+1, total)
+		way, err := sender.Send(ctx, parcel)
+		line.clear()
+		if ctx.Err() != nil {
+			return fmt.Errorf("%s: %w", bundle.Name, errInterrupted)
+		}
+		if err != nil {
+			err = fmt.Errorf("%s: %w", parcel.Path, err)
+			if !send.IsAboutTheFile(err) {
+				return err
+			}
+			problems = append(problems, err)
+			continue
+		}
+		ways[way]++
+	}
+	if len(problems) > 0 {
+		return fmt.Errorf("%d of %d files of %s were not sent: %w", len(problems), total, bundle.Name, errors.Join(problems...))
+	}
+	way := send.Through
+	if ways[send.Through] == 0 {
+		way = send.Direct
+	}
+	if ways[send.Earlier] == total {
+		way = send.Earlier
+	}
+	_, err := fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient))
+	return err
+}
+
+func filesIn(count int) string {
+	if count == 1 {
+		return "1 file"
+	}
+	return fmt.Sprintf("%d files", count)
 }
 
 func sendOne(ctx context.Context, sender *send.Sender, parcel send.Parcel, input io.Reader, output io.Writer, line *progressLine) (err error) {
@@ -130,7 +183,7 @@ func readSendOptions(arguments []string, output io.Writer) (sendOptions, error) 
 		options.PrintDefaults()
 	}
 	options.StringVar(&chosen.to, "to", "", "the `name` of the device that shall get the files, or its first letters")
-	options.StringVar(&chosen.name, "name", "", "the `name` that the file gets there")
+	options.StringVar(&chosen.name, "name", "", "the `name` that the file or the folder gets there")
 	options.Func("keep", "delete it from the hub after this `time`, such as 12h or 7d (default: keep it)", func(text string) (err error) {
 		chosen.keep, err = readKeep(text)
 		return err
@@ -157,7 +210,7 @@ func (o sendOptions) check(options *flag.FlagSet) error {
 		return errors.New("name a file to send")
 	}
 	if o.name != "" && len(o.files) > 1 {
-		return errors.New("--name is for one file")
+		return errors.New("--name is for one file or folder")
 	}
 	for _, path := range o.files {
 		if path == standardInput && o.name == "" {
@@ -222,6 +275,7 @@ type progressLine struct {
 	output  io.Writer
 	visible bool
 	drawn   time.Time
+	before  string
 }
 
 func (l *progressLine) show(progress send.Progress) {
@@ -240,7 +294,7 @@ func (l *progressLine) show(progress send.Progress) {
 	if progress.Reading {
 		state = "reading"
 	}
-	_, _ = fmt.Fprintf(l.output, "%s%s  %d %%  %s", eraseLine, progress.Name, share, state)
+	_, _ = fmt.Fprintf(l.output, "%s%s%s  %d %%  %s", eraseLine, l.before, progress.Name, share, state)
 }
 
 func (l *progressLine) wait(cause error) {

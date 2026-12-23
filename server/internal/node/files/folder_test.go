@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -35,7 +36,7 @@ func TestAFileFindsAFreeNameAmongManyCopies(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	for number := 1; number <= mostCopies; number++ {
-		write(t, filepath.Join(h.directory, numbered("a.txt", number)), "mine")
+		write(t, filepath.Join(h.directory, filename.Numbered("a.txt", number)), "mine")
 	}
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))

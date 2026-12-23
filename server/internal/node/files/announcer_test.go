@@ -71,7 +71,12 @@ func TestManyFilesAreToldInOneMessage(t *testing.T) {
 
 func TestFilesOfSeveralSendersAreAddedUpWithoutAName(t *testing.T) {
 	t.Parallel()
-	files := []arrived{{"a", "n1", "phone"}, {"b", "n1", "phone"}, {"c", "n2", "laptop"}, {"d", "n1", "phone"}}
+	files := []arrived{
+		{name: "a", senderID: "n1", senderName: "phone"},
+		{name: "b", senderID: "n1", senderName: "phone"},
+		{name: "c", senderID: "n2", senderName: "laptop"},
+		{name: "d", senderID: "n1", senderName: "phone"},
+	}
 	got := newAnnouncer(nil, "/home/someone/Received", nil).messagesFor(files)
 	want := []message{{Title: "4 new files", Body: `a, b, c and 1 more. In the folder "Received"`, About: receivedFiles}}
 	if !slices.Equal(got, want) {

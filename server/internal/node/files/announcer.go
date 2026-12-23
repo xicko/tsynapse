@@ -17,6 +17,9 @@ const (
 	namedInSum  = 3
 	settleTime  = 2 * time.Second
 	longestWait = 30 * time.Second
+
+	missingAfter = 10 * time.Minute
+	longestGroup = 30 * 24 * time.Hour
 )
 
 type about struct {
@@ -35,6 +38,8 @@ type arrived struct {
 	name       string
 	senderID   string
 	senderName string
+	files      int
+	expected   int
 }
 
 type announcer struct {
@@ -42,6 +47,7 @@ type announcer struct {
 	place    string
 	logger   *slog.Logger
 	gatherer *gathering.Gatherer[[]arrived]
+	groups   *gathering.Gatherer[arrived]
 }
 
 func newAnnouncer(output io.Writer, directory string, logger *slog.Logger) *announcer {
@@ -50,7 +56,31 @@ func newAnnouncer(output io.Writer, directory string, logger *slog.Logger) *anno
 		made.tell(*files)
 		*files = nil
 	})
+	made.groups = gathering.New(gathering.Pace{Longest: longestGroup}, func(_ string, group *arrived) {
+		if group.files > 0 {
+			made.add(*group)
+		}
+		*group = arrived{}
+	})
 	return made
+}
+
+func (a *announcer) addFile(stored *ledger, place *placement, file arrived) {
+	if a.output == nil {
+		return
+	}
+	if place == nil {
+		a.add(file)
+		return
+	}
+	file.name, file.expected, file.files = place.name, place.count, stored.arrivedIn(place.key)
+	a.groups.Add(place.key, func(group *arrived) time.Duration {
+		*group = file
+		if file.files >= file.expected {
+			return 0
+		}
+		return missingAfter
+	})
 }
 
 func (a *announcer) add(file arrived) {
@@ -64,6 +94,7 @@ func (a *announcer) add(file arrived) {
 }
 
 func (a *announcer) close() {
+	a.groups.End()
 	a.gatherer.End()
 }
 
@@ -82,15 +113,16 @@ func (a *announcer) messagesFor(files []arrived) []message {
 	}
 	messages := make([]message, 0, len(files))
 	for _, file := range files {
-		messages = append(messages, message{Title: from(file.name, file.senderName), Body: a.place, About: receivedFiles})
+		messages = append(messages, message{Title: from(file.name, file.senderName), Body: file.amount() + a.place, About: receivedFiles})
 	}
 	return messages
 }
 
 func (a *announcer) sumOf(files []arrived) message {
 	var names []string
-	sender := files[0]
+	sender, count := files[0], 0
 	for _, file := range files {
+		count += max(1, file.files)
 		if len(names) < namedInSum {
 			names = append(names, file.name)
 		}
@@ -99,9 +131,22 @@ func (a *announcer) sumOf(files []arrived) message {
 		}
 	}
 	return message{
-		Title: from(fmt.Sprintf("%d new files", len(files)), sender.senderName),
+		Title: from(fmt.Sprintf("%d new files", count), sender.senderName),
 		Body:  fmt.Sprintf("%s and %d more. %s", strings.Join(names, ", "), len(files)-len(names), a.place),
 		About: receivedFiles,
+	}
+}
+
+func (f arrived) amount() string {
+	switch {
+	case f.expected == 0:
+		return ""
+	case f.files < f.expected:
+		return fmt.Sprintf("%d of %d files. ", f.files, f.expected)
+	case f.files == 1:
+		return "1 file. "
+	default:
+		return fmt.Sprintf("%d files. ", f.files)
 	}
 }
 

@@ -19,6 +19,7 @@ type piece struct {
 	urgent bool
 	source string
 	noun   string
+	count  int
 }
 
 type bundle struct {
@@ -91,7 +92,11 @@ func (b bundle) message() Message {
 	if len(b.pieces) == 1 {
 		return b.pieces[0].Message
 	}
-	return Message{Title: b.source, Body: fmt.Sprintf("%d new %s", len(b.pieces), b.pieces[0].noun), About: commonPage(b.pieces)}
+	total := 0
+	for _, one := range b.pieces {
+		total += max(1, one.count)
+	}
+	return Message{Title: b.source, Body: fmt.Sprintf("%d new %s", total, b.pieces[0].noun), About: commonPage(b.pieces)}
 }
 
 func uncounted(pieces []piece) []piece {

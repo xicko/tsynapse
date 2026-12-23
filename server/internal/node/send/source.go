@@ -18,7 +18,10 @@ import (
 
 const longestName = 255
 
-var ErrChanged = errors.New("the file changed while it was sent")
+var (
+	ErrChanged = errors.New("the file changed while it was sent")
+	errBadName = errors.New("give it another one with --name")
+)
 
 type source struct {
 	file    *os.File
@@ -40,7 +43,7 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	if err := checkName(name); err != nil {
 		return nil, err
 	}
-	file, err := os.Open(place)
+	file, err := os.Open(filepath.Clean(place))
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +57,7 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 		return nil, err
 	}
 	if information.IsDir() {
-		return nil, fmt.Errorf("%s is a folder. Pack it into one file first, such as a zip", path)
+		return nil, fmt.Errorf("%s is a folder", path)
 	}
 	if !information.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s is not a normal file. Send its content with: tsyn send --name file.txt - < %s", path, path)
@@ -68,10 +71,10 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 
 func checkName(name string) error {
 	if !utf8.ValidString(name) || strings.ContainsRune(name, 0) {
-		return errors.New("the name of the file is not plain text. Give it another one with --name")
+		return fmt.Errorf("the name of the file is not plain text: %w", errBadName)
 	}
 	if utf8.RuneCountInString(name) > longestName {
-		return fmt.Errorf("the name of the file is longer than %d characters. Give it another one with --name", longestName)
+		return fmt.Errorf("the name of the file is longer than %d characters: %w", longestName, errBadName)
 	}
 	return nil
 }
@@ -110,6 +113,9 @@ func (s *source) check() error {
 
 func (s *source) keyFor(parcel Parcel) string {
 	parts := []string{s.place, s.name, strconv.FormatInt(s.size, 10), strconv.FormatInt(s.written.UnixNano(), 10), s.sum, parcel.Recipient.ID, parcel.Keep.String()}
+	if parcel.Group != nil {
+		parts = append(parts, parcel.Group.key)
+	}
 	if parcel.Again {
 		parts = append(parts, rand.Text())
 	}

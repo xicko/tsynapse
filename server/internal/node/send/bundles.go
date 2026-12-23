@@ -1,0 +1,167 @@
+package send
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
+const (
+	mostInGroup   = 500
+	mostSeparate  = 3
+	standardInput = "-"
+)
+
+var leftBySystems = []string{".DS_Store", "Thumbs.db", "desktop.ini"}
+
+type Group struct {
+	Name  string
+	Count int
+	key   string
+}
+
+type Bundle struct {
+	Name    string
+	Parcels []Parcel
+}
+
+func (b Bundle) IsGroup() bool {
+	return b.Parcels[0].Group != nil
+}
+
+func Pack(paths []string, common Parcel) ([]Bundle, error) {
+	var bundles []Bundle
+	var loose []Parcel
+	for _, path := range paths {
+		information, err := os.Stat(path)
+		if path == standardInput || err != nil || !information.IsDir() {
+			parcel := common
+			parcel.Path = path
+			loose = append(loose, parcel)
+			continue
+		}
+		folder, err := packFolder(path, common)
+		if err != nil {
+			return nil, err
+		}
+		bundles = append(bundles, folder)
+	}
+	if len(loose) > mostSeparate && !slices.ContainsFunc(loose, isStandardInput) {
+		together, err := group(listedName(loose), loose, common)
+		return append(bundles, together), err
+	}
+	for _, parcel := range loose {
+		bundles = append(bundles, Bundle{Name: nameOf(parcel), Parcels: []Parcel{parcel}})
+	}
+	return bundles, nil
+}
+
+func isStandardInput(parcel Parcel) bool {
+	return parcel.Path == standardInput
+}
+
+func nameOf(parcel Parcel) string {
+	if parcel.Name != "" {
+		return parcel.Name
+	}
+	return filepath.Base(parcel.Path)
+}
+
+func listedName(parcels []Parcel) string {
+	more := fmt.Sprintf(" and %d more", len(parcels)-1)
+	first := []rune(nameOf(parcels[0]))
+	return string(first[:min(len(first), longestName-utf8.RuneCountInString(more))]) + more
+}
+
+func packFolder(path string, common Parcel) (Bundle, error) {
+	place, err := filepath.Abs(path)
+	if err != nil {
+		return Bundle{}, fmt.Errorf("find %s: %w", path, err)
+	}
+	name := common.Name
+	if name == "" {
+		name = filepath.Base(place)
+	}
+	var parcels []Parcel
+	err = filepath.WalkDir(place, func(found string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() || slices.Contains(leftBySystems, entry.Name()) {
+			return err
+		}
+		inside, err := filepath.Rel(place, filepath.Dir(found))
+		if err != nil {
+			return err
+		}
+		parcel := common
+		parcel.Path, parcel.Name = found, ""
+		if inside != "." {
+			parcel.Folder = filepath.ToSlash(inside)
+		}
+		parcels = append(parcels, parcel)
+		return nil
+	})
+	if err != nil {
+		return Bundle{}, fmt.Errorf("look into %s: %w", path, err)
+	}
+	if len(parcels) == 0 {
+		return Bundle{}, fmt.Errorf("there is no file in %s", path)
+	}
+	return group(name, parcels, common)
+}
+
+func group(name string, parcels []Parcel, common Parcel) (Bundle, error) {
+	if len(parcels) > mostInGroup {
+		return Bundle{}, fmt.Errorf("%s has %d files, and at most %d can go together. Pack it into one file first, such as a zip", name, len(parcels), mostInGroup)
+	}
+	if err := checkName(name); err != nil {
+		return Bundle{}, err
+	}
+	parts := []string{name, common.Recipient.ID, common.Keep.String()}
+	for _, parcel := range parcels {
+		place, err := filepath.Abs(parcel.Path)
+		if err != nil {
+			return Bundle{}, fmt.Errorf("find %s: %w", parcel.Path, err)
+		}
+		information, err := os.Stat(place)
+		if err != nil {
+			return Bundle{}, err
+		}
+		parts = append(parts, place, strconv.FormatInt(information.Size(), 10), strconv.FormatInt(information.ModTime().UnixNano(), 10))
+	}
+	if common.Again {
+		parts = append(parts, rand.Text())
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
+	together := &Group{Name: name, Count: len(parcels), key: hex.EncodeToString(sum[:])}
+	for index := range parcels {
+		parcels[index].Group = together
+	}
+	return Bundle{Name: name, Parcels: parcels}, nil
+}
+
+type membership struct {
+	Key    string `json:"key"`
+	Name   string `json:"name"`
+	Count  int    `json:"count"`
+	Folder string `json:"folder,omitempty"`
+}
+
+func (p Parcel) membership() *membership {
+	if p.Group == nil {
+		return nil
+	}
+	return &membership{Key: p.Group.key, Name: p.Group.Name, Count: p.Group.Count, Folder: p.Folder}
+}
+
+func IsAboutTheFile(err error) bool {
+	_, isPathError := errors.AsType[*fs.PathError](err)
+	return isPathError || errors.Is(err, ErrChanged) || errors.Is(err, errBadName)
+}

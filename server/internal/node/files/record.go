@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -26,6 +27,7 @@ const (
 	keptForHub = 7 * 24 * time.Hour
 	remembered = 7 * 24 * time.Hour
 	keptUntold = 30 * 24 * time.Hour
+	keptGroups = 40 * 24 * time.Hour
 )
 
 type record struct {
@@ -39,6 +41,8 @@ type record struct {
 	HashState []byte    `json:"hashState,omitempty"`
 	ChangedAt time.Time `json:"changedAt,omitzero"`
 	SavedAt   time.Time `json:"savedAt"`
+	Group     string    `json:"group,omitempty"`
+	Top       string    `json:"top,omitempty"`
 
 	Untold *nodelink.FileReceived `json:"untold,omitempty"`
 }
@@ -54,6 +58,8 @@ func (r record) isStored() bool {
 func (r record) isOver(now time.Time) bool {
 	lifetime := remembered
 	switch {
+	case r.Top != "":
+		lifetime = keptGroups
 	case r.Untold != nil:
 		lifetime = keptUntold
 	case r.isStored():
@@ -66,8 +72,11 @@ func (r record) isOver(now time.Time) bool {
 }
 
 func (r record) isValid() bool {
-	if r.Key == "" || r.isStored() {
-		return r.Key != ""
+	if r.Key == "" || r.Top != "" && filename.Safe(r.Top) != r.Top {
+		return false
+	}
+	if r.isStored() {
+		return true
 	}
 	return isPart(r.Part) && filepath.Base(r.Part) == r.Part && r.Offset > 0 && r.Offset <= r.SizeBytes
 }

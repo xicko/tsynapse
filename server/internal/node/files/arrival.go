@@ -59,11 +59,13 @@ func (a *arrival) transfer() transfer {
 		storedAs:  a.key,
 		sum:       a.expected.SHA256,
 		sizeBytes: a.expected.SizeBytes,
+		place:     placementOf(a.expected.SenderID, a.expected.Group, a.expected.Folder),
 		direct: &nodelink.FileReceived{
 			SenderID:  a.expected.SenderID,
 			Key:       a.expected.Key,
 			Name:      a.expected.Name,
 			SizeBytes: a.expected.SizeBytes,
+			Group:     a.expected.Group,
 		},
 	}
 }

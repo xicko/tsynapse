@@ -29,6 +29,7 @@ var topicsOf = map[events.Type][]topic{
 	events.NotificationCreated:  {notifications},
 	events.NoteCreated:          {notes},
 	events.FileCreated:          {files},
+	events.FileGroupUpdated:     {files},
 	events.FileArrived:          {arrivals},
 	events.JobUpdated:           {jobs, health},
 	events.AgentApprovalUpdated: {approvals},

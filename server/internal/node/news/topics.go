@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -48,6 +49,8 @@ type file struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	RecipientID string `json:"recipientId"`
+	title       string
+	count       int
 }
 
 type arrival struct {
@@ -56,6 +59,8 @@ type arrival struct {
 	RecipientID string `json:"recipientId"`
 	Name        string `json:"name"`
 	Way         string `json:"way"`
+
+	Group *arrivedGroup `json:"group"`
 }
 
 type job struct {
@@ -155,7 +160,7 @@ func (r *reader) notes() source {
 
 func (r *reader) files() source {
 	return &feed[file]{
-		list: list[file](r.hub, "/files", newestItems()),
+		list: fileList(r.hub, newestItems()),
 		idOf: func(item file) string { return item.ID },
 		describe: func(ctx context.Context, items []file) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
@@ -174,7 +179,12 @@ func (r *reader) files() source {
 			}
 			return each(foreign, func(item file) piece {
 				source := cmp.Or(names[item.DeviceID], "New files")
-				return piece{Message: Message{Title: "New file", Body: item.Name, About: About{Category: "files", FileID: item.ID}}, source: source, noun: "files"}
+				about := About{Category: "files"}
+				if item.count == 0 {
+					about.FileID = item.ID
+				}
+				message := Message{Title: cmp.Or(item.title, "New file"), Body: item.Name, About: about}
+				return piece{Message: message, source: source, noun: "files", count: item.count}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -200,14 +210,19 @@ func (r *reader) arrivals() source {
 				return nil, err
 			}
 			items = slices.DeleteFunc(items, func(item arrival) bool { return item.RecipientID != r.ownID || item.Way != "direct" })
+			items = onceForEachGroup(items)
 			if len(items) == 0 {
 				return nil, nil
 			}
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item arrival) piece {
-				sender := names[item.SenderID]
-				message := Message{Title: join(" from ", item.Name, sender), Body: "It is on this computer now", About: About{Category: "received"}}
-				return piece{Message: message, source: cmp.Or(sender, "New files"), noun: "files"}
+				sender, count, body := names[item.SenderID], 0, "It is on this computer now"
+				if item.Group != nil && item.Group.Count > 1 {
+					count = item.Group.Count
+					body = fmt.Sprintf("%d files are on this computer now", count)
+				}
+				message := Message{Title: join(" from ", item.Name, sender), Body: body, About: About{Category: "received"}}
+				return piece{Message: message, source: cmp.Or(sender, "New files"), noun: "files", count: count}
 			}), nil
 		},
 		usefulFor: aWeek,

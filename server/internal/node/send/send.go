@@ -54,6 +54,8 @@ type Parcel struct {
 	Recipient Recipient
 	Keep      time.Duration
 	Again     bool
+	Group     *Group
+	Folder    string
 }
 
 type Sender struct {
@@ -125,11 +127,29 @@ func (d delivery) begin(ctx context.Context) (upload, error) {
 		SHA256      string `json:"sha256"`
 		RecipientID string `json:"recipientId,omitempty"`
 		KeepSeconds int64  `json:"keepSeconds,omitempty"`
-	}{d.source.name, mediaTypeOf(d.source.name), d.source.size, d.source.sum, d.parcel.Recipient.ID, int64(d.parcel.Keep / time.Second)}
+
+		Group *membership `json:"group,omitempty"`
+	}{
+		Name:        d.source.name,
+		MediaType:   mediaTypeOf(d.source.name),
+		SizeBytes:   d.source.size,
+		SHA256:      d.source.sum,
+		RecipientID: d.parcel.Recipient.ID,
+		KeepSeconds: int64(d.parcel.Keep / time.Second),
+		Group:       d.parcel.membership(),
+	}
 	var begun upload
-	err := d.sender.untilAnswered(ctx, func() error {
+	ask := func() error {
 		return d.sender.hub.ask(ctx, http.MethodPost, uploadsPath, http.Header{keyHeader: {d.key}}, body, &begun)
-	})
+	}
+	err := d.sender.untilAnswered(ctx, ask)
+	if body.Group != nil && isRefusal(err, http.StatusUnprocessableEntity) {
+		body.Group = nil
+		err = d.sender.untilAnswered(ctx, ask)
+	}
+	if isRefusal(err, http.StatusGone) {
+		return begun, fmt.Errorf("%s was sent before and deleted on the hub. --again sends it once more", d.parcel.Group.Name)
+	}
 	return begun, err
 }
 
@@ -215,9 +235,19 @@ func (d delivery) tryStraight(ctx context.Context) (start, reached int64, err er
 		Name        string `json:"name"`
 		SizeBytes   int64  `json:"sizeBytes"`
 		SHA256      string `json:"sha256"`
-	}{d.parcel.Recipient.ID, d.source.name, d.source.size, d.source.sum}
+
+		Group *membership `json:"group,omitempty"`
+	}{RecipientID: d.parcel.Recipient.ID, Name: d.source.name, SizeBytes: d.source.size, SHA256: d.source.sum, Group: d.parcel.membership()}
 	var introduced introduction
-	if err := d.sender.hub.ask(ctx, http.MethodPost, introducePath, http.Header{keyHeader: {d.key}}, body, &introduced); err != nil {
+	ask := func() error {
+		return d.sender.hub.ask(ctx, http.MethodPost, introducePath, http.Header{keyHeader: {d.key}}, body, &introduced)
+	}
+	err = ask()
+	if body.Group != nil && isRefusal(err, http.StatusUnprocessableEntity) {
+		body.Group = nil
+		err = ask()
+	}
+	if err != nil {
 		return -1, -1, err
 	}
 	settings := d.sender.options.Settings

@@ -39,6 +39,8 @@ type storage struct {
 	append  func(count int) (accept int64, status int)
 	appends int
 	refuse  map[string]int
+
+	knowsNoGroups bool
 }
 
 func newStorage(t *testing.T) *storage {
@@ -101,6 +103,10 @@ func (s *storage) create(response http.ResponseWriter, request *http.Request) {
 	about := map[string]any{}
 	if err := json.NewDecoder(request.Body).Decode(&about); err != nil {
 		s.t.Error(err)
+	}
+	if _, isTold := about["group"]; isTold && s.knowsNoGroups {
+		problem(response, http.StatusUnprocessableEntity)
+		return
 	}
 	size, _ := about["sizeBytes"].(float64)
 	key := request.Header.Get("Idempotency-Key")
