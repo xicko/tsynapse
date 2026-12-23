@@ -33,6 +33,7 @@ export type FeedView<Item> = {
   readonly waiting: number;
   readonly late: number;
   readonly error: Error | null;
+  readonly dataUpdatedAt: number;
   readonly refetch: QueryState<readonly Item[]>['refetch'];
   readonly followScroll: (offset: number) => void;
   readonly showNewest: () => void;
@@ -110,6 +111,7 @@ export function useFeed<Item extends FeedItem>({
     waiting,
     late,
     error: newest.error,
+    dataUpdatedAt: newest.dataUpdatedAt,
     refetch,
     followScroll,
     showNewest: () => {

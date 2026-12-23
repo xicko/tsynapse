@@ -58,7 +58,7 @@ export function QueryList<Item>({
 }: QueryListProps<Item>) {
   const { width } = useContentSize();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const { data, error, refetch, isFetchNextPageError } = query;
+  const { data, error, dataUpdatedAt, refetch, isFetchNextPageError } = query;
   const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
   const loadNextPage = () =>
@@ -66,7 +66,11 @@ export function QueryList<Item>({
   const listError = isFetchNextPageError ? null : error;
 
   return (
-    <QueryView query={{ data, error: listError, refetch }} loading={loading} failed={failed}>
+    <QueryView
+      query={{ data, error: listError, dataUpdatedAt, refetch }}
+      loading={loading}
+      failed={failed}
+    >
       {(items) => (
         <FlatList
           key={columns}

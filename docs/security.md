@@ -232,6 +232,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - The import from tsync cannot write there. Its package for the old side has no call that writes, and a guard ends the program before any other command than a read leaves for the MongoDB. Files are opened for reading inside the storage folder only, links are not followed, and Supabase gets nothing but GET requests.
 - The import takes the address of the old MongoDB from the environment or from a pipe, never from an argument, and removes the password from errors. Its report has counts and ids, never the text of a notification, a rule or a job.
 - A phone keeps downloads and the copies of unfinished uploads in the cache folder of the app, which no backup contains.
+- A phone also keeps the first page of its usual lists there for up to 7 days, with the text of notes and notifications and the first prompt of agent sessions. Only the app can read them, and with the app lock they are read after unlocking. Requests for approval, output of agents and terminals are never kept.
 - On Android the app can read a chosen file until its upload has ended or was stopped, and then gives the permission back. What is left over is given back when the app starts.
 - Files are served only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
 

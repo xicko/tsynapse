@@ -1,0 +1,28 @@
+import { hashKey, type QueryKey } from '@tanstack/react-query';
+
+import { agentKeys } from '@/features/agents/keys';
+import { deviceKeys } from '@/features/devices/keys';
+import { fileKeys } from '@/features/files/keys';
+import { jobKeys } from '@/features/jobs/keys';
+import { nodeKeys } from '@/features/nodes/keys';
+import { noteKeys } from '@/features/notes/keys';
+import { notificationKeys } from '@/features/notifications/keys';
+import { settingsKeys } from '@/features/settings/keys';
+
+const keys: readonly QueryKey[] = [
+  deviceKeys.list,
+  nodeKeys.list,
+  notificationKeys.list({}),
+  noteKeys.list,
+  fileKeys.list(''),
+  fileKeys.space,
+  jobKeys.list,
+  agentKeys.runningSessions,
+  agentKeys.recentSessions,
+  settingsKeys.current,
+  settingsKeys.thisDevice,
+];
+
+export const keptQueries: ReadonlyMap<string, QueryKey> = new Map(
+  keys.map((key) => [hashKey(key), key]),
+);

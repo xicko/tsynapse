@@ -4,6 +4,7 @@ import { Dimensions } from 'react-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
+import { forgetSavedQueries } from '@/saved/saved-queries';
 import { storage } from '@/storage/storage';
 
 import { resetBattery } from './fake-battery';
@@ -26,6 +27,7 @@ Dimensions.set({ window: phone, screen: phone });
 
 beforeEach(() => {
   storage.clearAll();
+  forgetSavedQueries();
   resetNetwork();
   resetBattery();
   onlineManager.setOnline(true);

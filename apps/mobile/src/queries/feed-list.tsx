@@ -58,7 +58,17 @@ export function FeedList<Item extends FeedItem, FeedRow>({
   gap,
   column,
 }: FeedListProps<Item, FeedRow>) {
-  const { items, waiting, late, error, refetch, loadOlder, loadingOlder, olderFailed } = feed;
+  const {
+    items,
+    waiting,
+    late,
+    error,
+    dataUpdatedAt,
+    refetch,
+    loadOlder,
+    loadingOlder,
+    olderFailed,
+  } = feed;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const upwards = newestAt === 'bottom';
   const rows = items && rowsOf(items);
@@ -66,7 +76,11 @@ export function FeedList<Item extends FeedItem, FeedRow>({
 
   return (
     <View flex={1} opacity={feed.changing ? 0.5 : 1}>
-      <QueryView query={{ data: rows, error, refetch }} loading={loading} failed={failed}>
+      <QueryView
+        query={{ data: rows, error, dataUpdatedAt, refetch }}
+        loading={loading}
+        failed={failed}
+      >
         {(shown) => (
           <FlatList
             key={feed.listId}

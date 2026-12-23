@@ -1,5 +1,6 @@
 import type { AgentApproval } from '@tsynapse/api';
 
+import { useHubMissing } from '@/events/connection-watch';
 import { useHub } from '@/hub/hub-session';
 import { loadMore } from '@/queries/load-more';
 
@@ -23,9 +24,10 @@ export function useOverview() {
   const recentError = useLastingError(recent);
 
   const queries = [approvals, running, recent];
-  const settled = queries.every(
-    ({ data, errorUpdateCount }) => data !== undefined || errorUpdateCount > 0,
-  );
+  const missing = useHubMissing();
+  const settled =
+    missing ||
+    queries.every(({ data, errorUpdateCount }) => data !== undefined || errorUpdateCount > 0);
   const anyLoaded = queries.some(({ data }) => data !== undefined);
   const data: Overview | undefined =
     settled && anyLoaded
@@ -38,6 +40,11 @@ export function useOverview() {
   const lastingError =
     approvalsError ?? runningError ?? (recent.isFetchNextPageError ? null : recentError);
   const currentError = approvals.error ?? running.error ?? recent.error;
-  const query = { data, error: anyLoaded ? lastingError : currentError, refetch };
+  const query = {
+    data,
+    error: anyLoaded ? lastingError : currentError,
+    dataUpdatedAt: recent.dataUpdatedAt,
+    refetch,
+  };
   return { query, recent, loadNextPage: () => void loadMore(recent) };
 }

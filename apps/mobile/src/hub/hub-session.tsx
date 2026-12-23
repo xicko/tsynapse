@@ -5,6 +5,7 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { forgetDeleted, staleQueries } from '@/events/event-queries';
 import { createEventsConnection, type EventsConnection } from '@/events/events-connection';
 import { createQueryRefresher } from '@/events/query-refresher';
+import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
 import { hubFetch } from './hub-fetch';
 import { followAppLifecycle } from './lifecycle';
@@ -27,6 +28,7 @@ const HubContext = createContext<HubSession | null>(null);
 
 function createSession(hubUrl: string): HubSession {
   const queryClient = createQueryClient(hubUrl);
+  restoreQueries(queryClient, hubUrl);
   const refresher = createQueryRefresher(queryClient);
   const listeners = new Set<HubListener>();
   const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
@@ -64,8 +66,10 @@ export function HubSessionProvider({ hubUrl, children }: HubSessionProviderProps
   useEffect(() => {
     session.events.start();
     const unfollow = followAppLifecycle(session);
+    const stopSaving = keepSaving(session.queryClient);
     return () => {
       unfollow();
+      stopSaving();
       session.events.stop();
       session.queryClient.clear();
     };
