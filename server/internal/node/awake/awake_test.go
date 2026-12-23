@@ -51,7 +51,7 @@ func (d *desk) power(context.Context) (int, bool, error) {
 	return d.level, d.onBattery, d.unknown
 }
 
-func (d *desk) take() (Hold, error) {
+func (d *desk) take(context.Context) (Hold, error) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	if d.refused != nil {

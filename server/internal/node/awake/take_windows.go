@@ -1,6 +1,7 @@
 package awake
 
 import (
+	"context"
 	"fmt"
 	"unsafe"
 
@@ -28,7 +29,7 @@ type reasonContext struct {
 
 type request windows.Handle
 
-func take() (Hold, error) {
+func take(context.Context) (Hold, error) {
 	reason, err := windows.UTF16PtrFromString("An agent or a terminal of tsynapse is in use")
 	if err != nil {
 		return nil, fmt.Errorf("write the reason to stay awake: %w", err)

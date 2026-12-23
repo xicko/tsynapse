@@ -24,7 +24,7 @@ type Hold interface {
 type Keeper struct {
 	busy   func() string
 	power  Power
-	take   func() (Hold, error)
+	take   func(ctx context.Context) (Hold, error)
 	logger *slog.Logger
 
 	hold       Hold
@@ -66,7 +66,7 @@ func (k *Keeper) look(ctx context.Context) {
 		return
 	}
 	k.hold = nil
-	hold, err := k.take()
+	hold, err := k.take(ctx)
 	if err != nil {
 		k.complain(err)
 		return
