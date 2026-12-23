@@ -63,6 +63,19 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
   );
 }
 
+type RowButtonProps = {
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+};
+
+export function RowButton({ onPress, children }: RowButtonProps) {
+  return (
+    <RowFrame {...reachable} role="button" items="flex-start" onPress={onPress}>
+      {children}
+    </RowFrame>
+  );
+}
+
 type RowTextProps = {
   readonly title: string;
   readonly titleLines?: number | undefined;

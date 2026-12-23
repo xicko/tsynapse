@@ -35,7 +35,12 @@ function pageOf({ query }: FakeRequest) {
   };
 }
 
-function Feed({ itemsComeLate = false }: { readonly itemsComeLate?: boolean }) {
+type FeedProps = {
+  readonly itemsComeLate?: boolean;
+  readonly rowsOf?: (items: readonly Note[]) => readonly Note[];
+};
+
+function Feed({ itemsComeLate = false, rowsOf = (items) => items }: FeedProps) {
   const { api } = useHub();
   const feed = useFeed<Note>({
     itemsComeLate,
@@ -51,7 +56,9 @@ function Feed({ itemsComeLate = false }: { readonly itemsComeLate?: boolean }) {
       empty={{ title: 'No notes yet', message: 'Write one.' }}
       countNew={(waiting, late) => (late > 0 ? `${waiting} new, ${late} older` : `${waiting} new`)}
       gap={2}
-      renderItem={({ id }) => <Text testID="row">{id}</Text>}
+      rowsOf={rowsOf}
+      keyOf={({ id }) => id}
+      renderRow={({ id }) => <Text testID="row">{id}</Text>}
     />
   );
 }
@@ -108,6 +115,17 @@ test('reads one older page for each trip to the end, until there are no more', a
   reachEnd();
   await waitFor(() => expect(shown()).toBe('ihgfedcba'));
   reachEnd();
+  await settle();
+  expect(requests()).toBe(before + 2);
+});
+
+test('reads on by itself when an older page adds no row', async () => {
+  const unfolded = (items: readonly Note[]) => items.filter(({ id }) => !'hgfed'.includes(id));
+  renderWithHub(hub, <Feed rowsOf={unfolded} />);
+  await waitFor(() => expect(shown()).toBe('i'));
+  const before = requests();
+  reachEnd();
+  await waitFor(() => expect(shown()).toBe('icba'));
   await settle();
   expect(requests()).toBe(before + 2);
 });

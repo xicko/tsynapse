@@ -1,6 +1,7 @@
 import type { Notification, NotificationSender } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
+import { setStringAsync } from 'expo-clipboard';
 import { Image } from 'react-native';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -13,6 +14,9 @@ import { useThemeStore } from '@/theme/theme-store';
 
 import { NotificationsScreen } from './notifications-screen';
 
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
+
+const copy = jest.mocked(setStringAsync);
 const hub = installFakeHub();
 let stored: Notification[] = [];
 
@@ -42,6 +46,7 @@ const matching = ({ query }: FakeRequest) => ({
 });
 
 beforeEach(() => {
+  copy.mockReset().mockResolvedValue(true);
   jest.useFakeTimers();
   stored = [mirrored('2'), mirrored('1', { appId: 'com.example.mail', appName: 'Example Mail' })];
   hub.answer('get', '/devices', {
@@ -60,7 +65,7 @@ afterEach(() => jest.useRealTimers());
 async function open() {
   renderWithHub(hub, <NotificationsScreen />);
   await screen.findByText('Title 2');
-  await waitFor(() => expect(screen.getAllByText('My phone')).toHaveLength(stored.length));
+  await waitFor(() => expect(screen.queryAllByText(/ · My phone$/).length).toBeGreaterThan(0));
 }
 
 async function openFilters() {
@@ -163,8 +168,39 @@ test('reads older notifications at the end of the list with the same filter', as
 test('names an app without a name by its id and a device that is gone', async () => {
   stored = [mirrored('1', { appName: undefined, title: '', deviceId: 'gone' })];
   renderWithHub(hub, <NotificationsScreen />);
-  expect(await screen.findByText('Removed device')).toBeOnTheScreen();
-  expect(screen.getAllByText('com.example.chat')).toHaveLength(2);
+  expect(await screen.findByText('com.example.chat · Removed device')).toBeOnTheScreen();
+  expect(screen.getByText('com.example.chat')).toBeOnTheScreen();
+});
+
+test('copies a one-time code without opening the notification', async () => {
+  stored = [mirrored('2', { title: 'Bank', body: 'Your code is 482913. Never share it.' })];
+  renderWithHub(hub, <NotificationsScreen />);
+  fireEvent.press(await screen.findByRole('button', { name: 'Copy 482 913' }));
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
+  expect(copy).toHaveBeenCalledWith('482913');
+  expect(screen.queryByRole('button', { name: 'Copy text' })).toBeNull();
+});
+
+test('unfolds a chat in place and folds it again', async () => {
+  stored = ['3', '2', '1'].map((id) => mirrored(id, { title: 'Weekend' }));
+  renderWithHub(hub, <NotificationsScreen />);
+  expect(await screen.findByText('Body 3')).toBeOnTheScreen();
+  expect(screen.queryByText('Body 2')).toBeNull();
+  fireEvent.press(button('2 more'));
+  expect(screen.getByText('Body 1')).toBeOnTheScreen();
+  fireEvent.press(button('Show less'));
+  expect(screen.queryByText('Body 1')).toBeNull();
+  expect(screen.getByText('Body 3')).toBeOnTheScreen();
+});
+
+test('does not name the device when only one is shown', async () => {
+  await open();
+  await openFilters();
+  fireEvent.press(screen.getByRole('checkbox', { name: 'My phone' }));
+  fireEvent.press(button('Apply'));
+  expect(await screen.findByText('Example Chat')).toBeOnTheScreen();
+  expect(screen.queryByText(/ · My phone$/)).toBeNull();
+  await sheetToClose('Search and filter');
 });
 
 test('shows a letter when the icon of an app does not load', async () => {
@@ -298,10 +334,11 @@ test('starts a rule for the app of a notification', async () => {
 
 test.each(['light', 'dark'] as const)('every text is readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
+  stored = [mirrored('2'), mirrored('1', { body: 'Your code is 482913' })];
   await open();
   const texts = paintedText(tamaguiConfig.themes[theme].background.val);
   expect(texts.map(({ text }) => text)).toEqual(
-    expect.arrayContaining(['Title 2', 'My phone', 'Example Chat']),
+    expect.arrayContaining(['Title 2', 'Example Chat · My phone', 'Copy 482 913']),
   );
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
   expect(within(row('Title 2')).getByText('Body 2')).toBeOnTheScreen();

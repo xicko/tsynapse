@@ -19,7 +19,7 @@ type FeedOptions<Item> = {
 };
 
 export type FeedView<Item> = {
-  readonly list: RefObject<FlatList<Item> | null>;
+  readonly list: RefObject<FlatList | null>;
   readonly items: readonly Item[] | undefined;
   readonly waiting: number;
   readonly late: number;
@@ -38,7 +38,7 @@ export function useFeed<Item extends FeedItem>({
   itemsComeLate = false,
 }: FeedOptions<Item>): FeedView<Item> {
   const queryClient = useQueryClient();
-  const list = useRef<FlatList<Item>>(null);
+  const list = useRef<FlatList>(null);
   const keepsOlder = useRef(false);
   const mayLackLateItems = useRef(false);
   const readFeed = () => queryClient.getQueryData<Feed<Item>>(queryKey);

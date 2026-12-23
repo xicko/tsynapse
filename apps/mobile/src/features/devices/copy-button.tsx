@@ -15,7 +15,7 @@ type CopyButtonProps = {
   readonly iconOnly?: boolean;
 };
 
-function useCopy(label: string, text: string) {
+export function useCopy(label: string, text: string) {
   const [outcome, setOutcome] = useState<Outcome>();
 
   useEffect(() => {

@@ -1,73 +1,97 @@
-import { Button } from '@tsynapse/ui';
 import type { Notification } from '@tsynapse/api';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { Button, GroupPart, RowButton, type ButtonProps } from '@tsynapse/ui';
 import { memo } from 'react';
-import { Text, YStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
-import { shortTime } from '@/time/format-time';
+import { useCopy } from '@/features/devices/copy-button';
+import { timeInDay } from '@/time/format-time';
 
-import { AppIcon } from './app-icon';
+import { AppIcon, appIconSize } from './app-icon';
+import type { EntryRow } from './notification-days';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
+import { oneTimeCodeOf, spacedCode } from './one-time-code';
+
+const touchBeyond = { top: 4, bottom: 4 } as const;
+
+function SmallButton(props: ButtonProps) {
+  return <Button height={36} px="$3" fontSize="$2" hitSlop={touchBeyond} {...props} />;
+}
+
+function CopyCode({ code }: { readonly code: string }) {
+  const { caption, icon, copy } = useCopy(`Copy ${spacedCode(code)}`, code);
+  return (
+    <SmallButton icon={icon} onPress={copy}>
+      {caption}
+    </SmallButton>
+  );
+}
 
 type NotificationRowProps = {
-  readonly notification: Notification;
+  readonly row: EntryRow;
   readonly deviceName: string | undefined;
   readonly now: number;
-  readonly first: boolean;
-  readonly last: boolean;
   readonly onOpen: (notification: Notification) => void;
+  readonly onUnfold: (notificationId: string) => void;
+  readonly onFold: (notificationIds: readonly string[]) => void;
 };
 
 export const NotificationRow = memo(function NotificationRow({
-  notification,
+  row: { notification, folded, unfolded, first, last },
   deviceName,
   now,
-  first,
-  last,
   onOpen,
+  onUnfold,
+  onFold,
 }: NotificationRowProps) {
-  const { body, iconUrl, postedAt } = notification;
+  const { id, title, body, iconUrl, postedAt } = notification;
   const conversation = conversationOf(notification);
   const appName = appNameOf(notification);
+  const code = oneTimeCodeOf([title, body].filter(Boolean).join('\n'));
+  const canFold = unfolded.length > 0;
   return (
-    <Button
-      height="auto"
-      bg="$surface"
-      py="$3"
-      items="flex-start"
-      gap="$1"
-      borderTopLeftRadius={first ? 16 : 0}
-      borderTopRightRadius={first ? 16 : 0}
-      borderBottomLeftRadius={last ? 16 : 0}
-      borderBottomRightRadius={last ? 16 : 0}
-      icon={<AppIcon name={appName} url={iconUrl} />}
-      onPress={() => onOpen(notification)}
-    >
-      <YStack flex={1} minW={0}>
-        <Text fontSize="$4" fontWeight="600" text="left" numberOfLines={2}>
-          {headingOf(notification)}
-        </Text>
-        {conversation ? (
-          <Text text="left" numberOfLines={1}>
-            {conversation}
+    <GroupPart first={first} last={last}>
+      <RowButton onPress={() => onOpen(notification)}>
+        <AppIcon name={appName} url={iconUrl} />
+        <YStack flex={1} minW={0} gap="$0.5">
+          <XStack gap="$2" items="center">
+            <Text flex={1} minW={0} fontSize="$3" fontWeight="600" text="left" numberOfLines={1}>
+              {headingOf(notification)}
+            </Text>
+            <Text shrink={0} fontSize="$2" color="$textMuted">
+              {timeInDay(postedAt, now)}
+            </Text>
+          </XStack>
+          {conversation ? (
+            <Text fontSize="$2" fontWeight="500" text="left" numberOfLines={1}>
+              {conversation}
+            </Text>
+          ) : null}
+          {body ? (
+            <Text fontSize="$3" text="left" numberOfLines={2}>
+              {body}
+            </Text>
+          ) : null}
+          <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={1}>
+            {[appName, deviceName].filter(Boolean).join(' · ')}
           </Text>
-        ) : null}
-        {body ? (
-          <Text fontSize="$4" fontWeight="500" text="left" numberOfLines={4}>
-            {body}
-          </Text>
-        ) : null}
-        {deviceName ? (
-          <Text color="$textMuted" text="left" numberOfLines={1}>
-            {deviceName}
-          </Text>
-        ) : null}
-        <Text color="$textMuted" text="left" numberOfLines={1}>
-          {appName}
-        </Text>
-        <Text color="$textMuted" text="left">
-          {shortTime(postedAt, now)}
-        </Text>
-      </YStack>
-    </Button>
+        </YStack>
+      </RowButton>
+      {code || folded > 0 || canFold ? (
+        <XStack pl={appIconSize + 28} pr="$4" py="$1" pb="$2" gap="$2" flexWrap="wrap">
+          {code ? <CopyCode code={code} /> : null}
+          {folded > 0 ? (
+            <SmallButton icon={ChevronDown} onPress={() => onUnfold(id)}>
+              {`${folded} more`}
+            </SmallButton>
+          ) : null}
+          {canFold ? (
+            <SmallButton icon={ChevronUp} onPress={() => onFold(unfolded)}>
+              Show less
+            </SmallButton>
+          ) : null}
+        </XStack>
+      ) : null}
+    </GroupPart>
   );
 });

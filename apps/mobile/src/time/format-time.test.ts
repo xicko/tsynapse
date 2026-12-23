@@ -6,6 +6,7 @@ import {
   shortTime,
   timeAgo,
   timeHereAndIn,
+  timeInDay,
   timeLeft,
   timeUntil,
 } from './format-time';
@@ -80,6 +81,13 @@ test.each([
   [local(2025, 12, 31, 12, 0), 'Wed 31 Dec 2025'],
 ])('%s belongs to the day %s', (at, day) => {
   expect(dayName(at, now)).toBe(day);
+});
+
+test('a time under the heading of its day does not name the day', () => {
+  expect(timeInDay(local(2026, 3, 11, 9, 5), now)).toBe('09:05');
+  expect(timeInDay(local(2026, 3, 10, 9, 5), now)).toBe('09:05');
+  expect(timeInDay(local(2025, 3, 10, 9, 5), now)).toBe('09:05');
+  expect(timeInDay(new Date(now - 5 * 60_000).toISOString(), now)).toBe('5 min');
 });
 
 test('a time in another zone is told for here first', () => {

@@ -93,6 +93,11 @@ export function shortTime(at: string, now: number): string {
   return daysBetween(time, now) > daysWithAWeekdayName ? dateOf(time, now) : clockTime(at, now);
 }
 
+export function timeInDay(at: string, now: number): string {
+  const time = new Date(at);
+  return daysBetween(time, now) > 0 ? clockOf(time) : shortTime(at, now);
+}
+
 export function fullTime(at: string, now: number): string {
   const time = new Date(at);
   return `${weekdays[time.getDay()]} ${dateOf(time, now)}, ${clockOf(time)}`;

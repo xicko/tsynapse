@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image } from 'react-native';
 import { Text, View } from 'tamagui';
 
-const size = 40;
+export const appIconSize = 36;
 const rounded = 8;
 
 type AppIconProps = {
@@ -17,7 +17,7 @@ export function AppIcon({ name, url }: AppIconProps) {
       <Image
         source={{ uri: url }}
         alt=""
-        style={{ width: size, height: size, borderRadius: rounded }}
+        style={{ width: appIconSize, height: appIconSize, borderRadius: rounded }}
         onError={() => setFailedUrl(url)}
       />
     );
@@ -26,8 +26,8 @@ export function AppIcon({ name, url }: AppIconProps) {
   return (
     <View
       aria-hidden
-      width={size}
-      height={size}
+      width={appIconSize}
+      height={appIconSize}
       rounded={rounded}
       bg="$control"
       items="center"

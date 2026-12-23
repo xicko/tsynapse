@@ -1,0 +1,70 @@
+import type { Notification } from '@tsynapse/api';
+
+import { dayName } from '@/time/format-time';
+
+type OneOrMore<Item> = readonly [Item, ...Item[]];
+
+export type DayRow = { readonly key: string; readonly day: string };
+
+export type EntryRow = {
+  readonly key: string;
+  readonly notification: Notification;
+  readonly folded: number;
+  readonly unfolded: readonly string[];
+  readonly first: boolean;
+  readonly last: boolean;
+};
+
+export type NotificationListRow = DayRow | EntryRow;
+
+type Entry = Omit<EntryRow, 'first' | 'last'>;
+
+function talkOf({ deviceId, appId, conversation, title }: Notification): string {
+  return JSON.stringify([deviceId, appId, conversation || title]);
+}
+
+function neighbours(
+  notifications: readonly Notification[],
+  sameness: (notification: Notification) => string,
+): readonly OneOrMore<Notification>[] {
+  const groups: [Notification, ...Notification[]][] = [];
+  for (const notification of notifications) {
+    const current = groups.at(-1);
+    if (current && sameness(current[0]) === sameness(notification)) current.push(notification);
+    else groups.push([notification]);
+  }
+  return groups;
+}
+
+function entriesOf(talk: OneOrMore<Notification>, opened: ReadonlySet<string>): readonly Entry[] {
+  const [newest, ...older] = talk;
+  if (!talk.some(({ id }) => opened.has(id))) {
+    return [{ key: newest.id, notification: newest, folded: older.length, unfolded: [] }];
+  }
+  return talk.map((notification, index) => ({
+    key: notification.id,
+    notification,
+    folded: 0,
+    unfolded: older.length > 0 && index === older.length ? talk.map(({ id }) => id) : [],
+  }));
+}
+
+export function notificationRows(
+  notifications: readonly Notification[],
+  opened: ReadonlySet<string>,
+  now: number,
+): readonly NotificationListRow[] {
+  const dayOf = ({ postedAt }: Notification) => dayName(postedAt, now);
+  return neighbours(notifications, dayOf).flatMap((ofDay): NotificationListRow[] => {
+    const entries = neighbours(ofDay, talkOf).flatMap((talk) => entriesOf(talk, opened));
+    const [newest] = ofDay;
+    return [
+      { key: `day:${newest.id}`, day: dayOf(newest) },
+      ...entries.map((entry, index) => ({
+        ...entry,
+        first: index === 0,
+        last: index === entries.length - 1,
+      })),
+    ];
+  });
+}

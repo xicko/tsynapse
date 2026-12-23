@@ -6,7 +6,7 @@ export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-
 export { confirm, ConfirmSheet } from './components/confirm-sheet';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
-export { Group, GroupPart, Row, SwitchRow } from './components/list';
+export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
 export { PlatformIcon } from './components/platform-icon';
 export { Reveal } from './components/reveal';
 export { Section } from './components/section';

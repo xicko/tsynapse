@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
 import { Button, EmptyState } from '@tsynapse/ui';
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View } from 'tamagui';
 
@@ -13,46 +13,66 @@ import { useManualRefresh } from './use-manual-refresh';
 const spareEnd = 160;
 export const readingWidth = 900;
 
-export type RowPlace = { readonly first: boolean; readonly last: boolean };
-
-type FeedListProps<Item> = {
+type FeedListProps<Item, FeedRow> = {
   readonly feed: FeedView<Item>;
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
   readonly countNew: (waiting: number, late: number) => string;
-  readonly renderItem: (item: Item, place: RowPlace) => ReactElement;
+  readonly rowsOf: (items: readonly Item[]) => readonly FeedRow[];
+  readonly keyOf: (row: FeedRow) => string;
+  readonly isHeading?: (row: FeedRow) => boolean;
+  readonly renderRow: (row: FeedRow) => ReactElement;
   readonly newestAt?: 'top' | 'bottom';
   readonly gap: number;
 };
 
-export function FeedList<Item extends FeedItem>({
+function useRowsBehindFolds(
+  oldest: string | undefined,
+  rowCount: number,
+  loadOlder: () => void,
+): void {
+  const before = useRef<{ readonly oldest: string; readonly rowCount: number }>(undefined);
+  useEffect(() => {
+    const last = before.current;
+    before.current = oldest === undefined ? undefined : { oldest, rowCount };
+    if (last && oldest !== undefined && oldest < last.oldest && rowCount === last.rowCount) {
+      loadOlder();
+    }
+  }, [oldest, rowCount, loadOlder]);
+}
+
+export function FeedList<Item extends FeedItem, FeedRow>({
   feed,
   loading,
   failed,
   empty,
   countNew,
-  renderItem,
+  rowsOf,
+  keyOf,
+  isHeading = () => false,
+  renderRow,
   newestAt = 'top',
   gap,
-}: FeedListProps<Item>) {
+}: FeedListProps<Item, FeedRow>) {
   const { items, waiting, late, error, refetch, loadOlder, loadingOlder, olderFailed } = feed;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const upwards = newestAt === 'bottom';
+  const rows = items && rowsOf(items);
+  useRowsBehindFolds(items?.at(-1)?.id, rows?.length ?? 0, loadOlder);
 
   return (
     <View flex={1}>
-      <QueryView query={{ data: items, error, refetch }} loading={loading} failed={failed}>
+      <QueryView query={{ data: rows, error, refetch }} loading={loading} failed={failed}>
         {(shown) => (
           <FlatList
             ref={feed.list}
             testID="feed-list"
             data={shown}
             inverted={upwards && shown.length > 0}
-            keyExtractor={({ id }) => id}
-            renderItem={({ item, index }) =>
-              renderItem(item, { first: index === 0, last: index === shown.length - 1 })
-            }
+            keyExtractor={keyOf}
+            renderItem={({ item }) => renderRow(item)}
+            stickyHeaderIndices={shown.flatMap((row, index) => (isHeading(row) ? [index] : []))}
             style={{ flex: 1 }}
             contentContainerStyle={{
               flexGrow: 1,

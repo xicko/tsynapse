@@ -40,7 +40,9 @@ export function NotesScreen() {
             }}
             countNew={(waiting) => `${waiting} new note${waiting === 1 ? '' : 's'}`}
             gap={0}
-            renderItem={(note) => (
+            rowsOf={(items) => items}
+            keyOf={({ id }) => id}
+            renderRow={(note) => (
               <NoteRow note={note} own={note.deviceId === current?.id} now={now} />
             )}
           />
