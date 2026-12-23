@@ -72,7 +72,10 @@ impl Reader {
                     reason: shorten(&entry.reason, LONGEST_REASON),
                 });
             }
-            CAPABILITY_ON => self.found(&entry.capability),
+            CAPABILITY_ON => {
+                self.found(&entry.capability);
+                self.offers(entry.capability);
+            }
             _ => return false,
         }
         true
@@ -82,6 +85,14 @@ impl Reader {
         self.report
             .missing
             .retain(|missing| missing.capability != capability);
+    }
+
+    fn offers(&mut self, capability: String) {
+        if let Status::Linked { capabilities, .. } = &mut self.report.status
+            && !capabilities.contains(&capability)
+        {
+            capabilities.push(capability);
+        }
     }
 
     fn read_plain(&mut self, text: &str) {
@@ -114,7 +125,7 @@ mod tests {
             .unwrap()
     }
 
-    const NODE: &str = include_str!("../../../../../server/internal/node/node.go");
+    const OFFER: &str = include_str!("../../../../../server/internal/node/offer.go");
     const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
     const NOTIFICATIONS: &str =
         include_str!("../../../../../server/internal/node/notifications/notifications.go");
@@ -131,10 +142,14 @@ mod tests {
                 format!("\"{LINK_DOWN}\", \"retry\", delay, \"reason\", "),
             ),
             (
-                NODE,
+                OFFER,
                 format!(
-                    "\"{CAPABILITY_OFF}\", \"capability\", executor.Capability(), \"reason\", "
+                    "\"{CAPABILITY_OFF}\", \"capability\", o.executor.Capability(), \"reason\", "
                 ),
+            ),
+            (
+                OFFER,
+                format!("\"{CAPABILITY_ON}\", \"capability\", o.executor.Capability())"),
             ),
         ] {
             assert!(source.contains(&words), "{words}");
@@ -175,6 +190,27 @@ mod tests {
             r#"{"level":"INFO","msg":"a capability is on again","capability":"notifications"}"#
         ));
         assert_eq!(reader.report.missing, [adb]);
+    }
+
+    #[test]
+    fn a_capability_that_comes_later_is_offered() {
+        let mut reader = Reader::new("node");
+        for line in [
+            r#"{"level":"WARN","msg":"a capability is off","capability":"files","reason":"the disk is away"}"#,
+            r#"{"level":"INFO","msg":"linked to the hub","device":"nHUB1CNTRL","capabilities":["wake"]}"#,
+            r#"{"level":"INFO","msg":"a capability is on again","capability":"files"}"#,
+            r#"{"level":"INFO","msg":"a capability is on again","capability":"files"}"#,
+        ] {
+            assert!(reader.read(line));
+        }
+        assert_eq!(reader.report.missing, []);
+        assert_eq!(
+            reader.report.status,
+            Status::Linked {
+                device: "nHUB1CNTRL".into(),
+                capabilities: vec!["wake".into(), "files".into()],
+            }
+        );
     }
 
     #[test]
