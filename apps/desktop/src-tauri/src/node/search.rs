@@ -40,7 +40,8 @@ async fn answer(mut program: Process) -> Result<Vec<FoundHub>> {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(unix)]
+#[cfg(test)]
 mod tests {
     use std::{fs, os::unix::fs::PermissionsExt};
 
