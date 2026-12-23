@@ -267,6 +267,9 @@ func (s *Service) deliver(ctx context.Context) {
 		if err := s.deliverAll(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("deliver waiting agent messages", "error", err)
 		}
+		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("let interrupted agents go on", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return

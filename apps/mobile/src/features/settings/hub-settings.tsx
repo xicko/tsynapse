@@ -40,6 +40,15 @@ export function HubSettings() {
             onChange={(quietWhileInUse) => save({ quietWhileInUse })}
           />
         )}
+        {settings?.agentsGoOn === undefined ? null : (
+          <SwitchRow
+            label="Agents go on by themselves"
+            hint="After their computer restarted in the middle of the work"
+            value={settings.agentsGoOn}
+            {...switchState(unsaved.agentsGoOn !== undefined, waits)}
+            onChange={(agentsGoOn) => save({ agentsGoOn })}
+          />
+        )}
       </Group>
       {settings?.agentAnswerMinutes ? (
         <AnswerTime

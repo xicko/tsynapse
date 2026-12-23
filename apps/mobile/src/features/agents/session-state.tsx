@@ -15,6 +15,8 @@ const states = {
 
 const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } as const;
 
+const interrupted = { label: 'Interrupted, goes on by itself', color: '$warningText' } as const;
+
 type SessionStateProps = {
   readonly session: AgentSession;
   readonly standstill: string | undefined;
@@ -22,6 +24,7 @@ type SessionStateProps = {
 
 function stateOf({ session, standstill }: SessionStateProps) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
+  if (session.continues === 'restart') return interrupted;
   return session.state === 'idle' && session.unanswered ? unanswered : states[session.state];
 }
 

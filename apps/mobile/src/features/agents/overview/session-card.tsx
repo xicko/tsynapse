@@ -53,7 +53,7 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
       <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
         {revealHidden(prompt.slice(0, promptPreview).trim())}
       </Text>
-      {failure ? (
+      {failure && !session.continues ? (
         <Text fontSize="$2" color="$dangerText" numberOfLines={3}>
           {revealHidden(failure)}
         </Text>

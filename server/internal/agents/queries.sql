@@ -75,9 +75,24 @@ SET state = $2,
     last_tool = $13,
     told_quiet = $14,
     told_away = $15,
+    continues = $16,
+    continue_at = $17,
+    continue_told = $18,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;
+
+-- name: ListAgentSessionsThatGoOn :many
+SELECT id FROM agent_sessions
+WHERE continues <> '' AND state IN ('idle', 'failed')
+ORDER BY id;
+
+-- name: NoteAgentContinuation :exec
+INSERT INTO agent_continuations (session_id, reason, at) VALUES ($1, $2, $3);
+
+-- name: CountAgentContinuations :one
+SELECT count(*) FROM agent_continuations
+WHERE session_id = $1 AND reason = $2 AND at > sqlc.arg('after');
 
 -- name: KeepAgentSession :one
 UPDATE agent_sessions SET kept = $2 WHERE id = $1 RETURNING *;

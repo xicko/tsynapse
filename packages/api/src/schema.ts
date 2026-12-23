@@ -1523,6 +1523,11 @@ export interface components {
     readonly AgentSession: {
       /** @enum {string} */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      /**
+       * @description Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset
+       * @enum {string}
+       */
+      readonly continues?: 'restart' | 'limit';
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;
@@ -2681,6 +2686,8 @@ export interface components {
        * @description How long the output of an agent session is kept after its last change, 0 for ever
        */
       readonly agentHistoryDays?: number;
+      /** @description An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself */
+      readonly agentsGoOn?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
@@ -2767,6 +2774,7 @@ export interface components {
       readonly agentAnswerMinutes?: number;
       /** Format: int32 */
       readonly agentHistoryDays?: number;
+      readonly agentsGoOn?: boolean;
       readonly alertsEnabled?: boolean;
       readonly quietWhileInUse?: boolean;
       readonly wakeEnabled?: boolean;

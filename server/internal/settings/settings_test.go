@@ -76,6 +76,24 @@ func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
 	wantMinutes(60)
 }
 
+func TestAgentsGoOnUntilTheOwnerTurnsItOff(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{true, false} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown := coretest.Decode[map[string]any](t, api.Get("/settings").Body.Bytes())["agentsGoOn"]
+		if shown != want || current.AgentsGoOn != want {
+			t.Fatalf("agents go on: shown %v, used %t, want %t", shown, current.AgentsGoOn, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsGoOn": false}).Code, http.StatusOK)
+	}
+}
+
 func TestTheOwnerChoosesHowLongAgentsAreRemembered(t *testing.T) {
 	t.Parallel()
 	fixture := coretest.New(databasetest.New(t))

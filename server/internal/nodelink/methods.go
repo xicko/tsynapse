@@ -324,6 +324,7 @@ type AgentEvent struct {
 	State       string    `json:"state,omitempty"`
 	ResumeToken string    `json:"resumeToken,omitempty"`
 	ApprovalID  string    `json:"approvalId,omitempty"`
+	Interrupted bool      `json:"interrupted,omitempty"`
 	At          time.Time `json:"at"`
 }
 

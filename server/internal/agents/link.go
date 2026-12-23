@@ -54,7 +54,10 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session id is not valid")
 	}
+	isInterrupted := slices.ContainsFunc(batch.Events, func(event nodelink.AgentEvent) bool { return event.Interrupted })
+	mayGoOn := isInterrupted && n.service.agentsGoOn(ctx)
 	session, err := n.service.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		made.mayGoOn = mayGoOn
 		if made.session.NodeID != n.nodeID {
 			return errUnknownSession
 		}
@@ -95,7 +98,13 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		if !current {
 			return nil
 		}
-		return c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit))
+		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
+			return err
+		}
+		if event.Interrupted && event.State == stateFailed {
+			c.goOnAfterRestart(c.moment(event.At))
+		}
+		return nil
 	}
 	if !slices.Contains(eventKinds, event.Kind) {
 		return nil
@@ -103,15 +112,18 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	if event.Kind == kindTool && current {
 		c.session.LastTool = oneLine(event.Tool, toolLimit)
 	}
-	limit := eventTextLimit
+	limit, detail := eventTextLimit, event.Detail
 	if event.Kind == kindPrompt {
 		limit = promptLimit
+		if isAutomatic(event.Text) {
+			detail = automaticPrompt
+		}
 	}
 	c.add(store.CreateAgentEventsParams{
 		Kind:   event.Kind,
 		Body:   clipped(storable(event.Text), limit),
 		Tool:   oneLine(event.Tool, toolLimit),
-		Detail: clipped(storable(event.Detail), eventToolDetail),
+		Detail: clipped(storable(detail), eventToolDetail),
 		At:     c.moment(event.At),
 	})
 	return nil
@@ -222,15 +234,19 @@ func (s *Service) failLost(ctx context.Context, nodeID, instance string, running
 	if err != nil {
 		return fmt.Errorf("list running agent sessions: %w", err)
 	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	mayGoOn := s.agentsGoOn(ctx)
 	for _, sessionID := range candidates {
-		if err := s.failLostSession(ctx, instance, sessionID, running[sessionID]); err != nil {
+		if err := s.failLostSession(ctx, instance, sessionID, running[sessionID], mayGoOn); err != nil {
 			return fmt.Errorf("end a lost agent session: %w", err)
 		}
 	}
 	return nil
 }
 
-func (s *Service) failLostSession(ctx context.Context, instance string, sessionID uuid.UUID, run int64) error {
+func (s *Service) failLostSession(ctx context.Context, instance string, sessionID uuid.UUID, run int64, mayGoOn bool) error {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return err
@@ -248,7 +264,16 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 		if session.ResumeToken != "" {
 			reason = lostWithResume
 		}
-		return made.end(ctx, stateFailed, reason)
+		lastSeen := s.presences.lastSeen(session.NodeID)
+		if session.UpdatedAt.After(lastSeen) {
+			lastSeen = session.UpdatedAt
+		}
+		if err := made.end(ctx, stateFailed, reason); err != nil {
+			return err
+		}
+		made.mayGoOn = mayGoOn
+		made.goOnAfterRestart(lastSeen)
+		return nil
 	})
 	return err
 }

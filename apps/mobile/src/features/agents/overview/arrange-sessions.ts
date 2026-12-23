@@ -12,11 +12,11 @@ export type ArrangedSessions = {
 };
 
 export function isRunning(session: AgentSession): boolean {
-  return running.has(session.state);
+  return running.has(session.state) || session.continues !== undefined;
 }
 
 export function hasEnded(session: AgentSession): boolean {
-  return session.state === 'stopped' || session.state === 'failed';
+  return (session.state === 'stopped' || session.state === 'failed') && !session.continues;
 }
 
 function newestOfEach(sessions: readonly AgentSession[]): readonly AgentSession[] {

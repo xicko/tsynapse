@@ -34,6 +34,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		AgentAnswer:     time.Duration(row.AgentAnswerMinutes) * time.Minute,
 		QuietWhileInUse: row.QuietWhileInUse,
 		AgentHistory:    time.Duration(row.AgentHistoryDays) * 24 * time.Hour,
+		AgentsGoOn:      row.AgentsGoOn,
 	}, nil
 }
 

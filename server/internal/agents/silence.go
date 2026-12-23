@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,14 +25,18 @@ const (
 type presence struct {
 	linked bool
 	since  time.Time
+	seen   time.Time
 }
 
 type presences struct {
+	mutex  sync.Mutex
 	nodes  map[string]presence
 	looked time.Time
 }
 
 func (p *presences) look(nodeIDs, linked []string, now time.Time) {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
 	if now.Sub(p.looked) > missedLooks {
 		p.nodes = nil
 	}
@@ -40,11 +45,24 @@ func (p *presences) look(nodeIDs, linked []string, now time.Time) {
 	for _, nodeID := range nodeIDs {
 		current, known := p.nodes[nodeID]
 		if isLinked := slices.Contains(linked, nodeID); !known || current.linked != isLinked {
-			current = presence{linked: isLinked, since: now}
+			current = presence{linked: isLinked, since: now, seen: current.seen}
+		}
+		if current.linked {
+			current.seen = now
 		}
 		seen[nodeID] = current
 	}
 	p.nodes = seen
+}
+
+func (p *presences) of(nodeID string) presence {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return p.nodes[nodeID]
+}
+
+func (p *presences) lastSeen(nodeID string) time.Time {
+	return p.of(nodeID).seen
 }
 
 type silence struct {
@@ -53,7 +71,7 @@ type silence struct {
 }
 
 func (p *presences) silenceOf(session store.AgentSession, now time.Time) (silence, bool) {
-	node := p.nodes[session.NodeID]
+	node := p.of(session.NodeID)
 	if !node.linked {
 		return silence{away: true, since: node.since}, !session.ToldAway && now.Sub(node.since) >= awayAfter
 	}

@@ -143,6 +143,7 @@ type SettingsValues struct {
 	AgentAnswer     time.Duration
 	QuietWhileInUse bool
 	AgentHistory    time.Duration
+	AgentsGoOn      bool
 }
 
 type Settings interface {

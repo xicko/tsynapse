@@ -11,7 +11,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, updated_at FROM settings
+SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, updated_at FROM settings
 `
 
 type GetSettingsRow struct {
@@ -20,6 +20,7 @@ type GetSettingsRow struct {
 	AgentAnswerMinutes int32
 	QuietWhileInUse    bool
 	AgentHistoryDays   int32
+	AgentsGoOn         bool
 	UpdatedAt          time.Time
 }
 
@@ -32,6 +33,7 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
+		&i.AgentsGoOn,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -44,8 +46,9 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     agent_answer_minutes = coalesce($3, agent_answer_minutes),
     quiet_while_in_use = coalesce($4, quiet_while_in_use),
     agent_history_days = coalesce($5, agent_history_days),
+    agents_go_on = coalesce($6, agents_go_on),
     updated_at = now()
-RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, updated_at
+RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, updated_at
 `
 
 type UpdateSettingsParams struct {
@@ -54,6 +57,7 @@ type UpdateSettingsParams struct {
 	AgentAnswerMinutes *int32
 	QuietWhileInUse    *bool
 	AgentHistoryDays   *int32
+	AgentsGoOn         *bool
 }
 
 type UpdateSettingsRow struct {
@@ -62,6 +66,7 @@ type UpdateSettingsRow struct {
 	AgentAnswerMinutes int32
 	QuietWhileInUse    bool
 	AgentHistoryDays   int32
+	AgentsGoOn         bool
 	UpdatedAt          time.Time
 }
 
@@ -72,6 +77,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.AgentAnswerMinutes,
 		arg.QuietWhileInUse,
 		arg.AgentHistoryDays,
+		arg.AgentsGoOn,
 	)
 	var i UpdateSettingsRow
 	err := row.Scan(
@@ -80,6 +86,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
+		&i.AgentsGoOn,
 		&i.UpdatedAt,
 	)
 	return i, err

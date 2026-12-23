@@ -303,6 +303,14 @@
             ],
             "type": "string"
           },
+          "continues": {
+            "description": "Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset",
+            "enum": [
+              "restart",
+              "limit"
+            ],
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -3411,6 +3419,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "agentsGoOn": {
+            "description": "An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself",
+            "type": "boolean"
+          },
           "alertsEnabled": {
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
@@ -3682,6 +3694,9 @@
             "maximum": 3650,
             "minimum": 0,
             "type": "integer"
+          },
+          "agentsGoOn": {
+            "type": "boolean"
           },
           "alertsEnabled": {
             "type": "boolean"

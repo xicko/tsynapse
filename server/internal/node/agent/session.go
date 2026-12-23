@@ -62,6 +62,7 @@ type session struct {
 	state        string
 	ending       string
 	reason       string
+	interrupted  bool
 	process      *process
 	conversation conversation
 	idleTimer    *time.Timer
@@ -199,7 +200,7 @@ func (s *session) conclude(process *process) {
 		}
 	}
 	if ending == stateStopped || ending == stateFailed {
-		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason}, true)
+		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason, Interrupted: s.interrupted}, true)
 	}
 	s.logger.Info("an agent ended", "session", s.id, "run", s.run, "state", ending)
 }
@@ -395,6 +396,9 @@ func (s *session) fail(reason string) {
 func (s *session) shutDown(reason string) {
 	s.mutex.Lock()
 	idle := s.state == stateIdle
+	if !idle && s.ending == "" {
+		s.interrupted = reason == shutdownReason
+	}
 	s.mutex.Unlock()
 	if idle {
 		s.end(stateIdle, "")

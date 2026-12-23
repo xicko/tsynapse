@@ -78,4 +78,7 @@ type AgentSession struct {
 	Position       int32
 	Kept           bool
 	RemovedThrough int64
+	Continues      string
+	ContinueAt     *time.Time
+	ContinueTold   bool
 }

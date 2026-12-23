@@ -34,6 +34,12 @@ var (
 	errChanged        = errors.New("the session changed in the meantime, try again")
 )
 
+type request struct {
+	text      string
+	messageID string
+	because   string
+}
+
 type order struct {
 	caller  identity.Caller
 	prompt  string
@@ -149,7 +155,7 @@ func (s *Service) open(ctx context.Context, session store.AgentSession) (store.A
 		return session, err
 	}
 	defer release()
-	launched, problem := s.launch(ctx, session, session.Prompt, "")
+	launched, problem := s.launch(ctx, session, request{text: session.Prompt})
 	outcome := core.Succeeded
 	if problem != nil {
 		outcome = core.Failed
@@ -172,20 +178,20 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 	return failed, nil
 }
 
-func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt, messageID string) (store.AgentSession, error) {
+func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
 	err := s.call(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
 		Directory:      session.Directory,
-		Prompt:         prompt,
+		Prompt:         asked.text,
 		Model:          session.Model,
 		ApprovalPolicy: session.ApprovalPolicy,
 		ResumeToken:    session.ResumeToken,
 		LastEvent:      session.NodeEvent,
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
-		MessageID:      messageID,
+		MessageID:      asked.messageID,
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -196,6 +202,9 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, prompt
 	current, err := s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		if made.session.Run == session.Run {
 			made.session.NodeInstance = started.Instance
+			if asked.because != "" {
+				made.add(store.CreateAgentEventsParams{Kind: kindState, Body: stateStarting, Detail: asked.because, At: made.now})
+			}
 		}
 		return nil
 	})
@@ -272,7 +281,7 @@ func (s *Service) pass(ctx context.Context, session store.AgentSession, text, me
 			return err
 		}
 	}
-	return s.resume(ctx, session, text, messageID)
+	return s.resume(ctx, session, request{text: text, messageID: messageID})
 }
 
 func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {
@@ -286,7 +295,7 @@ func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSes
 	return session, nil
 }
 
-func (s *Service) resume(ctx context.Context, before store.AgentSession, text, messageID string) error {
+func (s *Service) resume(ctx context.Context, before store.AgentSession, asked request) error {
 	if before.ResumeToken == "" {
 		return errCannotContinue
 	}
@@ -304,12 +313,13 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, text, m
 		made.beginTurn()
 		made.session.Failure, made.session.Unanswered = "", ""
 		made.session.EndedAt = nil
+		made.goOnNever()
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if _, err := s.launch(ctx, restarted, text, messageID); err != nil {
+	if _, err := s.launch(ctx, restarted, asked); err != nil {
 		if restoreErr := s.restore(ctx, before, restarted.Run); restoreErr != nil {
 			s.logger.Error("restore an agent session", "session", before.ID, "error", restoreErr)
 		}
@@ -332,6 +342,7 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 		made.session.Failure = before.Failure
 		made.session.Unanswered = before.Unanswered
 		made.session.EndedAt = before.EndedAt
+		made.session.Continues, made.session.ContinueAt, made.session.ContinueTold = before.Continues, before.ContinueAt, before.ContinueTold
 		return nil
 	})
 	return err
@@ -341,10 +352,10 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 	ctx = context.WithoutCancel(ctx)
 	ended, by := false, core.CallerName(ctx, s.devices, caller)
 	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		if !isActive(made.session.State) {
+		if !isActive(made.session.State) && made.session.Continues == "" {
 			return nil
 		}
-		ended = true
+		ended = isActive(made.session.State)
 		if err := made.queries.DropWaitingAgentMessages(ctx, sessionID); err != nil {
 			return fmt.Errorf("drop waiting agent messages: %w", err)
 		}

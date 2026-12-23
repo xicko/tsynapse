@@ -310,6 +310,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Unanswered:     row.Unanswered,
 		LastTool:       row.LastTool,
 		QuietSince:     row.QuietSince,
+		Continues:      row.Continues,
 		Kept:           row.Kept,
 		RemovedThrough: row.RemovedThrough,
 		LastSequence:   row.LastSequence,

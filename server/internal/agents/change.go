@@ -24,6 +24,7 @@ type change struct {
 	asked     *store.AgentApproval
 	reminded  *store.AgentApproval
 	outcome   outcome
+	mayGoOn   bool
 	touched   bool
 }
 
@@ -69,7 +70,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		return nil
 	}
 	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
-		before.QuietSince != nil
+		before.QuietSince != nil || c.session.Continues != before.Continues
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -86,6 +87,9 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		LastTool:     c.session.LastTool,
 		ToldQuiet:    c.session.ToldQuiet,
 		ToldAway:     c.session.ToldAway,
+		Continues:    c.session.Continues,
+		ContinueAt:   c.session.ContinueAt,
+		ContinueTold: c.session.ContinueTold,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -118,6 +122,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
 	c.session.Failure, c.session.Unanswered = "", ""
+	c.goOnNever()
 	c.outcome = outcome{text: stoppedOutcome}
 	if state == stateFailed {
 		c.session.Failure = detail

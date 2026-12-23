@@ -20,6 +20,7 @@ type Settings struct {
 	AgentAnswerMinutes int32     `json:"agentAnswerMinutes,omitempty" doc:"How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter"`
 	QuietWhileInUse    bool      `json:"quietWhileInUse" required:"false" doc:"While somebody works at a computer that shows a message too, it reaches the phones without a sound"`
 	AgentHistoryDays   int32     `json:"agentHistoryDays" required:"false" doc:"How long the output of an agent session is kept after its last change, 0 for ever"`
+	AgentsGoOn         bool      `json:"agentsGoOn" required:"false" doc:"An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself"`
 	UpdatedAt          time.Time `json:"updatedAt"`
 }
 
@@ -30,6 +31,7 @@ type UpdateSettingsInput struct {
 		AgentAnswerMinutes *int32 `json:"agentAnswerMinutes,omitempty" minimum:"10" maximum:"1440"`
 		QuietWhileInUse    *bool  `json:"quietWhileInUse,omitempty"`
 		AgentHistoryDays   *int32 `json:"agentHistoryDays,omitempty" minimum:"0" maximum:"3650"`
+		AgentsGoOn         *bool  `json:"agentsGoOn,omitempty"`
 	}
 }
 
@@ -53,6 +55,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		AgentAnswerMinutes: input.Body.AgentAnswerMinutes,
 		QuietWhileInUse:    input.Body.QuietWhileInUse,
 		AgentHistoryDays:   input.Body.AgentHistoryDays,
+		AgentsGoOn:         input.Body.AgentsGoOn,
 	})
 	if err != nil {
 		return nil, err

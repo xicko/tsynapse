@@ -129,7 +129,16 @@ test('the time that an agent waits is chosen here, and only when the hub knows i
   ]);
 });
 
-test('how long the output of agents is kept is chosen here', async () => {
+test('whether agents go on by themselves is chosen here', async () => {
+  const goOn = () => screen.queryByRole('switch', { name: 'Agents go on by themselves' });
+  saved = { ...saved, agentsGoOn: true };
+  await open();
+  await waitFor(() => expect(goOn()).toBeChecked());
+  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on by themselves' }));
+  await waitFor(() => expect(saved.agentsGoOn).toBe(false));
+});
+
+test('how long the output of agents is chosen here', async () => {
   saved = { ...saved, agentHistoryDays: 90 };
   await open();
   expect(await screen.findByRole('radio', { name: '90 days' })).toBeChecked();

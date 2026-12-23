@@ -22,7 +22,7 @@ function Prompt({ id, event, now }: EventProps) {
   return (
     <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$field">
       <Text fontSize="$1" color="$textMuted">
-        {`You, ${clockTime(event.at, now)}`}
+        {`${event.detail === 'automatic' ? 'Sent by the hub' : 'You'}, ${clockTime(event.at, now)}`}
       </Text>
       <FoldableText id={id} kind="prose">
         {event.text ?? ''}

@@ -12,13 +12,17 @@ const (
 	pushCategory = "agents"
 	pushLimit    = 200
 
-	finishedOutcome = "Finished"
-	stoppedOutcome  = "Stopped"
-	failedOutcome   = "Failed"
+	finishedOutcome    = "Finished"
+	stoppedOutcome     = "Stopped"
+	failedOutcome      = "Failed"
+	interruptedOutcome = "Interrupted"
+
+	goesOnLater = ", it goes on by itself when the computer is ready"
 )
 
 type outcome struct {
 	text       string
+	then       string
 	unanswered string
 	deviceID   string
 }
@@ -28,7 +32,7 @@ func (o outcome) on(computer string) string {
 	if o.unanswered != "" {
 		body += ", because nobody answered: " + o.unanswered
 	}
-	return body
+	return body + o.then
 }
 
 func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
