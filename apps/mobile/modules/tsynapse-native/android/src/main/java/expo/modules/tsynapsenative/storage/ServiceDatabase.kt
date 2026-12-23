@@ -9,7 +9,39 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 2
+private const val VERSION = 3
+
+private const val TRANSFERS = """
+  CREATE TABLE transfers (
+    id TEXT PRIMARY KEY,
+    direction TEXT NOT NULL,
+    hub_url TEXT NOT NULL,
+    name TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    started_at INTEGER NOT NULL,
+    media_type TEXT,
+    sha256 TEXT,
+    done INTEGER NOT NULL,
+    state TEXT NOT NULL,
+    problem TEXT,
+    detail TEXT,
+    changed_at INTEGER NOT NULL,
+    source_uri TEXT,
+    source_size INTEGER,
+    source_modified_at INTEGER,
+    recipient_id TEXT,
+    recipient_name TEXT,
+    keep_seconds INTEGER,
+    upload_id TEXT,
+    idempotency_key TEXT,
+    direct_key TEXT,
+    way TEXT,
+    discarded_at TEXT,
+    is_unchecked INTEGER NOT NULL,
+    file_id TEXT,
+    file_name TEXT
+  )
+"""
 
 internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
@@ -24,6 +56,7 @@ internal class ServiceDatabase(private val context: Context) :
   override fun onCreate(database: SQLiteDatabase) {
     database.execSQL("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
     createQueue(database)
+    createTransfers(database)
   }
 
   override fun onOpen(database: SQLiteDatabase) {
@@ -32,15 +65,21 @@ internal class ServiceDatabase(private val context: Context) :
   }
 
   override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-    database.execSQL("ALTER TABLE waiting RENAME TO waiting_before")
-    createQueue(database)
-    copyQueueOfVersionOne(database)
-    database.execSQL("DROP TABLE waiting_before")
+    if (oldVersion < 2) keepQueueOfVersionOne(database)
+    createTransfers(database)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     for (table in listOf("waiting", "dropped", "shown", "seen_messages")) database.execSQL("DROP TABLE IF EXISTS $table")
     createQueue(database)
+    createTransfers(database)
+  }
+
+  private fun keepQueueOfVersionOne(database: SQLiteDatabase) {
+    database.execSQL("ALTER TABLE waiting RENAME TO waiting_before")
+    createQueue(database)
+    copyQueueOfVersionOne(database)
+    database.execSQL("DROP TABLE waiting_before")
   }
 
   private fun createQueue(database: SQLiteDatabase) = listOf(
@@ -70,6 +109,11 @@ internal class ServiceDatabase(private val context: Context) :
     "CREATE TABLE shown (id INTEGER PRIMARY KEY AUTOINCREMENT, shown_key TEXT NOT NULL UNIQUE, content TEXT NOT NULL)",
     "CREATE TABLE seen_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE)",
   ).forEach { database.execSQL(it.trimIndent()) }
+
+  private fun createTransfers(database: SQLiteDatabase) {
+    database.execSQL("DROP TABLE IF EXISTS transfers")
+    database.execSQL(TRANSFERS.trimIndent())
+  }
 
   private fun copyQueueOfVersionOne(database: SQLiteDatabase) {
     database.rawQuery("SELECT body, stored_at FROM waiting_before ORDER BY failures, id", null).use { rows ->
