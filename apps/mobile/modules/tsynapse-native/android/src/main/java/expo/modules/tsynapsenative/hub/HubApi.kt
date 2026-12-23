@@ -17,6 +17,7 @@ import okhttp3.Response
 import okio.Buffer
 import okio.GzipSink
 import okio.buffer
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.io.Reader
@@ -57,6 +58,12 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
       put(json(JSONObject().put("token", token).putOpt("accepts", accepts).toString()))
     }
 
+  suspend fun read(hubUrl: String, path: List<String>, query: Map<String, String>): JSONObject? {
+    val address = address(hubUrl, path, query) ?: return null
+    val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).build()
+    return await(client.newCall(request), null, ::readObject)
+  }
+
   private fun json(text: String) = text.toRequestBody(jsonType)
 
   private fun zipped(text: String): RequestBody {
@@ -74,27 +81,39 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     val address = address(hubUrl, path) ?: return HubAnswer.Unreachable
     val route = RouteTaken()
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, route).prepare().build()
-    return await(client.newCall(request), route)
+    return await(client.newCall(request), HubAnswer.Unreachable) { read(it, route) }
   }
 
-  private fun address(hubUrl: String, path: List<String>): HttpUrl? {
+  private fun address(hubUrl: String, path: List<String>, query: Map<String, String> = emptyMap()): HttpUrl? {
     val address = hubUrl.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("api/v1") ?: return null
     path.forEach { address.addPathSegment(it) }
+    query.forEach { (name, value) -> address.addQueryParameter(name, value) }
     return address.build()
   }
 
-  private suspend fun await(call: Call, route: RouteTaken): HubAnswer = suspendCancellableCoroutine { waiting ->
+  private suspend fun <T> await(call: Call, lost: T, read: (Response) -> T): T = suspendCancellableCoroutine { waiting ->
     waiting.invokeOnCancellation { call.cancel() }
     call.enqueue(object : Callback {
-      override fun onFailure(call: Call, e: IOException) = waiting.resume(HubAnswer.Unreachable)
+      override fun onFailure(call: Call, e: IOException) = waiting.resume(lost)
 
-      override fun onResponse(call: Call, response: Response) =
-        waiting.resume(response.use { read(it, route) })
+      override fun onResponse(call: Call, response: Response) = waiting.resume(response.use(read))
     })
   }
 
+  private fun readObject(response: Response): JSONObject? = try {
+    val isList = response.isSuccessful && typeOf(response) == "application/json"
+    if (isList) JSONObject(response.peekBody(LONGEST_LIST).string()) else null
+  } catch (_: IOException) {
+    null
+  } catch (_: JSONException) {
+    null
+  }
+
+  private fun typeOf(response: Response): String? =
+    response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
+
   private fun read(response: Response, route: RouteTaken): HubAnswer {
-    val type = response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
+    val type = typeOf(response)
     return when {
       response.code == 204 -> HubAnswer.Accepted(null, route.onTailnet)
       response.isSuccessful && type == "application/json" -> readBody(response, route)
@@ -132,6 +151,7 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
 
   private companion object {
     const val LONGEST_ANSWER = 64L * 1024
+    const val LONGEST_LIST = 4L * 1024 * 1024
     val jsonType = "application/json".toMediaType()
     val wantedFields =
       mapOf("deviceId" to JsonToken.STRING, "hubId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)

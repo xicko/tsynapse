@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.hub
 
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import org.json.JSONObject
 
 internal typealias DeviceCall = suspend HubApi.(hubUrl: String, deviceId: String) -> HubAnswer
 
@@ -12,6 +13,9 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)
     return answer
   }
+
+  suspend fun read(hubUrl: String, path: String, query: Map<String, String>): JSONObject? =
+    api.read(hubUrl, listOf(path), query)
 
   suspend fun knowsThisDevice(): Boolean {
     val hubUrl = settings.hubUrl ?: return false
