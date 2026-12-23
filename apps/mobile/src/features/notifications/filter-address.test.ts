@@ -7,6 +7,7 @@ const everything: NotificationFilter = {
   deviceIds: ['one', 'two'],
   app: { id: 'com.example.chat', name: 'Example Chat' },
   period: 'week',
+  onlyOpen: true,
 };
 
 test('a filter comes back from its address', () => {
@@ -21,7 +22,14 @@ test('no filter leaves nothing in the address', () => {
 });
 
 test('what the address says wrong is as if it said nothing', () => {
-  const wrong = { os: 'amiga', time: 'tomorrow', device: ',', app: '', q: ['a', 'b'] };
+  const wrong = {
+    os: 'amiga',
+    time: 'tomorrow',
+    still: 'maybe',
+    device: ',',
+    app: '',
+    q: ['a', 'b'],
+  };
   expect(filterFromAddress(wrong)).toEqual(noFilter);
 });
 

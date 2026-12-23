@@ -19,12 +19,14 @@ test('sends every choice under the name that the hub knows', () => {
     deviceIds: ['phone', 'tablet'],
     app: { id: 'com.example.chat', name: 'Example Chat' },
     period: 'any',
+    onlyOpen: true,
   };
   expect(filterQuery(filter, now)).toEqual({
     search: 'train',
     platform: 'android',
     deviceId: ['phone', 'tablet'],
     appId: 'com.example.chat',
+    open: true,
   });
 });
 
@@ -49,6 +51,7 @@ test('names each active filter and removes only that one', () => {
     deviceIds: ['desk', 'laptop'],
     app: { id: 'com.example.chat', name: 'Example Chat' },
     period: 'week',
+    onlyOpen: true,
   };
   const active = activeFilters(filter, (id) => (id === 'desk' ? 'Desk' : undefined));
   expect(active.map(({ label }) => label)).toEqual([
@@ -57,8 +60,10 @@ test('names each active filter and removes only that one', () => {
     'Device: Desk',
     'Device: laptop',
     'Past 7 days',
+    'Still open',
   ]);
   expect(active[2]?.without).toEqual({ ...filter, deviceIds: ['laptop'] });
   expect(active[4]?.without).toEqual({ ...filter, period: 'any' });
+  expect(active[5]?.without).toEqual({ ...filter, onlyOpen: false });
   expect(activeFilters(noFilter, () => undefined)).toEqual([]);
 });

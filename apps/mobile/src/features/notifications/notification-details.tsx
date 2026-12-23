@@ -15,7 +15,7 @@ import { appNameOf, conversationOf } from './notification-text';
 import { useDeleteNotification } from './notifications-queries';
 
 export function NotificationText({ notification }: { readonly notification: Notification }) {
-  const { body, appId, postedAt } = notification;
+  const { body, appId, postedAt, dismissedAt } = notification;
   const now = useNow();
   const { nameOf } = useTailnetDevices();
   const conversation = conversationOf(notification);
@@ -23,6 +23,7 @@ export function NotificationText({ notification }: { readonly notification: Noti
     nameOf(notification.deviceId),
     appNameOf(notification) === appId ? undefined : appId,
     `${fullTime(postedAt, now)} (${timeAgo(postedAt, now)})`,
+    dismissedAt ? `Opened or removed there ${timeAgo(dismissedAt, now)}` : undefined,
   ];
   return (
     <>

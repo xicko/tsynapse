@@ -23,6 +23,7 @@ export function filterFromAddress(shown: ShownAddress): NotificationFilter {
     deviceIds: (textIn(shown, 'device') ?? '').split(',').filter(Boolean),
     app: appId ? { id: appId, name: textIn(shown, 'appName') ?? appId } : undefined,
     period: known<Period>(periods, textIn(shown, 'time')) ?? noFilter.period,
+    onlyOpen: textIn(shown, 'still') === 'open',
   };
 }
 
@@ -32,6 +33,7 @@ export function addressOfFilter({
   deviceIds,
   app,
   period,
+  onlyOpen,
 }: NotificationFilter): AddressPart {
   return {
     q: search || undefined,
@@ -40,5 +42,6 @@ export function addressOfFilter({
     app: app?.id,
     appName: app?.name,
     time: period === noFilter.period ? undefined : period,
+    still: onlyOpen ? 'open' : undefined,
   };
 }

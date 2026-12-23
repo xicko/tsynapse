@@ -10,6 +10,7 @@ import {
   Row,
   SheetButton,
   SheetButtons,
+  SwitchRow,
 } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
@@ -57,7 +58,7 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
   const change = (part: Partial<NotificationFilter>) =>
     setFilter((current) => ({ ...current, ...part }));
   const apply = () => void SheetManager.hide(sheetId, { payload: filter });
-  const { app, platform, deviceIds, period } = filter;
+  const { app, platform, deviceIds, period, onlyOpen } = filter;
   const choices = deviceChoices(devices, { platform, chosen: deviceIds });
 
   return (
@@ -95,6 +96,14 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           selected={period}
           onSelect={(value) => change({ period: value })}
         />
+        <Group>
+          <SwitchRow
+            label="Only what is still open"
+            hint="Hides what was opened or removed on its device"
+            value={onlyOpen}
+            onChange={(value) => change({ onlyOpen: value })}
+          />
+        </Group>
         <Group>
           <Row title="Blocked apps and words" icon={Ban} onPress={() => void showRules()} />
         </Group>

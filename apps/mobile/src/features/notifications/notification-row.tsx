@@ -52,7 +52,7 @@ export const NotificationRow = memo(function NotificationRow({
   onFold,
   onAway,
 }: NotificationRowProps) {
-  const { id, body, iconUrl, postedAt } = notification;
+  const { id, body, iconUrl, postedAt, dismissedAt } = notification;
   const conversation = conversationOf(notification);
   const appName = appNameOf(notification);
   const code = oneTimeCodeOf(textOf(notification));
@@ -81,7 +81,8 @@ export const NotificationRow = memo(function NotificationRow({
                   flex={1}
                   minW={0}
                   fontSize="$3"
-                  fontWeight="600"
+                  fontWeight={dismissedAt ? '400' : '600'}
+                  color={dismissedAt ? '$textMuted' : '$color'}
                   text="left"
                   numberOfLines={1}
                 >

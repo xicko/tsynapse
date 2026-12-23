@@ -2,7 +2,7 @@ import type { Notification, NotificationSender } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { setStringAsync } from 'expo-clipboard';
-import { Image } from 'react-native';
+import { Image, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem, type FakeRequest } from '@/testing/fake-hub';
@@ -231,6 +231,25 @@ test('asks the hub for exactly what was chosen, and only after Apply', async () 
     expect(lastQuery()).toEqual({ platform: 'android', deviceId: 'phone', limit: '50' }),
   );
   await sheetToClose('Apply');
+});
+
+test('shows quieter what was opened on its device, and hides it on request', async () => {
+  stored = [mirrored('2', { dismissedAt: '2026-01-02T03:05:05Z' }), mirrored('1')];
+  await open();
+  const styleOf = (title: string) =>
+    StyleSheet.flatten(screen.getByText(title).props['style'] as StyleProp<TextStyle>);
+  expect(styleOf('Title 2')).not.toEqual(styleOf('Title 1'));
+  await openRow('Title 2');
+  expect(screen.getByText(/^Opened or removed there /)).toBeOnTheScreen();
+  await sheetToClose('Close');
+
+  await openFilters();
+  fireEvent.press(screen.getByRole('switch', { name: 'Only what is still open' }));
+  fireEvent.press(button('Apply'));
+  await waitFor(() => expect(lastQuery()).toEqual({ open: 'true', limit: '50' }));
+  await sheetToClose('Apply');
+  fireEvent.press(button('Remove filter Still open'));
+  expect(screen.queryByRole('button', { name: 'Remove filter Still open' })).toBeNull();
 });
 
 describe('search', () => {

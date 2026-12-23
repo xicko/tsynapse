@@ -23,6 +23,7 @@ export type NotificationFilter = {
   readonly deviceIds: readonly string[];
   readonly app: NotificationApp | undefined;
   readonly period: Period;
+  readonly onlyOpen: boolean;
 };
 
 export const noFilter: NotificationFilter = {
@@ -31,6 +32,7 @@ export const noFilter: NotificationFilter = {
   deviceIds: [],
   app: undefined,
   period: 'any',
+  onlyOpen: false,
 };
 
 export type FilterQuery = {
@@ -40,6 +42,7 @@ export type FilterQuery = {
   readonly appId?: string;
   readonly since?: string;
   readonly until?: string;
+  readonly open?: true;
 };
 
 function startOfDay(now: number, daysAgo: number): Date {
@@ -71,6 +74,7 @@ export function filterQuery(filter: NotificationFilter, now: number): FilterQuer
     ...(filter.deviceIds.length > 0 ? { deviceId: filter.deviceIds } : {}),
     ...(filter.app ? { appId: filter.app.id } : {}),
     ...periodBounds(filter.period, now),
+    ...(filter.onlyOpen ? { open: true } : {}),
   };
 }
 
@@ -91,7 +95,7 @@ export function activeFilters(
   filter: NotificationFilter,
   deviceName: (deviceId: string) => string | undefined,
 ): readonly ActiveFilter[] {
-  const { platform, deviceIds, app, period } = filter;
+  const { platform, deviceIds, app, period, onlyOpen } = filter;
   const active: ActiveFilter[] = [];
   const add = (key: string, label: string, change: Partial<NotificationFilter>) =>
     active.push({ key, label, without: { ...filter, ...change } });
@@ -104,5 +108,6 @@ export function activeFilters(
     });
   }
   if (period !== 'any') add('period', labelOf(periods, period), { period: 'any' });
+  if (onlyOpen) add('open', 'Still open', { onlyOpen: false });
   return active;
 }
