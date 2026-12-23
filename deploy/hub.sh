@@ -183,9 +183,12 @@ install() {
   kept=''
   if [ -n "$old" ] && [ "$old" != "$new" ]; then
     version=$old
-    kept=$(save -before-update) || fail 'the data was not saved, so nothing was changed'
-    say "saved the data in $home/backups/$kept"
     compose stop hub
+    if ! kept=$(save -before-update); then
+      start || true
+      fail 'the data was not saved, so nothing was changed'
+    fi
+    say "saved the data in $home/backups/$kept"
   fi
   version=$new
   if ! { compose up --detach --wait database && run_once migrate </dev/null; }; then

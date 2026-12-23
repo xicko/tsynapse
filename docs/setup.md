@@ -132,4 +132,4 @@ It checks the whole file before it changes anything, and saves what the hub hold
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
-To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups.
+To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. Take the line for the nightly backup out of `crontab -e` too.

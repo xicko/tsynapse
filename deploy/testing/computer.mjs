@@ -115,6 +115,10 @@ export class Computer {
     return new RegExp(`^${name}=(.*)$`, 'm').exec(this.read('.env'))?.[1];
   }
 
+  calls() {
+    return readFileSync(join(this.folder, 'calls'), 'utf8').trim().split('\n');
+  }
+
   backups() {
     const folder = join(this.home, 'backups');
     return existsSync(folder) ? readdirSync(folder).sort() : [];

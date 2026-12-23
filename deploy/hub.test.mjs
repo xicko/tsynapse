@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -108,6 +108,11 @@ test('an update saves the data first and keeps the settings', async (t) => {
   assert.match(computer.read('hub.env'), /TSYN_X=1/);
   const [backup] = computer.backups();
   assert.equal(computer.setting('TSYNAPSE_PREVIOUS_BACKUP'), backup);
+  const update = computer
+    .calls()
+    .slice(computer.calls().findLastIndex((call) => /^build /.test(call)));
+  const position = (end) => update.findIndex((call) => call.endsWith(end));
+  assert.ok(position(' stop hub') < position(' hub backup'), 'the backup misses the last changes');
   assert.deepEqual(computer.savedNotes(backup), ['a note']);
   assert.equal(computer.mode(join('backups', backup)), '600');
 });
@@ -282,7 +287,7 @@ test('a hub that is not installed is not managed', (t) => {
 test('the secrets of the hub are in no command', async (t) => {
   const computer = await computerWith(t, 'v1', 'v2');
   succeeded(computer.hub('backup'));
-  const calls = readFileSync(join(computer.folder, 'calls'), 'utf8');
+  const calls = computer.calls().join('\n');
   assert.ok(calls.includes('hub backup'));
   assert.ok(!calls.includes(computer.setting('TSYNAPSE_DATABASE_PASSWORD')));
 });
