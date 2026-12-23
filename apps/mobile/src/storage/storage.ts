@@ -14,6 +14,7 @@ export const storageKeys = {
   terminalScreenReader: 'terminal-screen-reader',
   lastTab: 'last-tab',
   sidebarCollapsed: 'sidebar-collapsed',
+  listWidth: 'list-width',
   hiddenTroubles: 'hidden-troubles',
   phoneSetUp: 'phone-set-up',
   remoteDevice: 'remote-device',

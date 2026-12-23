@@ -13,6 +13,9 @@ export const sidebarWidth = 232;
 type LayoutState = {
   readonly collapsed: boolean;
   readonly toggleSidebar: () => void;
+  readonly listWidth: number | undefined;
+  readonly setListWidth: (width: number | undefined) => void;
+  readonly keepListWidth: () => void;
 };
 
 export const useLayoutStore = create<LayoutState>((set, get) => ({
@@ -21,6 +24,13 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     const collapsed = !get().collapsed;
     storage.set(storageKeys.sidebarCollapsed, collapsed);
     set({ collapsed });
+  },
+  listWidth: storage.getNumber(storageKeys.listWidth),
+  setListWidth: (listWidth) => set({ listWidth }),
+  keepListWidth: () => {
+    const { listWidth } = get();
+    if (listWidth === undefined) storage.delete(storageKeys.listWidth);
+    else storage.set(storageKeys.listWidth, listWidth);
   },
 }));
 

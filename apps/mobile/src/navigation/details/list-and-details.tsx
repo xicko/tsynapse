@@ -1,14 +1,11 @@
 import { EmptyState } from '@tsynapse/ui';
 import { useDeferredValue, type ReactNode } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
 import { useListKeys } from './list-keys';
-
-const roomyFrom = 1600;
-const listWidth = 380;
-const roomyListWidth = 440;
+import { PaneDivider } from './pane-divider';
+import { useListWidth } from './use-list-width';
 
 type ListAndDetailsProps = {
   readonly shown: string | undefined;
@@ -18,21 +15,21 @@ type ListAndDetailsProps = {
 };
 
 export function ListAndDetails({ shown, nothing, details, children }: ListAndDetailsProps) {
-  const { width } = useWindowDimensions();
   const hasDetails = useHasDetails();
   const content = useContentSize();
   const panes = useListKeys(hasDetails, shown);
   const drawn = useDeferredValue(shown);
-  const listPane = width >= roomyFrom ? roomyListWidth : listWidth;
+  const pane = useListWidth();
   return (
     <XStack flex={1} bg="$background">
-      <View {...panes.list} {...(hasDetails ? { width: listPane } : { flex: 1 })}>
-        <PaneWidth value={hasDetails ? listPane : undefined}>{children}</PaneWidth>
+      <View {...panes.list} {...(hasDetails ? { width: pane.width } : { flex: 1 })}>
+        <PaneWidth value={hasDetails ? pane.width : undefined}>{children}</PaneWidth>
       </View>
+      {hasDetails ? <PaneDivider {...pane} /> : null}
       {hasDetails ? (
         <View {...panes.details} flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
           {shown && drawn ? (
-            <PaneWidth value={content.width - listPane}>
+            <PaneWidth value={content.width - pane.width}>
               <View key={drawn} flex={1}>
                 {details(drawn)}
               </View>
