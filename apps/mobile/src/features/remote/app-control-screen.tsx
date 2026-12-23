@@ -12,8 +12,8 @@ import { ConfigSwitches } from '@/features/devices/config-switches';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { mainAddress } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
-import { useNow } from '@/features/devices/use-now';
 import { QueryView } from '@/queries/query-view';
+import { useNow } from '@/time/use-now';
 
 function reload() {
   if (Platform.OS === 'web') window.location.reload();

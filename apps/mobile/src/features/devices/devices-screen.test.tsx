@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { createDevice } from '@/testing/device-fixture';
@@ -22,12 +22,12 @@ const desk = createDevice({
   config: { macAddress: '00:00:5e:00:53:01' },
 });
 
-const names = () =>
-  screen.getAllByRole('link').map((link) => String(link.props.accessibilityLabel));
+const rows = () => screen.getAllByRole('button', { name: /Show details$/ });
+const names = () => rows().map(({ props }) => String(props['aria-label']));
 
 async function openDevices() {
   const app = await openApp(hub, '/devices');
-  await screen.findAllByRole('link');
+  await screen.findAllByRole('button', { name: /Show details$/ });
   return app;
 }
 
@@ -41,46 +41,39 @@ beforeEach(() => {
   });
 });
 
-test('each card shows what matters for its kind of device', async () => {
+test('this device leads, then what is on, then what is off', async () => {
+  devices = [desk, phone, createDevice({ id: 'mine', current: true })];
   await openDevices();
   expect(names()).toEqual([
+    'mine, online. Show details',
     'phone, online, battery 82%, charging. Show details',
     'desk, offline. Show details',
   ]);
-  const [phoneCard, deskCard] = screen.getAllByRole('link');
-  if (!phoneCard || !deskCard) throw new Error('a card is missing');
-  expect(within(phoneCard).getByText('ADB: 192.0.2.10:5555')).toBeOnTheScreen();
-  expect(within(phoneCard).getByText('Battery sync off')).toBeOnTheScreen();
-  expect(within(phoneCard).queryByText(/MAC/)).toBeNull();
-  expect(within(deskCard).getByText('MAC: 00:00:5e:00:53:01')).toBeOnTheScreen();
-  expect(within(deskCard).getByText('Seen: Never')).toBeOnTheScreen();
-  expect(within(deskCard).queryByText(/ADB/)).toBeNull();
+  expect(screen.getByText('2 online · 1 offline')).toBeOnTheScreen();
+  for (const heading of ['This device', 'Online', 'Offline']) {
+    expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
+  }
+  expect(screen.getByText('android · 192.0.2.10')).toBeOnTheScreen();
+  expect(screen.getByText('android · 192.0.2.10 · Battery sync off')).toBeOnTheScreen();
+  expect(screen.getByText('Never seen')).toBeOnTheScreen();
 });
 
-test('the filter shows the devices that are online or offline', async () => {
+test('an owner is named only for a device of somebody else', async () => {
+  devices = [
+    createDevice({ id: 'mine', current: true }),
+    phone,
+    createDevice({ id: 'shared', ownerLogin: 'friend@example.com' }),
+  ];
   await openDevices();
-  expect(screen.getByText('1 online · 2 shown')).toBeOnTheScreen();
-  expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
-
-  fireEvent.press(screen.getByRole('radio', { name: 'Offline' }));
-  expect(names()).toEqual(['desk, offline. Show details']);
-  expect(screen.getByRole('radio', { name: 'Offline' })).toBeChecked();
-  expect(screen.getByRole('radio', { name: 'All' })).not.toBeChecked();
-
-  fireEvent.press(screen.getByRole('radio', { name: 'Online' }));
-  expect(names()).toEqual([expect.stringContaining('phone')]);
+  expect(screen.getByText('android · 192.0.2.10 · friend@example.com')).toBeOnTheScreen();
+  expect(screen.queryByText(/someone@example\.com/)).toBeNull();
 });
 
-test('a filter without a match says so, and an empty tailnet says something else', async () => {
-  devices = [phone];
-  await openDevices();
-  fireEvent.press(screen.getByRole('radio', { name: 'Offline' }));
-  expect(screen.getByText('No matching devices')).toBeOnTheScreen();
-
+test('an empty tailnet says so', async () => {
   devices = [];
-  await hub.connect();
+  await openApp(hub, '/devices');
   expect(await screen.findByText('No devices yet')).toBeOnTheScreen();
-  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByText(/online/)).toBeNull();
 });
 
 test('a refused list explains itself and can be tried again', async () => {
@@ -98,21 +91,21 @@ test('an update of one device arrives through its event', async () => {
   await hub.connect();
   devices = [{ ...phone, online: false, battery: undefined }, desk];
   hub.publish({ type: 'device.updated', data: { deviceId: 'phone' } });
-  expect(await screen.findByText('0 online · 2 shown')).toBeOnTheScreen();
+  expect(await screen.findByText('0 online · 2 offline')).toBeOnTheScreen();
 });
 
 test('the time since a device was seen moves on by itself', async () => {
   devices = [{ ...desk, lastSeenAt: new Date(Date.now() - 5 * 60_000).toISOString() }];
   await openDevices();
-  expect(screen.getByText('Seen: 5m ago')).toBeOnTheScreen();
+  expect(screen.getByText('Seen 5 min ago')).toBeOnTheScreen();
   await act(() => jest.advanceTimersByTimeAsync(60_000));
-  expect(screen.getByText('Seen: 6m ago')).toBeOnTheScreen();
+  expect(screen.getByText('Seen 6 min ago')).toBeOnTheScreen();
 });
 
 describe('details', () => {
   const openPhone = async () => {
     const app = await openDevices();
-    fireEvent.press(screen.getByRole('link', { name: /^phone/ }));
+    fireEvent.press(screen.getByRole('button', { name: /^phone, / }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices/phone'));
     return app;
   };
@@ -125,11 +118,10 @@ describe('details', () => {
     expect(screen.getByRole('button', { name: 'Copy ADB' })).toBeOnTheScreen();
     expect(screen.queryByText(/"displayName"/)).toBeNull();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Show raw' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Show raw data' }));
     expect(screen.getByText(/"displayName": "phone"/)).toBeOnTheScreen();
-    expect(screen.queryByText('Network')).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Show formatted' }));
-    expect(screen.getByText('Network')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Hide raw data' }));
+    expect(screen.queryByText(/"displayName"/)).toBeNull();
   });
 
   test('say whether the device still sends its notifications', async () => {
@@ -148,7 +140,7 @@ describe('details', () => {
       ],
     });
     await openPhone();
-    expect(await screen.findByText('Sent to the hub, last one 4m ago')).toBeOnTheScreen();
+    expect(await screen.findByText('Sent to the hub, last one 4 min ago')).toBeOnTheScreen();
     expect(screen.getByText('3 wait on the device')).toBeOnTheScreen();
     expect(screen.getByText('1 was left out')).toBeOnTheScreen();
   });
@@ -172,6 +164,6 @@ describe('details', () => {
     expect(await screen.findByText('Device not found')).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Go to devices' }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-    expect(screen.queryByRole('link', { name: /^phone/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^phone, / })).toBeNull();
   });
 });

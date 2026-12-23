@@ -15,14 +15,17 @@ beforeEach(() => {
   hub.answer('get', '/devices/{deviceId}', phone);
 });
 
-async function openShellFromSheet(controlButton: string) {
-  fireEvent.press(await screen.findByRole('button', { name: controlButton }));
+async function openShellFromList() {
+  fireEvent.press(await screen.findByRole('button', { name: 'Open the shell of phone' }));
+}
+
+async function openShellFromDetails() {
   fireEvent.press(await screen.findByRole('button', { name: 'Open Shell' }));
 }
 
 test('the shell opens from the list with that device selected', async () => {
   const app = await openApp(hub, '/devices');
-  await openShellFromSheet('Control phone');
+  await openShellFromList();
   await waitFor(() => expect(app.getPathname()).toBe('/shell'));
   expect(await screen.findByRole('button', { name: 'Device: phone' })).toBeOnTheScreen();
 });
@@ -33,10 +36,10 @@ test.each([
 ])('opening the shell %s, with one tab bar', async (_, start, canGoBackToDetails) => {
   const app = await openApp(hub, start);
   if (start === '/devices') {
-    fireEvent.press(await screen.findByRole('link', { name: /^phone/ }));
+    fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices/phone'));
   }
-  await openShellFromSheet('Control');
+  await openShellFromDetails();
   await waitFor(() => expect(app.getPathname()).toBe('/shell'));
   expect(await screen.findByRole('button', { name: 'Device: phone' })).toBeOnTheScreen();
   const bars = screen.getAllByRole('tab', { name: 'Shell', includeHiddenElements: true });

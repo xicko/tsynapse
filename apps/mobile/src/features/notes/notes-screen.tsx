@@ -1,9 +1,9 @@
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { View } from 'tamagui';
 
-import { useNow } from '@/features/devices/use-now';
 import { FeedList, readingWidth } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useNow } from '@/time/use-now';
 
 import { NoteComposer } from './note-composer';
 import { NoteRow } from './note-row';

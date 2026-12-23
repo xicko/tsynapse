@@ -7,7 +7,7 @@ import { QueryView, type QueryState } from './query-view';
 import { loadMore, type LoadableQuery } from './load-more';
 import { useManualRefresh } from './use-manual-refresh';
 
-const gap = 12;
+const usualGap = 12;
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type QueryListProps<Item> = {
@@ -19,6 +19,8 @@ type QueryListProps<Item> = {
   readonly renderItem: (item: Item) => ReactElement;
   readonly keyOf: (item: Item) => string;
   readonly minColumnWidth?: number;
+  readonly maxColumnWidth?: number;
+  readonly gap?: number;
   readonly spareEnd?: number;
 };
 
@@ -47,6 +49,8 @@ export function QueryList<Item>({
   renderItem,
   keyOf,
   minColumnWidth = 360,
+  maxColumnWidth,
+  gap = usualGap,
   spareEnd = 0,
 }: QueryListProps<Item>) {
   const { width } = useWindowDimensions();
@@ -73,7 +77,15 @@ export function QueryList<Item>({
             </View>
           )}
           columnWrapperStyle={columns > 1 ? { gap } : undefined}
-          contentContainerStyle={{ flexGrow: 1, gap, padding: 16, paddingBottom: 16 + spareEnd }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            gap,
+            padding: 16,
+            paddingBottom: 16 + spareEnd,
+            ...(maxColumnWidth
+              ? { width: '100%', maxWidth: maxColumnWidth, alignSelf: 'center' }
+              : {}),
+          }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}

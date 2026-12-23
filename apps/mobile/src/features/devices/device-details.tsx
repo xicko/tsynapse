@@ -1,23 +1,25 @@
 import type { Device } from '@tsynapse/api';
-import { SlidersHorizontal } from '@tamagui/lucide-icons';
 import { Button, PlatformIcon } from '@tsynapse/ui';
 import { useState } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
+
+import { fullTime, timeAgo } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import { BatteryBar } from './battery-bar';
 import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
-import { adbAddress, formatAgo, isAndroid, isComputer, ownerOf } from './device-facts';
+import { DeviceControls } from './device-controls';
+import { adbAddress, isAndroid, isComputer, ownerOf } from './device-facts';
 import { FactRow, FactSection } from './fact-section';
 import { macAddressOf, originOfMacAddress } from './mac-address';
 import { SenderSection } from './sender-section';
-import { useNow } from './use-now';
 
 type DeviceProps = { readonly device: Device };
 
-function formatDate(time: string | undefined): string | undefined {
-  return time === undefined ? undefined : new Date(time).toLocaleString();
+function lastSeen({ online, lastSeenAt }: Device, now: number): string {
+  if (online) return 'Online now';
+  return lastSeenAt ? `${fullTime(lastSeenAt, now)} (${timeAgo(lastSeenAt, now)})` : 'Never';
 }
 
 function RawDevice({ device }: DeviceProps) {
@@ -49,7 +51,7 @@ function MacAddress({ device }: DeviceProps) {
 
 function Facts({ device }: DeviceProps) {
   const now = useNow();
-  const { config, battery, lastSeenAt, keyExpiresAt, online } = device;
+  const { config, battery, keyExpiresAt } = device;
   return (
     <YStack gap="$5">
       <FactSection title="Battery">
@@ -87,9 +89,8 @@ function Facts({ device }: DeviceProps) {
         {isComputer(device) ? <MacAddress device={device} /> : null}
       </FactSection>
       <FactSection title="Status">
-        <FactRow label="Last seen" value={online ? 'Online now' : formatAgo(lastSeenAt, now)} />
-        <FactRow label="Last seen at" value={formatDate(lastSeenAt)} />
-        <FactRow label="Key expires" value={formatDate(keyExpiresAt) ?? 'Never'} />
+        <FactRow label="Last seen" value={lastSeen(device, now)} />
+        <FactRow label="Key expires" value={keyExpiresAt ? fullTime(keyExpiresAt, now) : 'Never'} />
       </FactSection>
     </YStack>
   );
@@ -110,23 +111,12 @@ export function DeviceDetails({ device }: DeviceProps) {
           </YStack>
           <OnlineBadge online={device.online} />
         </XStack>
-        <XStack gap="$3">
-          <Button
-            flex={1}
-            icon={SlidersHorizontal}
-            onPress={() =>
-              void SheetManager.show('device-control-sheet', {
-                payload: { deviceId: device.id, fromDetails: true },
-              })
-            }
-          >
-            Control
-          </Button>
-          <Button aria-label={raw ? 'Show formatted' : 'Show raw'} onPress={() => setRaw(!raw)}>
-            {raw ? 'Formatted' : 'Raw'}
-          </Button>
-        </XStack>
-        {raw ? <RawDevice device={device} /> : <Facts device={device} />}
+        <DeviceControls device={device} />
+        <Facts device={device} />
+        <Button look="ghost" aria-expanded={raw} onPress={() => setRaw(!raw)}>
+          {raw ? 'Hide raw data' : 'Show raw data'}
+        </Button>
+        {raw ? <RawDevice device={device} /> : null}
       </YStack>
     </ScrollView>
   );

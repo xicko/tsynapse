@@ -1,7 +1,7 @@
 import { Text, type TextProps } from 'tamagui';
 
-import { timeLeft } from '../time';
-import { useNow } from '../use-now';
+import { timeLeft } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 type TimeLeftProps = TextProps & { readonly until: string };
 

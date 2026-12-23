@@ -14,7 +14,7 @@ let phone: Device;
 
 const batterySync = () => screen.getByRole('switch', { name: 'Battery sync' });
 const alerts = () => screen.getByRole('switch', { name: 'Online and offline alerts' });
-const syncIsOff = () => screen.queryByText('Battery sync off') !== null;
+const syncIsOff = () => screen.queryByText(/ · Battery sync off$/) !== null;
 
 const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
@@ -33,7 +33,7 @@ beforeEach(() => {
 
 async function openControls() {
   await openApp(hub, '/devices');
-  fireEvent.press(await screen.findByRole('button', { name: 'Control phone' }));
+  fireEvent(await screen.findByRole('button', { name: /^phone, / }), 'longPress');
   await screen.findByRole('switch', { name: 'Battery sync' });
 }
 
@@ -216,7 +216,7 @@ describe('the ADB port', () => {
     await closeSheet('device-control-sheet');
 
     hub.answer('get', '/devices/{deviceId}', () => tablet);
-    fireEvent.press(screen.getByRole('button', { name: 'Control tablet' }));
+    fireEvent(screen.getByRole('button', { name: /^tablet, / }), 'longPress');
     fireEvent.press(await screen.findByRole('button', { name: 'Set ADB port' }));
     fireEvent.changeText(await screen.findByLabelText('ADB port'), '41');
     saving.open();

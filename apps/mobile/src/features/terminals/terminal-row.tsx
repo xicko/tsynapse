@@ -3,9 +3,10 @@ import { X } from '@tamagui/lucide-icons';
 import { Button, confirm } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { clockTime } from '@/features/agents/time';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { showFailure } from '@/hub/show-failure';
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import { useCloseTerminal } from './terminals-queries';
 
@@ -36,7 +37,7 @@ export function TerminalRow({
 }: TerminalRowProps) {
   const closing = useCloseTerminal(terminal.id);
   const { directory, createdAt } = terminal;
-  const since = `since ${clockTime(createdAt)}`;
+  const since = `since ${clockTime(createdAt, useNow())}`;
   const details = [title, since, directory ? revealHidden(directory) : '']
     .filter(Boolean)
     .join(' · ');

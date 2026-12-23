@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
-import { useNow } from '@/features/devices/use-now';
+import { useNow } from '@/time/use-now';
 
 import { useHiddenTroubles } from './hidden-troubles';
 import { openScreen } from './open-screen';

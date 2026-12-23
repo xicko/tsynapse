@@ -1,7 +1,4 @@
-import type { Device } from '@tsynapse/api';
-import { IdCard, Info, ScreenShare, Terminal } from '@tamagui/lucide-icons';
-import { BottomSheet, Group, Row } from '@tsynapse/ui';
-import { router } from 'expo-router';
+import { BottomSheet } from '@tsynapse/ui';
 import { useWindowDimensions } from 'react-native';
 import {
   ScrollView,
@@ -9,22 +6,17 @@ import {
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { YStack } from 'tamagui';
 
-import { openShell } from '@/features/remote/open-shell';
 import { QueryView } from '@/queries/query-view';
 
-import { ConfigSwitches } from './config-switches';
-import { CopyRow } from './copy-button';
-import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress } from './device-facts';
+import { DeviceControls } from './device-controls';
+import { mainAddress } from './device-facts';
 import { useDevice } from './devices-queries';
-import { macAddressOf } from './mac-address';
-import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
-import { WakeButton } from './wake-button';
 
 const sheetId = 'device-control-sheet';
+const shareOfScreen = 0.7;
 
-type SheetPayload = { readonly deviceId: string; readonly fromDetails?: boolean };
+type SheetPayload = { readonly deviceId: string };
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -34,86 +26,7 @@ declare module 'react-native-actions-sheet' {
 
 const hide = () => SheetManager.hide(sheetId);
 
-function AndroidControls({ device }: { readonly device: Device }) {
-  const address = adbAddress(device);
-  return (
-    <>
-      <Row
-        title={address ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
-        icon={IdCard}
-        onPress={() =>
-          void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } })
-        }
-      />
-      {address ? (
-        <Row
-          title="Open Shell"
-          icon={Terminal}
-          onPress={() => void hide().then(() => openShell(device.id))}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function ComputerControls({ device }: { readonly device: Device }) {
-  const macAddress = macAddressOf(device);
-  const remoteDesktop = remoteDesktopOf(device);
-  return (
-    <>
-      {macAddress && !device.current ? <WakeButton device={device} /> : null}
-      {remoteDesktop ? (
-        <Row
-          title="Open Remote Desktop"
-          icon={ScreenShare}
-          onPress={() => void hide().then(() => openRemoteDesktop(remoteDesktop))}
-        />
-      ) : null}
-      <Row
-        title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
-        icon={IdCard}
-        onPress={() =>
-          void SheetManager.show('mac-address-sheet', { payload: { deviceId: device.id } })
-        }
-      />
-    </>
-  );
-}
-
-type ControlsProps = {
-  readonly device: Device;
-  readonly fromDetails: boolean;
-};
-
-function Controls({ device, fromDetails }: ControlsProps) {
-  const address = mainAddress(device);
-  return (
-    <YStack gap="$3">
-      <Group>
-        {fromDetails ? null : (
-          <Row
-            title="Details"
-            icon={Info}
-            onPress={() =>
-              void hide().then(() =>
-                router.push({
-                  pathname: '/devices/[deviceId]',
-                  params: { deviceId: device.id },
-                }),
-              )
-            }
-          />
-        )}
-        {address ? <CopyRow label="Copy IP" text={address} /> : null}
-        {isAndroid(device) ? <AndroidControls device={device} /> : null}
-        {isComputer(device) ? <ComputerControls device={device} /> : null}
-      </Group>
-      <ConfigSwitches device={device} />
-    </YStack>
-  );
-}
-
-function DeviceControls({ deviceId, fromDetails = false }: SheetPayload) {
+function DeviceSheet({ deviceId }: SheetPayload) {
   const { height } = useWindowDimensions();
   const query = useDevice(deviceId);
   const device = query.data;
@@ -123,9 +36,9 @@ function DeviceControls({ deviceId, fromDetails = false }: SheetPayload) {
       title={device?.displayName ?? 'Device'}
       subtitle={device && [device.os, mainAddress(device)].filter(Boolean).join(' - ')}
     >
-      <ScrollView style={{ maxHeight: height * 0.7 }}>
+      <ScrollView style={{ maxHeight: height * shareOfScreen }}>
         <QueryView query={query} loading="Loading the device…" failed="Could not load the device">
-          {(loaded) => <Controls device={loaded} fromDetails={fromDetails} />}
+          {(loaded) => <DeviceControls device={loaded} leave={hide} />}
         </QueryView>
       </ScrollView>
     </BottomSheet>
@@ -133,5 +46,5 @@ function DeviceControls({ deviceId, fromDetails = false }: SheetPayload) {
 }
 
 export function DeviceControlSheet({ payload }: SheetProps<'device-control-sheet'>) {
-  return payload ? <DeviceControls {...payload} /> : null;
+  return payload ? <DeviceSheet {...payload} /> : null;
 }

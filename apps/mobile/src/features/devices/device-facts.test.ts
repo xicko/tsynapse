@@ -3,30 +3,12 @@ import { createDevice } from '@/testing/device-fixture';
 import {
   adbAddress,
   originOfFoundPort,
-  formatAgo,
   isAndroid,
   isComputer,
   mainAddress,
   ownerOf,
   summaryOf,
 } from './device-facts';
-
-const now = Date.parse('2026-01-10T12:00:00Z');
-
-test.each([
-  ['2026-01-10T12:00:00Z', 'Just now'],
-  ['2026-01-10T12:00:20Z', 'Just now'],
-  ['2026-01-10T11:59:01Z', 'Just now'],
-  ['2026-01-10T11:59:00Z', '1m ago'],
-  ['2026-01-10T11:00:01Z', '59m ago'],
-  ['2026-01-10T11:00:00Z', '1h ago'],
-  ['2026-01-09T12:00:01Z', '23h ago'],
-  ['2026-01-09T12:00:00Z', '1d ago'],
-  ['not a time', 'Unknown'],
-  [undefined, 'Never'],
-])('%s reads as %s', (time, expected) => {
-  expect(formatAgo(time, now)).toBe(expected);
-});
 
 test.each([
   ['android', true, false],

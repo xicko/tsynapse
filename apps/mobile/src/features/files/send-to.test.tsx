@@ -163,10 +163,10 @@ describe('a file for one computer', () => {
   test('changes on the screen when the computer took it', async () => {
     const file = files.store('film.mp4', contentOf(100), { recipientId });
     renderWithHub(hub, <FilesScreen />);
-    await screen.findByText('For desk, waiting');
+    await screen.findByText(/ · For desk, waiting$/);
     await hub.connect();
     files.files.set(file.id, { ...file, deliveredAt: '2026-01-02T03:04:05Z' });
     hub.publish({ type: 'file.updated', data: { fileId: file.id } });
-    expect(await screen.findByText('For desk, delivered')).toBeOnTheScreen();
+    expect(await screen.findByText(/ · For desk, delivered$/)).toBeOnTheScreen();
   });
 });

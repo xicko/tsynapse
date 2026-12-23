@@ -2,17 +2,15 @@ import type { Battery } from '@tsynapse/api';
 import { Zap } from '@tamagui/lucide-icons';
 import { Text, View, XStack } from 'tamagui';
 
-import { formatAgo } from './device-facts';
+import { shortTime } from '@/time/format-time';
 
-const recentFor = 2 * 24 * 60 * 60_000;
-const lowLevel = 30;
+import { batteryState } from './battery-facts';
 
-function colorsOf({ level, measuredAt }: Battery, now: number) {
-  if (now - Date.parse(measuredAt) >= recentFor)
-    return { fill: '$infoSurface', text: '$infoText' } as const;
-  if (level > lowLevel) return { fill: '$successSurface', text: '$successText' } as const;
-  return { fill: '$dangerSurface', text: '$dangerText' } as const;
-}
+const colorsOf = {
+  low: { fill: '$dangerSurface', text: '$dangerText' },
+  good: { fill: '$successSurface', text: '$successText' },
+  old: { fill: '$control', text: '$textMuted' },
+} as const;
 
 type BatteryBarProps = {
   readonly battery: Battery;
@@ -21,7 +19,7 @@ type BatteryBarProps = {
 
 export function BatteryBar({ battery, now }: BatteryBarProps) {
   const { level, charging, measuredAt } = battery;
-  const colors = colorsOf(battery, now);
+  const colors = colorsOf[batteryState(battery, now)];
   return (
     <View rounded="$2" overflow="hidden" bg="$field">
       <View position="absolute" t={0} l={0} b={0} width={`${level}%`} bg={colors.fill} />
@@ -31,7 +29,7 @@ export function BatteryBar({ battery, now }: BatteryBarProps) {
         </Text>
         {charging ? <Zap strokeWidth={1.4} size={14} aria-label="Charging" /> : null}
         <Text fontSize="$1" color="$color">
-          {`${new Date(measuredAt).toLocaleTimeString()} (${formatAgo(measuredAt, now)})`}
+          {shortTime(measuredAt, now)}
         </Text>
       </XStack>
     </View>

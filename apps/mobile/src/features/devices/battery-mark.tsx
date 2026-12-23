@@ -1,0 +1,49 @@
+import type { Battery } from '@tsynapse/api';
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium } from '@tamagui/lucide-icons';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { shortTime } from '@/time/format-time';
+
+import { batteryState } from './battery-facts';
+
+const halfLevel = 60;
+const colors = { low: '$dangerText', good: '$color', old: '$textMuted' } as const;
+
+const icons = {
+  charging: BatteryCharging,
+  low: BatteryLow,
+  medium: BatteryMedium,
+  full: BatteryFull,
+} as const;
+
+function fillOf({ level, charging }: Battery, isLow: boolean): keyof typeof icons {
+  if (charging) return 'charging';
+  if (isLow) return 'low';
+  return level > halfLevel ? 'full' : 'medium';
+}
+
+type BatteryMarkProps = {
+  readonly battery: Battery;
+  readonly now: number;
+};
+
+export function BatteryMark({ battery, now }: BatteryMarkProps) {
+  const state = batteryState(battery, now);
+  const color = colors[state];
+  const Icon = icons[fillOf(battery, state === 'low')];
+  return (
+    <YStack items="flex-end">
+      <XStack items="center" gap="$1">
+        <Icon size={18} color={color} />
+        <Text fontSize="$2" fontWeight="500" fontVariant={['tabular-nums']} color={color}>
+          {`${battery.level}%`}
+        </Text>
+      </XStack>
+      {state === 'old' ? (
+        <Text fontSize="$1" color="$textMuted">
+          {shortTime(battery.measuredAt, now)}
+        </Text>
+      ) : null}
+    </YStack>
+  );
+}

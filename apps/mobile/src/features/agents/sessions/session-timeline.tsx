@@ -7,6 +7,7 @@ import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
+import { useNow } from '@/time/use-now';
 
 import { useSeenStore } from '../overview/seen-store';
 
@@ -15,6 +16,8 @@ import { useTimeline, type EarlierEvents, type LoadedTimeline } from './timeline
 import { TimelineList } from './timeline-list';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
+
+const dayChangeCheck = 10 * 60_000;
 
 type TimelineRow = AgentEvent | 'news';
 
@@ -94,6 +97,7 @@ function Output({ session, timeline, end }: OutputProps) {
   const { events, earlier, caughtUp, full } = timeline;
   const { list, following, moved, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
+  const now = useNow(dayChangeCheck);
   const newsAfter = useNewsLine(session.id, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
@@ -117,7 +121,7 @@ function Output({ session, timeline, end }: OutputProps) {
           row === 'news' ? (
             <NewsLine />
           ) : (
-            <EventRow id={`${session.id}:${row.sequence}`} event={row} />
+            <EventRow id={`${session.id}:${row.sequence}`} event={row} now={now} />
           )
         }
         header={<EarlierHeader {...earlier} />}

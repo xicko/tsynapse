@@ -4,6 +4,9 @@ import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { fullTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
 import { readingWidth } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
@@ -17,6 +20,7 @@ type SessionSummaryProps = {
 
 function Details({ session, computer }: SessionSummaryProps) {
   const device = useDeviceName(session.createdBy);
+  const now = useNow();
   const agent = [providerName(session.provider), session.model].filter(Boolean).join(', ');
   return (
     <YStack px="$4" pb="$3">
@@ -26,9 +30,7 @@ function Details({ session, computer }: SessionSummaryProps) {
           {session.directory}
         </Fact>
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
-        <Fact label="Started">
-          {`${new Date(session.createdAt).toLocaleString()} from ${device}`}
-        </Fact>
+        <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
       </Facts>
     </YStack>
   );

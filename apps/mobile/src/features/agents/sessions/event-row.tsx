@@ -2,11 +2,12 @@ import type { AgentEvent } from '@tsynapse/api';
 import { memo, type ReactElement } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { clockTime } from '@/time/format-time';
+
 import { FoldableText } from '../text/foldable-text';
 import { PlainText } from '../text/plain-text-view';
-import { clockTime } from '../time';
 
-type EventProps = { readonly id: string; readonly event: AgentEvent };
+type EventProps = { readonly id: string; readonly event: AgentEvent; readonly now: number };
 
 const stateTexts: Readonly<Record<string, string>> = {
   starting: 'Starting',
@@ -17,11 +18,11 @@ const stateTexts: Readonly<Record<string, string>> = {
   failed: 'Failed',
 };
 
-function Prompt({ id, event }: EventProps) {
+function Prompt({ id, event, now }: EventProps) {
   return (
     <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$field">
       <Text fontSize="$1" color="$textMuted">
-        {`You, ${clockTime(event.at)}`}
+        {`You, ${clockTime(event.at, now)}`}
       </Text>
       <FoldableText id={id} kind="prose">
         {event.text ?? ''}
@@ -74,13 +75,13 @@ function ToolResult({ id, event }: EventProps) {
   );
 }
 
-function StateChange({ event }: EventProps) {
+function StateChange({ event, now }: EventProps) {
   const { text = '', tool, detail, at } = event;
   const change = [tool, detail || (stateTexts[text] ?? text)].filter(Boolean).join(': ');
   return (
     <XStack justify="center" py="$1">
       <PlainText fontSize="$1" color="$textMuted" text="center">
-        {`${change} · ${clockTime(at)}`}
+        {`${change} · ${clockTime(at, now)}`}
       </PlainText>
     </XStack>
   );
@@ -105,7 +106,7 @@ const views = {
   error: Problem,
 } as const satisfies Record<AgentEvent['kind'], (props: EventProps) => ReactElement>;
 
-export const EventRow = memo(function EventRow({ id, event }: EventProps) {
+export const EventRow = memo(function EventRow({ id, event, now }: EventProps) {
   const View = views[event.kind];
-  return <View id={id} event={event} />;
+  return <View id={id} event={event} now={now} />;
 });

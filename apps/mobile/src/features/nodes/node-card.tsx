@@ -2,10 +2,12 @@ import type { Node, WithheldCapability } from '@tsynapse/api';
 import { Card, PlatformIcon } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
-function presence({ connected, disconnectedAt }: Node): string {
+import { timeAgo } from '@/time/format-time';
+
+function presence({ connected, disconnectedAt }: Node, now: number): string {
   if (connected) return 'Connected';
   if (!disconnectedAt) return 'Not connected';
-  return `Last seen ${new Date(disconnectedAt).toLocaleString()}`;
+  return `Last seen ${timeAgo(disconnectedAt, now)}`;
 }
 
 const uses: Readonly<Record<WithheldCapability['capability'], string>> = {
@@ -33,7 +35,7 @@ function Withheld({ nodeId, capability, reason }: WithheldProps) {
   );
 }
 
-export function NodeCard({ node }: { readonly node: Node }) {
+export function NodeCard({ node, now }: { readonly node: Node; readonly now: number }) {
   return (
     <Card>
       <XStack gap="$3" items="center">
@@ -43,7 +45,7 @@ export function NodeCard({ node }: { readonly node: Node }) {
             {node.displayName}
           </Text>
           <Text fontSize="$2" color={node.connected ? '$successText' : '$textMuted'}>
-            {presence(node)}
+            {presence(node, now)}
           </Text>
         </YStack>
         <Text fontSize="$2" color="$textMuted">

@@ -2,11 +2,13 @@ import { tamaguiConfig } from '@tsynapse/ui';
 
 import { useThemeStore } from '@/theme/theme-store';
 import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub } from '@/testing/fake-hub';
 import { paintedText } from '@/testing/painted-text';
-import { renderInApp } from '@/testing/render-in-app';
+import { renderWithHub } from '@/testing/render-with-hub';
 
-import { DeviceCard } from './device-card';
+import { DeviceRow } from './device-row';
 
+const hub = installFakeHub();
 const now = Date.parse('2026-01-02T03:04:05Z');
 const measuredAt = '2026-01-02T03:00:05Z';
 const readable = 4.5;
@@ -26,13 +28,15 @@ describe.each(['light', 'dark'] as const)('on the %s theme', (theme) => {
     const device = createDevice({
       online,
       battery,
-      current: true,
-      config: { batterySyncEnabled: false },
     });
-    renderInApp(<DeviceCard device={device} now={now} />);
+    renderWithHub(hub, <DeviceRow device={device} usualOwner="another@example.com" now={now} />);
     const texts = paintedText(tamaguiConfig.themes[theme].background.val);
     expect(texts.map(({ text }) => text)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/ago\)$/), 'Battery sync off', 'Control']),
+      expect.arrayContaining([
+        'phone',
+        `${battery.level}%`,
+        expect.stringContaining('someone@example.com'),
+      ]),
     );
     expect(texts.filter(({ contrast }) => contrast < readable)).toEqual([]);
   });

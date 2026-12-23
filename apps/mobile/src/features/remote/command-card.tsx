@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import type { CommandRun } from './commands';
 
@@ -80,12 +82,13 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
 
 export function CommandCard({ run, onReuse }: CommandCardProps) {
   const { text, startedAt, status, result, problem, controller } = run;
+  const now = useNow();
   return (
     <YStack p="$3" gap="$2" rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
       <XStack items="center" gap="$2">
         <YStack flex={1}>
           <Text fontSize="$1" color="$textMuted">
-            {new Date(startedAt).toLocaleTimeString()}
+            {clockTime(startedAt, now)}
           </Text>
           <Text fontSize="$2" fontWeight="600" select="text" style={{ fontFamily: monospace }}>
             {text}

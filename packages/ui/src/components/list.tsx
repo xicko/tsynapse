@@ -1,7 +1,7 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { Spinner, styled, Text, XStack, YStack } from 'tamagui';
+import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { ToggleTrack } from './toggle';
 
@@ -39,18 +39,55 @@ export function Group({ children }: { readonly children: ReactNode }) {
   );
 }
 
+type GroupPartProps = {
+  readonly first: boolean;
+  readonly last: boolean;
+  readonly children: ReactNode;
+};
+
+export function GroupPart({ first, last, children }: GroupPartProps) {
+  return (
+    <YStack
+      bg="$surface"
+      borderColor="$borderColor"
+      borderWidth={1}
+      borderBottomWidth={last ? 1 : 0}
+      borderTopLeftRadius={first ? '$5' : 0}
+      borderTopRightRadius={first ? '$5' : 0}
+      borderBottomLeftRadius={last ? '$5' : 0}
+      borderBottomRightRadius={last ? '$5' : 0}
+      overflow="hidden"
+    >
+      <YStack mt={-1}>{children}</YStack>
+    </YStack>
+  );
+}
+
 type RowTextProps = {
   readonly title: string;
+  readonly titleLines?: number | undefined;
   readonly detail?: string | undefined;
+  readonly problem?: string | undefined;
   readonly danger?: boolean;
 };
 
-function RowText({ title, detail, danger = false }: RowTextProps) {
+function RowText({ title, titleLines, detail, problem, danger = false }: RowTextProps) {
   return (
     <YStack flex={1} minW={0} gap="$0.5">
-      <Text text="left" fontSize="$3" fontWeight="500" color={danger ? '$dangerText' : '$color'}>
+      <Text
+        text="left"
+        fontSize="$3"
+        fontWeight="500"
+        color={danger ? '$dangerText' : '$color'}
+        {...(titleLines ? { numberOfLines: titleLines, ellipsizeMode: 'middle' } : {})}
+      >
         {title}
       </Text>
+      {problem ? (
+        <Text text="left" fontSize="$2" color="$dangerText" numberOfLines={2}>
+          {problem}
+        </Text>
+      ) : null}
       {detail ? (
         <Text text="left" fontSize="$2" color="$textMuted">
           {detail}
@@ -63,38 +100,57 @@ function RowText({ title, detail, danger = false }: RowTextProps) {
 type RowProps = RowTextProps & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
+  readonly leading?: ReactNode;
   readonly trailing?: ReactNode;
   readonly busy?: boolean;
   readonly disabled?: boolean;
   readonly onPress: () => void;
+  readonly onLongPress?: () => void;
 };
 
 export function Row({
   title,
+  titleLines,
   detail,
+  problem,
   danger = false,
   label,
   icon: Icon,
+  leading,
   trailing = <ChevronRight size={18} color="$textFaint" />,
   busy = false,
   disabled = false,
   onPress,
+  onLongPress,
 }: RowProps) {
   const off = busy || disabled;
+  const end = busy ? <Spinner size="small" color="$textMuted" /> : trailing;
   return (
     <RowFrame
       {...reachable}
       role="button"
-      aria-label={label ?? [title, detail].filter(Boolean).join(', ')}
+      aria-label={label ?? [title, problem, detail].filter(Boolean).join(', ')}
       aria-disabled={off}
       aria-busy={busy}
       disabled={off}
       opacity={disabled ? unavailable : 1}
       onPress={off ? undefined : onPress}
+      {...(onLongPress && !off ? { onLongPress } : {})}
     >
-      {Icon ? <Icon size={20} color={danger ? '$dangerText' : '$textMuted'} /> : null}
-      <RowText title={title} detail={detail} danger={danger} />
-      {busy ? <Spinner size="small" color="$textMuted" /> : trailing}
+      {Icon ? (
+        <View shrink={0}>
+          <Icon size={20} color={danger || problem ? '$dangerText' : '$textMuted'} />
+        </View>
+      ) : null}
+      {leading}
+      <RowText
+        title={title}
+        titleLines={titleLines}
+        detail={detail}
+        problem={problem}
+        danger={danger}
+      />
+      {end ? <View shrink={0}>{end}</View> : null}
     </RowFrame>
   );
 }

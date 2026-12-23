@@ -1,18 +1,6 @@
 import type { Device, FoundAdbPort } from '@tsynapse/api';
 
-const minute = 60_000;
 const phones = new Set(['android', 'ios', 'tvos']);
-
-export function formatAgo(time: string | undefined, now: number): string {
-  if (time === undefined) return 'Never';
-  const minutes = Math.floor((now - Date.parse(time)) / minute);
-  if (Number.isNaN(minutes)) return 'Unknown';
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
 
 export function isAndroid({ os }: Pick<Device, 'os'>): boolean {
   return os.toLowerCase() === 'android';

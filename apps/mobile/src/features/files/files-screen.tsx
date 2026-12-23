@@ -1,25 +1,24 @@
 import { Upload } from '@tamagui/lucide-icons';
 import { Button, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View, YStack } from 'tamagui';
 
-import { QueryList } from '@/queries/query-list';
+import { readingWidth } from '@/queries/feed-list';
+import { GroupedList } from '@/queries/grouped-list';
+import { useNow } from '@/time/use-now';
 
 import { DropZone } from './drop-zone';
-import { FileCard } from './file-card';
+import { FileListRow } from './file-list-row';
 import { FileSearch } from './file-search';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
 import type { ChosenFile } from './on-device/types';
 import { TransfersPanel } from './transfers/transfers-panel';
-import { useNow } from './use-now';
 import { useSettled } from './use-settled';
 
 const typingPause = 300;
 const buttonSpace = 80;
-const wideWindow = 720;
 
 const nothingYet = {
   title: 'No files yet',
@@ -35,7 +34,6 @@ function refuse(problem: string) {
 }
 
 export function FilesScreen() {
-  const { width, fontScale } = useWindowDimensions();
   const now = useNow();
   const [typed, setTyped] = useState('');
   const search = useSettled(typed.trim(), typingPause);
@@ -47,7 +45,7 @@ export function FilesScreen() {
   return (
     <View flex={1} bg="$background">
       <DropZone fill onFiles={openUploadSheet} onRefused={refuse}>
-        <YStack p="$3" gap="$3">
+        <YStack p="$4" pb="$2" gap="$3" width="100%" maxW={readingWidth} self="center">
           <FileSearch value={typed} onChange={setTyped} />
           <FileSpace />
         </YStack>
@@ -65,14 +63,13 @@ export function FilesScreen() {
           onPress={() => openUploadSheet()}
         />
         <TransfersPanel />
-        <QueryList
+        <GroupedList
           query={useFiles(search)}
           loading="Loading files…"
           failed="Could not load files"
           empty={search ? nothingFound : nothingYet}
           keyOf={({ id }) => id}
-          renderItem={(file) => <FileCard file={file} now={now} />}
-          minColumnWidth={(width < wideWindow ? 180 : 240) * Math.max(1, fontScale)}
+          renderItem={(file) => <FileListRow file={file} now={now} />}
           spareEnd={buttonSpace}
         />
       </DropZone>

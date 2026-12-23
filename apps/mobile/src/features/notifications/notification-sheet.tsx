@@ -6,10 +6,10 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { CopyButton } from '@/features/devices/copy-button';
-import { useNow } from '@/features/devices/use-now';
 import { failureMessage } from '@/hub/failure';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
-import { exactTime, timeAgo } from '@/time/format-time';
+import { fullTime, timeAgo } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import type { NotificationApp } from './notification-filter';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
@@ -60,7 +60,7 @@ function NotificationDetails({ notification }: { readonly notification: Notifica
               </Text>
             ) : null,
           )}
-          <Text color="$textMuted">{`${exactTime(postedAt, now)} (${timeAgo(postedAt, now)})`}</Text>
+          <Text color="$textMuted">{`${fullTime(postedAt, now)} (${timeAgo(postedAt, now)})`}</Text>
         </YStack>
       </SheetScroll>
       {remove.error ? (

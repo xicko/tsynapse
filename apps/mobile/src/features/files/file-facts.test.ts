@@ -1,18 +1,16 @@
 import {
   deliveryDetails,
-  exactTime,
+  expiresSoon,
   expiryOf,
   formatBytes,
   percentOf,
-  spanBetween,
-  timeAgo,
+  timeLeftOf,
 } from './file-facts';
 import { kindOf } from './file-kind';
 
 const now = new Date(2026, 5, 15, 12, 0, 0).getTime();
 const after = (milliseconds: number) => new Date(now + milliseconds).toISOString();
-const minute = 60_000;
-const hour = 60 * minute;
+const hour = 60 * 60_000;
 const day = 24 * hour;
 
 test.each([
@@ -27,23 +25,6 @@ test.each([
   expect(formatBytes(bytes)).toBe(text);
 });
 
-test.each([
-  [10_000, 'less than a minute'],
-  [minute, '1 minute'],
-  [119 * minute, '1 hour'],
-  [3 * day, '3 days'],
-  [60 * day, '2 months'],
-  [800 * day, '2 years'],
-])('%d ms are %s', (length, text) => {
-  expect(spanBetween(now, now + length)).toBe(text);
-});
-
-test('a time in the past, just now and slightly in the future', () => {
-  expect(timeAgo(after(-3 * hour), now)).toBe('3 hours ago');
-  expect(timeAgo(after(-1_000), now)).toBe('just now');
-  expect(timeAgo(after(5_000), now)).toBe('just now');
-});
-
 test('when a file expires', () => {
   expect(expiryOf({}, now)).toBeUndefined();
   expect(expiryOf({ expiresAt: after(2 * day) }, now)).toBe('Expires in 2 days');
@@ -51,6 +32,15 @@ test('when a file expires', () => {
   expect(expiryOf({ expiresAt: after(3 * day - 3 * hour) }, now)).toBe('Expires in 2 days');
   expect(expiryOf({ expiresAt: after(1_000) }, now)).toBe('Expires in less than a minute');
   expect(expiryOf({ expiresAt: after(-1) }, now)).toBe('Expires now');
+});
+
+test('only a file that goes within a day asks for attention', () => {
+  expect(timeLeftOf({ expiresAt: after(6 * day) }, now)).toBe('6 days left');
+  expect(timeLeftOf({ expiresAt: after(1_000) }, now)).toBe('less than a minute left');
+  expect(timeLeftOf({}, now)).toBeUndefined();
+  expect(expiresSoon({ expiresAt: after(6 * day) }, now)).toBe(false);
+  expect(expiresSoon({ expiresAt: after(23 * hour) }, now)).toBe(true);
+  expect(expiresSoon({}, now)).toBe(false);
 });
 
 test('a delivery that can come too late says so', () => {
@@ -63,13 +53,6 @@ test('a delivery that can come too late says so', () => {
   );
   expect(deliveryDetails({ recipientId: 'desk-1' }, undefined, now)).toBe(
     'The computer takes it as soon as it is connected.',
-  );
-});
-
-test('the exact time names the year only when it is another one', () => {
-  expect(exactTime(new Date(2026, 0, 2, 3, 4, 5).toISOString(), now)).toBe('01/02 - 03:04:05');
-  expect(exactTime(new Date(2025, 11, 31, 23, 59, 0).toISOString(), now)).toBe(
-    '2025/12/31 - 23:59:00',
   );
 });
 

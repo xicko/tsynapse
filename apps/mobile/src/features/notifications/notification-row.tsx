@@ -3,7 +3,7 @@ import type { Notification } from '@tsynapse/api';
 import { memo } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { exactTime, timeAgo } from '@/time/format-time';
+import { shortTime } from '@/time/format-time';
 
 import { AppIcon } from './app-icon';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
@@ -65,7 +65,7 @@ export const NotificationRow = memo(function NotificationRow({
           {appName}
         </Text>
         <Text color="$textMuted" text="left">
-          {`${exactTime(postedAt, now)} (${timeAgo(postedAt, now)})`}
+          {shortTime(postedAt, now)}
         </Text>
       </YStack>
     </Button>

@@ -5,7 +5,7 @@ import { memo, useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
-import { exactTime } from '@/time/format-time';
+import { shortTime } from '@/time/format-time';
 
 import { isLong, shownLines } from './note-text';
 import { useDeleteNote } from './notes-queries';
@@ -48,7 +48,7 @@ export const NoteRow = memo(function NoteRow({ note, own, now }: NoteRowProps) {
           {firstLabel(deviceName)}
         </Text>
         <Text fontSize="$1" color="$textMuted">
-          {exactTime(createdAt, now)}
+          {shortTime(createdAt, now)}
         </Text>
       </XStack>
       <Text select="text" numberOfLines={long && !open ? shownLines : undefined}>

@@ -3,17 +3,18 @@ import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
-import { useNow } from '@/features/devices/use-now';
-import { QueryList } from '@/queries/query-list';
+import { GroupedList } from '@/queries/grouped-list';
+import { useNow } from '@/time/use-now';
 
-import { JobCard } from './job-card';
+import { JobRow } from './job-row';
+import { jobGroups } from './job-text';
 import { useJobs } from './jobs-queries';
 
 export function JobsScreen() {
   const now = useNow();
   return (
     <View flex={1} bg="$background">
-      <QueryList
+      <GroupedList
         query={useJobs()}
         loading="Loading jobs…"
         failed="Could not load jobs"
@@ -23,7 +24,8 @@ export function JobsScreen() {
         }}
         keyOf={(job) => job.id}
         spareEnd={72}
-        renderItem={(job) => <JobCard opensHistory job={job} now={now} />}
+        groupsOf={jobGroups}
+        renderItem={(job) => <JobRow job={job} now={now} />}
       />
       <FloatingButtons>
         <FloatingButton

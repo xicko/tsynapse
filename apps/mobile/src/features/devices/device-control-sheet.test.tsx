@@ -25,13 +25,11 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const noButton = (name: string | RegExp) =>
   expect(screen.queryByRole('button', { name })).toBeNull();
 
-const sheetToClose = () =>
-  waitFor(() => expect(screen.queryAllByRole('button', { name: 'Copy IP' }).length).toBe(0));
-
 async function openControls(shown: Device) {
   device = shown;
   const app = await openApp(hub, '/devices');
-  fireEvent.press(await screen.findByRole('button', { name: `Control ${shown.displayName}` }));
+  const row = await screen.findByRole('button', { name: new RegExp(`^${shown.displayName}, `) });
+  fireEvent(row, 'longPress');
   await screen.findByRole('switch', { name: 'Battery sync' });
   return app;
 }
@@ -176,14 +174,58 @@ test('the address is copied and a refusal of the system shows', async () => {
   expect(await screen.findByRole('button', { name: 'Could not copy' })).toBeOnTheScreen();
 });
 
-test('details open from the sheet, and their own sheet does not offer them again', async () => {
+test('details open from the sheet and have the same controls', async () => {
   const app = await openControls(desk);
   fireEvent.press(button('Details'));
   await waitFor(() => expect(app.getPathname()).toBe('/devices/desk'));
-  await sheetToClose();
-  fireEvent.press(await screen.findByRole('button', { name: 'Control' }));
-  expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
-  noButton('Details');
+  await waitFor(() => noButton('Details'));
+  expect(button('Copy IP')).toBeOnTheScreen();
+  expect(button('Wake on LAN')).toBeOnTheScreen();
+});
+
+describe('the usual action in the list', () => {
+  const list = async (shown: Device) => {
+    device = shown;
+    return openApp(hub, '/devices');
+  };
+
+  test('wakes a computer that is off, once, without opening anything', async () => {
+    const waking = createGate();
+    hub.respond('post', '/devices/{deviceId}/wake', async () => {
+      await waking.pass();
+      return new Response(null, { status: 202 });
+    });
+    const app = await list(desk);
+    fireEvent.press(await screen.findByRole('button', { name: 'Wake desk' }));
+    await waitFor(() => expect(button('Waking desk')).toBeDisabled());
+    waking.open();
+    expect(await screen.findByText('Waking desk')).toBeOnTheScreen();
+    expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+    expect(app.getPathname()).toBe('/devices');
+  });
+
+  test('opens the shell of a phone and the screen of a computer', async () => {
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    await list(createDevice({ id: 'desk', os: 'windows' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Open the screen of desk' }));
+    await waitFor(() => expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^rdp:/)));
+    screen.unmount();
+
+    const app = await list(createDevice({ config: { adbPort: 5555 } }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Open the shell of phone' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/shell'));
+  });
+
+  test.each([
+    ['a phone without a port', {}],
+    ['a phone that is off', { online: false, config: { adbPort: 5555 } }],
+    ['a computer that is off and has no address', { os: 'linux', online: false }],
+    ['a server', { os: 'linux' }],
+  ])('shows the controls of %s', async (_, overrides) => {
+    await list(createDevice(overrides));
+    fireEvent.press(await screen.findByRole('button', { name: 'Control phone' }));
+    expect(await screen.findByRole('switch', { name: 'Battery sync' })).toBeOnTheScreen();
+  });
 });
 
 describe('remote desktop', () => {

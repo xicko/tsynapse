@@ -8,7 +8,7 @@ import { Text } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { timeInZone } from '@/time/format-time';
+import { timeHereAndIn } from '@/time/format-time';
 
 import {
   changesOf,
@@ -36,7 +36,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 function nextRunOf({ nextRunAt, timeZone }: Job): string | undefined {
-  return nextRunAt ? `Next run: ${timeInZone(nextRunAt, timeZone, Date.now())}` : undefined;
+  return nextRunAt ? `Next run: ${timeHereAndIn(nextRunAt, timeZone, Date.now())}` : undefined;
 }
 
 function summary({ schedule, timeZone }: JobDraft): string | undefined {

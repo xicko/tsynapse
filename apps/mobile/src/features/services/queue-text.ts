@@ -1,6 +1,6 @@
 import type { ServiceState } from 'tsynapse-native';
 
-import { formatMoment } from '@/features/notifications/sender-text';
+import { clockTime } from '@/time/format-time';
 
 type Queue = Pick<ServiceState, 'waitingNotifications' | 'waitingSince' | 'leftOut'>;
 
@@ -10,7 +10,7 @@ export function waitingText(
 ): string | undefined {
   if (waitingNotifications === 0) return undefined;
   if (waitingNotifications === 1) return '1 notification waits for the hub.';
-  const oldest = waitingSince ? `, the oldest from ${formatMoment(waitingSince, now)}` : '';
+  const oldest = waitingSince ? `, the oldest from ${clockTime(waitingSince, now)}` : '';
   return `${waitingNotifications} notifications wait for the hub${oldest}.`;
 }
 
@@ -20,5 +20,5 @@ export function leftOutText({ leftOut }: Queue, now: number): string | undefined
   const apps = leftOut.map(({ appName, count: ofApp }) => `${appName} ${ofApp}`).join(', ');
   const first = Math.min(...leftOut.map(({ firstAt }) => firstAt));
   const verb = count === 1 ? 'was' : 'were';
-  return `${count} ${verb} left out, because too much waited for too long (${apps}). The first is from ${formatMoment(first, now)}.`;
+  return `${count} ${verb} left out, because too much waited for too long (${apps}). The first is from ${clockTime(first, now)}.`;
 }

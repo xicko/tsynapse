@@ -34,7 +34,7 @@ const open = async () => {
 
 test('opens the history of a job from the list and goes back', async () => {
   const app = await openApp(hub, '/crons');
-  fireEvent.press(await screen.findByRole('button', { name: 'History of Stand up' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Stand up, / }));
   expect(await screen.findByText('By hand · 1.5 s')).toBeOnTheScreen();
   expect(screen.getByText('no device answered')).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/jobs/job-1');
@@ -117,15 +117,66 @@ test('a job that is deleted elsewhere while it is open says that it is gone', as
   expect(await screen.findByText('This job is gone')).toBeOnTheScreen();
 });
 
-test('goes to the list after the job was deleted here', async () => {
+test('tells what the job does and when it runs next, here and in its own zone', async () => {
+  job = createJob({
+    kind: 'health_check',
+    schedule: '*/5 * * * *',
+    timeZone: 'Asia/Tokyo',
+    parameters: { url: 'http://example.com/health' },
+    nextRunAt: '2030-03-10T23:30:00Z',
+    lastRun: createRun({ status: 'failed', message: 'status 503' }),
+  });
+  await openApp(hub, '/jobs/job-1');
+  expect(await screen.findByText('Health check · Every 5 minutes')).toBeOnTheScreen();
+  expect(screen.getByText('http://example.com/health')).toBeOnTheScreen();
+  expect(screen.getByText(/^Next: .* 2030, .*, in \d+ years$/)).toBeOnTheScreen();
+  expect(screen.getByText('status 503')).toBeOnTheScreen();
+});
+
+test('runs a job once and follows it until it ends, without an event', async () => {
+  hub.respond('post', '/jobs/{jobId}/runs', () => {
+    job = createJob({ lastRun: createRun({ status: 'running' }) });
+    return Response.json(createRun({ status: 'running' }), { status: 202 });
+  });
+  await open();
+  const run = button('Run Stand up now');
+  fireEvent.press(run);
+  fireEvent.press(run);
+  expect(await screen.findByText('Stand up started')).toBeOnTheScreen();
+  await waitFor(() => expect(button('Run Stand up now')).toBeDisabled());
+  fireEvent.press(button('Run Stand up now'));
+  expect(hub.countOf('post', '/jobs/{jobId}/runs')).toBe(1);
+  job = createJob({ lastRun: createRun({ status: 'succeeded' }) });
+  await act(() => jest.advanceTimersByTimeAsync(2_500));
+  await waitFor(() => expect(button('Run Stand up now')).toBeEnabled());
+  const settled = hub.countOf('get', '/jobs/{jobId}');
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
+  expect(hub.countOf('get', '/jobs/{jobId}')).toBe(settled);
+});
+
+test.each([
+  [409, 'this job is already running'],
+  [503, 'the hub is stopping'],
+  [404, 'job not found'],
+])('a run that is refused with %i says why', async (status, detail) => {
+  await open();
+  hub.fail('post', '/jobs/{jobId}/runs', status, { detail });
+  fireEvent.press(button('Run Stand up now'));
+  expect(await screen.findByText('Stand up did not start')).toBeOnTheScreen();
+  expect(screen.getByText(detail)).toBeOnTheScreen();
+  await waitFor(() => expect(button('Run Stand up now')).toBeEnabled());
+});
+
+test.each([204, 404])('goes to the list after a deletion that answers %i', async (status) => {
   const app = await open();
   hub.respond('delete', '/jobs/{jobId}', () => {
     hub.fail('get', '/jobs/{jobId}', 404);
     hub.answer('get', '/jobs', { items: [] });
-    return new Response(null, { status: 204 });
+    return new Response(status === 204 ? null : '{"detail":"job not found"}', { status });
   });
   fireEvent.press(button('Delete Stand up'));
   await screen.findByText('Its history goes too.');
+  expect(hub.countOf('delete', '/jobs/{jobId}')).toBe(0);
   fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1) ?? button('Delete'));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
   expect(await screen.findByText('No jobs yet')).toBeOnTheScreen();

@@ -3,12 +3,13 @@ import { Badge } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, XStack } from 'tamagui';
 
+import { shortTime } from '@/time/format-time';
+
 import { sessionHref } from '../agent-routes';
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
 import { SessionState, stateLabel } from '../session-state';
 import { revealHidden } from '../text/plain-text';
-import { timeAgo } from '../time';
 
 const promptPreview = 300;
 
@@ -24,7 +25,7 @@ export function SessionCard({ session, computer, news, now }: SessionCardProps) 
   const place = [computer, folderName(session.directory), providerName(session.provider)].join(
     ' · ',
   );
-  const when = timeAgo(updatedAt, now);
+  const when = shortTime(updatedAt, now);
   return (
     <CardButton
       label={[title, stateLabel(state), place, when, news ? 'new' : ''].filter(Boolean).join(', ')}

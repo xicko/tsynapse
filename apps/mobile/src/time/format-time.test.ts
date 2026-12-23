@@ -1,39 +1,93 @@
-import { exactTime, relativeTime, timeAgo, timeInZone } from './format-time';
+import {
+  clockTime,
+  dayName,
+  exactTime,
+  fullTime,
+  shortTime,
+  timeAgo,
+  timeHereAndIn,
+  timeLeft,
+  timeUntil,
+} from './format-time';
 
-const now = Date.parse('2026-03-10T12:00:00Z');
-const local = (...parts: [number, number, number, number, number, number]) =>
-  new Date(...parts).toISOString();
+type Parts = [year: number, month: number, day: number, hour: number, minute: number];
+
+const local = (...[year, month, day, hour, minute]: Parts) =>
+  new Date(year, month - 1, day, hour, minute, 9).toISOString();
+const now = Date.parse(local(2026, 3, 11, 14, 30));
 
 test.each([
-  ['2026-03-10T11:59:30Z', 'just now'],
-  ['2026-03-10T11:59:00Z', '1 minute ago'],
-  ['2026-03-10T10:30:00Z', '1 hour ago'],
-  ['2026-03-08T12:00:00Z', '2 days ago'],
-  ['2026-02-07T12:00:00Z', '1 month ago'],
-  ['2024-03-09T12:00:00Z', '2 years ago'],
-  ['2026-03-10T12:00:30Z', 'in a moment'],
-  ['2026-03-10T12:05:00Z', 'in 5 minutes'],
-  ['2026-03-12T12:00:00Z', 'in 2 days'],
-])('%s is %s', (at, expected) => {
-  expect(relativeTime(at, now)).toBe(expected);
+  ['right now', local(2026, 3, 11, 14, 30), 'now', '14:30'],
+  ['with a clock that is ahead', local(2026, 3, 11, 14, 37), 'now', '14:37'],
+  ['minutes ago', local(2026, 3, 11, 14, 25), '5 min', '14:25'],
+  ['earlier today', local(2026, 3, 11, 0, 5), '00:05', '00:05'],
+  ['last night', local(2026, 3, 10, 23, 55), 'Tue 23:55', 'Tue 23:55'],
+  ['six days ago', local(2026, 3, 5, 9, 0), 'Thu 09:00', 'Thu 09:00'],
+  ['on the same weekday a week ago', local(2026, 3, 4, 9, 0), '4 Mar', '4 Mar 09:00'],
+  ['in another year', local(2025, 12, 11, 9, 0), '11 Dec 2025', '11 Dec 2025 09:00'],
+])('something %s has one short form and one with its clock', (_, at, short, clock) => {
+  expect(shortTime(at, now)).toBe(short);
+  expect(clockTime(at, now)).toBe(clock);
 });
 
-test('something that happened is never in the future, also when a clock is ahead', () => {
-  expect(timeAgo('2026-03-10T12:07:00Z', now)).toBe('just now');
-  expect(timeAgo('2026-03-10T11:53:00Z', now)).toBe('7 minutes ago');
+test('a few minutes past midnight, the evening before still counts in minutes', () => {
+  expect(shortTime(local(2026, 3, 10, 23, 50), Date.parse(local(2026, 3, 11, 0, 5)))).toBe(
+    '15 min',
+  );
 });
 
-test('shows the year only when it is not this one', () => {
-  expect(exactTime(local(2026, 0, 5, 7, 8, 9), now)).toBe('01/05 - 07:08:09');
-  expect(exactTime(local(2025, 11, 31, 23, 0, 0), now)).toBe('2025/12/31 - 23:00:00');
+test.each([
+  [local(2026, 3, 11, 14, 37), 'just now'],
+  [local(2026, 3, 11, 14, 29), '1 min ago'],
+  [local(2026, 3, 11, 12, 0), '2 h ago'],
+  [local(2026, 3, 9, 14, 30), '2 days ago'],
+  [local(2026, 2, 7, 14, 30), '1 month ago'],
+  [local(2024, 3, 9, 14, 30), '2 years ago'],
+])('%s was %s', (at, expected) => {
+  expect(timeAgo(at, now)).toBe(expected);
 });
 
-test('tells a time in the zone of the job and names that zone', () => {
-  const shown = timeInZone('2026-03-10T23:30:00Z', 'Asia/Tokyo', now);
-  expect(shown).toMatch(/11.*08:30.*\(Asia\/Tokyo\)$/);
-  expect(timeInZone('2026-03-10T00:15:00Z', 'UTC', now)).toMatch(/00:15/);
+test.each([
+  [-1_000, 'now'],
+  [30_000, 'in less than a minute'],
+  [5 * 60_000 - 1, 'in 5 min'],
+  [3 * 3_600_000, 'in 3 h'],
+  [7 * 24 * 3_600_000 - 60_000, 'in 7 days'],
+])('%i ms ahead is %s', (ahead, expected) => {
+  expect(timeUntil(new Date(now + ahead).toISOString(), now)).toBe(expected);
 });
 
-test('falls back to UTC for a zone that this device does not know', () => {
-  expect(timeInZone('2026-03-10T23:30:00Z', 'Moon/Base', now)).toMatch(/23:30.*\(UTC\)$/);
+test.each([
+  [10 * 60_000, '10:00'],
+  [9_200, '0:10'],
+  [0, undefined],
+  [-3_600_000, undefined],
+])('%i ms before the end there is %s left', (ahead, expected) => {
+  expect(timeLeft(new Date(now + ahead).toISOString(), now)).toBe(expected);
+});
+
+test('details give the weekday and the date, and the year only when it is not this one', () => {
+  expect(fullTime(local(2026, 1, 5, 7, 8), now)).toBe('Mon 5 Jan, 07:08');
+  expect(fullTime(local(2025, 12, 31, 23, 0), now)).toBe('Wed 31 Dec 2025, 23:00');
+  expect(exactTime(local(2026, 1, 5, 7, 8), now)).toBe('Mon 5 Jan, 07:08:09');
+});
+
+test.each([
+  [local(2026, 3, 11, 14, 37), 'Today'],
+  [local(2026, 3, 11, 0, 0), 'Today'],
+  [local(2026, 3, 10, 23, 59), 'Yesterday'],
+  [local(2026, 3, 9, 23, 59), 'Mon 9 Mar'],
+  [local(2025, 12, 31, 12, 0), 'Wed 31 Dec 2025'],
+])('%s belongs to the day %s', (at, day) => {
+  expect(dayName(at, now)).toBe(day);
+});
+
+test('a time in another zone is told for here first', () => {
+  const at = '2026-03-10T23:30:00Z';
+  const here = fullTime(at, now);
+  const zones = ['Asia/Tokyo', 'America/New_York'].map((zone) => timeHereAndIn(at, zone, now));
+  expect(zones).toContainEqual(expect.stringMatching(/ \((08:30 in Asia\/Tokyo|19:30 in .*)\)$/));
+  expect(zones.every((shown) => shown.startsWith(here))).toBe(true);
+  expect(timeHereAndIn(at, 'Moon/Base', now)).toBe(here);
+  expect(timeHereAndIn(at, Intl.DateTimeFormat().resolvedOptions().timeZone, now)).toBe(here);
 });

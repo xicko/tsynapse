@@ -2,7 +2,7 @@ import { Info } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
-import { useNow } from '@/features/devices/use-now';
+import { useNow } from '@/time/use-now';
 
 import { openScreen } from './open-screen';
 import { OneTimeCodes } from './one-time-codes';

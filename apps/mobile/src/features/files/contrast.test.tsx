@@ -5,7 +5,7 @@ import { paintedText } from '@/testing/painted-text';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { FileCard } from './file-card';
+import { FileListRow } from './file-list-row';
 import { FileSpace } from './file-space';
 import { contentOf } from './testing/content';
 import { FakeFiles } from './testing/fake-files';
@@ -46,7 +46,7 @@ test.each([
     hub,
     <>
       <FileSpace />
-      <FileCard file={file} now={now} />
+      <FileListRow file={file} now={now} />
       {phases.map((phase) => (
         <TransferRow key={phase.name} transfer={transferIn(phase)} now={now} />
       ))}
@@ -55,7 +55,7 @@ test.each([
   await screen.findByText('10 GB free of 100 GB');
   const texts = paintedText(background);
   expect(texts.map(({ text }) => text)).toEqual(
-    expect.arrayContaining(['Expires in 1 minute', 'Uploading, 5 B of 10 B', 'The hub is full.']),
+    expect.arrayContaining(['1 min left', 'Uploading, 5 B of 10 B', 'The hub is full.']),
   );
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
 });

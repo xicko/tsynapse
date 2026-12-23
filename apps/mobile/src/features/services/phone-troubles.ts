@@ -1,6 +1,6 @@
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
-import { formatMoment } from '@/features/notifications/sender-text';
+import { clockTime } from '@/time/format-time';
 
 const longWait = 15 * 60_000;
 
@@ -29,7 +29,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
   if (waiting > 0 && waitingSince !== null && now - waitingSince > longWait) {
     troubles.push({
       kind: 'waiting',
-      title: `${waiting} ${waiting === 1 ? 'notification waits' : 'notifications wait'} since ${formatMoment(waitingSince, now)}`,
+      title: `${waiting} ${waiting === 1 ? 'notification waits' : 'notifications wait'} since ${clockTime(waitingSince, now)}`,
       reason: 'The phone tries again by itself.',
       action: 'Send now',
       repair: (services) => {

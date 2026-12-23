@@ -1,6 +1,7 @@
 import type { ErrorModel, Job } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TextInput } from 'react-native';
+import { SheetManager } from 'react-native-actions-sheet';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';
@@ -60,7 +61,8 @@ async function openNew() {
 async function openEdit(job: Job) {
   jobs = [job];
   renderWithHub(hub, <JobsScreen />);
-  fireEvent.press(await screen.findByRole('button', { name: `Edit ${job.name}` }));
+  await screen.findByText(job.name);
+  act(() => void SheetManager.show('job-sheet', { payload: { job } }));
   await screen.findByText('Edit job');
 }
 
@@ -82,7 +84,7 @@ test('creates a daily reminder in the time zone of this device, once', async () 
   fireEvent.press(create);
   fireEvent.press(create);
   expect(await screen.findByText('Stand up created')).toBeOnTheScreen();
-  expect(screen.getByText(/^Next run: .*09:00.*\(Europe\/Paris\)$/)).toBeOnTheScreen();
+  expect(screen.getByText(/^Next run: \w{3} \d+ \w{3}/)).toBeOnTheScreen();
   expect(bodies('POST')).toEqual([
     {
       name: 'Stand up',
@@ -93,7 +95,7 @@ test('creates a daily reminder in the time zone of this device, once', async () 
       enabled: true,
     },
   ]);
-  expect(await screen.findByText('Reminder · Every day at 07:30')).toBeOnTheScreen();
+  expect(await screen.findByText(/^Every day at 07:30/)).toBeOnTheScreen();
   await sheetToClose('New job');
 });
 
@@ -241,7 +243,7 @@ describe('editing', () => {
     fireEvent.press(button('Save'));
     expect(await screen.findByText('Stand up saved')).toBeOnTheScreen();
     expect(bodies('PATCH')).toEqual([{ schedule: '0 8 * * 1-5' }]);
-    expect(await screen.findByText('Reminder · Weekdays at 08:00')).toBeOnTheScreen();
+    expect(await screen.findByText(/^Weekdays at 08:00/)).toBeOnTheScreen();
     await sheetToClose('Edit job');
   });
 

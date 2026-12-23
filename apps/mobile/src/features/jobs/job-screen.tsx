@@ -3,8 +3,8 @@ import { Button, EmptyState } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
-import { useNow } from '@/features/devices/use-now';
 import { QueryView } from '@/queries/query-view';
+import { useNow } from '@/time/use-now';
 
 import { JobCard } from './job-card';
 import { JobRuns } from './job-runs';

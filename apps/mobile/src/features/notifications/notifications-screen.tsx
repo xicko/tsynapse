@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
-import { useNow } from '@/features/devices/use-now';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useNow } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
 import { filterQuery, noFilter } from './notification-filter';

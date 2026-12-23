@@ -9,11 +9,11 @@ import { useHub } from '@/hub/hub-session';
 import { ListFooter } from '@/queries/query-list';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
+import { useNow } from '@/time/use-now';
 
 import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { useComputers } from '../use-computers';
-import { useNow } from '../use-now';
 
 import { overviewRows, type OverviewRow } from './overview-rows';
 import { useSeenStore } from './seen-store';

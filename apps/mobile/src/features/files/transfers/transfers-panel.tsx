@@ -1,7 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { ScrollView, YStack } from 'tamagui';
 
-import { useNow } from '../use-now';
+import { useNow } from '@/time/use-now';
+
 import { TransferRow } from './transfer-row';
 import { useTransfers } from './use-transfers';
 
