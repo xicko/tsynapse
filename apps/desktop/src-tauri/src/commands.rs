@@ -8,6 +8,7 @@ use crate::{
     address::hub_address,
     comeback::Comeback,
     desktop::{Desktop, View},
+    errand::Errands,
     error::{Error, Result},
     mirror,
     node::FoundHub,
@@ -23,6 +24,11 @@ type App<'a> = State<'a, Arc<Desktop>>;
 #[tauri::command]
 pub fn watch(desktop: App<'_>, watcher: Channel<View>) {
     desktop.watch(watcher);
+}
+
+#[tauri::command]
+pub fn listen(errands: State<'_, Errands>, page: Channel<String>) {
+    errands.listen(page);
 }
 
 #[tauri::command]

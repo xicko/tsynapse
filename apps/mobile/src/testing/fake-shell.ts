@@ -6,12 +6,13 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import initialState from './desktop-state.json';
 
 type Listener = (state: DesktopState) => void;
-type ActionName = Exclude<keyof DesktopShell, 'watch' | 'findHubs' | 'checkForUpdate'>;
+type ActionName = Exclude<keyof DesktopShell, 'watch' | 'listen' | 'findHubs' | 'checkForUpdate'>;
 
 const firstState = initialState as DesktopState;
 let state = firstState;
 let listener: Listener | undefined;
 let shell: DesktopShell | undefined;
+let sendErrand: ((id: string) => void) | undefined;
 
 function show(change: Partial<DesktopState>): Promise<void> {
   state = { ...state, ...change };
@@ -24,6 +25,10 @@ function createShell(): jest.Mocked<DesktopShell> {
     watch: jest.fn((onState: Listener) => {
       listener = onState;
       return show({});
+    }),
+    listen: jest.fn((errand: (id: string) => void) => {
+      sendErrand = errand;
+      return Promise.resolve();
     }),
     findHubs: jest.fn(() => Promise.resolve([])),
     setHub: jest.fn((hub: string | null) => show({ hub })),
@@ -69,6 +74,11 @@ export function installFakeShell() {
     leave: () => {
       shell = undefined;
     },
+    send: (errand: string) =>
+      act(async () => {
+        sendErrand?.(errand);
+        await Promise.resolve();
+      }),
     show: (change: Partial<DesktopState>) =>
       act(async () => {
         await show(change);

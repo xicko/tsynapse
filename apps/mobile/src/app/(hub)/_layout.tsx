@@ -18,6 +18,7 @@ import { AppShortcuts } from '@/keyboard/app-shortcuts';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
 import { WithSidebar } from '@/navigation/with-sidebar';
+import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
@@ -87,6 +88,7 @@ export default function HubLayout() {
             <AppSheets />
             <PaletteHost />
             <AppShortcuts />
+            <Errands />
             <PhoneServices />
             <OwnBattery />
           </SheetProvider>

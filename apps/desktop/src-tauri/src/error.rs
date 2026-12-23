@@ -32,6 +32,8 @@ pub enum Error {
     Open(#[from] tauri_plugin_opener::Error),
     #[error("{0}")]
     Mirror(&'static str),
+    #[error("the list of the menu cannot be read: {0}")]
+    Menu(#[from] serde_json::Error),
     #[error("the search for a hub failed: {0}")]
     Search(String),
     #[error("this version cannot update itself")]

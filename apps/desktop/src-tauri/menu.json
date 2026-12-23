@@ -1,0 +1,84 @@
+{
+  "settings": {
+    "id": "page settings",
+    "title": "Settings…",
+    "key": ","
+  },
+  "new": [
+    {
+      "id": "start agent",
+      "title": "Start an Agent…"
+    },
+    {
+      "id": "upload",
+      "title": "Upload Files…"
+    },
+    {
+      "id": "new job",
+      "title": "New Schedule…"
+    }
+  ],
+  "view": [
+    {
+      "id": "search",
+      "title": "Search…",
+      "key": "K"
+    },
+    {
+      "id": "sidebar",
+      "title": "Show or Hide Names in Sidebar",
+      "key": "B"
+    }
+  ],
+  "pages": [
+    {
+      "id": "page devices",
+      "title": "Devices",
+      "key": "1"
+    },
+    {
+      "id": "page notifications",
+      "title": "Notifications",
+      "key": "2"
+    },
+    {
+      "id": "page agents",
+      "title": "Agents",
+      "key": "3"
+    },
+    {
+      "id": "page message",
+      "title": "Notes",
+      "key": "4"
+    },
+    {
+      "id": "page storage",
+      "title": "Files",
+      "key": "5"
+    },
+    {
+      "id": "page terminal",
+      "title": "Terminals",
+      "key": "6"
+    },
+    {
+      "id": "page shell",
+      "title": "Phone control",
+      "key": "7"
+    },
+    {
+      "id": "page crons",
+      "title": "Schedules",
+      "key": "8"
+    },
+    {
+      "id": "page nodes",
+      "title": "Computers",
+      "key": "9"
+    }
+  ],
+  "help": {
+    "id": "shortcuts",
+    "title": "Keyboard Shortcuts"
+  }
+}

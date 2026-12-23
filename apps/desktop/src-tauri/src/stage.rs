@@ -12,6 +12,7 @@ use tokio::{
 use crate::{
     desktop::Desktop,
     downloads::Downloads,
+    errand::Errands,
     error::Result,
     page::Stage,
     window::{LABEL, bring_forward, create},
@@ -103,6 +104,7 @@ impl Stage for MainWindow {
         };
         self.left_at(window.url().ok());
         self.desktop.forget_page();
+        self.app.state::<Errands>().forget_page();
         if let Err(error) = window.destroy() {
             log::error!("the page could not be closed: {error}");
             return;

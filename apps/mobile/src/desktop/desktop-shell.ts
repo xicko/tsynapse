@@ -50,6 +50,7 @@ export type FoundHub = {
 
 export type DesktopShell = {
   readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
+  readonly listen: (onErrand: (id: string) => void) => Promise<void>;
   readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;

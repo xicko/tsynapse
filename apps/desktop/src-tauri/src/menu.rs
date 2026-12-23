@@ -1,0 +1,116 @@
+use tauri::{
+    AppHandle, Manager, Wry,
+    menu::{MenuEvent, MenuItem, MenuItemBuilder},
+};
+
+use crate::{
+    errand::{Errand, Errands},
+    error::Result,
+    window,
+};
+
+pub const OPEN: &str = "open";
+pub const QUIT: &str = "quit";
+const RELOAD: &str = "reload";
+
+pub fn item(app: &AppHandle, errand: &Errand, with_keys: bool) -> Result<MenuItem<Wry>> {
+    let mut item = MenuItemBuilder::with_id(&errand.id, &errand.title);
+    if let Some(key) = errand.key.as_ref().filter(|_| with_keys) {
+        item = item.accelerator(format!("CmdOrCtrl+{key}"));
+    }
+    Ok(item.build(app)?)
+}
+
+pub fn choose(app: &AppHandle, event: MenuEvent) {
+    match event.id().as_ref() {
+        OPEN => window::show(app),
+        QUIT => app.exit(0),
+        RELOAD => window::reload(app),
+        id => {
+            let errands = app.state::<Errands>();
+            if errands.knows(id) {
+                window::show(app);
+                errands.send(id);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn create(app: &AppHandle) -> Result<()> {
+    use tauri::menu::{
+        AboutMetadata, HELP_SUBMENU_ID, MenuBuilder, SubmenuBuilder, WINDOW_SUBMENU_ID,
+    };
+
+    let errands = app.state::<Errands>();
+    let list = &errands.menu;
+    let about = AboutMetadata {
+        name: Some(app.package_info().name.clone()),
+        version: Some(app.package_info().version.to_string()),
+        ..AboutMetadata::default()
+    };
+    let program = SubmenuBuilder::new(app, &app.package_info().name)
+        .about(Some(about))
+        .separator()
+        .item(&item(app, &list.settings, true)?)
+        .separator()
+        .services()
+        .separator()
+        .hide()
+        .hide_others()
+        .show_all()
+        .separator()
+        .quit()
+        .build()?;
+    let mut file = SubmenuBuilder::new(app, "File");
+    for new in &list.new {
+        file = file.item(&item(app, new, true)?);
+    }
+    let edit = SubmenuBuilder::new(app, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .select_all()
+        .build()?;
+    let mut view = SubmenuBuilder::new(app, "View");
+    for part in &list.view {
+        view = view.item(&item(app, part, true)?);
+    }
+    let reload = MenuItemBuilder::with_id(RELOAD, "Reload")
+        .accelerator("CmdOrCtrl+R")
+        .build(app)?;
+    let mut pages = SubmenuBuilder::new(app, "Go");
+    for page in &list.pages {
+        pages = pages.item(&item(app, page, true)?);
+    }
+    let windows = SubmenuBuilder::with_id(app, WINDOW_SUBMENU_ID, "Window")
+        .minimize()
+        .maximize()
+        .separator()
+        .bring_all_to_front()
+        .build()?;
+    let help = SubmenuBuilder::with_id(app, HELP_SUBMENU_ID, "Help")
+        .item(&item(app, &list.help, true)?)
+        .build()?;
+    let menu = MenuBuilder::new(app)
+        .item(&program)
+        .item(&file.separator().close_window().build()?)
+        .item(&edit)
+        .item(
+            &view
+                .separator()
+                .item(&reload)
+                .separator()
+                .fullscreen()
+                .build()?,
+        )
+        .item(&pages.build()?)
+        .item(&windows)
+        .item(&help)
+        .build()?;
+    app.set_menu(menu)?;
+    Ok(())
+}

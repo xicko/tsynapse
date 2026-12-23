@@ -1,21 +1,29 @@
 use tauri::{
-    AppHandle, include_image,
-    menu::{MenuBuilder, MenuEvent, MenuItemBuilder},
+    AppHandle, Manager, include_image,
+    menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
 
-use crate::{error::Result, window};
+use crate::{
+    errand::Errands,
+    error::Result,
+    menu::{OPEN, QUIT, item},
+    window,
+};
 
 const ICON: &str = "tray";
-const OPEN: &str = "open";
-const QUIT: &str = "quit";
 
 pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     let open = MenuItemBuilder::with_id(OPEN, "Open tsynapse").build(app)?;
     let quit = MenuItemBuilder::with_id(QUIT, "Quit tsynapse").build(app)?;
-    let menu = MenuBuilder::new(app)
-        .item(&open)
+    let mut menu = MenuBuilder::new(app).item(&open).separator();
+    let errands = app.state::<Errands>();
+    for new in &errands.menu.new {
+        menu = menu.item(&item(app, new, false)?);
+    }
+    let menu = menu
         .separator()
+        .item(&item(app, &errands.menu.settings, false)?)
         .item(&quit)
         .build()?;
     let builder = if cfg!(target_os = "macos") {
@@ -27,7 +35,6 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
         .tooltip("tsynapse")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
-        .on_menu_event(choose)
         .on_tray_icon_event(click)
         .build(app)?
         .set_visible(visible)?;
@@ -39,14 +46,6 @@ pub fn set_visible(app: &AppHandle, visible: bool) -> Result<()> {
         icon.set_visible(visible)?;
     }
     Ok(())
-}
-
-fn choose(app: &AppHandle, event: MenuEvent) {
-    match event.id().as_ref() {
-        OPEN => window::show(app),
-        QUIT => app.exit(0),
-        _ => {}
-    }
 }
 
 fn click(icon: &TrayIcon, event: TrayIconEvent) {

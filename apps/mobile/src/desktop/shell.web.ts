@@ -15,6 +15,7 @@ async function call<Result = void>(
 
 const shell: DesktopShell = {
   watch: (onState) => call('watch', { watcher: new Channel<DesktopState>(onState) }),
+  listen: (onErrand) => call('listen', { page: new Channel<string>(onErrand) }),
   findHubs: () => call<readonly FoundHub[]>('find_hubs'),
   setHub: (address) => call('set_hub', { address }),
   setTheme: (theme) => call('set_theme', { theme }),

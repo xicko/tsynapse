@@ -3,7 +3,9 @@ mod comeback;
 mod commands;
 mod desktop;
 mod downloads;
+mod errand;
 mod error;
+mod menu;
 mod mirror;
 mod node;
 mod notify;
@@ -34,6 +36,7 @@ use crate::{
     comeback::Comeback,
     desktop::{Desktop, Setup},
     downloads::Downloads,
+    errand::Errands,
     page::Page,
     permission::Questions,
     settings::SettingsFile,
@@ -100,6 +103,7 @@ fn run() -> tauri::Result<()> {
     builder
         .invoke_handler(tauri::generate_handler![
             commands::watch,
+            commands::listen,
             commands::find_hubs,
             commands::set_hub,
             commands::set_theme,
@@ -143,7 +147,11 @@ fn set_up(app: &App) -> error::Result<()> {
     app.manage(comeback);
     app.manage(Questions::default());
     app.manage(Downloads::default());
+    app.manage(Errands::load()?);
     app.manage(Page::new(MainWindow::new(app.clone(), desktop)));
+    app.on_menu_event(menu::choose);
+    #[cfg(target_os = "macos")]
+    menu::create(app)?;
     tray::create(app, settings.tray)?;
     if comes_back || !window::starts_hidden(env::args_os()) {
         let window = window::create(app, settings.theme, None)?;
