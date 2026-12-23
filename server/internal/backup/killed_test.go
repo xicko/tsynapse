@@ -2,9 +2,11 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -124,5 +126,44 @@ func (p keptPlace) wantEveryBackupWhole(t *testing.T) {
 	}
 	if damaged, err := p.vault.ExamineContents(t.Context(), always); err != nil || len(damaged) > 0 {
 		t.Fatalf("damaged %q, %v", damaged, err)
+	}
+}
+
+func TestAListNeverMissesABackupThatReplacesAnother(t *testing.T) {
+	t.Parallel()
+	directory := t.TempDir()
+	vault := openVault(t, directory)
+	put := func(number int) error {
+		return os.WriteFile(filepath.Join(directory, nameOf(night(number), "")), nil, entryMode)
+	}
+	if err := put(0); err != nil {
+		t.Fatal(err)
+	}
+	replaced := make(chan error, 1)
+	go func() {
+		var err error
+		for number := 0; number < 400 && err == nil; number++ {
+			err = errors.Join(put(number+1), os.Remove(filepath.Join(directory, nameOf(night(number), ""))))
+			time.Sleep(500 * time.Microsecond)
+		}
+		replaced <- err
+	}()
+	missed := 0
+	for {
+		kept, err := vault.List(night(0))
+		if err != nil {
+			t.Error(err)
+		}
+		if len(kept) == 0 {
+			missed++
+		}
+		select {
+		case err := <-replaced:
+			if err != nil || missed > 0 {
+				t.Fatalf("%d lists were empty, %v", missed, err)
+			}
+			return
+		default:
+		}
 	}
 }

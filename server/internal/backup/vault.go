@@ -26,10 +26,13 @@ const (
 	nameTime     = "2006-01-02T150405Z"
 	wrongClock   = 24 * time.Hour
 	BeforeUpdate = "before-update"
+
+	looks = 20
 )
 
 var (
-	ErrUnknown = errors.New("there is no backup with this name")
+	ErrUnknown  = errors.New("there is no backup with this name")
+	errReplaced = errors.New("backups come and go too fast to count them")
 
 	nameShape   = regexp.MustCompile(`^tsynapse-(\d{4}-\d{2}-\d{2}T\d{6}Z)(?:-([a-z]+(?:-[a-z]+)*))?\.tar$`)
 	reasonShape = regexp.MustCompile(`^([a-z]+(-[a-z]+)*)?$`)
@@ -113,25 +116,15 @@ func IsName(name string) bool {
 }
 
 func (v *Vault) List(now time.Time) ([]Kept, error) {
-	entries, err := fs.ReadDir(v.folder.FS(), ".")
+	kept, err := v.look()
+	for range looks {
+		if !errors.Is(err, errReplaced) {
+			break
+		}
+		kept, err = v.look()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("list the backups: %w", err)
-	}
-	var kept []Kept
-	for _, entry := range entries {
-		described, isBackup := describeName(entry.Name())
-		if !isBackup || !entry.Type().IsRegular() {
-			continue
-		}
-		information, err := entry.Info()
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("measure a backup: %w", err)
-		}
-		described.Size = information.Size()
-		kept = append(kept, described)
 	}
 	slices.SortFunc(kept, func(a, b Kept) int {
 		if order := b.orderAt(now).Compare(a.orderAt(now)); order != 0 {
@@ -140,6 +133,42 @@ func (v *Vault) List(now time.Time) ([]Kept, error) {
 		return strings.Compare(b.Name, a.Name)
 	})
 	return kept, nil
+}
+
+func (v *Vault) look() ([]Kept, error) {
+	names, err := v.names()
+	if err != nil {
+		return nil, err
+	}
+	var kept []Kept
+	for _, name := range names {
+		described, isBackup := describeName(name)
+		if !isBackup {
+			continue
+		}
+		information, err := v.folder.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, errReplaced
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !information.Mode().IsRegular() {
+			continue
+		}
+		described.Size = information.Size()
+		kept = append(kept, described)
+	}
+	return kept, nil
+}
+
+func (v *Vault) names() ([]string, error) {
+	folder, err := v.folder.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	defer folder.Close()
+	return folder.Readdirnames(-1)
 }
 
 func (k Kept) orderAt(now time.Time) time.Time {
