@@ -59,7 +59,9 @@
         "expo-local-authentication",
         { "faceIDPermission": "Allow tsynapse to use Face ID to unlock the app." }
       ],
-      "./modules/tsynapse-native/app.plugin.js"
+      "./modules/tsynapse-native/app.plugin.js",
+      "expo-image",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

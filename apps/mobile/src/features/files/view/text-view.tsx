@@ -1,0 +1,62 @@
+import type { File as HubFile } from '@tsynapse/api';
+import { useQuery } from '@tanstack/react-query';
+import { Button, LoadingState } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Platform } from 'react-native';
+import { Text, YStack } from 'tamagui';
+
+import { useHub } from '@/hub/hub-session';
+
+import { formatBytes } from '../file-facts';
+import { fileKeys } from '../keys';
+import { NotShown } from './not-shown';
+
+const mostRead = 64_000;
+const firstLines = 16;
+const firstLetters = 3_000;
+const monospace = Platform.select({
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace',
+});
+
+const beginningOf = (text: string) =>
+  text.split('\n', firstLines).join('\n').slice(0, firstLetters);
+
+export function TextView({ file }: { readonly file: HubFile }) {
+  const { api } = useHub();
+  const [whole, setWhole] = useState(false);
+  const { data, error, refetch } = useQuery({
+    queryKey: fileKeys.text(file.id),
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const { data: bytes } = await api.GET('/files/{fileId}/view', {
+        params: { path: { fileId: file.id }, header: { Range: `bytes=0-${mostRead - 1}` } },
+        parseAs: 'arrayBuffer',
+        signal,
+      });
+      return new TextDecoder().decode(bytes ?? new ArrayBuffer(0));
+    },
+  });
+  if (error) return <NotShown what="text" onRetry={() => void refetch()} />;
+  if (data === undefined) return <LoadingState message="Loading the text…" />;
+  const beginning = beginningOf(data);
+  const cut = file.sizeBytes > mostRead;
+  return (
+    <YStack gap="$2" items="flex-start">
+      <YStack self="stretch" bg="$field" rounded="$5" p="$3">
+        <Text select="text" fontSize="$2" wordWrap="break-word" style={{ fontFamily: monospace }}>
+          {whole ? data : beginning}
+        </Text>
+      </YStack>
+      {whole || beginning === data ? null : (
+        <Button onPress={() => setWhole(true)}>Show more</Button>
+      )}
+      {whole && cut ? (
+        <Text fontSize="$2" color="$textMuted">
+          {`These are the first ${formatBytes(mostRead)}. Download the file to see the rest.`}
+        </Text>
+      ) : null}
+    </YStack>
+  );
+}

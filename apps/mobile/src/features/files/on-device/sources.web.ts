@@ -2,6 +2,7 @@ import { getDocumentAsync } from 'expo-document-picker';
 
 import { digestOf, readPiece } from './digest.web';
 import type { NamedFile } from './dropped-files';
+import { thumbnailOf } from './thumbnail.web';
 import type { ChosenFile, UploadSource } from './types';
 
 type ChooseOptions = { readonly multiple: boolean };
@@ -37,6 +38,7 @@ export function findSource(transferId: string): UploadSource | undefined {
   return {
     read: (start, end) => readPiece(file, start, end),
     digest: (options) => digestOf(file, options),
+    thumbnail: () => thumbnailOf(file),
   };
 }
 

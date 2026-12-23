@@ -8,6 +8,7 @@ export type DigestOptions = {
 export type UploadSource = {
   readonly read: (start: number, end: number) => Promise<Uint8Array<ArrayBuffer>>;
   readonly digest: (options: DigestOptions) => Promise<string>;
+  readonly thumbnail?: () => Promise<Blob | undefined>;
 };
 
 export type ChosenFile = {

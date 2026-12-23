@@ -5,6 +5,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { throwIfAborted } from '../on-device/aborted';
 import type { UploadSource } from '../on-device/types';
+import { addThumbnail } from './add-thumbnail';
 import { knownHash, type CheckSource } from './check-source';
 import { openUpload } from './open-upload';
 import { untilAnswered, type Patience } from './patience';
@@ -68,5 +69,8 @@ export async function sendUpload(options: SendUpload): Promise<void> {
   if (!source) throw new FileNeededError();
   await knownHash(options, source);
   show({ name: 'moving' });
-  await sendFrom(source, await begin());
+  const reached = await begin();
+  if (reached.offset === 0) await addThumbnail(api, reached.uploadId, source, signal);
+  throwIfAborted(signal);
+  await sendFrom(source, reached);
 }

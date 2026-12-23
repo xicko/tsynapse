@@ -8,9 +8,11 @@ import {
   FileText,
   FileVideo,
 } from '@tamagui/lucide-icons';
+import { useState } from 'react';
 import { View } from 'tamagui';
 
 import { kindOf } from './file-kind';
+import { Picture } from './view/picture';
 
 export const badgeSize = 40;
 
@@ -29,9 +31,11 @@ const badges = {
 type FileBadgeProps = {
   readonly name: string;
   readonly mediaType?: string | undefined;
+  readonly picture?: string | undefined;
 };
 
-export function FileBadge({ name, mediaType }: FileBadgeProps) {
+export function FileBadge({ name, mediaType, picture }: FileBadgeProps) {
+  const [failed, setFailed] = useState<string>();
   const { icon: Icon, color, bg } = badges[kindOf(name, mediaType)];
   return (
     <View
@@ -40,10 +44,14 @@ export function FileBadge({ name, mediaType }: FileBadgeProps) {
       shrink={0}
       bg={bg}
       rounded="$3"
+      overflow="hidden"
       items="center"
       justify="center"
     >
       <Icon size={20} color={color} />
+      {picture && picture !== failed ? (
+        <Picture address={picture} label="" fit="cover" onFailed={() => setFailed(picture)} />
+      ) : null}
     </View>
   );
 }

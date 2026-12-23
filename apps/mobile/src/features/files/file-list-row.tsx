@@ -5,10 +5,11 @@ import { Text } from 'tamagui';
 import type { Selection } from '@/selection/use-selection';
 import { shortTime, timeAgo } from '@/time/format-time';
 
-import { badgeSize, FileBadge } from './file-badge';
+import { badgeSize } from './file-badge';
 import { deliveryOf, expiresSoon, expiryOf, formatBytes, timeLeftOf } from './file-facts';
 import { useDeviceName } from './files-queries';
 import { openFile, useFileMenu } from './use-file-menu';
+import { FileThumbnail } from './view/file-thumbnail';
 
 type FileListRowProps = {
   readonly file: HubFile;
@@ -19,7 +20,7 @@ type FileListRowProps = {
 };
 
 export function FileListRow({ file, now, shown, selection, selectionActions }: FileListRowProps) {
-  const { id, name, mediaType, sizeBytes, createdAt } = file;
+  const { id, name, sizeBytes, createdAt } = file;
   const from = useDeviceName(file.deviceId);
   const delivery = deliveryOf(file, useDeviceName(file.recipientId));
   const size = formatBytes(sizeBytes);
@@ -33,9 +34,7 @@ export function FileListRow({ file, now, shown, selection, selectionActions }: F
       titleLines={1}
       detail={[size, from, shortTime(createdAt, now), delivery].filter(Boolean).join(' · ')}
       label={[name, ...facts].filter(Boolean).join(', ')}
-      leading={
-        chosen ? <ChosenMark size={badgeSize} /> : <FileBadge name={name} mediaType={mediaType} />
-      }
+      leading={chosen ? <ChosenMark size={badgeSize} /> : <FileThumbnail file={file} />}
       trailing={
         left ? (
           <Text fontSize="$2" color={expiresSoon(file, now) ? '$warningText' : '$textMuted'}>

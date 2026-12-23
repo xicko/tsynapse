@@ -17,6 +17,7 @@ import { isGone } from './transfers/problems';
 import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
 import { useDownloadWithBrowser, useFileRemoval } from './use-file-menu';
+import { FileView } from './view/file-view';
 
 function Fact({ label, value }: { readonly label: string; readonly value: string | undefined }) {
   if (!value) return null;
@@ -122,6 +123,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
   return (
     <YStack gap="$4" pb="$2">
       <FileRow name={name} mediaType={mediaType} detail={formatBytes(sizeBytes)} whole />
+      <FileView key={file.id} file={file} inRow={inRow} />
       <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
         {downloadStore ? (
           <PhoneDownload file={file} onStarted={onStarted} />
