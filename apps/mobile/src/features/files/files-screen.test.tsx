@@ -58,6 +58,12 @@ describe('the list', () => {
     ).toHaveAccessibilityValue({ min: 0, max: 100, now: 90 });
   });
 
+  test('says how much unfinished uploads hold', async () => {
+    files.unfinishedBytes = 3 * 1024 ** 3;
+    renderWithHub(hub, <FilesScreen />);
+    expect(await screen.findByText('Files: 0 B · Unfinished: 3 GB')).toBeOnTheScreen();
+  });
+
   test('explains an empty hub', async () => {
     renderWithHub(hub, <FilesScreen />);
     expect(await screen.findByText('No files yet')).toBeOnTheScreen();

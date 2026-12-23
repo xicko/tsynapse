@@ -16,7 +16,8 @@ export function FileSpace() {
       </Text>
     );
   }
-  const { usedBytes, availableBytes, totalBytes } = data;
+  const { usedBytes, availableBytes, totalBytes, unfinishedBytes } = data;
+  const unfinished = unfinishedBytes ? ` · Unfinished: ${formatBytes(unfinishedBytes)}` : '';
   const percent = percentOf(totalBytes - availableBytes, totalBytes);
   return (
     <YStack gap="$2">
@@ -25,7 +26,7 @@ export function FileSpace() {
           {`${formatBytes(availableBytes)} free of ${formatBytes(totalBytes)}`}
         </Text>
         <Text fontSize="$2" color="$textMuted">
-          {`Files: ${formatBytes(usedBytes)}`}
+          {`Files: ${formatBytes(usedBytes)}${unfinished}`}
         </Text>
       </XStack>
       <ProgressBar label="Used space on the hub" percent={percent} quiet />
