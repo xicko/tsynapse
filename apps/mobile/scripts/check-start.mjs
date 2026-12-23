@@ -23,7 +23,7 @@ function answer({ url }, response) {
   const { pathname } = new URL(url, 'http://hub.test');
   if (pathname.startsWith('/api/')) {
     response.setHeader('Content-Type', 'application/json');
-    response.end(JSON.stringify({ items: [], alertsEnabled: true, wakeEnabled: true }));
+    response.end(JSON.stringify({ items: [], kinds: [], alertsEnabled: true, wakeEnabled: true }));
     return;
   }
   const asked = join(root, pathname);
