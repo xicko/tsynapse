@@ -133,7 +133,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 	const ask = `WITH session AS (
 		INSERT INTO agent_sessions (node_id, provider, directory, title, prompt, approval_policy, state, created_by)
 		VALUES ('nDESK1CNTRL', 'claude', '/work', 'Tests', 'Fix them', 'ask', 'waiting', 'me@example.com') RETURNING id
-	) INSERT INTO agent_approvals (session_id, tool, summary) SELECT id, 'Bash', 'curl https://example.com' FROM session`
+	) INSERT INTO agent_approvals (session_id, tool, summary, expires_at) SELECT id, 'Bash', 'curl https://example.com', now() + interval '8 hours' FROM session`
 	if _, err := tailnet.hub.database.Exec(t.Context(), ask); err != nil {
 		t.Fatal(err)
 	}
