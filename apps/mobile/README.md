@@ -127,7 +127,7 @@ After a change in that folder:
 
 The script answers with one fact per line, such as `result=done`, `port=5555` or `kept=<SHA-256 of the installed module>`. Every result has a name in `RootResult.kt` and a sentence in `root-results.ts`.
 
-`wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, with a firewall that is asked who gets through. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. **The script has not run on a real rooted phone yet**, so try these there after a change:
+`wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, with a firewall that is asked who gets through. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. On a real phone, with Android 17 and Magisk 31, only opening, limiting and closing the port were tried. **No restart was tried there yet.** After a change, try all of these on a rooted phone:
 
 1. Open the port, then connect from a computer of the tailnet and from one on the same Wi-Fi without Tailscale. Only the first may get an answer.
 2. Restart Android without the phone, for example with `stop; start` as root, and try both again.
