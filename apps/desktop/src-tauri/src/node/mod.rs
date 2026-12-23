@@ -25,6 +25,10 @@ pub enum Status {
     Unlinked {
         reason: String,
     },
+    Elsewhere {
+        holder: String,
+        hub: String,
+    },
     Stopped {
         reason: String,
         retry_seconds: u64,

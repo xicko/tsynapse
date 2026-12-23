@@ -212,6 +212,7 @@ func TestAnotherLevelAndPlaceOfTheLogDoNotLookLikeAFailure(t *testing.T) {
 }
 
 func TestANodeSaysOnceWhyItStopped(t *testing.T) {
+	useOwnFolders(t)
 	folder := t.TempDir()
 	settings, log := filepath.Join(folder, "node.env"), filepath.Join(folder, "node.log")
 	const wrong, reason = "TSYN_HUB_URL=ftp://hub.example.ts.net\n", "TSYN_HUB_URL must start with http:// or https://"

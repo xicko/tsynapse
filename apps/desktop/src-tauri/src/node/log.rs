@@ -7,6 +7,8 @@ const LINKED: &str = "linked to the hub";
 const LINK_DOWN: &str = "the hub link is down";
 const CAPABILITY_OFF: &str = "a capability is off";
 const CAPABILITY_ON: &str = "a capability is on again";
+const ELSEWHERE: &str = "another node of this computer is running";
+const HERE: &str = "this is the node of this computer now";
 const LONGEST_REASON: usize = 300;
 const LONGEST_LINE: usize = 1000;
 
@@ -19,6 +21,8 @@ struct Entry {
     reason: String,
     device: String,
     capabilities: Vec<String>,
+    holder: String,
+    hub: String,
 }
 
 pub struct Reader {
@@ -65,6 +69,16 @@ impl Reader {
                     reason: shorten(&entry.reason, LONGEST_REASON),
                 };
             }
+            ELSEWHERE => {
+                self.report = Report {
+                    status: Status::Elsewhere {
+                        holder: entry.holder,
+                        hub: shorten(&entry.hub, LONGEST_REASON),
+                    },
+                    missing: Vec::new(),
+                };
+            }
+            HERE => self.report.status = Status::Starting,
             CAPABILITY_OFF => {
                 self.found(&entry.capability);
                 self.report.missing.push(Missing {
@@ -126,6 +140,7 @@ mod tests {
     }
 
     const OFFER: &str = include_str!("../../../../../server/internal/node/offer.go");
+    const SEAT: &str = include_str!("../../../../../server/internal/node/seat/seat.go");
     const LINKS: &str = include_str!("../../../../../server/internal/node/links.go");
     const NOTIFICATIONS: &str =
         include_str!("../../../../../server/internal/node/notifications/notifications.go");
@@ -147,6 +162,11 @@ mod tests {
                     "\"{CAPABILITY_OFF}\", \"capability\", o.executor.Capability(), \"reason\", "
                 ),
             ),
+            (
+                SEAT,
+                format!("\"{ELSEWHERE}\", \"holder\", holder.Kind, \"hub\", "),
+            ),
+            (SEAT, format!("\"{HERE}\"")),
             (
                 OFFER,
                 format!("\"{CAPABILITY_ON}\", \"capability\", o.executor.Capability())"),
@@ -190,6 +210,27 @@ mod tests {
             r#"{"level":"INFO","msg":"a capability is on again","capability":"notifications"}"#
         ));
         assert_eq!(reader.report.missing, [adb]);
+    }
+
+    #[test]
+    fn another_node_of_this_computer_can_have_the_link() {
+        let mut reader = Reader::new("node");
+        for line in [
+            r#"{"level":"WARN","msg":"a capability is off","capability":"files","reason":"the disk is away"}"#,
+            r#"{"level":"WARN","msg":"another node of this computer is running","holder":"service","hub":"http://hub.test"}"#,
+        ] {
+            assert!(reader.read(line));
+        }
+        assert_eq!(reader.report.missing, []);
+        assert_eq!(
+            reader.report.status,
+            Status::Elsewhere {
+                holder: "service".into(),
+                hub: "http://hub.test".into(),
+            }
+        );
+        assert!(reader.read(r#"{"level":"INFO","msg":"this is the node of this computer now"}"#));
+        assert_eq!(reader.report.status, Status::Starting);
     }
 
     #[test]

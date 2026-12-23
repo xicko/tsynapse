@@ -79,9 +79,12 @@ fn the_real_programs_start_report_and_end() {
         ..Settings::default()
     };
     drop(closed);
+    let folder = tempfile::tempdir().unwrap();
     for launch in [Launch::node(&settings), Launch::news(&settings)] {
         let bench = Bench::new(sidecar(), QUICK);
-        bench.supervisor.want(launch);
+        bench
+            .supervisor
+            .want(launch.map(|launch| launch.at_home_in(folder.path())));
         let report = bench.until(|status| matches!(status, Status::Unlinked { .. }));
         let Status::Unlinked { reason } = report.status else {
             unreachable!();

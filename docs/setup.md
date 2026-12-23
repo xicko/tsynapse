@@ -59,7 +59,7 @@ In PowerShell, the options go before the last `}`:
 
 It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`.
 
-**The desktop app** brings a node of its own. Use the app or this command on a computer, not both.
+**The desktop app** brings a node of its own. When both are on one computer, the one from this command works and the app says so. The app takes over when you remove it with `tsyn uninstall`.
 
 **To remove everything again,** run `~/.local/bin/tsyn uninstall`. On Windows, as administrator: `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" uninstall`.
 

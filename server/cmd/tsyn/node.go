@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/logfile"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
 const logSetting = "TSYN_LOG_FILE"
@@ -69,9 +70,15 @@ func linkLoggingTo(ctx context.Context, values map[string]string, input io.Reade
 func link(ctx context.Context, settings config.Node, input io.Reader, logger *slog.Logger) error {
 	ctx, stop := untilInputEnds(ctx, settings, input)
 	defer stop()
-	running, err := node.New(ctx, settings, executors(settings, logger), logger)
-	if err != nil {
-		return err
+	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
+	if settings.StopWithInput {
+		self.Kind = seat.KindApp
 	}
-	return running.Run(ctx)
+	return seat.New(configFolder(), self, logger).Run(ctx, func(ctx context.Context) error {
+		running, err := node.New(ctx, settings, executors(settings, logger), logger)
+		if err != nil {
+			return err
+		}
+		return running.Run(ctx)
+	})
 }

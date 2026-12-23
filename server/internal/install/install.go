@@ -56,7 +56,7 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 		say("%s", note)
 	}
 	if c.hasDesktopApp() {
-		say("the desktop app has a node of its own. Two nodes on one computer take the link from each other, so use only one of them")
+		say("the desktop app has a node of its own, which now leaves the work to this one. What this computer may do is set with this command from now on, and no longer in the app")
 	}
 	started := time.Now()
 	if err := services.apply(ctx, c.node(), say); err != nil {

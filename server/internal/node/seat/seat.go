@@ -1,0 +1,200 @@
+package seat
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"time"
+)
+
+type Kind string
+
+const (
+	KindApp     Kind = "app"
+	KindService Kind = "service"
+
+	serviceLock = "service.lock"
+	nodeLock    = "node.lock"
+)
+
+var Files = []string{serviceLock, nodeLock, holderFile}
+
+var errHeld = errors.New("another node of this computer holds it")
+
+type Holder struct {
+	Kind Kind   `json:"kind"`
+	Hub  string `json:"hub"`
+}
+
+type pace struct {
+	look    time.Duration
+	retry   time.Duration
+	grace   time.Duration
+	quiet   time.Duration
+	longest time.Duration
+	stable  time.Duration
+}
+
+var usualPace = pace{
+	look:    2 * time.Second,
+	retry:   250 * time.Millisecond,
+	grace:   time.Second,
+	quiet:   8 * time.Second,
+	longest: 10 * time.Minute,
+	stable:  10 * time.Minute,
+}
+
+type Seat struct {
+	folder string
+	self   Holder
+	logger *slog.Logger
+	pace   pace
+
+	waitsFor *Holder
+}
+
+type Work func(ctx context.Context) error
+
+func New(folder string, self Holder, logger *slog.Logger) *Seat {
+	return &Seat{folder: folder, self: self, logger: logger, pace: usualPace}
+}
+
+func (s *Seat) Run(ctx context.Context, work Work) error {
+	if s.self.Kind == KindApp {
+		return s.runAsApp(ctx, work)
+	}
+	life, taken := s.take(ctx, serviceLock)
+	if !taken {
+		return nil
+	}
+	defer life.release()
+	turn, taken := s.take(ctx, nodeLock)
+	if !taken {
+		return nil
+	}
+	defer turn.release()
+	return s.sit(ctx, work)
+}
+
+func (s *Seat) runAsApp(ctx context.Context, work Work) error {
+	var quiet time.Duration
+	next := s.pace.quiet
+	for s.waitForService(ctx, quiet) {
+		turn, taken := s.take(ctx, nodeLock)
+		if !taken {
+			return nil
+		}
+		started := time.Now()
+		gaveWay, err := s.sitUntilServiceComes(ctx, work)
+		turn.release()
+		if !gaveWay {
+			return err
+		}
+		if time.Since(started) >= s.pace.stable {
+			next = s.pace.quiet
+		}
+		quiet, next = next, min(next*2, s.pace.longest)
+	}
+	return nil
+}
+
+func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
+	freeSince := time.Now()
+	for {
+		if s.isHeld(serviceLock) {
+			quiet = max(quiet, s.pace.quiet)
+			s.say(serviceLock)
+			freeSince = time.Now()
+		} else if time.Since(freeSince) >= quiet {
+			return ctx.Err() == nil
+		}
+		if !wait(ctx, s.pace.look) {
+			return false
+		}
+	}
+}
+
+func (s *Seat) sitUntilServiceComes(ctx context.Context, work Work) (gaveWay bool, err error) {
+	if s.isHeld(serviceLock) {
+		return true, nil
+	}
+	ctx, leave := context.WithCancel(ctx)
+	noticed := make(chan bool, 1)
+	go func() {
+		defer leave()
+		for wait(ctx, s.pace.look) {
+			if s.isHeld(serviceLock) {
+				noticed <- true
+				return
+			}
+		}
+		noticed <- false
+	}()
+	err = s.sit(ctx, work)
+	leave()
+	if !<-noticed {
+		return false, err
+	}
+	s.logger.Info("the installed node takes over", "error", err)
+	return true, nil
+}
+
+func (s *Seat) sit(ctx context.Context, work Work) error {
+	if s.waitsFor != nil {
+		s.waitsFor = nil
+		s.logger.Info("this is the node of this computer now")
+	}
+	if err := s.introduce(); err != nil {
+		s.logger.Warn("other nodes of this computer cannot see which one runs", "error", err)
+	}
+	return work(ctx)
+}
+
+func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
+	started := time.Now()
+	for ctx.Err() == nil {
+		held, err := s.try(name)
+		if err == nil {
+			return held, true
+		}
+		if !errors.Is(err, errHeld) {
+			s.logger.Warn("this node cannot find out if another one runs here", "error", err)
+			return nil, true
+		}
+		if time.Since(started) >= s.pace.grace {
+			s.say(name)
+		}
+		wait(ctx, s.pace.retry)
+	}
+	return nil, false
+}
+
+func (s *Seat) isHeld(name string) bool {
+	probe, err := s.try(name)
+	if err != nil {
+		return errors.Is(err, errHeld)
+	}
+	probe.release()
+	return false
+}
+
+func (s *Seat) say(name string) {
+	holder := s.holder()
+	if name == serviceLock && holder.Kind != KindService {
+		holder = Holder{Kind: KindService}
+	}
+	if s.waitsFor != nil && *s.waitsFor == holder {
+		return
+	}
+	s.waitsFor = &holder
+	s.logger.Warn("another node of this computer is running", "holder", holder.Kind, "hub", holder.Hub)
+}
+
+func wait(ctx context.Context, duration time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(duration):
+		return true
+	}
+}

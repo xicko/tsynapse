@@ -9,6 +9,7 @@ export type ProgramStatus =
       readonly capabilities: readonly string[];
     }
   | { readonly state: 'unlinked'; readonly reason: string }
+  | { readonly state: 'elsewhere'; readonly holder: string; readonly hub: string }
   | { readonly state: 'stopped'; readonly reason: string; readonly retrySeconds: number };
 
 export type NodeReport = {

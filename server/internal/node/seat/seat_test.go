@@ -1,0 +1,249 @@
+package seat
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+var quickPace = pace{
+	look:    20 * time.Millisecond,
+	retry:   5 * time.Millisecond,
+	grace:   100 * time.Millisecond,
+	quiet:   300 * time.Millisecond,
+	longest: 600 * time.Millisecond,
+	stable:  time.Hour,
+}
+
+type record struct {
+	mutex sync.Mutex
+	text  bytes.Buffer
+}
+
+func (r *record) Write(line []byte) (int, error) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	return r.text.Write(line)
+}
+
+func (r *record) count(words string) int {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	return strings.Count(r.text.String(), words)
+}
+
+type computer struct {
+	t      *testing.T
+	folder string
+
+	mutex   sync.Mutex
+	working map[string]int
+	most    int
+}
+
+func newComputer(t *testing.T) *computer {
+	return &computer{t: t, folder: filepath.Join(t.TempDir(), "settings"), working: map[string]int{}}
+}
+
+func (c *computer) begin(name string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.working[name]++
+	total := 0
+	for _, count := range c.working {
+		total += count
+	}
+	c.most = max(c.most, total)
+}
+
+func (c *computer) end(name string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.working[name]--
+}
+
+func (c *computer) works(name string) bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.working[name] > 0
+}
+
+type program struct {
+	log   *record
+	stop  context.CancelFunc
+	ended chan error
+}
+
+func (c *computer) start(name string, kind Kind) *program {
+	c.t.Helper()
+	return c.startWith(name, kind, func(ctx context.Context) error {
+		c.begin(name)
+		defer c.end(name)
+		<-ctx.Done()
+		return nil
+	})
+}
+
+func (c *computer) startWith(name string, kind Kind, work Work) *program {
+	c.t.Helper()
+	ctx, stop := context.WithCancel(c.t.Context())
+	started := &program{log: &record{}, stop: stop, ended: make(chan error, 1)}
+	seat := New(c.folder, Holder{Kind: kind, Hub: "http://" + name + ".test"}, slog.New(slog.NewTextHandler(started.log, nil)))
+	seat.pace = quickPace
+	go func() {
+		started.ended <- seat.Run(ctx, work)
+		close(started.ended)
+	}()
+	c.t.Cleanup(func() {
+		stop()
+		if err := <-started.ended; err != nil {
+			c.t.Log(err)
+		}
+	})
+	return started
+}
+
+func (c *computer) waitFor(what string, reached func() bool) {
+	c.t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); !reached(); time.Sleep(2 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			c.t.Fatalf("never happened: %s", what)
+		}
+	}
+}
+
+func (c *computer) wantOnlyOneAtATime() {
+	c.t.Helper()
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.most > 1 {
+		c.t.Fatalf("%d nodes worked at the same time", c.most)
+	}
+}
+
+func TestTheSecondServiceWaitsForTheFirst(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	first := c.start("first", KindService)
+	c.waitFor("the first works", func() bool { return c.works("first") })
+	second := c.start("second", KindService)
+	c.waitFor("the second says why it waits", func() bool {
+		return second.log.count("another node of this computer is running") == 1
+	})
+	if second.log.count("holder=service hub=http://first.test") != 1 {
+		t.Fatalf("the second does not name the first: %s", &second.log.text)
+	}
+	time.Sleep(5 * quickPace.grace)
+	if c.works("second") || second.log.count("another node") != 1 {
+		t.Fatal("the second does not wait quietly")
+	}
+	first.stop()
+	c.waitFor("the second takes over", func() bool { return c.works("second") })
+	if second.log.count("this is the node of this computer now") != 1 {
+		t.Fatal("the second does not say that it took over")
+	}
+	c.wantOnlyOneAtATime()
+}
+
+func TestTheInstalledNodeWinsAgainstTheApp(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	app := c.start("app", KindApp)
+	c.waitFor("the app works", func() bool { return c.works("app") })
+	service := c.start("service", KindService)
+	c.waitFor("the service works", func() bool { return c.works("service") })
+	c.waitFor("the app says why it waits", func() bool {
+		return app.log.count("holder=service hub=http://service.test") == 1
+	})
+	service.stop()
+	stopped := time.Now()
+	c.waitFor("the app takes over again", func() bool { return c.works("app") })
+	if waited := time.Since(stopped); waited < quickPace.quiet-2*quickPace.look {
+		t.Fatalf("the app took over after %v, so it would do that for every restart of the service", waited)
+	}
+	c.wantOnlyOneAtATime()
+}
+
+func TestARestartOfTheServiceDoesNotStartTheApp(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	service := c.start("service", KindService)
+	c.waitFor("the service works", func() bool { return c.works("service") })
+	app := c.start("app", KindApp)
+	c.waitFor("the app waits", func() bool { return app.log.count("another node") > 0 })
+	service.stop()
+	c.waitFor("the service stops", func() bool { return !c.works("service") })
+	time.Sleep(quickPace.quiet / 4)
+	c.start("service", KindService)
+	c.waitFor("the service works again", func() bool { return c.works("service") })
+	time.Sleep(2 * quickPace.quiet)
+	if c.works("app") || app.log.count("this is the node") != 0 {
+		t.Fatal("the app took over in the meantime")
+	}
+}
+
+func TestTheAppWaitsLongerAfterEveryShortTurn(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	c.start("app", KindApp)
+	var waits []time.Duration
+	for range 2 {
+		c.waitFor("the app works", func() bool { return c.works("app") })
+		service := c.start("service", KindService)
+		c.waitFor("the service works", func() bool { return c.works("service") })
+		service.stop()
+		if err := <-service.ended; err != nil {
+			t.Fatal(err)
+		}
+		stopped := time.Now()
+		c.waitFor("the app works again", func() bool { return c.works("app") })
+		waits = append(waits, time.Since(stopped))
+	}
+	if waits[1] < quickPace.longest-2*quickPace.look || waits[0] > waits[1] {
+		t.Fatalf("the app waited %v", waits)
+	}
+}
+
+func TestTheReasonOfTheWorkIsKept(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []Kind{KindApp, KindService} {
+		c := newComputer(t)
+		broken := errors.New("broken")
+		only := c.startWith("only", kind, func(context.Context) error { return broken })
+		if err := <-only.ended; !errors.Is(err, broken) {
+			t.Fatalf("Run() of %s = %v", kind, err)
+		}
+	}
+}
+
+func TestANodeWithoutAFolderStillWorks(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	c.folder = filepath.Join("/dev/null", "settings")
+	alone := c.start("alone", KindApp)
+	c.waitFor("the node works", func() bool { return c.works("alone") })
+	if alone.log.count("cannot find out if another one runs here") != 1 {
+		t.Fatal("the log does not say that the lock is missing")
+	}
+}
+
+func TestANodeThatWaitsCanBeStopped(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t)
+	c.start("first", KindService)
+	c.waitFor("the first works", func() bool { return c.works("first") })
+	for _, kind := range []Kind{KindApp, KindService} {
+		waiting := c.start("waiting", kind)
+		c.waitFor("it waits", func() bool { return waiting.log.count("another node") == 1 })
+		waiting.stop()
+		if err := <-waiting.ended; err != nil {
+			t.Fatalf("Run() = %v", err)
+		}
+	}
+}

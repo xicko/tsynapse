@@ -105,12 +105,20 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 }
 
 func newsMemory(hubURL string) string {
+	folder := configFolder()
+	if folder == "" {
+		return ""
+	}
+	hub := sha256.Sum256([]byte(hubURL))
+	return filepath.Join(folder, fmt.Sprintf("news-%x.json", hub[:6]))
+}
+
+func configFolder() string {
 	folder, err := os.UserConfigDir()
 	if err != nil {
 		return ""
 	}
-	hub := sha256.Sum256([]byte(hubURL))
-	return filepath.Join(folder, "tsynapse", fmt.Sprintf("news-%x.json", hub[:6]))
+	return filepath.Join(folder, "tsynapse")
 }
 
 func untilInputEnds(ctx context.Context, settings config.Node, input io.Reader) (context.Context, context.CancelFunc) {

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
 const closingTimeout = 5 * time.Second
@@ -80,6 +82,9 @@ func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error
 			continue
 		}
 		if slices.Contains(neededUntilItStops, entry.Name()) {
+			continue
+		}
+		if slices.Contains(seat.Files, entry.Name()) {
 			continue
 		}
 		if err := removeOnceClosed(filepath.Join(c.folder(), entry.Name())); err != nil {

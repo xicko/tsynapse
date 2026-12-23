@@ -10,13 +10,19 @@ import (
 	"time"
 )
 
+func useOwnFolders(t *testing.T) {
+	t.Helper()
+	home := t.TempDir()
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "AppData", "LocalAppData"} {
+		t.Setenv(name, home)
+	}
+}
+
 func start(t *testing.T, command string, input io.Reader) <-chan error {
 	t.Helper()
 	hub := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(hub.Close)
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("XDG_CACHE_HOME", "")
+	useOwnFolders(t)
 	t.Setenv("TSYN_HUB_URL", hub.URL)
 	t.Setenv("TSYN_NODE_CAPABILITIES", "wake")
 	t.Setenv("TSYN_LOG_LEVEL", "error")

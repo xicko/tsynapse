@@ -91,6 +91,13 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - `unavailable` in both messages names what the owner allowed and does not work, with the reason. `GET /nodes` returns it as `unavailableCapabilities`, and the apps show it.
 - A new offer changes the open link, so no terminal ends. The hub judges [trust](security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
 
+**Only one node of a computer works at a time.** The hub keeps one link for each device, so two nodes would close each other's link for ever, and the second one would end the agents of the first.
+
+- `node/seat` holds two locks of the system in the settings folder. They are free again when the program ends, also after a crash.
+- The installed node wins. It holds `service.lock` for as long as it runs. The node of the desktop app looks every 2 seconds, gives way when it sees that lock, and takes over after the lock was free for 8 seconds, so a restart of the service changes nothing. If it has to give way again within 10 minutes, it waits twice as long the next time.
+- The one that waits says who works and for which hub, in its log and in the settings of the desktop app. It does nothing else.
+- Nodes of two accounts on one computer do not see each other's locks, and older programs take none. The hub counts when a link takes the place of one that was heard in the last 10 seconds. From the third time within 10 minutes on, `GET /nodes` returns a `problem` for that computer.
+
 ## Mirrored notifications
 
 A device collects its notifications in a queue and hands them over in batches of up to 100: a phone with `POST /devices/{deviceId}/notifications/batch`, a computer with `notifications.mirrorBatch` over the node link. The calls for a single notification stay for older apps and nodes.

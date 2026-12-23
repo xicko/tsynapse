@@ -72,6 +72,15 @@ impl Launch {
         }
     }
 
+    #[cfg(test)]
+    pub fn at_home_in(mut self, folder: &Path) -> Self {
+        let folder = folder.to_string_lossy();
+        for name in ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"] {
+            self.variables.push((name, folder.to_string()));
+        }
+        self
+    }
+
     pub fn command(&self) -> &'static str {
         self.command
     }
