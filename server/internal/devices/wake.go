@@ -21,41 +21,42 @@ const (
 	wakeTimeout = 5 * time.Second
 )
 
+var errAbsent = errors.New("this node has left the network of the device")
+
+type wakePlan struct {
+	deviceID string
+	nodeIDs  []string
+	cards    []store.DeviceCard
+	request  nodelink.WakeSend
+}
+
+type wakeCall struct {
+	nodeID  string
+	request nodelink.WakeSend
+	err     error
+}
+
 func (s *Service) wake(ctx context.Context, deviceID string) error {
 	row, err := s.find(ctx, deviceID)
 	if err != nil {
 		return err
 	}
-	addresses, err := s.wakeAddresses(ctx, row)
-	if err != nil {
-		return err
-	}
 	ctx = context.WithoutCancel(ctx)
-	outcome, err := s.sendWake(ctx, deviceID, addresses)
+	outcome, err := s.startWake(ctx, row)
 	if auditErr := s.dependencies.Audit.Record(ctx, wakeAction, deviceID, outcome); auditErr != nil {
 		s.dependencies.Logger.Error("record a wake", "device", deviceID, "error", auditErr)
 	}
 	return err
 }
 
-func (s *Service) sendWake(ctx context.Context, deviceID string, addresses []string) (core.Outcome, error) {
-	settings, err := s.dependencies.Settings.Current(ctx)
+func (s *Service) startWake(ctx context.Context, row store.GetDeviceRow) (core.Outcome, error) {
+	plan, outcome, err := s.planWake(ctx, row)
 	if err != nil {
-		return core.Failed, err
-	}
-	if !settings.WakeEnabled {
-		return core.Refused, huma.Error403Forbidden("wake-on-LAN is turned off in the settings")
-	}
-	if len(addresses) == 0 {
-		return core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Start tsyn node on it once, or type its MAC address")
-	}
-	nodeIDs := s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake)
-	if len(nodeIDs) == 0 {
-		return core.Failed, huma.Error503ServiceUnavailable("no connected node can send wake-on-LAN packets")
+		return outcome, err
 	}
 	now := s.dependencies.Now()
 	claimed, err := s.queries.ClaimWake(ctx, store.ClaimWakeParams{
-		DeviceID:    deviceID,
+		DeviceID:    plan.deviceID,
 		AttemptedAt: now,
 		RestedAt:    now.Add(-wakeRest),
 	})
@@ -65,31 +66,121 @@ func (s *Service) sendWake(ctx context.Context, deviceID string, addresses []str
 	if claimed == 0 {
 		return core.Refused, huma.Error429TooManyRequests("this device was woken less than a minute ago")
 	}
-	if err := s.wakeFrom(ctx, nodeIDs, deviceID, addresses); err != nil {
+	calls, sure, err := s.sendWake(ctx, plan)
+	if err != nil {
+		released := s.queries.ReleaseWake(ctx, store.ReleaseWakeParams{DeviceID: plan.deviceID, AttemptedAt: now})
+		if released != nil {
+			s.dependencies.Logger.Error("forget a wake that was not sent", "device", plan.deviceID, "error", released)
+		}
 		return core.Failed, core.NodeError(err)
+	}
+	for _, call := range calls {
+		if call.err != nil {
+			s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", call.nodeID, "device", plan.deviceID, "error", call.err)
+		}
+	}
+	if sure {
+		if err := s.queries.MarkWakeSure(ctx, store.MarkWakeSureParams{DeviceID: plan.deviceID, AttemptedAt: now}); err != nil {
+			s.dependencies.Logger.Error("remember how a wake was sent", "device", plan.deviceID, "error", err)
+		}
+	}
+	s.publishUpdate(plan.deviceID)
+	select {
+	case s.wakeStarted <- struct{}{}:
+	default:
 	}
 	return core.Succeeded, nil
 }
 
-func (s *Service) wakeFrom(ctx context.Context, nodeIDs []string, deviceID string, addresses []string) error {
+func (s *Service) planWake(ctx context.Context, row store.GetDeviceRow) (wakePlan, core.Outcome, error) {
+	plan := wakePlan{deviceID: row.Device.ID}
+	settings, err := s.dependencies.Settings.Current(ctx)
+	if err != nil {
+		return plan, core.Failed, err
+	}
+	if !settings.WakeEnabled {
+		return plan, core.Refused, huma.Error403Forbidden("wake-on-LAN is turned off in the settings")
+	}
+	plan.cards, err = s.queries.ListCards(ctx, row.Device.ID)
+	if err != nil {
+		return plan, core.Failed, fmt.Errorf("read the network cards: %w", err)
+	}
+	addresses := wakeAddresses(row.MacAddress.String(), plan.cards)
+	if len(addresses) == 0 {
+		return plan, core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Start tsyn node on it once, or type its MAC address")
+	}
+	plan.request = nodelink.WakeSend{MACAddress: addresses[0], MACAddresses: addresses}
+	for _, nodeID := range s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake) {
+		if nodeID != row.Device.ID {
+			plan.nodeIDs = append(plan.nodeIDs, nodeID)
+		}
+	}
+	if len(plan.nodeIDs) == 0 {
+		return plan, core.Failed, huma.Error503ServiceUnavailable("no other connected node can send wake-on-LAN packets")
+	}
+	return plan, core.Succeeded, nil
+}
+
+func wakeAddresses(typed string, cards []store.DeviceCard) []string {
+	if typed != "" {
+		return []string{typed}
+	}
+	var addresses []string
+	for _, found := range cards[:min(len(cards), mostWokenCards)] {
+		addresses = append(addresses, found.MacAddress.String())
+	}
+	return addresses
+}
+
+func (s *Service) sendWake(ctx context.Context, plan wakePlan) (calls []wakeCall, sure bool, err error) {
+	var nearby, anywhere []wakeCall
+	for _, nodeID := range plan.nodeIDs {
+		anywhere = append(anywhere, wakeCall{nodeID: nodeID, request: plan.request})
+		if shared := sharedNetworks(plan.cards, s.networks.of(nodeID)); len(shared) > 0 {
+			call := wakeCall{nodeID: nodeID, request: plan.request}
+			call.request.Networks = shared
+			nearby = append(nearby, call)
+		}
+	}
+	s.askNodes(ctx, nearby)
+	if slices.ContainsFunc(nearby, wakeCall.sent) {
+		return nearby, true, nil
+	}
+	if index := slices.IndexFunc(nearby, wakeCall.wasRefused); index >= 0 {
+		return nil, false, nearby[index].err
+	}
+	s.askNodes(ctx, anywhere)
+	if slices.ContainsFunc(anywhere, wakeCall.sent) {
+		return anywhere, false, nil
+	}
+	var failures []error
+	for _, call := range anywhere {
+		failures = append(failures, call.err)
+	}
+	return nil, false, errors.Join(failures...)
+}
+
+func (c wakeCall) sent() bool {
+	return c.err == nil
+}
+
+func (c wakeCall) wasRefused() bool {
+	return nodelink.HasCode(c.err, nodelink.CodeUnavailable)
+}
+
+func (s *Service) askNodes(ctx context.Context, calls []wakeCall) {
 	ctx, cancel := context.WithTimeout(ctx, wakeTimeout)
 	defer cancel()
-	request := nodelink.WakeSend{MACAddress: addresses[0], MACAddresses: addresses}
-	failures := make([]error, len(nodeIDs))
 	var group sync.WaitGroup
-	for index, nodeID := range nodeIDs {
+	for index := range calls {
 		group.Go(func() {
-			failures[index] = s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodWakeSend, request, nil)
+			call := &calls[index]
+			var answer nodelink.WakeSent
+			call.err = s.dependencies.Nodes.Call(ctx, call.nodeID, nodelink.MethodWakeSend, call.request, &answer)
+			if call.err == nil && answer.Absent {
+				call.err = errAbsent
+			}
 		})
 	}
 	group.Wait()
-	if !slices.Contains(failures, nil) {
-		return errors.Join(failures...)
-	}
-	for index, err := range failures {
-		if err != nil {
-			s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", nodeIDs[index], "device", deviceID, "error", err)
-		}
-	}
-	return nil
 }

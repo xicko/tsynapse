@@ -426,7 +426,7 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Send a wake-on-LAN packet from every capable node */
+    /** Send wake-on-LAN packets, then watch in lastWake whether the device comes online */
     readonly post: operations['wake-device'];
     readonly delete?: never;
     readonly options?: never;
@@ -1082,6 +1082,8 @@ export interface components {
       readonly keyExpiresAt?: string;
       /** Format: date-time */
       readonly lastSeenAt?: string;
+      /** @description The last attempt to wake it, for an hour */
+      readonly lastWake?: components['schemas']['Wake'];
       /** @description The MagicDNS name */
       readonly name: string;
       /** @description Found automatically, the best one first. Waking uses them unless config.macAddress is set */
@@ -1621,6 +1623,18 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly Wake: {
+      readonly cameOnline: boolean;
+      /**
+       * Format: date-time
+       * @description Missing while the hub still waits for the device
+       */
+      readonly finishedAt?: string;
+      /** Format: date-time */
+      readonly startedAt: string;
+      /** @description True when a computer on the same network sent the packets. Otherwise they may have missed the device */
+      readonly sure: boolean;
+    };
     readonly WithheldCapability: {
       /** @enum {string} */
       readonly capability: 'adb' | 'terminal' | 'agent';
@@ -1707,6 +1721,7 @@ export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceCon
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
+export type Wake = components['schemas']['Wake'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {

@@ -37,3 +37,11 @@ type DeviceCard struct {
 	RouterMacAddress net.HardwareAddr
 	LastSeenAt       time.Time
 }
+
+type DeviceWake struct {
+	DeviceID    string
+	AttemptedAt time.Time
+	FinishedAt  *time.Time
+	CameOnline  bool
+	Sure        bool
+}

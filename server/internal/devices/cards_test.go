@@ -23,14 +23,19 @@ func cardOf(ending, name string, medium nodelink.CardMedium) nodelink.WakeCard {
 	}
 }
 
-func (b *bench) reportCards(deviceID string, cards ...nodelink.WakeCard) error {
+func (b *bench) report(nodeID string, report nodelink.WakeCards) error {
 	b.t.Helper()
-	body, err := json.Marshal(nodelink.WakeCards{Cards: cards})
+	body, err := json.Marshal(report)
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	_, err = b.service.LinkHandlers(deviceID)[nodelink.MethodWakeCards](b.t.Context(), body, nil)
+	_, err = b.service.LinkHandlers(nodeID)[nodelink.MethodWakeCards](b.t.Context(), body, nil)
 	return err
+}
+
+func (b *bench) reportCards(deviceID string, cards ...nodelink.WakeCard) error {
+	b.t.Helper()
+	return b.report(deviceID, nodelink.WakeCards{Cards: cards})
 }
 
 func (b *bench) serverReports(cards ...nodelink.WakeCard) {
@@ -123,6 +128,26 @@ func TestCardsStayWhileTheComputerIsOff(t *testing.T) {
 	bench.serverReports(cardOf("11", "Wi-Fi", nodelink.MediumWireless))
 	bench.wantCards(serverID, "11 Wi-Fi wireless computer")
 	bench.wantEvents(updated(serverID))
+}
+
+func TestARouterThatIsMissingOnceIsRemembered(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, server())
+	wantRouter := func(want string) {
+		t.Helper()
+		cards, err := bench.service.queries.ListCards(t.Context(), serverID)
+		if err != nil || len(cards) != 1 || cards[0].RouterMacAddress.String() != want {
+			t.Fatalf("cards = %+v, %v, want the router %q", cards, err, want)
+		}
+	}
+	card := cardOf("01", "Ethernet", nodelink.MediumWired)
+	bench.serverReports(card)
+	card.Router = ""
+	bench.serverReports(card)
+	wantRouter("00:00:5e:00:53:ff")
+	card.Address = netip.MustParsePrefix("198.51.100.17/24")
+	bench.serverReports(card)
+	wantRouter("")
 }
 
 func TestOnlyTheNewestCardsAreKept(t *testing.T) {

@@ -29,10 +29,7 @@ func (s *Service) Run(ctx context.Context) error {
 		if err := s.checkUsualPorts(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Warn("look for open adb ports", "error", err)
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(s.interval):
-		}
+		s.waitForSync(ctx)
 	}
 	return nil
 }
@@ -57,6 +54,14 @@ func (s *Service) sync(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := s.keep(ctx, observed); err != nil {
+		return err
+	}
+	s.sendAlerts(ctx, s.presence.next(observed))
+	return nil
+}
+
+func (s *Service) keep(ctx context.Context, observed []store.Device) error {
 	found, err := s.storeTailnet(ctx, observed)
 	if err != nil {
 		return err
@@ -67,7 +72,6 @@ func (s *Service) sync(ctx context.Context) error {
 	for _, device := range found.updated {
 		s.publishUpdate(device.ID)
 	}
-	s.sendAlerts(ctx, s.presence.next(observed))
 	return nil
 }
 

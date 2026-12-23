@@ -47,7 +47,15 @@ type Device struct {
 	Config       DeviceConfig `json:"config"`
 
 	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
+	LastWake     *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
+}
+
+type Wake struct {
+	StartedAt  time.Time  `json:"startedAt"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty" doc:"Missing while the hub still waits for the device"`
+	CameOnline bool       `json:"cameOnline"`
+	Sure       bool       `json:"sure" doc:"True when a computer on the same network sent the packets. Otherwise they may have missed the device"`
 }
 
 type DeviceList struct {
@@ -95,7 +103,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), s.updateConfig)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
-	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send a wake-on-LAN packet from every capable node", http.StatusAccepted), s.postWake)
+	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
 }
 
 func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], error) {
@@ -127,7 +135,7 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	caller, _ := identity.FromContext(ctx)
 	body := DeviceList{Items: make([]Device, 0, len(rows))}
 	for _, row := range rows {
-		body.Items = append(body.Items, toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller))
+		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller))
 	}
 	return &core.Output[DeviceList]{Body: body}, nil
 }
@@ -142,7 +150,7 @@ func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output
 		return nil, err
 	}
 	caller, _ := identity.FromContext(ctx)
-	return &core.Output[Device]{Body: toDevice(row, cards, caller)}, nil
+	return &core.Output[Device]{Body: s.toDevice(row, cards, caller)}, nil
 }
 
 func (s *Service) updateConfig(ctx context.Context, input *UpdateDeviceConfigInput) (*core.Output[DeviceConfig], error) {
@@ -195,7 +203,7 @@ func toProblem(err error) error {
 	}
 }
 
-func toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller) Device {
+func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller) Device {
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
@@ -211,6 +219,7 @@ func toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.
 		KeyExpiresAt: row.Device.KeyExpiresAt,
 		Config:       toConfig(row),
 		FoundADBPort: toFoundADBPort(row),
+		LastWake:     toWake(row, s.dependencies.Now()),
 		NetworkCards: toCards(cards),
 	}
 	for _, address := range row.Device.Addresses {

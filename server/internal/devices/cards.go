@@ -40,9 +40,10 @@ type NetworkCard struct {
 func (s *Service) cardsHandler(nodeID string) nodelink.Handler {
 	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 		var report nodelink.WakeCards
-		if err := json.Unmarshal(body, &report); err != nil || len(report.Cards) > mostReportedCards {
+		if err := json.Unmarshal(body, &report); err != nil || len(report.Cards) > mostReportedCards || len(report.Networks) > mostReportedCards {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the report of the network cards is not valid")
 		}
+		s.networks.set(nodeID, report.Networks)
 		err := s.reportCards(ctx, nodeID, report.Cards)
 		if errors.Is(err, core.ErrNotFound) {
 			return nil, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
@@ -142,21 +143,6 @@ func sameCard(first, second store.DeviceCard) bool {
 		first.Source == second.Source &&
 		first.Name == second.Name &&
 		first.Medium == second.Medium
-}
-
-func (s *Service) wakeAddresses(ctx context.Context, row store.GetDeviceRow) ([]string, error) {
-	if typed := row.MacAddress.String(); typed != "" {
-		return []string{typed}, nil
-	}
-	cards, err := s.queries.ListCards(ctx, row.Device.ID)
-	if err != nil {
-		return nil, fmt.Errorf("read the network cards: %w", err)
-	}
-	var addresses []string
-	for _, found := range cards[:min(len(cards), mostWokenCards)] {
-		addresses = append(addresses, found.MacAddress.String())
-	}
-	return addresses, nil
 }
 
 func toCards(rows []store.DeviceCard) []NetworkCard {

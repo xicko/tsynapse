@@ -7,6 +7,10 @@ SELECT sqlc.embed(devices),
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
+    device_wakes.attempted_at AS wake_started_at,
+    device_wakes.finished_at AS wake_finished_at,
+    coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
+    coalesce(device_wakes.sure, false)::boolean AS wake_sure,
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
@@ -14,6 +18,7 @@ SELECT sqlc.embed(devices),
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
@@ -27,6 +32,10 @@ SELECT sqlc.embed(devices),
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
+    device_wakes.attempted_at AS wake_started_at,
+    device_wakes.finished_at AS wake_finished_at,
+    coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
+    coalesce(device_wakes.sure, false)::boolean AS wake_sure,
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
@@ -34,6 +43,7 @@ SELECT sqlc.embed(devices),
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.id = @id AND devices.removed_at IS NULL;
 
@@ -99,8 +109,25 @@ WHERE excluded.measured_at >= device_batteries.measured_at
 INSERT INTO device_wakes (device_id, attempted_at)
 VALUES (@device_id, @attempted_at)
 ON CONFLICT (device_id) DO UPDATE
-SET attempted_at = excluded.attempted_at
+SET attempted_at = excluded.attempted_at,
+    finished_at = NULL,
+    came_online = false,
+    sure = false
 WHERE device_wakes.attempted_at <= @rested_at;
+
+-- name: ReleaseWake :exec
+DELETE FROM device_wakes WHERE device_id = @device_id AND attempted_at = @attempted_at;
+
+-- name: MarkWakeSure :exec
+UPDATE device_wakes SET sure = true
+WHERE device_id = @device_id AND attempted_at = @attempted_at;
+
+-- name: ListOpenWakes :many
+SELECT * FROM device_wakes WHERE finished_at IS NULL ORDER BY attempted_at;
+
+-- name: FinishWake :execrows
+UPDATE device_wakes SET finished_at = @finished_at::timestamptz, came_online = @came_online
+WHERE device_id = @device_id AND attempted_at = @attempted_at AND finished_at IS NULL;
 
 -- name: ListCards :many
 SELECT * FROM device_cards
@@ -116,7 +143,9 @@ SET source = excluded.source,
     medium = excluded.medium,
     network = excluded.network,
     address = excluded.address,
-    router_mac_address = excluded.router_mac_address,
+    router_mac_address = coalesce(excluded.router_mac_address, CASE
+        WHEN device_cards.network = excluded.network THEN device_cards.router_mac_address
+    END),
     last_seen_at = excluded.last_seen_at;
 
 -- name: ForgetCards :exec

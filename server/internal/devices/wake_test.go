@@ -173,8 +173,11 @@ func TestWakeFailsWhenEveryNodeDoes(t *testing.T) {
 			if log.Len() != 0 {
 				t.Errorf("a returned error was also logged: %s", log.String())
 			}
-			bench.wake(http.StatusTooManyRequests)
-			bench.wantAudit(core.Failed, core.Refused)
+			bench.wake(test.want)
+			bench.wantAudit(core.Failed, core.Failed)
+			if attempt := bench.device(serverID).LastWake; attempt != nil {
+				t.Errorf("a wake that was not sent is shown as %+v", attempt)
+			}
 		})
 	}
 }

@@ -19,6 +19,9 @@ type Service struct {
 	queries      *store.Queries
 	presence     presence
 	interval     time.Duration
+	wakeInterval time.Duration
+	wakeStarted  chan struct{}
+	networks     nodeNetworks
 
 	answers        func(ctx context.Context, address netip.AddrPort) bool
 	portsCheckedAt time.Time
@@ -29,6 +32,8 @@ func New(dependencies core.Dependencies) *Service {
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		interval:     syncInterval,
+		wakeInterval: wakeCheckInterval,
+		wakeStarted:  make(chan struct{}, 1),
 		answers:      answersOnPort,
 	}
 }

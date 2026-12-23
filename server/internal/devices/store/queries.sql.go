@@ -16,7 +16,10 @@ const claimWake = `-- name: ClaimWake :execrows
 INSERT INTO device_wakes (device_id, attempted_at)
 VALUES ($1, $2)
 ON CONFLICT (device_id) DO UPDATE
-SET attempted_at = excluded.attempted_at
+SET attempted_at = excluded.attempted_at,
+    finished_at = NULL,
+    came_online = false,
+    sure = false
 WHERE device_wakes.attempted_at <= $3
 `
 
@@ -28,6 +31,31 @@ type ClaimWakeParams struct {
 
 func (q *Queries) ClaimWake(ctx context.Context, arg ClaimWakeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, claimWake, arg.DeviceID, arg.AttemptedAt, arg.RestedAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const finishWake = `-- name: FinishWake :execrows
+UPDATE device_wakes SET finished_at = $1::timestamptz, came_online = $2
+WHERE device_id = $3 AND attempted_at = $4 AND finished_at IS NULL
+`
+
+type FinishWakeParams struct {
+	FinishedAt  time.Time
+	CameOnline  bool
+	DeviceID    string
+	AttemptedAt time.Time
+}
+
+func (q *Queries) FinishWake(ctx context.Context, arg FinishWakeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishWake,
+		arg.FinishedAt,
+		arg.CameOnline,
+		arg.DeviceID,
+		arg.AttemptedAt,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -107,6 +135,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
+    device_wakes.attempted_at AS wake_started_at,
+    device_wakes.finished_at AS wake_finished_at,
+    coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
+    coalesce(device_wakes.sure, false)::boolean AS wake_sure,
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
@@ -114,6 +146,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.id = $1 AND devices.removed_at IS NULL
 `
@@ -127,6 +160,10 @@ type GetDeviceRow struct {
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
+	WakeStartedAt      *time.Time
+	WakeFinishedAt     *time.Time
+	WakeCameOnline     bool
+	WakeSure           bool
 	FoundAdbPort       *int32
 	FoundAdbSource     *string
 	FoundAdbWireless   bool
@@ -157,6 +194,10 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.BatteryLevel,
 		&i.BatteryCharging,
 		&i.BatteryMeasuredAt,
+		&i.WakeStartedAt,
+		&i.WakeFinishedAt,
+		&i.WakeCameOnline,
+		&i.WakeSure,
 		&i.FoundAdbPort,
 		&i.FoundAdbSource,
 		&i.FoundAdbWireless,
@@ -210,6 +251,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
+    device_wakes.attempted_at AS wake_started_at,
+    device_wakes.finished_at AS wake_finished_at,
+    coalesce(device_wakes.came_online, false)::boolean AS wake_came_online,
+    coalesce(device_wakes.sure, false)::boolean AS wake_sure,
     device_adb_ports.port AS found_adb_port,
     device_adb_ports.source AS found_adb_source,
     coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
@@ -217,6 +262,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id
@@ -231,6 +277,10 @@ type ListDevicesRow struct {
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
+	WakeStartedAt      *time.Time
+	WakeFinishedAt     *time.Time
+	WakeCameOnline     bool
+	WakeSure           bool
 	FoundAdbPort       *int32
 	FoundAdbSource     *string
 	FoundAdbWireless   bool
@@ -267,10 +317,44 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.BatteryLevel,
 			&i.BatteryCharging,
 			&i.BatteryMeasuredAt,
+			&i.WakeStartedAt,
+			&i.WakeFinishedAt,
+			&i.WakeCameOnline,
+			&i.WakeSure,
 			&i.FoundAdbPort,
 			&i.FoundAdbSource,
 			&i.FoundAdbWireless,
 			&i.FoundAdbAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenWakes = `-- name: ListOpenWakes :many
+SELECT device_id, attempted_at, finished_at, came_online, sure FROM device_wakes WHERE finished_at IS NULL ORDER BY attempted_at
+`
+
+func (q *Queries) ListOpenWakes(ctx context.Context) ([]DeviceWake, error) {
+	rows, err := q.db.Query(ctx, listOpenWakes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeviceWake{}
+	for rows.Next() {
+		var i DeviceWake
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.AttemptedAt,
+			&i.FinishedAt,
+			&i.CameOnline,
+			&i.Sure,
 		); err != nil {
 			return nil, err
 		}
@@ -341,6 +425,35 @@ WHERE removed_at IS NULL
 
 func (q *Queries) MarkDevicesSynced(ctx context.Context, syncedAt time.Time) error {
 	_, err := q.db.Exec(ctx, markDevicesSynced, syncedAt)
+	return err
+}
+
+const markWakeSure = `-- name: MarkWakeSure :exec
+UPDATE device_wakes SET sure = true
+WHERE device_id = $1 AND attempted_at = $2
+`
+
+type MarkWakeSureParams struct {
+	DeviceID    string
+	AttemptedAt time.Time
+}
+
+func (q *Queries) MarkWakeSure(ctx context.Context, arg MarkWakeSureParams) error {
+	_, err := q.db.Exec(ctx, markWakeSure, arg.DeviceID, arg.AttemptedAt)
+	return err
+}
+
+const releaseWake = `-- name: ReleaseWake :exec
+DELETE FROM device_wakes WHERE device_id = $1 AND attempted_at = $2
+`
+
+type ReleaseWakeParams struct {
+	DeviceID    string
+	AttemptedAt time.Time
+}
+
+func (q *Queries) ReleaseWake(ctx context.Context, arg ReleaseWakeParams) error {
+	_, err := q.db.Exec(ctx, releaseWake, arg.DeviceID, arg.AttemptedAt)
 	return err
 }
 
@@ -440,7 +553,9 @@ SET source = excluded.source,
     medium = excluded.medium,
     network = excluded.network,
     address = excluded.address,
-    router_mac_address = excluded.router_mac_address,
+    router_mac_address = coalesce(excluded.router_mac_address, CASE
+        WHEN device_cards.network = excluded.network THEN device_cards.router_mac_address
+    END),
     last_seen_at = excluded.last_seen_at
 `
 

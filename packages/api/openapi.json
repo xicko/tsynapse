@@ -687,6 +687,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastWake": {
+            "$ref": "#/components/schemas/Wake",
+            "description": "The last attempt to wake it, for an hour"
+          },
           "name": {
             "description": "The MagicDNS name",
             "type": "string"
@@ -2235,6 +2239,33 @@
         ],
         "type": "object"
       },
+      "Wake": {
+        "additionalProperties": false,
+        "properties": {
+          "cameOnline": {
+            "type": "boolean"
+          },
+          "finishedAt": {
+            "description": "Missing while the hub still waits for the device",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sure": {
+            "description": "True when a computer on the same network sent the packets. Otherwise they may have missed the device",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "startedAt",
+          "cameOnline",
+          "sure"
+        ],
+        "type": "object"
+      },
       "WithheldCapability": {
         "additionalProperties": false,
         "properties": {
@@ -3544,7 +3575,7 @@
             "description": "Error"
           }
         },
-        "summary": "Send a wake-on-LAN packet from every capable node",
+        "summary": "Send wake-on-LAN packets, then watch in lastWake whether the device comes online",
         "tags": [
           "devices"
         ]
