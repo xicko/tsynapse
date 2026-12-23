@@ -179,7 +179,7 @@ class DeliveryTest {
   @Test
   fun `one notification that breaks the hub does not block the others`() {
     outbox.add("bad", "good", "also good")
-    answerNotifications { if ("bad" in it.body) TestHub.problem(500) else null }
+    answerNotifications { if ("\"bad\"" in it.body) TestHub.problem(500) else null }
     repeat(3) { assertFalse(deliver()) }
     assertEquals(listOf("good", "also good"), stored())
     assertEquals(listOf("bad"), outbox.titles())
