@@ -14,6 +14,7 @@ module.exports = {
   maxWorkers: 4,
   testTimeout: 60_000,
   resolver: require.resolve('./resolver'),
+  testMatch: ['**/*.test.ts?(x)'],
   setupFilesAfterEnv: [require.resolve('./setup')],
   transformIgnorePatterns: [`/node_modules/(?!(${compiledPackages.join('|')}))`],
 };
