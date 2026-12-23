@@ -91,21 +91,30 @@ func TestAnotherHubGetsNoShell(t *testing.T) {
 	}{
 		"another device":              {Options{Hub: "http://hub.example.ts.net:7420", HubDevice: "nOTHER9CNTRL"}, "wake"},
 		"another address, no device":  {Options{Hub: "http://other.example.ts.net:7420"}, "wake"},
-		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent"},
+		"the same device, moved":      {Options{Hub: "http://100.64.0.9:80", HubDevice: hubDevice}, "wake,terminal,agent,notifications"},
 		"another device, asked again": {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", Capabilities: "terminal"}, "terminal"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			laptop := newMachine(t, "linux")
-			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent", AgentRoots: "~/code,/srv/code"})
+			laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "wake,terminal,agent,notifications", AgentRoots: "~/code,/srv/code"})
 			output := laptop.mustInstall(t, test.next)
 			values := laptop.values(t)
 			if values[capabilitiesSetting] != test.want || values[hubSetting] != test.next.Hub || values[deviceSetting] != test.next.HubDevice {
 				t.Fatalf("settings = %v", values)
 			}
-			if told := strings.Contains(output, "terminal and agent are off"); told != (test.want == "wake") {
+			if told := strings.Contains(output, "it may not use terminal, agent, notifications here"); told != (test.want == "wake") {
 				t.Errorf("told = %v in:\n%s", told, output)
 			}
 		})
+	}
+}
+
+func TestANodeForOneThingDoesNotGetMoreFromAnotherHub(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "terminal"})
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"})
+	if capabilities := laptop.values(t)[capabilitiesSetting]; capabilities != "battery" {
+		t.Fatalf("capabilities = %q", capabilities)
 	}
 }
 

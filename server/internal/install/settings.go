@@ -22,7 +22,7 @@ const (
 	agentCapability = "agent"
 )
 
-var granted = []string{"terminal", agentCapability}
+var personal = []string{"terminal", agentCapability, "notifications"}
 
 func (c Computer) settings(options Options) (map[string]string, []string, error) {
 	values, err := config.ReadFile(c.settingsFile())
@@ -34,8 +34,10 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	}
 	var notes []string
 	if options.Hub != "" {
-		if c.isAnotherHub(values, options) && options.Capabilities == "" && withdraw(values) {
-			notes = append(notes, "this is another hub than before, so terminal and agent are off. Name them again with --capabilities to allow them for this one")
+		if c.isAnotherHub(values, options) && options.Capabilities == "" {
+			if withdrawn := withdraw(values); len(withdrawn) > 0 {
+				notes = append(notes, "this is another hub than before, so it may not use "+strings.Join(withdrawn, ", ")+" here. To allow that, name everything it may use with --capabilities")
+			}
 		}
 		values[hubSetting] = options.Hub
 		assign(values, deviceSetting, options.HubDevice)
@@ -83,16 +85,20 @@ func (c Computer) isAnotherHub(values map[string]string, options Options) bool {
 	return values[hubSetting] != options.Hub
 }
 
-func withdraw(values map[string]string) bool {
-	present := strings.Split(values[capabilitiesSetting], ",")
-	kept := slices.DeleteFunc(slices.Clone(present), func(capability string) bool {
-		return slices.Contains(granted, strings.TrimSpace(capability))
-	})
-	if len(kept) == len(present) {
-		return false
+func withdraw(values map[string]string) []string {
+	var kept, withdrawn []string
+	for capability := range strings.SplitSeq(values[capabilitiesSetting], ",") {
+		if slices.Contains(personal, strings.TrimSpace(capability)) {
+			withdrawn = append(withdrawn, strings.TrimSpace(capability))
+		} else {
+			kept = append(kept, capability)
+		}
+	}
+	if len(kept) == 0 {
+		kept = []string{"battery"}
 	}
 	assign(values, capabilitiesSetting, strings.Join(kept, ","))
-	return true
+	return withdrawn
 }
 
 func readCapabilities(list string) ([]string, error) {
