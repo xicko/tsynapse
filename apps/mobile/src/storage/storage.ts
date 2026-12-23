@@ -11,5 +11,6 @@ export const storageKeys = {
   terminalTextSize: 'terminal-text-size',
   terminalScreenReader: 'terminal-screen-reader',
   lastTab: 'last-tab',
+  sidebarCollapsed: 'sidebar-collapsed',
   hiddenTroubles: 'hidden-troubles',
 } as const;

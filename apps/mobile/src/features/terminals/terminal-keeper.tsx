@@ -1,6 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+
+import { useContentSize } from '@/navigation/layout-store';
 
 import { createTerminalConnection } from './connection/terminal-connection';
 import { useStream, useStreamAddress } from './connection/use-stream';
@@ -15,7 +16,7 @@ type TerminalKeeperProps = {
 export function TerminalKeeper({ terminalId, onEnd }: TerminalKeeperProps) {
   const addressOf = useStreamAddress(terminalId);
   const stillExists = useTerminalExists(terminalId);
-  const window = useWindowDimensions();
+  const space = useContentSize();
   const [connection] = useState(() => {
     const kept = createTerminalConnection(addressOf, {
       stillExists,
@@ -24,7 +25,7 @@ export function TerminalKeeper({ terminalId, onEnd }: TerminalKeeperProps) {
     });
     return kept;
   });
-  const start = useEffectEvent(() => connection.start(likelySize(window), { takeover: false }));
+  const start = useEffectEvent(() => connection.start(likelySize(space), { takeover: false }));
   useStream(connection, onEnd);
 
   useEffect(() => start(), []);

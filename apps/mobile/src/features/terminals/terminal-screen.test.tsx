@@ -5,6 +5,7 @@ import { Dimensions } from 'react-native';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
+import { openFromMore } from '@/testing/open-from-more';
 
 import { useTerminalStore } from './terminal-store';
 import { emulate, emulators, lastEmulator } from './testing/fake-emulator';
@@ -124,8 +125,12 @@ describe('opening', () => {
   });
 
   test.each([
-    ['page', () => act(() => router.navigate('/nodes')), () => act(() => router.back())],
-    ['tab', () => pressTab('Devices'), () => pressTab('Terminals')],
+    [
+      'page',
+      () => act(() => router.navigate('/nodes')),
+      () => act(() => Promise.resolve().then(() => router.back())),
+    ],
+    ['tab', () => pressTab('Devices'), () => openFromMore('Terminals')],
   ])('goes on while another %s is looked at, and ends there', async (_, leave, comeBack) => {
     const gate = createGate();
     hub.answer('post', '/terminals', async () => {
@@ -140,7 +145,7 @@ describe('opening', () => {
     act(gate.open);
     await waitFor(() => expect(streamsOf('one')).toHaveLength(1));
     expect(app.getPathnameWithParams()).toBe(elsewhere);
-    comeBack();
+    await comeBack();
     expect(await header('desk')).toBeOnTheScreen();
   });
 
@@ -226,7 +231,7 @@ describe('several terminals', () => {
       expect(streamOf(id).url).toMatch(/&takeover=false$/);
     }
     act(() => streamOf('two').end(4001));
-    pressTab('Terminals');
+    await openFromMore('Terminals');
     expect(await screen.findByText('Open somewhere else')).toBeOnTheScreen();
     press('Take it back');
     expect(streamOf('two').url).toMatch(/&takeover=true$/);
@@ -350,11 +355,13 @@ test('a title of a program is plain text with nothing hidden in it', async () =>
 });
 
 test('the size of the text reaches the terminal, on top of what the system asks for', async () => {
-  expect(Dimensions.get('window').fontScale).toBe(2);
+  const usual = Dimensions.get('window');
+  Dimensions.set({ window: { ...usual, fontScale: 2 } });
   answerTerminals(hub, [one]);
   await openTerminalTab(hub, 'one');
   press('Terminal options');
   await pressLater('Larger text');
   expect(screen.getByLabelText('Text size 14')).toBeOnTheScreen();
   expect(lastEmulator().props().settings.fontSize).toBe(28);
+  act(() => Dimensions.set({ window: usual }));
 });

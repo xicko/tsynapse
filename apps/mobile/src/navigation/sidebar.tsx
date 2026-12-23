@@ -1,0 +1,104 @@
+import { PanelLeftClose, PanelLeftOpen } from '@tamagui/lucide-icons';
+import { motion, settle, StatusDot } from '@tsynapse/ui';
+import { usePathname } from 'expo-router';
+import { ScrollView } from 'react-native';
+import { SheetManager } from 'react-native-actions-sheet';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Separator, View, YStack } from 'tamagui';
+
+import { useHubMissing } from '@/events/connection-watch';
+import { useEventsStatus } from '@/events/use-events-status';
+
+import { useLayoutStore, useSidebar } from './layout-store';
+import { goTo, ownPages, placeOf, type PlaceName } from './places';
+import { SidebarRow } from './sidebar-row';
+import { dailyTabs, otherTabs, type TabName } from './tabs';
+import { useNotices } from './use-notices';
+
+const curve = cubicBezier(...settle);
+
+function ConnectionRow({ open }: { readonly open: boolean }) {
+  const connected = useEventsStatus() === 'open';
+  const missing = useHubMissing();
+  const title = connected ? 'Connected' : missing ? 'No connection' : 'Connecting…';
+  return (
+    <SidebarRow
+      role="button"
+      title={title}
+      icon={<StatusDot tone={connected ? 'success' : missing ? 'danger' : 'neutral'} />}
+      open={open}
+      onPress={() => void SheetManager.show('connection-sheet')}
+    />
+  );
+}
+
+export function Sidebar() {
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const { canOpen, open, width } = useSidebar();
+  const toggle = useLayoutStore((state) => state.toggleSidebar);
+  const notices = useNotices();
+  const duration = useReducedMotion() ? 0 : motion.standard;
+  const current = placeOf(pathname);
+
+  const row = (place: {
+    readonly name: PlaceName;
+    readonly title: string;
+    readonly icon: typeof PanelLeftOpen;
+  }) => (
+    <SidebarRow
+      key={place.name}
+      title={place.title}
+      icon={place.icon}
+      open={open}
+      current={place.name === current}
+      notice={notices[place.name as TabName]}
+      onPress={() => goTo(place.name, pathname)}
+    />
+  );
+
+  return (
+    <Animated.View
+      testID="sidebar"
+      style={{
+        width: width + insets.left,
+        overflow: 'hidden',
+        transitionProperty: 'width',
+        transitionDuration: duration,
+        transitionTimingFunction: curve,
+      }}
+    >
+      <YStack
+        role="navigation"
+        aria-label="Pages"
+        flex={1}
+        pt={insets.top + 8}
+        pb={insets.bottom + 8}
+        pl={insets.left}
+        bg="$surface"
+        borderRightWidth={1}
+        borderColor="$borderColor"
+      >
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>
+          {dailyTabs.map(row)}
+          <Separator my={8} mx={16} borderColor="$borderColor" />
+          {otherTabs.map(row)}
+        </ScrollView>
+        <View gap={2} pt={8}>
+          {ownPages.map(row)}
+          <ConnectionRow open={open} />
+          {canOpen ? (
+            <SidebarRow
+              role="button"
+              title={open ? 'Collapse' : 'Show names'}
+              icon={open ? PanelLeftClose : PanelLeftOpen}
+              open={open}
+              onPress={toggle}
+            />
+          ) : null}
+        </View>
+      </YStack>
+    </Animated.View>
+  );
+}

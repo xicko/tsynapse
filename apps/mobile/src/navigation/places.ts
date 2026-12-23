@@ -1,0 +1,37 @@
+import { Server, Settings } from '@tamagui/lucide-icons';
+import { router } from 'expo-router';
+
+import { tabs, type TabName } from './tabs';
+
+export const ownPages = [
+  { name: 'nodes', title: 'Computers', icon: Server },
+  { name: 'settings', title: 'Settings', icon: Settings },
+] as const;
+
+export type PageName = (typeof ownPages)[number]['name'];
+export type PlaceName = TabName | PageName;
+
+const parts: Readonly<Record<string, PlaceName>> = { jobs: 'crons', services: 'settings' };
+
+const isTab = (name: string): name is TabName => tabs.some((tab) => tab.name === name);
+const isOwnPage = (name: string) => ownPages.some((page) => page.name === name);
+
+export function placeOf(pathname: string): PlaceName | undefined {
+  const [, first = ''] = pathname.split('/');
+  const page = ownPages.find(({ name }) => name === first)?.name;
+  return parts[first] ?? page ?? (isTab(first) ? first : undefined);
+}
+
+export function goTo(name: PlaceName, pathname: string): void {
+  const href = `/${name}` as const;
+  const current = pathname.slice(1);
+  if (current === name) return;
+  if (isTab(name)) {
+    if (isTab(current)) router.navigate(href);
+    else router.dismissTo(href);
+  } else if (isOwnPage(current)) {
+    router.replace(href);
+  } else {
+    router.push(href);
+  }
+}

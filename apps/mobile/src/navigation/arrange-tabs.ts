@@ -13,7 +13,7 @@ export type Place<Item> = { readonly item: Item; readonly width: number };
 
 export type Arrangement<Item> = {
   readonly places: readonly Place<Item>[];
-  readonly behindMore: readonly Item[];
+  readonly moved: readonly Item[];
   readonly moreWidth: number;
 };
 
@@ -21,19 +21,16 @@ const sum = (widths: readonly number[]) => widths.reduce((total, width) => total
 
 export function arrangeTabs<Item extends Named>(
   daily: readonly Item[],
-  others: readonly Item[],
   firstToLeave: readonly string[],
   { width, labelWidth, moreWidth }: Space,
 ): Arrangement<Item> {
-  const all = [...daily, ...others];
-  const fewer = firstToLeave.map((_, count) =>
-    daily.filter(({ name }) => !firstToLeave.slice(0, count + 1).includes(name)),
+  const choices = Array.from({ length: firstToLeave.length + 1 }, (_, count) =>
+    daily.filter(({ name }) => !firstToLeave.slice(0, count).includes(name)),
   );
   const needed = (items: readonly Item[]) => [
     ...items.map(({ name }) => Math.max(touchTarget, labelWidth(name))),
     Math.max(touchTarget, moreWidth),
   ];
-  const choices = [all, daily, ...fewer];
   const shown = choices.find((items) => sum(needed(items)) <= width) ?? choices.at(-1) ?? daily;
   const widths = needed(shown);
   const spare = (width - sum(widths)) / widths.length;
@@ -41,7 +38,7 @@ export function arrangeTabs<Item extends Named>(
     Math.floor(Math.max(touchTarget, Math.min(widestPlace, (widths[index] ?? 0) + spare)));
   return {
     places: shown.map((item, index) => ({ item, width: placeWidth(index) })),
-    behindMore: all.filter((item) => !shown.includes(item)),
+    moved: daily.filter((item) => !shown.includes(item)),
     moreWidth: placeWidth(shown.length),
   };
 }

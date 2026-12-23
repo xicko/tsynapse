@@ -3,11 +3,12 @@ import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
 import { Button, HeaderButton } from '@tsynapse/ui';
 import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
-import { ScrollView, useWindowDimensions, type HostInstance } from 'react-native';
+import { ScrollView, type HostInstance } from 'react-native';
 import { Text, View, XStack, type TamaguiElement } from 'tamagui';
 
 import { useComputers } from '@/features/agents/use-computers';
 import { showFailure } from '@/hub/show-failure';
+import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
 import { TerminalPane } from './pane/terminal-pane';
@@ -67,7 +68,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const [returns, setReturns] = useState(0);
   const selector = useRef<TamaguiElement>(null);
   const focusSelector = () => (selector.current as unknown as HostInstance | null)?.focus();
-  const window = useWindowDimensions();
+  const space = useContentSize();
   const computers = useComputers();
   const open = useOpenTerminal();
   const refresh = useRefreshTerminals();
@@ -97,7 +98,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
 
   const openOn = (nodeId: string) =>
     open.mutate(
-      { nodeId, ...likelySize(window) },
+      { nodeId, ...likelySize(space) },
       {
         onSuccess: ({ id }) => showTerminal(id),
         onError: (error) =>

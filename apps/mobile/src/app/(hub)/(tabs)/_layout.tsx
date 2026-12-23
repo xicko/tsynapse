@@ -1,7 +1,9 @@
 import { Settings } from '@tamagui/lucide-icons';
 import { HeaderButton } from '@tsynapse/ui';
 import { router, Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
 import { TabBar } from '@/navigation/tab-bar';
 import { tabs } from '@/navigation/tabs';
@@ -12,10 +14,16 @@ function SettingsButton() {
 }
 
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
+  const wide = useHasSidebar();
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={headerOptions}
+      tabBar={(props) => (wide ? null : <TabBar {...props} />)}
+      screenOptions={{
+        ...headerOptions,
+        headerTitleAlign: wide ? 'left' : 'center',
+        sceneStyle: { paddingBottom: wide ? bottom : 0 },
+      }}
       screenLayout={PageFrame}
     >
       {tabs.map(({ name, title }) => (
@@ -24,7 +32,7 @@ export default function TabsLayout() {
           name={name}
           options={{
             title,
-            headerLeft: name === 'devices' ? SettingsButton : undefined,
+            headerLeft: name === 'devices' && !wide ? SettingsButton : undefined,
           }}
         />
       ))}

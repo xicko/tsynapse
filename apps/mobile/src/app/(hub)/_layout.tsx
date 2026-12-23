@@ -11,7 +11,9 @@ import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
+import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
+import { WithSidebar } from '@/navigation/with-sidebar';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -39,6 +41,7 @@ function agentPage(title: string) {
 export default function HubLayout() {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const { bottom } = useSafeAreaInsets();
+  const headerTitleAlign = useHasSidebar() ? 'left' : 'center';
   if (hubUrl === null) return <ConnectScreen />;
   const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
   return (
@@ -47,18 +50,20 @@ export default function HubLayout() {
         <SheetProvider>
           <TransferRunner />
           <ConnectionWatch>
-            <Stack screenOptions={pageOptions} screenLayout={StackPage}>
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="services" options={page('Background Services')} />
-              <Stack.Screen name="settings" options={page('Settings')} />
-              <Stack.Screen name="nodes" options={page('Computers')} />
-              <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-              <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
-              <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
-              <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
-              <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
-            </Stack>
+            <WithSidebar>
+              <Stack screenOptions={{ ...pageOptions, headerTitleAlign }} screenLayout={StackPage}>
+                <Stack.Screen name="index" options={{ headerShown: false }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="services" options={page('Background Services')} />
+                <Stack.Screen name="settings" options={page('Settings')} />
+                <Stack.Screen name="nodes" options={page('Computers')} />
+                <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+                <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+                <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
+                <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
+                <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
+              </Stack>
+            </WithSidebar>
           </ConnectionWatch>
           <AppSheets />
           <PhoneServices />

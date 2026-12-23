@@ -1,0 +1,47 @@
+import { Text, View } from 'tamagui';
+
+export type Notice = { readonly text: string; readonly count?: number };
+
+const mostShown = 9;
+const largestBadgeScale = 1.4;
+
+function Badge({ count }: { readonly count: number }) {
+  return (
+    <View
+      position="absolute"
+      t={-6}
+      l={14}
+      minW={18}
+      minH={18}
+      px={4}
+      rounded={9}
+      items="center"
+      justify="center"
+      bg="$danger"
+    >
+      <Text fontSize={11} maxFontSizeMultiplier={largestBadgeScale} fontWeight="700" color="$white">
+        {count > mostShown ? `${mostShown}+` : count}
+      </Text>
+    </View>
+  );
+}
+
+function Dot() {
+  return (
+    <View
+      testID="problem-dot"
+      position="absolute"
+      t={-2}
+      r={-3}
+      width={9}
+      height={9}
+      rounded={5}
+      bg="$dangerText"
+    />
+  );
+}
+
+export function NoticeMark({ notice }: { readonly notice: Notice | undefined }) {
+  if (!notice) return null;
+  return notice.count === undefined ? <Dot /> : <Badge count={notice.count} />;
+}

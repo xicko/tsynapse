@@ -2,11 +2,15 @@ import { storage, storageKeys } from '@/storage/storage';
 
 import { tabs, type TabName } from './tabs';
 
-export function rememberTab(name: string): void {
-  if (storage.getString(storageKeys.lastTab) !== name) storage.set(storageKeys.lastTab, name);
+const tabNamed = (wanted: string | undefined) => tabs.find(({ name }) => name === wanted)?.name;
+
+export function rememberTab(pathname: string): void {
+  const name = tabNamed(pathname.slice(1));
+  if (name && storage.getString(storageKeys.lastTab) !== name) {
+    storage.set(storageKeys.lastTab, name);
+  }
 }
 
 export function lastTab(): TabName {
-  const remembered = storage.getString(storageKeys.lastTab);
-  return tabs.find(({ name }) => name === remembered)?.name ?? 'devices';
+  return tabNamed(storage.getString(storageKeys.lastTab)) ?? 'devices';
 }

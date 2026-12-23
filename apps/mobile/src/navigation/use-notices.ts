@@ -2,7 +2,7 @@ import { useWaitingApprovals } from '@/features/agents/approvals/approval-querie
 import { isFailing } from '@/features/jobs/job-text';
 import { useJobs } from '@/features/jobs/jobs-queries';
 
-import type { Notice } from './tab-item';
+import type { Notice } from './notice-mark';
 import type { TabName } from './tabs';
 
 function waitingRequests(count: number): Notice | undefined {

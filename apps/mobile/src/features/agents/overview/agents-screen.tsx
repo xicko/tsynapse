@@ -2,11 +2,12 @@ import { Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
-import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
+import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { ListFooter } from '@/queries/query-list';
+import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -85,7 +86,7 @@ function StartBar() {
 export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
-  const { width } = useWindowDimensions();
+  const { width } = useContentSize();
   const { query, recent, loadNextPage } = useOverview();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));

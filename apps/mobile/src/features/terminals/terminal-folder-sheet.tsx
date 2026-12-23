@@ -1,12 +1,13 @@
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
+import { useContentSize } from '@/navigation/layout-store';
 
 import { likelySize } from './terminal-store';
 import { useOpenTerminal } from './terminals-queries';
@@ -32,7 +33,7 @@ export async function askForFolder(request: FolderRequest): Promise<void> {
 
 export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-sheet'>) {
   const [directory, setDirectory] = useState('');
-  const window = useWindowDimensions();
+  const space = useContentSize();
   const { mutateAsync: openTerminal } = useOpenTerminal();
   const form = useSheetForm({
     sheetId,
@@ -51,7 +52,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
       const opened = await openTerminal({
         nodeId,
         directory: directory.trim(),
-        ...likelySize(window),
+        ...likelySize(space),
       });
       payload.onOpened(opened.id);
       return undefined;

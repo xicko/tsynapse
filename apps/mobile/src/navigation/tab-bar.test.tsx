@@ -153,14 +153,14 @@ describe('More', () => {
     expect(app.getPathname()).toBe('/devices');
   });
 
-  test('a choice still opens after the window became wide enough for every page', async () => {
+  test('a choice still opens after the window became wide', async () => {
     const app = await agents.open('/devices');
     await openMore();
     resize(1280);
     fireEvent.press(choice(/^Schedules/));
     await waitFor(() => expect(app.getPathname()).toBe('/crons'));
     await sheetClosed();
-    expect(namesOnBar()).toEqual([...daily, ...others]);
+    expect(screen.queryByTestId('tab-list')).not.toBeOnTheScreen();
   });
 
   test('is not one of the tabs for a screen reader', async () => {
@@ -180,24 +180,6 @@ describe('a schedule that fails', () => {
     await openMore();
     expect(choice(/^Schedules, 1 schedule fails/)).toBeOnTheScreen();
   });
-
-  test('marks its own place in a wide window', async () => {
-    resize(1280);
-    await agents.open('/devices');
-    expect(
-      await screen.findByRole('tab', { name: 'Schedules, 1 schedule fails' }),
-    ).toBeOnTheScreen();
-    expect(within(moreButton()).queryByTestId('problem-dot')).toBeNull();
-  });
-});
-
-test.each([768, 1280])('a window of %i pixels shows every page', async (width) => {
-  resize(width);
-  await agents.open('/crons');
-  expect(namesOnBar()).toEqual(tabs.map(({ title }) => title));
-  expect(within(bar()).getByRole('tab', { selected: true })).toHaveAccessibleName('Schedules');
-  await openMore();
-  expect(choice(/^Settings/)).toBeOnTheScreen();
 });
 
 describe('large text', () => {

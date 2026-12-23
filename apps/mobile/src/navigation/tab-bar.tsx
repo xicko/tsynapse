@@ -1,13 +1,12 @@
 import { Ellipsis } from '@tamagui/lucide-icons';
 import { router, type Tabs } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack } from 'tamagui';
 
 import { arrangeTabs } from './arrange-tabs';
 import { arrowKeys } from './arrow-keys';
-import { rememberTab } from './last-tab';
 import { chooseDestination } from './more-sheet';
 import { MoreItem, TabItem } from './tab-item';
 import { estimateLabelWidth, LabelRuler } from './tab-label';
@@ -32,17 +31,14 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const right = insets.right + sidePadding;
 
   const widthOf = (title: string) => measured[title] ?? estimateLabelWidth(title, fontScale);
-  const { places, behindMore, moreWidth } = arrangeTabs<Tab>(dailyTabs, otherTabs, firstToLeave, {
+  const { places, moved, moreWidth } = arrangeTabs<Tab>(dailyTabs, firstToLeave, {
     width: width - left - right,
     labelWidth: (name) => widthOf(tabs.find((tab) => tab.name === name)?.title ?? name),
     moreWidth: Math.max(...[more, ...otherTabs].map(({ title }) => widthOf(title))),
   });
+  const behindMore = [...moved, ...otherTabs];
   const openBehindMore = behindMore.find(({ name }) => name === activeName);
   const hidden = behindMore.flatMap(({ name }) => notices[name] ?? []);
-
-  useEffect(() => {
-    if (activeName) rememberTab(activeName);
-  }, [activeName]);
 
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);

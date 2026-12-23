@@ -1,7 +1,9 @@
 import { Button, EmptyState } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
-import { FlatList, RefreshControl, useWindowDimensions } from 'react-native';
+import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, View, YStack } from 'tamagui';
+
+import { useContentSize } from '@/navigation/layout-store';
 
 import { QueryView, type QueryState } from './query-view';
 import { loadMore, type LoadableQuery } from './load-more';
@@ -53,7 +55,7 @@ export function QueryList<Item>({
   gap = usualGap,
   spareEnd = 0,
 }: QueryListProps<Item>) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentSize();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const { data, error, refetch, isFetchNextPageError } = query;
   const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;

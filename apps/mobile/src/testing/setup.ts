@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
+import { Dimensions } from 'react-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
@@ -16,6 +17,10 @@ jest.mock('react-native-reanimated/mock', () =>
 );
 
 notifyManager.setNotifyFunction((notify) => act(notify));
+
+const phone = { width: 390, height: 844, scale: 2, fontScale: 1 };
+
+Dimensions.set({ window: phone, screen: phone });
 
 beforeEach(() => {
   storage.clearAll();

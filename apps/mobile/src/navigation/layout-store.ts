@@ -1,0 +1,41 @@
+import { useWindowDimensions } from 'react-native';
+import { create } from 'zustand';
+
+import { storage, storageKeys } from '@/storage/storage';
+
+export const sidebarFrom = 700;
+export const namesFrom = 1080;
+export const railWidth = 64;
+export const sidebarWidth = 232;
+
+type LayoutState = {
+  readonly collapsed: boolean;
+  readonly toggleSidebar: () => void;
+};
+
+export const useLayoutStore = create<LayoutState>((set, get) => ({
+  collapsed: storage.getBoolean(storageKeys.sidebarCollapsed) ?? false,
+  toggleSidebar: () => {
+    const collapsed = !get().collapsed;
+    storage.set(storageKeys.sidebarCollapsed, collapsed);
+    set({ collapsed });
+  },
+}));
+
+export function useHasSidebar(): boolean {
+  return useWindowDimensions().width >= sidebarFrom;
+}
+
+export function useSidebar() {
+  const { width } = useWindowDimensions();
+  const collapsed = useLayoutStore((state) => state.collapsed);
+  const canOpen = width >= namesFrom;
+  const open = canOpen && !collapsed;
+  return { canOpen, open, width: open ? sidebarWidth : railWidth };
+}
+
+export function useContentSize(): { readonly width: number; readonly height: number } {
+  const { width, height } = useWindowDimensions();
+  const sidebar = useSidebar();
+  return { width: useHasSidebar() ? width - sidebar.width : width, height };
+}

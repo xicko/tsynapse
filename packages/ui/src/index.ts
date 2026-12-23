@@ -22,7 +22,7 @@ export { SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { ToggleTrack } from './components/toggle';
 export { headerFontFamily } from './theme/font';
-export { motion } from './theme/motion';
+export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';
 export type { ThemeName } from './theme/themes';
 export { showToast, timeToAct } from './toast/current-toast';
