@@ -14,6 +14,7 @@ type DeviceRowProps = {
   readonly device: Device;
   readonly usualOwner: string | undefined;
   readonly now: number;
+  readonly shown?: boolean | undefined;
 };
 
 function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
@@ -29,14 +30,15 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
 }
 
 export function DeviceRow(props: DeviceRowProps) {
-  const { device, now } = props;
+  const { device, now, shown } = props;
   const { displayName, battery } = device;
   return (
-    <XStack items="center">
+    <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={displayName}
           titleLines={1}
+          shown={shown}
           detail={factsOf(props)}
           label={`${summaryOf(device)}. Show details`}
           leading={<DeviceMark device={device} />}

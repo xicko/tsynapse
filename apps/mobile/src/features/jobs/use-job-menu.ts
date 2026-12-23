@@ -4,10 +4,14 @@ import { confirm, type MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
+import { hasDetails } from '@/navigation/layout-store';
+import { openOnTab } from '@/navigation/places';
+
 import { useDeleteJob, useJobSwitch, useRunJob } from './jobs-queries';
 
 export function openJob({ id }: Pick<Job, 'id'>): void {
-  router.push({ pathname: '/jobs/[jobId]', params: { jobId: id } });
+  if (hasDetails()) openOnTab({ pathname: '/crons', params: { show: id } });
+  else router.push({ pathname: '/jobs/[jobId]', params: { jobId: id } });
 }
 
 export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) => lastRun?.status === 'running';

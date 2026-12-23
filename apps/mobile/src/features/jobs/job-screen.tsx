@@ -3,6 +3,7 @@ import { Button, EmptyState } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
+import { BesideList } from '@/navigation/details/beside-list';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -13,20 +14,25 @@ import { useJob } from './jobs-queries';
 const listPath = '/crons';
 const missing = [404, 422];
 
-function leave() {
+function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace(listPath);
 }
 
-export function JobScreen() {
-  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+type JobPageProps = {
+  readonly jobId: string;
+  readonly onDeleted: () => void;
+  readonly leave: () => void;
+};
+
+export function JobPage({ jobId, onDeleted, leave }: JobPageProps) {
   const job = useJob(jobId);
   const now = useNow();
 
   if (job.error instanceof ApiError && missing.includes(job.error.status)) {
     return (
       <EmptyState title="This job is gone" message="It was deleted, or the link is old.">
-        <Button onPress={() => router.replace(listPath)}>Go to crons</Button>
+        <Button onPress={leave}>Go to crons</Button>
       </EmptyState>
     );
   }
@@ -37,10 +43,19 @@ export function JobScreen() {
           <JobRuns
             jobId={jobId}
             now={now}
-            header={<JobCard job={found} now={now} onDeleted={leave} />}
+            header={<JobCard job={found} now={now} onDeleted={onDeleted} />}
           />
         )}
       </QueryView>
     </View>
+  );
+}
+
+export function JobScreen() {
+  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  return (
+    <BesideList list={listPath} itemId={jobId}>
+      <JobPage jobId={jobId} onDeleted={goBack} leave={() => router.replace(listPath)} />
+    </BesideList>
   );
 }

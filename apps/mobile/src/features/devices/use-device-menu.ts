@@ -14,6 +14,8 @@ import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { openShell } from '@/features/remote/open-shell';
+import { hasDetails } from '@/navigation/layout-store';
+import { openOnTab } from '@/navigation/places';
 
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
@@ -21,7 +23,8 @@ import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { useWake } from './use-wake';
 
 export function openDevice({ id }: Pick<Device, 'id'>): void {
-  router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
+  if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
+  else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
 }
 
 export function showControls({ id }: Pick<Device, 'id'>): void {

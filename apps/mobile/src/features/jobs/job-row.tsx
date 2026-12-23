@@ -25,9 +25,15 @@ function failureOf(job: Job, now: number): string | undefined {
   return [`Failed ${timeAgo(startedAt, now)}`, message].filter(Boolean).join(' · ');
 }
 
-export function JobRow({ job, now }: { readonly job: Job; readonly now: number }) {
+type JobRowProps = {
+  readonly job: Job;
+  readonly now: number;
+  readonly shown?: boolean | undefined;
+};
+
+export function JobRow({ job, now, shown }: JobRowProps) {
   return (
-    <XStack items="center">
+    <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={job.name}
@@ -35,6 +41,7 @@ export function JobRow({ job, now }: { readonly job: Job; readonly now: number }
           detail={planOf(job, now)}
           problem={failureOf(job, now)}
           trailing={null}
+          shown={shown}
           actions={useJobMenu(job)}
           onPress={() => openJob(job)}
         />
