@@ -33,6 +33,7 @@ internal enum class Holder(val need: Need?) {
   WORKER(Need.NETWORK),
   WIFI_JOB(Need.WIFI),
   WIFI_WORKER(Need.WIFI),
+  INBOX(null),
 }
 
 internal interface Company {

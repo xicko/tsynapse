@@ -5,7 +5,7 @@ import { useDevices } from '@/features/devices/devices-queries';
 import { macAddressOf } from '@/features/devices/mac-address';
 import { useWake, type Sleeper } from '@/features/devices/use-wake';
 
-import type { Computer } from './use-computers';
+import type { FileTarget } from './use-recipients';
 
 function WakeButton({ device }: { readonly device: Sleeper }) {
   const { wake, waking } = useWake(device);
@@ -16,7 +16,9 @@ function WakeButton({ device }: { readonly device: Sleeper }) {
   );
 }
 
-export function WakeOffer({ computer }: { readonly computer: Computer | undefined }) {
+type WakeOfferProps = { readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined };
+
+export function WakeOffer({ computer }: WakeOfferProps) {
   const { data: devices } = useDevices();
   const device = devices?.find(({ id }) => id === computer?.id);
   if (!device || computer?.connected || device.online || !macAddressOf(device)) return null;

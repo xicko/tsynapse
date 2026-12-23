@@ -5,6 +5,9 @@ import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 
+private const val NUDGE = "nudge"
+private const val FILES = "files"
+
 internal class PushService : FirebaseMessagingService() {
   override fun onNewToken(token: String) = WorkSchedule(this).deliver()
 
@@ -12,6 +15,7 @@ internal class PushService : FirebaseMessagingService() {
     val services = Services.of(this)
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
+    if (message.data[NUDGE] == FILES) return services.lookForFiles()
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let { show(it, services) }
       else -> MessageShade(this).takeBack(withdrawal)

@@ -2,12 +2,13 @@ import { ChoiceGroup } from '@tsynapse/ui';
 
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
-import type { Computer } from './use-computers';
+import type { FileTarget } from './use-recipients';
 
 const everyDevice = '';
 
-export function goesStraight(computer: Computer | undefined): boolean {
-  return computer !== undefined && computer.connected && mayReachComputers();
+export function goesStraight(target: FileTarget | undefined): boolean {
+  if (!target || target.way === 'hub') return false;
+  return target.connected && mayReachComputers();
 }
 
 type Waiting = {
@@ -23,36 +24,37 @@ function limitOf({ keepSeconds, undeliveredSeconds }: Waiting): string {
   return `, for at most ${longest}, and then for ${kept} more`;
 }
 
-function hintFor(computer: Computer | undefined, waiting: Waiting): string {
-  if (!computer) return 'The hub keeps it, and every device can download it.';
-  const { name, connected } = computer;
+function hintFor(target: FileTarget | undefined, waiting: Waiting): string {
+  if (!target) return 'The hub keeps it, and every device can download it.';
+  const { name, connected, way } = target;
   if (!connected) {
     return `${name} is not connected. The hub keeps the file for it until it is back${limitOf(waiting)}.`;
   }
-  return goesStraight(computer)
+  if (way === 'hub') return `${name} fetches it from the hub by itself.`;
+  return goesStraight(target)
     ? `It goes straight to ${name}, or through the hub if that fails.`
     : `It goes to ${name} through the hub.`;
 }
 
-export function keepQuestion(computer: Computer | undefined, { undeliveredSeconds }: Waiting) {
-  if (goesStraight(computer)) return 'If it goes through the hub, delete it there after';
-  if (!computer || undeliveredSeconds === undefined) return 'Delete from the hub after';
-  return `When ${computer.name} has it, delete it from the hub after`;
+export function keepQuestion(target: FileTarget | undefined, { undeliveredSeconds }: Waiting) {
+  if (goesStraight(target)) return 'If it goes through the hub, delete it there after';
+  if (!target || undeliveredSeconds === undefined) return 'Delete from the hub after';
+  return `When ${target.name} has it, delete it from the hub after`;
 }
 
 type SendToProps = {
-  readonly computers: readonly Computer[];
-  readonly selected: Computer | undefined;
+  readonly targets: readonly FileTarget[];
+  readonly selected: FileTarget | undefined;
   readonly firstId: string | undefined;
   readonly waiting: Waiting;
-  readonly onSelect: (computerId: string | undefined) => void;
+  readonly onSelect: (targetId: string | undefined) => void;
 };
 
-export function SendTo({ computers, selected, firstId, waiting, onSelect }: SendToProps) {
-  if (computers.length === 0) return null;
+export function SendTo({ targets, selected, firstId, waiting, onSelect }: SendToProps) {
+  if (targets.length === 0) return null;
   const choices = [
     { value: everyDevice, label: 'Every device' },
-    ...computers.map(({ id, name }) => ({ value: id, label: name })),
+    ...targets.map(({ id, name }) => ({ value: id, label: name })),
   ];
   const isFirst = ({ value }: { readonly value: string }) => value === firstId;
   return (

@@ -7,7 +7,7 @@ import type { DownloadRecord, Recipient, Transfer, UploadRecord } from './transf
 export type DownloadableFile = Pick<
   DownloadRecord,
   'name' | 'mediaType' | 'sizeBytes' | 'sha256'
-> & { readonly id: string };
+> & { readonly id: string; readonly recipientId?: string | undefined };
 
 export type EngineOptions = {
   readonly api: Api;

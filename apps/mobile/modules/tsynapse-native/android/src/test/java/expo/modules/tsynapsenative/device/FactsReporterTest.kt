@@ -35,7 +35,8 @@ class FactsReporterTest {
     assertEquals("PUT /api/v1/devices/phone-1/facts", "${request.method} ${request.path}")
     assertEquals("Google Example Phone", request.json.getString("model"))
     assertEquals("Android 16", request.json.getString("system"))
-    assertEquals(5, request.json.length())
+    assertFalse(request.json.getBoolean("receivesFiles"))
+    assertEquals(6, request.json.length())
     assertTrue(report())
     assertEquals(1, received().size)
   }
@@ -63,6 +64,26 @@ class FactsReporterTest {
   }
 
   @Test
+  fun `a hub that does not know phones that take files hears the rest`() {
+    fixture.hub.respond = {
+      if (it.path.endsWith("/facts") && it.json.has("receivesFiles")) TestHub.problem(422) else null
+    }
+    facts = facts.copy(receivesFiles = true)
+    assertTrue(report())
+    assertTrue(report())
+    assertEquals(listOf(6, 5), received().map { it.json.length() })
+    assertEquals("Google Example Phone", received().last().json.getString("model"))
+  }
+
+  @Test
+  fun `says that it takes files as soon as that changes`() {
+    report()
+    facts = facts.copy(receivesFiles = true)
+    report()
+    assertTrue(received().last().json.getBoolean("receivesFiles"))
+  }
+
+  @Test
   fun `a hub that is away gets it later`() {
     fixture.hub.close()
     assertFalse(report())
@@ -78,9 +99,9 @@ class FactsReporterTest {
 
   @Test
   @Config(qualifiers = "sw411dp")
-  fun `a small screen is a phone`() = assertEquals("phone", PhoneFacts.read(context).kind)
+  fun `a small screen is a phone`() = assertEquals("phone", PhoneFacts.read(context, receivesFiles = false).kind)
 
   @Test
   @Config(qualifiers = "sw720dp")
-  fun `a large screen is a tablet`() = assertEquals("tablet", PhoneFacts.read(context).kind)
+  fun `a large screen is a tablet`() = assertEquals("tablet", PhoneFacts.read(context, receivesFiles = false).kind)
 }

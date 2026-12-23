@@ -78,6 +78,7 @@ class TsynapseNativeModule : Module() {
     Function("setConnectionService") { enabled: Boolean -> services.useConnectionService(enabled) }
     Function("setConnectionNotices") { enabled: Boolean -> services.useConnectionNotices(enabled) }
     Function("letLargeFilesUseMobileData") { enabled: Boolean -> services.letLargeFilesUseMobileData(enabled) }
+    Function("setFetchesFiles") { enabled: Boolean -> services.fetchFiles(enabled) }
 
     AsyncFunction("askForNotifications") { promise: Promise -> askForNotifications(promise) }
     Function("openNotificationSettings") { screens.openNotificationSettings() }
@@ -130,6 +131,8 @@ class TsynapseNativeModule : Module() {
     "connectionService" to services.settings.connectionServiceEnabled,
     "connectionNotices" to services.settings.connectionNoticesEnabled,
     "largeFilesOverMobileData" to services.settings.largeFilesOverMobileData,
+    "savesIntoFolders" to services.transfers.savesIntoFolders,
+    "fetchesFiles" to services.settings.fetchesFiles,
     "packageName" to context.packageName,
   )
 

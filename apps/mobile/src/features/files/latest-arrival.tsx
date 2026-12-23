@@ -9,14 +9,14 @@ import { useDeviceName } from './files-queries';
 
 export function LatestArrival({ now }: { readonly now: number }) {
   const latest = useArrivals().data?.[0];
-  const computer = useDeviceName(latest?.recipientId) ?? 'a computer';
+  const target = useDeviceName(latest?.recipientId) ?? 'another device';
   if (!latest) return null;
   return (
     <Group>
       <Row
         icon={MonitorCheck}
-        title="Sent to computers"
-        detail={`Last one to ${computer}, ${timeAgo(latest.arrivedAt, now)}`}
+        title="Sent to devices"
+        detail={`Last one to ${target}, ${timeAgo(latest.arrivedAt, now)}`}
         onPress={() => void SheetManager.show('arrivals-sheet')}
       />
     </Group>

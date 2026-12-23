@@ -16,7 +16,11 @@ type CommonRecord = {
   readonly stop?: Stop | undefined;
 };
 
-export type Recipient = { readonly id: string; readonly name: string };
+export type Recipient = {
+  readonly id: string;
+  readonly name: string;
+  readonly way?: 'hub' | undefined;
+};
 
 export type UploadRecord = CommonRecord & {
   readonly kind: 'upload';
@@ -32,6 +36,7 @@ export type UploadRecord = CommonRecord & {
   readonly recipientName?: string | undefined;
   readonly directKey?: string | undefined;
   readonly way?: 'direct' | 'hub' | undefined;
+  readonly triedDirectly?: boolean | undefined;
 };
 
 export type DownloadRecord = CommonRecord & {
@@ -40,6 +45,8 @@ export type DownloadRecord = CommonRecord & {
   readonly mediaType: string;
   readonly sha256: string;
   readonly finished: boolean;
+  readonly savedUri?: string | undefined;
+  readonly savedIn?: string | undefined;
 };
 
 export type TransferRecord = UploadRecord | DownloadRecord;
@@ -85,6 +92,10 @@ export function mayHaveArrived(record: UploadRecord): boolean {
 
 export function isSent({ record, phase }: Transfer): boolean {
   return record.kind === 'upload' && phase.name === 'finished';
+}
+
+export function isSaved({ record, phase }: Transfer): boolean {
+  return record.kind === 'download' && phase.name === 'finished' && record.savedUri !== undefined;
 }
 
 export function mayTakeTheHub({ record, phase }: Transfer): boolean {

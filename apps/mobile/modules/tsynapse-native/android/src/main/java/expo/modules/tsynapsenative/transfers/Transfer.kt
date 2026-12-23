@@ -64,9 +64,13 @@ internal data class Transfer(
 
   val fileId: String? = null,
   val fileName: String? = null,
+  val savedUri: String? = null,
 ) {
   val isUpload: Boolean
     get() = direction == Direction.UPLOAD
+
+  val isForThisPhone: Boolean
+    get() = !isUpload && recipient != null
 
   val isRunnable: Boolean
     get() = state == State.RUNNABLE

@@ -9,6 +9,7 @@ import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.TransferTable
 import expo.modules.tsynapsenative.testing.FakeDocuments
 import expo.modules.tsynapsenative.testing.FakeFileHub
+import expo.modules.tsynapsenative.testing.FakeMediaStore
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.hashOf
 import expo.modules.tsynapsenative.testing.waitUntil
@@ -40,9 +41,10 @@ internal class FakeCompany : Company {
   }
 }
 
-internal class TransfersFixture : AutoCloseable {
+internal class TransfersFixture(private val savesIntoFolders: Boolean = false) : AutoCloseable {
   val hub = FakeFileHub()
   val provider = FakeDocuments.install()
+  val folders = FakeMediaStore.install()
   val database = ServiceDatabase(context)
   val settings = ServiceSettings(database)
   val table = TransferTable(database)
@@ -56,9 +58,14 @@ internal class TransfersFixture : AutoCloseable {
       transfers.look()
     }
 
+  lateinit var link: HubLink
+    private set
+
+  lateinit var scope: CoroutineScope
+    private set
+
   var transfers = startProcess()
     private set
-  private lateinit var scope: CoroutineScope
 
   init {
     settings.useHub(hub.url)
@@ -67,9 +74,10 @@ internal class TransfersFixture : AutoCloseable {
   private fun startProcess(): Transfers {
     scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val guard = TailnetGuard({ false }, settings::hubIsOnTailnet)
-    val link = HubLink(HubApi(guard, 2_000), settings)
+    link = HubLink(HubApi(guard, 2_000), settings)
     val wifi = WifiRule({ isMetered }, settings::largeFilesOverMobileData, most = 2_000)
-    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick).also { started ->
+    val folders = PhoneFolders(context, savesIntoFolders)
+    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick, folders).also { started ->
       scope.launch { started.endings.collect(endings::add) }
     }
   }
@@ -100,6 +108,7 @@ internal class TransfersFixture : AutoCloseable {
       name = "$fileId.mp4",
       size = content.size.toLong(),
       startedAt = 0,
+      mediaType = "video/mp4",
       sha256 = sha256,
       fileId = fileId,
       fileName = "$fileId.mp4",

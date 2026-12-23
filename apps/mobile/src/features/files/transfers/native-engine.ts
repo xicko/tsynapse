@@ -80,11 +80,12 @@ export function createNativeEngine(options: EngineOptions): TransferEngine {
           keepSeconds: keepSeconds ?? null,
           recipientId: recipient?.id ?? null,
           recipientName: recipient?.name ?? null,
+          throughHub: recipient?.way === 'hub',
         }),
       ),
-    download: ({ id: fileId, ...file }) => {
-      const fileName = safeFileName(file.name);
-      void native.download(downloadIdOf(fileId), { ...file, fileId, fileName });
+    download: ({ id: fileId, name, mediaType, sizeBytes, sha256, recipientId = null }) => {
+      const file = { fileId, name, mediaType, sizeBytes, sha256, recipientId };
+      void native.download(downloadIdOf(fileId), { ...file, fileName: safeFileName(name) });
     },
     choose: (transferId, file) => readable(native.choose(transferId, pickedOf(file))),
     pause: (transferId) => void native.pause(transferId),

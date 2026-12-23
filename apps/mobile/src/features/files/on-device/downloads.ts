@@ -1,10 +1,11 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 import { Platform } from 'react-native';
+import { tsynapseNative, type NativeTransfers } from 'tsynapse-native';
 
 import { digestOf } from './digest';
 import { safeFileName } from './safe-file-name';
-import type { DownloadStore, FolderCopy } from './types';
+import type { DownloadStore, FolderCopy, KeptDownload } from './types';
 
 const spareBytes = 50 << 20;
 
@@ -36,10 +37,23 @@ function hasCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
 }
 
-async function saveToFolder(transferId: string, name: string): Promise<FolderCopy> {
+function nativeTransfers(): NativeTransfers {
+  if (!tsynapseNative.transfers) throw new Error('This build cannot open saved files.');
+  return tsynapseNative.transfers;
+}
+
+const open = ({ id }: KeptDownload) => nativeTransfers().open(id);
+
+async function share({ id, name, mediaType, savedUri }: KeptDownload): Promise<void> {
+  if (savedUri) return nativeTransfers().share(id);
+  await shareAsync(finishedFile(id, name).uri, { mimeType: mediaType, dialogTitle: name });
+}
+
+async function saveToFolder({ id, name, savedUri }: KeptDownload): Promise<FolderCopy> {
   try {
     const folder = await Directory.pickDirectoryAsync();
-    await finishedFile(transferId, name).copy(folder);
+    const file = savedUri ? new File(savedUri) : finishedFile(id, name);
+    await file.copy(folder);
     return 'saved';
   } catch (error) {
     if (hasCode(error, 'ERR_PICKER_CANCELLED')) return 'cancelled';
@@ -58,8 +72,8 @@ export const downloadStore: DownloadStore | undefined = {
     await partOf(transferId).move(finishedFile(transferId, name), { overwrite: true });
   },
   has: (transferId, name) => finishedFile(transferId, name).exists,
-  share: (transferId, name, mediaType) =>
-    shareAsync(finishedFile(transferId, name).uri, { mimeType: mediaType, dialogTitle: name }),
+  open,
+  share,
   ...(Platform.OS === 'android' ? { saveToFolder } : {}),
   drop,
   dropUnknown: (knownIds) => {

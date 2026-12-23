@@ -51,6 +51,7 @@ internal class Transfers(
   wifi: WifiRule,
   company: Company = TransferSchedule(context),
   timing: Timing = Timing(),
+  private val folders: PhoneFolders = PhoneFolders(context),
 ) {
   private val table = TransferTable(database)
   private val board = TransferBoard()
@@ -72,6 +73,7 @@ internal class Transfers(
     board = board,
     sources = sources,
     files = files,
+    folders = folders,
     api = FileApi(tailnetGuard, timing.limits),
     alarm = alarm,
     wifi = wifi,
@@ -113,7 +115,7 @@ internal class Transfers(
   fun now(): List<Pictured> =
     table.ofHub(hubUrl).filter { it.state != State.CANCELLED }.map { Pictured(it, board.of(it)) }
 
-  suspend fun upload(id: String, chosen: Chosen, keepSeconds: Long?, recipient: Recipient?) {
+  suspend fun upload(id: String, chosen: Chosen, keepSeconds: Long?, recipient: Recipient?, way: Way? = null) {
     val upload = Transfer(
       id = id,
       direction = Direction.UPLOAD,
@@ -125,13 +127,31 @@ internal class Transfers(
       source = keep(chosen),
       keepSeconds = keepSeconds,
       recipient = recipient,
+      way = way,
     )
     engine.add(upload)
     held.putDown(chosen.uri)
   }
 
-  suspend fun download(id: String, file: Transfer) =
-    engine.add(file.copy(id = id, hubUrl = hubUrl, startedAt = System.currentTimeMillis()))
+  val savesIntoFolders: Boolean
+    get() = folders.areThere
+
+  fun find(id: String): Transfer? = table.find(id)
+
+  suspend fun download(id: String, file: Transfer) {
+    if (withContext(Dispatchers.IO) { isHere(id) }) return
+    val recipient = file.recipient?.takeIf { it.id == settings.deviceId }
+    engine.add(file.copy(id = id, hubUrl = hubUrl, startedAt = System.currentTimeMillis(), recipient = recipient))
+  }
+
+  private fun isHere(id: String): Boolean {
+    val known = find(id)?.takeIf { it.state == State.FINISHED } ?: return false
+    val isGone = known.isGoneFromHere
+    if (isGone) table.remove(id) else ends.tryEmit(Ending(known, Outcome.DOWNLOADED))
+    return !isGone
+  }
+
+  fun savedFile(id: String): SavedFile? = find(id)?.savedFile?.takeIf { folders.has(it.uri) }
 
   suspend fun choose(id: String, chosen: Chosen) {
     val source = keep(chosen)
@@ -235,5 +255,6 @@ internal class Transfers(
   }
 
   private val Transfer.isGoneFromHere: Boolean
-    get() = !isUpload && state == State.FINISHED && !files.finished(this).exists()
+    get() = !isUpload && state == State.FINISHED && !files.hasFinished(this) &&
+      savedFile?.let { folders.has(it.uri) } != true
 }

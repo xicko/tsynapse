@@ -17,6 +17,9 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
   suspend fun read(hubUrl: String, path: String, query: Map<String, String>): JSONObject? =
     api.read(hubUrl, listOf(path), query)
 
+  suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
+    api.reportDelivery(hubUrl, fileId, problem)
+
   suspend fun knowsThisDevice(): Boolean {
     val hubUrl = settings.hubUrl ?: return false
     return settings.deviceId != null || identify(hubUrl) is HubAnswer.Accepted

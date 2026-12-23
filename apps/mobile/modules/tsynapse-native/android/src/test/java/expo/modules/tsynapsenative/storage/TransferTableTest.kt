@@ -50,6 +50,7 @@ class TransferTableTest {
     usesMobileData = true,
     fileId = "f",
     fileName = "video.mp4",
+    savedUri = "content://media/external_primary/video/media/1",
   )
 
   @After
@@ -92,11 +93,20 @@ class TransferTableTest {
   }
 
   @Test
+  fun `an update from the last version keeps the transfers, too`() {
+    table.add(full)
+    database.goBackTo(version = 5)
+    ServiceDatabase(context).use { updated ->
+      assertEquals(listOf(full.copy(savedUri = null)), TransferTable(updated).all())
+    }
+  }
+
+  @Test
   fun `an update keeps the transfers that wait on this phone`() {
     table.add(full)
     database.goBackTo(version = 3) { it.execSQL("ALTER TABLE transfers DROP COLUMN uses_mobile_data") }
     ServiceDatabase(context).use { updated ->
-      assertEquals(listOf(full.copy(usesMobileData = false)), TransferTable(updated).all())
+      assertEquals(listOf(full.copy(usesMobileData = false, savedUri = null)), TransferTable(updated).all())
     }
   }
 }

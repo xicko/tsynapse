@@ -6,8 +6,10 @@ import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
 import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
+import expo.modules.tsynapsenative.storage.SettingName.DECLINED_FILES
 import expo.modules.tsynapsenative.storage.SettingName.DEVICE_ID
 import expo.modules.tsynapsenative.storage.SettingName.FACTS_SENT
+import expo.modules.tsynapsenative.storage.SettingName.FETCHES_FILES
 import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
@@ -20,6 +22,7 @@ import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
+import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
@@ -30,7 +33,7 @@ internal enum class Connection(val value: String) {
   REFUSED("refused"),
 }
 
-private const val MOST_OPENED_MESSAGES = 100
+private const val MOST_REMEMBERED = 100
 
 private val perHub = listOf(
   DEVICE_ID,
@@ -73,6 +76,16 @@ internal class ServiceSettings(
   var largeFilesOverMobileData: Boolean
     get() = isOn(LARGE_FILES_OVER_MOBILE_DATA, default = false)
     set(enabled) = write(LARGE_FILES_OVER_MOBILE_DATA, enabled.toString())
+
+  var fetchesFiles: Boolean
+    get() = isOn(FETCHES_FILES, default = true)
+    set(enabled) = write(FETCHES_FILES, enabled.toString())
+
+  val takenFiles: List<String>
+    get() = database.readableDatabase.readList(TAKEN_FILES)
+
+  val declinedFiles: List<String>
+    get() = database.readableDatabase.readList(DECLINED_FILES)
 
   var lastStop: Long?
     get() = database.readableDatabase.readSetting(LAST_STOP)?.toLongOrNull()
@@ -142,18 +155,26 @@ internal class ServiceSettings(
 
   fun rememberAdbPort(port: Int) = write(ADB_PORT, port.toString())
 
-  fun rememberOpenedMessage(messageId: String): Boolean = database.writableDatabase.transaction {
-    val opened = readSetting(OPENED_MESSAGES)?.lines().orEmpty()
-    val isNew = messageId !in opened
-    if (isNew) saveSetting(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
-    isNew
-  }
+  fun rememberOpenedMessage(messageId: String): Boolean = addToList(OPENED_MESSAGES, messageId)
+
+  fun rememberTakenFile(fileId: String): Boolean = addToList(TAKEN_FILES, fileId)
+
+  fun rememberDeclinedFile(fileId: String): Boolean = addToList(DECLINED_FILES, fileId)
 
   fun rememberShare(share: String): Boolean = database.writableDatabase.transaction {
     val isNew = readSetting(OPENED_SHARE) != share
     if (isNew) saveSetting(OPENED_SHARE, share)
     isNew
   }
+
+  private fun addToList(name: String, item: String): Boolean = database.writableDatabase.transaction {
+    val known = readList(name)
+    val isNew = item !in known
+    if (isNew) saveSetting(name, (known + item).takeLast(MOST_REMEMBERED).joinToString("\n"))
+    isNew
+  }
+
+  private fun SQLiteDatabase.readList(name: String): List<String> = readSetting(name)?.lines().orEmpty()
 
   private fun wasSent(name: String, what: String, during: LongRange): Boolean {
     val sent = database.readableDatabase.readSetting(name) ?: return false

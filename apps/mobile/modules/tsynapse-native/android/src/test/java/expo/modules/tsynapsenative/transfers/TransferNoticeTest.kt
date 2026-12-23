@@ -2,7 +2,9 @@ package expo.modules.tsynapsenative.transfers
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.content.IntentCompat
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.testing.context
@@ -10,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -87,6 +90,60 @@ class TransferNoticeTest {
     assertEquals("a.mp4", shown()?.text(NotificationCompat.EXTRA_TITLE))
     outcomes.tell(ending("b", Outcome.SENT))
     assertEquals("2 files arrived", shown()?.text(NotificationCompat.EXTRA_TITLE))
+    outcomes.appIsInFront(true)
+    assertNull(shown())
+  }
+
+  private fun received(id: String, isForThisPhone: Boolean = true) = Ending(
+    Transfer(
+      id = id,
+      direction = Direction.DOWNLOAD,
+      hubUrl = "http://hub.test",
+      name = "$id.jpg",
+      size = 1,
+      startedAt = 0,
+      mediaType = "image/jpeg",
+      recipient = if (isForThisPhone) Recipient("phone-1", "") else null,
+      savedUri = "content://media/external_primary/images/media/$id",
+    ),
+    Outcome.DOWNLOADED,
+  )
+
+  private fun Notification.intentOf(action: String) =
+    shadowOf(actions.first { it.title.toString() == action }.actionIntent).savedIntent
+
+  @Test
+  fun `a file that came by itself can be opened and shared`() {
+    granted()
+    val outcomes = OutcomeNotice(context)
+    outcomes.tell(received("1"))
+    val one = checkNotNull(shown())
+    assertEquals("Saved in Pictures/tsynapse", one.text(NotificationCompat.EXTRA_TEXT))
+    assertEquals("files", one.channelId)
+    val view = one.intentOf("Open")
+    assertEquals(Intent.ACTION_VIEW, view.action)
+    assertEquals("content://media/external_primary/images/media/1", view.dataString)
+    assertTrue(view.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    outcomes.appIsInFront(true)
+    assertEquals("1.jpg", shown()?.text(NotificationCompat.EXTRA_TITLE))
+    outcomes.appIsInFront(false)
+    outcomes.tell(received("2"))
+    outcomes.tell(received("3"))
+    val several = checkNotNull(shown())
+    assertEquals("2 files arrived on this phone", several.text(NotificationCompat.EXTRA_TITLE))
+    assertEquals(listOf("Share"), several.actions.map { it.title.toString() })
+    val sent = IntentCompat.getParcelableExtra(several.intentOf("Share"), Intent.EXTRA_INTENT, Intent::class.java)
+    assertEquals(Intent.ACTION_SEND_MULTIPLE, sent?.action)
+    assertEquals("image/jpeg", sent?.type)
+    assertEquals(2, sent?.clipData?.itemCount)
+  }
+
+  @Test
+  fun `a download by hand is told quietly and goes when the app opens`() {
+    granted()
+    val outcomes = OutcomeNotice(context)
+    outcomes.tell(received("1", isForThisPhone = false))
+    assertEquals("transfers", shown()?.channelId)
     outcomes.appIsInFront(true)
     assertNull(shown())
   }

@@ -21,6 +21,13 @@ export type ChosenFile = {
 
 export type FolderCopy = 'saved' | 'cancelled' | 'exists';
 
+export type KeptDownload = {
+  readonly id: string;
+  readonly name: string;
+  readonly mediaType: string;
+  readonly savedUri?: string | undefined;
+};
+
 export type DownloadStore = {
   readonly received: (transferId: string) => number;
   readonly hasRoomFor: (bytes: number) => boolean;
@@ -28,8 +35,9 @@ export type DownloadStore = {
   readonly digest: (transferId: string, options: DigestOptions) => Promise<string>;
   readonly finish: (transferId: string, name: string) => Promise<void>;
   readonly has: (transferId: string, name: string) => boolean;
-  readonly share: (transferId: string, name: string, mediaType: string) => Promise<void>;
-  readonly saveToFolder?: (transferId: string, name: string) => Promise<FolderCopy>;
+  readonly open: (download: KeptDownload) => Promise<void>;
+  readonly share: (download: KeptDownload) => Promise<void>;
+  readonly saveToFolder?: (download: KeptDownload) => Promise<FolderCopy>;
   readonly drop: (transferId: string) => void;
   readonly dropUnknown: (knownIds: ReadonlySet<string>) => void;
 };

@@ -11,6 +11,7 @@ internal class FileOnHub : Record {
   @Field val mediaType: String = ""
   @Field val sizeBytes: Long = 0
   @Field val sha256: String = ""
+  @Field val recipientId: String? = null
 
   fun toTransfer() = Transfer(
     id = "",
@@ -21,6 +22,7 @@ internal class FileOnHub : Record {
     startedAt = 0,
     mediaType = mediaType,
     sha256 = sha256,
+    recipient = recipientId?.let { Recipient(it, "") },
     fileId = fileId,
     fileName = fileName,
   )
@@ -100,6 +102,9 @@ private fun Transfer.toMap(): Map<String, Any?> = mapOf(
   "recipientId" to recipient?.id,
   "recipientName" to recipient?.name,
   "way" to way?.value,
+  "triedDirectly" to (directKey != null),
   "discardedAt" to discardedAt,
   "fileId" to fileId,
+  "savedUri" to savedUri,
+  "savedIn" to savedFile?.let { PhoneFolders.nameOf(it.uri) },
 )

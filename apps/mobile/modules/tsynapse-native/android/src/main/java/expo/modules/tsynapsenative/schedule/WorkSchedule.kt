@@ -51,6 +51,16 @@ internal class WorkSchedule(context: Context) {
     work.enqueueUniqueWork(LATE_DELIVERY, ExistingWorkPolicy.KEEP, request)
   }
 
+  fun lookForFiles() {
+    val request = OneTimeWorkRequest.Builder(InboxWorker::class.java)
+      .setConstraints(whenConnected)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
+  }
+
   fun refreshWidgets() {
     val request = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
@@ -101,6 +111,7 @@ internal class WorkSchedule(context: Context) {
     const val LATE_DELIVERY = "late-delivery"
     const val LATE_MINUTES = 5L
     const val CLEANUP = "cleanup"
+    const val INBOX = "inbox"
     const val ADB_PORT = "adb-port"
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"

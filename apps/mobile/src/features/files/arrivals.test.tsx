@@ -45,7 +45,7 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('butto
 
 async function openHistory() {
   renderWithHub(hub, <FilesScreen />);
-  fireEvent.press(await screen.findByRole('button', { name: /^Sent to computers/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Sent to devices/ }));
   return within(await screen.findByTestId('arrivals-sheet'));
 }
 
@@ -68,7 +68,7 @@ test('nothing is said while nothing was sent, and on a hub that keeps no history
   renderWithHub(hub, <FilesScreen />);
   await screen.findByText('a.txt');
   await waitFor(() => expect(hub.countOf('get', '/file-arrivals')).toBe(1));
-  expect(screen.queryByText('Sent to computers')).toBeNull();
+  expect(screen.queryByText('Sent to devices')).toBeNull();
 });
 
 test('a file that reaches a computer shows up by itself', async () => {
@@ -96,7 +96,7 @@ test('the list is cleared after a question', async () => {
   press('Clear this list');
   await screen.findByText('Clear this list?');
   press('Clear');
-  await waitForElementToBeRemoved(() => screen.queryAllByText('Sent to computers'));
+  await waitForElementToBeRemoved(() => screen.queryAllByText('Sent to devices'));
   expect(files.arrivals).toHaveLength(0);
 });
 

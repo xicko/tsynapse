@@ -32,6 +32,9 @@ jest.mock('expo', () => {
     resume: jest.fn(() => Promise.resolve()),
     takeTheHub: jest.fn(() => Promise.resolve()),
     allowMobileData: jest.fn(() => Promise.resolve()),
+    open: jest.fn(() => Promise.resolve()),
+    share: jest.fn(() => Promise.resolve()),
+    setFetchesFiles: jest.fn(),
     setConnectionNotices: jest.fn(),
     letLargeFilesUseMobileData: jest.fn(),
     cancel: jest.fn(() => Promise.resolve()),
@@ -70,8 +73,10 @@ test.each([
 test('each switch reaches its own function of the phone', () => {
   tsynapseNative.services?.setConnectionNotices(false);
   tsynapseNative.services?.letLargeFilesUseMobileData(true);
+  tsynapseNative.services?.setFetchesFiles(false);
   expect(called('setConnectionNotices')?.mock.calls).toEqual([[false]]);
   expect(called('letLargeFilesUseMobileData')?.mock.calls).toEqual([[true]]);
+  expect(called('setFetchesFiles')?.mock.calls).toEqual([[false]]);
 });
 
 test('stops listening for opened messages', () => {
@@ -114,7 +119,7 @@ test('each request about files reaches its own function of the phone', async () 
   const { documents, transfers } = tsynapseNative;
   const uri = 'content://provider.test/document/1';
   const file = { uri, sizeBytes: 5, modifiedAt: null, name: 'a', mediaType: null, lasts: true };
-  const options = { keepSeconds: null, recipientId: null, recipientName: null };
+  const options = { keepSeconds: null, recipientId: null, recipientName: null, throughHub: false };
   expect(await documents?.pick(true)).toEqual([]);
   await documents?.putDown(uri);
   await transfers?.takeOver([]);
@@ -126,9 +131,11 @@ test('each request about files reaches its own function of the phone', async () 
   await transfers?.takeTheHub('e');
   await transfers?.cancel('f');
   await transfers?.allowMobileData('g');
+  await transfers?.open('h');
+  await transfers?.share('i');
   expect(transfers?.list()).toEqual([]);
   const requests = ['pick', 'putDown', 'takeOver', 'wake', 'upload', 'choose'];
-  const changes = ['pause', 'resume', 'takeTheHub', 'cancel', 'allowMobileData'];
+  const changes = ['pause', 'resume', 'takeTheHub', 'cancel', 'allowMobileData', 'open', 'share'];
   const received = [...requests, ...changes].map((name) => called(name)?.mock.calls);
   expect(received).toEqual([
     [[true]],
@@ -142,6 +149,8 @@ test('each request about files reaches its own function of the phone', async () 
     [['e']],
     [['f']],
     [['g']],
+    [['h']],
+    [['i']],
   ]);
 });
 

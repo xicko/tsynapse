@@ -61,6 +61,8 @@ function recordOf(transfer: NativeTransfer): TransferRecord {
       mediaType: transfer.mediaType ?? '',
       sha256: transfer.sha256 ?? '',
       finished: phase === 'finished',
+      savedUri: transfer.savedUri ?? undefined,
+      savedIn: transfer.savedIn ?? undefined,
     };
   }
   return {
@@ -71,6 +73,7 @@ function recordOf(transfer: NativeTransfer): TransferRecord {
     recipientId: transfer.recipientId ?? undefined,
     recipientName: transfer.recipientName ?? undefined,
     way: transfer.way ?? undefined,
+    triedDirectly: transfer.triedDirectly,
   };
 }
 

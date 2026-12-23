@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -33,6 +34,9 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   val files = ConcurrentHashMap<String, ByteArray>()
   val calls = CopyOnWriteArrayList<String>()
   val sizesOfChunks = CopyOnWriteArrayList<Int>()
+
+  val waiting = CopyOnWriteArrayList<JSONObject>()
+  val deliveries = CopyOnWriteArrayList<Pair<String, String?>>()
 
   @Volatile
   var mostPerChunk = 1_000L
@@ -69,6 +73,17 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
     server.start()
   }
 
+  fun putFor(recipientId: String, fileId: String, name: String, mediaType: String, content: ByteArray) {
+    files[fileId] = content
+    waiting += JSONObject()
+      .put("id", fileId)
+      .put("name", name)
+      .put("mediaType", mediaType)
+      .put("sizeBytes", content.size)
+      .put("sha256", hashOf(content))
+      .put("recipientId", recipientId)
+  }
+
   fun calls(start: String): List<String> = calls.filter { it.startsWith(start) }
 
   fun content(name: String): ByteArray? = uploads.values.find { it.name == name }?.received?.toByteArray()
@@ -92,10 +107,20 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       "GET uploads" -> uploads[path[1]]?.let(::describe) ?: problem(404)
       "PATCH uploads" -> uploads[path[1]]?.let { append(it, request) } ?: problem(404)
       "DELETE uploads" -> discard(path[1])
+      "GET waiting-files" -> json(JSONObject().put("items", JSONArray(waiting.toList())).toString())
+      "PUT files" -> deliver(path[1], request)
       "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
       "POST upload-introductions" -> introduce(request)
       else -> problem(404)
     }
+  }
+
+  private fun deliver(fileId: String, request: RecordedRequest): MockResponse {
+    val problem = JSONObject(request.body.readUtf8()).optString("problem").ifEmpty { null }
+    deliveries += fileId to problem
+    if (problem == null) waiting.removeIf { it.getString("id") == fileId }
+    else waiting.find { it.getString("id") == fileId }?.put("deliveryProblem", problem)
+    return noContent()
   }
 
   private fun open(request: RecordedRequest): Stored {

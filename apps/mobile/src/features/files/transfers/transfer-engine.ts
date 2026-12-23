@@ -295,7 +295,11 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       const { name, mediaType, sizeBytes } = file;
       const place = { id, hubUrl, startedAt: Date.now(), paused: false, doneBytes: 0 };
       const sent = { name, mediaType, sizeBytes, keepSeconds };
-      const to = recipient && { recipientId: recipient.id, recipientName: recipient.name };
+      const to = recipient && {
+        recipientId: recipient.id,
+        recipientName: recipient.name,
+        way: recipient.way,
+      };
       run(add({ kind: 'upload', ...place, ...sent, ...to }));
     },
 

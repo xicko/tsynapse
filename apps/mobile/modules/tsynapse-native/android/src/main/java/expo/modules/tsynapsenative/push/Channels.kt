@@ -21,7 +21,7 @@ internal object Channels {
 
   private const val AGENTS = "agents"
   private const val NOTES = "notes"
-  private const val FILES = "files"
+  const val FILES = "files"
   private const val JOBS = "jobs"
   private const val MIRRORED = "mirrored"
   private const val PROBLEMS = "problems"

@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.transfers
 
 import expo.modules.tsynapsenative.testing.TestHub.Companion.problem
+import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.hashOf
 import expo.modules.tsynapsenative.testing.waitUntil
 import kotlinx.coroutines.runBlocking
@@ -16,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
@@ -124,7 +126,7 @@ class DownloadTest {
     runBlocking { test.transfers.engine.cancel(id) }
     waitUntil("it is gone") { test.find(id) == null && test.downloaded(id) == null }
     test.download("file-1", content)
-    waitUntil("it is there again") { test.endings.size == 2 && test.downloaded(id) != null }
+    waitUntil("it is there again") { test.endings.size == 3 && test.downloaded(id) != null }
     assertEquals(State.FINISHED, test.find(id)?.state)
   }
 
@@ -139,5 +141,72 @@ class DownloadTest {
     test.downloaded(id)?.delete()
     runBlocking { test.transfers.takeOver(emptyList()) }
     assertNull(test.find(id))
+  }
+
+  private fun <T> withFolders(use: (TransfersFixture) -> T): T = TransfersFixture(savesIntoFolders = true).use(use)
+
+  @Test
+  fun `a download by hand ends in the folder, too`() = withFolders { phone ->
+    phone.hold()
+    val id = phone.download("file-1", content)
+    assertEquals(Outcome.DOWNLOADED, phone.waitForEnd(id))
+    val saved = phone.folders.shown.getValue("Movies/tsynapse/file-1.mp4")
+    assertArrayEquals(content, saved.content)
+    assertNull(phone.downloaded(id))
+    assertEquals("Movies/tsynapse", phone.find(id)?.savedFile?.let { PhoneFolders.nameOf(it.uri) })
+    assertFalse(checkNotNull(phone.find(id)).isForThisPhone)
+  }
+
+  @Test
+  fun `stays in the app when the folder does not take it`() = withFolders { phone ->
+    phone.folders.isFull = true
+    phone.hold()
+    val id = phone.download("file-1", content)
+    assertEquals(Outcome.DOWNLOADED, phone.waitForEnd(id))
+    assertArrayEquals(content, phone.downloaded(id)?.readBytes())
+    assertNull(phone.find(id)?.savedUri)
+    assertTrue(phone.folders.entries.isEmpty())
+  }
+
+  @Test
+  fun `goes on with the file that arrived when the process ended before it was in the folder`() = withFolders { phone ->
+    val id = phone.download("file-1", content)
+    val finished = File(context.cacheDir, "downloads/$id/finished/file-1.mp4")
+    checkNotNull(finished.parentFile).mkdirs()
+    finished.writeBytes(content)
+    phone.hold()
+    assertEquals(Outcome.DOWNLOADED, phone.waitForEnd(id))
+    assertEquals(1, phone.folders.shown.size)
+    assertTrue(phone.hub.calls("GET /api/v1/files").isEmpty())
+  }
+
+  @Test
+  fun `can be downloaded again after its owner deleted it from the folder`() = withFolders { phone ->
+    phone.hold()
+    val id = phone.download("file-1", content)
+    phone.waitForEnd(id)
+    phone.folders.forget("file-1.mp4")
+    phone.download("file-1", content)
+    waitUntil("it is there again") { phone.endings.size == 2 && phone.folders.shown.size == 1 }
+  }
+
+  @Test
+  fun `says that it is here when it is asked for again`() = withFolders { phone ->
+    phone.hold()
+    val id = phone.download("file-1", content)
+    phone.waitForEnd(id)
+    phone.download("file-1", content)
+    waitUntil("it is told again") { phone.endings.size == 2 }
+    assertEquals(1, phone.hub.calls("GET /api/v1/files").size)
+  }
+
+  @Test
+  fun `removing a saved download leaves the file of its owner`() = withFolders { phone ->
+    phone.hold()
+    val id = phone.download("file-1", content)
+    phone.waitForEnd(id)
+    runBlocking { phone.transfers.engine.cancel(id) }
+    waitUntil("it is gone from the list") { phone.find(id) == null }
+    assertEquals(1, phone.folders.shown.size)
   }
 }

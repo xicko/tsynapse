@@ -1,19 +1,35 @@
 import { Button } from '@tsynapse/ui';
-import { FolderDown, Share2 } from '@tamagui/lucide-icons';
-import { useState } from 'react';
+import { ExternalLink, FolderDown, Share2 } from '@tamagui/lucide-icons';
+import { useState, type ComponentProps } from 'react';
 import { Text, XStack } from 'tamagui';
 
 import { downloadStore } from '../on-device/downloads';
-import type { DownloadRecord, Transfer } from './transfer';
+import { isSaved, type DownloadRecord, type Transfer } from './transfer';
 
 type Outcome = { readonly text: string; readonly failed: boolean };
 type Action = (download: DownloadRecord) => Promise<Outcome | undefined>;
 
 const failure = (text: string): Outcome => ({ text, failed: true });
 
-const saveToFolder: Action = async ({ id, name }) => {
+function reasonOf(error: unknown): string | undefined {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  if (code === 'ERR_FILE_MISSING') return 'The file is no longer on this phone.';
+  if (code === 'ERR_NO_APP') return 'No app on this phone opens this file.';
+  return undefined;
+}
+
+const open: Action = async (download) => {
   try {
-    const outcome = await downloadStore?.saveToFolder?.(id, name);
+    await downloadStore?.open(download);
+    return undefined;
+  } catch (error) {
+    return failure(reasonOf(error) ?? 'The file could not be opened.');
+  }
+};
+
+const saveToFolder: Action = async (download) => {
+  try {
+    const outcome = await downloadStore?.saveToFolder?.(download);
     if (outcome === 'saved') return { text: 'Saved to the folder.', failed: false };
     if (outcome === 'exists') return failure('That folder already has a file with this name.');
     return undefined;
@@ -22,19 +38,38 @@ const saveToFolder: Action = async ({ id, name }) => {
   }
 };
 
-const share: Action = async ({ id, name, mediaType }) => {
+const share: Action = async (download) => {
   try {
-    await downloadStore?.share(id, name, mediaType);
+    await downloadStore?.share(download);
     return undefined;
-  } catch {
-    return failure('The file could not be shared.');
+  } catch (error) {
+    return failure(reasonOf(error) ?? 'The file could not be shared.');
   }
 };
 
-export function DownloadActions({ transfer: { record } }: { readonly transfer: Transfer }) {
+type ActionButtonProps = {
+  readonly icon: ComponentProps<typeof Button>['icon'];
+  readonly text: string;
+  readonly label: string;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+};
+
+function ActionButton({ text, label, ...button }: ActionButtonProps) {
+  return (
+    <Button grow={1} px="$2" aria-label={label} {...button}>
+      {text}
+    </Button>
+  );
+}
+
+export function DownloadActions({ transfer }: { readonly transfer: Transfer }) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
+  const { record } = transfer;
   if (record.kind !== 'download') return null;
+  const { name } = record;
+  const saved = isSaved(transfer);
 
   const act = async (action: Action) => {
     setBusy(true);
@@ -45,28 +80,31 @@ export function DownloadActions({ transfer: { record } }: { readonly transfer: T
   return (
     <>
       <XStack gap="$2" flexWrap="wrap">
-        {downloadStore?.saveToFolder ? (
-          <Button
-            grow={1}
-            px="$2"
-            icon={FolderDown}
-            aria-label={`Save ${record.name} to a folder`}
+        {saved ? (
+          <ActionButton
+            icon={ExternalLink}
+            text="Open"
+            label={`Open ${name}`}
             disabled={busy}
-            onPress={() => void act(saveToFolder)}
-          >
-            Save to a folder
-          </Button>
+            onPress={() => void act(open)}
+          />
         ) : null}
-        <Button
-          grow={1}
-          px="$2"
+        <ActionButton
           icon={Share2}
-          aria-label={`Open or share ${record.name}`}
+          text={saved ? 'Share' : 'Open or share'}
+          label={`${saved ? 'Share' : 'Open or share'} ${name}`}
           disabled={busy}
           onPress={() => void act(share)}
-        >
-          Open or share
-        </Button>
+        />
+        {downloadStore?.saveToFolder ? (
+          <ActionButton
+            icon={FolderDown}
+            text={saved ? 'Save somewhere else' : 'Save to a folder'}
+            label={`Save ${name} ${saved ? 'somewhere else' : 'to a folder'}`}
+            disabled={busy}
+            onPress={() => void act(saveToFolder)}
+          />
+        ) : null}
       </XStack>
       {outcome ? (
         <Text

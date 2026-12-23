@@ -7,7 +7,7 @@ import { chooseFiles } from '../on-device/sources';
 import { ProgressBar } from '../progress-bar';
 import { DownloadActions } from './download-actions';
 import type { TransferEngine } from './engine';
-import { isRunning, isSent, mayTakeTheHub, type Remedy, type Transfer } from './transfer';
+import { isRunning, isSaved, isSent, mayTakeTheHub, type Remedy, type Transfer } from './transfer';
 import { describePace, describeTransfer, shownPercent } from './transfer-text';
 import { useTransferEngine } from './use-transfers';
 
@@ -34,7 +34,7 @@ function removalQuestion({ record, phase }: Transfer) {
 
 async function remove(engine: TransferEngine, transfer: Transfer) {
   const { record } = transfer;
-  const asks = record.doneBytes > 0 && !isSent(transfer);
+  const asks = record.doneBytes > 0 && !isSent(transfer) && !isSaved(transfer);
   if (asks && !(await confirm(removalQuestion(transfer)))) return;
   await engine.cancel(record.id);
 }
@@ -165,7 +165,7 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
             width={44}
             p={0}
             icon={X}
-            aria-label={`${isSent(transfer) ? 'Dismiss' : 'Remove'} ${record.name}`}
+            aria-label={`${isSent(transfer) || isSaved(transfer) ? 'Dismiss' : 'Remove'} ${record.name}`}
             onPress={() => void remove(engine, transfer)}
           />
         </XStack>

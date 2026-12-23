@@ -139,6 +139,24 @@ test('large files wait for Wi-Fi until the owner lets them use mobile data', asy
   expect(screen.getByText(/^Files of any size use mobile data\..+100 MB/)).toBeOnTheScreen();
 });
 
+test('the phone fetches its files until the owner turns that off', async () => {
+  open();
+  const fetch = () => screen.getByRole('switch', { name: 'Fetch files sent to this phone' });
+  expect(await screen.findByText(/^Your other devices can choose this phone/)).toBeOnTheScreen();
+  expect(fetch()).toBeChecked();
+  fireEvent.press(fetch());
+  await waitFor(() => expect(fetch()).not.toBeChecked());
+  expect(phone.state.fetchesFiles).toBe(false);
+  expect(screen.getByText(/^Your other devices cannot choose this phone/)).toBeOnTheScreen();
+});
+
+test('an old Android that cannot save into the folders does not offer to fetch', async () => {
+  phone.state = { ...phone.state, savesIntoFolders: false };
+  open();
+  await screen.findByText('File transfers');
+  expect(screen.queryByText('Fetch files sent to this phone')).toBeNull();
+});
+
 test('Tailscale can be opened, connected and disconnected', async () => {
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Open Tailscale' }));

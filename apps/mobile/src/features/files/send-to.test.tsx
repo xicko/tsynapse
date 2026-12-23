@@ -136,6 +136,38 @@ test('chooses the computer that got the last file, and puts it first', async () 
   expect(names()).toEqual(['attic', 'Every device', 'desk']);
 });
 
+test('a phone that fetches files can be chosen like a computer', async () => {
+  const facts = { kind: 'phone', model: '', system: '', chosenName: '', appVersion: '' } as const;
+  const fetching = { ...facts, receivesFiles: true, reportedAt: '2026-01-02T03:04:05Z' };
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'desk', displayName: 'desk' }),
+      createDevice({ id: 'pixel', displayName: 'pixel', facts: fetching }),
+      createDevice({ id: 'tablet', displayName: 'tablet', online: false, facts: fetching }),
+      createDevice({
+        id: 'old phone',
+        displayName: 'old phone',
+        facts: { ...fetching, receivesFiles: false },
+      }),
+      createDevice({ id: 'phone', displayName: 'phone', facts: fetching }),
+    ],
+  });
+  await openWith('film.mp4');
+  await screen.findByRole('radio', { name: 'pixel' });
+  expect(screen.queryByRole('radio', { name: 'old phone' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'phone' })).toBeNull();
+  choose('tablet');
+  expect(
+    screen.getByText(/^tablet is not connected\. The hub keeps the file for it/),
+  ).toBeOnTheScreen();
+  choose('pixel');
+  expect(screen.getByText('pixel fetches it from the hub by itself.')).toBeOnTheScreen();
+  press('Send');
+  expect(await screen.findByText('On the hub. pixel takes it from there.')).toBeOnTheScreen();
+  expect(files.onlyUpload().wanted.recipientId).toBe('pixel');
+  expect(computer.keys).toHaveLength(0);
+});
+
 test('says when the file had to take the hub', async () => {
   computer.beforeIntroduction = () => problem(503);
   await openWith('film.mp4');
@@ -211,7 +243,7 @@ describe('a file for one computer', () => {
     [
       'not taken yet',
       { deliveryProblem: 'it has no room for this file' },
-      'desk could not take it: it has no room for this file. It tries again by itself.',
+      'desk could not take it: it has no room for this file. The hub keeps it for desk.',
     ],
     ['delivered', { deliveredAt: '2026-01-02T03:04:05Z' }, /^desk has it since /],
   ])('is shown as %s', async (state, details, explanation) => {

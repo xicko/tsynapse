@@ -39,6 +39,7 @@ import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
+import expo.modules.tsynapsenative.transfers.Inbox
 import expo.modules.tsynapsenative.transfers.Transfers
 import expo.modules.tsynapsenative.transfers.WifiRule
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
@@ -57,11 +58,12 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 internal class Services(
   private val context: Context,
   pushTokens: PushTokens = FirebasePushTokens(context),
-  scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+  private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
   private val database = ServiceDatabase(context)
   private val schedule = WorkSchedule(context)
@@ -95,7 +97,6 @@ internal class Services(
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
-  val facts = FactsReporter(settings, hub) { PhoneFacts.read(context) }
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
     settings = settings,
@@ -122,7 +123,13 @@ internal class Services(
   private val network: NetworkWatch = NetworkWatch(context, News())
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
   val transfers: Transfers = Transfers(context, database, tailnetGuard, settings, hub, scope, wifi)
+  val inbox: Inbox = Inbox(context, settings, hub, transfers)
+  val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
   val widgets = Widgets(context, settings, hub)
+
+  init {
+    scope.launch { transfers.endings.collect { if (inbox.concerns(it)) scope.launch { inbox.look() } } }
+  }
 
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
@@ -176,6 +183,16 @@ internal class Services(
   fun letLargeFilesUseMobileData(enabled: Boolean) {
     settings.largeFilesOverMobileData = enabled
     transfers.look()
+  }
+
+  fun fetchFiles(enabled: Boolean) {
+    settings.fetchesFiles = enabled
+    lookForFiles()
+  }
+
+  fun lookForFiles() {
+    schedule.lookForFiles()
+    scope.launch { inbox.look() }
   }
 
   fun transfersWithNetwork(): Transfers {

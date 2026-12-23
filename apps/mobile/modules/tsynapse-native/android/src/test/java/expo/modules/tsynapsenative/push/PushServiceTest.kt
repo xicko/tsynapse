@@ -131,6 +131,13 @@ class PushServiceTest {
     assertTrue(notifications.activeNotifications.isEmpty())
   }
 
+  @Test
+  fun `a nudge shows nothing and looks for files`() {
+    service.onMessageReceived(message("nudge" to "files"))
+    assertTrue(notifications.activeNotifications.isEmpty())
+    assertEquals(1, services.work("inbox").size)
+  }
+
   private fun data(key: String, vararg values: Pair<String, String>, sentAt: Long = System.currentTimeMillis()): RemoteMessage {
     val fields = mapOf("category" to "notification", "key" to key, "id" to "id-of-$key", "title" to "desk", "body" to "hello") + values
     return RemoteMessage(

@@ -118,11 +118,36 @@ test('hands a chosen file to the phone', async () => {
     keepSeconds: 3_600,
     recipientId: 'computer-1',
     recipientName: 'Desk',
+    throughHub: false,
   });
   await engine.choose('upload-1', await pickOne());
   expect(calls.choose).toHaveBeenCalledWith('upload-1', aDocument);
   (await pickOne()).discard();
   expect(calls.putDown).toHaveBeenCalledWith(aDocument.uri);
+});
+
+test('a phone gets its file through the hub, and nothing says that it could not be reached', async () => {
+  const engine = start();
+  await engine.upload(await pickOne(), undefined, { id: 'phone-1', name: 'Pixel', way: 'hub' });
+  expect(calls.upload).toHaveBeenCalledWith(expect.any(String), aDocument, {
+    keepSeconds: null,
+    recipientId: 'phone-1',
+    recipientName: 'Pixel',
+    throughHub: true,
+  });
+  const arrived = {
+    phase: 'finished',
+    way: 'hub',
+    recipientId: 'a',
+    recipientName: 'Pixel',
+  } as const;
+  fakePhone.shows(arrived, { ...arrived, triedDirectly: true });
+  expect(
+    engine.store.getState().transfers.map((transfer) => describeTransfer(transfer, 0)),
+  ).toEqual([
+    'On the hub. Pixel takes it from there.',
+    'On the hub, because Pixel could not be reached directly. Pixel takes it from there.',
+  ]);
 });
 
 test.each([
@@ -145,6 +170,7 @@ test('passes the other requests on', async () => {
     mediaType: 'text/plain',
     sizeBytes: 1,
     sha256: 'x',
+    recipientId: null,
   });
   engine.pause('a');
   engine.resume('b');

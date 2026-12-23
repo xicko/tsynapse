@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.transfers
 
+import android.net.Uri
+import expo.modules.tsynapsenative.logFailure
 import java.io.IOException
 import java.io.RandomAccessFile
 import kotlinx.coroutines.Dispatchers
@@ -10,12 +12,42 @@ import okhttp3.Response
 private const val BUFFER = 256 shl 10
 private const val BETWEEN_FLUSHES = 64L shl 20
 
-internal class DownloadRun(private val api: FileApi, private val files: DownloadFiles) {
+internal class DownloadRun(
+  private val api: FileApi,
+  private val files: DownloadFiles,
+  private val folders: PhoneFolders,
+) {
   suspend fun fetch(record: Record, patience: Patience) {
+    if (record.current.savedUri == null && !files.hasFinished(record.current)) receive(record, patience)
+    if (folders.areThere) withContext(Dispatchers.IO) { putInFolder(record) }
+  }
+
+  private suspend fun putInFolder(record: Record) {
+    val entry = record.current.savedUri?.let(Uri::parse) ?: store(record) ?: return
+    val transfer = record.save { copy(savedUri = entry.toString()) }
+    if (folders.show(entry)) return files.drop(transfer.id)
+    record.save { copy(savedUri = null) }
+    if (transfer.isForThisPhone) throw FullPhoneException()
+  }
+
+  private suspend fun store(record: Record): Uri? {
     val transfer = record.current
+    val stored = try {
+      folders.store(files.finished(transfer), transfer.mediaType) { record.show(Phase.CHECKING, it) }
+    } catch (failure: IOException) {
+      logFailure("putting a file into its folder", failure)
+      null
+    }
+    if (stored == null && transfer.isForThisPhone) throw FullPhoneException()
+    return stored
+  }
+
+  private suspend fun receive(record: Record, patience: Patience) {
+    val transfer = record.current
+    val copy = if (folders.areThere && transfer.isForThisPhone) transfer.size else 0
     Part(record, files).use { part ->
       part.goOn()
-      if (!files.hasRoomFor(transfer.size - part.received)) throw FullPhoneException()
+      if (!files.hasRoomFor(transfer.size - part.received + copy)) throw FullPhoneException()
       while (part.received < transfer.size) {
         record.mustNotWaitForWifi()
         val before = part.received

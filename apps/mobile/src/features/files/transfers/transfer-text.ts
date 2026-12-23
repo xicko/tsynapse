@@ -16,7 +16,7 @@ function keptUntil(record: TransferRecord, now: number): string {
 }
 
 function recipientOf(record: TransferRecord): string {
-  return (record.kind === 'upload' && record.recipientName) || 'the computer';
+  return (record.kind === 'upload' && record.recipientName) || 'the other device';
 }
 
 function awaitedBy(record: TransferRecord): string {
@@ -33,6 +33,8 @@ function describeMovement(record: TransferRecord): string {
 export function describeArrival(record: UploadRecord): string {
   const name = recipientOf(record);
   if (record.way === 'direct') return `Arrived on ${name}. It went straight there.`;
+  const triedDirectly = record.triedDirectly ?? record.directKey !== undefined;
+  if (!triedDirectly) return `On the hub. ${name} takes it from there.`;
   return `On the hub, because ${name} could not be reached directly. ${name} takes it from there.`;
 }
 
@@ -66,7 +68,8 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
     case 'stopped':
       return phase.problem;
     case 'finished':
-      return uploading ? describeArrival(record) : 'Downloaded to this device';
+      if (uploading) return describeArrival(record);
+      return record.savedIn ? `Saved in ${record.savedIn}` : 'Downloaded to this device';
   }
 }
 

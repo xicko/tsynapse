@@ -42,6 +42,17 @@
   <string name="tsynapse_transfer_gone">Stopped: the hub no longer has it</string>
   <string name="tsynapse_transfer_unreadable">Stopped: the file cannot be read now</string>
   <string name="tsynapse_transfer_refused">Stopped: open tsynapse to see why</string>
+  <string name="tsynapse_file_saved_in">Saved in %1$s</string>
+  <string name="tsynapse_file_open">Open</string>
+  <string name="tsynapse_file_share">Share</string>
+  <string name="tsynapse_file_no_room">there is no room for it</string>
+  <string name="tsynapse_file_damaged">what arrived was damaged</string>
+  <string name="tsynapse_file_declined">the download was stopped there</string>
+  <string name="tsynapse_file_refused">the download did not work</string>
+  <plurals name="tsynapse_files_received">
+    <item quantity="one">%1$d file arrived on this phone</item>
+    <item quantity="other">%1$d files arrived on this phone</item>
+  </plurals>
   <plurals name="tsynapse_transfers">
     <item quantity="one">%1$d file</item>
     <item quantity="other">%1$d files</item>

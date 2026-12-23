@@ -11,6 +11,8 @@ internal class DownloadFiles(cache: File, private val freeSpace: (File) -> Long 
 
   fun finished(transfer: Transfer) = File(File(place(transfer.id), "finished"), transfer.fileName ?: "file")
 
+  fun hasFinished(transfer: Transfer): Boolean = finished(transfer).exists()
+
   fun hasRoomFor(bytes: Long): Boolean {
     folder.mkdirs()
     return freeSpace(folder) >= bytes + SPARE_BYTES

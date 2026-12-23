@@ -1,12 +1,5 @@
 import { FileUp, Upload, X } from '@tamagui/lucide-icons';
-import {
-  BottomSheet,
-  Button,
-  SheetButton,
-  SheetButtons,
-  showToast,
-  useSheetScrollLimit,
-} from '@tsynapse/ui';
+import { BottomSheet, Button, SheetButton, SheetButtons, useSheetScrollLimit } from '@tsynapse/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import {
@@ -26,10 +19,11 @@ import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { lastTarget, rememberTarget } from './last-target';
 import { chooseFiles } from './on-device/sources';
-import { FullDeviceError, type ChosenFile } from './on-device/types';
+import type { ChosenFile } from './on-device/types';
+import { sendFiles } from './send-files';
 import { goesStraight, keepQuestion, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
-import { useComputers } from './use-computers';
+import { useRecipients } from './use-recipients';
 import { WakeOffer } from './wake-offer';
 
 const sheetId = 'upload-sheet';
@@ -40,14 +34,6 @@ declare module 'react-native-actions-sheet' {
   interface Sheets {
     'upload-sheet': SheetDefinition<{ payload: readonly ChosenFile[] }>;
   }
-}
-
-function tellNotSent({ name }: ChosenFile, error: unknown) {
-  const title =
-    error instanceof FullDeviceError
-      ? 'This phone has no room for a copy of this file'
-      : 'This file could not be opened';
-  showToast({ title, message: name, tone: 'error' });
 }
 
 function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string | undefined {
@@ -140,11 +126,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const chosen = useChosenFiles(payload ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
-  const computers = useComputers();
+  const targets = useRecipients();
   const [firstId] = useState(() => lastTarget(hubUrl));
-  const [computerId, setComputerId] = useState(firstId);
-  const computer = computers.find(({ id }) => id === computerId);
-  const straight = goesStraight(computer);
+  const [targetId, setTargetId] = useState(firstId);
+  const target = targets.find(({ id }) => id === targetId);
+  const straight = goesStraight(target);
   const { data: space } = useFileSpace();
   const waiting = { keepSeconds, undeliveredSeconds: space?.undeliveredSeconds };
   const roomProblem = useRoomProblem(files, straight);
@@ -153,13 +139,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
 
   const upload = () => {
     chosen.send();
-    rememberTarget(hubUrl, computerId);
+    rememberTarget(hubUrl, targetId);
     void SheetManager.hide(sheetId);
-    for (const file of files) {
-      engine
-        .upload(file, keepSeconds, computer)
-        .catch((error: unknown) => tellNotSent(file, error));
-    }
+    sendFiles(engine, files, { keepSeconds, recipient: target });
   };
 
   return (
@@ -192,15 +174,15 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
             {files.length > 0 ? (
               <>
                 <SendTo
-                  computers={computers}
-                  selected={computer}
+                  targets={targets}
+                  selected={target}
                   firstId={firstId}
                   waiting={waiting}
-                  onSelect={setComputerId}
+                  onSelect={setTargetId}
                 />
-                <WakeOffer computer={computer} />
+                <WakeOffer computer={target} />
                 <KeepFor
-                  label={keepQuestion(computer, waiting)}
+                  label={keepQuestion(target, waiting)}
                   value={keepSeconds}
                   onChange={setKeepSeconds}
                 />
@@ -220,7 +202,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 opacity={ready ? 1 : 0.5}
                 onPress={upload}
               >
-                {computer ? 'Send' : 'Upload'}
+                {target ? 'Send' : 'Upload'}
               </SheetButton>
             </SheetButtons>
           </YStack>

@@ -40,7 +40,7 @@ type Delivery = Pick<HubFile, 'recipientId' | 'deliveredAt' | 'deliveryProblem' 
 
 export function deliveryOf(file: Delivery, recipientName: string | undefined) {
   if (!file.recipientId) return undefined;
-  const target = `For ${recipientName ?? 'one computer'}`;
+  const target = `For ${recipientName ?? 'one device'}`;
   if (file.deliveredAt) return `${target}, delivered`;
   return file.deliveryProblem ? `${target}, not taken yet` : `${target}, waiting`;
 }
@@ -48,13 +48,13 @@ export function deliveryOf(file: Delivery, recipientName: string | undefined) {
 export function deliveryDetails(file: Delivery, recipientName: string | undefined, now: number) {
   if (!file.recipientId) return undefined;
   const { deliveredAt, deliveryProblem, expiresAt } = file;
-  const name = recipientName ?? 'The computer';
+  const name = recipientName ?? 'The other device';
   if (deliveredAt) {
     return `${name} has it since ${fullTime(deliveredAt, now)} (${timeAgo(deliveredAt, now)})`;
   }
   const limit = expiresAt ? ', unless the file expires first' : '';
   if (deliveryProblem) {
-    return `${name} could not take it: ${deliveryProblem}. It tries again by itself${limit}.`;
+    return `${name} could not take it: ${deliveryProblem}. The hub keeps it for ${name}${limit}.`;
   }
   return `${name} takes it as soon as it is connected${limit}.`;
 }

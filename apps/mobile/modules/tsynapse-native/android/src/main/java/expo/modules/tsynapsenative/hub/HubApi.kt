@@ -59,6 +59,11 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
   suspend fun tellRead(hubUrl: String, deviceId: String, messages: String): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "read-messages")) { post(json(messages)) }
 
+  suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
+    send(hubUrl, listOf("files", fileId, "delivery")) {
+      put(json(JSONObject().putOpt("problem", problem).toString()))
+    }
+
   suspend fun savePushToken(hubUrl: String, deviceId: String, token: String, accepts: String? = null): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "push-tokens", "fcm")) {
       put(json(JSONObject().put("token", token).putOpt("accepts", accepts).toString()))

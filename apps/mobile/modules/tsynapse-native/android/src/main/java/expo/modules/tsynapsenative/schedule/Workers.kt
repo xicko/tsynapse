@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.Connection
+import expo.modules.tsynapsenative.transfers.Holder
 import kotlinx.coroutines.CancellationException
 
 private const val MOST_ATTEMPTS = 6
@@ -40,8 +41,19 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
     services.keepListening()
     val reached = services.battery.report() && services.facts.report()
     services.updateWidgets()
-    if (reached) services.deliver()
+    if (reached) {
+      services.deliver()
+      services.inbox.look()
+    }
     return reached
+  }
+}
+
+internal class InboxWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    if (!services.facts.report() || !services.inbox.look()) return false
+    services.transfersWithNetwork().engine.workAs(Holder.INBOX)
+    return services.inbox.look()
   }
 }
 

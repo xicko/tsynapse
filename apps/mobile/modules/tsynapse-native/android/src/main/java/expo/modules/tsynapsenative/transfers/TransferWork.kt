@@ -11,6 +11,7 @@ internal enum class Outcome(val value: String) {
   DOWNLOADED("downloaded"),
   TOO_LATE("too-late"),
   STOPPED("stopped"),
+  DROPPED("dropped"),
 }
 
 internal fun newKey(): String = UUID.randomUUID().toString()
@@ -20,6 +21,7 @@ internal class TransferWork(
   private val board: TransferBoard,
   private val sources: SourceFiles,
   private val files: DownloadFiles,
+  folders: PhoneFolders,
   private val api: FileApi,
   private val alarm: Alarm,
   private val wifi: WifiRule,
@@ -30,7 +32,7 @@ internal class TransferWork(
   private val chunks = ChunkSender(api)
   private val direct = DirectRun(api, chunks, alarm, firstDelay)
   private val uploads = UploadRun(api, direct, chunks)
-  private val downloads = DownloadRun(api, files)
+  private val downloads = DownloadRun(api, files, folders)
   private val discards = DiscardRun(api, direct)
 
   fun networkChanged() = api.forgetConnections()
@@ -92,6 +94,7 @@ internal class TransferWork(
     files.drop(download.id)
     table.removeCancelled(download.id)
     board.changed()
+    ended(download, Outcome.DROPPED)
   }
 
   private suspend fun discard(record: Record, patience: Patience) {

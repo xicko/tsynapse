@@ -87,6 +87,7 @@ internal class TransferTable(
     put("uses_mobile_data", usesMobileData)
     put("file_id", fileId)
     put("file_name", fileName)
+    put("saved_uri", savedUri)
   }
 
   private fun Cursor.toTransfer() = Transfer(
@@ -115,6 +116,7 @@ internal class TransferTable(
     usesMobileData = number("uses_mobile_data") == 1L,
     fileId = text("file_id"),
     fileName = text("file_name"),
+    savedUri = text("saved_uri"),
   )
 
   private fun Cursor.text(column: String): String? =

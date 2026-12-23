@@ -31,7 +31,7 @@ declare module 'react-native-actions-sheet' {
 function ArrivalRow({ arrival }: { readonly arrival: FileArrival }) {
   const { name, senderId, recipientId, sizeBytes, way, arrivedAt } = arrival;
   const from = useDeviceName(senderId) ?? 'another device';
-  const to = useDeviceName(recipientId) ?? 'a computer';
+  const to = useDeviceName(recipientId) ?? 'another device';
   const time = clockOf(new Date(arrivedAt));
   const detail = `${time} · ${formatBytes(sizeBytes)} · ${from} → ${to}, ${ways[way]}`;
   return <FileRow whole name={name} detail={detail} />;
@@ -70,13 +70,13 @@ export function ArrivalsSheet() {
   const now = useNow();
   const arrivals = useArrivals();
   return (
-    <BottomSheet id={sheetId} title="Sent to computers" subtitle="In the last 30 days">
+    <BottomSheet id={sheetId} title="Sent to devices" subtitle="In the last 30 days">
       <QueryView query={arrivals} loading="Loading…" failed="Could not load what was sent">
         {(items) =>
           items.length === 0 ? (
             <EmptyState
               title="Nothing was sent"
-              message="Files that reach a computer are listed here."
+              message="Files that reach the computer or phone they were sent to are listed here."
             />
           ) : (
             <SheetScroll>

@@ -21,6 +21,8 @@ export type ServiceState = {
   readonly connectionService: boolean;
   readonly connectionNotices: boolean;
   readonly largeFilesOverMobileData: boolean;
+  readonly savesIntoFolders: boolean;
+  readonly fetchesFiles: boolean;
   readonly waitingNotifications: number;
   readonly waitingSince: number | null;
   readonly leftOut: readonly LeftOut[];
@@ -48,6 +50,7 @@ export type BackgroundServices = {
   readonly setConnectionService: (enabled: boolean) => void;
   readonly setConnectionNotices: (enabled: boolean) => void;
   readonly letLargeFilesUseMobileData: (enabled: boolean) => void;
+  readonly setFetchesFiles: (enabled: boolean) => void;
   readonly allowNotifications: () => Promise<void>;
   readonly openNotificationSettings: () => boolean;
   readonly openApprovalSettings: () => boolean;
@@ -171,8 +174,11 @@ type KnownTransfer = {
   readonly recipientId: string | null;
   readonly recipientName: string | null;
   readonly way: 'direct' | 'hub' | null;
+  readonly triedDirectly: boolean;
   readonly discardedAt: string | null;
   readonly fileId: string | null;
+  readonly savedUri: string | null;
+  readonly savedIn: string | null;
 };
 
 export type NativeTransfer = KnownTransfer & {
@@ -192,7 +198,7 @@ export type NativeTransfer = KnownTransfer & {
 };
 
 export type EndedTransfer = KnownTransfer & {
-  readonly outcome: 'sent' | 'downloaded' | 'too-late' | 'stopped';
+  readonly outcome: 'sent' | 'downloaded' | 'too-late' | 'stopped' | 'dropped';
 };
 
 export type EarlierTransfer = Pick<
@@ -225,12 +231,14 @@ export type FileOnHub = {
   readonly mediaType: string;
   readonly sizeBytes: number;
   readonly sha256: string;
+  readonly recipientId: string | null;
 };
 
 export type UploadOptions = {
   readonly keepSeconds: number | null;
   readonly recipientId: string | null;
   readonly recipientName: string | null;
+  readonly throughHub: boolean;
 };
 
 export type NativeTransfers = {
@@ -246,6 +254,8 @@ export type NativeTransfers = {
   readonly resume: (id: string) => Promise<void>;
   readonly takeTheHub: (id: string) => Promise<void>;
   readonly allowMobileData: (id: string) => Promise<void>;
+  readonly open: (id: string) => Promise<void>;
+  readonly share: (id: string) => Promise<void>;
   readonly cancel: (id: string) => Promise<void>;
 };
 
