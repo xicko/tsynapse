@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -19,9 +20,20 @@ import { writeChecksums } from '../release/contents.mjs';
 
 const deploy = fileURLToPath(new URL('..', import.meta.url));
 const docker = fileURLToPath(new URL('docker.mjs', import.meta.url));
+const tailscale = `
+[ -z "\${FAKE_OFFLINE:-}" ] || exit 1
+case "$*" in
+  'ip -4') echo 100.64.0.1 ;;
+  'whois --json 100.64.0.1') printf '{\\n  "Node": {\\n    "ID": 7,\\n    "StableID": "%s",\\n' "\${FAKE_DEVICE:-nHUB1CNTRL}" ;;
+  status)
+    [ -z "\${FAKE_STOPPED:-}" ] || { echo 'Tailscale is stopped.' && exit 1; }
+    echo '100.64.0.1  hub  me@  linux  -'
+    ;;
+  *) exit 1 ;;
+esac`;
 const tools = {
   uname: 'echo "${FAKE_SYSTEM:-Linux}"',
-  tailscale: '[ -z "${FAKE_OFFLINE:-}" ] && echo 100.64.0.1',
+  tailscale,
   flock: 'exit 0',
   systemctl: '[ -z "${FAKE_DISABLED:-}" ]',
   docker: `exec '${process.execPath}' '${docker}' "$@"`,
@@ -81,15 +93,18 @@ export class Computer {
     return folder;
   }
 
+  get environment() {
+    return {
+      PATH: `${this.tools}:/usr/bin:/bin:/usr/sbin:/sbin`,
+      HOME: join(this.folder, 'home'),
+      FAKE_DOCKER: this.folder,
+    };
+  }
+
   run(script, options, environment = {}) {
     const { status, stdout, stderr } = spawnSync(script, options, {
       encoding: 'utf8',
-      env: {
-        PATH: `${this.tools}:/usr/bin:/bin:/usr/sbin:/sbin`,
-        HOME: join(this.folder, 'home'),
-        FAKE_DOCKER: this.folder,
-        ...environment,
-      },
+      env: { ...this.environment, ...environment },
     });
     return { status, output: stdout + stderr };
   }
@@ -127,4 +142,23 @@ export class Computer {
   savedNotes(name) {
     return JSON.parse(this.read(join('backups', name))).notes;
   }
+}
+
+export const login = 'me@example.com';
+
+export function succeeded({ status, output }) {
+  assert.equal(status, 0, output);
+  return output;
+}
+
+export function refused({ status, output }, reason) {
+  assert.notEqual(status, 0, output);
+  assert.match(output, reason);
+  return output;
+}
+
+export async function computerWith(test, ...versions) {
+  const computer = new Computer(test);
+  for (const version of versions) succeeded(await computer.install(version, login));
+  return computer;
 }

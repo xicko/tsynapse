@@ -3,25 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { Computer } from './testing/computer.mjs';
-
-const login = 'me@example.com';
-
-function succeeded({ status, output }) {
-  assert.equal(status, 0, output);
-  return output;
-}
-
-function refused({ status, output }, reason) {
-  assert.notEqual(status, 0, output);
-  assert.match(output, reason);
-}
-
-async function computerWith(test, ...versions) {
-  const computer = new Computer(test);
-  for (const version of versions) succeeded(await computer.install(version, login));
-  return computer;
-}
+import { Computer, computerWith, login, refused, succeeded } from './testing/computer.mjs';
 
 test('one command installs a hub that belongs to one login', async (t) => {
   const computer = new Computer(t);
@@ -33,8 +15,7 @@ test('one command installs a hub that belongs to one login', async (t) => {
   assert.equal(computer.mode('hub.env'), '600');
   assert.equal(computer.mode('.'), '700');
   assert.deepEqual(computer.backups(), []);
-  assert.ok(output.includes('curl -fsSL http://100.64.0.1:7420/api/v1/install.sh | sh'), output);
-  assert.ok(output.includes('if ($?) { irm http://100.64.0.1:7420/api/v1/install.ps1 | iex }'));
+  assert.match(output, /^ {2}http:\/\/100\.64\.0\.1:7420$/m);
 });
 
 test('two hubs do not share a password', async (t) => {
@@ -64,6 +45,7 @@ test('a computer that cannot run a hub is told why', async (t) => {
   const cases = [
     [{}, { FAKE_SYSTEM: 'Darwin' }, /needs a Linux computer/],
     [{}, { FAKE_OFFLINE: 'yes' }, /Tailscale is not connected/],
+    [{}, { FAKE_STOPPED: 'yes' }, /Tailscale is not connected/],
     [{ security: '[name=seccomp name=rootless]' }, {}, /rootless/],
     [{ forbidden: true }, {}, /may not use Docker/],
     [{ engine: '24.0.9' }, {}, /Docker 25 or newer is needed, this is 24\.0\.9/],

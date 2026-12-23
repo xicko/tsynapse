@@ -130,7 +130,14 @@ check_computer() {
   if command -v systemctl >/dev/null 2>&1 && ! systemctl is-enabled --quiet docker.service; then
     say 'Docker does not start with this computer, and so the hub does not either. Run: sudo systemctl enable docker'
   fi
-  tailscale ip -4 >/dev/null 2>&1 || fail 'Tailscale is not connected, run: sudo tailscale up'
+  find_device || fail 'Tailscale is not connected, run: sudo tailscale up'
+}
+
+find_device() {
+  tailscale status >/dev/null 2>&1 || return 1
+  address=$(tailscale ip -4 2>/dev/null | head -n 1)
+  device=$(tailscale whois --json "$address" 2>/dev/null | sed -n 's/.*"StableID": *"\([0-9A-Za-z]*\)".*/\1/p' | head -n 1)
+  [ -n "$device" ]
 }
 
 find_processor() {
@@ -221,20 +228,23 @@ forget_old_releases() {
 }
 
 explain_computer() {
-  address=http://$(tailscale ip -4 | head -n 1):$port
+  find_device || fail 'Tailscale is not connected, run: sudo tailscale up'
+  hub=http://$address:$port
   cat <<EXPLANATION
 
 Open the web app on any device of the tailnet:
 
-  $address
+  $hub
 
 Add a computer. Connect it to Tailscale and run this on it as your own user.
 
   Linux and macOS:
-  tailscale status >/dev/null && curl -fsSL $address/api/v1/install.sh | sh
+  tailscale status >/dev/null && tailscale whois --json $address | grep -q $device && curl -fsS --noproxy '*' $hub/api/v1/install.sh | sh
 
   Windows, in a PowerShell opened with "Run as administrator":
-  tailscale status > \$null; if (\$?) { irm $address/api/v1/install.ps1 | iex }
+  tailscale status > \$null; if (\$? -and (tailscale whois --json $address | Select-String $device -Quiet)) { \$web = New-Object Net.WebClient; \$web.Proxy = \$null; & ([scriptblock]::Create(\$web.DownloadString('$hub/api/v1/install.ps1'))) }
+
+If a command ends without a word, Tailscale on that computer does not know this hub.
 EXPLANATION
 }
 
