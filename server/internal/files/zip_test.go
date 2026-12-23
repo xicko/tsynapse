@@ -169,7 +169,7 @@ func TestFiveHundredFilesAreOneEntry(t *testing.T) {
 	if files := unzipped(t, got.body); len(files) != count {
 		t.Fatalf("the zip has %d files", len(files))
 	}
-	h.want(h.post("/file-deletions", map[string]any{"groupIds": []string{*first.GroupID}}), http.StatusNoContent)
+	h.want(h.removeTogether(map[string]any{"groupIds": []string{*first.GroupID}}), http.StatusNoContent)
 	h.wantEntries("")
 	h.wantOnDisk(first.ID, false)
 }

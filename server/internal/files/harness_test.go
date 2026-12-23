@@ -183,13 +183,13 @@ func (h *harness) remove(path string) answer {
 	return h.call(http.MethodDelete, path, nil, nil)
 }
 
-func (h *harness) post(path string, fields map[string]any) answer {
+func (h *harness) removeTogether(fields map[string]any) answer {
 	h.t.Helper()
 	encoded, err := json.Marshal(fields)
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	return h.call(http.MethodPost, path, map[string]string{"Content-Type": "application/json"}, bytes.NewReader(encoded))
+	return h.call(http.MethodPost, "/file-deletions", map[string]string{"Content-Type": "application/json"}, bytes.NewReader(encoded))
 }
 
 func (h *harness) propose(fields map[string]any) answer {

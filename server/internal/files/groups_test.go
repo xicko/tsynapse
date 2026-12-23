@@ -261,9 +261,9 @@ func TestASelectionIsDeletedAtOnce(t *testing.T) {
 	if names := namesOf(page.Items); !slices.Equal(names, []string{"Trip/", "loose", "kept"}) || page.Items[0].Group.Arrived != count {
 		t.Fatalf("the entries are %q", names)
 	}
-	h.want(h.post("/file-deletions", map[string]any{"fileIds": []string{loose.ID, "nothing"}}), http.StatusUnprocessableEntity)
+	h.want(h.removeTogether(map[string]any{"fileIds": []string{loose.ID, "nothing"}}), http.StatusUnprocessableEntity)
 	h.file(loose.ID)
-	h.want(h.post("/file-deletions", map[string]any{"fileIds": []string{loose.ID, newID(t)}, "groupIds": []string{*inside[0].GroupID, newID(t)}}), http.StatusNoContent)
+	h.want(h.removeTogether(map[string]any{"fileIds": []string{loose.ID, newID(t)}, "groupIds": []string{*inside[0].GroupID, newID(t)}}), http.StatusNoContent)
 	h.wantEntries("", "kept")
 	h.file(kept.ID)
 	for _, file := range append(inside, loose) {
@@ -276,7 +276,7 @@ func TestASelectionIsDeletedAtOnce(t *testing.T) {
 	for index := range tooMany {
 		tooMany[index] = newID(t)
 	}
-	h.want(h.post("/file-deletions", map[string]any{"fileIds": tooMany}), http.StatusUnprocessableEntity)
+	h.want(h.removeTogether(map[string]any{"fileIds": tooMany}), http.StatusUnprocessableEntity)
 }
 
 func TestAGroupShowsUpToFourPictures(t *testing.T) {
