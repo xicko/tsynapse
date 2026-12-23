@@ -1,0 +1,117 @@
+import { MenuHost, Row, type MenuItem } from '@tsynapse/ui';
+
+import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+
+const calls: string[] = [];
+const item = (name: string, label: string, part: Partial<MenuItem> = {}): MenuItem => ({
+  name,
+  label,
+  run: () => calls.push(name),
+  ...part,
+});
+const actions = [
+  item('details', 'Details'),
+  item('wake', 'Wake', { blocked: 'It is on' }),
+  item('copy', 'Copy IP'),
+  item('delete', 'Delete', { danger: true }),
+];
+
+let remove: () => Promise<void>;
+
+const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
+const entries = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const row = () => document.querySelector<HTMLElement>('button[aria-label^="laptop"]');
+const focused = () => document.activeElement?.textContent;
+
+async function rightClick(target: Element | null = row(), at = { clientX: 40, clientY: 50 }) {
+  const event = new MouseEvent('contextmenu', { ...at, bubbles: true, cancelable: true });
+  await doing(() => target?.dispatchEvent(event));
+  return event.defaultPrevented;
+}
+
+async function press(key: string) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  await doing(() => document.activeElement?.dispatchEvent(event));
+}
+
+beforeEach(async () => {
+  calls.length = 0;
+  remove = await drawInBrowser(
+    <>
+      <Row title="laptop" actions={actions} onPress={() => calls.push('press')} />
+      <Row title="plain" onPress={() => undefined} />
+      <input aria-label="field" />
+      <MenuHost />
+    </>,
+  );
+});
+
+afterEach(() => remove());
+
+test('a click presses the row, and a right click opens its menu', async () => {
+  await doing(() => row()?.click());
+  expect(calls).toEqual(['press']);
+  expect(menu()).toBeNull();
+
+  expect(await rightClick()).toBe(true);
+  expect(entries().map(({ textContent }) => textContent)).toEqual([
+    'Details',
+    'WakeIt is on',
+    'Copy IP',
+    'Delete',
+  ]);
+  await doing(() => entries()[2]?.click());
+  expect(calls).toEqual(['press', 'copy']);
+  expect(menu()).toBeNull();
+  expect(document.activeElement).toBe(row());
+});
+
+test('what is not possible now says why and does nothing', async () => {
+  await rightClick();
+  const wake = entries()[1];
+  expect(wake?.getAttribute('aria-disabled')).toBe('true');
+  await doing(() => wake?.click());
+  expect(calls).toEqual([]);
+  expect(menu()).not.toBeNull();
+});
+
+test('arrows, letters, Home, End and Escape work', async () => {
+  await rightClick();
+  expect(focused()).toBe('Details');
+  await press('ArrowDown');
+  expect(focused()).toContain('Wake');
+  await press('End');
+  expect(focused()).toBe('Delete');
+  await press('ArrowDown');
+  expect(focused()).toBe('Details');
+  await press('ArrowUp');
+  expect(focused()).toBe('Delete');
+  await press('c');
+  expect(focused()).toBe('Copy IP');
+  await press('d');
+  expect(focused()).toBe('Delete');
+  await press('d');
+  expect(focused()).toBe('Details');
+  await press('Escape');
+  expect(menu()).toBeNull();
+  expect(document.activeElement).toBe(row());
+});
+
+test('a press beside it and a changed window close it', async () => {
+  await rightClick();
+  await doing(() => document.querySelector<HTMLElement>('[data-testid="menu-backdrop"]')?.click());
+  expect(menu()).toBeNull();
+  await rightClick();
+  await doing(() => window.dispatchEvent(new Event('resize')));
+  expect(menu()).toBeNull();
+});
+
+test('rows without actions, fields and selected text keep the menu of the browser', async () => {
+  expect(await rightClick(document.querySelector('button[aria-label="plain"]'))).toBe(false);
+  expect(await rightClick(document.querySelector('input'))).toBe(false);
+  const title = [...document.querySelectorAll('span')].find((el) => el.textContent === 'laptop');
+  if (title) getSelection()?.selectAllChildren(title);
+  expect(await rightClick(title)).toBe(false);
+  getSelection()?.removeAllRanges();
+  expect(await rightClick(title)).toBe(true);
+});

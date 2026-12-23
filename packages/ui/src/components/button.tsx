@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner } from 'tamagui';
 
 const looks = {
@@ -26,6 +27,10 @@ export type ButtonProps = Omit<
 const pressed = { scale: 0.97 } as const;
 const dimmed = 0.45;
 
+function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
+  return Platform.OS === 'web' && label && !children ? { title: label } : {};
+}
+
 function PlainButton({
   look = 'secondary',
   busy = false,
@@ -42,6 +47,7 @@ function PlainButton({
       animateOnly={['transform', 'opacity']}
       pressStyle={pressed}
       {...looks[look]}
+      {...tooltipOf(rest)}
       {...rest}
       {...(busy ? { icon: <Spinner size="small" color="$color" /> } : icon ? { icon } : {})}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}

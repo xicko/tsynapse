@@ -1,6 +1,6 @@
 import '@/desktop/older-webkit';
 
-import { ToastHost } from '@tsynapse/ui';
+import { MenuHost, ToastHost } from '@tsynapse/ui';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -27,6 +27,7 @@ export default function RootLayout() {
         <KeyboardProvider>
           <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
           <DesktopLink />
+          <MenuHost />
           <ToastHost />
         </KeyboardProvider>
       </AppTheme>

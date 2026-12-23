@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Platform, type AccessibilityActionEvent } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
+import type { MenuItem } from '../menu/open-menu';
+import { rightClick } from '../menu/right-click';
 import { ToggleTrack } from './toggle';
 
 const RowFrame = styled(XStack, {
@@ -63,20 +65,20 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
   );
 }
 
-export type RowAction = { readonly name: string; readonly label: string; readonly run: () => void };
-
 type RowButtonProps = {
   readonly onPress: () => void;
-  readonly actions?: readonly RowAction[];
+  readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
 };
 
-function offered(actions: readonly RowAction[]) {
-  if (Platform.OS === 'web' || actions.length === 0) return {};
+function offered(actions: readonly MenuItem[]) {
+  if (Platform.OS === 'web') return rightClick(actions);
+  const possible = actions.filter(({ blocked }) => blocked === undefined);
+  if (possible.length === 0) return {};
   return {
-    accessibilityActions: actions.map(({ name, label }) => ({ name, label })),
+    accessibilityActions: possible.map(({ name, label }) => ({ name, label })),
     onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
-      actions.find(({ name }) => name === nativeEvent.actionName)?.run(),
+      possible.find(({ name }) => name === nativeEvent.actionName)?.run(),
   };
 }
 
@@ -128,16 +130,6 @@ function RowText({ title, titleLines, detail, problem, danger = false }: RowText
   );
 }
 
-function onSecondPress(show: () => void) {
-  if (Platform.OS !== 'web') return { onLongPress: show };
-  return {
-    onContextMenu: (event: { readonly preventDefault: () => void }) => {
-      event.preventDefault();
-      show();
-    },
-  };
-}
-
 type RowProps = RowTextProps & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
@@ -145,6 +137,7 @@ type RowProps = RowTextProps & {
   readonly trailing?: ReactNode;
   readonly busy?: boolean;
   readonly disabled?: boolean;
+  readonly actions?: readonly MenuItem[];
   readonly onPress: () => void;
   readonly onLongPress?: () => void;
 };
@@ -161,10 +154,12 @@ export function Row({
   trailing = <ChevronRight size={18} color="$textFaint" />,
   busy = false,
   disabled = false,
+  actions = [],
   onPress,
   onLongPress,
 }: RowProps) {
   const off = busy || disabled;
+  const holds = onLongPress && !off && Platform.OS !== 'web';
   const end = busy ? <Spinner size="small" color="$textMuted" /> : trailing;
   return (
     <RowFrame
@@ -176,7 +171,8 @@ export function Row({
       disabled={off}
       opacity={disabled ? unavailable : 1}
       onPress={off ? undefined : onPress}
-      {...(onLongPress && !off ? onSecondPress(onLongPress) : {})}
+      {...(holds ? { onLongPress } : {})}
+      {...(off ? {} : offered(actions))}
     >
       {Icon ? (
         <View shrink={0}>

@@ -1,0 +1,165 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { StyleSheet } from 'react-native';
+import { styled, Text, View, XStack, YStack } from 'tamagui';
+
+import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
+
+const edge = 8;
+
+const Entry = styled(XStack, {
+  tag: 'button',
+  role: 'menuitem',
+  items: 'center',
+  gap: '$3',
+  minH: 44,
+  px: '$3',
+  borderWidth: 0,
+  rounded: '$3',
+  bg: 'transparent',
+  cursor: 'pointer',
+  hoverStyle: { bg: '$surfaceHover' },
+  pressStyle: { bg: '$surfacePress' },
+  focusVisibleStyle: {
+    bg: '$surfaceHover',
+    outlineColor: '$outlineColor',
+    outlineStyle: 'solid',
+    outlineWidth: 2,
+    outlineOffset: -2,
+  },
+  variants: {
+    off: { true: { cursor: 'default', hoverStyle: { bg: 'transparent' } } },
+  } as const,
+});
+
+function MenuEntry({ label, icon: Icon, danger = false, blocked, run }: MenuItem) {
+  const off = blocked !== undefined;
+  const choose = () => {
+    if (off) return;
+    closeMenu();
+    run();
+  };
+  return (
+    <Entry off={off} aria-disabled={off} onPress={choose}>
+      {Icon ? <Icon size={18} color={danger ? '$dangerText' : '$textMuted'} /> : null}
+      <YStack flex={1}>
+        <Text
+          text="left"
+          fontSize="$3"
+          color={off ? '$textMuted' : danger ? '$dangerText' : '$color'}
+        >
+          {label}
+        </Text>
+        {blocked ? (
+          <Text text="left" fontSize="$2" color="$textMuted">
+            {blocked}
+          </Text>
+        ) : null}
+      </YStack>
+    </Entry>
+  );
+}
+
+const entriesOf = (box: Element) => [...box.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+
+function placeAfter(key: string, place: number, entries: readonly HTMLElement[]): number {
+  const count = entries.length;
+  if (key === 'ArrowDown') return (place + 1) % count;
+  if (key === 'ArrowUp') return (place - 1 + count) % count;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  if (key.length !== 1) return -1;
+  const next = [...entries.slice(place + 1), ...entries.slice(0, place + 1)];
+  const letter = key.toLowerCase();
+  const found = next.find(({ textContent }) => textContent.toLowerCase().startsWith(letter));
+  return found ? entries.indexOf(found) : -1;
+}
+
+function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    event.preventDefault();
+    closeMenu();
+    return;
+  }
+  const entries = entriesOf(event.currentTarget);
+  const place = entries.findIndex((entry) => entry === document.activeElement);
+  const next = entries[placeAfter(event.key, place, entries)];
+  if (!next || event.key === ' ') return;
+  event.preventDefault();
+  next.focus();
+}
+
+const keys = { onKeyDown } as object;
+const closesOnRightClick = {
+  onContextMenu: (event: Event) => {
+    event.preventDefault();
+    closeMenu();
+  },
+} as object;
+
+function useClosesWithTheWindow(): void {
+  useEffect(() => {
+    window.addEventListener('blur', closeMenu);
+    window.addEventListener('resize', closeMenu);
+    return () => {
+      window.removeEventListener('blur', closeMenu);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, []);
+}
+
+function Menu({ items, x, y, leave }: OpenedMenu) {
+  const box = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState({ left: x, top: y });
+  useClosesWithTheWindow();
+
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const { offsetWidth: width, offsetHeight: height } = box.current;
+    const lowest = window.innerHeight - height - edge;
+    setPlace({
+      left: Math.max(edge, Math.min(x, window.innerWidth - width - edge)),
+      top: Math.max(edge, y > lowest ? Math.min(y - height, lowest) : y),
+    });
+    entriesOf(box.current)[0]?.focus({ preventScroll: true });
+    return leave;
+  }, [x, y, leave]);
+
+  return (
+    <View
+      testID="menu-backdrop"
+      style={StyleSheet.absoluteFill}
+      z={200_000}
+      onPress={closeMenu}
+      {...closesOnRightClick}
+    >
+      <YStack
+        ref={box as never}
+        role="menu"
+        position="absolute"
+        {...place}
+        minW={200}
+        maxW={320}
+        maxH={window.innerHeight - 2 * edge}
+        p="$1"
+        bg="$raised"
+        rounded="$4"
+        borderWidth={1}
+        borderColor="$borderColor"
+        boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
+        style={{ overflow: 'auto' as never }}
+        onPress={(event) => event.stopPropagation()}
+        {...keys}
+      >
+        {items.map((item) => (
+          <MenuEntry key={item.name} {...item} />
+        ))}
+      </YStack>
+    </View>
+  );
+}
+
+export function MenuHost() {
+  const menu = useOpenedMenu();
+  return menu ? <Menu key={`${menu.x} ${menu.y}`} {...menu} /> : null;
+}

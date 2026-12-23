@@ -23,6 +23,8 @@ export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { ToggleTrack } from './components/toggle';
+export { MenuHost } from './menu/menu-host';
+export { type MenuItem } from './menu/open-menu';
 export { headerFontFamily } from './theme/font';
 export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';

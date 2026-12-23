@@ -1,0 +1,42 @@
+import type { X } from '@tamagui/lucide-icons';
+import { useSyncExternalStore } from 'react';
+
+export type MenuItem = {
+  readonly name: string;
+  readonly label: string;
+  readonly icon?: typeof X;
+  readonly danger?: boolean;
+  readonly blocked?: string | undefined;
+  readonly run: () => void;
+};
+
+export type OpenedMenu = {
+  readonly items: readonly MenuItem[];
+  readonly x: number;
+  readonly y: number;
+  readonly leave: () => void;
+};
+
+const listeners = new Set<() => void>();
+let current: OpenedMenu | undefined;
+
+function change(next: OpenedMenu | undefined): void {
+  current = next;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export const openMenu = (menu: OpenedMenu): void => change(menu);
+export const closeMenu = (): void => change(undefined);
+
+export function useOpenedMenu(): OpenedMenu | undefined {
+  return useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => undefined,
+  );
+}
