@@ -105,6 +105,7 @@ func newHarness(t *testing.T) *harness {
 func (h *harness) restart() {
 	h.t.Helper()
 	h.service = New(h.fixture.Dependencies)
+	h.service.leases.quiet = slowPatience
 	h.setFree(1 << 40)
 	h.callAs(coretest.Caller.DeviceID)
 }

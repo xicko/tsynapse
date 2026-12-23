@@ -34,7 +34,7 @@ func (s *Service) receive(ctx context.Context, sender identity.Caller, id uuid.U
 	}
 	ctx, done := s.untilStopped(ctx)
 	defer done()
-	turn, release, err := s.leases.acquire(ctx, id, s.patience)
+	turn, release, err := s.leases.acquire(ctx, id, chunk.ear, s.patience)
 	if err != nil {
 		return progress{}, s.turnedAway(ctx, id, err)
 	}

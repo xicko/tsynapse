@@ -29,6 +29,7 @@ type incoming struct {
 	length          int64
 	contentType     string
 	settled         bool
+	ear             *ear
 	setReadDeadline func(time.Time) error
 	closeConnection func()
 }
@@ -38,6 +39,7 @@ func incomingFrom(ctx huma.Context) *incoming {
 		reader:          ctx.BodyReader(),
 		length:          -1,
 		contentType:     ctx.Header("Content-Type"),
+		ear:             &ear{},
 		setReadDeadline: ctx.SetReadDeadline,
 		closeConnection: func() { ctx.SetHeader("Connection", "close") },
 	}
@@ -144,7 +146,9 @@ func (r *impatientReader) Read(target []byte) (int, error) {
 	if r.ctx.Err() != nil {
 		return 0, context.Cause(r.ctx)
 	}
+	r.chunk.ear.listen()
 	count, err := r.chunk.reader.Read(target)
+	r.chunk.ear.stop()
 	switch {
 	case errors.Is(err, io.EOF):
 		r.chunk.settled = true

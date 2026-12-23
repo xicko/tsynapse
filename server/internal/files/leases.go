@@ -10,11 +10,17 @@ import (
 	"github.com/google/uuid"
 )
 
-const maxWaiting = 8
+const (
+	maxWaiting  = 8
+	quietLimit  = 3 * time.Second
+	settleGrace = 2 * time.Second
+	lookEvery   = 100 * time.Millisecond
+)
 
 type leases struct {
 	mutex sync.Mutex
 	held  map[uuid.UUID]*lease
+	quiet time.Duration
 }
 
 type lease struct {
@@ -24,16 +30,17 @@ type lease struct {
 
 type claim struct {
 	turn   chan struct{}
+	ear    *ear
 	cancel context.CancelCauseFunc
 }
 
 func newLeases() *leases {
-	return &leases{held: map[uuid.UUID]*lease{}}
+	return &leases{held: map[uuid.UUID]*lease{}, quiet: quietLimit}
 }
 
-func (l *leases) acquire(ctx context.Context, id uuid.UUID, patience time.Duration) (context.Context, func(), error) {
+func (l *leases) acquire(ctx context.Context, id uuid.UUID, ear *ear, patience time.Duration) (context.Context, func(), error) {
 	ctx, cancel := context.WithCancelCause(ctx)
-	mine := &claim{turn: make(chan struct{}), cancel: cancel}
+	mine := &claim{turn: make(chan struct{}), ear: ear, cancel: cancel}
 	release := func() {
 		cancel(nil)
 		l.leave(id, mine)
@@ -41,19 +48,62 @@ func (l *leases) acquire(ctx context.Context, id uuid.UUID, patience time.Durati
 	l.join(id, mine)
 	limit := time.NewTimer(patience)
 	defer limit.Stop()
-	select {
-	case <-mine.turn:
-		if ctx.Err() == nil {
-			return ctx, release, nil
+	look := time.NewTicker(lookEvery)
+	defer look.Stop()
+	for {
+		select {
+		case <-mine.turn:
+			if ctx.Err() == nil {
+				return ctx, release, nil
+			}
+			release()
+			return nil, nil, context.Cause(ctx)
+		case <-look.C:
+			l.endSilent(id)
+		case <-limit.C:
+			release()
+			return nil, nil, errBusy
+		case <-ctx.Done():
+			release()
+			return nil, nil, context.Cause(ctx)
 		}
-		release()
-		return nil, nil, context.Cause(ctx)
-	case <-limit.C:
-		release()
-		return nil, nil, errBusy
-	case <-ctx.Done():
-		release()
-		return nil, nil, context.Cause(ctx)
+	}
+}
+
+func (l *leases) settle(ctx context.Context, id uuid.UUID) {
+	ctx, cancel := context.WithTimeout(ctx, l.quiet+settleGrace)
+	defer cancel()
+	look := time.NewTicker(lookEvery)
+	defer look.Stop()
+	holder, heard := l.holderOf(id)
+	for holder != nil {
+		select {
+		case <-ctx.Done():
+			return
+		case <-look.C:
+		}
+		if current, news := l.holderOf(id); current != holder || news != heard {
+			return
+		}
+		l.endSilent(id)
+	}
+}
+
+func (l *leases) holderOf(id uuid.UUID) (*claim, int64) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	current, found := l.held[id]
+	if !found {
+		return nil, 0
+	}
+	return current.holder, current.holder.ear.heard.Load()
+}
+
+func (l *leases) endSilent(id uuid.UUID) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if current, found := l.held[id]; found && current.holder.ear.silence() >= l.quiet {
+		current.holder.cancel(errOvertaken)
 	}
 }
 

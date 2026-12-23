@@ -128,6 +128,7 @@ func (s *Service) getUpload(ctx context.Context, input *UploadPathInput) (*core.
 	if err != nil {
 		return nil, errNoUpload
 	}
+	s.leases.settle(ctx, id)
 	row, err := s.findUpload(ctx, id)
 	if err != nil {
 		return nil, err

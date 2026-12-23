@@ -25,6 +25,7 @@ var (
 	errMismatch     = huma.Error422UnprocessableEntity("the content does not match its SHA-256, so the upload was discarded")
 	errNoRoom       = huma.NewError(http.StatusInsufficientStorage, "there is not enough free space on the hub")
 	errAway         = huma.Error503ServiceUnavailable("the hub's files directory is not available")
+	errOvertaken    = huma.Error409Conflict("this chunk went silent, and the upload goes on without it")
 	errStalled      = huma.NewError(http.StatusRequestTimeout, "the chunk stopped arriving")
 	errCutShort     = huma.Error400BadRequest("the chunk ended early")
 	errStopping     = huma.Error503ServiceUnavailable("the hub is stopping, resume the upload when it is back")
@@ -54,7 +55,7 @@ func explain(ctx context.Context, err error) error {
 
 func interruptedBy(ctx context.Context) error {
 	cause := context.Cause(ctx)
-	if errors.Is(cause, errNoUpload) || errors.Is(cause, errStopping) {
+	if errors.Is(cause, errNoUpload) || errors.Is(cause, errStopping) || errors.Is(cause, errOvertaken) {
 		return cause
 	}
 	return nil
