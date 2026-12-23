@@ -20,6 +20,7 @@ import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { SessionPage } from '../sessions/session-screen';
+import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
 
 import { overviewRows, type OverviewRow } from './overview-rows';
@@ -48,13 +49,13 @@ function CardRow({ columns, children }: CardRowProps) {
 type RowProps = {
   readonly row: OverviewRow;
   readonly columns: number;
+  readonly now: number;
   readonly requests: ShownItem;
   readonly sessions: ShownItem;
 };
 
-function Row({ row, columns, requests, sessions }: RowProps) {
+function Row({ row, columns, now, requests, sessions }: RowProps) {
   const computers = useComputers();
-  const now = useNow(minute);
   if (row.kind === 'heading') {
     return (
       <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted" mt="$2">
@@ -77,6 +78,7 @@ function Row({ row, columns, requests, sessions }: RowProps) {
               key={session.id}
               session={session}
               computer={computers.nameOf(session.nodeId)}
+              standstill={standstillOf(session, computers.get(session.nodeId), now)}
               news={row.news}
               now={now}
               shown={sessions.isShown(session.id)}
@@ -113,7 +115,8 @@ type OverviewListProps = { readonly requests: ShownItem; readonly sessions: Show
 
 function OverviewList({ requests, sessions }: OverviewListProps) {
   const { width } = useContentSize();
-  const { query, recent, loadNextPage } = useOverview(sessions.shown);
+  const now = useNow(minute);
+  const { query, recent, loadNextPage } = useOverview(now, sessions.shown);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
 
@@ -125,7 +128,7 @@ function OverviewList({ requests, sessions }: OverviewListProps) {
           data={overviewRows(overview, columns)}
           keyExtractor={({ key }) => key}
           renderItem={({ item }) => (
-            <Row row={item} columns={columns} requests={requests} sessions={sessions} />
+            <Row row={item} columns={columns} now={now} requests={requests} sessions={sessions} />
           )}
           contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}

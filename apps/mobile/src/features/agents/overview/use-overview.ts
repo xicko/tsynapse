@@ -6,6 +6,8 @@ import { useHub } from '@/hub/hub-session';
 import { loadMore } from '@/queries/load-more';
 
 import { useWaitingApprovals } from '../approvals/approval-queries';
+import { standstillOf } from '../standstill';
+import { useComputers } from '../use-computers';
 
 import { arrangeSessions, type ArrangedSessions, type Reading } from './arrange-sessions';
 import { useRecentSessions, useRunningSessions } from './overview-queries';
@@ -27,9 +29,10 @@ function useReading(
   return next;
 }
 
-export function useOverview(shown?: string) {
+export function useOverview(now: number, shown?: string) {
   const { hubUrl } = useHub();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
+  const computers = useComputers();
   const approvals = useWaitingApprovals();
   const running = useRunningSessions();
   const recent = useRecentSessions();
@@ -49,7 +52,12 @@ export function useOverview(shown?: string) {
     settled && anyLoaded
       ? {
           approvals: approvals.data ?? [],
-          ...arrangeSessions(sessions, seen, reading),
+          ...arrangeSessions(
+            sessions,
+            seen,
+            reading,
+            (session) => standstillOf(session, computers.get(session.nodeId), now) !== undefined,
+          ),
         }
       : undefined;
   const refetch = () => Promise.all(queries.map((query) => query.refetch()));

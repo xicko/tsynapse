@@ -3,15 +3,18 @@ import { useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { View } from 'tamagui';
 
+import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
+import { useNow } from '@/time/use-now';
 
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { BottomBar } from '../bottom-bar';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
+import { standstillOf } from '../standstill';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
@@ -30,20 +33,25 @@ function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
 function LoadedSession({ session }: { readonly session: AgentSession }) {
   const computers = useComputers();
   const name = computers.nameOf(session.nodeId);
-  const away = computers.get(session.nodeId)?.connected === false && !hasEnded(session);
+  const computer = computers.get(session.nodeId);
+  const away = computer?.connected === false && !hasEnded(session);
+  const standstill = standstillOf(session, computer, useNow());
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
       <PageTitle>{revealHidden(session.title)}</PageTitle>
-      <SessionSummary session={session} computer={name} />
+      <SessionSummary session={session} computer={name} standstill={standstill} />
       <View flex={1}>
         <SessionTimeline session={session} />
       </View>
       <BottomBar>
         {away ? (
-          <Notice
-            title={`${name} is not connected`}
-            message="The agent may still work there. What it does shows up when the computer is back."
-          />
+          <>
+            <Notice
+              title={`${name} is not connected`}
+              message="The agent may still work there. What it does shows up when the computer is back."
+            />
+            <WakeOffer computer={computer} />
+          </>
         ) : null}
         <WaitingApproval sessionId={session.id} />
         <AskAgain session={session} />

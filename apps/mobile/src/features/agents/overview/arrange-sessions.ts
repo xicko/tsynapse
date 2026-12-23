@@ -5,6 +5,7 @@ import { hasNews, type Seen } from './seen-store';
 const running: ReadonlySet<AgentSession['state']> = new Set(['starting', 'working', 'waiting']);
 
 export type ArrangedSessions = {
+  readonly still: readonly AgentSession[];
   readonly running: readonly AgentSession[];
   readonly news: readonly AgentSession[];
   readonly earlier: readonly AgentSession[];
@@ -43,13 +44,16 @@ export function arrangeSessions(
   sessions: readonly AgentSession[],
   seen: Seen | undefined,
   reading?: Reading,
+  standsStill: (session: AgentSession) => boolean = () => false,
 ): ArrangedSessions {
   const isNews = (session: AgentSession) =>
     session.id === reading?.sessionId ? reading.news : hasNews(session, seen);
   const all = newestOfEach(sessions);
   const resting = all.filter((session) => !isRunning(session)).sort(lastChangedFirst);
+  const active = all.filter(isRunning).sort(lastStartedFirst);
   return {
-    running: all.filter(isRunning).sort(lastStartedFirst),
+    still: active.filter(standsStill),
+    running: active.filter((session) => !standsStill(session)),
     news: resting.filter(isNews),
     earlier: resting.filter((session) => !isNews(session)),
   };

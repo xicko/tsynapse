@@ -1,0 +1,87 @@
+import type { AgentSession } from '@tsynapse/api';
+import { screen, waitFor, within } from '@testing-library/react-native';
+
+import { clockTime } from '@/time/format-time';
+
+import { standstillOf } from './standstill';
+import { computer, installFakeAgents } from './testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+const asleep = (minutes: number) =>
+  computer('desk', { connected: false, disconnectedAt: minutesAgo(minutes) });
+
+function headingsAndTitles(): readonly string[] {
+  return within(screen.getByTestId('agents-list'))
+    .getAllByText(/^(Stands still|Working now|Earlier|title .*)$/)
+    .map(({ props }) => String(props['children']));
+}
+
+test('an agent that is quiet, or whose computer is away, stands above the ones that work', async () => {
+  const quietSince = minutesAgo(25);
+  agents.known.nodes = [asleep(12), computer('laptop')];
+  agents.session({ title: 'title works', nodeId: 'laptop' });
+  agents.session({ title: 'title quiet', nodeId: 'laptop', quietSince, lastTool: 'Bash' });
+  agents.session({ title: 'title away', nodeId: 'desk' });
+  await agents.open('/agents');
+  await screen.findByText('Stands still');
+  expect(headingsAndTitles()).toEqual([
+    'Stands still',
+    'title away',
+    'title quiet',
+    'Working now',
+    'title works',
+  ]);
+  const quiet = `Quiet since ${clockTime(quietSince, Date.now())}, last: Bash`;
+  expect(screen.getByText(quiet)).toBeOnTheScreen();
+  expect(screen.getByText(/^Computer away since /)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: new RegExp(`^title quiet, ${quiet}`) })).toBeEnabled();
+});
+
+test('a session goes back to the others with its next sign of life', async () => {
+  const session = agents.session({ title: 'title quiet', quietSince: minutesAgo(30) });
+  await agents.open('/agents');
+  await screen.findByText('Stands still');
+  await hub.connect();
+  agents.change(session, { quietSince: undefined });
+  hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
+  await waitFor(() => expect(headingsAndTitles()).toEqual(['Working now', 'title quiet']));
+});
+
+test('the page of a session says it too, and offers to wake the computer', async () => {
+  agents.known.nodes = [asleep(12)];
+  const session = agents.session();
+  hub.answer('get', '/devices', {
+    items: [
+      {
+        id: 'desk',
+        displayName: 'desk',
+        online: false,
+        config: { macAddress: '00:11:22:33:44:55' },
+      },
+    ],
+  } as never);
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByText(/^Computer away since /)).toBeOnTheScreen();
+  expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Wake desk' })).toBeOnTheScreen();
+});
+
+test('only an agent that should be working stands still, and a short break is not told', () => {
+  const now = Date.now();
+  const session = (fields: Partial<AgentSession>) => agents.session(fields);
+  const away = asleep(5);
+  for (const state of ['waiting', 'idle', 'stopped', 'failed'] as const) {
+    expect(standstillOf(session({ state, quietSince: minutesAgo(30) }), away, now)).toBeUndefined();
+  }
+  expect(standstillOf(session({}), asleep(0.5), now)).toBeUndefined();
+  expect(standstillOf(session({}), computer('desk'), now)).toBeUndefined();
+  expect(standstillOf(session({}), undefined, now)).toBeUndefined();
+  expect(standstillOf(session({ state: 'starting' }), away, now)).toMatch(/^Computer away since/);
+  expect(standstillOf(session({}), computer('desk', { connected: false }), now)).toBe(
+    'Computer away',
+  );
+  const hidden = session({ quietSince: minutesAgo(30), lastTool: 'Ba\u202Esh' });
+  expect(standstillOf(hidden, computer('desk'), now)).toMatch(/last: Ba\\u\{202E\}sh$/);
+});

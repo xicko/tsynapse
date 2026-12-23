@@ -16,9 +16,10 @@ import { useDeviceName } from '../use-computers';
 type SessionSummaryProps = {
   readonly session: AgentSession;
   readonly computer: string;
+  readonly standstill: string | undefined;
 };
 
-function Details({ session, computer }: SessionSummaryProps) {
+function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill'>) {
   const device = useDeviceName(session.createdBy);
   const now = useNow();
   const agent = [providerName(session.provider), session.model].filter(Boolean).join(', ');
@@ -36,7 +37,7 @@ function Details({ session, computer }: SessionSummaryProps) {
   );
 }
 
-export function SessionSummary({ session, computer }: SessionSummaryProps) {
+export function SessionSummary({ session, computer, standstill }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronUp : ChevronDown;
   const place = `${computer} · ${folderName(session.directory)}`;
@@ -50,12 +51,12 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
           minH={44}
           px="$4"
           justify="flex-start"
-          aria-label={`${action}. ${stateLabel(session)}, ${place}`}
+          aria-label={`${action}. ${stateLabel({ session, standstill })}, ${place}`}
           aria-expanded={open}
           onPress={() => setOpen(!open)}
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
-            <SessionState session={session} />
+            <SessionState session={session} standstill={standstill} />
             <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
               {place}
             </Text>

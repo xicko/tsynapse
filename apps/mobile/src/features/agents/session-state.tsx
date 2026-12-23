@@ -15,20 +15,26 @@ const states = {
 
 const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } as const;
 
-function stateOf({ state, unanswered: tool }: AgentSession) {
-  return state === 'idle' && tool ? unanswered : states[state];
+type SessionStateProps = {
+  readonly session: AgentSession;
+  readonly standstill: string | undefined;
+};
+
+function stateOf({ session, standstill }: SessionStateProps) {
+  if (standstill) return { label: standstill, color: '$textMuted' } as const;
+  return session.state === 'idle' && session.unanswered ? unanswered : states[session.state];
 }
 
-export function stateLabel(session: AgentSession): string {
-  return stateOf(session).label;
+export function stateLabel(props: SessionStateProps): string {
+  return stateOf(props).label;
 }
 
-export function SessionState({ session }: { readonly session: AgentSession }) {
-  const { label, color } = stateOf(session);
+export function SessionState(props: SessionStateProps) {
+  const { label, color } = stateOf(props);
   return (
-    <XStack items="center" gap="$2">
+    <XStack items="center" gap="$2" shrink={1} minW={0}>
       <View width={8} height={8} rounded="$round" bg={color} />
-      <Text fontSize="$2" fontWeight="500" color={color}>
+      <Text shrink={1} fontSize="$2" fontWeight="500" color={color} numberOfLines={2}>
         {label}
       </Text>
     </XStack>

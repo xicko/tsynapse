@@ -36,7 +36,7 @@ function sessionRows(
 }
 
 export function overviewRows(overview: Overview, columns: number): readonly OverviewRow[] {
-  const { approvals, running, news, earlier } = overview;
+  const { approvals, still, running, news, earlier } = overview;
   const approvalRows = inRowsOf(columns, approvals).map((items) => ({
     kind: 'approvals' as const,
     key: items.map(({ id }) => id).join(),
@@ -47,6 +47,7 @@ export function overviewRows(overview: Overview, columns: number): readonly Over
       ? [{ kind: 'heading' as const, key: 'approvals', title: 'Needs your answer' }]
       : []),
     ...approvalRows,
+    ...sessionRows('Stands still', still, columns, false),
     ...sessionRows('Working now', running, columns, false),
     ...sessionRows('Since you looked', news, columns, true),
     ...sessionRows('Earlier', earlier, columns, false),

@@ -15,12 +15,13 @@ const promptPreview = 300;
 type SessionCardProps = {
   readonly session: AgentSession;
   readonly computer: string;
+  readonly standstill: string | undefined;
   readonly news: boolean;
   readonly now: number;
   readonly shown?: boolean | undefined;
 };
 
-export function SessionCard({ session, computer, news, now, shown }: SessionCardProps) {
+export function SessionCard({ session, computer, standstill, news, now, shown }: SessionCardProps) {
   const { title, prompt, failure, updatedAt } = session;
   const place = [computer, folderName(session.directory), providerName(session.provider)].join(
     ' · ',
@@ -28,14 +29,14 @@ export function SessionCard({ session, computer, news, now, shown }: SessionCard
   const when = shortTime(updatedAt, now);
   return (
     <CardButton
-      label={[title, stateLabel(session), place, when, news ? 'new' : '']
+      label={[title, stateLabel({ session, standstill }), place, when, news ? 'new' : '']
         .filter(Boolean)
         .join(', ')}
       shown={shown}
       onPress={() => openSession(session.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">
-        <SessionState session={session} />
+        <SessionState session={session} standstill={standstill} />
         <XStack items="center" gap="$2" shrink={1}>
           {news ? <Badge tone="accent">New</Badge> : null}
           <Text fontSize="$2" color="$textMuted">
