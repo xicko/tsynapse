@@ -1,5 +1,12 @@
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { useEffect, useRef, type RefObject } from 'react';
+import {
+  hashKey,
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FlatList } from 'react-native';
 
 import { isWorthRetrying } from '@/hub/failure';
@@ -20,7 +27,9 @@ type FeedOptions<Item> = {
 
 export type FeedView<Item> = {
   readonly list: RefObject<FlatList | null>;
+  readonly listId: string;
   readonly items: readonly Item[] | undefined;
+  readonly changing: boolean;
   readonly waiting: number;
   readonly late: number;
   readonly error: Error | null;
@@ -38,6 +47,7 @@ export function useFeed<Item extends FeedItem>({
   itemsComeLate = false,
 }: FeedOptions<Item>): FeedView<Item> {
   const queryClient = useQueryClient();
+  const listId = hashKey(queryKey);
   const list = useRef<FlatList>(null);
   const keepsOlder = useRef(false);
   const mayLackLateItems = useRef(false);
@@ -63,7 +73,11 @@ export function useFeed<Item extends FeedItem>({
       return { pages };
     },
     select: feedItems,
+    placeholderData: keepPreviousData,
   });
+
+  const [shownId, setShownId] = useState(listId);
+  if (shownId !== listId && !newest.isPlaceholderData) setShownId(listId);
 
   const olderKey = [...queryKey, 'older'];
   const older = useMutation({
@@ -77,7 +91,10 @@ export function useFeed<Item extends FeedItem>({
     retry: (failures, error) => failures < olderRetries && isWorthRetrying(error),
   });
 
-  const { items, waiting, late, reading, followScroll, release } = useHeldItems(newest.data);
+  const { items, waiting, late, reading, followScroll, release } = useHeldItems(
+    newest.data,
+    shownId,
+  );
   const { refetch } = newest;
 
   useEffect(() => {
@@ -87,7 +104,9 @@ export function useFeed<Item extends FeedItem>({
 
   return {
     list,
+    listId: shownId,
     items,
+    changing: newest.isPlaceholderData,
     waiting,
     late,
     error: newest.error,

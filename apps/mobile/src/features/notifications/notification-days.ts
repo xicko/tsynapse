@@ -9,7 +9,7 @@ export type DayRow = { readonly key: string; readonly day: string };
 export type EntryRow = {
   readonly key: string;
   readonly notification: Notification;
-  readonly folded: number;
+  readonly folded: readonly string[];
   readonly unfolded: readonly string[];
   readonly first: boolean;
   readonly last: boolean;
@@ -39,12 +39,13 @@ function neighbours(
 function entriesOf(talk: OneOrMore<Notification>, opened: ReadonlySet<string>): readonly Entry[] {
   const [newest, ...older] = talk;
   if (!talk.some(({ id }) => opened.has(id))) {
-    return [{ key: newest.id, notification: newest, folded: older.length, unfolded: [] }];
+    const folded = older.map(({ id }) => id);
+    return [{ key: newest.id, notification: newest, folded, unfolded: [] }];
   }
   return talk.map((notification, index) => ({
     key: notification.id,
     notification,
-    folded: 0,
+    folded: [],
     unfolded: older.length > 0 && index === older.length ? talk.map(({ id }) => id) : [],
   }));
 }

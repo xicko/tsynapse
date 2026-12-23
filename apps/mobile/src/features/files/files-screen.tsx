@@ -1,23 +1,21 @@
 import { Upload } from '@tamagui/lucide-icons';
-import { Button, showToast } from '@tsynapse/ui';
+import { Button, SearchField, showToast } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { View, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
+import { useSettled } from '@/components/use-settled';
 import { readingWidth } from '@/queries/feed-list';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
 
 import { DropZone } from './drop-zone';
 import { FileListRow } from './file-list-row';
-import { FileSearch } from './file-search';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
 import type { ChosenFile } from './on-device/types';
 import { TransfersPanel } from './transfers/transfers-panel';
-import { useSettled } from './use-settled';
 
-const typingPause = 300;
 const buttonSpace = 80;
 
 const nothingYet = {
@@ -36,7 +34,7 @@ function refuse(problem: string) {
 export function FilesScreen() {
   const now = useNow();
   const [typed, setTyped] = useState('');
-  const search = useSettled(typed.trim(), typingPause);
+  const search = useSettled(typed.trim());
   const nothingFound = {
     title: 'No file found',
     message: `No file name contains "${search}".`,
@@ -46,7 +44,9 @@ export function FilesScreen() {
     <View flex={1} bg="$background">
       <DropZone fill onFiles={openUploadSheet} onRefused={refuse}>
         <YStack p="$4" pb="$2" gap="$3" width="100%" maxW={readingWidth} self="center">
-          <FileSearch value={typed} onChange={setTyped} />
+          <XStack>
+            <SearchField label="Search files" value={typed} onChange={setTyped} />
+          </XStack>
           <FileSpace />
         </YStack>
         <Button

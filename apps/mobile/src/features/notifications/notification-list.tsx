@@ -46,10 +46,19 @@ type NotificationListProps = {
   readonly query: FilterQuery;
   readonly now: number;
   readonly deviceName: (deviceId: string) => string | undefined;
+  readonly away: ReadonlySet<string>;
   readonly onOpen: (notification: Notification) => void;
+  readonly onAway: (notificationIds: readonly string[]) => void;
 };
 
-export function NotificationList({ query, now, deviceName, onOpen }: NotificationListProps) {
+export function NotificationList({
+  query,
+  now,
+  deviceName,
+  away,
+  onOpen,
+  onAway,
+}: NotificationListProps) {
   const [opened, setOpened] = useState(nothingOpened);
   const filtered = Object.keys(query).length > 0;
   const ofOneDevice = query.deviceId?.length === 1;
@@ -65,7 +74,13 @@ export function NotificationList({ query, now, deviceName, onOpen }: Notificatio
       empty={filtered ? nothingFound : nothingYet}
       countNew={countNew}
       gap={0}
-      rowsOf={(notifications) => notificationRows(notifications, opened, now)}
+      rowsOf={(notifications) =>
+        notificationRows(
+          notifications.filter(({ id }) => !away.has(id)),
+          opened,
+          now,
+        )
+      }
       keyOf={({ key }) => key}
       isHeading={(row) => 'day' in row}
       renderRow={(row) =>
@@ -79,6 +94,7 @@ export function NotificationList({ query, now, deviceName, onOpen }: Notificatio
             onOpen={onOpen}
             onUnfold={unfold}
             onFold={fold}
+            onAway={onAway}
           />
         )
       }

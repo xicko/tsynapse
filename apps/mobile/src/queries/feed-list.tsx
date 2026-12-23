@@ -62,10 +62,11 @@ export function FeedList<Item extends FeedItem, FeedRow>({
   useRowsBehindFolds(items?.at(-1)?.id, rows?.length ?? 0, loadOlder);
 
   return (
-    <View flex={1}>
+    <View flex={1} opacity={feed.changing ? 0.5 : 1}>
       <QueryView query={{ data: rows, error, refetch }} loading={loading} failed={failed}>
         {(shown) => (
           <FlatList
+            key={feed.listId}
             ref={feed.list}
             testID="feed-list"
             data={shown}

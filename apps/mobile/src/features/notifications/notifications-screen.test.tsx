@@ -69,9 +69,12 @@ async function open() {
 }
 
 async function openFilters() {
-  fireEvent.press(button('Search and filter'));
-  await screen.findByPlaceholderText('Title, text or app');
+  fireEvent.press(button('Filter'));
+  await screen.findByRole('button', { name: 'Apply' });
 }
+
+const searchFor = (text: string) =>
+  fireEvent.changeText(screen.getByLabelText('Search notifications'), text);
 
 async function openRow(title: string) {
   fireEvent.press(row(title));
@@ -146,11 +149,10 @@ test('reads older notifications at the end of the list with the same filter', as
   const reachEnd = () => fireEvent(screen.getByTestId('feed-list'), 'endReached');
   renderWithHub(hub, <NotificationsScreen />);
   await screen.findByText('Train 5');
-  await openFilters();
-  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'Train');
-  fireEvent.press(button('Apply'));
-  await sheetToClose('Search and filter');
-  await waitFor(() => expect(titles()).toEqual(['Train 5', 'Train 4']));
+  searchFor('Train');
+  await waitFor(() => expect(lastQuery()).toEqual({ search: 'Train', limit: '50' }));
+  await act(() => jest.advanceTimersByTimeAsync(100));
+  expect(titles()).toEqual(['Train 5', 'Train 4']);
   reachEnd();
   await waitFor(() => expect(titles()).toHaveLength(4));
   expect(lastQuery()).toEqual({ search: 'Train', limit: '50', cursor: '4' });
@@ -200,7 +202,7 @@ test('does not name the device when only one is shown', async () => {
   fireEvent.press(button('Apply'));
   expect(await screen.findByText('Example Chat')).toBeOnTheScreen();
   expect(screen.queryByText(/ · My phone$/)).toBeNull();
-  await sheetToClose('Search and filter');
+  await sheetToClose('Apply');
 });
 
 test('shows a letter when the icon of an app does not load', async () => {
@@ -215,45 +217,134 @@ test('asks the hub for exactly what was chosen, and only after Apply', async () 
   await open();
   await openFilters();
   const before = hub.countOf('get', '/notifications');
-  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), ' 1 ');
   fireEvent.press(screen.getByRole('radio', { name: 'Android' }));
   expect(screen.queryByRole('checkbox', { name: 'Desk' })).toBeNull();
   fireEvent.press(screen.getByRole('checkbox', { name: 'My phone' }));
   expect(screen.getByRole('checkbox', { name: 'My phone' })).toBeChecked();
   expect(hub.countOf('get', '/notifications')).toBe(before);
   fireEvent.press(button('Apply'));
-  await waitFor(() => expect(screen.queryByText('Title 2')).not.toBeOnTheScreen());
-  expect(await screen.findByText('Title 1')).toBeOnTheScreen();
-  expect(lastQuery()).toEqual({
-    search: '1',
-    platform: 'android',
-    deviceId: 'phone',
-    limit: '50',
-  });
-  await sheetToClose('Search and filter');
+  await waitFor(() =>
+    expect(lastQuery()).toEqual({ platform: 'android', deviceId: 'phone', limit: '50' }),
+  );
+  await sheetToClose('Apply');
 });
 
-test('a filter that finds nothing can be removed from the screen', async () => {
-  await open();
-  await openFilters();
-  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'zebra');
-  fireEvent.press(button('Apply'));
-  expect(await screen.findByText('Nothing matches')).toBeOnTheScreen();
-  fireEvent.press(button('Remove filter Search: “zebra”'));
-  expect(await screen.findByText('Title 2')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull();
-  await sheetToClose('Search and filter');
+describe('search', () => {
+  test('asks once when typing pauses and keeps the list until the answer is there', async () => {
+    await open();
+    const before = hub.countOf('get', '/notifications');
+    for (const typed of ['T', 'Ti', ' Title 1 ']) searchFor(typed);
+    await act(() => jest.advanceTimersByTimeAsync(250));
+    expect(hub.countOf('get', '/notifications')).toBe(before);
+    expect(screen.getByText('Title 2')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText('Title 2')).not.toBeOnTheScreen());
+    expect(screen.getByText('Title 1')).toBeOnTheScreen();
+    expect(hub.countOf('get', '/notifications')).toBe(before + 1);
+    expect(lastQuery()).toEqual({ search: 'Title 1', limit: '50' });
+  });
+
+  test('that finds nothing says so and is cleared with one press', async () => {
+    await open();
+    searchFor('zebra');
+    expect(await screen.findByText('Nothing matches')).toBeOnTheScreen();
+    fireEvent.press(button('Clear the search'));
+    expect(await screen.findByText('Title 2')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Clear the search' })).toBeNull();
+  });
+
+  test('stays when the filters are reset', async () => {
+    await open();
+    searchFor('Title 1');
+    await openFilters();
+    fireEvent.press(screen.getByRole('radio', { name: 'Android' }));
+    fireEvent.press(button('Reset'));
+    fireEvent.press(button('Apply'));
+    await sheetToClose('Apply');
+    await waitFor(() => expect(lastQuery()).toEqual({ search: 'Title 1', limit: '50' }));
+  });
 });
 
 test('closing the filters without Apply changes nothing', async () => {
   await open();
   await openFilters();
-  fireEvent.changeText(screen.getByPlaceholderText('Title, text or app'), 'zebra');
+  fireEvent.press(screen.getByRole('radio', { name: 'Android' }));
   fireEvent.press(button('Close'));
-  await waitFor(() =>
-    expect(screen.queryByPlaceholderText('Title, text or app')).not.toBeOnTheScreen(),
-  );
+  await sheetToClose('Apply');
   expect(lastQuery()).toEqual({ limit: '50' });
+});
+
+test('the rules for blocking open from the filters', async () => {
+  await open();
+  await openFilters();
+  fireEvent.press(button('Blocked apps and words'));
+  expect(await screen.findByText('Block rules')).toBeOnTheScreen();
+});
+
+describe('put away with a swipe', () => {
+  const swipe = (title: string, label = 'Delete') => {
+    const swiped = row(title);
+    expect(swiped.props['accessibilityActions']).toEqual([{ name: 'delete', label }]);
+    fireEvent(swiped, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+  };
+  const deletions = () => hub.countOf('delete', '/notifications/{notificationId}');
+  const accept = () =>
+    hub.respond('delete', '/notifications/{notificationId}', ({ path }) => {
+      stored = stored.filter(({ id }) => !path.endsWith(`/${id}`));
+      return new Response(null, { status: 204 });
+    });
+
+  test('hides it at once and deletes it after the time to undo', async () => {
+    accept();
+    await open();
+    swipe('Title 1');
+    expect(screen.queryByText('Title 1')).toBeNull();
+    expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(4_500));
+    expect(deletions()).toBe(0);
+    await waitFor(() => expect(deletions()).toBe(1));
+    expect(row('Title 2')).toBeOnTheScreen();
+    expect(screen.queryByText('Title 1')).toBeNull();
+  });
+
+  test('undo brings it back and nothing is sent', async () => {
+    await open();
+    swipe('Title 1');
+    fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+    expect(row('Title 1')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(10_000));
+    expect(deletions()).toBe(0);
+  });
+
+  test('takes a folded chat as a whole', async () => {
+    stored = ['4', '3', '2'].map((id) => mirrored(id, { title: 'Weekend' }));
+    accept();
+    renderWithHub(hub, <NotificationsScreen />);
+    await screen.findByText('Weekend');
+    swipe('Weekend', 'Delete 3');
+    expect(await screen.findByText('3 notifications deleted')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    await waitFor(() => expect(deletions()).toBe(3));
+    expect(stored).toEqual([]);
+  });
+
+  test('comes back with the reason when the hub refuses', async () => {
+    hub.fail('delete', '/notifications/{notificationId}', 500, { detail: 'the database is away' });
+    await open();
+    swipe('Title 1');
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    expect(await screen.findByText('Notification not deleted')).toBeOnTheScreen();
+    expect(screen.getByText('the database is away')).toBeOnTheScreen();
+    expect(row('Title 1')).toBeOnTheScreen();
+  });
+
+  test('is not forgotten when the page goes away first', async () => {
+    accept();
+    await open();
+    swipe('Title 1');
+    screen.unmount();
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    expect(deletions()).toBe(1);
+  });
 });
 
 test('narrows the list to the app of a notification', async () => {

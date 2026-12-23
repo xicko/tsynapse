@@ -31,7 +31,11 @@ export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersPro
             </Button.Text>
           </Button>
         ))}
-        <Button look="ghost" px="$3" onPress={() => onChange(noFilter)}>
+        <Button
+          look="ghost"
+          px="$3"
+          onPress={() => onChange({ ...noFilter, search: filter.search })}
+        >
           Clear all
         </Button>
       </XStack>

@@ -48,7 +48,13 @@ afterEach(() => jest.useRealTimers());
 
 async function openRules() {
   renderWithHub(hub, <NotificationsScreen />);
-  fireEvent.press(await screen.findByRole('button', { name: 'Block rules' }));
+  await showRules();
+}
+
+async function showRules() {
+  fireEvent.press(await screen.findByRole('button', { name: 'Filter' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Blocked apps and words' }));
+  await sheetToClose('Apply');
 }
 
 async function openNewRule() {
@@ -212,7 +218,7 @@ test('a rule that is being deleted is still busy when the rules are opened again
   await waitFor(() =>
     expect(screen.queryByTestId('notification-rules-sheet')).not.toBeOnTheScreen(),
   );
-  fireEvent.press(button('Block rules'));
+  await showRules();
   const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
   expect(remove).toBeBusy();
   deleting.open();

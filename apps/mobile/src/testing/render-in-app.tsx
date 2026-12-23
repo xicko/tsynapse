@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { ToastHost } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppTheme } from '@/theme/app-theme';
@@ -12,11 +13,13 @@ const screenMetrics = {
 
 export function renderInApp(children: ReactNode) {
   return render(
-    <SafeAreaProvider initialMetrics={screenMetrics}>
-      <AppTheme>
-        {children}
-        <ToastHost />
-      </AppTheme>
-    </SafeAreaProvider>,
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={screenMetrics}>
+        <AppTheme>
+          {children}
+          <ToastHost />
+        </AppTheme>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>,
   );
 }

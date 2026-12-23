@@ -23,7 +23,7 @@ function drawn(notifications: readonly Notification[], opened: readonly string[]
     const marks = [
       first ? 'first' : '',
       last ? 'last' : '',
-      folded > 0 ? `+${folded}` : '',
+      folded.length > 0 ? `+${folded.length}` : '',
       unfolded.length > 0 ? `folds ${unfolded.join('')}` : '',
     ];
     return [notification.id, ...marks.filter(Boolean)].join(' ');

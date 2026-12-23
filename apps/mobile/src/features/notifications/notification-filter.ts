@@ -91,12 +91,11 @@ export function activeFilters(
   filter: NotificationFilter,
   deviceName: (deviceId: string) => string | undefined,
 ): readonly ActiveFilter[] {
-  const { search, platform, deviceIds, app, period } = filter;
+  const { platform, deviceIds, app, period } = filter;
   const active: ActiveFilter[] = [];
   const add = (key: string, label: string, change: Partial<NotificationFilter>) =>
     active.push({ key, label, without: { ...filter, ...change } });
 
-  if (search.trim()) add('search', `Search: “${search.trim()}”`, { search: '' });
   if (app) add('app', `App: ${app.name}`, { app: undefined });
   if (platform) add('platform', `OS: ${labelOf(platforms, platform)}`, { platform: undefined });
   for (const deviceId of deviceIds) {

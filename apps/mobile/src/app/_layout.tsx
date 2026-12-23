@@ -4,6 +4,7 @@ import { ToastHost } from '@tsynapse/ui';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { DesktopLink } from '@/desktop/desktop-link';
@@ -21,12 +22,14 @@ export default function RootLayout() {
 
   if (!fontsReady) return null;
   return (
-    <AppTheme>
-      <KeyboardProvider>
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-        <DesktopLink />
-        <ToastHost />
-      </KeyboardProvider>
-    </AppTheme>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppTheme>
+        <KeyboardProvider>
+          <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+          <DesktopLink />
+          <ToastHost />
+        </KeyboardProvider>
+      </AppTheme>
+    </GestureHandlerRootView>
   );
 }

@@ -1,12 +1,13 @@
 import type { Notification } from '@tsynapse/api';
-import { Ban, Filter } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
-import { hashKey } from '@tanstack/react-query';
+import { Filter } from '@tamagui/lucide-icons';
+import { Button, SearchField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
-import { View } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
+import { useSettled } from '@/components/use-settled';
 import { PhoneTrouble } from '@/features/services/phone-trouble';
+import { readingWidth } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { useNow } from '@/time/use-now';
 
@@ -14,12 +15,14 @@ import { ActiveFilters } from './active-filters';
 import { filterQuery, noFilter } from './notification-filter';
 import { NotificationList } from './notification-list';
 import { SenderProblems } from './sender-problems';
+import { usePutAway } from './use-put-away';
 
 export function NotificationsScreen() {
   const [filter, setFilter] = useState(noFilter);
   const { nameOf } = useTailnetDevices();
+  const { away, putAway } = usePutAway();
   const now = useNow();
-  const query = filterQuery(filter, now);
+  const search = useSettled(filter.search);
 
   const chooseFilter = async () => {
     const chosen = await SheetManager.show('notification-filter-sheet', { payload: { filter } });
@@ -34,29 +37,33 @@ export function NotificationsScreen() {
   return (
     <View flex={1} bg="$background">
       <PhoneTrouble />
-      <View flex={1} gap="$3" px="$3">
+      <View flex={1} gap="$2" px="$3">
+        <XStack gap="$2" width="100%" maxW={readingWidth} self="center">
+          <SearchField
+            label="Search notifications"
+            value={filter.search}
+            onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
+          />
+          <Button
+            width={44}
+            height={44}
+            p={0}
+            aria-label="Filter"
+            icon={Filter}
+            onPress={() => void chooseFilter()}
+          />
+        </XStack>
         <ActiveFilters filter={filter} deviceName={nameOf} onChange={setFilter} />
         <SenderProblems now={now} />
         <NotificationList
-          key={hashKey([query])}
-          query={query}
+          query={filterQuery({ ...filter, search }, now)}
           now={now}
           deviceName={nameOf}
+          away={away}
           onOpen={(notification) => void open(notification)}
+          onAway={putAway}
         />
       </View>
-      <FloatingButtons>
-        <FloatingButton
-          label="Block rules"
-          icon={Ban}
-          onPress={() => void SheetManager.show('notification-rules-sheet')}
-        />
-        <FloatingButton
-          label="Search and filter"
-          icon={Filter}
-          onPress={() => void chooseFilter()}
-        />
-      </FloatingButtons>
     </View>
   );
 }

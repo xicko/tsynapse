@@ -1,12 +1,13 @@
-import { Check, X } from '@tamagui/lucide-icons';
+import { Ban, Check, X } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   Button,
   type Choice,
   ChoiceGroup,
+  Group,
   MultiChoiceGroup,
   PlatformIcon,
-  TextField,
+  Row,
 } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
@@ -44,29 +45,23 @@ const platformChoices: readonly Choice<Platform | 'all'>[] = [
   })),
 ];
 
+async function showRules() {
+  await SheetManager.hide(sheetId);
+  await SheetManager.show('notification-rules-sheet');
+}
+
 export function NotificationFilterSheet({ payload }: SheetProps<'notification-filter-sheet'>) {
   const [filter, setFilter] = useState(payload?.filter ?? noFilter);
   const { devices } = useTailnetDevices();
   const change = (part: Partial<NotificationFilter>) =>
     setFilter((current) => ({ ...current, ...part }));
   const apply = () => void SheetManager.hide(sheetId, { payload: filter });
-  const { search, app, platform, deviceIds, period } = filter;
+  const { app, platform, deviceIds, period } = filter;
   const choices = deviceChoices(devices, { platform, chosen: deviceIds });
 
   return (
-    <BottomSheet id={sheetId} title="Search and filter">
+    <BottomSheet id={sheetId} title="Filter">
       <SheetScroll>
-        <TextField
-          label="Search"
-          placeholder="Title, text or app"
-          value={search}
-          maxLength={200}
-          onChangeText={(text) => change({ search: text })}
-          onSubmitEditing={apply}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
         {app ? (
           <Button
             self="flex-start"
@@ -99,9 +94,12 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           selected={period}
           onSelect={(value) => change({ period: value })}
         />
+        <Group>
+          <Row title="Blocked apps and words" icon={Ban} onPress={() => void showRules()} />
+        </Group>
       </SheetScroll>
       <XStack gap="$3">
-        <Button onPress={() => setFilter(noFilter)}>Reset</Button>
+        <Button onPress={() => change({ ...noFilter, search: filter.search })}>Reset</Button>
         <Button flex={1} look="primary" icon={Check} onPress={apply}>
           Apply
         </Button>

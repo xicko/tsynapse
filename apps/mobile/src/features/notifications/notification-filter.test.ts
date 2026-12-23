@@ -52,14 +52,13 @@ test('names each active filter and removes only that one', () => {
   };
   const active = activeFilters(filter, (id) => (id === 'desk' ? 'Desk' : undefined));
   expect(active.map(({ label }) => label)).toEqual([
-    'Search: “rain”',
     'App: Example Chat',
     'OS: Windows',
     'Device: Desk',
     'Device: laptop',
     'Past 7 days',
   ]);
-  expect(active[3]?.without).toEqual({ ...filter, deviceIds: ['laptop'] });
-  expect(active[5]?.without).toEqual({ ...filter, period: 'any' });
+  expect(active[2]?.without).toEqual({ ...filter, deviceIds: ['laptop'] });
+  expect(active[4]?.without).toEqual({ ...filter, period: 'any' });
   expect(activeFilters(noFilter, () => undefined)).toEqual([]);
 });

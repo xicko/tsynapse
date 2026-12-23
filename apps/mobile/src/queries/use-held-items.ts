@@ -35,9 +35,15 @@ function withOlder(held: Held, items: readonly FeedItem[] | undefined): Held {
 
 export function useHeldItems<Item extends FeedItem>(
   latest: readonly Item[] | undefined,
+  listId: string,
 ): HeldItems<Item> {
   const [saved, setHeld] = useState<Held>();
-  const held = saved && withOlder(saved, latest);
+  const [heldFor, setHeldFor] = useState(listId);
+  if (heldFor !== listId) {
+    setHeldFor(listId);
+    setHeld(undefined);
+  }
+  const held = saved && heldFor === listId ? withOlder(saved, latest) : undefined;
   if (held !== saved) setHeld(held);
 
   const known = held && latest?.filter(({ id }) => held.known.has(id));
