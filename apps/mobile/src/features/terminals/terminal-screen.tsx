@@ -1,7 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
 import { HeaderButton } from '@tsynapse/ui';
-import { router, Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
 import { ScrollView, useWindowDimensions, type View as NativeView } from 'react-native';
 import { Button, Text, View, XStack } from 'tamagui';
@@ -51,9 +51,9 @@ function TerminalSelector({ ref, name, onPress }: SelectorProps) {
   );
 }
 
-function showTerminal(id: string | undefined) {
-  router.setParams({ id });
-}
+type TerminalRoute = {
+  readonly setParams: (params: { readonly id: string | undefined }) => void;
+};
 
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
@@ -61,6 +61,7 @@ type TerminalsProps = {
 };
 
 function Terminals({ terminals, activeId }: TerminalsProps) {
+  const route = useNavigation<TerminalRoute>();
   const [panes, setPanes] = useState<readonly Pane[]>([]);
   const [returns, setReturns] = useState(0);
   const selector = useRef<NativeView>(null);
@@ -76,6 +77,8 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const active = next.find(({ terminal }) => terminal.id === activeId);
   const { viewed, kept } = arrangePanes(next);
   const titles = Object.fromEntries(next.map(({ terminal, title }) => [terminal.id, title]));
+
+  const showTerminal = (id: string | undefined) => route.setParams({ id });
 
   const leave = (terminalId: string) => {
     setPanes((current) => dropPane(current, terminalId));

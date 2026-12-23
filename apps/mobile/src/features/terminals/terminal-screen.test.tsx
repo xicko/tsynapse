@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-
+import { router } from 'expo-router';
 import { Dimensions } from 'react-native';
 
 import { installFakeAppState } from '@/testing/fake-app-state';
@@ -120,6 +120,27 @@ describe('opening', () => {
     act(gate.open);
     expect(await header('desk')).toBeOnTheScreen();
     expect(hub.countOf('post', '/terminals')).toBe(1);
+  });
+
+  test.each([
+    ['page', () => act(() => router.navigate('/nodes')), () => act(() => router.back())],
+    ['tab', () => pressTab('Devices'), () => pressTab('Terminals')],
+  ])('goes on while another %s is looked at, and ends there', async (_, leave, comeBack) => {
+    const gate = createGate();
+    hub.answer('post', '/terminals', async () => {
+      await gate.pass();
+      return one;
+    });
+    const app = await openTerminalTab(hub);
+    await pressLater('Open a terminal on desk');
+    leave();
+    const elsewhere = app.getPathnameWithParams();
+    expect(elsewhere).toMatch(/^\/(nodes|devices)$/);
+    act(gate.open);
+    await waitFor(() => expect(streamsOf('one')).toHaveLength(1));
+    expect(app.getPathnameWithParams()).toBe(elsewhere);
+    comeBack();
+    expect(await header('desk')).toBeOnTheScreen();
   });
 
   test.each([
