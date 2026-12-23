@@ -1,4 +1,4 @@
-import type { CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse/api';
+import type { Api, CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse/api';
 import {
   useInfiniteQuery,
   useMutation,
@@ -15,6 +15,7 @@ import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import type { Feed } from '@/queries/feed-pages';
 import { pagedQueryOptions, withoutItem } from '@/queries/pages';
+import { runMutation } from '@/queries/run-mutation';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { jobKeys } from './keys';
@@ -151,15 +152,26 @@ export function useDeleteJob(job: Job) {
   });
 }
 
-export function useRunJob(job: Job) {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  return useSingleMutation({
+function runOptions(api: Api, queryClient: QueryClient, job: Job) {
+  return {
     mutationKey: jobKeys.start(job.id),
     mutationFn: () =>
       unwrap(api.POST('/jobs/{jobId}/runs', { params: { path: { jobId: job.id } } })),
-    onSuccess: () => showToast({ title: `${job.name} started` }),
-    onError: (error) => showFailure(`${job.name} did not start`, error),
+    onSuccess: () => {
+      showToast({ title: `${job.name} started` });
+    },
+    onError: (error: Error) => showFailure(`${job.name} did not start`, error),
     onSettled: () => refreshJobs(queryClient),
-  });
+  };
+}
+
+export function useRunJob(job: Job) {
+  const { api } = useHub();
+  return useSingleMutation(runOptions(api, useQueryClient(), job));
+}
+
+export function useJobRunner(): (job: Job) => void {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return (job) => runMutation(queryClient, runOptions(api, queryClient, job));
 }

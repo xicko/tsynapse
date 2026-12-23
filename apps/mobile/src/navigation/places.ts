@@ -1,5 +1,5 @@
 import { Server, Settings } from '@tamagui/lucide-icons';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 
 import { tabs, type TabName } from './tabs';
 
@@ -20,6 +20,11 @@ export function placeOf(pathname: string): PlaceName | undefined {
   const [, first = ''] = pathname.split('/');
   const page = ownPages.find(({ name }) => name === first)?.name;
   return parts[first] ?? page ?? (isTab(first) ? first : undefined);
+}
+
+export function openOnTab(href: Href): void {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate(href);
 }
 
 export function goTo(name: PlaceName, pathname: string): void {

@@ -33,9 +33,10 @@ function whyNotWaked({ current, online }: Device, waking: boolean): string | und
   return waking ? 'It is waking' : undefined;
 }
 
-export function useDeviceMenu(device: Device): readonly MenuItem[] {
+type Waking = { readonly wake: () => void; readonly waking: boolean };
+
+export function deviceMenu(device: Device, { wake, waking }: Waking): readonly MenuItem[] {
   const { id, displayName, online } = device;
-  const { wake, waking } = useWake(device);
   const address = mainAddress(device);
   const remoteDesktop = remoteDesktopOf(device);
   const offline = online ? undefined : 'Offline';
@@ -71,4 +72,8 @@ export function useDeviceMenu(device: Device): readonly MenuItem[] {
       run: () => showControls(device),
     },
   ];
+}
+
+export function useDeviceMenu(device: Device): readonly MenuItem[] {
+  return deviceMenu(device, useWake(device));
 }

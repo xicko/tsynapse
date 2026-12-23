@@ -1,10 +1,16 @@
-import type { Device } from '@tsynapse/api';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Api, Device } from '@tsynapse/api';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
 import { failureMessage, isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { runMutation } from '@/queries/run-mutation';
 
 import { deviceKeys } from './keys';
 import { wakeResultOf } from './wake-result';
@@ -13,14 +19,9 @@ const wakeLimit = 20_000;
 
 export type Sleeper = Pick<Device, 'id' | 'displayName' | 'lastWake'>;
 
-export function useWake(device: Sleeper) {
-  const { id, displayName } = device;
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  const mutationKey = deviceKeys.wake(id);
-  const sending = useIsMutating({ mutationKey }) > 0;
-  const { mutate, error } = useMutation({
-    mutationKey,
+function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sleeper) {
+  return {
+    mutationKey: deviceKeys.wake(id),
     mutationFn: async () => {
       await api.POST('/devices/{deviceId}/wake', {
         params: { path: { deviceId: id } },
@@ -34,13 +35,32 @@ export function useWake(device: Sleeper) {
         queryClient.invalidateQueries({ queryKey: deviceKeys.list }),
       ]);
     },
-    onError: (failure) =>
+    onError: (failure: Error) => {
       showToast({
         title: isUnreachable(failure) ? 'Wake not confirmed' : `Could not wake ${displayName}`,
         message: failureMessage(failure),
         tone: 'error',
-      }),
-  });
+      });
+    },
+  };
+}
+
+export function useWaker() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return {
+    wake: (device: Sleeper) => runMutation(queryClient, wakeOptions(api, queryClient, device)),
+    isWaking: (device: Sleeper) => wakeResultOf(device)?.open === true,
+  };
+}
+
+export function useWake(device: Sleeper) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  const options = wakeOptions(api, queryClient, device);
+  const { mutationKey } = options;
+  const sending = useIsMutating({ mutationKey }) > 0;
+  const { mutate, error } = useMutation(options);
   const result = error ? undefined : wakeResultOf(device);
 
   const wake = () => {

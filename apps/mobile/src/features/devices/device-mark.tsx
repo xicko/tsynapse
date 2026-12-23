@@ -5,7 +5,7 @@ import { View } from 'tamagui';
 
 import { kindOf, type DeviceKind } from './device-facts';
 
-const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
+export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
   phone: Smartphone,
   tablet: Tablet,
   laptop: Laptop,

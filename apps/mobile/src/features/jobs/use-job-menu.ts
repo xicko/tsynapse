@@ -10,6 +10,8 @@ export function openJob({ id }: Pick<Job, 'id'>): void {
   router.push({ pathname: '/jobs/[jobId]', params: { jobId: id } });
 }
 
+export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) => lastRun?.status === 'running';
+
 export function editJob(job: Job): void {
   void SheetManager.show('job-sheet', { payload: { job } });
 }
@@ -30,7 +32,7 @@ export function useJobActions(job: Job) {
     askAndDelete,
     deleting: isPending,
     run: () => run.mutate(),
-    running: run.isPending || job.lastRun?.status === 'running',
+    running: run.isPending || isRunning(job),
   };
 }
 

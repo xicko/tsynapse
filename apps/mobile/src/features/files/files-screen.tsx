@@ -18,7 +18,7 @@ import { DropZone } from './drop-zone';
 import { FileListRow } from './file-list-row';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
-import type { ChosenFile } from './on-device/types';
+import { openUploadSheet } from './open-upload-sheet';
 import { TransfersPanel } from './transfers/transfers-panel';
 
 const buttonSpace = 80;
@@ -27,10 +27,6 @@ const nothingYet = {
   title: 'No files yet',
   message: 'Upload a file, and every device on your tailnet can download it here.',
 };
-
-function openUploadSheet(files: readonly ChosenFile[] = []) {
-  void SheetManager.show('upload-sheet', { payload: files });
-}
 
 const upload = { label: 'Upload files', icon: Upload, onPress: () => openUploadSheet() };
 
