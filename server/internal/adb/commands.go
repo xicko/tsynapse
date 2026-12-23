@@ -42,7 +42,7 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 }
 
 func (s *Service) runOn(ctx context.Context, device target, arguments []string) (string, nodelink.ADBResult, error) {
-	nodeID, err := s.ready(ctx, device.serial)
+	nodeID, err := s.ready(ctx, device)
 	if err != nil {
 		return "", nodelink.ADBResult{}, err
 	}

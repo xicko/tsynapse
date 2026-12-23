@@ -69,7 +69,7 @@ func (s *Service) typeOn(ctx context.Context, device target, typed keystrokes) e
 		return core.NodeError(err)
 	}
 	defer release()
-	nodeID, err := s.ready(ctx, device.serial)
+	nodeID, err := s.ready(ctx, device)
 	if err != nil {
 		return err
 	}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -16,9 +15,9 @@ import (
 )
 
 const (
-	reconnectInterval   = 10 * time.Minute
-	connectionsPerNode  = 4
-	autoConnectDeadline = 30 * time.Second
+	askInterval = 10 * time.Minute
+	askDeadline = 30 * time.Second
+	askedFor    = 365 * 24 * time.Hour
 )
 
 type eventSource interface {
@@ -39,30 +38,23 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	subscription := source.Subscribe()
 	defer func() { source.Unsubscribe(subscription) }()
-
-	var passes sync.WaitGroup
-	defer passes.Wait()
-	connect := func(nodeIDs []string) {
-		passes.Go(func() { s.connectAll(ctx, nodeIDs) })
-	}
-	ticker := time.NewTicker(reconnectInterval)
+	ticker := time.NewTicker(askInterval)
 	defer ticker.Stop()
 
-	connect(s.linkedNodes())
+	asked := map[string]time.Time{}
+	s.askNewPhones(ctx, asked)
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
-			connect(s.linkedNodes())
+			s.askNewPhones(ctx, asked)
 		case message, open := <-subscription.Messages():
 			if !open {
 				subscription = source.Subscribe()
-				connect(s.linkedNodes())
-				continue
 			}
-			if nodeID, updated := updatedNode(message); updated && slices.Contains(s.linkedNodes(), nodeID) {
-				connect([]string{nodeID})
+			if !open || changesPhones(message) {
+				s.askNewPhones(ctx, asked)
 			}
 		}
 	}
@@ -72,60 +64,69 @@ func (s *Service) linkedNodes() []string {
 	return s.dependencies.Nodes.WithCapability(nodelink.CapabilityADB)
 }
 
-func updatedNode(message []byte) (string, bool) {
+func changesPhones(message []byte) bool {
 	var event struct {
-		Type events.Type     `json:"type"`
-		Data events.NodeData `json:"data"`
+		Type events.Type `json:"type"`
 	}
 	if err := json.Unmarshal(message, &event); err != nil {
-		return "", false
+		return false
 	}
-	return event.Data.NodeID, event.Type == events.NodeUpdated
+	return slices.Contains([]events.Type{events.NodeUpdated, events.DeviceUpdated, events.DevicesSynced}, event.Type)
 }
 
-func (s *Service) connectAll(ctx context.Context, nodeIDs []string) {
+func (s *Service) askNewPhones(ctx context.Context, rested map[string]time.Time) {
+	if len(s.linkedNodes()) == 0 {
+		return
+	}
 	devices, err := s.dependencies.Devices.List(ctx)
 	if err != nil {
-		s.dependencies.Logger.Error("list devices to connect over adb", "error", err)
+		s.dependencies.Logger.Error("list devices to ask for adb", "error", err)
 		return
 	}
-	var targets []target
-	for _, device := range devices {
+	var asking errgroup.Group
+	now := time.Now()
+	next := make([]time.Time, len(devices))
+	for index, device := range devices {
 		serial, reachable := serialOf(device)
-		if reachable && device.Online && strings.EqualFold(device.OS, "android") {
-			targets = append(targets, target{deviceID: device.ID, serial: serial})
-		}
-	}
-	if len(targets) == 0 {
-		return
-	}
-	var connecting sync.WaitGroup
-	for _, nodeID := range nodeIDs {
-		connecting.Go(func() { s.connectMissing(ctx, nodeID, targets) })
-	}
-	connecting.Wait()
-}
-
-func (s *Service) connectMissing(ctx context.Context, nodeID string, targets []target) {
-	current := s.ask(ctx, nodeID)
-	if current.err != nil {
-		s.warnListing(current)
-		return
-	}
-	var connecting errgroup.Group
-	connecting.SetLimit(connectionsPerNode)
-	for _, missing := range targets {
-		if device, listed := current.find(missing.serial); listed && device.State != stateOffline {
+		if !reachable || now.Before(rested[serial]) || device.ADBGuessed || !device.Online || !strings.EqualFold(device.OS, "android") {
 			continue
 		}
-		connecting.Go(func() error {
-			ctx, cancel := context.WithTimeout(ctx, autoConnectDeadline)
-			defer cancel()
-			if _, err := s.connectOn(ctx, nodeID, missing.serial); err != nil {
-				s.dependencies.Logger.Debug("connect adb to a device", "device", missing.deviceID, "node", nodeID, "error", shortened(err))
+		asking.Go(func() error {
+			next[index] = now.Add(askInterval)
+			if s.askOnce(ctx, target{deviceID: device.ID, serial: serial}) {
+				next[index] = now.Add(askedFor)
 			}
 			return nil
 		})
 	}
-	_ = connecting.Wait()
+	_ = asking.Wait()
+	for index, device := range devices {
+		if serial, reachable := serialOf(device); reachable && !next[index].IsZero() {
+			rested[serial] = next[index]
+		}
+	}
+}
+
+func (s *Service) askOnce(ctx context.Context, phone target) bool {
+	ctx, cancel := context.WithTimeout(ctx, askDeadline)
+	defer cancel()
+	granted, err := s.permissions.store.list(ctx, phone.deviceID)
+	if err != nil {
+		s.dependencies.Logger.Error("read adb permissions", "device", phone.deviceID, "error", err)
+		return false
+	}
+	if len(granted) > 0 {
+		return true
+	}
+	connected, found := s.look(ctx, phone)
+	if connected.nodeID != "" || len(found.asking) > 0 {
+		return true
+	}
+	for tried := range s.attempts(ctx, slices.Sorted(slices.Values(found.free)), phone) {
+		if tried.err == nil {
+			return true
+		}
+		s.dependencies.Logger.Debug("ask a phone to allow adb", "device", phone.deviceID, "node", tried.nodeID, "error", shortened(tried.err))
+	}
+	return false
 }

@@ -3,6 +3,7 @@ package adb
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -104,40 +105,60 @@ func (s *Service) owners(ctx context.Context) (map[string]string, error) {
 	return owners, nil
 }
 
-func (s *Service) ready(ctx context.Context, serial string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
-	defer cancel()
-	var candidates []string
-	unauthorized := false
-	failure := errNoNode()
+type standing struct {
+	free    []string
+	asking  []string
+	failure error
+}
+
+func (s *Service) look(ctx context.Context, device target) (report, standing) {
+	found := standing{failure: errNoNode()}
 	for report := range s.survey(ctx) {
-		device, listed := report.find(serial)
+		listed, isListed := report.find(device.serial)
+		if isListed {
+			s.learn(ctx, device.deviceID, report.nodeID, listed.State)
+		}
 		switch {
 		case report.err != nil:
-			failure = core.NodeError(report.err)
-		case listed && device.State == stateReady:
-			return report.nodeID, nil
-		case listed && device.State == stateUnauthorized:
-			unauthorized = true
+			found.failure = core.NodeError(report.err)
+		case isListed && listed.State == stateReady:
+			return report, found
+		case isListed && listed.State == stateUnauthorized:
+			found.asking = append(found.asking, report.nodeID)
 		default:
-			candidates = append(candidates, report.nodeID)
+			found.free = append(found.free, report.nodeID)
 		}
 	}
-	slices.Sort(candidates)
-	for tried := range s.attempts(ctx, candidates, serial) {
+	slices.Sort(found.asking)
+	return report{}, found
+}
+
+func (s *Service) ready(ctx context.Context, device target) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
+	connected, found := s.look(ctx, device)
+	if connected.nodeID != "" {
+		return connected.nodeID, nil
+	}
+	candidates, others := s.allowedFirst(ctx, device.deviceID, found.free)
+	if len(found.asking) == 0 {
+		candidates = append(candidates, others...)
+	}
+	failure := found.failure
+	for tried := range s.attempts(ctx, candidates, device) {
 		switch {
 		case tried.err != nil:
 			failure = core.NodeError(tried.err)
 		case tried.device.State == stateReady:
 			return tried.nodeID, nil
 		case tried.device.State == stateUnauthorized:
-			unauthorized = true
+			return "", s.errNotAllowed(ctx, tried.nodeID)
 		default:
 			failure = huma.Error503ServiceUnavailable("the device is not ready for ADB yet")
 		}
 	}
-	if unauthorized {
-		return "", huma.Error409Conflict("the device has not allowed ADB from this node, accept the prompt on its screen")
+	if len(found.asking) > 0 {
+		return "", s.errNotAllowed(ctx, found.asking[0])
 	}
 	return "", failure
 }
@@ -145,22 +166,20 @@ func (s *Service) ready(ctx context.Context, serial string) (string, error) {
 func (s *Service) connect(ctx context.Context, device target) (ADBConnection, error) {
 	ctx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
-	for report := range s.survey(ctx) {
-		if found, listed := report.find(device.serial); listed && found.State == stateReady {
-			return toConnection(device.deviceID, report.nodeID, found), nil
-		}
+	connected, found := s.look(ctx, device)
+	if listed, isListed := connected.find(device.serial); isListed {
+		return toConnection(device.deviceID, connected.nodeID, listed), nil
 	}
+	allowed, others := s.allowedFirst(ctx, device.deviceID, found.free)
 	var best ADBConnection
-	failure := errNoNode()
-	for tried := range s.attempts(ctx, s.linkedNodes(), device.serial) {
+	failure := found.failure
+	for tried := range s.attempts(ctx, slices.Concat(allowed, others, found.asking), device) {
 		if tried.err != nil {
 			failure = core.NodeError(tried.err)
 			continue
 		}
-		if tried.device.State == stateReady || best.NodeID == "" {
-			best = toConnection(device.deviceID, tried.nodeID, tried.device)
-		}
-		if tried.device.State == stateReady {
+		best = toConnection(device.deviceID, tried.nodeID, tried.device)
+		if tried.device.State == stateReady || tried.device.State == stateUnauthorized {
 			break
 		}
 	}
@@ -168,6 +187,14 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 		return ADBConnection{}, failure
 	}
 	return best, nil
+}
+
+func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
+	name := nodeID
+	if node, err := s.dependencies.Devices.Find(ctx, nodeID); err == nil {
+		name = core.ShortName(node.Name)
+	}
+	return huma.Error409Conflict(fmt.Sprintf("the device has not allowed %s yet, accept the prompt on its screen", name))
 }
 
 func toConnection(deviceID, nodeID string, device nodelink.ADBDevice) ADBConnection {

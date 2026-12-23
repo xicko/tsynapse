@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/xicko/tsynapse/server/internal/adb/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -22,10 +23,16 @@ type Service struct {
 	dependencies core.Dependencies
 	connecting   *keyedLocks
 	typing       *keyedLocks
+	permissions  *permissions
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies, connecting: newKeyedLocks(), typing: newKeyedLocks()}
+	return &Service{
+		dependencies: dependencies,
+		connecting:   newKeyedLocks(),
+		typing:       newKeyedLocks(),
+		permissions:  newPermissions(storedGrants{queries: store.New(dependencies.Database), now: dependencies.Now}),
+	}
 }
 
 type target struct {

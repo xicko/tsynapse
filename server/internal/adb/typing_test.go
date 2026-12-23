@@ -86,7 +86,9 @@ func servePhone(t *testing.T, adbPath string) *phoneTest {
 	dependencies.Logger = logger
 	dependencies.Events = test.events
 	dependencies.Nodes = executorNodes{handlers: executor.Handlers(nil), logger: logger}
-	test.TestAPI = coretest.Serve(t, New(dependencies), coretest.Caller)
+	service := New(dependencies)
+	service.permissions = newPermissions(&rememberedGrants{})
+	test.TestAPI = coretest.Serve(t, service, coretest.Caller)
 	return test
 }
 

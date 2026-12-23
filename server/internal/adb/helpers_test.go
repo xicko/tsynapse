@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -159,13 +160,46 @@ func hang(ctx context.Context) error {
 	return ctx.Err()
 }
 
+type rememberedGrants struct {
+	mutex   sync.Mutex
+	granted []string
+}
+
+func (r *rememberedGrants) list(_ context.Context, deviceID string) ([]string, error) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	var nodeIDs []string
+	for _, grant := range r.granted {
+		if nodeID, matches := strings.CutPrefix(grant, deviceID+" "); matches {
+			nodeIDs = append(nodeIDs, nodeID)
+		}
+	}
+	return nodeIDs, nil
+}
+
+func (r *rememberedGrants) allow(_ context.Context, deviceID, nodeID string) error {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	r.granted = append(r.granted, deviceID+" "+nodeID)
+	return nil
+}
+
+func (r *rememberedGrants) deny(_ context.Context, deviceID, nodeID string) error {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	r.granted = slices.DeleteFunc(r.granted, func(grant string) bool { return grant == deviceID+" "+nodeID })
+	return nil
+}
+
 func newService(nodes map[string]*fakeNode, devices ...core.Device) (*Service, *coretest.Fixture, *fakeNodes) {
 	fixture := coretest.New(nil)
 	fixture.Devices.Items = devices
 	fake := &fakeNodes{linked: nodes, events: events.NewHub(slog.New(slog.DiscardHandler))}
 	fixture.Dependencies.Nodes = fake
 	fixture.Dependencies.Events = fake.events
-	return New(fixture.Dependencies), fixture, fake
+	service := New(fixture.Dependencies)
+	service.permissions = newPermissions(&rememberedGrants{})
+	return service, fixture, fake
 }
 
 func serve(t *testing.T, nodes map[string]*fakeNode, devices ...core.Device) (humatest.TestAPI, *coretest.Fixture, *fakeNodes) {

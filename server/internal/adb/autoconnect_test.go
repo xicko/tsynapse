@@ -11,7 +11,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func startService(t *testing.T, service *Service) {
@@ -38,51 +37,62 @@ func wantConnects(t *testing.T, nodes *fakeNodes, want ...string) {
 	nodes.forget()
 }
 
-func TestAndroidDevicesAreConnectedAtStartOnATimerAndWhenANodeLinks(t *testing.T) {
+func TestAPhoneIsAskedOnceAndByOneComputer(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		service, _, nodes := newService(map[string]*fakeNode{"a": listing()}, phone)
+		service, fixture, nodes := newService(map[string]*fakeNode{
+			"a": listing().connectsAs("unauthorized"),
+			"b": listing().connectsAs("unauthorized"),
+		}, phone)
 		startService(t, service)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 
-		time.Sleep(time.Minute)
+		time.Sleep(3 * askInterval)
+		nodes.link("c", listing().connectsAs("unauthorized"))
 		wantConnects(t, nodes)
 
-		nodes.link("b", listing())
-		wantConnects(t, nodes, "b connect "+phoneSerial)
-
-		nodes.unlink("a")
-		wantConnects(t, nodes)
-		nodes.link("a", listing())
-		wantConnects(t, nodes, "a connect "+phoneSerial)
-
-		time.Sleep(reconnectInterval)
-		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
+		moved := phone
+		moved.ADBPort = 40123
+		fixture.Devices.Items = []core.Device{moved}
+		nodes.events.Publish(events.DeviceUpdated, events.DeviceData{DeviceID: phone.ID})
+		wantConnects(t, nodes, "a connect 100.64.0.7:40123")
 	})
 }
 
-func TestANodeThatLinksAgainIsNoticedAtOnce(t *testing.T) {
+func TestAPhoneThatAllowsAComputerIsLeftAlone(t *testing.T) {
 	t.Parallel()
-	for name, relink := range map[string]func(*fakeNodes){
-		"after a short drop": func(nodes *fakeNodes) {
-			nodes.unlink("a")
-			synctest.Wait()
-			nodes.link("a", listing())
-		},
-		"in place of a dead link": func(nodes *fakeNodes) { nodes.link("a", listing()) },
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			synctest.Test(t, func(t *testing.T) {
-				service, _, nodes := newService(map[string]*fakeNode{"a": listing()}, phone)
-				startService(t, service)
-				wantConnects(t, nodes, "a connect "+phoneSerial)
-				time.Sleep(time.Minute)
-				relink(nodes)
-				wantConnects(t, nodes, "a connect "+phoneSerial)
-			})
+	synctest.Test(t, func(t *testing.T) {
+		service, _, nodes := newService(map[string]*fakeNode{"a": listing().connectsAs("device")}, phone)
+		service.learn(t.Context(), phone.ID, "b", stateReady)
+		startService(t, service)
+		time.Sleep(askInterval)
+		wantConnects(t, nodes)
+	})
+}
+
+func TestAPhoneThatIsConnectedOrAskingAlreadyIsLeftAlone(t *testing.T) {
+	t.Parallel()
+	for _, state := range []string{stateReady, stateUnauthorized} {
+		synctest.Test(t, func(t *testing.T) {
+			service, _, nodes := newService(map[string]*fakeNode{"a": listing(), "b": listing(inState(state))}, phone)
+			startService(t, service)
+			time.Sleep(askInterval)
+			wantConnects(t, nodes)
 		})
 	}
+}
+
+func TestAPhoneThatDoesNotAnswerIsTriedAgainLater(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		service, _, nodes := newService(map[string]*fakeNode{"a": listing(), "b": listing()}, phone)
+		startService(t, service)
+		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
+		nodes.events.Publish(events.DeviceUpdated, events.DeviceData{DeviceID: phone.ID})
+		wantConnects(t, nodes)
+		time.Sleep(askInterval)
+		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
+	})
 }
 
 type countedEvents struct {
@@ -98,16 +108,17 @@ func (c *countedEvents) Subscribe() *events.Subscription {
 func TestLinksAreStillNoticedAfterFallingBehindTheEvents(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		service, _, nodes := newService(map[string]*fakeNode{"a": listing()}, phone)
+		service, fixture, nodes := newService(map[string]*fakeNode{"a": listing().connectsAs("device")}, phone)
 		counted := &countedEvents{Hub: nodes.events}
 		service.dependencies.Events = counted
 		startService(t, service)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 
+		tablet := phone
+		tablet.ID, tablet.Address = "tablet", netip.MustParseAddr("100.64.0.8")
+		fixture.Devices.Items = []core.Device{phone, tablet}
 		nodes.events.Unsubscribe(counted.subscriptions[0])
-		wantConnects(t, nodes, "a connect "+phoneSerial)
-		nodes.link("b", listing())
-		wantConnects(t, nodes, "b connect "+phoneSerial)
+		wantConnects(t, nodes, "a connect 100.64.0.8:5555")
 	})
 }
 
@@ -120,7 +131,7 @@ func TestRunNeedsEventsItCanFollow(t *testing.T) {
 	}
 }
 
-func TestOnlyReachableAndroidDevicesAreConnected(t *testing.T) {
+func TestOnlyReachableAndroidDevicesAreAsked(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		variant := func(id string, address string, change func(*core.Device)) core.Device {
@@ -129,42 +140,15 @@ func TestOnlyReachableAndroidDevicesAreConnected(t *testing.T) {
 			change(&device)
 			return device
 		}
-		service, _, nodes := newService(map[string]*fakeNode{"a": listing(
-			nodelink.ADBDevice{Serial: "100.64.0.21:5555", State: "device"},
-			nodelink.ADBDevice{Serial: "100.64.0.22:5555", State: "unauthorized"},
-			nodelink.ADBDevice{Serial: "100.64.0.23:5555", State: "offline"},
-		)},
-			variant("missing", "100.64.0.20", func(*core.Device) {}),
-			variant("connected", "100.64.0.21", func(*core.Device) {}),
-			variant("unauthorized", "100.64.0.22", func(*core.Device) {}),
-			variant("offline connection", "100.64.0.23", func(*core.Device) {}),
+		service, _, nodes := newService(map[string]*fakeNode{"a": listing()},
+			variant("online", "100.64.0.20", func(*core.Device) {}),
+			variant("guessed", "100.64.0.21", func(device *core.Device) { device.ADBGuessed = true }),
 			variant("offline device", "100.64.0.24", func(device *core.Device) { device.Online = false }),
 			variant("no port", "100.64.0.25", func(device *core.Device) { device.ADBPort = 0 }),
 			variant("computer", "100.64.0.26", func(device *core.Device) { device.OS = "linux" }),
 		)
 		startService(t, service)
-		wantConnects(t, nodes, "a connect 100.64.0.20:5555", "a connect 100.64.0.23:5555")
-	})
-}
-
-func TestAPhoneThatDoesNotAnswerHoldsNothingUp(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		silent := listing()
-		silent.connect = func(ctx context.Context, _ string) (nodelink.ADBDevice, error) {
-			return nodelink.ADBDevice{}, hang(ctx)
-		}
-		broken := listing()
-		broken.list = func(context.Context) error { return errors.New("adb is broken") }
-		service, _, nodes := newService(map[string]*fakeNode{"broken": broken, "silent": silent}, phone)
-		startService(t, service)
-		wantConnects(t, nodes, "silent connect "+phoneSerial)
-
-		nodes.link("b", listing())
-		wantConnects(t, nodes, "b connect "+phoneSerial)
-
-		time.Sleep(reconnectInterval)
-		wantConnects(t, nodes, "b connect "+phoneSerial, "silent connect "+phoneSerial)
+		wantConnects(t, nodes, "a connect 100.64.0.20:5555")
 	})
 }
 
@@ -188,7 +172,7 @@ func TestTheTimerSurvivesADatabaseError(t *testing.T) {
 		service.dependencies.Devices = &unreadableDevices{Devices: fixture.Devices, failures: 1}
 		startService(t, service)
 		wantConnects(t, nodes)
-		time.Sleep(reconnectInterval)
+		time.Sleep(askInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 	})
 }

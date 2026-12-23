@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -102,7 +103,19 @@ func TestConnect(t *testing.T) {
 			nodes:  map[string]*fakeNode{"a": listing(inState("unauthorized")).connectsAs("unauthorized"), "b": listing()},
 			status: http.StatusOK,
 			want:   ADBConnection{DeviceID: "phone", NodeID: "a", Serial: phoneSerial, State: "unauthorized", Model: "Sample 7"},
-			calls:  []string{"a connect " + phoneSerial, "b connect " + phoneSerial},
+			calls:  []string{"b connect " + phoneSerial, "a connect " + phoneSerial},
+		},
+		"asks for one computer only": {
+			nodes:  map[string]*fakeNode{"a": listing().connectsAs("unauthorized"), "b": listing().connectsAs("unauthorized")},
+			status: http.StatusOK,
+			want:   ADBConnection{DeviceID: "phone", NodeID: "a", Serial: phoneSerial, State: "unauthorized", Model: "Sample 7"},
+			calls:  []string{"a connect " + phoneSerial},
+		},
+		"asks for the next one when pressed again": {
+			nodes:  map[string]*fakeNode{"a": listing(inState("unauthorized")), "b": listing().connectsAs("unauthorized")},
+			status: http.StatusOK,
+			want:   ADBConnection{DeviceID: "phone", NodeID: "b", Serial: phoneSerial, State: "unauthorized", Model: "Sample 7"},
+			calls:  []string{"b connect " + phoneSerial},
 		},
 		"fails when no node can": {
 			nodes:  map[string]*fakeNode{"a": listing()},
@@ -167,7 +180,7 @@ func TestReadyPicksANode(t *testing.T) {
 		"connected while one node hangs": {map[string]*fakeNode{"a": stuck, "b": listing(inState("device"))}, http.StatusOK, "b"},
 		"connects when missing":          {map[string]*fakeNode{"a": listing().connectsAs("device")}, http.StatusOK, "a"},
 		"connects again when offline":    {map[string]*fakeNode{"a": listing(inState("offline")).connectsAs("device")}, http.StatusOK, "a"},
-		"another node may be allowed":    {map[string]*fakeNode{"a": listing(inState("unauthorized")), "b": listing().connectsAs("device")}, http.StatusOK, "b"},
+		"a command asks for no second":   {map[string]*fakeNode{"a": listing(inState("unauthorized")), "b": listing().connectsAs("device")}, http.StatusConflict, ""},
 		"not allowed":                    {map[string]*fakeNode{"a": listing(inState("unauthorized"))}, http.StatusConflict, ""},
 		"not allowed after connecting":   {map[string]*fakeNode{"a": listing().connectsAs("unauthorized")}, http.StatusConflict, ""},
 		"still offline after connecting": {map[string]*fakeNode{"a": listing().connectsAs("offline")}, http.StatusServiceUnavailable, ""},
@@ -188,10 +201,35 @@ func TestReadyPicksANode(t *testing.T) {
 					t.Errorf("node = %q, want %q", got.NodeID, test.nodeID)
 				}
 			}
-			if name == "not allowed" && len(nodes.calls()) != 0 {
+			if (name == "not allowed" || name == "a command asks for no second") && len(nodes.calls()) != 0 {
 				t.Errorf("calls = %q, a command must not ask the phone again", nodes.calls())
 			}
 		})
+	}
+}
+
+func TestAComputerThatThePhoneAllowsIsPreferred(t *testing.T) {
+	t.Parallel()
+	command := &RunADBInput{PathInput: PathInput{DeviceID: phone.ID}}
+	command.Body.Arguments = []string{"get-state"}
+	service, _, nodes := newService(map[string]*fakeNode{
+		"a": listing().connectsAs("unauthorized"),
+		"b": listing().connectsAs("device"),
+	}, phone, core.Device{ID: "a", Name: "desk.example.ts.net"})
+
+	_, err := service.run(t.Context(), command)
+	if err == nil || !strings.Contains(err.Error(), "has not allowed desk yet") {
+		t.Fatalf("err = %v, want the name of the computer to allow", err)
+	}
+	service.learn(t.Context(), phone.ID, "b", stateReady)
+	nodes.forget()
+	result, err := service.run(t.Context(), command)
+	if err != nil || result.Body.NodeID != "b" || nodes.calls()[0] != "b connect "+phoneSerial {
+		t.Fatalf("result = %+v, %v, calls = %q", result, err, nodes.calls())
+	}
+	service.learn(t.Context(), phone.ID, "b", stateUnauthorized)
+	if allowed, _ := service.allowedFirst(t.Context(), phone.ID, []string{"a", "b"}); len(allowed) != 0 {
+		t.Fatalf("allowed = %q after the phone forgot the computer", allowed)
 	}
 }
 

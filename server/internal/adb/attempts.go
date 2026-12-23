@@ -14,10 +14,13 @@ type attempt struct {
 	err    error
 }
 
-func (s *Service) attempts(ctx context.Context, nodeIDs []string, serial string) iter.Seq[attempt] {
+func (s *Service) attempts(ctx context.Context, nodeIDs []string, phone target) iter.Seq[attempt] {
 	return func(yield func(attempt) bool) {
 		for index, nodeID := range nodeIDs {
-			device, err := s.connectInShare(ctx, len(nodeIDs)-index, nodeID, serial)
+			device, err := s.connectInShare(ctx, len(nodeIDs)-index, nodeID, phone.serial)
+			if err == nil {
+				s.learn(ctx, phone.deviceID, nodeID, device.State)
+			}
 			if !yield(attempt{nodeID: nodeID, device: device, err: err}) {
 				return
 			}
