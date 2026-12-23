@@ -29,12 +29,37 @@ func (c Computer) placeProgram() error {
 		return errors.Join(fmt.Errorf("copy the program: %w", err), removeFile(unfinished))
 	}
 	if c.system == "windows" {
-		if err := os.Rename(target, target+replacedSuffix+strconv.FormatInt(time.Now().UnixNano(), 36)); err != nil && !os.IsNotExist(err) {
+		if _, err := moveAway(target); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("move the old program away: %w", err)
 		}
 	}
 	if err := os.Rename(unfinished, target); err != nil {
 		return fmt.Errorf("put the program in place: %w", err)
+	}
+	return nil
+}
+
+func moveAway(program string) (string, error) {
+	away := program + replacedSuffix + strconv.FormatInt(time.Now().UnixNano(), 36)
+	return away, os.Rename(program, away)
+}
+
+func (c Computer) discard(program string) error {
+	err := c.remove(program)
+	if err == nil || os.IsNotExist(err) {
+		return nil
+	}
+	if c.system != "windows" {
+		return err
+	}
+	away, err := moveAway(program)
+	if err != nil {
+		return fmt.Errorf("move the program away: %w", err)
+	}
+	for _, left := range []string{away, c.programs} {
+		if err := c.atRestart(left); err != nil {
+			return fmt.Errorf("remove %s at the next start of Windows: %w", left, err)
+		}
 	}
 	return nil
 }

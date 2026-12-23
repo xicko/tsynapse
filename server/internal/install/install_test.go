@@ -2,6 +2,7 @@ package install
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
 	"maps"
 	"os"
@@ -276,6 +277,46 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
+	laptop := newMachine(t, "windows")
+	laptop.mustInstall(t, ourHub)
+	running := laptop.program()
+	laptop.remove = func(path string) error {
+		if path == running {
+			return errors.New("the program runs")
+		}
+		return os.Remove(path)
+	}
+	var atRestart []string
+	laptop.atRestart = func(path string) error {
+		atRestart = append(atRestart, path)
+		return nil
+	}
+	laptop.mustUninstall(t)
+	if _, err := os.Stat(running); !os.IsNotExist(err) {
+		t.Fatalf("the program is still in its place: %v", err)
+	}
+	restart := func() {
+		for _, path := range atRestart {
+			_ = os.Remove(path)
+		}
+	}
+	laptop.mustInstall(t, ourHub)
+	restart()
+	if read(t, laptop.program()) != "the first version" {
+		t.Fatal("the program is another one")
+	}
+
+	laptop.mustUninstall(t)
+	restart()
+	if files := laptop.files(t); len(files) > 0 {
+		t.Fatalf("left behind: %q", files)
+	}
+	if _, err := os.Stat(laptop.programs); !os.IsNotExist(err) {
+		t.Fatalf("the program folder was left behind: %v", err)
 	}
 }
 

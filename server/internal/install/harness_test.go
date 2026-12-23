@@ -52,7 +52,8 @@ func newMachine(t *testing.T, system string) *machine {
 		executable: filepath.Join(t.TempDir(), "downloaded"),
 		run:        fake.answer,
 		device:     func(context.Context, string) (string, error) { return laptopDevice, nil },
-		discard:    os.Remove,
+		remove:     os.Remove,
+		atRestart:  func(path string) error { return fmt.Errorf("%s was left for the next start", path) },
 		patience:   5 * time.Second,
 	}
 	fake.download(t, "the first version")

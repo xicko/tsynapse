@@ -44,7 +44,8 @@ type Computer struct {
 	executable string
 	run        runner
 	device     func(ctx context.Context, socket string) (string, error)
-	discard    func(path string) error
+	remove     func(path string) error
+	atRestart  func(path string) error
 	patience   time.Duration
 }
 
@@ -75,7 +76,8 @@ func This() (Computer, error) {
 		executable: executable,
 		run:        runProgram,
 		device:     ownDevice,
-		discard:    discardProgram,
+		remove:     os.Remove,
+		atRestart:  removeAtRestart,
 		patience:   30 * time.Second,
 	}
 	if runtime.GOOS == "windows" {

@@ -28,6 +28,6 @@ func serviceEnvironment(inherited []string) []string {
 	return append(inherited, fmt.Sprintf("%s=/run/user/%d", runtimeFolder, os.Getuid()))
 }
 
-func discardProgram(path string) error {
-	return os.Remove(path)
+func removeAtRestart(path string) error {
+	return fmt.Errorf("%s cannot be removed at the next start of this system", path)
 }
