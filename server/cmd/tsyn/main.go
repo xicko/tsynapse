@@ -27,6 +27,7 @@ Usage:
   tsyn hub            run the hub
   tsyn node           run a node that links this computer to the hub
   tsyn news           print what is new from other devices, for the desktop app
+  tsyn find-hub       list the hubs on the devices of this tailnet, as JSON
   tsyn install        run the node whenever this computer is on
   tsyn uninstall      remove the node and everything that belongs to it
   tsyn migrate        prepare the database for this version, as the hub does at its start

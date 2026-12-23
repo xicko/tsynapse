@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,11 +11,14 @@ import (
 	"os"
 	"time"
 
+	"tailscale.com/client/local"
+
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/files"
+	"github.com/xicko/tsynapse/server/internal/node/find"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -29,6 +33,7 @@ var commands = map[string]command{
 	"restore":      runRestore,
 	"import-tsync": runImport,
 	"health":       runHealth,
+	"find-hub":     runFindHub,
 }
 
 var errStrayArgument = errors.New("does not belong here, see --help")
@@ -144,6 +149,18 @@ func runHealth(ctx context.Context, arguments []string, _ io.Reader, output io.W
 		return err
 	}
 	return hub.CheckReady(ctx, settings)
+}
+
+func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
+	if err := parse(newOptions("find-hub", output), arguments); err != nil {
+		return err
+	}
+	socket := os.Getenv("TAILSCALE_SOCKET")
+	hubs, err := find.New(&local.Client{Socket: socket, UseSocketOnly: socket != ""}).Hubs(ctx)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(output).Encode(hubs)
 }
 
 func placeOf(settings config.Hub) backup.Place {
