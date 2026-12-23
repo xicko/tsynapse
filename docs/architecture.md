@@ -48,7 +48,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
-| `backups`                         | the feature that makes one every night and tells when that fails              |
+| `backups`                         | the feature that makes one every night and sees when that fails               |
 | `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
 | `hubproof`                        | how a hub proves on a new server that it is the same hub                      |
 | `deadline`                        | sends a file and gives up when the other side takes nothing for too long      |
@@ -205,6 +205,8 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
 | `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
 | `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
+| `backup` | the last backup failed and there was no good one for 36 hours, or a trial could not restore the newest one |
+| `backup-copies` | a computer that is allowed to keep copies of the backups got no new one for 7 days |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
 
 ## How the hub is doing
@@ -472,8 +474,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | files that a computer has not taken    | `expiring:<device id>`  | until they are deleted, a day |
   | files that no computer took in time    | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
-  | no good backup for 36 hours            | `backups`               | 24 hours |
-  | no copy elsewhere for 7 days           | `backup-copies`         | 24 hours |
+  | a problem of the hub                   | `problem:<kind>:<subject>`, `problems` for several at once | 24 hours |
   | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
 
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.

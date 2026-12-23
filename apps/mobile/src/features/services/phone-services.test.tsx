@@ -68,7 +68,6 @@ test.each([
   ['problems', '/settings'],
   ['files', '/storage'],
   ['broadcast', '/devices'],
-  ['backups', '/settings'],
   ['something new', '/devices'],
 ])('a %s message opened while the app runs leads to %s', async (category, path) => {
   useSavedHub();

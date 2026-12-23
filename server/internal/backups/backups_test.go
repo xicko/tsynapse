@@ -50,8 +50,8 @@ func TestAMissedNightIsMadeUpFor(t *testing.T) {
 	hub.look(t)
 	hub.passes(9 * 24 * time.Hour)
 	hub.look(t)
-	if state := hub.state(t); !state.Last.CreatedAt.Equal(hub.now) || len(hub.Push.Sent()) != 0 {
-		t.Fatalf("after nine days without the hub %+v, sent %v", state.Last, hub.Push.Sent())
+	if state := hub.state(t); !state.Last.CreatedAt.Equal(hub.now) || hub.backupFinding(t).Level != 0 {
+		t.Fatalf("after nine days without the hub %+v, found %+v", state.Last, hub.backupFinding(t))
 	}
 }
 
@@ -81,16 +81,14 @@ func TestTheOwnerHearsWhenThereWasNoGoodBackupFor36Hours(t *testing.T) {
 	if count := tries(); count != 1 {
 		t.Fatalf("%d tries within a minute", count)
 	}
-	if sent := hub.Push.Sent(); len(sent) != 0 {
-		t.Fatalf("sent %v after 19 hours", sent)
+	if found := hub.backupFinding(t); found.Level != 0 {
+		t.Fatalf("found %+v after 19 hours", found)
 	}
-	for range 8 * 24 {
-		hub.passes(time.Hour)
-		hub.look(t)
-	}
-	sent := hub.Push.Sent()
-	if len(sent) != 2 || sent[0].Title != "The hub has made no backup for 37 hours" || sent[1].Title != "The hub has made no backup for 8 days" || !strings.Contains(sent[0].Body, "mounted") || sent[0].Category != "backups" {
-		t.Fatalf("sent %+v", sent)
+	hub.passes(18 * time.Hour)
+	hub.look(t)
+	found := hub.backupFinding(t)
+	if found.Level != 1 || !found.Sure || found.Title != "The hub has made no backup for 37 hours" || !strings.Contains(found.Detail, "mounted") || found.Action == "" {
+		t.Fatalf("found %+v after 37 hours", found)
 	}
 
 	hub.mark(t)
@@ -99,20 +97,19 @@ func TestTheOwnerHearsWhenThereWasNoGoodBackupFor36Hours(t *testing.T) {
 	if state := hub.state(t); state.Problem != nil || state.Last.Name == good {
 		t.Fatalf("after it works again %+v", state)
 	}
+	if found := hub.backupFinding(t); found.Level != 0 || found.Over == "" {
+		t.Fatalf("found %+v after it works again", found)
+	}
 }
 
 func TestABackupThatCannotBeRestoredIsToldAtOnce(t *testing.T) {
 	t.Parallel()
 	hub := newHarness(t)
-	settings, err := hub.service.queries.GetSettings(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := hub.service.warn(t.Context(), settings, errTrial); err != nil {
-		t.Fatal(err)
-	}
-	if sent := hub.Push.Sent(); len(sent) != 1 || !strings.Contains(sent[0].Title, "cannot be restored") {
-		t.Fatalf("sent %+v", sent)
+	hub.look(t)
+	hub.run(t, "UPDATE backup_runs SET problem = 'the trial found a broken table'")
+	found := hub.backupFinding(t)
+	if found.Level != 1 || !found.Sure || !strings.Contains(found.Title, "cannot be restored") || found.Detail != "the trial found a broken table" {
+		t.Fatalf("found %+v", found)
 	}
 }
 
@@ -172,14 +169,14 @@ func TestTheOwnerChoosesTheHourTheNumberAndOff(t *testing.T) {
 	hub.passes(30 * 24 * time.Hour)
 	last := hub.state(t).Last.Name
 	hub.look(t)
-	if state := hub.state(t); state.Last.Name != last || state.NextAt != nil || len(hub.Push.Sent()) > 0 {
+	if state := hub.state(t); state.Last.Name != last || state.NextAt != nil || hub.backupFinding(t).Level != 0 {
 		t.Fatalf("off, but %+v", state)
 	}
 	hub.unmount(t)
 	coretest.WantStatus(t, hub.api.Patch("/backup-settings", map[string]any{"enabled": true}).Code, http.StatusOK)
 	hub.look(t)
-	if sent := hub.Push.Sent(); len(sent) > 0 {
-		t.Fatalf("sent %+v right after it was turned on", sent)
+	if found := hub.backupFinding(t); found.Level != 0 {
+		t.Fatalf("found %+v right after it was turned on", found)
 	}
 
 	for _, wrong := range []map[string]any{{"timeZone": "Local"}, {"timeZone": "Mars/Base"}, {"hour": 24}, {"kept": 1}, {"kept": 1000}} {

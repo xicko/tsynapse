@@ -92,7 +92,7 @@ func (h *Hub) buildModules() []core.Module {
 	notificationsService := notifications.New(dependencies)
 	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, filesService, notificationsService})
 	h.care = care.New(dependencies, slices.Concat(
-		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(),
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(),
 	))
 	h.heard = devicesService.Heard
 
@@ -111,7 +111,7 @@ func (h *Hub) buildModules() []core.Module {
 		agentsService,
 		programs.New(dependencies),
 		h.care,
-		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService}),
+		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),
 	}
 }
 

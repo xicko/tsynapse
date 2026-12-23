@@ -1,5 +1,5 @@
 -- name: GetSettings :one
-SELECT enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned FROM backup_settings;
+SELECT enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since FROM backup_settings;
 
 -- name: UpdateSettings :one
 UPDATE backup_settings
@@ -9,10 +9,7 @@ SET enabled_at = CASE WHEN sqlc.narg('enabled')::boolean AND NOT enabled THEN sq
     time_zone = coalesce(sqlc.narg('time_zone'), time_zone),
     kept = coalesce(sqlc.narg('kept'), kept),
     copies_asked = coalesce(sqlc.narg('copies_asked'), copies_asked)
-RETURNING enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned;
-
--- name: SetWarned :exec
-UPDATE backup_settings SET warned_at = sqlc.narg('warned_at')::timestamptz;
+RETURNING enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since;
 
 -- name: SetTried :exec
 UPDATE backup_settings SET tried_at = sqlc.arg('tried_at')::timestamptz;
@@ -39,11 +36,7 @@ SELECT id FROM hub_identity;
 -- name: SetCopiesSince :exec
 UPDATE backup_settings
 SET copies_since = sqlc.narg('copies_since')::timestamptz,
-    copies_asked = copies_asked OR sqlc.narg('copies_since')::timestamptz IS NOT NULL,
-    copies_warned = false;
-
--- name: SetCopiesWarned :exec
-UPDATE backup_settings SET copies_warned = sqlc.arg('copies_warned');
+    copies_asked = copies_asked OR sqlc.narg('copies_since')::timestamptz IS NOT NULL;
 
 -- name: StoreCopy :exec
 INSERT INTO backup_copies (node_id, name, copied_at, reported_at)

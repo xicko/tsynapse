@@ -8,7 +8,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backups/store"
-	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -16,8 +15,6 @@ const (
 	longestRun     = 12 * time.Hour
 	longestProblem = 900
 	hoursInWords   = 72
-	pushCategory   = "backups"
-	pushKey        = "backups"
 )
 
 var errTrial = errors.New("a trial could not restore the backup")
@@ -46,7 +43,8 @@ func (s *Service) look(ctx context.Context) error {
 	if err := s.queries.DeleteOldRuns(ctx, s.dependencies.Now().Add(-runMemory)); err != nil {
 		return fmt.Errorf("forget old backups: %w", err)
 	}
-	return s.conclude(ctx, settings, problem)
+	s.conclude(problem)
+	return nil
 }
 
 func (s *Service) hasJustSaved() bool {
@@ -150,49 +148,15 @@ func (s *Service) try(ctx context.Context, vault *backup.Vault, settings store.G
 	return nil
 }
 
-func (s *Service) conclude(ctx context.Context, settings store.GetSettingsRow, problem error) error {
+func (s *Service) conclude(problem error) {
 	s.mutex.Lock()
+	defer s.mutex.Unlock()
 	if problem == nil {
 		s.retry, s.retryAt = 0, time.Time{}
 	} else {
 		s.retry = min(max(s.retry*retryFactor, firstRetry), lastRetry)
 		s.retryAt = s.dependencies.Now().Add(s.retry)
 	}
-	s.mutex.Unlock()
-	if problem == nil {
-		return s.setWarned(ctx, nil)
-	}
-	return s.warn(ctx, settings, problem)
-}
-
-func (s *Service) warn(ctx context.Context, settings store.GetSettingsRow, problem error) error {
-	now := s.dependencies.Now()
-	if !settings.Enabled || settings.WarnedAt != nil && now.Sub(*settings.WarnedAt) < warnAgain {
-		return nil
-	}
-	title := "A backup of the hub cannot be restored"
-	if !errors.Is(problem, errTrial) {
-		since := settings.EnabledAt
-		if kept, err := s.list(); err == nil && len(kept) > 0 && kept[0].CreatedAt.After(since) {
-			since = kept[0].CreatedAt
-		}
-		if now.Sub(since) < warnAfter {
-			return nil
-		}
-		title = "The hub has made no backup for " + inWords(now.Sub(since))
-	}
-	message := core.Message{Title: title, Body: brief(problem.Error()), Category: pushCategory, Key: pushKey}
-	if err := s.dependencies.Push.Send(ctx, message); err != nil {
-		return fmt.Errorf("tell the owner about the backups: %w", err)
-	}
-	return s.setWarned(ctx, &now)
-}
-
-func (s *Service) setWarned(ctx context.Context, at *time.Time) error {
-	if err := s.queries.SetWarned(ctx, at); err != nil {
-		return fmt.Errorf("store that the owner was told about the backups: %w", err)
-	}
-	return nil
 }
 
 func brief(text string) string {

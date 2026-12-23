@@ -113,20 +113,18 @@ func (q *Queries) GetMostDamaged(ctx context.Context, after time.Time) (int64, e
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned FROM backup_settings
+SELECT enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since FROM backup_settings
 `
 
 type GetSettingsRow struct {
-	Enabled      bool
-	Hour         int16
-	TimeZone     string
-	Kept         int16
-	EnabledAt    time.Time
-	WarnedAt     *time.Time
-	TriedAt      *time.Time
-	CopiesAsked  bool
-	CopiesSince  *time.Time
-	CopiesWarned bool
+	Enabled     bool
+	Hour        int16
+	TimeZone    string
+	Kept        int16
+	EnabledAt   time.Time
+	TriedAt     *time.Time
+	CopiesAsked bool
+	CopiesSince *time.Time
 }
 
 func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
@@ -138,11 +136,9 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.TimeZone,
 		&i.Kept,
 		&i.EnabledAt,
-		&i.WarnedAt,
 		&i.TriedAt,
 		&i.CopiesAsked,
 		&i.CopiesSince,
-		&i.CopiesWarned,
 	)
 	return i, err
 }
@@ -180,21 +176,11 @@ func (q *Queries) ListCopies(ctx context.Context) ([]BackupCopy, error) {
 const setCopiesSince = `-- name: SetCopiesSince :exec
 UPDATE backup_settings
 SET copies_since = $1::timestamptz,
-    copies_asked = copies_asked OR $1::timestamptz IS NOT NULL,
-    copies_warned = false
+    copies_asked = copies_asked OR $1::timestamptz IS NOT NULL
 `
 
 func (q *Queries) SetCopiesSince(ctx context.Context, copiesSince *time.Time) error {
 	_, err := q.db.Exec(ctx, setCopiesSince, copiesSince)
-	return err
-}
-
-const setCopiesWarned = `-- name: SetCopiesWarned :exec
-UPDATE backup_settings SET copies_warned = $1
-`
-
-func (q *Queries) SetCopiesWarned(ctx context.Context, copiesWarned bool) error {
-	_, err := q.db.Exec(ctx, setCopiesWarned, copiesWarned)
 	return err
 }
 
@@ -204,15 +190,6 @@ UPDATE backup_settings SET tried_at = $1::timestamptz
 
 func (q *Queries) SetTried(ctx context.Context, triedAt time.Time) error {
 	_, err := q.db.Exec(ctx, setTried, triedAt)
-	return err
-}
-
-const setWarned = `-- name: SetWarned :exec
-UPDATE backup_settings SET warned_at = $1::timestamptz
-`
-
-func (q *Queries) SetWarned(ctx context.Context, warnedAt *time.Time) error {
-	_, err := q.db.Exec(ctx, setWarned, warnedAt)
 	return err
 }
 
@@ -262,7 +239,7 @@ SET enabled_at = CASE WHEN $1::boolean AND NOT enabled THEN $2::timestamptz ELSE
     time_zone = coalesce($4, time_zone),
     kept = coalesce($5, kept),
     copies_asked = coalesce($6, copies_asked)
-RETURNING enabled, hour, time_zone, kept, enabled_at, warned_at, tried_at, copies_asked, copies_since, copies_warned
+RETURNING enabled, hour, time_zone, kept, enabled_at, tried_at, copies_asked, copies_since
 `
 
 type UpdateSettingsParams struct {
@@ -275,16 +252,14 @@ type UpdateSettingsParams struct {
 }
 
 type UpdateSettingsRow struct {
-	Enabled      bool
-	Hour         int16
-	TimeZone     string
-	Kept         int16
-	EnabledAt    time.Time
-	WarnedAt     *time.Time
-	TriedAt      *time.Time
-	CopiesAsked  bool
-	CopiesSince  *time.Time
-	CopiesWarned bool
+	Enabled     bool
+	Hour        int16
+	TimeZone    string
+	Kept        int16
+	EnabledAt   time.Time
+	TriedAt     *time.Time
+	CopiesAsked bool
+	CopiesSince *time.Time
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
@@ -303,11 +278,9 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.TimeZone,
 		&i.Kept,
 		&i.EnabledAt,
-		&i.WarnedAt,
 		&i.TriedAt,
 		&i.CopiesAsked,
 		&i.CopiesSince,
-		&i.CopiesWarned,
 	)
 	return i, err
 }

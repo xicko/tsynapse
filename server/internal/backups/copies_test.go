@@ -166,8 +166,8 @@ func TestTheOwnerHearsOnceWhenThereWasNoCopyFor7Days(t *testing.T) {
 		}
 	}
 	live(20)
-	if sent := hub.Push.Sent(); len(sent) != 0 || hub.state(t).Copies.Late {
-		t.Fatalf("without a computer that keeps copies %+v", sent)
+	if found := hub.copiesFinding(t); found.Level != 0 || hub.state(t).Copies.Late {
+		t.Fatalf("without a computer that keeps copies %+v", found)
 	}
 	hub.allow(keeperID)
 	hub.watch(t)
@@ -176,25 +176,25 @@ func TestTheOwnerHearsOnceWhenThereWasNoCopyFor7Days(t *testing.T) {
 		t.Fatal("late after 6 days")
 	}
 	live(10)
-	sent := hub.Push.Sent()
-	if len(sent) != 1 || sent[0].Category != "backups" || !strings.Contains(sent[0].Body, "name of "+keeperID) || !hub.state(t).Copies.Late {
-		t.Fatalf("sent %+v", sent)
+	found := hub.copiesFinding(t)
+	if found.Level != 1 || !found.Sure || !strings.Contains(found.Action, "name of "+keeperID) || !hub.state(t).Copies.Late {
+		t.Fatalf("found %+v", found)
 	}
 	if err := hub.report(t, keeperID, backuplink.Copied{Name: hub.newest(t).Name}); err != nil {
 		t.Fatal(err)
 	}
 	live(6)
-	if hub.state(t).Copies.Late {
-		t.Fatal("late 6 days after a copy")
+	if found := hub.copiesFinding(t); found.Level != 0 || hub.state(t).Copies.Late {
+		t.Fatalf("late 6 days after a copy: %+v", found)
 	}
 	live(3)
-	if sent := hub.Push.Sent(); len(sent) != 2 {
-		t.Fatalf("sent %+v", sent)
+	if found := hub.copiesFinding(t); found.Level != 1 {
+		t.Fatalf("found %+v 9 days after a copy", found)
 	}
 	hub.allow()
 	live(10)
-	if sent := hub.Push.Sent(); len(sent) != 2 || hub.state(t).Copies.Late {
-		t.Fatalf("after nobody may keep copies %+v", sent)
+	if found := hub.copiesFinding(t); found.Level != 0 || hub.state(t).Copies.Late {
+		t.Fatalf("after nobody may keep copies %+v", found)
 	}
 }
 

@@ -13,8 +13,6 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 export function screenFor(message: OpenedMessage): Href | undefined {
   const { deviceId, fileId, jobId, notificationId } = message;
   switch (message.category) {
-    case 'backups':
-      return '/settings';
     case 'devices':
       if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
       return { pathname: '/devices/[deviceId]', params: { deviceId } };

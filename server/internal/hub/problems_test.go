@@ -33,7 +33,7 @@ func TestEveryKindOfProblemIsLookedFor(t *testing.T) {
 		}
 		kinds = append(kinds, kind.Kind)
 	}
-	want := []string{"disk", "files-folder", "key", "node-link", "push", "restarts", "silent-phone", "tailnet"}
+	want := []string{"backup", "backup-copies", "disk", "files-folder", "key", "node-link", "push", "restarts", "silent-phone", "tailnet"}
 	if slices.Sort(kinds); !slices.Equal(kinds, want) {
 		t.Errorf("the hub looks for %q, want %q", kinds, want)
 	}

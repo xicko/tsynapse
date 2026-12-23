@@ -1,8 +1,7 @@
 -- +goose Up
 ALTER TABLE backup_settings
     ADD COLUMN copies_asked  boolean NOT NULL DEFAULT false,
-    ADD COLUMN copies_since  timestamptz,
-    ADD COLUMN copies_warned boolean NOT NULL DEFAULT false;
+    ADD COLUMN copies_since  timestamptz;
 
 CREATE TABLE backup_copies (
     node_id     text        PRIMARY KEY,
@@ -17,5 +16,4 @@ CREATE TABLE backup_copies (
 DROP TABLE backup_copies;
 ALTER TABLE backup_settings
     DROP COLUMN copies_asked,
-    DROP COLUMN copies_since,
-    DROP COLUMN copies_warned;
+    DROP COLUMN copies_since;

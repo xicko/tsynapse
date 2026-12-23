@@ -14,15 +14,13 @@ import (
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/backups/store"
-	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
-	copiesLate    = 7 * 24 * time.Hour
-	tellTimeout   = 5 * time.Second
-	mostSuspects  = 1000
-	copiesPushKey = "backup-copies"
+	copiesLate   = 7 * 24 * time.Hour
+	tellTimeout  = 5 * time.Second
+	mostSuspects = 1000
 )
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
@@ -169,37 +167,16 @@ func (s *Service) watchCopies(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read the settings of the backups: %w", err)
 	}
-	described, err := s.copies(ctx, settings)
+	trusted, err := s.trust.TrustedWith(ctx, backuplink.Capability)
 	if err != nil {
-		return err
+		return fmt.Errorf("list who may keep copies: %w", err)
 	}
-	isKept := len(described.Keepers) > 0
-	switch {
-	case isKept != (settings.CopiesSince != nil):
+	if isKept := len(trusted) > 0; isKept != (settings.CopiesSince != nil) {
 		var since *time.Time
 		if now := s.dependencies.Now(); isKept {
 			since = &now
 		}
 		return s.queries.SetCopiesSince(ctx, since)
-	case described.Late == settings.CopiesWarned:
-		return nil
-	case described.Late:
-		if err := s.dependencies.Push.Send(ctx, lateMessage(described.Keepers[0])); err != nil {
-			return fmt.Errorf("tell the owner about the copies: %w", err)
-		}
 	}
-	return s.queries.SetCopiesWarned(ctx, described.Late)
-}
-
-func lateMessage(keeper BackupKeeper) core.Message {
-	reason := keeper.Problem
-	if reason == "" {
-		reason = "Turn on " + keeper.Name + " and check that it is connected."
-	}
-	return core.Message{
-		Title:    "No copy of the backups for 7 days",
-		Body:     brief(reason),
-		Category: pushCategory,
-		Key:      copiesPushKey,
-	}
+	return nil
 }

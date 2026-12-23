@@ -9,8 +9,7 @@ import (
 const (
 	firstDelay  = 5 * time.Minute
 	lookEvery   = 5 * time.Minute
-	warnAfter   = 36 * time.Hour
-	warnAgain   = 7 * 24 * time.Hour
+	lateAfter   = 36 * time.Hour
 	trialEvery  = 7 * 24 * time.Hour
 	firstRetry  = 10 * time.Minute
 	retryFactor = 3

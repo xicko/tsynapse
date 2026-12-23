@@ -6,7 +6,6 @@ CREATE TABLE backup_settings (
     time_zone   text        NOT NULL DEFAULT 'UTC' CHECK (char_length(time_zone) BETWEEN 1 AND 100),
     kept        smallint    NOT NULL DEFAULT 7 CHECK (kept BETWEEN 2 AND 60),
     enabled_at  timestamptz NOT NULL DEFAULT now(),
-    warned_at   timestamptz,
     tried_at    timestamptz
 );
 
