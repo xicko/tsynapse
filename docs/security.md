@@ -41,7 +41,10 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.
 - A phone can report only its own ADB port. A PIN and typed text are not sent to a port that the hub only found by trying it, because another app could be what answers there.
 - Unlocking checks before the swipe, before the PIN and before Enter that the lock screen is in front. It stops when the phone does not confirm that, so the PIN does not end up in an app.
-- The audit log names the ADB subcommand, never its arguments.
+- The audit log names the ADB subcommand, never its arguments. A live view is `adb.live.<subcommand>` and `adb.live.close`, and an app is `adb.app.<action>` without the package.
+- A live view of a phone has the rules of a terminal: only the login that opened it sees it, and its output stays in memory. It needs trust in `adb`, not in `terminal`, because a command over ADB already gives the same power over the phone. Somebody can type a PIN into it, so it does not open on a port that the hub only found by trying it.
+- A package name from a request has to have the form of one, and it reaches the phone as data. The list of apps is private: the hub does not store it, and the app does not keep it after it closes.
+- The app remembers the last 50 commands for phones, on the device where they were typed. They never go to the hub, and the output is not kept. Left out are commands that type text or press keys, set a PIN, join a network, or name a password, token or the like. This recognises the usual forms only, so each command can be removed, and all of them with **Clear history**. Another hub address removes them, too.
 
 ## Nodes
 

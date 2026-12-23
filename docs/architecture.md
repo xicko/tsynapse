@@ -275,7 +275,32 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 **Connections open when they are needed.** A command or a PIN connects, and the node closes a connection that it opened itself after 10 minutes without use, because an open one keeps the phone awake. It leaves connections alone that somebody else opened.
 
-**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the first trusted one asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only another press on **Connect** does.
+**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the first trusted one asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only a press on **Try again** does. Phone control connects by itself when it opens, once for each visit, and not while a computer is asking.
+
+**A command has 30 seconds.** The node ends it then and returns what it printed with `timedOut`. The hub waits 5 seconds longer, so the answer still comes. Of a long output the node keeps the first 64 KiB and the end, whole lines only, up to 1 MiB in all. A line in between says how much is missing. A node from before this returns nothing after 30 seconds, and the hub says so.
+
+**A failure has a cause.** The hub reads the answer of adb and sets the `type` of the problem to `urn:tsynapse:adb:` and one of these words. The app chooses the button by it and never reads the sentence.
+
+| Word | Meaning |
+| --- | --- |
+| `offline` | Tailscale does not see the phone, and it did not answer within 8 seconds |
+| `refused` | nothing listens on the port, as after a restart of the phone |
+| `silent` | the phone is online, but nothing comes back from the port |
+| `unpaired` | the port belongs to Wireless debugging, which does not know the computer |
+| `not-allowed` | a computer waits for the prompt on the phone |
+| `not-ready` | adb lists the phone, but not as ready |
+| `no-port`, `unconfirmed-port` | the port is missing, or the hub only found it by trying |
+| `no-computer`, `older-node` | no linked computer can run ADB, or its version cannot do this |
+| `unfinished` | adb did not finish what the hub asked for |
+| `still-locked`, `lock-unknown`, `lock-screen-hidden` | how unlocking ended |
+
+- When several computers fail, the most telling cause wins: a refusal says more than silence.
+- A phone that Tailscale calls offline is still tried once, on one computer, because Tailscale can be late.
+- When adb says that the phone is gone before anything reached it, the hub connects again and repeats the command once. A command that may have run is never repeated.
+
+**Unlocking reads the lock screen again after Enter**, up to 4 times. It succeeds only when the lock screen is gone, also when it was gone before.
+
+**Apps.** `GET /devices/{deviceId}/apps` lists the apps with an icon in the launcher and those that somebody installed, the ones used last first. The names come from notifications and from the icons that the hub has. Nothing is looked up on the internet, because that would tell a stranger which apps are installed. `POST /devices/{deviceId}/apps/{package}/actions` opens, stops, shows or uninstalls one.
 
 ## Terminals
 
@@ -323,6 +348,15 @@ A terminal ends when:
 - nobody looked at it for an hour while the shell waits at its prompt, or for 24 hours while a program runs. A job in the background counts as a program. The node measures this with the clock on the wall, so the time in which a laptop sleeps counts. The hub gives up a terminal whose computer is away for 24 hours.
 
 **Older versions.** A node that does not know `keepAs` answers without `kept`. Its terminals end with the link and with the hub, and the hub closes them after 24 hours without a socket. A node that keeps terminals behaves like an older one when the hub does not send `keepAs`. If a hub goes back to a version that does not know `terminal.sync`, the node ends what it kept, because nobody could reach it any more.
+
+### A phone, live
+
+`POST /terminals` with `deviceId` instead of `nodeId` shows a phone over ADB: its shell, or what `arguments` name, such as `logcat`. The hub picks the computer, as for a command. From there on it is a terminal like any other, with the same stream, replay and takeover, so it survives a reconnect.
+
+- The node runs `adb` in a pseudo-terminal of its own. The methods are `adb.open`, `adb.join`, `adb.close` and `adb.sync`. They belong to the capability `adb`, so nobody has to be trusted with `terminal`.
+- The arguments pass the same allowlist as a command, in the hub and in the node.
+- It ends an hour after the last look, whatever runs in it, because an open connection keeps the phone awake. While it is open, the node does not close the connection.
+- A computer with an older node answers `older-node`. The app then sends the command in the old way.
 
 ## Files
 
