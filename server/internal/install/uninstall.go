@@ -53,7 +53,7 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, discardUnfini
 
 func (c Computer) removeProgram() error {
 	var problems []error
-	for _, path := range append(c.replacedPrograms(), c.program()+unfinishedSuffix, c.program()) {
+	for _, path := range append(c.Place().Leftovers(), c.program()) {
 		if _, err := os.Lstat(path); err == nil {
 			problems = append(problems, c.discard(path))
 		}

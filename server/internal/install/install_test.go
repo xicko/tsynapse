@@ -74,8 +74,8 @@ func TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings(t *testing.T) {
 			if system == "darwin" && (laptop.ran("bootout") || !laptop.ran("kickstart -k gui/501/"+launchdLabel)) {
 				t.Errorf("a node that did not change is not restarted in one step: %q", laptop.commands)
 			}
-			if system == "windows" && len(laptop.replacedPrograms()) != 1 {
-				t.Errorf("old programs pile up: %q", laptop.replacedPrograms())
+			if system == "windows" && len(laptop.Place().Replaced()) != 1 {
+				t.Errorf("old programs pile up: %q", laptop.Place().Replaced())
 			}
 		})
 	}
@@ -85,6 +85,7 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 	for setting, choice := range map[string]Options{
 		awakeSetting:   {StayAwake: "false"},
 		backupsSetting: {KeepBackups: "false"},
+		updateSetting:  {Update: "false"},
 	} {
 		laptop := newMachine(t, "linux")
 		laptop.mustInstall(t, ourHub)
@@ -102,10 +103,21 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)
+	kept := []string{laptop.Place().Previous(), laptop.updateRecord()}
+	for _, path := range kept {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	laptop.executable = laptop.program()
 	laptop.mustInstall(t, Options{})
 	if read(t, laptop.program()) != "the first version" || !laptop.ran("restart") {
 		t.Fatalf("commands %q", laptop.commands)
+	}
+	for _, path := range kept {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("the way back to the version before is lost: %v", err)
+		}
 	}
 }
 
@@ -171,6 +183,8 @@ func TestBadOptionsChangeNothing(t *testing.T) {
 		"files without a folder":   {Options{Hub: hubAddress, Capabilities: "files"}, "--receive-dir"},
 		"files in a relative path": {Options{Hub: hubAddress, Capabilities: "files", ReceiveDir: "in"}, `"in" is not a full path`},
 		"awake for how long":       {Options{Hub: hubAddress, StayAwake: "always"}, "--stay-awake is either true or false"},
+		"updates of what":          {Options{Hub: hubAddress, Update: "weekly"}, "--update is either true or false"},
+		"a key that is none":       {Options{Hub: hubAddress, ReleaseKey: "abc"}, "--release-key"},
 		"copies of how many":       {Options{Hub: hubAddress, KeepBackups: "7"}, "--keep-backups is either true or false"},
 		"agent in a relative path": {Options{Hub: hubAddress, Capabilities: "agent", AgentRoots: "code"}, `"code" is not a full path`},
 	} {
@@ -299,6 +313,12 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			laptop.mustInstall(t, ourHub)
 			laptop.download(t, "the second version")
 			laptop.mustInstall(t, ourHub)
+			place := laptop.Place()
+			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.updateRecord()} {
+				if err := os.WriteFile(path, nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 			kept := filepath.Join(laptop.programs, "another-program")
 			if err := os.WriteFile(kept, nil, 0o600); err != nil {
 				t.Fatal(err)

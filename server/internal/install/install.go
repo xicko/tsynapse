@@ -26,6 +26,8 @@ type Options struct {
 	ReceiveDir   string
 	StayAwake    string
 	KeepBackups  string
+	Update       string
+	ReleaseKey   string
 }
 
 func (c Computer) Install(ctx context.Context, options Options, output io.Writer) error {

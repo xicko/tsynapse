@@ -26,7 +26,6 @@ const (
 
 	folderMode   = 0o700
 	settingsMode = 0o600
-	programMode  = 0o755
 )
 
 type runner func(ctx context.Context, name string, arguments ...string) (string, error)
@@ -106,13 +105,6 @@ func (c Computer) settingsFile() string {
 
 func (c Computer) logFile() string {
 	return filepath.Join(c.folder(), logName)
-}
-
-func (c Computer) program() string {
-	if c.system == "windows" {
-		return filepath.Join(c.programs, "tsyn.exe")
-	}
-	return filepath.Join(c.programs, "tsyn")
 }
 
 func (c Computer) hasDesktopApp() bool {

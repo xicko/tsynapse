@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/succession"
+	"github.com/xicko/tsynapse/server/internal/release"
 )
 
 const (
@@ -20,6 +21,8 @@ const (
 	receiveSetting      = "TSYN_RECEIVE_DIR"
 	awakeSetting        = "TSYN_NODE_STAY_AWAKE"
 	backupsSetting      = "TSYN_NODE_KEEP_BACKUPS"
+	updateSetting       = "TSYN_NODE_UPDATE"
+	keySetting          = "TSYN_RELEASE_KEY"
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
@@ -38,10 +41,18 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 		return nil, nil, err
 	}
 	var notes []string
+	if options.ReleaseKey != "" {
+		if _, err := release.ReadKey(options.ReleaseKey); err != nil {
+			return nil, nil, fmt.Errorf("--release-key: %w", err)
+		}
+	}
 	if options.Hub != "" {
-		if c.isAnotherHub(values, options) && options.Capabilities == "" {
-			if withdrawn := withdraw(values); len(withdrawn) > 0 {
-				notes = append(notes, "this is another hub than before, so it may not use "+strings.Join(withdrawn, ", ")+" here. To allow that, name everything it may use with --capabilities")
+		if c.isAnotherHub(values, options) {
+			assign(values, keySetting, "")
+			if options.Capabilities == "" {
+				if withdrawn := withdraw(values); len(withdrawn) > 0 {
+					notes = append(notes, "this is another hub than before, so it may not use "+strings.Join(withdrawn, ", ")+" here. To allow that, name everything it may use with --capabilities")
+				}
 			}
 		}
 		if options.HubDevice != "" || values[hubSetting] != options.Hub {
@@ -70,6 +81,15 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	}
 	if err := choose(values, backupsSetting, "--keep-backups", options.KeepBackups); err != nil {
 		return nil, nil, err
+	}
+	if err := choose(values, updateSetting, "--update", options.Update); err != nil {
+		return nil, nil, err
+	}
+	if options.ReleaseKey != "" {
+		if known := values[keySetting]; known != "" && known != options.ReleaseKey {
+			notes = append(notes, "the hub signs its releases with another key than before. This computer trusts only the new one from now on")
+		}
+		values[keySetting] = options.ReleaseKey
 	}
 	if err := checkFolders(values); err != nil {
 		return nil, nil, err

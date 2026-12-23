@@ -62,10 +62,13 @@ type Node struct {
 	ReceivePort     uint16     `env:"RECEIVE_PORT"`
 	StayAwake       bool       `env:"NODE_STAY_AWAKE" envDefault:"true"`
 	KeepBackups     bool       `env:"NODE_KEEP_BACKUPS" envDefault:"true"`
+	Update          bool       `env:"NODE_UPDATE" envDefault:"true"`
+	ReleaseKey      string     `env:"RELEASE_KEY"`
 
 	NotificationReader string `env:"NOTIFICATION_READER"`
 
 	StateDir string
+	Release  string
 }
 
 const (

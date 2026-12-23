@@ -65,6 +65,8 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	options.StringVar(&chosen.ReceiveDir, "receive-dir", "", "the `folder` for files that are sent to this computer")
 	options.StringVar(&chosen.KeepBackups, "keep-backups", "", "`true` or false: let a phone that belongs to you choose this computer to keep copies of the backups of the hub (default true)")
 	options.StringVar(&chosen.StayAwake, "stay-awake", "", "`true` or false: keep this computer awake while an agent works, a terminal is in use or a file arrives (default true)")
+	options.StringVar(&chosen.Update, "update", "", "`true` or false: follow the hub to its version when nothing runs here (default true)")
+	options.StringVar(&chosen.ReleaseKey, "release-key", "", "the public `key` that every later update has to be signed with. The script of the hub names it")
 	if err := parse(options, arguments); err != nil {
 		return err
 	}
