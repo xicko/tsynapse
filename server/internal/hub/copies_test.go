@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/xicko/tsynapse/server/internal/backup"
@@ -129,11 +130,11 @@ func (h livingHub) wantCopy(t *testing.T, folder, name string) *backup.Vault {
 		keepers := h.state(t).Copies.Keepers
 		return len(keepers) == 1 && keepers[0].NodeID == desk.DeviceID && keepers[0].Backup == name && keepers[0].CopiedAt != nil
 	})
-	var id string
-	if err := h.pool.QueryRow(t.Context(), "SELECT id::text FROM hub_identity").Scan(&id); err != nil {
+	var id uuid.UUID
+	if err := h.pool.QueryRow(t.Context(), "SELECT id FROM hub_identity").Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	vault, err := backup.OpenVault(filepath.Join(folder, id))
+	vault, err := backup.OpenCopies(folder, id)
 	if err != nil {
 		t.Fatal(err)
 	}

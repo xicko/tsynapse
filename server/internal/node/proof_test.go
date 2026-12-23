@@ -111,7 +111,9 @@ func (n movingNode) linkUntil(t *testing.T, reached func() bool) error {
 		}
 	}
 	cancel()
-	<-ended
+	if err := <-ended; err != nil && !errors.Is(err, context.Canceled) {
+		t.Logf("the link ended with %v", err)
+	}
 	return nil
 }
 
