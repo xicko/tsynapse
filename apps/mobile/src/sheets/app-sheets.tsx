@@ -1,4 +1,4 @@
-import { ConfirmSheet } from '@tsynapse/ui';
+import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
 import { SheetRegister } from 'react-native-actions-sheet';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
@@ -30,6 +30,7 @@ export const sheets = {
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,
+  'menu-sheet': MenuSheet,
   'more-sheet': MoreSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,

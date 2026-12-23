@@ -71,7 +71,7 @@ export const NotificationRow = memo(function NotificationRow({
         onAway={putAway}
       >
         <View bg="$surface">
-          <RowButton actions={menu} onPress={open}>
+          <RowButton title={headingOf(notification)} actions={menu} onPress={open}>
             <AppIcon name={appName} url={iconUrl} />
             <YStack flex={1} minW={0} gap="$0.5">
               <XStack gap="$2" items="center">

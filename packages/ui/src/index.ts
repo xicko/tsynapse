@@ -24,6 +24,8 @@ export { SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { ToggleTrack } from './components/toggle';
 export { MenuHost } from './menu/menu-host';
+export { MenuSheet } from './menu/menu-sheet';
+export { menuTrigger } from './menu/menu-trigger';
 export { type MenuItem } from './menu/open-menu';
 export { headerFontFamily } from './theme/font';
 export { motion, settle } from './theme/motion';

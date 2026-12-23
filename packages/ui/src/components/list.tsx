@@ -1,10 +1,10 @@
 import { ChevronRight, type X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
-import { Platform, type AccessibilityActionEvent } from 'react-native';
+import { Platform } from 'react-native';
 import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
-import { rightClick } from '../menu/right-click';
 import { ToggleTrack } from './toggle';
 
 const RowFrame = styled(XStack, {
@@ -66,27 +66,17 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
 }
 
 type RowButtonProps = {
+  readonly title: string;
   readonly onPress: () => void;
   readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
 };
 
-function offered(actions: readonly MenuItem[]) {
-  if (Platform.OS === 'web') return rightClick(actions);
-  const possible = actions.filter(({ blocked }) => blocked === undefined);
-  if (possible.length === 0) return {};
-  return {
-    accessibilityActions: possible.map(({ name, label }) => ({ name, label })),
-    onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
-      possible.find(({ name }) => name === nativeEvent.actionName)?.run(),
-  };
-}
-
-export function RowButton({ onPress, actions = [], children }: RowButtonProps) {
+export function RowButton({ title, onPress, actions = [], children }: RowButtonProps) {
   return (
     <RowFrame
       {...reachable}
-      {...offered(actions)}
+      {...menuTrigger(title, actions)}
       role="button"
       items="flex-start"
       onPress={onPress}
@@ -171,8 +161,8 @@ export function Row({
       disabled={off}
       opacity={disabled ? unavailable : 1}
       onPress={off ? undefined : onPress}
+      {...(off ? {} : menuTrigger(title, actions))}
       {...(holds ? { onLongPress } : {})}
-      {...(off ? {} : offered(actions))}
     >
       {Icon ? (
         <View shrink={0}>

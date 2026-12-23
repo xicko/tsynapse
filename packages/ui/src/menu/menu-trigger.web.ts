@@ -15,7 +15,7 @@ function placeOf(event: MouseEvent, row: Element) {
   return { x: left, y: bottom };
 }
 
-export function rightClick(items: readonly MenuItem[]): object {
+export function menuTrigger(_title: string, items: readonly MenuItem[]): object {
   if (items.length === 0) return {};
   return {
     onContextMenu: (event: MouseEvent) => {

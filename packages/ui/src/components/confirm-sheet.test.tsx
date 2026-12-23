@@ -1,17 +1,13 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { SheetProvider, SheetRegister } from 'react-native-actions-sheet';
 
 import { renderThemed } from '../testing/render';
-import { confirm, ConfirmSheet } from './confirm-sheet';
+import { WithSheets } from '../testing/sheets';
+import { confirm } from './confirm-sheet';
 
 const request = { title: 'Delete the job?', message: 'Its runs go too.', confirmLabel: 'Delete' };
 
 async function ask() {
-  renderThemed(
-    <SheetProvider>
-      <SheetRegister sheets={{ 'confirm-sheet': ConfirmSheet }} />
-    </SheetProvider>,
-  );
+  renderThemed(<WithSheets />);
   const answers: boolean[] = [];
   act(() => {
     void confirm(request).then((answer) => answers.push(answer));
