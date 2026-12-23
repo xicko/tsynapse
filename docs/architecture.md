@@ -159,6 +159,14 @@ The facts are only shown. Nothing decides by them who may do what, because a dev
 
 The owner can give each device a name of its own in the app. It is `name` in the config of the device, and `displayName` follows it in every list, push message and notice of a computer. The name on the tailnet, which is also the address, stays as it is.
 
+## Batteries
+
+`charging` means the same on every system: the device has power from outside, also when it is full or held at a limit.
+
+- **A computer** reports through its node when the level changes and every 5 minutes, an Android device every 15 minutes while the app is closed.
+- **An iPhone** reports when the app opens, comes back or stays open while the level changes. iOS gives an app no time of its own for this.
+- **An Android device that stays silent** is read over ADB with `dumpsys battery`, if it allowed a computer before. Every 15 minutes the hub looks for readings older than 30 minutes. It uses a connection that is open already, and opens one only when the reading is older than 2 hours, because that wakes the device. It never makes a device ask for permission. A device without a battery is asked once a day. These reads are not in the audit log.
+
 ## Waking computers
 
 A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.
