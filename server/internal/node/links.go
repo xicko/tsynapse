@@ -2,12 +2,11 @@ package node
 
 import (
 	"context"
-	"crypto/rand"
 	"fmt"
 	"log/slog"
-	"math/big"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/chance"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -50,7 +49,7 @@ func (k keeper) keep(ctx context.Context, connect func(ctx context.Context) erro
 			return
 		}
 		k.logger.Warn("the hub link is down", "retry", delay, "reason", brief(reason))
-		if k.pause(ctx, delay+chance(delay/chanceShare)) {
+		if k.pause(ctx, delay+chance.UpTo(delay/chanceShare)) {
 			delay = firstDelay
 			continue
 		}
@@ -95,14 +94,6 @@ func (k keeper) standing(ctx context.Context, delay time.Duration) string {
 		return awayStanding
 	}
 	return standing
-}
-
-func chance(most time.Duration) time.Duration {
-	drawn, err := rand.Int(rand.Reader, big.NewInt(int64(most)+1))
-	if err != nil {
-		return 0
-	}
-	return time.Duration(drawn.Int64())
 }
 
 func ReportLinked(logger *slog.Logger, device string, capabilities []nodelink.Capability) {

@@ -32,6 +32,22 @@ func TestAFileArrivesWhole(t *testing.T) {
 	}
 }
 
+func TestALinkToAnotherFolderIsFollowed(t *testing.T) {
+	t.Parallel()
+	hub := newStorage(t)
+	content := someContent(300)
+	link := filepath.Join(t.TempDir(), "latest.pdf")
+	if err := os.Symlink(write(t, content), link); err != nil {
+		t.Skip("this computer makes no links", err)
+	}
+	if _, err := newSender(t, hub).Send(t.Context(), Parcel{Path: link}); err != nil {
+		t.Fatal(err)
+	}
+	if found := hub.only(); !bytes.Equal(found.content.Bytes(), content) || found.about["name"] != "latest.pdf" {
+		t.Fatalf("the hub was told %v", found.about)
+	}
+}
+
 func TestAnEmptyFileArrives(t *testing.T) {
 	t.Parallel()
 	hub := newStorage(t)

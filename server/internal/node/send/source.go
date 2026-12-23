@@ -43,7 +43,11 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	if err := checkName(name); err != nil {
 		return nil, err
 	}
-	file, err := os.Open(filepath.Clean(place))
+	target, err := filepath.EvalSymlinks(place)
+	if err != nil {
+		target = place
+	}
+	file, err := os.OpenInRoot(filepath.Dir(target), filepath.Base(target))
 	if err != nil {
 		return nil, err
 	}

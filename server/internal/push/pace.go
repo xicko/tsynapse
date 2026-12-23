@@ -1,12 +1,12 @@
 package push
 
 import (
-	"crypto/rand"
 	"errors"
-	"math/big"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/chance"
 )
 
 type pace struct {
@@ -45,7 +45,8 @@ func (p pace) next(failures int, err error, now time.Time) (time.Duration, bool)
 		delay = min(2*delay, p.longestDelay)
 	}
 	named := max(failed.leastDelay, retryAfter(failed.retryAfter, now))
-	return jittered(max(delay, min(named, p.mostPatience))), true
+	delay = max(delay, min(named, p.mostPatience))
+	return delay + chance.UpTo(delay/4), true
 }
 
 func (p pace) stepsAside(tried message, err error) bool {
@@ -61,12 +62,4 @@ func retryAfter(header string, now time.Time) time.Duration {
 		return at.Sub(now)
 	}
 	return 0
-}
-
-func jittered(delay time.Duration) time.Duration {
-	extra, err := rand.Int(rand.Reader, big.NewInt(int64(delay/4)+1))
-	if err != nil {
-		return delay
-	}
-	return delay + time.Duration(extra.Int64())
 }

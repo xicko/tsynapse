@@ -5,10 +5,11 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/big"
 	"net/http"
 	"slices"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/chance"
 )
 
 const (
@@ -51,7 +52,7 @@ func (p *patience) waitAfter(ctx context.Context, cause error) error {
 		return fmt.Errorf("gave up after waiting for %s: %w", waited.Round(time.Second), cause)
 	}
 	delay := min(longestDelay, firstDelay<<min(p.failures, 5))
-	delay = jittered(delay)
+	delay = delay/2 + chance.UpTo(delay/2)
 	p.failures++
 	p.waited += delay
 	return p.pause(ctx, delay)
