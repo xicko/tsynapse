@@ -22,19 +22,23 @@ const (
 )
 
 func (s *Service) wake(ctx context.Context, deviceID string) error {
-	device, err := s.Find(ctx, deviceID)
+	row, err := s.find(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	addresses, err := s.wakeAddresses(ctx, row)
 	if err != nil {
 		return err
 	}
 	ctx = context.WithoutCancel(ctx)
-	outcome, err := s.sendWake(ctx, device)
-	if auditErr := s.dependencies.Audit.Record(ctx, wakeAction, device.ID, outcome); auditErr != nil {
-		s.dependencies.Logger.Error("record a wake", "device", device.ID, "error", auditErr)
+	outcome, err := s.sendWake(ctx, deviceID, addresses)
+	if auditErr := s.dependencies.Audit.Record(ctx, wakeAction, deviceID, outcome); auditErr != nil {
+		s.dependencies.Logger.Error("record a wake", "device", deviceID, "error", auditErr)
 	}
 	return err
 }
 
-func (s *Service) sendWake(ctx context.Context, device core.Device) (core.Outcome, error) {
+func (s *Service) sendWake(ctx context.Context, deviceID string, addresses []string) (core.Outcome, error) {
 	settings, err := s.dependencies.Settings.Current(ctx)
 	if err != nil {
 		return core.Failed, err
@@ -42,8 +46,8 @@ func (s *Service) sendWake(ctx context.Context, device core.Device) (core.Outcom
 	if !settings.WakeEnabled {
 		return core.Refused, huma.Error403Forbidden("wake-on-LAN is turned off in the settings")
 	}
-	if device.MACAddress == "" {
-		return core.Refused, huma.Error422UnprocessableEntity("this device has no MAC address yet")
+	if len(addresses) == 0 {
+		return core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Start tsyn node on it once, or type its MAC address")
 	}
 	nodeIDs := s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake)
 	if len(nodeIDs) == 0 {
@@ -51,7 +55,7 @@ func (s *Service) sendWake(ctx context.Context, device core.Device) (core.Outcom
 	}
 	now := s.dependencies.Now()
 	claimed, err := s.queries.ClaimWake(ctx, store.ClaimWakeParams{
-		DeviceID:    device.ID,
+		DeviceID:    deviceID,
 		AttemptedAt: now,
 		RestedAt:    now.Add(-wakeRest),
 	})
@@ -61,20 +65,21 @@ func (s *Service) sendWake(ctx context.Context, device core.Device) (core.Outcom
 	if claimed == 0 {
 		return core.Refused, huma.Error429TooManyRequests("this device was woken less than a minute ago")
 	}
-	if err := s.wakeFrom(ctx, nodeIDs, device); err != nil {
+	if err := s.wakeFrom(ctx, nodeIDs, deviceID, addresses); err != nil {
 		return core.Failed, core.NodeError(err)
 	}
 	return core.Succeeded, nil
 }
 
-func (s *Service) wakeFrom(ctx context.Context, nodeIDs []string, device core.Device) error {
+func (s *Service) wakeFrom(ctx context.Context, nodeIDs []string, deviceID string, addresses []string) error {
 	ctx, cancel := context.WithTimeout(ctx, wakeTimeout)
 	defer cancel()
+	request := nodelink.WakeSend{MACAddress: addresses[0], MACAddresses: addresses}
 	failures := make([]error, len(nodeIDs))
 	var group sync.WaitGroup
 	for index, nodeID := range nodeIDs {
 		group.Go(func() {
-			failures[index] = s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodWakeSend, nodelink.WakeSend{MACAddress: device.MACAddress}, nil)
+			failures[index] = s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodWakeSend, request, nil)
 		})
 	}
 	group.Wait()
@@ -83,7 +88,7 @@ func (s *Service) wakeFrom(ctx context.Context, nodeIDs []string, device core.De
 	}
 	for index, err := range failures {
 		if err != nil {
-			s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", nodeIDs[index], "device", device.ID, "error", err)
+			s.dependencies.Logger.Warn("a node could not send a wake-on-LAN packet", "node", nodeIDs[index], "device", deviceID, "error", err)
 		}
 	}
 	return nil

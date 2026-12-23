@@ -91,3 +91,37 @@ VALUES (@device_id, @attempted_at)
 ON CONFLICT (device_id) DO UPDATE
 SET attempted_at = excluded.attempted_at
 WHERE device_wakes.attempted_at <= @rested_at;
+
+-- name: ListCards :many
+SELECT * FROM device_cards
+WHERE @device_id::text = '' OR device_id = @device_id::text
+ORDER BY device_id, source = 'computer' DESC, medium = 'wired' DESC, router_mac_address IS NOT NULL DESC, last_seen_at DESC, mac_address;
+
+-- name: StoreCard :exec
+INSERT INTO device_cards (device_id, mac_address, source, name, medium, network, address, router_mac_address, last_seen_at)
+VALUES (@device_id, @mac_address, @source, @name, @medium, @network, @address, @router_mac_address, @last_seen_at)
+ON CONFLICT (device_id, mac_address) DO UPDATE
+SET source = excluded.source,
+    name = excluded.name,
+    medium = excluded.medium,
+    network = excluded.network,
+    address = excluded.address,
+    router_mac_address = excluded.router_mac_address,
+    last_seen_at = excluded.last_seen_at;
+
+-- name: ForgetCards :exec
+DELETE FROM device_cards
+WHERE device_cards.device_id = @device_id
+    AND (
+        device_cards.last_seen_at < @forgotten_at
+        OR (device_cards.source = 'neighbour' AND EXISTS (
+            SELECT 1 FROM device_cards AS own
+            WHERE own.device_id = @device_id AND own.source = 'computer'
+        ))
+        OR (device_cards.source = 'computer' AND device_cards.mac_address NOT IN (
+            SELECT kept.mac_address FROM device_cards AS kept
+            WHERE kept.device_id = @device_id AND kept.source = 'computer'
+            ORDER BY kept.last_seen_at DESC, kept.mac_address
+            LIMIT @kept
+        ))
+    );

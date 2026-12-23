@@ -5,6 +5,7 @@
 package store
 
 import (
+	"net"
 	"net/netip"
 	"time"
 )
@@ -23,4 +24,16 @@ type Device struct {
 	FirstSyncedAt time.Time
 	SyncedAt      time.Time
 	RemovedAt     *time.Time
+}
+
+type DeviceCard struct {
+	DeviceID         string
+	MacAddress       net.HardwareAddr
+	Source           string
+	Name             string
+	Medium           string
+	Network          netip.Prefix
+	Address          netip.Addr
+	RouterMacAddress net.HardwareAddr
+	LastSeenAt       time.Time
 }

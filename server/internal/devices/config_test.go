@@ -89,13 +89,13 @@ func TestCoreDevice(t *testing.T) {
 	mobile := phone()
 	mobile.TailscaleIPs[0], mobile.TailscaleIPs[1] = mobile.TailscaleIPs[1], mobile.TailscaleIPs[0]
 	bench := newBench(t, mobile)
-	bench.change(phoneID, map[string]any{"adbPort": 5555, "macAddress": "00:00:5e:00:53:01", "alertsEnabled": false})
+	bench.change(phoneID, map[string]any{"adbPort": 5555, "alertsEnabled": false})
 
 	got, err := bench.service.Find(t.Context(), phoneID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Address.String() != "100.64.0.2" || got.ADBPort != 5555 || got.MACAddress != "00:00:5e:00:53:01" {
+	if got.Address.String() != "100.64.0.2" || got.ADBPort != 5555 {
 		t.Errorf("device = %+v", got)
 	}
 	if got.AlertsEnabled || !got.BatterySync || !got.Online || got.OS != "android" || got.Hostname != "phone-host" || got.Name != "phone.example.ts.net" {

@@ -34,6 +34,35 @@ func (q *Queries) ClaimWake(ctx context.Context, arg ClaimWakeParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const forgetCards = `-- name: ForgetCards :exec
+DELETE FROM device_cards
+WHERE device_cards.device_id = $1
+    AND (
+        device_cards.last_seen_at < $2
+        OR (device_cards.source = 'neighbour' AND EXISTS (
+            SELECT 1 FROM device_cards AS own
+            WHERE own.device_id = $1 AND own.source = 'computer'
+        ))
+        OR (device_cards.source = 'computer' AND device_cards.mac_address NOT IN (
+            SELECT kept.mac_address FROM device_cards AS kept
+            WHERE kept.device_id = $1 AND kept.source = 'computer'
+            ORDER BY kept.last_seen_at DESC, kept.mac_address
+            LIMIT $3
+        ))
+    )
+`
+
+type ForgetCardsParams struct {
+	DeviceID    string
+	ForgottenAt time.Time
+	Kept        int32
+}
+
+func (q *Queries) ForgetCards(ctx context.Context, arg ForgetCardsParams) error {
+	_, err := q.db.Exec(ctx, forgetCards, arg.DeviceID, arg.ForgottenAt, arg.Kept)
+	return err
+}
+
 const getDevice = `-- name: GetDevice :one
 SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
@@ -86,6 +115,42 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.BatteryMeasuredAt,
 	)
 	return i, err
+}
+
+const listCards = `-- name: ListCards :many
+SELECT device_id, mac_address, source, name, medium, network, address, router_mac_address, last_seen_at FROM device_cards
+WHERE $1::text = '' OR device_id = $1::text
+ORDER BY device_id, source = 'computer' DESC, medium = 'wired' DESC, router_mac_address IS NOT NULL DESC, last_seen_at DESC, mac_address
+`
+
+func (q *Queries) ListCards(ctx context.Context, deviceID string) ([]DeviceCard, error) {
+	rows, err := q.db.Query(ctx, listCards, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeviceCard{}
+	for rows.Next() {
+		var i DeviceCard
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.MacAddress,
+			&i.Source,
+			&i.Name,
+			&i.Medium,
+			&i.Network,
+			&i.Address,
+			&i.RouterMacAddress,
+			&i.LastSeenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listDevices = `-- name: ListDevices :many
@@ -268,6 +333,46 @@ func (q *Queries) StoreBattery(ctx context.Context, arg StoreBatteryParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const storeCard = `-- name: StoreCard :exec
+INSERT INTO device_cards (device_id, mac_address, source, name, medium, network, address, router_mac_address, last_seen_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (device_id, mac_address) DO UPDATE
+SET source = excluded.source,
+    name = excluded.name,
+    medium = excluded.medium,
+    network = excluded.network,
+    address = excluded.address,
+    router_mac_address = excluded.router_mac_address,
+    last_seen_at = excluded.last_seen_at
+`
+
+type StoreCardParams struct {
+	DeviceID         string
+	MacAddress       net.HardwareAddr
+	Source           string
+	Name             string
+	Medium           string
+	Network          netip.Prefix
+	Address          netip.Addr
+	RouterMacAddress net.HardwareAddr
+	LastSeenAt       time.Time
+}
+
+func (q *Queries) StoreCard(ctx context.Context, arg StoreCardParams) error {
+	_, err := q.db.Exec(ctx, storeCard,
+		arg.DeviceID,
+		arg.MacAddress,
+		arg.Source,
+		arg.Name,
+		arg.Medium,
+		arg.Network,
+		arg.Address,
+		arg.RouterMacAddress,
+		arg.LastSeenAt,
+	)
+	return err
 }
 
 const storeDevice = `-- name: StoreDevice :exec

@@ -687,6 +687,13 @@
             "description": "The MagicDNS name",
             "type": "string"
           },
+          "networkCards": {
+            "description": "Found automatically, the best one first. Waking uses them unless config.macAddress is set",
+            "items": {
+              "$ref": "#/components/schemas/NetworkCard"
+            },
+            "type": "array"
+          },
           "online": {
             "type": "boolean"
           },
@@ -732,7 +739,7 @@
             "type": "boolean"
           },
           "macAddress": {
-            "description": "Needed for wake-on-LAN",
+            "description": "Typed by the owner. It wins over networkCards",
             "type": "string"
           }
         },
@@ -1347,6 +1354,45 @@
         },
         "required": [
           "outcome"
+        ],
+        "type": "object"
+      },
+      "NetworkCard": {
+        "additionalProperties": false,
+        "properties": {
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "macAddress": {
+            "type": "string"
+          },
+          "medium": {
+            "enum": [
+              "wired",
+              "wireless",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "What the system calls the card",
+            "type": "string"
+          },
+          "source": {
+            "description": "Who found it: the computer itself, or another one on its network",
+            "enum": [
+              "computer",
+              "neighbour"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "macAddress",
+          "medium",
+          "source",
+          "lastSeenAt"
         ],
         "type": "object"
       },

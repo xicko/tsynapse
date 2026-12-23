@@ -58,7 +58,6 @@ type Device struct {
 	Online        bool
 	BatterySync   bool
 	AlertsEnabled bool
-	MACAddress    string
 	ADBPort       int
 }
 

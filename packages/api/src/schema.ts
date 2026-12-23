@@ -1065,6 +1065,8 @@ export interface components {
       readonly lastSeenAt?: string;
       /** @description The MagicDNS name */
       readonly name: string;
+      /** @description Found automatically, the best one first. Waking uses them unless config.macAddress is set */
+      readonly networkCards?: readonly components['schemas']['NetworkCard'][];
       readonly online: boolean;
       readonly os: string;
       readonly ownerLogin?: string;
@@ -1078,7 +1080,7 @@ export interface components {
       readonly adbPort?: number;
       readonly alertsEnabled: boolean;
       readonly batterySyncEnabled: boolean;
-      /** @description Needed for wake-on-LAN */
+      /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
     };
     readonly DeviceInputInputBody: {
@@ -1329,6 +1331,20 @@ export interface components {
       readonly notificationId?: string;
       /** @enum {string} */
       readonly outcome: 'stored' | 'duplicate' | 'blocked';
+    };
+    readonly NetworkCard: {
+      /** Format: date-time */
+      readonly lastSeenAt: string;
+      readonly macAddress: string;
+      /** @enum {string} */
+      readonly medium: 'wired' | 'wireless' | 'unknown';
+      /** @description What the system calls the card */
+      readonly name?: string;
+      /**
+       * @description Who found it: the computer itself, or another one on its network
+       * @enum {string}
+       */
+      readonly source: 'computer' | 'neighbour';
     };
     readonly Node: {
       readonly arch: string;
@@ -1618,6 +1634,7 @@ export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
 export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
+export type NetworkCard = components['schemas']['NetworkCard'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
 export type Note = components['schemas']['Note'];

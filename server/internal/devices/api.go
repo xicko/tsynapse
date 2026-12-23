@@ -26,7 +26,7 @@ type Battery struct {
 type DeviceConfig struct {
 	BatterySyncEnabled bool   `json:"batterySyncEnabled"`
 	AlertsEnabled      bool   `json:"alertsEnabled"`
-	MACAddress         string `json:"macAddress,omitempty" doc:"Needed for wake-on-LAN"`
+	MACAddress         string `json:"macAddress,omitempty" doc:"Typed by the owner. It wins over networkCards"`
 	ADBPort            int    `json:"adbPort,omitempty" doc:"The wireless debugging port"`
 }
 
@@ -45,6 +45,8 @@ type Device struct {
 	KeyExpiresAt *time.Time   `json:"keyExpiresAt,omitempty"`
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
+
+	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 }
 
 type DeviceList struct {
@@ -104,10 +106,18 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	if err != nil {
 		return nil, err
 	}
+	found, err := s.queries.ListCards(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	cards := map[string][]store.DeviceCard{}
+	for _, card := range found {
+		cards[card.DeviceID] = append(cards[card.DeviceID], card)
+	}
 	caller, _ := identity.FromContext(ctx)
 	body := DeviceList{Items: make([]Device, 0, len(rows))}
 	for _, row := range rows {
-		body.Items = append(body.Items, toDevice(store.GetDeviceRow(row), caller))
+		body.Items = append(body.Items, toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller))
 	}
 	return &core.Output[DeviceList]{Body: body}, nil
 }
@@ -117,8 +127,12 @@ func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output
 	if err != nil {
 		return nil, toProblem(err)
 	}
+	cards, err := s.queries.ListCards(ctx, row.Device.ID)
+	if err != nil {
+		return nil, err
+	}
 	caller, _ := identity.FromContext(ctx)
-	return &core.Output[Device]{Body: toDevice(row, caller)}, nil
+	return &core.Output[Device]{Body: toDevice(row, cards, caller)}, nil
 }
 
 func (s *Service) updateConfig(ctx context.Context, input *UpdateDeviceConfigInput) (*core.Output[DeviceConfig], error) {
@@ -161,7 +175,7 @@ func toProblem(err error) error {
 	}
 }
 
-func toDevice(row store.GetDeviceRow, caller identity.Caller) Device {
+func toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller) Device {
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
@@ -176,6 +190,7 @@ func toDevice(row store.GetDeviceRow, caller identity.Caller) Device {
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,
 		Config:       toConfig(row),
+		NetworkCards: toCards(cards),
 	}
 	for _, address := range row.Device.Addresses {
 		device.Addresses = append(device.Addresses, address.String())

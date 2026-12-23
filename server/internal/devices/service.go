@@ -50,7 +50,10 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 }
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{nodelink.MethodBatteryReport: s.batteryHandler(nodeID)}
+	return map[string]nodelink.Handler{
+		nodelink.MethodBatteryReport: s.batteryHandler(nodeID),
+		nodelink.MethodWakeCards:     s.cardsHandler(nodeID),
+	}
 }
 
 func (s *Service) find(ctx context.Context, deviceID string) (store.GetDeviceRow, error) {
@@ -75,7 +78,6 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Online:        row.Device.Online,
 		BatterySync:   config.BatterySyncEnabled,
 		AlertsEnabled: config.AlertsEnabled,
-		MACAddress:    config.MACAddress,
 		ADBPort:       config.ADBPort,
 	}
 }
