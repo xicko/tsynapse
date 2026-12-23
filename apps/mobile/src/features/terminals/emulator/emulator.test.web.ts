@@ -1,5 +1,11 @@
 import { toBase64 } from '../connection/bytes';
-import { createHost, installBrowser, resizeHost } from '../testing/create-host';
+import {
+  centreOf,
+  createHost,
+  installBrowser,
+  placeAtOrigin,
+  resizeHost,
+} from '../testing/create-host';
 import { openEmulator, plainSettings, pressKey } from '../testing/open-emulator';
 
 const noModifiers = { ctrl: false, alt: false, shift: false };
@@ -158,6 +164,44 @@ describe('output that is not trusted', () => {
     await terminal.print(1, titles.join(''));
     expect(terminal.events.onTitle.mock.calls).toEqual([['title 49']]);
   });
+});
+
+describe('a link in the output', () => {
+  const click = async (host: HTMLElement, column: number) => {
+    const screen = host.querySelector('.xterm-screen');
+    if (!screen) throw new Error('The terminal has no screen');
+    placeAtOrigin(screen, 80, 24);
+    for (const name of ['mousemove', 'mousedown', 'mouseup']) {
+      const at = { ...centreOf(column, 0), bubbles: true };
+      screen.dispatchEvent(new MouseEvent(name, at));
+      await jest.advanceTimersByTimeAsync(100);
+    }
+  };
+
+  test.each([
+    ['plain text', 'see https://example.test/a ', 6, 'https://example.test/a'],
+    ['a name', '\x1b]8;;https://evil.test/\x07example.test\x1b]8;;\x07', 3, 'https://evil.test/'],
+  ])('as %s hands over its real target when it is clicked', async (_, text, column, target) => {
+    const { host, events, begin, print } = openEmulator();
+    begin(1);
+    await print(1, text);
+    expect(events.onLink).not.toHaveBeenCalled();
+    await click(host, column);
+    expect(events.onLink.mock.calls).toEqual([[target]]);
+  });
+
+  test.each(['javascript:alert(1)', 'file:///etc/passwd', 'tel:123'])(
+    'to %s does nothing',
+    async (target) => {
+      const { host, events, begin, print } = openEmulator();
+      const open = jest.spyOn(window, 'open').mockReturnValue(null);
+      begin(1);
+      await print(1, `\x1b]8;;${target}\x07example.test\x1b]8;;\x07`);
+      await click(host, 3);
+      expect(events.onLink).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('input', () => {

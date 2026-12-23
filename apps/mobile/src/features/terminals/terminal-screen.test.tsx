@@ -1,0 +1,250 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { Dimensions } from 'react-native';
+
+import { installFakeHub, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
+
+import { useTerminalStore } from './terminal-store';
+import { emulate, emulators, lastEmulator } from './testing/fake-emulator';
+import {
+  answerTerminals,
+  connectTo,
+  createTerminal,
+  desk,
+  laptop,
+  openTerminalTab,
+  streamOf,
+  streamsOf,
+} from './testing/open-terminals';
+
+jest.mock('./emulator/emulator-view', () => ({
+  __esModule: true,
+  default: jest.requireActual<{ FakeEmulatorView: unknown }>('./testing/fake-emulator')
+    .FakeEmulatorView,
+}));
+
+const hub = installFakeHub();
+const one = createTerminal('one');
+const two = createTerminal('two', { nodeId: laptop.id, directory: '/srv/site' });
+
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const pressLater = async (name: string | RegExp) =>
+  fireEvent.press(await screen.findByRole('button', { name }));
+const header = (name: string) => screen.findByRole('button', { name: `Terminal: ${name}` });
+
+beforeEach(() => {
+  useTerminalStore.setState(useTerminalStore.getInitialState(), true);
+  answerTerminals(hub);
+});
+
+describe('without a terminal', () => {
+  test('the computers are listed, and the ones that cannot say why', async () => {
+    hub.answer('get', '/nodes', {
+      items: [
+        { ...desk, id: 'off', displayName: 'off', connected: false },
+        { ...desk, id: 'plain', displayName: 'plain', capabilities: [] },
+        {
+          ...desk,
+          id: 'n-strange',
+          displayName: 'strange',
+          capabilities: [],
+          withheldCapabilities: [{ capability: 'terminal', reason: 'not trusted' }],
+        },
+        desk,
+      ],
+    });
+    await openTerminalTab(hub);
+    expect(await screen.findByRole('button', { name: 'Open a terminal on desk' })).toBeVisible();
+    expect(screen.getByText('Not connected')).toBeOnTheScreen();
+    expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();
+    expect(screen.getByText(/Add terminal:n-strange to TSYN_TRUSTED_NODES/)).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: /^Open a terminal on/ })).toHaveLength(1);
+  });
+
+  test('a tailnet without computers says what to run', async () => {
+    hub.answer('get', '/nodes', { items: [] });
+    await openTerminalTab(hub);
+    expect(await screen.findByText('No computers yet')).toBeOnTheScreen();
+  });
+
+  test('a failure is shown and can be tried again', async () => {
+    hub.fail('get', '/terminals', 403, { detail: 'no terminals for tagged machines' });
+    await openTerminalTab(hub);
+    expect(await screen.findByText('Could not load your terminals')).toBeOnTheScreen();
+    expect(screen.getByText(/no terminals for tagged machines/)).toBeOnTheScreen();
+    hub.answer('get', '/terminals', { items: [one] });
+    press('Retry');
+    expect(await screen.findByText('Open terminals')).toBeOnTheScreen();
+  });
+
+  test('a hub that cannot be reached is not an empty list', async () => {
+    hub.reachable = false;
+    await openTerminalTab(hub);
+    expect(await screen.findByText('The hub cannot be reached')).toBeOnTheScreen();
+  });
+});
+
+describe('opening', () => {
+  test('shows the new terminal and tells the hub how much fits', async () => {
+    useTerminalStore.setState({ lastSize: { columns: 47, rows: 30 } });
+    hub.answer('post', '/terminals', one);
+    await openTerminalTab(hub);
+    await pressLater('Open a terminal on desk');
+    expect(await header('desk')).toBeOnTheScreen();
+    expect(hub.requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      nodeId: 'desk',
+      columns: 47,
+      rows: 30,
+    });
+    expect(streamOf('one').url).toBe(
+      'ws://hub.test:7420/api/v1/terminals/one/stream?window=262144',
+    );
+  });
+
+  test('twice in a row opens one', async () => {
+    const gate = createGate();
+    hub.answer('post', '/terminals', async () => {
+      await gate.pass();
+      return one;
+    });
+    await openTerminalTab(hub);
+    await pressLater('Open a terminal on desk');
+    expect(await screen.findByText('Opening on desk…')).toBeOnTheScreen();
+    press('Open a terminal on desk');
+    act(gate.open);
+    expect(await header('desk')).toBeOnTheScreen();
+    expect(hub.countOf('post', '/terminals')).toBe(1);
+  });
+
+  test.each([
+    [409, 'close one of your 32 terminals first'],
+    [503, 'the node is not connected'],
+  ])('that the hub refuses with %s says why and stays on the list', async (status, detail) => {
+    hub.fail('post', '/terminals', status, { detail });
+    await openTerminalTab(hub);
+    await pressLater('Open a terminal on desk');
+    expect(await screen.findByText('Could not open a terminal on desk')).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(detail, 'i'))).toBeOnTheScreen();
+    expect(screen.getByText('Open a new one on')).toBeOnTheScreen();
+    expect(emulators()).toHaveLength(0);
+  });
+
+  test('in a folder asks for it, and keeps it when the hub refuses', async () => {
+    hub.fail('post', '/terminals', 422, { detail: 'there is no folder /srv/typo' });
+    await openTerminalTab(hub);
+    await pressLater('Open in a folder on desk');
+    const field = await screen.findByLabelText('Folder');
+    press('Open');
+    expect(await screen.findByText('Enter a folder.')).toBeOnTheScreen();
+    fireEvent.changeText(field, ' /srv/typo ');
+    press('Open');
+    expect(await screen.findByText(/there is no folder \/srv\/typo/i)).toBeOnTheScreen();
+    hub.answer('post', '/terminals', { ...one, directory: '/srv/typo' });
+    press('Open');
+    expect(await header('desk')).toBeOnTheScreen();
+    expect(hub.requests.findLast(({ method }) => method === 'POST')?.body).toMatchObject({
+      nodeId: 'desk',
+      directory: '/srv/typo',
+    });
+  });
+});
+
+describe('several terminals', () => {
+  beforeEach(() => answerTerminals(hub, [one, two]));
+
+  test('keep running while another one is shown', async () => {
+    await openTerminalTab(hub, 'one');
+    fireEvent.press(await header('desk'));
+    await pressLater(/^laptop, \/srv\/site · since/);
+    expect(await header('laptop')).toBeOnTheScreen();
+    connectTo('two');
+    expect(streamsOf('one').map(({ closed }) => closed)).toEqual([false]);
+    expect(emulators()).toHaveLength(2);
+  });
+
+  test('beyond the views a phone can hold stay connected and take their output', async () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    answerTerminals(
+      hub,
+      ids.map((id) => createTerminal(id, { directory: `/${id}` })),
+    );
+    await openTerminalTab(hub, 'a');
+    for (const id of ids.slice(1)) {
+      fireEvent.press(await header('desk'));
+      await pressLater(new RegExp(`^desk, /${id} `));
+      await waitFor(() => expect(streamsOf(id)).toHaveLength(1));
+      connectTo(id);
+    }
+    expect(emulators()).toHaveLength(3);
+    expect(streamsOf('a').map(({ closed }) => closed)).toEqual([true, false]);
+    connectTo('a');
+    act(() => streamOf('a').receive(new Uint8Array(4096).buffer));
+    expect(streamOf('a').sent).toContain('{"acknowledged":4096}');
+  });
+
+  test('that one ended is read again from the hub', async () => {
+    await openTerminalTab(hub, 'one');
+    const before = hub.countOf('get', '/terminals');
+    act(() => streamOf('one').receive('{"exitCode":0}'));
+    expect(await screen.findByText('The shell ended')).toBeOnTheScreen();
+    await waitFor(() => expect(hub.countOf('get', '/terminals')).toBeGreaterThan(before));
+  });
+});
+
+describe('closing', () => {
+  beforeEach(() => answerTerminals(hub, [one, two]));
+
+  const closeFromOptions = async () => {
+    press('Terminal options');
+    await pressLater('Close the terminal');
+    await pressLater('Close terminal');
+  };
+
+  test('is asked about first', async () => {
+    await openTerminalTab(hub);
+    await pressLater(/^Close the terminal on laptop/);
+    expect(await screen.findByText('Close this terminal?')).toBeOnTheScreen();
+    press('Cancel');
+    await waitFor(() => expect(screen.queryByText('Close this terminal?')).toBeNull());
+    expect(hub.countOf('delete', '/terminals/two')).toBe(0);
+  });
+
+  test('ends it and goes back to the list, also when the hub had lost it', async () => {
+    hub.respond('delete', '/terminals/{terminalId}', () => problem(404));
+    await openTerminalTab(hub, 'one');
+    hub.answer('get', '/terminals', { items: [two] });
+    await closeFromOptions();
+    expect(await screen.findByText('Open a new one on')).toBeOnTheScreen();
+    expect(hub.countOf('delete', '/terminals/one')).toBe(1);
+    expect(streamOf('one').closed).toBe(true);
+  });
+
+  test('that fails keeps the terminal', async () => {
+    hub.fail('delete', '/terminals/{terminalId}', 500, { detail: 'the hub is busy' });
+    await openTerminalTab(hub, 'one');
+    await closeFromOptions();
+    expect(await screen.findByText('Could not close the terminal')).toBeOnTheScreen();
+    expect(streamOf('one').closed).toBe(false);
+  });
+});
+
+test('a title of a program is plain text with nothing hidden in it', async () => {
+  answerTerminals(hub, [one]);
+  await openTerminalTab(hub, 'one');
+  emulate(({ onTitle }) => onTitle(`vim\u202Egpj${'x'.repeat(500)}`));
+  const name = screen.getByRole('button', { name: /^Terminal: desk · vim/ });
+  const label = String(name.props['aria-label'] ?? name.props['accessibilityLabel']);
+  expect(label).not.toContain('\u202E');
+  expect(label.length).toBeLessThan(120);
+});
+
+test('the size of the text reaches the terminal, on top of what the system asks for', async () => {
+  expect(Dimensions.get('window').fontScale).toBe(2);
+  answerTerminals(hub, [one]);
+  await openTerminalTab(hub, 'one');
+  press('Terminal options');
+  await pressLater('Larger text');
+  expect(screen.getByLabelText('Text size 14')).toBeOnTheScreen();
+  expect(lastEmulator().props().settings.fontSize).toBe(28);
+});
