@@ -32,6 +32,14 @@ func (s *Service) Run(context.Context) error {
 	return nil
 }
 
+func (s *Service) Release() string {
+	described, err := s.manifest()
+	if err != nil {
+		return ""
+	}
+	return described.Version
+}
+
 func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList], error) {
 	described, err := s.manifest()
 	if err != nil {

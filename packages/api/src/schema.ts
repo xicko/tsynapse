@@ -1082,6 +1082,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/nodes/{nodeId}/updates': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Choose whether a computer follows the hub to its version by itself */
+    readonly put: operations['follow-node'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/notes': {
     readonly parameters: {
       readonly query?: never;
@@ -1997,6 +2014,10 @@ export interface components {
        */
       readonly usedBytes: number;
     };
+    readonly FollowInputBody: {
+      /** @description Whether the computer follows the hub to its version when nothing runs there */
+      readonly automatic: boolean;
+    };
     readonly FoundADBPort: {
       /** Format: date-time */
       readonly foundAt: string;
@@ -2319,6 +2340,8 @@ export interface components {
       readonly trust?: components['schemas']['NodeTrust'];
       /** @description What the owner of the node allowed and the node cannot do now. A node of an older version does not say it */
       readonly unavailableCapabilities?: readonly components['schemas']['UnavailableCapability'][];
+      /** @description How this node follows the version of the hub. Absent when the hub has no programs to give out */
+      readonly update?: components['schemas']['NodeUpdate'];
       readonly version: string;
       /** @description What the node offers and the hub does not use */
       readonly withheldCapabilities: readonly components['schemas']['WithheldCapability'][];
@@ -2332,6 +2355,17 @@ export interface components {
       readonly mayAllow: boolean;
       /** @description Why the caller may not */
       readonly refusal?: string;
+    };
+    readonly NodeUpdate: {
+      /** @description Whether it follows the hub by itself. Absent when that cannot be chosen here */
+      readonly automatic?: boolean;
+      /** @description What it waits for or why it failed, for a person to read */
+      readonly reason?: string;
+      /**
+       * @description waiting until nothing runs there or until it is connected, manual when a person has to install the version there
+       * @enum {string}
+       */
+      readonly state: 'current' | 'waiting' | 'updating' | 'failed' | 'manual' | 'off';
     };
     readonly Note: {
       readonly body: string;
@@ -2858,6 +2892,7 @@ export type FileArrival = components['schemas']['FileArrival'];
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
 export type FileSpace = components['schemas']['FileSpace'];
+export type FollowInputBody = components['schemas']['FollowInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
@@ -2882,6 +2917,7 @@ export type NetworkCard = components['schemas']['NetworkCard'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
 export type NodeTrust = components['schemas']['NodeTrust'];
+export type NodeUpdate = components['schemas']['NodeUpdate'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
@@ -5310,6 +5346,39 @@ export interface operations {
       readonly cookie?: never;
     };
     readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'follow-node': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['FollowInputBody'];
+      };
+    };
     readonly responses: {
       /** @description No Content */
       readonly 204: {

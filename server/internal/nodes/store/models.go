@@ -20,6 +20,9 @@ type Node struct {
 	Unavailable    []byte
 	RemovedAt      *time.Time
 	AskedAbout     []string
+	UpdateState    string
+	UpdateReason   string
+	UpdatesHeld    bool
 }
 
 type NodeGrant struct {

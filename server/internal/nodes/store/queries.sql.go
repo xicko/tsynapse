@@ -58,9 +58,9 @@ func (q *Queries) ClaimName(ctx context.Context, arg ClaimNameParams) (string, e
 	return node_id, err
 }
 
-const connectNode = `-- name: ConnectNode :exec
-INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, connected_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+const connectNode = `-- name: ConnectNode :one
+INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, update_state, update_reason, connected_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     version = excluded.version,
@@ -68,9 +68,12 @@ SET name = excluded.name,
     arch = excluded.arch,
     capabilities = excluded.capabilities,
     unavailable = excluded.unavailable,
+    update_state = excluded.update_state,
+    update_reason = excluded.update_reason,
     connected_at = now(),
     disconnected_at = NULL,
     removed_at = NULL
+RETURNING updates_held
 `
 
 type ConnectNodeParams struct {
@@ -81,10 +84,12 @@ type ConnectNodeParams struct {
 	Arch         string
 	Capabilities []string
 	Unavailable  []byte
+	UpdateState  string
+	UpdateReason string
 }
 
-func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error {
-	_, err := q.db.Exec(ctx, connectNode,
+func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) (bool, error) {
+	row := q.db.QueryRow(ctx, connectNode,
 		arg.ID,
 		arg.Name,
 		arg.Version,
@@ -92,8 +97,12 @@ func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error 
 		arg.Arch,
 		arg.Capabilities,
 		arg.Unavailable,
+		arg.UpdateState,
+		arg.UpdateReason,
 	)
-	return err
+	var updates_held bool
+	err := row.Scan(&updates_held)
+	return updates_held, err
 }
 
 const disconnectNode = `-- name: DisconnectNode :exec
@@ -117,7 +126,7 @@ func (q *Queries) FindClaimedName(ctx context.Context, name string) (string, err
 }
 
 const findNode = `-- name: FindNode :one
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about FROM nodes WHERE id = $1 AND removed_at IS NULL
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held FROM nodes WHERE id = $1 AND removed_at IS NULL
 `
 
 func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
@@ -135,6 +144,9 @@ func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
 		&i.Unavailable,
 		&i.RemovedAt,
 		&i.AskedAbout,
+		&i.UpdateState,
+		&i.UpdateReason,
+		&i.UpdatesHeld,
 	)
 	return i, err
 }
@@ -157,6 +169,20 @@ func (q *Queries) HasLinked(ctx context.Context, id string) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const holdUpdates = `-- name: HoldUpdates :exec
+UPDATE nodes SET updates_held = $1 WHERE id = $2
+`
+
+type HoldUpdatesParams struct {
+	UpdatesHeld bool
+	ID          string
+}
+
+func (q *Queries) HoldUpdates(ctx context.Context, arg HoldUpdatesParams) error {
+	_, err := q.db.Exec(ctx, holdUpdates, arg.UpdatesHeld, arg.ID)
+	return err
 }
 
 const keepHubKey = `-- name: KeepHubKey :one
@@ -262,7 +288,7 @@ func (q *Queries) ListGrantsOfNode(ctx context.Context, nodeID string) ([]NodeGr
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about FROM nodes WHERE removed_at IS NULL ORDER BY name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held FROM nodes WHERE removed_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -286,6 +312,9 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.Unavailable,
 			&i.RemovedAt,
 			&i.AskedAbout,
+			&i.UpdateState,
+			&i.UpdateReason,
+			&i.UpdatesHeld,
 		); err != nil {
 			return nil, err
 		}
@@ -362,7 +391,7 @@ func (q *Queries) RemoveGrantsOfNode(ctx context.Context, nodeID string) error {
 }
 
 const removeNode = `-- name: RemoveNode :exec
-UPDATE nodes SET removed_at = $1::timestamptz, asked_about = '{}' WHERE id = $2
+UPDATE nodes SET removed_at = $1::timestamptz, asked_about = '{}', updates_held = false WHERE id = $2
 `
 
 type RemoveNodeParams struct {
@@ -387,5 +416,20 @@ type StoreOfferParams struct {
 
 func (q *Queries) StoreOffer(ctx context.Context, arg StoreOfferParams) error {
 	_, err := q.db.Exec(ctx, storeOffer, arg.Capabilities, arg.Unavailable, arg.ID)
+	return err
+}
+
+const storeUpdate = `-- name: StoreUpdate :exec
+UPDATE nodes SET update_state = $1, update_reason = $2 WHERE id = $3
+`
+
+type StoreUpdateParams struct {
+	UpdateState  string
+	UpdateReason string
+	ID           string
+}
+
+func (q *Queries) StoreUpdate(ctx context.Context, arg StoreUpdateParams) error {
+	_, err := q.db.Exec(ctx, storeUpdate, arg.UpdateState, arg.UpdateReason, arg.ID)
 	return err
 }

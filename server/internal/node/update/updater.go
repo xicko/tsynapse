@@ -66,8 +66,12 @@ type setback struct {
 }
 
 func New(options Options) *Updater {
+	first := nodelink.UpdateNone
+	if options.Off {
+		first = nodelink.UpdateOff
+	}
 	return &Updater{
-		standing: newStanding(nodelink.UpdateNone, ""),
+		standing: newStanding(first, ""),
 		options:  options,
 		own:      Program{Release: options.Release, BuiltAt: options.BuiltAt},
 		system:   release.ThisSystem,
@@ -140,6 +144,9 @@ func (u *Updater) Care(ctx context.Context, rest func() string) (leaves bool) {
 }
 
 func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Duration) {
+	if u.options.Off {
+		return u.pace.Idle
+	}
 	wanted, isLinked := u.heard()
 	if wanted.Version == "" || wanted.Hold || wanted.Version == u.own.Release {
 		if wanted.Version == u.own.Release {
@@ -147,10 +154,6 @@ func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Durat
 		}
 		u.target = Program{}
 		u.say(nodelink.UpdateNone, "")
-		return u.pace.Idle
-	}
-	if u.options.Off {
-		u.say(nodelink.UpdateOff, "")
 		return u.pace.Idle
 	}
 	if !isLinked {

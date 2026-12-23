@@ -58,7 +58,7 @@ type Hub struct {
 
 func New(settings config.Hub, pool *pgxpool.Pool, logger *slog.Logger) *Hub {
 	tailnet := tailnetClient(settings)
-	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(logger), logger: logger}
+	hub := &Hub{config: settings, database: pool, tailnet: tailnet, events: events.NewHub(version.Current(), logger), logger: logger}
 	hub.modules = hub.buildModules()
 	return hub
 }
@@ -88,6 +88,8 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Devices = devicesService
 	backupsService := backups.New(dependencies)
 	dependencies.Backups = backupsService
+	programsService := programs.New(dependencies)
+	dependencies.Releases = programsService
 	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
 	notificationsService := notifications.New(dependencies)
@@ -115,7 +117,7 @@ func (h *Hub) buildModules() []core.Module {
 		filesService,
 		terminalsService,
 		agentsService,
-		programs.New(dependencies),
+		programsService,
 		backupsService,
 		h.care,
 		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),

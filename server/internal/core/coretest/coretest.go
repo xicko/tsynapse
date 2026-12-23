@@ -39,8 +39,7 @@ type Fixture struct {
 	Settings     *Settings
 	Audit        *Audit
 	Backups      *Backups
-	Phones       *Phones
-	AppNames     AppNames
+	Releases     *Releases
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -53,8 +52,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour, QuietWhileInUse: true}},
 		Audit:    &Audit{},
 		Backups:  &Backups{},
-		Phones:   &Phones{},
-		AppNames: AppNames{},
+		Releases: &Releases{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -66,8 +64,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: fixture.Settings,
 		Audit:    fixture.Audit,
 		Backups:  fixture.Backups,
-		Phones:   fixture.Phones,
-		AppNames: fixture.AppNames,
+		Releases: fixture.Releases,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}
@@ -144,6 +141,14 @@ func (e *Events) Published() []events.Type {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	return slices.Clone(e.published)
+}
+
+type Releases struct {
+	Version string
+}
+
+func (r *Releases) Release() string {
+	return r.Version
 }
 
 type NodeHandler func(nodeID string, parameters any) (any, error)

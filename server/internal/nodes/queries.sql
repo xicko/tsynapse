@@ -1,9 +1,9 @@
 -- name: ListNodes :many
 SELECT * FROM nodes WHERE removed_at IS NULL ORDER BY name;
 
--- name: ConnectNode :exec
-INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, connected_at)
-VALUES (@id, @name, @version, @os, @arch, @capabilities, @unavailable, now())
+-- name: ConnectNode :one
+INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, update_state, update_reason, connected_at)
+VALUES (@id, @name, @version, @os, @arch, @capabilities, @unavailable, @update_state, @update_reason, now())
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     version = excluded.version,
@@ -11,18 +11,27 @@ SET name = excluded.name,
     arch = excluded.arch,
     capabilities = excluded.capabilities,
     unavailable = excluded.unavailable,
+    update_state = excluded.update_state,
+    update_reason = excluded.update_reason,
     connected_at = now(),
     disconnected_at = NULL,
-    removed_at = NULL;
+    removed_at = NULL
+RETURNING updates_held;
 
 -- name: StoreOffer :exec
 UPDATE nodes SET capabilities = @capabilities, unavailable = @unavailable WHERE id = @id;
+
+-- name: StoreUpdate :exec
+UPDATE nodes SET update_state = @update_state, update_reason = @update_reason WHERE id = @id;
+
+-- name: HoldUpdates :exec
+UPDATE nodes SET updates_held = @updates_held WHERE id = @id;
 
 -- name: DisconnectNode :exec
 UPDATE nodes SET disconnected_at = now() WHERE id = $1;
 
 -- name: RemoveNode :exec
-UPDATE nodes SET removed_at = @removed_at::timestamptz, asked_about = '{}' WHERE id = @id;
+UPDATE nodes SET removed_at = @removed_at::timestamptz, asked_about = '{}', updates_held = false WHERE id = @id;
 
 -- name: RememberQuestions :exec
 UPDATE nodes SET asked_about = @asked_about WHERE id = @id;

@@ -36,10 +36,18 @@ func newTrustHarness(t *testing.T) *harness {
 
 func (h *harness) ask(caller identity.Caller, method, path string) (status int, detail string) {
 	h.t.Helper()
+	return h.askWith(caller, method, path, "")
+}
+
+func (h *harness) askWith(caller identity.Caller, method, path, content string) (status int, detail string) {
+	h.t.Helper()
 	h.callers.Store(caller.DeviceID, caller)
-	request, err := http.NewRequestWithContext(h.t.Context(), method, h.url+"/nodes/"+path, nil)
+	request, err := http.NewRequestWithContext(h.t.Context(), method, h.url+"/nodes/"+path, strings.NewReader(content))
 	if err != nil {
 		h.t.Fatal(err)
+	}
+	if content != "" {
+		request.Header.Set("Content-Type", "application/json")
 	}
 	request.Header.Set("Test-Caller", caller.DeviceID)
 	response, err := http.DefaultClient.Do(request)

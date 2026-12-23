@@ -54,7 +54,11 @@ func (s *session) hello(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	defer release()
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
 	defer cancel()
-	return struct{}{}, s.join(ctx, hello)
+	isHeld, err := s.join(ctx, hello)
+	if err != nil {
+		return nil, err
+	}
+	return nodelink.Welcome{Release: s.service.releaseFor(isHeld)}, nil
 }
 
 func readHello(body json.RawMessage) (nodelink.Hello, error) {
@@ -125,27 +129,28 @@ func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	return struct{}{}, nil
 }
 
-func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
+func (s *session) join(ctx context.Context, hello nodelink.Hello) (isHeld bool, err error) {
 	hello.Capabilities = s.useful(hello.Capabilities)
 	node := candidate{id: s.caller.DeviceID, name: strings.ToLower(s.caller.DeviceName)}
 	if slices.Contains(s.service.trust.names(), node.name) {
 		holder, err := s.service.queries.ClaimName(ctx, store.ClaimNameParams{Name: node.name, NodeID: node.id})
 		if err != nil {
-			return fmt.Errorf("claim the node's name: %w", err)
+			return false, fmt.Errorf("claim the node's name: %w", err)
 		}
 		node.nameHolder = holder
 	}
 	granted, err := s.service.grantedTo(ctx, node.id)
 	if err != nil {
-		return err
+		return false, err
 	}
 	node.granted = granted
 	offered := nodelink.Offer{Capabilities: hello.Capabilities, Unavailable: hello.Unavailable}
 	lacks, err := json.Marshal(lacking(offered))
 	if err != nil {
-		return err
+		return false, err
 	}
-	err = s.service.queries.ConnectNode(ctx, store.ConnectNodeParams{
+	update := reported(hello.Update)
+	isHeld, err = s.service.queries.ConnectNode(ctx, store.ConnectNodeParams{
 		ID:           s.caller.DeviceID,
 		Name:         s.caller.DeviceName,
 		Version:      hello.Version,
@@ -153,9 +158,11 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 		Arch:         hello.Arch,
 		Capabilities: converted[string](recognized(hello.Capabilities)),
 		Unavailable:  lacks,
+		UpdateState:  string(update.State),
+		UpdateReason: update.Reason,
 	})
 	if err != nil {
-		return fmt.Errorf("store the node: %w", err)
+		return false, fmt.Errorf("store the node: %w", err)
 	}
 	s.introduce(ctx, hello)
 	reached := s.service.trust.judge(node, hello.Capabilities)
@@ -169,7 +176,7 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	s.report("node linked", offered, reached, "version", hello.Version)
 	s.service.askAbout(ctx, node.id, reached.withheld)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
-	return nil
+	return isHeld, nil
 }
 
 func (s *session) introduce(ctx context.Context, hello nodelink.Hello) {

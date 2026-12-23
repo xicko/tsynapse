@@ -34,6 +34,7 @@ type Node struct {
 	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`
 	Trust          *NodeTrust              `json:"trust,omitempty" doc:"Who allowed what on this node, and whether the caller may change it"`
 	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
+	Update         *NodeUpdate             `json:"update,omitempty" doc:"How this node follows the version of the hub. Absent when the hub has no programs to give out"`
 	LeftTailnet    bool                    `json:"leftTailnet,omitempty" doc:"The device of this node is no longer on the tailnet. It comes back under the same id or not at all"`
 	Connected      bool                    `json:"connected"`
 	ConnectedAt    time.Time               `json:"connectedAt"`
@@ -67,6 +68,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("allow-node", http.MethodPut, "/nodes/{nodeId}/trust/{capability}", tag, "Let the hub use a capability that a computer offers", http.StatusNoContent), s.allow)
 	huma.Register(api, core.Operation("withdraw-node", http.MethodDelete, "/nodes/{nodeId}/trust/{capability}", tag, "Take back what was allowed in the app", http.StatusNoContent), s.withdraw)
 	huma.Register(api, core.Operation("remove-node", http.MethodDelete, "/nodes/{nodeId}", tag, "Take a computer that is not connected off the list, until it links again", http.StatusNoContent), s.remove)
+	huma.Register(api, core.Operation("follow-node", http.MethodPut, "/nodes/{nodeId}/updates", tag, "Choose whether a computer follows the hub to its version by itself", http.StatusNoContent), s.follow)
 	huma.Register(api, core.Operation("prove-hub", http.MethodGet, hubproof.Path, tag, "Prove to a computer that this is still its hub, also on a new server", http.StatusOK), s.prove)
 	sockets.Get("/nodes/link", s.accept)
 }
@@ -107,6 +109,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		return nil, fmt.Errorf("list nodes: %w", err)
 	}
 	linked := s.registry.NodeIDs()
+	release := s.release()
 	items := make([]Node, 0, len(rows))
 	for _, row := range rows {
 		name := strings.ToLower(row.Name)
@@ -125,6 +128,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		node.Connected = slices.Contains(linked, row.ID)
 		_, isKnown := names[row.ID]
 		node.LeftTailnet = !node.Connected && !isKnown && len(names) > 0
+		node.Update = updateOf(row, release, node.Connected, time.Now())
 		if s.rivals.fight(row.ID, time.Now()) {
 			node.Problem = rivalsProblem
 		}

@@ -41,8 +41,7 @@ type Dependencies struct {
 	Settings Settings
 	Audit    Audit
 	Backups  Backups
-	Phones   Phones
-	AppNames AppNames
+	Releases Releases
 	Logger   *slog.Logger
 	Now      func() time.Time
 }
@@ -159,6 +158,10 @@ const (
 
 type Audit interface {
 	Record(ctx context.Context, action, target string, outcome Outcome) error
+}
+
+type Releases interface {
+	Release() string
 }
 
 type Backups interface {

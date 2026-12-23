@@ -101,7 +101,11 @@ func (s *Service) tell(ctx context.Context, nodeID string, used []nodelink.Capab
 }
 
 func (s *Service) handlers(session *session) map[string]nodelink.Handler {
-	handlers := map[string]nodelink.Handler{nodelink.MethodHello: session.hello, nodelink.MethodOffer: session.offer}
+	handlers := map[string]nodelink.Handler{
+		nodelink.MethodHello:  session.hello,
+		nodelink.MethodOffer:  session.offer,
+		nodelink.MethodUpdate: session.update,
+	}
 	for _, module := range s.modules {
 		for method, handle := range module.LinkHandlers(session.caller.DeviceID) {
 			handlers[method] = session.guarded(method, handle)

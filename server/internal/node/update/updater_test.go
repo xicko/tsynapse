@@ -128,7 +128,7 @@ func TestAnUpdateCanBeSwitchedOff(t *testing.T) {
 		"on the hub":       {false, nodelink.HubRelease{Version: newRelease, Hold: true}, nodelink.UpdateNone},
 		"by an older hub":  {false, nodelink.HubRelease{}, nodelink.UpdateNone},
 		"by the same hub":  {false, nodelink.HubRelease{Version: oldRelease}, nodelink.UpdateNone},
-		"off and the same": {true, nodelink.HubRelease{Version: oldRelease}, nodelink.UpdateNone},
+		"off and the same": {true, nodelink.HubRelease{Version: oldRelease}, nodelink.UpdateOff},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

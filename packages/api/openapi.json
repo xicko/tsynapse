@@ -1544,6 +1544,19 @@
         ],
         "type": "object"
       },
+      "FollowInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "automatic": {
+            "description": "Whether the computer follows the hub to its version when nothing runs there",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "automatic"
+        ],
+        "type": "object"
+      },
       "FoundADBPort": {
         "additionalProperties": false,
         "properties": {
@@ -2361,6 +2374,10 @@
             },
             "type": "array"
           },
+          "update": {
+            "$ref": "#/components/schemas/NodeUpdate",
+            "description": "How this node follows the version of the hub. Absent when the hub has no programs to give out"
+          },
           "version": {
             "type": "string"
           },
@@ -2422,6 +2439,35 @@
         "required": [
           "mayAllow",
           "given"
+        ],
+        "type": "object"
+      },
+      "NodeUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "automatic": {
+            "description": "Whether it follows the hub by itself. Absent when that cannot be chosen here",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "What it waits for or why it failed, for a person to read",
+            "type": "string"
+          },
+          "state": {
+            "description": "waiting until nothing runs there or until it is connected, manual when a person has to install the version there",
+            "enum": [
+              "current",
+              "waiting",
+              "updating",
+              "failed",
+              "manual",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
         ],
         "type": "object"
       },
@@ -7287,6 +7333,51 @@
           }
         },
         "summary": "Let the hub use a capability that a computer offers",
+        "tags": [
+          "nodes"
+        ]
+      }
+    },
+    "/nodes/{nodeId}/updates": {
+      "put": {
+        "operationId": "follow-node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose whether a computer follows the hub to its version by itself",
         "tags": [
           "nodes"
         ]
