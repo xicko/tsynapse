@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { formatBytes, percentOf, spanBetween } from '../file-facts';
-import type { Transfer, TransferRecord } from './transfer';
+import type { Transfer, TransferRecord, UploadRecord } from './transfer';
 
 function progressOf({ doneBytes, sizeBytes }: TransferRecord): string {
   return `${formatBytes(doneBytes)} of ${formatBytes(sizeBytes)}`;
@@ -13,6 +13,22 @@ function keptUntil(record: TransferRecord, now: number): string {
   return time > now ? ` The hub keeps it for ${spanBetween(now, time)}.` : '';
 }
 
+function recipientOf(record: TransferRecord): string {
+  return (record.kind === 'upload' && record.recipientName) || 'the computer';
+}
+
+function describeMovement(record: TransferRecord): string {
+  if (record.kind === 'download') return 'Downloading';
+  if (record.way === 'direct') return `Sending straight to ${recipientOf(record)}`;
+  return record.recipientId ? `Uploading to the hub for ${recipientOf(record)}` : 'Uploading';
+}
+
+export function describeArrival(record: UploadRecord): string {
+  const name = recipientOf(record);
+  if (record.way === 'direct') return `Arrived on ${name}. It went straight there.`;
+  return `On the hub, because ${name} could not be reached directly. ${name} takes it from there.`;
+}
+
 export function describeTransfer({ record, phase }: Transfer, now: number): string {
   const uploading = record.kind === 'upload';
   switch (phase.name) {
@@ -22,8 +38,10 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
       const percent = percentOf(phase.bytes, record.sizeBytes);
       return `${uploading ? 'Reading the file' : 'Checking the download'}, ${percent}%`;
     }
+    case 'connecting':
+      return `Connecting to ${recipientOf(record)}`;
     case 'moving':
-      return `${uploading ? 'Uploading' : 'Downloading'}, ${progressOf(record)}`;
+      return `${describeMovement(record)}, ${progressOf(record)}`;
     case 'waiting':
       return `Waiting for the hub at ${progressOf(record)}. It goes on by itself.`;
     case 'paused':
@@ -37,7 +55,7 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
     case 'stopped':
       return phase.problem;
     case 'finished':
-      return 'Downloaded to this device';
+      return uploading ? describeArrival(record) : 'Downloaded to this device';
   }
 }
 

@@ -1,0 +1,166 @@
+import type { Node } from '@tsynapse/api';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { installFakeHub, problem } from '@/testing/fake-hub';
+import { createDevice } from '@/testing/device-fixture';
+import { renderWithHub } from '@/testing/render-with-hub';
+
+import { FilesScreen } from './files-screen';
+import { contentOf } from './testing/content';
+import { resetFileSystem } from './testing/engine-harness';
+import { FakeComputer } from './testing/fake-computer';
+import { FakeFiles } from './testing/fake-files';
+import { nextPick } from './testing/fake-picker';
+
+jest.mock('expo-document-picker', () => jest.requireActual<object>('./testing/fake-picker'));
+jest.mock('./on-device/native-digest', () => jest.requireActual<object>('./testing/fake-digest'));
+
+const hub = installFakeHub();
+let files: FakeFiles;
+let computer: FakeComputer;
+
+function nodeOf(id: string, changes: Partial<Node> = {}): Node {
+  return {
+    id,
+    name: `${id}.example.test`,
+    displayName: id,
+    os: 'linux',
+    arch: 'amd64',
+    version: '1',
+    connected: true,
+    connectedAt: '2026-01-02T03:04:05Z',
+    capabilities: ['files'],
+    withheldCapabilities: [],
+    ...changes,
+  };
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  resetFileSystem();
+  files = new FakeFiles(hub);
+  computer = new FakeComputer(hub);
+  hub.answer('get', '/me', {
+    login: 'someone@example.com',
+    displayName: 'Someone',
+    deviceId: 'phone',
+    deviceName: 'phone.example.test',
+  });
+  hub.answer('get', '/devices', { items: [createDevice({ id: 'desk' })] });
+  hub.answer('get', '/nodes', {
+    items: [
+      nodeOf('desk'),
+      nodeOf('attic', { connected: false }),
+      nodeOf('server', { capabilities: ['wake'] }),
+      nodeOf('phone'),
+    ],
+  });
+});
+
+afterEach(() => jest.useRealTimers());
+
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+
+async function openWith(name: string, content = contentOf(100)) {
+  renderWithHub(hub, <FilesScreen />);
+  await screen.findByText('No files yet');
+  press('Upload files');
+  await screen.findByText('Choose files');
+  nextPick(name, content);
+  press('Choose files');
+  await screen.findByText(name);
+}
+
+test('offers every other computer that receives files', async () => {
+  await openWith('film.mp4');
+  expect(await screen.findByLabelText('Send to')).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Every device' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'desk' })).not.toBeChecked();
+  expect(screen.getByRole('radio', { name: 'attic' })).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: 'server' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'phone' })).toBeNull();
+});
+
+test('is not there when no computer receives files', async () => {
+  hub.answer('get', '/nodes', { items: [nodeOf('phone'), nodeOf('server', { capabilities: [] })] });
+  await openWith('film.mp4');
+  await waitFor(() => expect(hub.countOf('get', '/nodes')).toBe(1));
+  expect(screen.getByLabelText('Delete from the hub after')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Send to')).toBeNull();
+});
+
+test('sends straight to the chosen computer, says so and can be dismissed', async () => {
+  files.availableBytes = 10;
+  await openWith('film.mp4');
+  expect(await screen.findByText(/and the hub has 10 B free/)).toBeOnTheScreen();
+  await screen.findByLabelText('Send to');
+  choose('desk');
+  expect(
+    screen.getByText('It goes straight to desk, or through the hub if that fails.'),
+  ).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(
+    screen.getByLabelText('If it goes through the hub, delete it there after'),
+  ).toBeOnTheScreen();
+  press('Send');
+  expect(await screen.findByText('Arrived on desk. It went straight there.')).toBeOnTheScreen();
+  expect(screen.getByText('Sent straight to desk')).toBeOnTheScreen();
+  expect(computer.stored).toHaveLength(1);
+  expect(files.uploads.size).toBe(0);
+  expect(screen.queryByRole('button', { name: /^Open or share/ })).toBeNull();
+  press('Dismiss film.mp4');
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Dismiss film.mp4' })).not.toBeOnTheScreen(),
+  );
+});
+
+test('says when the file had to take the hub', async () => {
+  computer.beforeIntroduction = () => problem(503);
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('desk');
+  press('Send');
+  expect(await screen.findByText(/^On the hub, because desk could not be/)).toBeOnTheScreen();
+  expect(screen.getByText('Uploaded for desk')).toBeOnTheScreen();
+  expect(files.onlyUpload().wanted.recipientId).toBe('desk');
+});
+
+test('says that a computer is away, and checks the room on the hub for it', async () => {
+  files.availableBytes = 10;
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  expect(screen.getByText(/^attic is not connected\. The hub keeps the file/)).toBeOnTheScreen();
+  expect(screen.getByText(/and the hub has 10 B free/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+});
+
+describe('a file for one computer', () => {
+  const recipientId = 'desk';
+
+  test.each([
+    ['waiting', {}, 'desk takes it as soon as it is connected.'],
+    [
+      'not taken yet',
+      { deliveryProblem: 'it has no room for this file' },
+      'desk could not take it: it has no room for this file. It tries again by itself.',
+    ],
+    ['delivered', { deliveredAt: '2026-01-02T03:04:05Z' }, /^desk has it since /],
+  ])('is shown as %s', async (state, details, explanation) => {
+    files.store('film.mp4', contentOf(100), { recipientId, ...details });
+    renderWithHub(hub, <FilesScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: new RegExp(`For desk, ${state}$`) }));
+    expect(await screen.findByText(explanation)).toBeOnTheScreen();
+  });
+
+  test('changes on the screen when the computer took it', async () => {
+    const file = files.store('film.mp4', contentOf(100), { recipientId });
+    renderWithHub(hub, <FilesScreen />);
+    await screen.findByText('For desk, waiting');
+    await hub.connect();
+    files.files.set(file.id, { ...file, deliveredAt: '2026-01-02T03:04:05Z' });
+    hub.publish({ type: 'file.updated', data: { fileId: file.id } });
+    expect(await screen.findByText('For desk, delivered')).toBeOnTheScreen();
+  });
+});

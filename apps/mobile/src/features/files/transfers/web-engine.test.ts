@@ -79,7 +79,7 @@ test('after a reload the same file continues at the offset the hub reports', asy
   await until(inPhase(engine, 'none'));
   expect(files.chunks[0]?.offset).toBe(20_000);
   expect(files.onlyUpload().content).toEqual(content);
-  expect(told.uploaded).toHaveBeenCalledWith('holiday.mp4');
+  expect(told.uploaded).toHaveBeenCalledWith(expect.objectContaining({ name: 'holiday.mp4' }));
 });
 
 test.each([
@@ -118,7 +118,7 @@ test('a different file is refused also when the hub already dropped the upload',
   engine.resume(onlyTransfer(engine).record.id);
   await until(inPhase(engine, 'none'));
   expect(files.onlyUpload().content).toEqual(content);
-  expect(told.uploaded).toHaveBeenCalledWith('holiday.mp4');
+  expect(told.uploaded).toHaveBeenCalledWith(expect.objectContaining({ name: 'holiday.mp4' }));
 });
 
 test('a check of the file that was interrupted is made again', async () => {

@@ -86,6 +86,7 @@ function untilAborted(signal: AbortSignal | null | undefined): Promise<never> {
 export class FakeHub {
   readonly url = 'http://hub.test:7420';
   readonly requests: FakeRequest[] = [];
+  readonly computers = new Map<string, FakeHub>();
   reachable = true;
   private routes: Route[] = [];
   private unanswered = new Set<Request>();
@@ -125,6 +126,8 @@ export class FakeHub {
   }
 
   readonly fetch = async (request: Request, init?: RequestInit): Promise<Response> => {
+    const computer = this.computers.get(new URL(request.url).origin);
+    if (computer) return computer.fetch(request, init);
     const { unanswered } = this;
     unanswered.add(request);
     try {
@@ -147,6 +150,7 @@ export class FakeHub {
 
   reset() {
     this.routes = [];
+    this.computers.clear();
     this.requests.length = 0;
     this.unanswered = new Set();
     this.reachable = true;

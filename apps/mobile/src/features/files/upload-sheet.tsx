@@ -17,7 +17,9 @@ import { useFileSpace } from './files-queries';
 import { KeepFor, usualKeepSeconds } from './keep-for';
 import { chooseFiles } from './on-device/sources';
 import type { ChosenFile } from './on-device/types';
+import { goesStraight, SendTo } from './send-to';
 import { useTransferEngine } from './transfers/use-transfers';
+import { useComputers } from './use-computers';
 
 const sheetId = 'upload-sheet';
 const largestFile = 64 * 1024 ** 3;
@@ -29,12 +31,13 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-function useRoomProblem(files: readonly ChosenFile[]): string | undefined {
+function useRoomProblem(files: readonly ChosenFile[], straight: boolean): string | undefined {
   const { data: space } = useFileSpace();
   const tooLarge = files.find(({ sizeBytes }) => sizeBytes > largestFile);
   if (tooLarge) {
-    return `The hub takes files up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
+    return `A file can have up to ${formatBytes(largestFile)}. "${tooLarge.name}" is larger.`;
   }
+  if (straight) return undefined;
   const needed = files.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
   if (!space || needed <= space.availableBytes) return undefined;
   return `This needs ${formatBytes(needed)}, and the hub has ${formatBytes(space.availableBytes)} free.`;
@@ -119,7 +122,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const chosen = useChosenFiles(payload ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
-  const roomProblem = useRoomProblem(files);
+  const computers = useComputers();
+  const [computerId, setComputerId] = useState<string>();
+  const computer = computers.find(({ id }) => id === computerId);
+  const straight = goesStraight(computer);
+  const roomProblem = useRoomProblem(files, straight);
   const problem = roomProblem ?? chosen.problem;
   const ready = files.length > 0 && !opening && !roomProblem;
 
@@ -127,7 +134,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
     chosen.send();
     void SheetManager.hide(sheetId);
     for (const file of files) {
-      engine.upload(file, keepSeconds).catch(() => {
+      engine.upload(file, keepSeconds, computer).catch(() => {
         showToast({ title: 'This file could not be opened', message: file.name, tone: 'error' });
       });
     }
@@ -160,7 +167,20 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               small={files.length > 0}
               onPress={() => void chosen.choose()}
             />
-            {files.length > 0 ? <KeepFor value={keepSeconds} onChange={setKeepSeconds} /> : null}
+            {files.length > 0 ? (
+              <>
+                <SendTo computers={computers} selected={computer} onSelect={setComputerId} />
+                <KeepFor
+                  label={
+                    straight
+                      ? 'If it goes through the hub, delete it there after'
+                      : 'Delete from the hub after'
+                  }
+                  value={keepSeconds}
+                  onChange={setKeepSeconds}
+                />
+              </>
+            ) : null}
             {problem ? (
               <Text role="alert" fontSize="$3" color="$red9">
                 {problem}
@@ -177,7 +197,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 opacity={ready ? 1 : 0.5}
                 onPress={upload}
               >
-                Upload
+                {computer ? 'Send' : 'Upload'}
               </Button>
             </XStack>
           </YStack>

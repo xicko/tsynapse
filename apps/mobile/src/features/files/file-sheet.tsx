@@ -13,7 +13,7 @@ import { Button, Spinner, Text, YStack } from 'tamagui';
 import { failureMessage } from '@/hub/failure';
 import { useProblem } from '@/queries/use-problem';
 
-import { exactTime, formatBytes, timeAgo, timeUntil } from './file-facts';
+import { deliveryDetails, exactTime, formatBytes, timeAgo, timeUntil } from './file-facts';
 import { FileRow } from './file-row';
 import { useBrowserDownload, useDeleteFile, useDeviceName, useFile } from './files-queries';
 import { downloadStore } from './on-device/downloads';
@@ -144,6 +144,7 @@ function DeleteButton({ file }: { readonly file: HubFile }) {
 function FileDetails({ file }: { readonly file: HubFile }) {
   const now = useNow();
   const deviceName = useDeviceName(file.deviceId);
+  const delivery = deliveryDetails(file, useDeviceName(file.recipientId), now);
   const { name, mediaType, sizeBytes, sha256, createdAt } = file;
   const { expiresAt } = file;
   const expires = expiresAt && `${exactTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
@@ -156,6 +157,7 @@ function FileDetails({ file }: { readonly file: HubFile }) {
       </YStack>
       <Fact label="Type" value={mediaType} />
       <Fact label="From" value={deviceName} />
+      <Fact label="Delivery" value={delivery} />
       <Fact label="Added" value={`${exactTime(createdAt, now)} (${timeAgo(createdAt, now)})`} />
       <Fact label="Expires" value={expires} />
       <Fact label="SHA-256" value={sha256} />

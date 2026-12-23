@@ -4,6 +4,7 @@ import { throwIfAborted } from '../on-device/aborted';
 import { openUpload } from './open-upload';
 import { untilAnswered, type Patience } from './patience';
 import { isConflict, isRefusal } from './problems';
+import { cancelDirect } from './send-direct';
 import { mayBeOnHub, type UploadRecord } from './transfer';
 
 type DiscardUpload = {
@@ -15,7 +16,7 @@ type DiscardUpload = {
 
 export async function discardUpload(options: DiscardUpload): Promise<'discarded' | 'too-late'> {
   const { api, record, signal, patience } = options;
-  if (!mayBeOnHub(record)) return 'discarded';
+  if (!mayBeOnHub(record)) return cancelDirect({ api, signal, record: () => record });
   const answered = <Result>(ask: () => Promise<Result>) =>
     untilAnswered(ask, { signal, patience, isWorthRepeating: (error) => !isRefusal(error) });
   try {

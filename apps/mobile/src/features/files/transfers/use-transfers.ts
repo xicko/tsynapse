@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 import { useHub } from '@/hub/hub-session';
 
 import { fileKeys } from '../keys';
-import type { Transfer } from './transfer';
+import type { Transfer, UploadRecord } from './transfer';
 import { createTransferEngine, downloadIdOf, type TransferEngine } from './transfer-engine';
 
 type HubAccess = {
@@ -17,6 +17,11 @@ type HubAccess = {
 
 const engines = new WeakMap<Api, TransferEngine>();
 
+function arrivalTitle({ recipientName, way }: UploadRecord): string {
+  if (!recipientName) return 'File uploaded';
+  return way === 'direct' ? `Sent straight to ${recipientName}` : `Uploaded for ${recipientName}`;
+}
+
 function createEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
   const refreshFiles = () => {
     void queryClient.invalidateQueries({ queryKey: fileKeys.lists });
@@ -25,9 +30,9 @@ function createEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
   return createTransferEngine({
     api,
     hubUrl,
-    onUploaded: (name) => {
+    onUploaded: (upload) => {
       refreshFiles();
-      showToast({ title: 'File uploaded', message: name });
+      showToast({ title: arrivalTitle(upload), message: upload.name });
     },
     onDownloaded: (name) => showToast({ title: 'Download finished', message: name }),
     onTooLateToCancel: (name) => {

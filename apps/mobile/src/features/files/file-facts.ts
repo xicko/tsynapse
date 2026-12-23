@@ -47,6 +47,28 @@ export function expiryOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number)
   return expiresAt && `Expires ${timeUntil(expiresAt, now)}`;
 }
 
+type Delivery = Pick<HubFile, 'recipientId' | 'deliveredAt' | 'deliveryProblem'>;
+
+export function deliveryOf(file: Delivery, recipientName: string | undefined) {
+  if (!file.recipientId) return undefined;
+  const target = `For ${recipientName ?? 'one computer'}`;
+  if (file.deliveredAt) return `${target}, delivered`;
+  return file.deliveryProblem ? `${target}, not taken yet` : `${target}, waiting`;
+}
+
+export function deliveryDetails(file: Delivery, recipientName: string | undefined, now: number) {
+  if (!file.recipientId) return undefined;
+  const { deliveredAt, deliveryProblem } = file;
+  const name = recipientName ?? 'The computer';
+  if (deliveredAt) {
+    return `${name} has it since ${exactTime(deliveredAt, now)} (${timeAgo(deliveredAt, now)})`;
+  }
+  if (deliveryProblem) {
+    return `${name} could not take it: ${deliveryProblem}. It tries again by itself.`;
+  }
+  return `${name} takes it as soon as it is connected.`;
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 export function exactTime(at: string, now: number): string {

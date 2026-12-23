@@ -16,6 +16,8 @@ type CommonRecord = {
   readonly stop?: Stop | undefined;
 };
 
+export type Recipient = { readonly id: string; readonly name: string };
+
 export type UploadRecord = CommonRecord & {
   readonly kind: 'upload';
   readonly mediaType?: string | undefined;
@@ -26,6 +28,10 @@ export type UploadRecord = CommonRecord & {
   readonly unchecked?: boolean | undefined;
   readonly idempotencyKey?: string | undefined;
   readonly cancelled?: boolean | undefined;
+  readonly recipientId?: string | undefined;
+  readonly recipientName?: string | undefined;
+  readonly directKey?: string | undefined;
+  readonly way?: 'direct' | 'hub' | undefined;
 };
 
 export type DownloadRecord = CommonRecord & {
@@ -41,6 +47,7 @@ export type TransferRecord = UploadRecord | DownloadRecord;
 export type Phase =
   | { readonly name: 'queued' }
   | { readonly name: 'checking'; readonly bytes: number }
+  | { readonly name: 'connecting' }
   | { readonly name: 'moving' }
   | { readonly name: 'waiting' }
   | { readonly name: 'paused' }
@@ -56,6 +63,7 @@ export type Transfer = {
 const runningPhases: ReadonlySet<Phase['name']> = new Set([
   'queued',
   'checking',
+  'connecting',
   'moving',
   'waiting',
 ]);
@@ -67,6 +75,14 @@ export function newId(kind: 'upload' | 'request'): string {
 
 export function mayBeOnHub({ uploadId, idempotencyKey }: UploadRecord): boolean {
   return (uploadId ?? idempotencyKey) !== undefined;
+}
+
+export function mayHaveArrived(record: UploadRecord): boolean {
+  return mayBeOnHub(record) || record.directKey !== undefined;
+}
+
+export function isSent({ record, phase }: Transfer): boolean {
+  return record.kind === 'upload' && phase.name === 'finished';
 }
 
 export function isRunning({ phase }: Transfer): boolean {

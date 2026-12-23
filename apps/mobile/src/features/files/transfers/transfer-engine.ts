@@ -10,12 +10,14 @@ import { fetchDownload } from './fetch-download';
 import { createAlarm, createPatience } from './patience';
 import { downloadStop, FileNeededError, isGone, isMismatch, uploadStop } from './problems';
 import { forgetTransfer, savedTransfers, saveTransfer } from './saved-transfers';
-import { sendUpload } from './send-upload';
+import { sendFile } from './send-file';
 import {
-  mayBeOnHub,
+  isSent,
+  mayHaveArrived,
   newId,
   type DownloadRecord,
   type Phase,
+  type Recipient,
   type Transfer,
   type TransferRecord,
   type UploadRecord,
@@ -24,7 +26,13 @@ import { createTurns } from './turns';
 
 const atTheSameTime = 2;
 const forgottenAfter = 7 * 24 * 60 * 60 * 1_000;
-const fromTheStart = { uploadId: undefined, idempotencyKey: undefined, doneBytes: 0 } as const;
+const fromTheStart = {
+  uploadId: undefined,
+  idempotencyKey: undefined,
+  directKey: undefined,
+  way: undefined,
+  doneBytes: 0,
+} as const;
 
 export type DownloadableFile = Pick<
   DownloadRecord,
@@ -34,7 +42,7 @@ export type DownloadableFile = Pick<
 type EngineOptions = {
   readonly api: Api;
   readonly hubUrl: string;
-  readonly onUploaded: (name: string) => void;
+  readonly onUploaded: (upload: UploadRecord) => void;
   readonly onDownloaded: (name: string) => void;
   readonly onTooLateToCancel: (name: string) => void;
 };
@@ -44,7 +52,7 @@ export type TransferEngine = {
   readonly start: () => void;
   readonly stop: () => void;
   readonly wake: () => void;
-  readonly upload: (file: ChosenFile, keepSeconds?: number) => Promise<void>;
+  readonly upload: (file: ChosenFile, keepSeconds?: number, recipient?: Recipient) => Promise<void>;
   readonly download: (file: DownloadableFile) => void;
   readonly pause: (transferId: string) => void;
   readonly resume: (transferId: string) => void;
@@ -126,10 +134,11 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   }
 
   async function runUpload(job: Job, record: UploadRecord, signal: AbortSignal) {
-    const { id, name } = record;
-    await sendUpload({
+    const { id, recipientId } = record;
+    await sendFile({
       api,
       signal,
+      alarm,
       source: findSource(id),
       patience: createPatience({ alarm, signal, onWaiting: () => show(job, { name: 'waiting' }) }),
       record: () => job.transfer.record as UploadRecord,
@@ -139,9 +148,15 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       },
     });
     if (isCancelled(job.transfer)) return;
-    forget(job);
+    const sent = job.transfer.record as UploadRecord;
+    if (recipientId === undefined) {
+      forget(job);
+    } else {
+      show(job, { name: 'finished' });
+      forgetTransfer(id);
+    }
     dropSource(id);
-    onUploaded(name);
+    onUploaded(sent);
   }
 
   async function runDownload(job: Job, record: DownloadRecord, signal: AbortSignal) {
@@ -168,7 +183,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     if (error instanceof UnreadableFileError) {
       dropSource(record.id);
       save(job, { ...fromTheStart, sha256: undefined });
-      if (mayBeOnHub(record)) run(add({ ...record, id: newId('upload'), cancelled: true }));
+      if (mayHaveArrived(record)) run(add({ ...record, id: newId('upload'), cancelled: true }));
     }
   }
 
@@ -222,6 +237,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
 
   function restore(job: Job) {
     const { record } = job.transfer;
+    if (isSent(job.transfer)) return;
     if (isCancelled(job.transfer)) {
       run(job);
     } else if (record.kind === 'download' && record.finished) {
@@ -283,12 +299,14 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       if (claims) void adopt();
     },
 
-    upload: async (file, keepSeconds) => {
+    upload: async (file, keepSeconds, recipient) => {
       const id = newId('upload');
       await file.keep(id);
       const { name, mediaType, sizeBytes } = file;
       const place = { id, hubUrl, startedAt: Date.now(), paused: false, doneBytes: 0 };
-      run(add({ kind: 'upload', ...place, name, mediaType, sizeBytes, keepSeconds }));
+      const sent = { name, mediaType, sizeBytes, keepSeconds };
+      const to = recipient && { recipientId: recipient.id, recipientName: recipient.name };
+      run(add({ kind: 'upload', ...place, ...sent, ...to }));
     },
 
     download: ({ id: fileId, name, mediaType, sizeBytes, sha256 }) => {
@@ -324,7 +342,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         file.discard();
         return;
       }
-      const continues = mayBeOnHub(record);
+      const continues = mayHaveArrived(record);
       if (continues && file.sizeBytes !== record.sizeBytes) {
         file.discard();
         show(job, { name: 'needs-file', problem: 'That is a different file.' });
@@ -343,6 +361,10 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     cancel: async (transferId) => {
       const job = shownJob(transferId);
       if (!job) return;
+      if (isSent(job.transfer)) {
+        forget(job);
+        return;
+      }
       if (job.transfer.record.kind === 'upload') {
         save(job, { cancelled: true });
         run(job);

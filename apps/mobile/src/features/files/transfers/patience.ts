@@ -5,6 +5,7 @@ import { throwIfAborted } from '../on-device/aborted';
 const firstDelay = 1_000;
 const longestDelay = 30_000;
 const mostRefusals = 8;
+const mostShortFailures = 3;
 
 export type Alarm = {
   readonly ring: () => void;
@@ -61,6 +62,23 @@ export function createPatience({ alarm, signal, onWaiting }: PatienceOptions): P
       onWaiting();
       const delay = Math.min(longestDelay, firstDelay * 2 ** (failures - 1));
       await alarm.sleep(delay * (0.5 + Math.random() / 2), signal);
+      return true;
+    },
+  };
+}
+
+type ShortPatienceOptions = Pick<PatienceOptions, 'alarm' | 'signal'>;
+
+export function createShortPatience({ alarm, signal }: ShortPatienceOptions): Patience {
+  let failures = 0;
+  return {
+    progressed: () => {
+      failures = 0;
+    },
+    canWaitAfter: async () => {
+      failures += 1;
+      if (failures >= mostShortFailures) return false;
+      await alarm.sleep(firstDelay * failures, signal);
       return true;
     },
   };

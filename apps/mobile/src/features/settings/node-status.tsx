@@ -10,7 +10,7 @@ const capabilityNames: Readonly<Record<string, string>> = {
   adb: 'phone control over adb',
   terminal: 'shell',
   agent: 'agents',
-  notifications: 'its notifications',
+  files: 'receiving files',
 };
 
 type Lack = NodeReport['missing'][number];

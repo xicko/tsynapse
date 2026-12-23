@@ -18,15 +18,16 @@ export type KeepSeconds = number | undefined;
 export const usualKeepSeconds: KeepSeconds = Platform.OS === 'web' ? undefined : 3 * day;
 
 type KeepForProps = {
+  readonly label: string;
   readonly value: KeepSeconds;
   readonly onChange: (seconds: KeepSeconds) => void;
 };
 
-export function KeepFor({ value, onChange }: KeepForProps) {
+export function KeepFor({ label: question, value, onChange }: KeepForProps) {
   return (
-    <YStack gap="$2" role="radiogroup" aria-label="Delete from the hub after">
+    <YStack gap="$2" role="radiogroup" aria-label={question}>
       <Text fontSize="$3" color="$color9">
-        Delete from the hub after
+        {question}
       </Text>
       <XStack flexWrap="wrap" gap="$2">
         {choices.map(({ label, seconds }) => (

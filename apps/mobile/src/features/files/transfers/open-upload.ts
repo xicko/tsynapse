@@ -9,6 +9,7 @@ const mediaTypeShape = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 
 export function openUpload(api: Api, record: UploadRecord) {
   const { name, sizeBytes, sha256, mediaType = '', keepSeconds, idempotencyKey } = record;
+  const { recipientId } = record;
   return unwrap(
     api.POST('/uploads', {
       params: { header: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {} },
@@ -18,6 +19,7 @@ export function openUpload(api: Api, record: UploadRecord) {
         mediaType: mediaTypeShape.test(mediaType) ? mediaType : anyMediaType,
         ...(sha256 ? { sha256 } : {}),
         ...(keepSeconds ? { keepSeconds } : {}),
+        ...(recipientId ? { recipientId } : {}),
       },
     }),
   );

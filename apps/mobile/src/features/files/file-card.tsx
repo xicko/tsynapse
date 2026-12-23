@@ -3,8 +3,9 @@ import { Pressable } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
-import { exactTime, expiryOf, formatBytes, timeAgo } from './file-facts';
+import { deliveryOf, exactTime, expiryOf, formatBytes, timeAgo } from './file-facts';
 import { FileBadge } from './file-badge';
+import { useDeviceName } from './files-queries';
 
 const fill = { flexGrow: 1 } as const;
 
@@ -18,11 +19,12 @@ export function FileCard({ file, now }: FileCardProps) {
   const expiry = expiryOf(file, now);
   const size = formatBytes(sizeBytes);
   const added = timeAgo(createdAt, now);
+  const delivery = deliveryOf(file, useDeviceName(file.recipientId));
   return (
     <Pressable
       style={fill}
       role="button"
-      aria-label={[name, size, added, expiry].filter(Boolean).join(', ')}
+      aria-label={[name, size, added, expiry, delivery].filter(Boolean).join(', ')}
       onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: id } })}
     >
       {({ pressed }) => (
@@ -42,6 +44,11 @@ export function FileCard({ file, now }: FileCardProps) {
             {expiry ? (
               <Text text="left" fontSize="$2" fontWeight="500" color="$red9">
                 {expiry}
+              </Text>
+            ) : null}
+            {delivery ? (
+              <Text text="left" fontSize="$2" fontWeight="500" numberOfLines={2}>
+                {delivery}
               </Text>
             ) : null}
             <Text text="left" fontSize="$3" color="$color9" numberOfLines={1}>

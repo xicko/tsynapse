@@ -6,7 +6,7 @@ import { FileRow } from '../file-row';
 import { chooseFiles } from '../on-device/sources';
 import { ProgressBar } from '../progress-bar';
 import { DownloadActions } from './download-actions';
-import { isRunning, type Remedy, type Transfer } from './transfer';
+import { isRunning, isSent, type Remedy, type Transfer } from './transfer';
 import type { TransferEngine } from './transfer-engine';
 import { describeTransfer, shownPercent } from './transfer-text';
 import { useTransferEngine } from './use-transfers';
@@ -34,7 +34,8 @@ function removalQuestion({ record, phase }: Transfer) {
 
 async function remove(engine: TransferEngine, transfer: Transfer) {
   const { record } = transfer;
-  if (record.doneBytes > 0 && !(await confirm(removalQuestion(transfer)))) return;
+  const asks = record.doneBytes > 0 && !isSent(transfer);
+  if (asks && !(await confirm(removalQuestion(transfer)))) return;
   await engine.cancel(record.id);
 }
 
@@ -133,7 +134,7 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
             width={44}
             p={0}
             icon={X}
-            aria-label={`Remove ${record.name}`}
+            aria-label={`${isSent(transfer) ? 'Dismiss' : 'Remove'} ${record.name}`}
             onPress={() => void remove(engine, transfer)}
           />
         </XStack>
@@ -145,7 +146,9 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
           quiet={phase.name !== 'moving'}
         />
       ) : null}
-      {phase.name === 'finished' ? <DownloadActions transfer={transfer} /> : null}
+      {phase.name === 'finished' && record.kind === 'download' ? (
+        <DownloadActions transfer={transfer} />
+      ) : null}
       <RemedyButton transfer={transfer} />
     </Card>
   );
