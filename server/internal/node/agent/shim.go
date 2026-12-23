@@ -29,7 +29,7 @@ func behindShim(program string) (string, []string, error) {
 	if extension != ".cmd" && extension != ".bat" {
 		return program, nil, nil
 	}
-	file, err := os.Open(program)
+	file, err := os.DirFS(filepath.Dir(program)).Open(filepath.Base(program))
 	if err != nil {
 		return "", nil, fmt.Errorf("read %s: %w", filepath.Base(program), err)
 	}
@@ -66,7 +66,11 @@ func commandFor(ctx context.Context, program string, arguments []string) (*exec.
 	if err != nil {
 		return nil, err
 	}
-	command := exec.CommandContext(ctx, started)
-	command.Args = slices.Concat(command.Args, leading, arguments)
-	return command, nil
+	return newCommand(ctx, started, slices.Concat(leading, arguments)), nil
+}
+
+func newCommand(ctx context.Context, program string, arguments []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, program)
+	command.Args = append(command.Args, arguments...)
+	return command
 }

@@ -76,7 +76,12 @@ func splitPrefix(prefix string) (folder, start string) {
 }
 
 func matchingFolders(ctx context.Context, folder, start string) (names []string, complete bool) {
-	opened, err := os.Open(folder)
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, true
+	}
+	defer func() { _ = root.Close() }()
+	opened, err := root.Open(".")
 	if err != nil {
 		return nil, true
 	}

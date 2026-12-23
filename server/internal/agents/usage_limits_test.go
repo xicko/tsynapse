@@ -11,8 +11,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func limited(number, run int64, state string, until time.Time) nodelink.AgentEvent {
-	return nodelink.AgentEvent{Number: number, Run: run, Kind: "state", State: state, Detail: limitNote, WaitsUntil: &until}
+func limited(number int64, state string, until time.Time) nodelink.AgentEvent {
+	return nodelink.AgentEvent{Number: number, Run: 1, Kind: "state", State: state, Detail: limitNote, WaitsUntil: &until}
 }
 
 func (b *bench) sends() []nodelink.AgentSend {
@@ -39,7 +39,7 @@ func TestAnAgentThatWaitsByItselfIsOnlyShown(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	id, resets := b.work(), b.reset()
-	b.deliver(id, limited(4, 1, stateWorking, resets))
+	b.deliver(id, limited(4, stateWorking, resets))
 	b.wantWait(id, stateWorking, resets)
 	b.watch(3*time.Hour - time.Minute)
 	b.goOn()
@@ -64,7 +64,7 @@ func TestAnAgentGoesOnWhenTheUsageLimitIsReset(t *testing.T) {
 				b.node.sendErr = nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 			}
 			id, resets := b.work(), b.reset()
-			b.deliver(id, limited(4, 1, stateIdle, resets))
+			b.deliver(id, limited(4, stateIdle, resets))
 			b.wantWait(id, stateIdle, resets)
 			b.clock.advance(3*time.Hour - time.Second)
 			b.goOn()
@@ -98,12 +98,12 @@ func TestSeveralAgentsWithOneLimitArePushedOnce(t *testing.T) {
 	resets := b.reset()
 	for offset := range 3 {
 		id := b.startOne().ID
-		b.deliver(id, state(1, 1, stateWorking), limited(2, 1, stateIdle, resets.Add(time.Duration(offset)*time.Second)))
+		b.deliver(id, state(1, 1, stateWorking), limited(2, stateIdle, resets.Add(time.Duration(offset)*time.Second)))
 	}
 	b.wantPushed(waitsFor3Hours)
 	later := b.startOne().ID
 	b.clock.advance(5 * time.Hour)
-	b.deliver(later, state(1, 1, stateWorking), limited(2, 1, stateIdle, b.reset()))
+	b.deliver(later, state(1, 1, stateWorking), limited(2, stateIdle, b.reset()))
 	b.wantPushed(waitsFor3Hours, waitsFor3Hours)
 }
 
@@ -113,7 +113,7 @@ func TestAnAgentDoesNotGoOnForEver(t *testing.T) {
 	id := b.work()
 	number := int64(4)
 	for range limitsADay + 1 {
-		b.deliver(id, state(number, 1, stateWorking), limited(number+1, 1, stateIdle, b.clock.read().Add(time.Hour)))
+		b.deliver(id, state(number, 1, stateWorking), limited(number+1, stateIdle, b.clock.read().Add(time.Hour)))
 		number += 2
 		b.clock.advance(time.Hour + spreadOver)
 		b.goOn()
@@ -137,7 +137,7 @@ func TestAnAgentOnAnAbsentComputerGoesOnLater(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	id := b.work()
-	b.deliver(id, limited(4, 1, stateIdle, b.reset()))
+	b.deliver(id, limited(4, stateIdle, b.reset()))
 	b.linked()
 	b.clock.advance(4 * time.Hour)
 	b.goOn()
@@ -169,7 +169,7 @@ func TestAWaitEndsWithTheOwner(t *testing.T) {
 			t.Parallel()
 			b := newBench(t)
 			id := b.work()
-			b.deliver(id, limited(4, 1, stateIdle, b.reset()))
+			b.deliver(id, limited(4, stateIdle, b.reset()))
 			test.act(b, id)
 			b.clock.advance(4 * time.Hour)
 			b.goOn()
@@ -187,7 +187,7 @@ func TestAWaitOfAYearIsNoWait(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	id := b.work()
-	b.deliver(id, limited(4, 1, stateIdle, b.clock.read().Add(365*24*time.Hour)))
+	b.deliver(id, limited(4, stateIdle, b.clock.read().Add(365*24*time.Hour)))
 	if ended := b.wantState(id, stateIdle); ended.Continues != "" {
 		t.Fatalf("the session waits: %+v", ended)
 	}

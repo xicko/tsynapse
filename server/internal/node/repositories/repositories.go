@@ -116,7 +116,12 @@ func lastChange(folder string) (time.Time, bool) {
 }
 
 func subfolders(ctx context.Context, folder string, most int) (names []string, read int) {
-	opened, err := os.Open(folder)
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, 0
+	}
+	defer func() { _ = root.Close() }()
+	opened, err := root.Open(".")
 	if err != nil {
 		return nil, 0
 	}

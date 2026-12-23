@@ -18,7 +18,7 @@ func (b *bench) patient(provider, folder, prompt string) nodelink.AgentStart {
 	return request
 }
 
-func (b *bench) waitsUntil(sessionID, state string, after time.Duration) nodelink.AgentEvent {
+func (b *bench) waitsUntil(sessionID, state string, after time.Duration) {
 	b.t.Helper()
 	isWait := func(event nodelink.AgentEvent) bool { return event.WaitsUntil != nil }
 	events := b.waitFor(sessionID, "a wait for the usage limit", isWait)
@@ -26,7 +26,6 @@ func (b *bench) waitsUntil(sessionID, state string, after time.Duration) nodelin
 	if off := time.Until(*wait.WaitsUntil) - after; wait.State != state || wait.Detail != limitDetail || off.Abs() > time.Minute {
 		b.t.Fatalf("the wait is %+v until %s, want %s in %s", wait, wait.WaitsUntil, state, after)
 	}
-	return wait
 }
 
 func inHours(hours int) string {

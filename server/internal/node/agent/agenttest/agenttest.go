@@ -83,7 +83,8 @@ func (c *Computer) LogOut(program string) {
 }
 
 func isLoggedOut() bool {
-	_, err := os.Stat(os.Args[0] + loggedOutSuffix)
+	folder, name := filepath.Split(os.Args[0])
+	_, err := fs.Stat(os.DirFS(folder), name+loggedOutSuffix)
 	return err == nil
 }
 
