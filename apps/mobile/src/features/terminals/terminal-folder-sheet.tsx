@@ -26,8 +26,8 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-export function askForFolder(request: FolderRequest) {
-  void SheetManager.show(sheetId, { payload: request });
+export async function askForFolder(request: FolderRequest): Promise<void> {
+  await SheetManager.show(sheetId, { payload: request });
 }
 
 export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-sheet'>) {

@@ -17,12 +17,14 @@ import {
   streamOf,
   streamsOf,
 } from './testing/open-terminals';
+import { usesTouch } from './uses-touch';
 
 jest.mock('./emulator/emulator-view', () => ({
   __esModule: true,
   default: jest.requireActual<{ FakeEmulatorView: unknown }>('./testing/fake-emulator')
     .FakeEmulatorView,
 }));
+jest.mock('./uses-touch');
 
 const hub = installFakeHub();
 const one = createTerminal('one');
@@ -34,6 +36,7 @@ const pressLater = async (name: string | RegExp) =>
 const header = (name: string) => screen.findByRole('button', { name: `Terminal: ${name}` });
 
 beforeEach(() => {
+  jest.mocked(usesTouch).mockReturnValue(true);
   useTerminalStore.setState(useTerminalStore.getInitialState(), true);
   answerTerminals(hub);
 });
@@ -203,6 +206,42 @@ test('a list that could not be read again says so, but not above a terminal', as
   expect(await header('desk')).toBeOnTheScreen();
   expect(app.getPathname()).toBe('/terminal');
   expect(screen.queryByText(/Showing saved data/)).toBeNull();
+});
+
+describe('with a real keyboard', () => {
+  beforeEach(() => {
+    jest.mocked(usesTouch).mockReturnValue(false);
+    answerTerminals(hub, [one]);
+  });
+
+  const focusAsked = () =>
+    lastEmulator().commands.filter(({ do: what }) => what === 'focus').length;
+
+  test('a terminal has no key bar and is typed into at once', async () => {
+    await openTerminalTab(hub, 'one');
+    expect(screen.queryByRole('toolbar', { name: 'Terminal keys' })).toBeNull();
+    expect(focusAsked()).toBe(1);
+  });
+
+  test('typing goes on after a sheet was closed', async () => {
+    await openTerminalTab(hub, 'one');
+    press('Terminal options');
+    await pressLater('Close');
+    await waitFor(() => expect(focusAsked()).toBe(2));
+  });
+
+  test('a terminal opened in a folder is typed into once the sheet is gone', async () => {
+    hub.answer('post', '/terminals', two);
+    await openTerminalTab(hub);
+    await pressLater('Open in a folder on laptop');
+    fireEvent.changeText(await screen.findByLabelText('Folder'), '/srv/site');
+    press('Open');
+    await waitFor(() => expect(streamsOf('two')).toHaveLength(1));
+    connectTo('two');
+    const before = focusAsked();
+    await waitFor(() => expect(screen.queryByLabelText('Folder')).toBeNull());
+    await waitFor(() => expect(focusAsked()).toBeGreaterThan(before));
+  });
 });
 
 describe('closing', () => {

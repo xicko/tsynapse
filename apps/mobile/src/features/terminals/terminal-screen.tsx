@@ -97,22 +97,26 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
       },
     );
 
-  const openInFolder = (nodeId: string) =>
-    askForFolder({ nodeId, computer: computers.nameOf(nodeId), onOpened: showTerminal });
+  const returnToTerminal = () => setReturns((count) => count + 1);
+
+  const openInFolder = async (nodeId: string) => {
+    await askForFolder({ nodeId, computer: computers.nameOf(nodeId), onOpened: showTerminal });
+    returnToTerminal();
+  };
 
   const choose = async () => {
     const choice = await chooseTerminal({ activeId, titles });
     if (choice?.kind === 'show') showTerminal(choice.terminalId);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
     else if (choice?.kind === 'open') openOn(choice.nodeId);
-    else if (choice?.kind === 'folder') openInFolder(choice.nodeId);
-    setReturns((count) => count + 1);
+    if (choice?.kind === 'folder') await openInFolder(choice.nodeId);
+    else returnToTerminal();
   };
 
   const showActiveOptions = async ({ terminal }: Pane) => {
     const computer = computers.nameOf(terminal.nodeId);
     if ((await showOptions({ terminalId: terminal.id, computer })) === 'closed') leave(terminal.id);
-    setReturns((count) => count + 1);
+    returnToTerminal();
   };
 
   const nameOf = ({ terminal, title }: Pane) =>
@@ -152,7 +156,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               onShow={showTerminal}
               onClosed={leave}
               onOpen={openOn}
-              onChooseFolder={openInFolder}
+              onChooseFolder={(nodeId) => void openInFolder(nodeId)}
             />
           </View>
         </ScrollView>
