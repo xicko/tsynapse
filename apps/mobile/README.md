@@ -171,4 +171,4 @@ The app builds and runs without Firebase, and then push messages are off. To tur
 1. Create a Firebase project and add an Android app with the package `com.xicko.tsynapse`.
 2. Save its `google-services.json` as `apps/mobile/google-services.json`. Git ignores it.
 3. Build the app again, starting with `npx expo prebuild --platform android --clean`.
-4. Give the hub the service account key of the same project in `TSYN_FCM_CREDENTIALS_FILE`.
+4. Give the hub the service account key of the same project: put the file in its `credentials` folder, or name it in `TSYN_FCM_CREDENTIALS_FILE`.

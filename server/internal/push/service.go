@@ -45,6 +45,11 @@ type Service struct {
 }
 
 func New(dependencies core.Dependencies) *Service {
+	credentials, err := findCredentials(dependencies.Config)
+	if err != nil {
+		dependencies.Logger.Error("push messages do not reach phones over Firebase", "error", err)
+	}
+	dependencies.Config.FCMCredentialsFile = credentials
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),

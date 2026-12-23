@@ -15,6 +15,7 @@ COPY --from=system /system /
 ENV PATH=/usr/bin
 ENV TSYN_LISTEN=tailscale:7420
 ENV TSYN_FILES_DIR=/var/lib/tsynapse/files
+ENV TSYN_CREDENTIALS_DIR=/etc/tsynapse/credentials
 ENV TSYN_PROGRAMS_DIR=/usr/share/tsynapse/programs
 ENV TSYN_WEB_DIR=/usr/share/tsynapse/web
 USER 10001:10001

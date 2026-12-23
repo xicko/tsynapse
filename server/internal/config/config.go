@@ -41,6 +41,7 @@ type Hub struct {
 	NtfyToken             string        `env:"NTFY_TOKEN,unset"`
 	NtfyMirrored          string        `env:"NTFY_MIRRORED" envDefault:"some"`
 	FCMCredentialsFile    string        `env:"FCM_CREDENTIALS_FILE"`
+	CredentialsDir        string        `env:"CREDENTIALS_DIR"`
 }
 
 type Node struct {

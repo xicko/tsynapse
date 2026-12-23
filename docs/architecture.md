@@ -411,6 +411,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | Setting                            | What                                                 |
 | ---------------------------------- | ---------------------------------------------------- |
 | `TSYN_FCM_CREDENTIALS_FILE`        | the service account key file of the Firebase project |
+| `TSYN_CREDENTIALS_DIR`             | the folder where the hub looks for that key file itself. The image sets it |
 | `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither           |
 | `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
 | `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |

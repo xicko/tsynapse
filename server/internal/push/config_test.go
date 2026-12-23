@@ -1,7 +1,11 @@
 package push
 
 import (
+	"bytes"
+	"cmp"
 	"context"
+	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,5 +39,48 @@ func TestAWrongSettingStopsTheHub(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), testCase.want) || strings.Contains(err.Error(), "secret-content") {
 			t.Errorf("%s: Run() = %v, want it to name %s", name, err, testCase.want)
 		}
+	}
+}
+
+func TestFindsTheKeyInTheFolderForCredentials(t *testing.T) {
+	t.Parallel()
+	fake := newFakeFCM(t)
+	folder := t.TempDir()
+	put := func(name, source string) string {
+		content, err := os.ReadFile(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(folder, name)
+		if err := os.WriteFile(path, content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	var log bytes.Buffer
+	find := func(settings config.Hub) string {
+		log.Reset()
+		settings.CredentialsDir = cmp.Or(settings.CredentialsDir, folder)
+		return New(core.Dependencies{Config: settings, Logger: slog.New(slog.NewTextHandler(&log, nil))}).dependencies.Config.FCMCredentialsFile
+	}
+	put("notes.json", writeFile(t, "secret-content"))
+	put("person.json", fake.credentials(t, map[string]string{"type": "authorized_user"}))
+	put("key.txt", fake.credentials(t, nil))
+	if found := find(config.Hub{}); found != "" || log.Len() > 0 {
+		t.Fatalf("found %q without a key, log %s", found, &log)
+	}
+	if found := find(config.Hub{CredentialsDir: filepath.Join(folder, "none")}); found != "" || log.Len() > 0 {
+		t.Fatalf("found %q without a folder, log %s", found, &log)
+	}
+	first := put("first.json", fake.credentials(t, nil))
+	if found := find(config.Hub{}); found != first {
+		t.Fatalf("found %q, want %q", found, first)
+	}
+	if found := find(config.Hub{FCMCredentialsFile: "named"}); found != "named" {
+		t.Fatalf("found %q, want the file that was named", found)
+	}
+	second := put("second.json", fake.credentials(t, nil))
+	if found := find(config.Hub{}); found != "" || !strings.Contains(log.String(), first) || !strings.Contains(log.String(), second) {
+		t.Fatalf("found %q among two keys, log %s", found, &log)
 	}
 }
