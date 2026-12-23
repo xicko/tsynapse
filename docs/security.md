@@ -238,6 +238,8 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - Secrets come from the environment. `gitleaks` runs in CI.
 - The audit log keeps each action, its target, its outcome and who asked for it for 180 days. That is a login, the tags of a tagged machine, or `system` when the hub acted by itself.
 - A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
+- A message about a problem names the device and what to do, never the content of a note, file or notification. Who muted a kind of problem is in the audit log as `problems.mute`.
+- The log of the hub names the device and the app of each request, or the address of a caller that Tailscale does not know. It has no query and no body. `GET /hub/status` has the names of devices and no address or login.
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for up to 14 days in a database that only the app can read and that no backup contains. Deleted text is overwritten. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps. To tell what is new, the phone also keeps fingerprints of the last notifications and messages, not their text.
