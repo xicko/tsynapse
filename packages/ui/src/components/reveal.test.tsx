@@ -47,11 +47,12 @@ function measured(height: number) {
   }
 }
 
-const heightNow = () => {
+const frameNow = () => {
   const frames = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
   const style = frames.at(-1)?.props['style'] as ViewStyle | undefined;
-  return StyleSheet.flatten([style])?.height;
+  return StyleSheet.flatten([style]);
 };
+const heightNow = () => frameNow()?.height;
 
 test('what was open from the start has its own height, and what opens later gets the measured one', () => {
   const { unmount } = renderThemed(<Note openAtFirst />);
@@ -65,4 +66,12 @@ test('what was open from the start has its own height, and what opens later gets
   expect(heightNow()).toBe(40);
   measured(90);
   expect(heightNow()).toBe(90);
+});
+
+test('a frame with a height does not limit how high its content is measured', () => {
+  renderThemed(<Note openAtFirst={false} />);
+  press();
+  expect(frameNow()).toMatchObject({ height: 0, overflow: 'scroll' });
+  measured(40);
+  expect(frameNow()).toMatchObject({ height: 40, overflow: 'scroll' });
 });

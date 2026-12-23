@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
@@ -17,6 +17,7 @@ type RevealProps = {
 };
 
 const twoFrames = 60;
+const letsContentKeepItsHeight = Platform.OS === 'web' ? 'hidden' : 'scroll';
 
 function useLastShown(open: boolean, children: ReactNode, leavesFor: number) {
   const [last, setLast] = useState<ReactNode>(open ? children : null);
@@ -66,14 +67,15 @@ function Fold({
   const { free, measured, measure } = useFoldHeight(open, openAtFirst && !follows);
   const natural = free ? undefined : (measured ?? (openAtFirst ? undefined : 0));
   const out = open && natural !== 0;
+  const height = open ? natural : free ? measured : 0;
   const gap = Number(getTokenValue(inGap, 'space'));
   return (
     <Animated.View
       aria-hidden={!open}
       style={{
-        overflow: 'hidden',
+        overflow: height === undefined ? 'hidden' : letsContentKeepItsHeight,
         justifyContent: keeps === 'bottom' ? 'flex-end' : 'flex-start',
-        height: open ? natural : free ? measured : 0,
+        height,
         marginTop: out ? 0 : -gap,
         opacity: out ? 1 : 0,
         transitionProperty: ['height', 'opacity', 'marginTop'],
