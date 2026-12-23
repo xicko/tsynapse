@@ -60,7 +60,7 @@ export function StartRow({ host, busy, onOpen, onChooseFolder }: StartRowProps) 
         aria-busy={busy}
         onPress={onOpen}
       >
-        <Button.Text flex={1} text="left" numberOfLines={1}>
+        <Button.Text grow={1} text="left" numberOfLines={1}>
           {busy ? `Opening on ${name}…` : name}
         </Button.Text>
       </Button>

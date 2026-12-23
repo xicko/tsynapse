@@ -61,6 +61,7 @@ describe('without a terminal', () => {
     });
     await openTerminalTab(hub);
     expect(await screen.findByRole('button', { name: 'Open a terminal on desk' })).toBeVisible();
+    expect(screen.getByText('desk')).toHaveStyle({ flexGrow: 1 });
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
     expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();
     expect(screen.getByText(/Add terminal:n-strange to TSYN_TRUSTED_NODES/)).toBeOnTheScreen();
