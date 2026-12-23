@@ -7,6 +7,7 @@ export const storageKeys = {
   hubHeard: 'hub-heard',
   theme: 'theme',
   biometricLock: 'biometric-lock',
+  lockAfter: 'lock-after',
   agentsSeen: 'agents-seen',
   agentsLastStart: 'agents-last-start',
   terminalTextSize: 'terminal-text-size',

@@ -38,6 +38,8 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   connectTailscaleIfOff(): void;
   getTailnet(): TailnetState;
   disconnectTailscale(): void;
+  hideContentInRecentApps(hidden: boolean): void;
+  timeSinceStart(): number;
   takeOpenedMessage(): OpenedMessage | null;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
   askRootAboutAdb(): Promise<RootResult>;
@@ -111,6 +113,10 @@ export const tsynapseNative: TsynapseNative = {
     open: () => android.openTailscale(),
     connect: () => android.connectTailscale(),
     disconnect: () => android.disconnectTailscale(),
+  },
+  privacy: {
+    hideContentInRecentApps: (hidden) => android.hideContentInRecentApps(hidden),
+    timeSinceStart: () => android.timeSinceStart(),
   },
   push: {
     takeOpened: () => android.takeOpenedMessage(),

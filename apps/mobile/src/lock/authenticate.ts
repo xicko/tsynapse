@@ -7,6 +7,8 @@ import {
 } from 'expo-local-authentication';
 import { Platform } from 'react-native';
 
+import { useLockStore } from './lock-store';
+
 export async function findLockProblem(): Promise<string | undefined> {
   if (!(await hasHardwareAsync())) return 'This device has no biometric reader.';
   if (!(await isEnrolledAsync())) return 'Set up a fingerprint or face on this device first.';
@@ -17,11 +19,14 @@ export async function deviceIsUnprotected(): Promise<boolean> {
   return (await getEnrolledLevelAsync()) === SecurityLevel.NONE;
 }
 
-export async function authenticate(promptMessage = 'Unlock tsynapse'): Promise<boolean> {
-  return (await authenticateAsync({ promptMessage })).success;
-}
-
-export async function ownerAgrees(promptMessage: string): Promise<boolean> {
-  if (Platform.OS === 'web' || (await deviceIsUnprotected())) return true;
-  return authenticate(promptMessage);
+export async function authenticate(): Promise<boolean> {
+  const { ask, answered } = useLockStore.getState();
+  ask();
+  let recognised = false;
+  try {
+    recognised = (await authenticateAsync({ promptMessage: 'Unlock tsynapse' })).success;
+  } finally {
+    answered(recognised);
+  }
+  return recognised;
 }

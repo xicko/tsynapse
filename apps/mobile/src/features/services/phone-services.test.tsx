@@ -101,6 +101,21 @@ test('a locked app opens the message after it was unlocked', async () => {
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));
 });
 
+test('a message that is opened behind the lock waits for the owner', async () => {
+  useSavedHub();
+  act(() => useLockStore.setState({ lockEnabled: true, unlocked: true }));
+  const app = await startApp();
+  await waitFor(() => expect(app.getPathname()).not.toBe('/'));
+  const before = app.getPathname();
+  act(() => useLockStore.setState({ unlocked: false }));
+  openMessage({ category: 'files', fileId: itemId });
+  await act(() => jest.advanceTimersByTimeAsync(2_000));
+  expect(app.getPathname()).toBe(before);
+  expect(phone.opened).not.toBeNull();
+  act(() => useLockStore.setState({ unlocked: true }));
+  await waitFor(() => expect(app.getPathname()).toBe('/storage'));
+});
+
 test.each(['devices', 'agents', 'adb', 'wireless-adb', 'open', 'root'])(
   'a %s message never asks for root',
   async (category) => {

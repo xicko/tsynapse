@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
@@ -32,6 +33,8 @@ class TsynapseNativeModule : Module() {
   @Volatile
   private var openedMessage: Map<String, String>? = null
 
+  private val recentApps = RecentApps()
+
   private val tellTailnet: () -> Unit = { sendEvent(TAILNET_CHANGED) }
 
   override fun definition() = ModuleDefinition {
@@ -50,7 +53,17 @@ class TsynapseNativeModule : Module() {
       }
     }
 
-    OnActivityEntersBackground { services.refreshWidgets() }
+    OnActivityEntersForeground { appContext.currentActivity?.let(recentApps::cameToFront) }
+    OnActivityEntersBackground {
+      appContext.currentActivity?.let(recentApps::goesToBackground)
+      services.refreshWidgets()
+    }
+
+    Function("hideContentInRecentApps") { hidden: Boolean ->
+      recentApps.hidesContent = hidden
+      appContext.currentActivity?.let(recentApps::cameToFront)
+    }
+    Function("timeSinceStart") { SystemClock.elapsedRealtime().toDouble() }
 
     Function("getHubUrl") { services.settings.hubUrl }
     Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }

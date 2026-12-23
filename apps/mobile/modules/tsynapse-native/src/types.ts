@@ -64,6 +64,11 @@ export type Tailscale = {
   readonly disconnect: () => void;
 };
 
+export type AppPrivacy = {
+  readonly hideContentInRecentApps: (hidden: boolean) => void;
+  readonly timeSinceStart: () => number;
+};
+
 export type PushMessages = {
   readonly takeOpened: () => OpenedMessage | null;
   readonly onOpened: (listener: () => void) => () => void;
@@ -235,6 +240,7 @@ export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
   readonly tailscale: Tailscale | null;
+  readonly privacy: AppPrivacy | null;
   readonly push: PushMessages | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;

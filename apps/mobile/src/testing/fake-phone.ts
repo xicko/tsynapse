@@ -49,6 +49,7 @@ export const phone = {
   takesWidget: true,
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
+  uptime: () => Date.now(),
 };
 
 export function resetPhone() {
@@ -67,6 +68,7 @@ export function resetPhone() {
   phone.takesWidget = true;
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
+  phone.uptime = () => Date.now();
 }
 
 export function changeTailnet(state: TailnetState) {
@@ -134,6 +136,11 @@ export const tsynapseNative: TsynapseNative = {
     open: () => open('tailscale'),
     connect: () => phone.calls.push('connect'),
     disconnect: () => phone.calls.push('disconnect'),
+  },
+  privacy: {
+    hideContentInRecentApps: (hidden) =>
+      phone.calls.push(`recent apps ${hidden ? 'hidden' : 'shown'}`),
+    timeSinceStart: () => phone.uptime(),
   },
   push: {
     takeOpened: () => {

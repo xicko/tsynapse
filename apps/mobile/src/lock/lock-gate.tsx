@@ -1,37 +1,78 @@
 import { Fingerprint } from '@tamagui/lucide-icons';
 import { Button, showToast } from '@tsynapse/ui';
-import { useEffect, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 import { View } from 'tamagui';
+import { tsynapseNative } from 'tsynapse-native';
 
 import { authenticate, deviceIsUnprotected } from './authenticate';
-import { useLockStore } from './lock-store';
+import { LockCover } from './lock-cover';
+import { isLocked, useLockStore } from './lock-store';
 
 async function tryUnlock() {
-  const { setLockEnabled, unlock } = useLockStore.getState();
   if (await deviceIsUnprotected()) {
-    setLockEnabled(false);
+    useLockStore.getState().setLockEnabled(false);
     showToast({ title: 'Lock turned off', message: 'This device has no screen lock.' });
     return;
   }
-  if (await authenticate()) unlock();
+  await authenticate();
 }
 
-function LockScreen() {
+function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
   useEffect(() => {
-    void tryUnlock();
-  }, []);
+    if (canAsk && !useLockStore.getState().asking) void tryUnlock();
+  }, [canAsk]);
   return (
     <View flex={1} items="center" justify="center" bg="$background">
-      <Button icon={Fingerprint} onPress={() => void tryUnlock()}>
-        Unlock
-      </Button>
+      {canAsk ? (
+        <Button icon={Fingerprint} onPress={() => void tryUnlock()}>
+          Unlock
+        </Button>
+      ) : null}
     </View>
   );
 }
 
+const timeNow = () => tsynapseNative.privacy?.timeSinceStart() ?? Date.now();
+
+function followApp(): () => void {
+  const { cover, leave, comeBack } = useLockStore.getState();
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'background') leave(timeNow());
+    else if (state === 'inactive') cover();
+    else comeBack(timeNow());
+  });
+  return () => subscription.remove();
+}
+
+function NativeLockGate({ children }: { readonly children: ReactNode }) {
+  const enabled = useLockStore((state) => state.lockEnabled);
+  const locked = useLockStore(isLocked);
+  const covered = useLockStore((state) => state.covered);
+  const [started, setStarted] = useState(!locked);
+  if (!locked && !started) setStarted(true);
+
+  useEffect(followApp, []);
+  useEffect(() => {
+    const { privacy } = tsynapseNative;
+    if (!enabled || !privacy) return undefined;
+    privacy.hideContentInRecentApps(true);
+    return () => privacy.hideContentInRecentApps(false);
+  }, [enabled]);
+
+  if (!started) return <LockScreen canAsk={!covered} />;
+  return (
+    <>
+      {children}
+      {locked || (enabled && covered) ? (
+        <LockCover>
+          <LockScreen canAsk={locked && !covered} />
+        </LockCover>
+      ) : null}
+    </>
+  );
+}
+
 export function LockGate({ children }: { readonly children: ReactNode }) {
-  const locked = useLockStore((state) => state.lockEnabled && !state.unlocked);
-  if (locked && Platform.OS !== 'web') return <LockScreen />;
-  return children;
+  return Platform.OS === 'web' ? children : <NativeLockGate>{children}</NativeLockGate>;
 }
