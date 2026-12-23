@@ -41,6 +41,7 @@ func (i *ScriptInput) Resolve(ctx huma.Context) []error {
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-programs", http.MethodGet, "/programs", tag, "List the tsyn programs that this hub gives out", http.StatusOK), s.list)
 	huma.Register(api, contentOperation("get-program", "/programs/{name}", "Download a tsyn program", "application/octet-stream"), s.download)
+	huma.Register(api, core.Operation("get-install-commands", http.MethodGet, "/install-commands", tag, "Get the commands that make another computer a node of this hub", http.StatusOK), s.commands)
 	for _, script := range scripts {
 		huma.Register(api, contentOperation(script.operation, script.path, script.summary, script.mediaType), s.script(script))
 	}

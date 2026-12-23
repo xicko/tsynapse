@@ -494,6 +494,24 @@
         ],
         "type": "object"
       },
+      "Commands": {
+        "additionalProperties": false,
+        "properties": {
+          "unix": {
+            "description": "For a shell on Linux or macOS. Options follow after ' -s -- '",
+            "type": "string"
+          },
+          "windows": {
+            "description": "For a PowerShell that was opened as administrator. Options go before the last brace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unix",
+          "windows"
+        ],
+        "type": "object"
+      },
       "CreateJobInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4120,6 +4138,37 @@
         "summary": "Download a file",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/install-commands": {
+      "get": {
+        "operationId": "get-install-commands",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Commands"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the commands that make another computer a node of this hub",
+        "tags": [
+          "programs"
         ]
       }
     },

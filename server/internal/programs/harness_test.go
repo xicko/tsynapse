@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"testing"
@@ -84,7 +85,7 @@ func serveFrom(t *testing.T, directory string) http.Handler {
 	t.Helper()
 	service := New(core.Dependencies{
 		Config:  config.Hub{ProgramsDir: directory},
-		Tailnet: &coretest.Tailnet{Value: &ipnstate.Status{Self: &ipnstate.PeerStatus{ID: hubDevice}}},
+		Tailnet: &coretest.Tailnet{Value: &ipnstate.Status{Self: &ipnstate.PeerStatus{ID: hubDevice, TailscaleIPs: []netip.Addr{netip.MustParseAddr("fd7a:115c:a1e0::1"), netip.MustParseAddr("100.64.0.1")}}}},
 		Logger:  slog.New(slog.DiscardHandler),
 	})
 	handler, _ := httpx.NewRouter(httpx.Options{

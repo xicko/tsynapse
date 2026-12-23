@@ -520,6 +520,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/install-commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get the commands that make another computer a node of this hub */
+    readonly get: operations['get-install-commands'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/install.ps1': {
     readonly parameters: {
       readonly query?: never;
@@ -1085,6 +1102,12 @@ export interface components {
       readonly body: string;
       readonly title: string;
       readonly urgent?: boolean;
+    };
+    readonly Commands: {
+      /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
+      readonly unix: string;
+      /** @description For a PowerShell that was opened as administrator. Options go before the last brace */
+      readonly windows: string;
     };
     readonly CreateJobInputBody: {
       /** @default true */
@@ -1846,6 +1869,7 @@ export type AgentTarget = components['schemas']['AgentTarget'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
+export type Commands = components['schemas']['Commands'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
@@ -2981,6 +3005,35 @@ export interface operations {
         };
         content: {
           readonly 'application/octet-stream': string;
+        };
+      };
+    };
+  };
+  readonly 'get-install-commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Commands'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
         };
       };
     };
