@@ -1,0 +1,33 @@
+-- name: ListColumns :many
+SELECT class.relname::text AS table_name, attribute.attname::text AS column_name
+FROM pg_catalog.pg_class class
+JOIN pg_catalog.pg_namespace namespace ON namespace.oid = class.relnamespace
+JOIN pg_catalog.pg_attribute attribute ON attribute.attrelid = class.oid
+WHERE namespace.nspname = 'public'
+    AND class.relkind = 'r'
+    AND class.relname <> 'goose_db_version'
+    AND attribute.attnum > 0
+    AND NOT attribute.attisdropped
+    AND attribute.attgenerated = ''
+ORDER BY class.relname, attribute.attnum;
+
+-- name: ListReferences :many
+SELECT source.relname::text AS source, target.relname::text AS target
+FROM pg_catalog.pg_constraint reference
+JOIN pg_catalog.pg_class source ON source.oid = reference.conrelid
+JOIN pg_catalog.pg_class target ON target.oid = reference.confrelid
+WHERE reference.contype = 'f'
+ORDER BY source.relname, target.relname;
+
+-- name: CountOtherClients :one
+SELECT count(*)
+FROM pg_catalog.pg_stat_activity activity
+WHERE activity.datname = current_database()
+    AND activity.pid <> pg_backend_pid()
+    AND activity.backend_type = 'client backend';
+
+-- name: ListContents :many
+SELECT id, received_bytes FROM files ORDER BY id;
+
+-- name: GetFileStoreID :one
+SELECT id FROM file_store;
