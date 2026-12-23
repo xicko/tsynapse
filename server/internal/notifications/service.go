@@ -29,6 +29,7 @@ type Service struct {
 	devices   core.Devices
 	apps      *appDirectory
 	aliases   appAliases
+	echoes    *echoes
 	retention time.Duration
 	logger    *slog.Logger
 	now       func() time.Time
@@ -44,6 +45,7 @@ func New(dependencies core.Dependencies) *Service {
 		devices:   dependencies.Devices,
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   newAppAliases(dependencies.Config.AppAliases),
+		echoes:    newEchoes(dependencies.Config.NtfyURL, dependencies.Now),
 		retention: dependencies.Config.NotificationRetention,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,

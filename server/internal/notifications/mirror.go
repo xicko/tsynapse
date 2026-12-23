@@ -54,6 +54,9 @@ func (s *Service) accept(ctx context.Context, sender identity.Caller, content No
 	if blocked {
 		return MirrorResult{Outcome: outcomeBlocked}, nil
 	}
+	if s.echoes.contains(content) {
+		return MirrorResult{Outcome: outcomeDuplicate}, nil
+	}
 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
@@ -105,7 +108,9 @@ func (s *Service) store(ctx context.Context, deviceID string, content Notificati
 func (s *Service) announce(ctx context.Context, caller identity.Caller, id uuid.UUID, content NotificationContent) {
 	appID := s.aliases.appOf(content.Platform, content.AppID)
 	s.events.Publish(events.NotificationCreated, events.NotificationData{NotificationID: id.String(), DeviceID: caller.DeviceID})
-	if err := s.push.Send(ctx, pushMessage(caller, id, appID, content)); err != nil {
+	message := pushMessage(caller, id, appID, content)
+	s.echoes.remember(message)
+	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("a mirrored notification was not pushed", "notification", id, "error", err)
 	}
 	s.apps.refresh(content.Platform, appID)
