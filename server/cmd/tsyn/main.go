@@ -25,9 +25,17 @@ Usage:
   tsyn hub            run the hub
   tsyn node           run a node that links this computer to the hub
   tsyn news           print what is new from other devices, for the desktop app
-  tsyn import-tsync   show what can be copied from tsync, or copy it. See --help
+  tsyn install        run the node whenever this computer is on
+  tsyn uninstall      remove the node and everything that belongs to it
+  tsyn migrate        prepare the database for this version, as the hub does at its start
+  tsyn backup         write the data of the hub to standard output
+  tsyn restore        read a backup from standard input
+  tsyn import-tsync   show what can be copied from tsync, or copy it
+  tsyn health         ask the hub on this computer if it is ready
   tsyn openapi        print the API description
   tsyn version        print the version
+
+"tsyn install --help" lists the options of a command.
 `
 
 func main() {
@@ -41,9 +49,6 @@ func main() {
 }
 
 func run(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
-	if len(arguments) > 0 && arguments[0] == "import-tsync" {
-		return runImport(ctx, arguments[1:], input, output)
-	}
 	command := ""
 	if len(arguments) > 0 {
 		command = arguments[0]

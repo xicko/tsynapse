@@ -19,13 +19,14 @@ import (
 type command func(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error
 
 var commands = map[string]command{
-	"node":      runNode,
-	"install":   runInstall,
-	"uninstall": runUninstall,
-	"migrate":   runMigrate,
-	"backup":    runBackup,
-	"restore":   runRestore,
-	"health":    runHealth,
+	"node":         runNode,
+	"install":      runInstall,
+	"uninstall":    runUninstall,
+	"migrate":      runMigrate,
+	"backup":       runBackup,
+	"restore":      runRestore,
+	"import-tsync": runImport,
+	"health":       runHealth,
 }
 
 var errStrayArgument = errors.New("does not belong here, see --help")
