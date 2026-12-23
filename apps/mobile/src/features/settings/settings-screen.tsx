@@ -1,4 +1,4 @@
-import { Activity, Globe, QrCode, Server } from '@tamagui/lucide-icons';
+import { Activity, Globe, HeartPulse, QrCode, Server } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
@@ -41,6 +41,7 @@ export function SettingsScreen() {
               onPress={() => void SheetManager.show('add-device-sheet')}
             />
             <Row title="Computers" icon={Server} onPress={() => router.push('/nodes')} />
+            <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />
             {tsynapseNative.services ? (
               <Row
                 title="Background Services"

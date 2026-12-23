@@ -11,7 +11,11 @@ export const ownPages = [
 export type PageName = (typeof ownPages)[number]['name'];
 export type PlaceName = TabName | PageName;
 
-const parts: Readonly<Record<string, PlaceName>> = { jobs: 'crons', services: 'settings' };
+const parts: Readonly<Record<string, PlaceName>> = {
+  hub: 'settings',
+  jobs: 'crons',
+  services: 'settings',
+};
 
 const isTab = (name: string): name is TabName => tabs.some((tab) => tab.name === name);
 const isOwnPage = (name: string) => ownPages.some((page) => page.name === name);

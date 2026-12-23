@@ -1,0 +1,88 @@
+import type { HubStatus, ProblemList } from '@tsynapse/api';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+
+import { installFakeHub } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
+
+const hub = installFakeHub();
+const gigabyte = 1_000_000_000;
+
+const status: HubStatus = {
+  version: '1.4.0',
+  startedAt: '2026-01-02T03:04:05Z',
+  disk: { freeBytes: 12 * gigabyte, totalBytes: 40 * gigabyte },
+  database: {
+    sizeBytes: 23_000_000,
+    connections: 1,
+    mostConnections: 10,
+    largestTables: [{ name: 'notifications', sizeBytes: 12_000_000 }],
+  },
+  push: [{ name: 'Firebase', state: 'refused' }],
+  computers: [{ deviceId: 'desk', name: 'desk', version: '1.3.0', linked: false }],
+  devices: [
+    {
+      deviceId: 'phone',
+      name: 'phone',
+      online: true,
+      appVersion: '1.4.0',
+      batteryAt: new Date(Date.now() - 3_600_000).toISOString(),
+    },
+  ],
+  text: 'tsynapse hub 1.4.0\n',
+};
+const problems: ProblemList = {
+  items: [],
+  kinds: [{ kind: 'disk', label: 'The disk of the hub is full', muted: false }],
+};
+
+beforeEach(() => {
+  hub.answer('get', '/hub/status', status);
+  hub.answer('get', '/problems', problems);
+  hub.answer('patch', '/problem-kinds/{kind}', { kind: 'disk', label: '', muted: true });
+});
+
+test('the page leads from the settings and says how the hub is doing', async () => {
+  const app = await openApp(hub, '/settings');
+  fireEvent.press(await screen.findByRole('button', { name: 'Hub' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/hub'));
+  expect(await screen.findByText('1.4.0')).toBeOnTheScreen();
+  expect(screen.getByText('Not known here')).toBeOnTheScreen();
+  expect(screen.getByText('Refuses the key of the hub')).toBeOnTheScreen();
+  expect(screen.getByText('1.3.0 · not linked')).toBeOnTheScreen();
+  expect(screen.getByText('phone · 1.4.0')).toBeOnTheScreen();
+  expect(screen.getByText('Battery: 1 h ago')).toBeOnTheScreen();
+  expect(screen.getByText('Last request: none since the hub started')).toBeOnTheScreen();
+});
+
+test('one button copies the text of the hub', async () => {
+  const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
+  await openApp(hub, '/hub');
+  fireEvent.press(await screen.findByRole('button', { name: 'Copy as Text' }));
+  expect(copy).toHaveBeenCalledWith(status.text);
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
+});
+
+test('messages about a kind of problem can be turned off', async () => {
+  await openApp(hub, '/hub');
+  const full = await screen.findByRole('switch', { name: 'The disk of the hub is full' });
+  expect(full).toBeChecked();
+  fireEvent.press(full);
+  await waitFor(() => expect(hub.countOf('patch', '/problem-kinds/disk')).toBe(1));
+  expect(hub.requests.find(({ method }) => method === 'PATCH')?.body).toEqual({ muted: true });
+});
+
+test('an older hub and a failing one are told apart', async () => {
+  hub.fail('get', '/hub/status', 404);
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('This hub is older than the app')).toBeOnTheScreen();
+});
+
+test('a failure can be tried again', async () => {
+  hub.fail('get', '/hub/status', 500, { detail: 'the database is away' });
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  hub.answer('get', '/hub/status', status);
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('1.4.0')).toBeOnTheScreen();
+});

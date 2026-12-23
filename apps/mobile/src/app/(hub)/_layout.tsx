@@ -73,6 +73,7 @@ export default function HubLayout() {
                     name="setup"
                     options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}
                   />
+                  <Stack.Screen name="hub" options={page('Hub')} />
                   <Stack.Screen name="nodes" options={page('Computers')} />
                   <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
                   <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
