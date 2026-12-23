@@ -81,6 +81,7 @@ export function attachSoftKeyboard(
 
   textarea.tabIndex = -1;
   textarea.setAttribute('aria-hidden', 'true');
+  textarea.style.pointerEvents = 'none';
   textarea.focus = (options) => field.focus(options);
   textarea.blur = () => field.blur();
   terminal.onKey(() => (keysSent += 1));

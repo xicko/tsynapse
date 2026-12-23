@@ -189,6 +189,12 @@ describe('the focus', () => {
     expect(typed()).toEqual(['\x1b[I', '\x1b[O', '\x1b[I']);
   });
 
+  test('leaves a tap next to the cursor to the output, where a link may be', () => {
+    const { host, field } = openEmulator(createHost(), { touch: true });
+    const fields = [field, host.querySelector('textarea')];
+    expect(fields.map((some) => some?.style.pointerEvents)).toEqual(['none', 'none']);
+  });
+
   test('has the name of the terminal', () => {
     expect(openPhone().field.getAttribute('aria-label')).toBe('Terminal on desk');
   });
