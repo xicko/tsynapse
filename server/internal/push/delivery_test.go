@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
 func TestFCMMessageCarriesWhatTheAppNeeds(t *testing.T) {
@@ -108,7 +109,9 @@ func TestNtfyMessage(t *testing.T) {
 	running.dependencies.Config.FCMCredentialsFile = ""
 	running.useNtfy()
 	running.push(t, core.Message{Title: "Zoë\nlaptop", Body: "is \"offline\"", Urgent: true})
-	running.push(t, core.Message{Title: "File", Body: "a.txt"})
+	running.dependencies.Config.Listen = "tailscale:7420"
+	running.dependencies.Tailnet = &coretest.Tailnet{Value: thisHub(true)}
+	running.push(t, core.Message{Title: "File", Body: "a.txt", Category: "files", Data: map[string]string{"fileId": "f1"}})
 	running.push(t, core.Message{Title: "Summary", Quiet: true, Key: "catch-up:n1"})
 	running.start(t)
 	running.finish(t)
@@ -119,6 +122,9 @@ func TestNtfyMessage(t *testing.T) {
 	}
 	if sent[0].Topic != fakeTopic || sent[0].Title != "Zoë\nlaptop" || sent[0].Message != "is \"offline\"" || sent[0].Priority != 5 {
 		t.Errorf("urgent message %+v", sent[0])
+	}
+	if sent[0].Click != "" || sent[1].Click != "http://hub.example.ts.net:7420/storage?open=f1" {
+		t.Errorf("a tap opens %q and %q", sent[0].Click, sent[1].Click)
 	}
 	if sent[1].Priority != 3 || len(sent[1].Tags) != 0 {
 		t.Errorf("calm message %+v", sent[1])

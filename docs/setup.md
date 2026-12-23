@@ -80,7 +80,7 @@ Turn on Tailscale on the phone. On a device that is already connected, open **Se
 
 For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`. The hub finds the key by itself. With several keys in that folder it uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
 
-An iPhone gets push messages through the app of [ntfy](https://ntfy.sh): set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC`. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. With a server of your own that allows more, set `TSYN_NTFY_MIRRORED=all`. `none` leaves them out.
+An iPhone gets push messages through the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `TSYN_NTFY_TOPIC` on the hub, install that app and subscribe to the same topic in it. Everybody who knows the topic can read the messages, so choose a long random one. A tap on a message opens the item in the browser. ntfy.sh takes 250 messages a day, so the hub sends it only some of the mirrored notifications. With a server of your own that allows more, set `TSYN_NTFY_MIRRORED=all`. `none` leaves them out.
 
 ## Update
 

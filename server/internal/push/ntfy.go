@@ -28,6 +28,7 @@ type ntfySender struct {
 	address string
 	topic   string
 	token   string
+	pages   *pages
 }
 
 type ntfyMessage struct {
@@ -36,10 +37,11 @@ type ntfyMessage struct {
 	Message    string   `json:"message"`
 	Priority   int      `json:"priority"`
 	Tags       []string `json:"tags,omitempty"`
+	Click      string   `json:"click,omitempty"`
 	SequenceID string   `json:"sequence_id"`
 }
 
-func openNtfy(client *http.Client, address, topic, token string) (*ntfySender, error) {
+func openNtfy(client *http.Client, address, topic, token string, pages *pages) (*ntfySender, error) {
 	if address == "" || topic == "" {
 		return nil, errors.New("set both TSYN_NTFY_URL and TSYN_NTFY_TOPIC, or neither")
 	}
@@ -47,7 +49,7 @@ func openNtfy(client *http.Client, address, topic, token string) (*ntfySender, e
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return nil, errors.New("TSYN_NTFY_URL must be an http or https address")
 	}
-	return &ntfySender{client: client, address: address, topic: topic, token: token}, nil
+	return &ntfySender{client: client, address: address, topic: topic, token: token, pages: pages}, nil
 }
 
 func (n *ntfySender) send(ctx context.Context, outgoing message) error {
@@ -56,6 +58,7 @@ func (n *ntfySender) send(ctx context.Context, outgoing message) error {
 		Title:      outgoing.Title,
 		Message:    outgoing.Body,
 		Priority:   ntfyNormalPriority,
+		Click:      n.pages.linkTo(ctx, outgoing.Message),
 		SequenceID: shortKey(outgoing.Key),
 	}
 	if outgoing.Quiet {

@@ -217,7 +217,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 		made.fcm = sender
 	}
 	if settings.NtfyURL != "" || settings.NtfyTopic != "" {
-		sender, err := openNtfy(client, settings.NtfyURL, settings.NtfyTopic, settings.NtfyToken)
+		sender, err := openNtfy(client, settings.NtfyURL, settings.NtfyTopic, settings.NtfyToken, newPages(s.dependencies.Tailnet, settings.Listen))
 		if err != nil {
 			return nil, err
 		}
