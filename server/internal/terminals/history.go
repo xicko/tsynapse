@@ -2,6 +2,11 @@ package terminals
 
 const replaySize = 256 << 10
 
+type replay struct {
+	Bytes    int  `json:"bytes"`
+	Complete bool `json:"complete"`
+}
+
 type history struct {
 	kept []byte
 	end  int
@@ -31,8 +36,10 @@ func (h *history) advance(count int) {
 	h.trim()
 }
 
-func (h *history) rewind() {
+func (h *history) rewind() replay {
+	seen := h.next
 	h.next = min(h.next, max(h.start(), h.end-replaySize))
+	return replay{Bytes: seen - h.next, Complete: h.next == 0}
 }
 
 func (h *history) trim() {

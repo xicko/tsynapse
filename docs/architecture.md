@@ -91,6 +91,8 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 - A client sends its size as the text frame `{"columns":80,"rows":24}`, from 1 to 1000 each.
 - When the shell exits, the hub sends the rest of the output and then the text frame `{"exitCode":0}`. A shell that a signal ended reports 128 plus the signal.
 - Every socket starts with a replay of the last 256 KiB, so a client clears its screen when it connects.
+- With `?window=<bytes>`, from 32768 to 1048576, the hub sends at most that many bytes ahead of the client, which reports what it has shown with the text frame `{"acknowledged":4096}`. A browser cannot pause a WebSocket, so without a window a program that prints a lot fills the memory of a phone. The exit code waits for the output before it.
+- A socket with a window starts with the text frame `{"replay":{"bytes":4096,"complete":true}}`. That many of the first bytes were sent to an earlier socket, so the client does not answer the questions that programs asked the terminal in them. If `complete` is false, the replay starts in the middle of the output.
 - One socket at a time. A newer one takes over. What the older one sent before is typed first, and nothing it sends later.
 - Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A new size does not wait behind input.
 - A socket that does not answer a test within 2 minutes is lost, unless the program is still taking input from it. That includes an answer the hub cannot read because the input is full.
@@ -100,7 +102,7 @@ A computer sends its notifications with `notifications.mirror` over the node lin
 | Close code | Meaning                                                | Client does                          |
 | ---------- | ------------------------------------------------------ | ------------------------------------ |
 | 1000       | the shell exited                                       | nothing                              |
-| 1008       | a text frame was not a valid size                      | fixes the frame                      |
+| 1008       | a text frame was not valid                             | fixes the frame                      |
 | 4001       | the terminal was opened on another socket              | waits for the person to take it back |
 | 4004       | the terminal is gone: closed, or its node disconnected | opens a new one                      |
 | any other  | the connection failed                                  | connects again                       |

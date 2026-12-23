@@ -42,6 +42,15 @@ type exitNotice struct {
 	ExitCode int `json:"exitCode"`
 }
 
+type replayNotice struct {
+	Replay replay `json:"replay"`
+}
+
+type clientNotice struct {
+	windowSize
+	Acknowledged *int `json:"acknowledged"`
+}
+
 type viewer struct {
 	session    *session
 	connection *websocket.Conn
@@ -50,12 +59,14 @@ type viewer struct {
 	room       chan struct{}
 	dismissal  chan goodbye
 	progress   atomic.Uint64
+	allowance  allowance
+	replay     replay
 	left       bool
 	concluded  bool
 	confirmed  bool
 }
 
-func newViewer(session *session, connection *websocket.Conn, limits limits) *viewer {
+func newViewer(session *session, connection *websocket.Conn, limits limits, window int) *viewer {
 	return &viewer{
 		session:    session,
 		connection: connection,
@@ -63,6 +74,7 @@ func newViewer(session *session, connection *websocket.Conn, limits limits) *vie
 		news:       make(chan struct{}, 1),
 		room:       make(chan struct{}, 1),
 		dismissal:  make(chan goodbye, 1),
+		allowance:  allowance{window: window},
 	}
 }
 
@@ -108,13 +120,28 @@ func (v *viewer) read(ctx context.Context) {
 			v.session.enter(ctx, v, message)
 			continue
 		}
-		size, valid := parseSize(message)
-		if !valid {
-			_ = v.connection.Close(websocket.StatusPolicyViolation, "a text frame must be a size from 1x1 to 1000x1000")
+		if !v.obey(message) {
+			_ = v.connection.Close(websocket.StatusPolicyViolation, "a text frame must be a size from 1x1 to 1000x1000 or acknowledge received bytes")
 			return
 		}
-		v.session.resize(v, size)
 	}
+}
+
+func (v *viewer) obey(message []byte) bool {
+	var notice clientNotice
+	if err := json.Unmarshal(message, &notice); err != nil {
+		return false
+	}
+	if notice.Acknowledged != nil {
+		restored := v.allowance.restore(*notice.Acknowledged)
+		notify(v.news)
+		return restored
+	}
+	if !notice.valid() {
+		return false
+	}
+	v.session.resize(v, notice.windowSize)
+	return true
 }
 
 func (v *viewer) write(ctx context.Context) {
@@ -124,10 +151,14 @@ func (v *viewer) write(ctx context.Context) {
 	defer leave()
 	ticker := time.NewTicker(v.limits.ping)
 	defer ticker.Stop()
+	if v.allowance.limited() && v.announce(ctx, replayNotice{Replay: v.replay}) != nil {
+		return
+	}
 	buffer := make([]byte, outputSize)
 	for {
-		count, ended := v.session.next(v, buffer)
+		count, ended := v.session.next(v, buffer[:v.allowance.left(outputSize)])
 		if count > 0 {
+			v.allowance.spend(count)
 			if v.send(ctx, websocket.MessageBinary, buffer[:count]) != nil {
 				return
 			}
@@ -156,15 +187,13 @@ func (v *viewer) write(ctx context.Context) {
 }
 
 func (v *viewer) conclude(ctx context.Context, ended ending) {
-	last, kind, farewell := []byte(nil), websocket.MessageBinary, goodbye{status: statusGone, reason: "the terminal was lost"}
+	farewell := goodbye{status: statusGone, reason: "the terminal was lost"}
 	if !ended.lost {
-		notice, err := json.Marshal(exitNotice{ExitCode: ended.exitCode})
-		if err != nil {
+		farewell = goodbye{status: websocket.StatusNormalClosure}
+		if v.announce(ctx, exitNotice{ExitCode: ended.exitCode}) != nil {
 			return
 		}
-		last, kind, farewell = notice, websocket.MessageText, goodbye{status: websocket.StatusNormalClosure}
-	}
-	if v.send(ctx, kind, last) != nil {
+	} else if v.send(ctx, websocket.MessageBinary, nil) != nil {
 		return
 	}
 	v.concluded = true
@@ -173,6 +202,14 @@ func (v *viewer) conclude(ctx context.Context, ended ending) {
 	}
 	v.confirmed = true
 	_ = v.connection.Close(farewell.status, farewell.reason)
+}
+
+func (v *viewer) announce(ctx context.Context, notice any) error {
+	message, err := json.Marshal(notice)
+	if err != nil {
+		return err
+	}
+	return v.send(ctx, websocket.MessageText, message)
 }
 
 func (v *viewer) send(ctx context.Context, kind websocket.MessageType, message []byte) error {
@@ -196,10 +233,6 @@ func (v *viewer) ping(ctx context.Context) error {
 	return v.connection.Ping(ctx)
 }
 
-func parseSize(message []byte) (windowSize, bool) {
-	var size windowSize
-	if err := json.Unmarshal(message, &size); err != nil {
-		return windowSize{}, false
-	}
-	return size, size.Columns >= 1 && size.Columns <= largestSide && size.Rows >= 1 && size.Rows <= largestSide
+func (s windowSize) valid() bool {
+	return s.Columns >= 1 && s.Columns <= largestSide && s.Rows >= 1 && s.Rows <= largestSide
 }

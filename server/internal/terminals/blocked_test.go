@@ -216,7 +216,7 @@ func TestAReplacedSocketIsToldSoWhileItTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replaced, attached := found.attach(newViewer(found, nil, defaultLimits))
+	replaced, attached := found.attach(newViewer(found, nil, defaultLimits, 0))
 	if !attached || replaced == nil {
 		t.Fatal("the socket was not replaced")
 	}

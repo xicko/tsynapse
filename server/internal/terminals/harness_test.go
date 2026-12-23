@@ -182,7 +182,11 @@ func (r *rig) list(login string) []string {
 }
 
 func (r *rig) dial(login, id string) (*client, int, error) {
-	connection, response, err := websocket.Dial(r.t.Context(), r.socket("/terminals/"+id+"/stream"), &websocket.DialOptions{
+	return r.dialWith(login, id, "")
+}
+
+func (r *rig) dialWith(login, id, query string) (*client, int, error) {
+	connection, response, err := websocket.Dial(r.t.Context(), r.socket("/terminals/"+id+"/stream"+query), &websocket.DialOptions{
 		HTTPHeader: http.Header{loginHeader: []string{login}},
 	})
 	if err != nil {

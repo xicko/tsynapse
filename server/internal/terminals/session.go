@@ -137,8 +137,8 @@ func (s *session) next(reader *viewer, buffer []byte) (int, *ending) {
 	if s.viewer != reader {
 		return 0, nil
 	}
-	if count := s.output.peek(buffer); count > 0 {
-		return count, nil
+	if s.output.unseen() > 0 {
+		return s.output.peek(buffer), nil
 	}
 	return 0, s.ending
 }
@@ -166,7 +166,7 @@ func (s *session) attach(arriving *viewer) (replaced *viewer, attached bool) {
 	replaced = s.viewer
 	s.viewer = arriving
 	s.visits++
-	s.output.rewind()
+	arriving.replay = s.output.rewind()
 	return replaced, true
 }
 

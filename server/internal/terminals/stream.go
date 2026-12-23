@@ -17,6 +17,11 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		writeProblem(response, err)
 		return
 	}
+	window, err := windowOf(request)
+	if err != nil {
+		writeProblem(response, err)
+		return
+	}
 	if !s.arrive() {
 		httperror.Write(response, http.StatusServiceUnavailable, "the hub is stopping")
 		return
@@ -28,7 +33,7 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	connection.SetReadLimit(messageLimit)
-	s.show(request, joined, newViewer(joined, connection, s.limits))
+	s.show(request, joined, newViewer(joined, connection, s.limits, window))
 }
 
 func (s *Service) join(request *http.Request) (*session, error) {
