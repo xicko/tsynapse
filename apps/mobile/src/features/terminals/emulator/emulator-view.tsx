@@ -6,6 +6,7 @@ import { useDOMImperativeHandle } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { createEmulator } from './emulator';
+import { measureWithElements } from './measure-with-elements';
 import type { EmulatorCommand, EmulatorHandle, EmulatorViewProps } from './emulator-types';
 
 export default function EmulatorView({ ref, settings, fillsWindow, ...events }: EmulatorViewProps) {
@@ -22,8 +23,9 @@ export default function EmulatorView({ ref, settings, fillsWindow, ...events }: 
   const onLink = useEffectEvent(events.onLink);
   const onTitle = useEffectEvent(events.onTitle);
   const onLeave = useEffectEvent(events.onLeave);
-  const create = useEffectEvent((element: HTMLElement) =>
-    createEmulator(element, settings, {
+  const create = useEffectEvent((element: HTMLElement) => {
+    if (fillsWindow) measureWithElements();
+    return createEmulator(element, settings, {
       onReady,
       onResize,
       onInput,
@@ -35,8 +37,8 @@ export default function EmulatorView({ ref, settings, fillsWindow, ...events }: 
       onLink,
       onTitle,
       onLeave,
-    }),
-  );
+    });
+  });
 
   useDOMImperativeHandle<EmulatorHandle>(
     ref ?? null,
