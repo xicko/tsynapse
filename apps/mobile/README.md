@@ -74,7 +74,24 @@ A screen that navigates needs the routes around it: `openApp(hub, '/devices')` s
 
 `paintedText(background)` lists every text of the rendered tree with its contrast, including fills and opacity around it, as `device-card.test.tsx` shows. With a test id as the second argument it reads only that part, such as an open sheet.
 
+A test that needs a document, such as those of the terminal emulator, is named `*.test.web.ts` and runs in jsdom with the web build of the app. jsdom has no layout, so `src/features/terminals/testing/create-host.ts` gives elements a size.
+
 Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull()` prints the whole screen on every try and makes a test slow.
+
+## Terminals
+
+`src/features/terminals` shows the terminals of the hub.
+
+| Part | What it does |
+|---|---|
+| `connection/` | the socket of one terminal: reconnects, tells the size, confirms the output. It knows nothing of the emulator |
+| `emulator/` | xterm.js, touch, and the text field for keyboards on a screen. `emulator-view.tsx` is the DOM component |
+| `key-bar/` | the keys that a phone lacks. Ctrl and Alt count for the next key. A second press locks them and a third one lets go |
+| `pane/` | puts the three together for one terminal, with paste, copy, links and what is said when the connection is lost |
+
+- **Code in `emulator/` runs in a web view on a phone.** It gets settings, sends events and has one function, `run(command)`. Only JSON passes, so bytes travel as Base64.
+- **`strict-field.ts` decides which keyboard Android shows.** Its field has to be a password field first and a text field after. Without that, or as a `textarea`, the keyboard corrects commands.
+- **After a change of the emulator,** open `vim` and `less` in the web export with a touch screen and with a mouse, and then on a real phone: what a keyboard sends differs from one keyboard to the next.
 
 ## File transfers
 

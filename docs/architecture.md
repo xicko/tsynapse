@@ -184,6 +184,8 @@ Its notifications come from `tsyn news`, not from the page, because the system s
 
 A page that nobody looked at for 10 minutes is closed and its memory given back. The app first sends it a `beforeunload` event, and a page that would lose something prevents that event. `apps/desktop/src-tauri/src/page.rs` decides when, and `stage.rs` does it.
 
+A terminal is drawn by xterm.js in an Expo DOM component: part of the page on the web, a web view with bundled files on a phone. The socket stays on the React Native side and exchanges bytes with the page, which has no address and loads nothing from the network. The app names a window of 256 KiB, confirms what was shown, and starts again from the replay of the hub after each lost connection. What is typed while the connection is lost is not sent later.
+
 On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
 On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app then writes the port into the config of its device, where the ADB feature reads it. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
