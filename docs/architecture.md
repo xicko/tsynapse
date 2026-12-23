@@ -116,15 +116,21 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
 - **Aliases of apps** join copies of an Android app and do not apply here.
 
-### What is pushed
+## Waking computers
 
-`notifications/announcer.go` decides which of the stored notifications ring on the other devices. The list has all of them.
+A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.
 
-- **Fresh ones** are pushed one by one, 5 at once and one more every 3 seconds for each device they come from.
-- **Late ones,** shown more than 10 minutes before they reached the hub, and the fresh ones above that limit are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one without a sound. More become one quiet message with the number for each app. What follows within 10 minutes is counted on in the same message.
-- **One event on several devices** rings once. The same app and text within 2 minutes from another device is a copy: it is stored but not pushed or counted. For an app that did this in the last 7 days the first one waits 3 seconds, so the hub knows which devices show the original and leaves them out.
-- **What the owner had dismissed** on the device it came from is not pushed.
-- **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
+- **Only real cards count.** Bridges, tunnels and the cards of Docker, Hyper-V and VPNs have no hardware behind them and are left out. When a real card is part of a bridge or a virtual switch, the card is reported with the network of the bridge.
+
+| System  | Where the cards come from                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Linux   | `/sys/class/net`, only entries with a device. The permanent address comes from the kernel, the one of Wi-Fi from its radio           |
+| Windows | `GetIfTable2Ex`, only wired and wireless cards with the mark for hardware, and their permanent address                                |
+| macOS   | `networksetup -listallhardwareports` and `ifconfig -v`, only Ethernet and Wi-Fi. This is the real address, not the private one of Wi-Fi |
+
+- **An address that somebody chose is refused**, by the node and by the hub. Private Wi-Fi addresses and those of virtual machines are chosen by software and change.
+- **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
+- **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
 
 ## Terminals
 
