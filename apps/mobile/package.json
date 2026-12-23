@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "android": "expo run:android",
-    "build": "expo export --platform web --output-dir dist && node scripts/check-export.mjs",
+    "build": "expo export --platform web --output-dir dist && node scripts/check-export.mjs && node scripts/check-webkit.mjs",
     "ios": "expo run:ios",
     "lint": "eslint .",
     "start": "expo start",
@@ -60,6 +60,8 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
     "jest": "catalog:",
     "jest-expo": "catalog:",
     "react-test-renderer": "19.2.3",

@@ -344,6 +344,12 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.18
+      acorn:
+        specifier: ^8.19.2
+        version: 8.19.2
+      acorn-walk:
+        specifier: ^8.3.5
+        version: 8.3.5
       jest:
         specifier: 'catalog:'
         version: 29.7.0(@types/node@24.19.5)(supports-color@10.2.2)
