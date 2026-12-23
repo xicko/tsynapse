@@ -243,6 +243,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/adb-port': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Report the ADB port of the calling device */
+    readonly put: operations['report-adb-port'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/adb/commands': {
     readonly parameters: {
       readonly query?: never;
@@ -1056,6 +1073,8 @@ export interface components {
       readonly current: boolean;
       /** @description The first label of the MagicDNS name */
       readonly displayName: string;
+      /** @description The ADB port that was found automatically. It is used unless config.adbPort is set */
+      readonly foundAdbPort?: components['schemas']['FoundADBPort'];
       readonly hostname: string;
       /** @description Tailscale's stable node id */
       readonly id: string;
@@ -1075,7 +1094,7 @@ export interface components {
     readonly DeviceConfig: {
       /**
        * Format: int64
-       * @description The wireless debugging port
+       * @description Typed by the owner. It wins over foundAdbPort
        */
       readonly adbPort?: number;
       readonly alertsEnabled: boolean;
@@ -1186,6 +1205,19 @@ export interface components {
        * @description Used by stored files
        */
       readonly usedBytes: number;
+    };
+    readonly FoundADBPort: {
+      /** Format: date-time */
+      readonly foundAt: string;
+      /** Format: int64 */
+      readonly port: number;
+      /**
+       * @description Who found it: the device itself, or the hub, which tries port 5555
+       * @enum {string}
+       */
+      readonly source: 'device' | 'hub';
+      /** @description True for the port of Android's Wireless debugging, where a computer has to be paired first */
+      readonly wirelessDebugging: boolean;
     };
     readonly IntroduceInputBody: {
       readonly name: string;
@@ -1503,6 +1535,15 @@ export interface components {
       readonly accepts?: 'notification' | 'data';
       readonly token: string;
     };
+    readonly ReportADBPortInputBody: {
+      /**
+       * Format: int32
+       * @description Zero when ADB is closed
+       */
+      readonly port: number;
+      /** @description True for the port of Android's Wireless debugging */
+      readonly wirelessDebugging?: boolean;
+    };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
@@ -1623,6 +1664,7 @@ export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
 export type FileSpace = components['schemas']['FileSpace'];
+export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
@@ -1654,6 +1696,7 @@ export type PageNotificationRule = components['schemas']['PageNotificationRule']
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
+export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type Settings = components['schemas']['Settings'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
@@ -2138,6 +2181,39 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Device'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-adb-port': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReportADBPortInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

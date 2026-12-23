@@ -19,6 +19,9 @@ type Service struct {
 	queries      *store.Queries
 	presence     presence
 	interval     time.Duration
+
+	answers        func(ctx context.Context, address netip.AddrPort) bool
+	portsCheckedAt time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -26,6 +29,7 @@ func New(dependencies core.Dependencies) *Service {
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		interval:     syncInterval,
+		answers:      answersOnPort,
 	}
 }
 
@@ -78,7 +82,8 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Online:        row.Device.Online,
 		BatterySync:   config.BatterySyncEnabled,
 		AlertsEnabled: config.AlertsEnabled,
-		ADBPort:       config.ADBPort,
+		ADBPort:       usedADBPort(row),
+		ADBGuessed:    row.AdbPort == nil && row.FoundAdbSource != nil && *row.FoundAdbSource == foundByHub,
 	}
 }
 

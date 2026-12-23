@@ -6,10 +6,15 @@ SELECT sqlc.embed(devices),
     device_configs.adb_port,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
-    device_batteries.measured_at AS battery_measured_at
+    device_batteries.measured_at AS battery_measured_at,
+    device_adb_ports.port AS found_adb_port,
+    device_adb_ports.source AS found_adb_source,
+    coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
+    device_adb_ports.found_at AS found_adb_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
 
@@ -21,10 +26,15 @@ SELECT sqlc.embed(devices),
     device_configs.adb_port,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
-    device_batteries.measured_at AS battery_measured_at
+    device_batteries.measured_at AS battery_measured_at,
+    device_adb_ports.port AS found_adb_port,
+    device_adb_ports.source AS found_adb_source,
+    coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
+    device_adb_ports.found_at AS found_adb_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.id = @id AND devices.removed_at IS NULL;
 
 -- name: ListSyncedDevices :many
@@ -125,3 +135,22 @@ WHERE device_cards.device_id = @device_id
             LIMIT @kept
         ))
     );
+
+-- name: StoreADBPort :execrows
+INSERT INTO device_adb_ports (device_id, port, source, wireless_debugging, found_at)
+VALUES (@device_id, @port, @source, @wireless_debugging, @found_at)
+ON CONFLICT (device_id) DO UPDATE
+SET port = excluded.port,
+    source = excluded.source,
+    wireless_debugging = excluded.wireless_debugging,
+    found_at = excluded.found_at
+WHERE (excluded.source = 'device' OR device_adb_ports.source = 'hub')
+    AND (excluded.port, excluded.source, excluded.wireless_debugging)
+        IS DISTINCT FROM (device_adb_ports.port, device_adb_ports.source, device_adb_ports.wireless_debugging);
+
+-- name: ForgetADBPort :execrows
+DELETE FROM device_adb_ports WHERE device_id = @device_id AND source = @source;
+
+-- name: ForgetTypedADBPort :execrows
+UPDATE device_configs SET adb_port = NULL, updated_at = now()
+WHERE device_id = @device_id AND adb_port = @port::integer;

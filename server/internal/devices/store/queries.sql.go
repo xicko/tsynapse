@@ -34,6 +34,23 @@ func (q *Queries) ClaimWake(ctx context.Context, arg ClaimWakeParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const forgetADBPort = `-- name: ForgetADBPort :execrows
+DELETE FROM device_adb_ports WHERE device_id = $1 AND source = $2
+`
+
+type ForgetADBPortParams struct {
+	DeviceID string
+	Source   string
+}
+
+func (q *Queries) ForgetADBPort(ctx context.Context, arg ForgetADBPortParams) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetADBPort, arg.DeviceID, arg.Source)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const forgetCards = `-- name: ForgetCards :exec
 DELETE FROM device_cards
 WHERE device_cards.device_id = $1
@@ -63,6 +80,24 @@ func (q *Queries) ForgetCards(ctx context.Context, arg ForgetCardsParams) error 
 	return err
 }
 
+const forgetTypedADBPort = `-- name: ForgetTypedADBPort :execrows
+UPDATE device_configs SET adb_port = NULL, updated_at = now()
+WHERE device_id = $1 AND adb_port = $2::integer
+`
+
+type ForgetTypedADBPortParams struct {
+	DeviceID string
+	Port     int32
+}
+
+func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPortParams) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetTypedADBPort, arg.DeviceID, arg.Port)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getDevice = `-- name: GetDevice :one
 SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
@@ -71,10 +106,15 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.adb_port,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
-    device_batteries.measured_at AS battery_measured_at
+    device_batteries.measured_at AS battery_measured_at,
+    device_adb_ports.port AS found_adb_port,
+    device_adb_ports.source AS found_adb_source,
+    coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
+    device_adb_ports.found_at AS found_adb_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.id = $1 AND devices.removed_at IS NULL
 `
 
@@ -87,6 +127,10 @@ type GetDeviceRow struct {
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
+	FoundAdbPort       *int32
+	FoundAdbSource     *string
+	FoundAdbWireless   bool
+	FoundAdbAt         *time.Time
 }
 
 func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error) {
@@ -113,6 +157,10 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.BatteryLevel,
 		&i.BatteryCharging,
 		&i.BatteryMeasuredAt,
+		&i.FoundAdbPort,
+		&i.FoundAdbSource,
+		&i.FoundAdbWireless,
+		&i.FoundAdbAt,
 	)
 	return i, err
 }
@@ -161,10 +209,15 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.adb_port,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
-    device_batteries.measured_at AS battery_measured_at
+    device_batteries.measured_at AS battery_measured_at,
+    device_adb_ports.port AS found_adb_port,
+    device_adb_ports.source AS found_adb_source,
+    coalesce(device_adb_ports.wireless_debugging, false)::boolean AS found_adb_wireless,
+    device_adb_ports.found_at AS found_adb_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
+LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id
 `
@@ -178,6 +231,10 @@ type ListDevicesRow struct {
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
+	FoundAdbPort       *int32
+	FoundAdbSource     *string
+	FoundAdbWireless   bool
+	FoundAdbAt         *time.Time
 }
 
 func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
@@ -210,6 +267,10 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.BatteryLevel,
 			&i.BatteryCharging,
 			&i.BatteryMeasuredAt,
+			&i.FoundAdbPort,
+			&i.FoundAdbSource,
+			&i.FoundAdbWireless,
+			&i.FoundAdbAt,
 		); err != nil {
 			return nil, err
 		}
@@ -296,6 +357,41 @@ type RemoveDevicesParams struct {
 func (q *Queries) RemoveDevices(ctx context.Context, arg RemoveDevicesParams) error {
 	_, err := q.db.Exec(ctx, removeDevices, arg.RemovedAt, arg.Ids)
 	return err
+}
+
+const storeADBPort = `-- name: StoreADBPort :execrows
+INSERT INTO device_adb_ports (device_id, port, source, wireless_debugging, found_at)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (device_id) DO UPDATE
+SET port = excluded.port,
+    source = excluded.source,
+    wireless_debugging = excluded.wireless_debugging,
+    found_at = excluded.found_at
+WHERE (excluded.source = 'device' OR device_adb_ports.source = 'hub')
+    AND (excluded.port, excluded.source, excluded.wireless_debugging)
+        IS DISTINCT FROM (device_adb_ports.port, device_adb_ports.source, device_adb_ports.wireless_debugging)
+`
+
+type StoreADBPortParams struct {
+	DeviceID          string
+	Port              int32
+	Source            string
+	WirelessDebugging bool
+	FoundAt           time.Time
+}
+
+func (q *Queries) StoreADBPort(ctx context.Context, arg StoreADBPortParams) (int64, error) {
+	result, err := q.db.Exec(ctx, storeADBPort,
+		arg.DeviceID,
+		arg.Port,
+		arg.Source,
+		arg.WirelessDebugging,
+		arg.FoundAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const storeBattery = `-- name: StoreBattery :execrows

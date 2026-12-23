@@ -26,6 +26,9 @@ func (s *Service) Run(ctx context.Context) error {
 	problem := ""
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))
+		if err := s.checkUsualPorts(ctx); err != nil && ctx.Err() == nil {
+			s.dependencies.Logger.Warn("look for open adb ports", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 		case <-time.After(s.interval):

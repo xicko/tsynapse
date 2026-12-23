@@ -81,6 +81,9 @@ type bench struct {
 	events  *recorder
 	clock   *clock
 	api     humatest.TestAPI
+	asking  sync.Mutex
+	open    []string
+	tried   []string
 }
 
 func newBench(t *testing.T, peers ...*ipnstate.PeerStatus) *bench {
@@ -105,6 +108,7 @@ func newBench(t *testing.T, peers ...*ipnstate.PeerStatus) *bench {
 
 func (b *bench) start() {
 	b.service = New(b.Dependencies)
+	b.service.answers = b.answersOnPort
 	b.api = coretest.Serve(b.t, b.service, coretest.Caller)
 }
 

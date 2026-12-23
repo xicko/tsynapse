@@ -27,7 +27,7 @@ type DeviceConfig struct {
 	BatterySyncEnabled bool   `json:"batterySyncEnabled"`
 	AlertsEnabled      bool   `json:"alertsEnabled"`
 	MACAddress         string `json:"macAddress,omitempty" doc:"Typed by the owner. It wins over networkCards"`
-	ADBPort            int    `json:"adbPort,omitempty" doc:"The wireless debugging port"`
+	ADBPort            int    `json:"adbPort,omitempty" doc:"Typed by the owner. It wins over foundAdbPort"`
 }
 
 type Device struct {
@@ -46,6 +46,7 @@ type Device struct {
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
 
+	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 }
 
@@ -72,6 +73,14 @@ type ReportBatteryInput struct {
 	Body Battery
 }
 
+type ReportADBPortInput struct {
+	PathInput
+	Body struct {
+		Port              int32 `json:"port" minimum:"0" maximum:"65535" doc:"Zero when ADB is closed"`
+		WirelessDebugging bool  `json:"wirelessDebugging,omitempty" doc:"True for the port of Android's Wireless debugging"`
+	}
+}
+
 type Me struct {
 	Login       string `json:"login"`
 	DisplayName string `json:"displayName"`
@@ -85,6 +94,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device", http.MethodGet, "/devices/{deviceId}", tag, "Read a device", http.StatusOK), s.getDevice)
 	huma.Register(api, core.Operation("update-device-config", http.MethodPatch, "/devices/{deviceId}/config", tag, "Change a device config", http.StatusOK), s.updateConfig)
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
+	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send a wake-on-LAN packet from every capable node", http.StatusAccepted), s.postWake)
 }
 
@@ -153,6 +163,16 @@ func (s *Service) putBattery(ctx context.Context, input *ReportBatteryInput) (*c
 	return &core.Empty{}, nil
 }
 
+func (s *Service) putADBPort(ctx context.Context, input *ReportADBPortInput) (*core.Empty, error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	if err := s.reportADBPort(ctx, input.DeviceID, input.Body.Port, input.Body.WirelessDebugging); err != nil {
+		return nil, toProblem(err)
+	}
+	return &core.Empty{}, nil
+}
+
 func (s *Service) postWake(ctx context.Context, input *PathInput) (*core.Empty, error) {
 	if err := s.wake(ctx, input.DeviceID); err != nil {
 		return nil, toProblem(err)
@@ -190,6 +210,7 @@ func toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,
 		Config:       toConfig(row),
+		FoundADBPort: toFoundADBPort(row),
 		NetworkCards: toCards(cards),
 	}
 	for _, address := range row.Device.Addresses {

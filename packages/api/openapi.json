@@ -668,6 +668,10 @@
             "description": "The first label of the MagicDNS name",
             "type": "string"
           },
+          "foundAdbPort": {
+            "$ref": "#/components/schemas/FoundADBPort",
+            "description": "The ADB port that was found automatically. It is used unless config.adbPort is set"
+          },
           "hostname": {
             "type": "string"
           },
@@ -728,7 +732,7 @@
         "additionalProperties": false,
         "properties": {
           "adbPort": {
-            "description": "The wireless debugging port",
+            "description": "Typed by the owner. It wins over foundAdbPort",
             "format": "int64",
             "type": "integer"
           },
@@ -978,6 +982,40 @@
           "freeBytes",
           "availableBytes",
           "totalBytes"
+        ],
+        "type": "object"
+      },
+      "FoundADBPort": {
+        "additionalProperties": false,
+        "properties": {
+          "foundAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "port": {
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "description": "Who found it: the device itself, or the hub, which tries port 5555",
+            "enum": [
+              "device",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "wirelessDebugging": {
+            "description": "True for the port of Android's Wireless debugging, where a computer has to be paired first",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "port",
+          "source",
+          "wirelessDebugging",
+          "foundAt"
         ],
         "type": "object"
       },
@@ -1937,6 +1975,26 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "ReportADBPortInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "description": "Zero when ADB is closed",
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "wirelessDebugging": {
+            "description": "True for the port of Android's Wireless debugging",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "port"
         ],
         "type": "object"
       },
@@ -2921,6 +2979,51 @@
           }
         },
         "summary": "Read a device",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/adb-port": {
+      "put": {
+        "operationId": "report-adb-port",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportADBPortInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Report the ADB port of the calling device",
         "tags": [
           "devices"
         ]

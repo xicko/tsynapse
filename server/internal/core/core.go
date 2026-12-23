@@ -59,6 +59,7 @@ type Device struct {
 	BatterySync   bool
 	AlertsEnabled bool
 	ADBPort       int
+	ADBGuessed    bool
 }
 
 type Devices interface {
