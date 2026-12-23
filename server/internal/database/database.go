@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"database/sql"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -11,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 )
 
@@ -49,24 +48,30 @@ func readTimesInUTC(_ context.Context, connection *pgx.Conn) error {
 }
 
 func Migrate(ctx context.Context, url string) error {
-	migrations, err := Migrations()
+	settings, err := pgx.ParseConfig(url)
 	if err != nil {
-		return fmt.Errorf("read migrations: %w", err)
+		return fmt.Errorf("read the database address: %w", err)
 	}
-	return Apply(ctx, url, migrations)
+	return MigrateFully(ctx, settings)
 }
 
-func Apply(ctx context.Context, url string, migrations fs.FS) (err error) {
-	connection, err := sql.Open("pgx", url)
+func Apply(ctx context.Context, url string, migrations fs.FS) error {
+	settings, err := pgx.ParseConfig(url)
 	if err != nil {
-		return fmt.Errorf("open the database: %w", err)
+		return fmt.Errorf("read the database address: %w", err)
 	}
+	return apply(ctx, settings, migrations)
+}
+
+func apply(ctx context.Context, settings *pgx.ConnConfig, migrations fs.FS, options ...goose.ProviderOption) (err error) {
+	connection := stdlib.OpenDB(*settings)
 	defer func() {
 		if closeErr := connection.Close(); err == nil && closeErr != nil {
 			err = fmt.Errorf("close the database: %w", closeErr)
 		}
 	}()
-	provider, err := goose.NewProvider(goose.DialectPostgres, connection, migrations, goose.WithAllowOutofOrder(true))
+	options = append(options, goose.WithAllowOutofOrder(true))
+	provider, err := goose.NewProvider(goose.DialectPostgres, connection, migrations, options...)
 	if err != nil {
 		return fmt.Errorf("load migrations: %w", err)
 	}

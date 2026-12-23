@@ -1,6 +1,8 @@
 package database_test
 
 import (
+	"errors"
+	"slices"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -37,5 +39,57 @@ func TestAnOlderMigrationMayArriveLater(t *testing.T) {
 	}
 	if _, err := pool.Exec(t.Context(), "SELECT id FROM earlier"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestADatabaseOfANewerVersionIsRecognised(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	url := pool.Config().ConnString()
+	if err := database.CheckFits(t.Context(), url); err != nil {
+		t.Fatalf("CheckFits() = %v for the database of this version", err)
+	}
+	newer := fstest.MapFS{"29990101000100_newer.sql": {Data: []byte("-- +goose Up\nSELECT 1;\n")}}
+	if err := database.Apply(t.Context(), url, newer); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.CheckFits(t.Context(), url); !errors.Is(err, database.ErrNewer) {
+		t.Fatalf("CheckFits() = %v, want ErrNewer", err)
+	}
+}
+
+func TestAnEmptyDatabaseFitsEveryVersion(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	if _, err := pool.Exec(t.Context(), "DROP TABLE goose_db_version"); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.CheckFits(t.Context(), pool.Config().ConnString()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMigrateLikeStopsWhereTheOtherDatabaseStopped(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	all, err := database.AppliedVersions(t.Context(), pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+		t.Fatal(err)
+	}
+	earlier := slices.Delete(slices.Clone(all), 3, 4)[:8]
+	if err := database.MigrateLike(t.Context(), pool.Config().ConnConfig, earlier); err != nil {
+		t.Fatal(err)
+	}
+	if applied, err := database.AppliedVersions(t.Context(), pool); err != nil || !slices.Equal(applied, earlier) {
+		t.Fatalf("applied %v, %v, want %v", applied, err, earlier)
+	}
+	if err := database.Migrate(t.Context(), pool.Config().ConnString()); err != nil {
+		t.Fatal(err)
+	}
+	if applied, err := database.AppliedVersions(t.Context(), pool); err != nil || !slices.Equal(applied, all) {
+		t.Fatalf("applied %v, %v, want %v", applied, err, all)
 	}
 }
