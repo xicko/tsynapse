@@ -1,0 +1,345 @@
+package files
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type fakeHub struct {
+	files     map[string][]byte
+	waiting   []nodelink.WaitingFile
+	delivered []nodelink.FileDelivered
+	mutex     sync.Mutex
+	silent    error
+	asked     int
+	offsets   []int64
+	answer    func(id string, offset int) *http.Response
+}
+
+func (h *fakeHub) fail(err error) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.silent = err
+}
+
+func (h *fakeHub) store(id, name string, content []byte) {
+	if h.files == nil {
+		h.files = map[string][]byte{}
+	}
+	h.files[id] = content
+	h.waiting = append(h.waiting, nodelink.WaitingFile{
+		FileID: id, SenderID: sender, Key: "key-" + id, Name: name, SizeBytes: int64(len(content)), SHA256: hashOf(content),
+	})
+}
+
+func (h *fakeHub) Call(_ context.Context, method string, parameters, result any) error {
+	if method == nodelink.MethodFilesWaiting {
+		h.mutex.Lock()
+		defer h.mutex.Unlock()
+		if h.silent != nil {
+			return h.silent
+		}
+		h.asked++
+	}
+	switch method {
+	case nodelink.MethodFilesWaiting:
+		body, err := json.Marshal(nodelink.WaitingFiles{Items: h.waiting})
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(body, result)
+	case nodelink.MethodFilesDelivered:
+		report, valid := parameters.(nodelink.FileDelivered)
+		if !valid {
+			return errors.New("this is not a report")
+		}
+		h.delivered = append(h.delivered, report)
+		if report.Problem == "" {
+			h.waiting = slices.DeleteFunc(h.waiting, func(file nodelink.WaitingFile) bool { return file.FileID == report.FileID })
+		}
+		return nil
+	default:
+		return errors.New("the hub does not know " + method)
+	}
+}
+
+func (h *fakeHub) FileContent(_ context.Context, id string, start int64) (*http.Response, error) {
+	h.offsets = append(h.offsets, start)
+	offset := int(start)
+	if h.answer != nil {
+		if response := h.answer(id, offset); response != nil {
+			return response, nil
+		}
+		return nil, errors.New("the hub is away")
+	}
+	return h.rest(id, offset, len(h.files[id])), nil
+}
+
+func (h *fakeHub) rest(id string, offset, end int) *http.Response {
+	content, found := h.files[id]
+	if !found {
+		return respond(http.StatusNotFound, "", http.NoBody)
+	}
+	return respond(http.StatusPartialContent, fmt.Sprintf("bytes %d-%d/%d", offset, len(content)-1, len(content)), io.NopCloser(bytes.NewReader(content[offset:end])))
+}
+
+func respond(status int, contentRange string, body io.ReadCloser) *http.Response {
+	return &http.Response{StatusCode: status, Header: http.Header{"Content-Range": {contentRange}}, Body: body}
+}
+
+func (h *harness) deliveriesFrom(hub *fakeHub) *deliveries {
+	collected := &deliveries{
+		reception: h.reception,
+		content:   hub,
+		silent:    usualPatience.silent,
+		damaged:   map[string]bool{},
+		logger:    h.logger,
+	}
+	h.t.Cleanup(collected.close)
+	return collected
+}
+
+func inBubble(t *testing.T, script func(t *testing.T, h *harness, hub *fakeHub)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) { script(t, newHarness(t), &fakeHub{}) })
+}
+
+func TestWaitingFilesAreTakenFromTheHub(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		first, second := pattern(700_000, 1), pattern(10, 2)
+		hub.store("f1", "../a.txt", first)
+		hub.store("f2", "a.txt", second)
+		hub.store("f3", "empty.txt", nil)
+		collected := h.deliveriesFrom(hub)
+		collected.collect(t.Context(), hub)
+		h.wantNames("_a.txt", "a.txt", "empty.txt")
+		h.wantContent("_a.txt", first)
+		h.wantContent("a.txt", second)
+		if want := []nodelink.FileDelivered{{FileID: "f1"}, {FileID: "f2"}, {FileID: "f3"}}; !slices.Equal(hub.delivered, want) {
+			t.Fatalf("delivered = %+v", hub.delivered)
+		}
+		h.wantSettled()
+		if strings.Contains(h.logs.String(), "a.txt") {
+			t.Fatalf("the log tells a name: %s", h.logs)
+		}
+	})
+}
+
+func TestADeliveryContinuesWhereItStopped(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		steps := []*http.Response{
+			hub.rest("f1", 0, 40),
+			nil,
+			respond(http.StatusBadGateway, "", http.NoBody),
+			respond(http.StatusOK, "", io.NopCloser(bytes.NewReader(content))),
+			respond(http.StatusPartialContent, "bytes 0-99/100", io.NopCloser(bytes.NewReader(content))),
+			hub.rest("f1", 40, 70),
+			hub.rest("f1", 70, 100),
+		}
+		hub.answer = func(string, int) *http.Response {
+			next := steps[0]
+			steps = steps[1:]
+			return next
+		}
+		h.deliveriesFrom(hub).collect(t.Context(), hub)
+		h.wantContent("a.txt", content)
+		want := []int64{0, 40, 40, 40, 40, 40, 70}
+		if !slices.Equal(hub.offsets, want) {
+			t.Fatalf("asked for %v, want %v", hub.offsets, want)
+		}
+	})
+}
+
+type silentBody struct {
+	first  io.Reader
+	closed <-chan struct{}
+}
+
+func (b silentBody) Read(target []byte) (int, error) {
+	if count, _ := b.first.Read(target); count > 0 {
+		return count, nil
+	}
+	<-b.closed
+	return 0, context.Canceled
+}
+
+func (b silentBody) Close() error { return nil }
+
+type cancelledSource struct {
+	*fakeHub
+	stuck bool
+}
+
+func (s *cancelledSource) FileContent(ctx context.Context, id string, offset int64) (*http.Response, error) {
+	response, err := s.fakeHub.FileContent(ctx, id, offset)
+	if err == nil && s.stuck {
+		s.stuck = false
+		response.Body = silentBody{first: io.LimitReader(response.Body, 40), closed: ctx.Done()}
+	}
+	return response, err
+}
+
+func TestASilentHubIsAskedAgain(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		collected := h.deliveriesFrom(hub)
+		collected.content = &cancelledSource{fakeHub: hub, stuck: true}
+		started := time.Now()
+		collected.collect(t.Context(), hub)
+		h.wantContent("a.txt", content)
+		if waited := time.Since(started); waited != usualPatience.silent {
+			t.Fatalf("waited %v for a silent hub", waited)
+		}
+	})
+}
+
+func TestADeliverySurvivesALostLink(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		collected := h.deliveriesFrom(hub)
+		collected.content = &cancelledSource{fakeHub: hub, stuck: true}
+		ctx, lose := context.WithCancel(t.Context())
+		time.AfterFunc(time.Second, lose)
+		collected.collect(ctx, hub)
+		if len(hub.delivered) != 0 {
+			t.Fatalf("a cut delivery was reported as %+v", hub.delivered)
+		}
+		collected.collect(t.Context(), hub)
+		h.wantContent("a.txt", content)
+		if want := []int64{0, 40}; !slices.Equal(hub.offsets, want) {
+			t.Fatalf("asked for %v, want %v", hub.offsets, want)
+		}
+	})
+}
+
+func TestAnUnfinishedDeliveryEndsWithTheFile(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		hub.store("f1", "a.txt", pattern(100, 1))
+		collected := h.deliveriesFrom(hub)
+		hub.answer = func(string, int) *http.Response { return nil }
+		collected.collect(t.Context(), hub)
+		if len(hub.delivered) != 0 {
+			t.Fatalf("a hub that is away was reported as %+v", hub.delivered)
+		}
+		if len(hub.offsets) != mostAttempts {
+			t.Fatalf("asked %d times", len(hub.offsets))
+		}
+		hub.answer = nil
+		delete(hub.files, "f1")
+		collected.collect(t.Context(), hub)
+		h.wantNames()
+		h.wantSettled()
+		hub.answer = func(string, int) *http.Response { return hub.rest("f2", 0, 40) }
+		hub.waiting = nil
+		hub.store("f2", "b.txt", pattern(100, 1))
+		collected.content = &cancelledSource{fakeHub: hub, stuck: true}
+		ctx, lose := context.WithTimeout(t.Context(), time.Second)
+		defer lose()
+		collected.collect(ctx, hub)
+		if len(h.names()) != 1 {
+			t.Fatalf("the folder holds %q", h.names())
+		}
+		hub.waiting = nil
+		collected.collect(t.Context(), hub)
+		h.wantNames()
+		h.wantSettled()
+	})
+}
+
+func TestADeliveryProblemIsToldAndTriedAgain(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		content := pattern(100, 1)
+		hub.store("f1", "a.txt", content)
+		collected := h.deliveriesFrom(hub)
+		h.setFree(reservedBytes)
+		collected.collect(t.Context(), hub)
+		if want := []nodelink.FileDelivered{{FileID: "f1", Problem: errNoRoom.Error()}}; !slices.Equal(hub.delivered, want) {
+			t.Fatalf("delivered = %+v, want %+v", hub.delivered, want)
+		}
+		h.setFree(plentyOfRoom)
+		collected.collect(t.Context(), hub)
+		h.wantContent("a.txt", content)
+		if last := hub.delivered[len(hub.delivered)-1]; last.Problem != "" {
+			t.Fatalf("the file was reported as %+v", last)
+		}
+	})
+}
+
+func TestADamagedDeliveryIsNotAskedForAgain(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		hub.store("f1", "a.txt", pattern(100, 1))
+		hub.files["f1"] = pattern(100, 2)
+		collected := h.deliveriesFrom(hub)
+		collected.collect(t.Context(), hub)
+		collected.collect(t.Context(), hub)
+		if len(hub.offsets) != 1 || len(hub.delivered) != 1 || hub.delivered[0].Problem != errDamaged.Error() {
+			t.Fatalf("asked %v and told %+v", hub.offsets, hub.delivered)
+		}
+		h.wantNames()
+		h.wantSettled()
+	})
+}
+
+func TestALostReportDoesNotStoreAFileTwice(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		hub.store("f1", "a.txt", pattern(100, 1))
+		waiting := slices.Clone(hub.waiting)
+		collected := h.deliveriesFrom(hub)
+		collected.collect(t.Context(), hub)
+		hub.waiting = waiting
+		collected.collect(t.Context(), hub)
+		h.wantNames("a.txt")
+		if len(hub.delivered) != 2 || len(hub.offsets) != 1 {
+			t.Fatalf("asked %v and told %+v", hub.offsets, hub.delivered)
+		}
+	})
+}
+
+func TestAFileThatCameDirectlyIsNotTakenFromTheHubToo(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	hub := &fakeHub{}
+	arrived, halfway := pattern(100, 1), pattern(100, 2)
+	hub.store("f1", "a.txt", arrived)
+	hub.store("f2", "b.txt", halfway)
+	for _, file := range slices.Clone(hub.waiting) {
+		sent := h.introduce(nodelink.FileExpect{
+			SenderID: sender, Key: file.Key, Name: file.Name, SizeBytes: file.SizeBytes, SHA256: file.SHA256, Address: here,
+		})
+		length := 100
+		if file.FileID == "f2" {
+			length = 40
+		}
+		sent.want(sent.append(0, hub.files[file.FileID][:length]), http.StatusNoContent)
+	}
+	h.deliveriesFrom(hub).collect(t.Context(), hub)
+	h.wantNames("a.txt", "b.txt")
+	h.wantContent("b.txt", halfway)
+	h.wantSettled()
+	if want := []int64{0}; !slices.Equal(hub.offsets, want) {
+		t.Fatalf("asked for %v, want only the second file", hub.offsets)
+	}
+	if want := []nodelink.FileDelivered{{FileID: "f1"}, {FileID: "f2"}}; !slices.Equal(hub.delivered, want) {
+		t.Fatalf("delivered = %+v", hub.delivered)
+	}
+	if h.isOpen() {
+		t.Fatal("the computer still listens for a file that came through the hub")
+	}
+}

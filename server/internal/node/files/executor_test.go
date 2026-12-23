@@ -1,0 +1,80 @@
+package files
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"os"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func newExecutor(h *harness, hub *fakeHub) *Executor {
+	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+	executor.reception = h.reception
+	executor.deliveries = h.deliveriesFrom(hub)
+	return executor
+}
+
+func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
+	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
+		executor := newExecutor(h, hub)
+		ctx, stop := context.WithCancel(t.Context())
+		finished := make(chan error, 1)
+		go func() { finished <- executor.Run(ctx, hub) }()
+		want := func(asked int) {
+			t.Helper()
+			synctest.Wait()
+			if hub.asked != asked {
+				t.Fatalf("asked %d times, want %d", hub.asked, asked)
+			}
+		}
+		want(1)
+		look := executor.Handlers(hub)[nodelink.MethodFilesLook]
+		for range 3 {
+			if _, err := look(t.Context(), nil, nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+		synctest.Wait()
+		asked := hub.asked
+		if asked < 2 || asked > 3 {
+			t.Fatalf("asked %d times after a nudge", asked)
+		}
+		hub.fail(errors.New("the hub is busy"))
+		time.Sleep(lookInterval)
+		synctest.Wait()
+		hub.fail(nil)
+		time.Sleep(lookInterval)
+		want(asked + 1)
+		stop()
+		if err := <-finished; err != nil {
+			t.Fatalf("Run() = %v, which would drop the hub link", err)
+		}
+	})
+}
+
+func TestReceivingIsOffWithoutAFolder(t *testing.T) {
+	t.Parallel()
+	if err := New(config.Node{HubURL: "http://hub"}, slog.New(slog.DiscardHandler)).Available(t.Context()); !errors.Is(err, errNoFolder) {
+		t.Fatalf("Available() = %v", err)
+	}
+	directory := realDirectory(t)
+	executor := New(config.Node{HubURL: "http://hub", ReceiveDir: directory}, slog.New(slog.DiscardHandler))
+	if err := executor.Available(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(executor.Close)
+	if entries, err := os.ReadDir(directory); err != nil || len(entries) != 0 {
+		t.Fatalf("the check of the folder left %v, %v", entries, err)
+	}
+	expect := executor.Handlers(nil)[nodelink.MethodFilesExpect]
+	if _, err := expect(t.Context(), json.RawMessage(`{"sizeBytes":"many"}`), nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Fatalf("a request that is not valid got %v", err)
+	}
+}

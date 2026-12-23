@@ -90,13 +90,20 @@ func loadWithAliases(t *testing.T, setting string) (Hub, error) {
 	return LoadHub()
 }
 
-func TestANodeReadsNothingPrivateUnlessItIsToldTo(t *testing.T) {
-	t.Setenv("TSYN_HUB_URL", "http://127.0.0.1:7420")
-	node, err := LoadNode()
-	if err != nil {
-		t.Fatal(err)
+func TestLoadNodeReadsWhereFilesLand(t *testing.T) {
+	t.Setenv("TSYN_HUB_URL", "http://hub.test")
+	settings, err := LoadNode()
+	if err != nil || settings.ReceiveDir != "" || settings.ReceivePort != 0 {
+		t.Fatalf("receiving is set to %q and %d without a setting, %v", settings.ReceiveDir, settings.ReceivePort, err)
 	}
-	if want := []string{"battery", "wake", "adb"}; !slices.Equal(node.Capabilities, want) {
-		t.Fatalf("a node starts with %v, want %v", node.Capabilities, want)
+	t.Setenv("TSYN_RECEIVE_DIR", "/srv/received")
+	t.Setenv("TSYN_RECEIVE_PORT", "7430")
+	settings, err = LoadNode()
+	if err != nil || settings.ReceiveDir != "/srv/received" || settings.ReceivePort != 7430 {
+		t.Fatalf("receiving is set to %q and %d, %v", settings.ReceiveDir, settings.ReceivePort, err)
+	}
+	t.Setenv("TSYN_RECEIVE_PORT", "70000")
+	if _, err := LoadNode(); err == nil {
+		t.Fatal("a port that does not exist was accepted")
 	}
 }

@@ -49,8 +49,8 @@ type Node struct {
 	ADBPath         string     `env:"ADB_PATH" envDefault:"adb"`
 	Shell           string     `env:"NODE_SHELL"`
 	AgentRoots      []string   `env:"AGENT_ROOTS"`
-
-	NotificationReader string `env:"NOTIFICATION_READER"`
+	ReceiveDir      string     `env:"RECEIVE_DIR"`
+	ReceivePort     uint16     `env:"RECEIVE_PORT"`
 }
 
 const prefix = "TSYN_"
