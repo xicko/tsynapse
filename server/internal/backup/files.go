@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 
 	"github.com/google/uuid"
@@ -18,8 +19,10 @@ const (
 )
 
 type stagedFiles struct {
-	folder *os.Root
-	ids    []uuid.UUID
+	folder     *os.Root
+	ids        []uuid.UUID
+	replacing  []uuid.UUID
+	unfinished []uuid.UUID
 }
 
 func stageFiles(directory string) (*stagedFiles, error) {
@@ -38,17 +41,42 @@ func stageFiles(directory string) (*stagedFiles, error) {
 	return staged, nil
 }
 
-func (s *stagedFiles) add(id uuid.UUID, content io.Reader) (err error) {
-	file, err := s.folder.OpenFile(stagingName+"/"+id.String(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, entryMode)
-	if err != nil {
-		return fmt.Errorf("create a file: %w", err)
-	}
-	defer func() { err = errors.Join(err, file.Close()) }()
-	if _, err := io.Copy(file, content); err != nil {
+func stagedName(id uuid.UUID) string {
+	return stagingName + "/" + id.String()
+}
+
+func (s *stagedFiles) add(id uuid.UUID, content io.Reader) error {
+	if err := writeFile(s.folder, stagedName(id), content); err != nil {
 		return fmt.Errorf("restore a file: %w", err)
 	}
 	s.ids = append(s.ids, id)
-	return file.Sync()
+	return nil
+}
+
+func (s *stagedFiles) takeBack(ctx context.Context, content Content) (bool, error) {
+	name, kept := content.ID.String(), keptContent(content.SHA256)
+	present, presentErr := s.folder.Stat(name)
+	saved, savedErr := s.folder.Lstat(kept)
+	hasSaved := savedErr == nil && isContent(saved, content)
+	if presentErr == nil && isContent(present, content) {
+		if hasSaved && os.SameFile(present, saved) {
+			return true, nil
+		}
+		if isSame, err := matches(ctx, s.folder, name, content); isSame || err != nil {
+			return isSame, err
+		}
+	}
+	if !hasSaved {
+		return false, nil
+	}
+	if isSame, err := matches(ctx, s.folder, kept, content); !isSame || err != nil {
+		return false, err
+	}
+	s.replacing = append(s.replacing, content.ID)
+	if errors.Is(presentErr, fs.ErrNotExist) && s.folder.Link(kept, stagedName(content.ID)) == nil {
+		return true, nil
+	}
+	return true, copyFile(ctx, s.folder, kept, stagedName(content.ID))
 }
 
 func (s *stagedFiles) publish(ctx context.Context) error {
@@ -57,14 +85,36 @@ func (s *stagedFiles) publish(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("compare a file with the backup: %w", err)
 		}
-		if present {
-			continue
+		if !present {
+			s.replacing = append(s.replacing, id)
 		}
-		if err := s.folder.Rename(stagingName+"/"+id.String(), id.String()); err != nil {
+	}
+	for _, id := range s.replacing {
+		if err := s.folder.Rename(stagedName(id), id.String()); err != nil {
 			return fmt.Errorf("put a file in place: %w", err)
 		}
 	}
+	for _, id := range s.unfinished {
+		if err := s.separate(ctx, id); err != nil {
+			return fmt.Errorf("separate an unfinished upload from its backup: %w", err)
+		}
+	}
 	return nil
+}
+
+func (s *stagedFiles) separate(ctx context.Context, id uuid.UUID) error {
+	present, err := s.folder.Lstat(id.String())
+	if errors.Is(err, fs.ErrNotExist) || err == nil && !isShared(present) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	own := stagedName(id) + partSuffix
+	if err := copyFile(ctx, s.folder, id.String(), own); err != nil {
+		return err
+	}
+	return s.folder.Rename(own, id.String())
 }
 
 func (s *stagedFiles) isPresent(ctx context.Context, id uuid.UUID) (bool, error) {

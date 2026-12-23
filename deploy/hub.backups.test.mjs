@@ -15,6 +15,7 @@ function addBackups(computer, count) {
 
 test('the last 7 backups stay, and the one from before the update', async (t) => {
   const computer = await computerWith(t, 'v1');
+  computer.change({ older: ['v1'] });
   computer.addBackup('photos.tar');
   succeeded(await computer.install('v2'));
   const needed = computer.setting('TSYNAPSE_PREVIOUS_BACKUP');
@@ -68,4 +69,26 @@ test('the rest of a backup that was cut off by a power cut is deleted', async (t
   const [saved, ...others] = computer.backups();
   assert.match(saved, /\.tar$/);
   assert.deepEqual(others, []);
+});
+
+test('a full disk costs the oldest files, but never the last two', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  addBackups(computer, 5);
+  computer.change({ free: 512 + 500, size: 300 * 1024 ** 2 });
+  succeeded(computer.hub('backup'));
+  assert.deepEqual(computer.backups().slice(0, -1), [dayOf(4), dayOf(5)]);
+
+  computer.change({ free: 512 + 400 });
+  const told = refused(
+    computer.hub('backup'),
+    /the disk is too full for a backup, 101 MB are missing/,
+  );
+  assert.match(told, /the backup failed/);
+  assert.equal(computer.backups().length, 2);
+});
+
+test('the owner is told that the line in the crontab is not needed any more', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  writeFileSync(join(computer.folder, 'crontab'), '0 4 * * * $HOME/tsynapse/hub.sh backup\n');
+  assert.match(succeeded(await computer.install('v2')), /every night by itself now/);
 });

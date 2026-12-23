@@ -3,6 +3,8 @@ package backup
 import (
 	"archive/tar"
 	"bytes"
+	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,23 +12,30 @@ import (
 	"fmt"
 	"hash"
 	"io"
+	"io/fs"
 	"maps"
 	"time"
 )
 
 const (
 	manifestName  = "backup.json"
+	contentsName  = "contents.json"
 	checksumsName = "checksums.json"
 	databasePart  = "database/"
 	filesPart     = "files/"
 
-	formatVersion    = 1
-	largestManifest  = 1 << 20
-	largestChecksums = 256 << 20
-	entryMode        = 0o600
+	plainFormat     = 1
+	formatVersion   = 2
+	largestManifest = 1 << 20
+	largestList     = 256 << 20
+	entryMode       = 0o600
 )
 
-var errIncomplete = errors.New("the backup is not complete, it ends too early")
+var (
+	ErrDamaged    = errors.New("the backup is damaged")
+	errIncomplete = fmt.Errorf("%w: it is not complete and ends too early", ErrDamaged)
+	errForeign    = errors.New("this is not a backup of tsynapse")
+)
 
 type table struct {
 	Name    string   `json:"name"`
@@ -40,6 +49,12 @@ type manifest struct {
 	Migrations  []int64   `json:"migrations"`
 	FileStoreID string    `json:"fileStoreId"`
 	Tables      []table   `json:"tables"`
+	Contents    string    `json:"contents,omitempty"`
+	Unsaved     []string  `json:"unsaved,omitempty"`
+}
+
+func (m manifest) isPacked() bool {
+	return m.Format > plainFormat
 }
 
 type archiveWriter struct {
@@ -58,7 +73,11 @@ func (a *archiveWriter) addJSON(name string, value any) error {
 	if err != nil {
 		return fmt.Errorf("describe %s: %w", name, err)
 	}
-	return a.add(name, int64(len(encoded)), bytes.NewReader(encoded))
+	return a.addBytes(name, encoded)
+}
+
+func (a *archiveWriter) addBytes(name string, content []byte) error {
+	return a.add(name, int64(len(content)), bytes.NewReader(content))
 }
 
 func (a *archiveWriter) add(name string, size int64, content io.Reader) error {
@@ -96,13 +115,13 @@ func openArchive(input io.Reader) (*archiveReader, manifest, error) {
 	var described manifest
 	name, content, err := archive.next()
 	if err != nil || name != manifestName {
-		return nil, described, errors.New("this is not a backup of tsynapse")
+		return nil, described, errForeign
 	}
 	if err := json.NewDecoder(io.LimitReader(content, largestManifest)).Decode(&described); err != nil {
-		return nil, described, fmt.Errorf("read what the backup contains: %w", err)
+		return nil, described, fmt.Errorf("%w: what it contains cannot be read: %w", ErrDamaged, err)
 	}
-	if described.Format != formatVersion {
-		return nil, described, fmt.Errorf("the backup has format %d, this version reads format %d", described.Format, formatVersion)
+	if described.Format < plainFormat || described.Format > formatVersion {
+		return nil, described, fmt.Errorf("the backup has format %d, this version reads the formats %d to %d", described.Format, plainFormat, formatVersion)
 	}
 	return archive, described, nil
 }
@@ -113,16 +132,16 @@ func (a *archiveReader) next() (string, io.Reader, error) {
 	}
 	header, err := a.input.Next()
 	if err != nil {
-		return "", nil, incomplete(err)
+		return "", nil, unreadable(err)
 	}
 	if header.Name == checksumsName {
 		return "", nil, a.verify()
 	}
 	if _, repeated := a.checksums[header.Name]; repeated || header.Typeflag != tar.TypeReg {
-		return "", nil, fmt.Errorf("%q does not belong in a backup", header.Name)
+		return "", nil, stray(header.Name)
 	}
 	a.current, a.digest = header.Name, sha256.New()
-	return header.Name, io.TeeReader(completeReader{a.input}, a.digest), nil
+	return header.Name, io.TeeReader(checkedReader{a.input}, a.digest), nil
 }
 
 func (a *archiveReader) closeCurrent() error {
@@ -130,7 +149,7 @@ func (a *archiveReader) closeCurrent() error {
 		return nil
 	}
 	if _, err := io.Copy(a.digest, a.input); err != nil {
-		return incomplete(err)
+		return unreadable(err)
 	}
 	a.checksums[a.current] = hex.EncodeToString(a.digest.Sum(nil))
 	a.digest = nil
@@ -139,35 +158,54 @@ func (a *archiveReader) closeCurrent() error {
 
 func (a *archiveReader) verify() error {
 	var expected map[string]string
-	if err := json.NewDecoder(io.LimitReader(a.input, largestChecksums)).Decode(&expected); err != nil {
-		return incomplete(err)
+	if err := json.NewDecoder(io.LimitReader(a.input, largestList)).Decode(&expected); err != nil {
+		return unreadable(err)
 	}
 	for name, checksum := range a.checksums {
 		if expected[name] != checksum {
-			return fmt.Errorf("the backup is damaged: %s is not what was saved", name)
+			return fmt.Errorf("%w: %s is not what was saved", ErrDamaged, name)
 		}
 	}
 	if len(expected) != len(a.checksums) {
-		return errors.New("the backup is damaged: a part is missing")
+		return fmt.Errorf("%w: a part is missing", ErrDamaged)
 	}
 	return io.EOF
 }
 
-type completeReader struct {
+func stray(name string) error {
+	return fmt.Errorf("%w: %q does not belong in it", ErrDamaged, name)
+}
+
+func unpacked(content io.Reader) (io.Reader, error) {
+	unzipped, err := gzip.NewReader(content)
+	if err != nil {
+		return nil, unreadable(err)
+	}
+	return checkedReader{unzipped}, nil
+}
+
+type checkedReader struct {
 	input io.Reader
 }
 
-func (r completeReader) Read(target []byte) (int, error) {
+func (r checkedReader) Read(target []byte) (int, error) {
 	count, err := r.input.Read(target)
 	if err != nil && !errors.Is(err, io.EOF) {
-		err = incomplete(err)
+		err = unreadable(err)
 	}
 	return count, err
 }
 
-func incomplete(err error) error {
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+func unreadable(err error) error {
+	var disk *fs.PathError
+	switch {
+	case errors.Is(err, ErrDamaged):
+		return err
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
 		return errIncomplete
+	case errors.As(err, &disk), errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return fmt.Errorf("read the backup: %w", err)
+	default:
+		return fmt.Errorf("%w: %w", ErrDamaged, err)
 	}
-	return fmt.Errorf("read the backup: %w", err)
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -16,6 +16,14 @@ test('one command installs a hub that belongs to one login', async (t) => {
   assert.equal(computer.mode('.'), '700');
   assert.deepEqual(computer.backups(), []);
   assert.match(output, /^ {2}http:\/\/100\.64\.0\.1:7420$/m);
+});
+
+test('a link to the script manages the hub as well', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  const link = join(computer.tools, 'hub');
+  symlinkSync(join(computer.home, 'hub.sh'), link);
+  succeeded(computer.run(link, ['backup']));
+  assert.equal(computer.backups().length, 1);
 });
 
 test('two hubs do not share a password', async (t) => {
@@ -106,16 +114,32 @@ test('an update saves the data first and keeps the settings', async (t) => {
   assert.equal(computer.docker.running, 'v2');
   assert.equal(computer.setting('TSYNAPSE_DATABASE_PASSWORD'), password);
   assert.match(computer.read('hub.env'), /TSYN_X=1/);
-  const [backup] = computer.backups();
+  const [backup] = computer.kept();
   assert.equal(computer.setting('TSYNAPSE_PREVIOUS_BACKUP'), backup);
+  assert.deepEqual(computer.backups(), []);
   const update = computer
     .calls()
     .slice(computer.calls().findLastIndex((call) => /^build /.test(call)));
   const stopped = update.findIndex((call) => call.endsWith(' stop hub'));
-  const saved = update.findIndex((call) => call.endsWith(' once backup'));
+  const saved = update.findIndex((call) => call.endsWith(' once backup --keep before-update'));
   assert.ok(stopped >= 0 && stopped < saved, 'the backup misses the last changes');
   assert.deepEqual(computer.savedNotes(backup), ['a note']);
+});
+
+test('an update from a version that keeps no backups writes one file, and going back finds it', async (t) => {
+  const computer = new Computer(t);
+  computer.change({ older: ['v1'], schemas: { v2: 2 } });
+  succeeded(await computer.install('v1', login));
+  computer.write('a note');
+  succeeded(await computer.install('v2'));
+  const [backup] = computer.backups();
+  assert.match(backup, /-before-update\.tar$/);
+  assert.equal(computer.setting('TSYNAPSE_PREVIOUS_BACKUP'), backup);
   assert.equal(computer.mode(join('backups', backup)), '600');
+  computer.write('new');
+  succeeded(computer.hub('back', '--restore'));
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['a note']);
 });
 
 test('only the version before the present one is kept', async (t) => {
@@ -186,7 +210,7 @@ test('going back past a change of the database needs the old data', async (t) =>
   succeeded(computer.hub('back', '--restore'));
   assert.equal(computer.docker.running, 'v1');
   assert.deepEqual(computer.docker.data.notes, ['old']);
-  const saved = computer.backups().find((name) => name.includes('before-back'));
+  const saved = computer.kept().find((name) => name.includes('before-back'));
   assert.deepEqual(computer.savedNotes(saved), ['old', 'new']);
 });
 
@@ -216,14 +240,17 @@ test('a restore replaces the data and saves what was there', async (t) => {
   succeeded(computer.hub('restore', join(computer.home, 'backups', backup)));
   assert.equal(computer.docker.running, 'v1');
   assert.deepEqual(computer.docker.data.notes, ['first']);
-  const [saved] = computer.backups().filter((name) => name !== backup);
+  const [saved] = computer.kept();
   assert.deepEqual(computer.savedNotes(saved), ['first', 'second']);
 });
 
 test('a restore that fails leaves the hub as it was', async (t) => {
   const computer = await computerWith(t, 'v1');
   computer.write('a note');
-  refused(computer.hub('restore', join(computer.folder, 'missing.tar')), /name the file/);
+  refused(
+    computer.hub('restore', join(computer.folder, 'missing.tar')),
+    /name the file or the name of a backup/,
+  );
   const broken = join(computer.folder, 'broken.tar');
   writeFileSync(broken, 'not a backup');
   refused(computer.hub('restore', broken), /not restored/);
@@ -232,6 +259,31 @@ test('a restore that fails leaves the hub as it was', async (t) => {
   refused(computer.hub('restore', broken), /--without-backup/);
   assert.equal(computer.docker.running, 'v1');
   assert.deepEqual(computer.docker.data.notes, ['a note']);
+});
+
+test('a backup that the hub keeps is restored by its name', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('first');
+  succeeded(await computer.install('v2'));
+  const [backup] = computer.kept();
+  computer.write('second');
+  assert.ok(succeeded(computer.hub('backups')).includes(backup));
+  succeeded(computer.hub('restore', backup));
+  assert.equal(computer.docker.running, 'v2');
+  assert.deepEqual(computer.docker.data.notes, ['first']);
+  refused(computer.hub('restore', 'tsynapse-2001-01-01T040000Z.tar'), /hub\.sh backups/);
+  refused(computer.hub('restore', '--without-backup'), /hub\.sh backups/);
+  assert.equal(computer.docker.running, 'v2');
+});
+
+test('damaged files are left out only when that is asked for', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  const file = join(computer.folder, 'damaged.tar');
+  writeFileSync(file, JSON.stringify({ notes: ['old'], schema: 1, damaged: true }));
+  refused(computer.hub('restore', file), /not restored/);
+  assert.deepEqual(computer.docker.data.notes, []);
+  succeeded(computer.hub('restore', file, '--without-missing'));
+  assert.deepEqual(computer.docker.data.notes, ['old']);
 });
 
 test('data that cannot be saved is replaced only when that is asked for', async (t) => {

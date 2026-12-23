@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,7 @@ const (
 	maintenanceDatabase = "postgres"
 	newSuffix           = "_restore"
 	oldSuffix           = "_replaced"
+	trialSuffix         = "_trial"
 	cleanupTimeout      = 30 * time.Second
 )
 
@@ -27,6 +29,7 @@ var (
 type target struct {
 	settings    *pgx.ConnConfig
 	maintenance *pgx.Conn
+	suffix      string
 	finished    bool
 }
 
@@ -38,11 +41,23 @@ func openTarget(ctx context.Context, url string, replace bool) (*target, error) 
 	if err := checkTarget(ctx, settings, replace); err != nil {
 		return nil, err
 	}
+	return connectTarget(ctx, settings, newSuffix)
+}
+
+func openTrial(ctx context.Context, url string) (*target, error) {
+	settings, err := connectionSettings(url)
+	if err != nil {
+		return nil, err
+	}
+	return connectTarget(ctx, settings, trialSuffix)
+}
+
+func connectTarget(ctx context.Context, settings *pgx.ConnConfig, suffix string) (*target, error) {
 	maintenance, err := pgx.ConnectConfig(ctx, withDatabase(settings, maintenanceDatabase))
 	if err != nil {
 		return nil, fmt.Errorf("reach the database server: %w", err)
 	}
-	return &target{settings: settings, maintenance: maintenance}, nil
+	return &target{settings: settings, maintenance: maintenance, suffix: suffix}, nil
 }
 
 func checkTarget(ctx context.Context, settings *pgx.ConnConfig, replace bool) error {
@@ -90,11 +105,14 @@ func (t *target) name(suffix string) string {
 }
 
 func (t *target) prepare(ctx context.Context, migrations []int64) error {
-	for _, statement := range []string{
-		"DROP DATABASE IF EXISTS " + t.name(oldSuffix) + " WITH (FORCE)",
-		"DROP DATABASE IF EXISTS " + t.name(newSuffix) + " WITH (FORCE)",
-		"CREATE DATABASE " + t.name(newSuffix),
-	} {
+	statements := []string{
+		"DROP DATABASE IF EXISTS " + t.name(t.suffix) + " WITH (FORCE)",
+		"CREATE DATABASE " + t.name(t.suffix),
+	}
+	if t.suffix == newSuffix {
+		statements = slices.Insert(statements, 0, "DROP DATABASE IF EXISTS "+t.name(oldSuffix)+" WITH (FORCE)")
+	}
+	for _, statement := range statements {
 		if _, err := t.maintenance.Exec(ctx, statement); err != nil {
 			return fmt.Errorf("prepare a new database: %w", err)
 		}
@@ -103,7 +121,7 @@ func (t *target) prepare(ctx context.Context, migrations []int64) error {
 }
 
 func (t *target) fresh() *pgx.ConnConfig {
-	return withDatabase(t.settings, t.settings.Database+newSuffix)
+	return withDatabase(t.settings, t.settings.Database+t.suffix)
 }
 
 func (t *target) load(ctx context.Context, fill func(ctx context.Context, transaction pgx.Tx) error) (err error) {
@@ -124,7 +142,7 @@ func (t *target) swap(ctx context.Context) error {
 		if _, err := transaction.Exec(ctx, "ALTER DATABASE "+t.name("")+" RENAME TO "+t.name(oldSuffix)); err != nil {
 			return err
 		}
-		_, err := transaction.Exec(ctx, "ALTER DATABASE "+t.name(newSuffix)+" RENAME TO "+t.name(""))
+		_, err := transaction.Exec(ctx, "ALTER DATABASE "+t.name(t.suffix)+" RENAME TO "+t.name(""))
 		return err
 	})
 	if err != nil {
@@ -147,7 +165,7 @@ func (t *target) discard() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
 	defer cancel()
-	_, _ = t.maintenance.Exec(ctx, "DROP DATABASE IF EXISTS "+t.name(newSuffix)+" WITH (FORCE)")
+	_, _ = t.maintenance.Exec(ctx, "DROP DATABASE IF EXISTS "+t.name(t.suffix)+" WITH (FORCE)")
 }
 
 func (t *target) close() {

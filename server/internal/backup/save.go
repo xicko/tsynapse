@@ -2,6 +2,7 @@ package backup
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ const (
 type Place struct {
 	DatabaseURL string
 	FilesDir    string
+	Unsaved     []string
 }
 
 type Summary struct {
@@ -35,10 +37,50 @@ type Summary struct {
 	Rows      int64
 	Files     int
 	Lost      []uuid.UUID
+	Unsaved   []string
+}
+
+type snapshot struct {
+	pgx.Tx
+
+	files     *os.Root
+	described manifest
+	contents  []store.ListContentsRow
+	summary   Summary
 }
 
 func Save(ctx context.Context, from Place, output io.Writer, version string, now time.Time) (Summary, error) {
-	summary := Summary{CreatedAt: now.UTC().Truncate(time.Second), Version: version}
+	return withSnapshot(ctx, from, version, now, func(taken *snapshot) error {
+		folder, err := openFiles(from.FilesDir, taken.described.FileStoreID, len(taken.contents) > 0)
+		if err != nil {
+			return err
+		}
+		if folder != nil {
+			defer func() { _ = folder.Close() }()
+		}
+		taken.files = folder
+		return taken.saveEverything(ctx, output)
+	})
+}
+
+func Measure(ctx context.Context, from Place) (int64, error) {
+	var total int64
+	_, err := withSnapshot(ctx, from, "", time.Now(), func(taken *snapshot) error {
+		size, err := store.New(taken).MeasureDatabase(ctx)
+		if err != nil {
+			return fmt.Errorf("measure the database: %w", err)
+		}
+		total = size / 2
+		for _, content := range taken.contents {
+			total += content.ReceivedBytes
+		}
+		return nil
+	})
+	return total, err
+}
+
+func withSnapshot(ctx context.Context, from Place, version string, now time.Time, use func(taken *snapshot) error) (Summary, error) {
+	summary := Summary{CreatedAt: now.UTC().Truncate(time.Second), Version: version, Unsaved: from.Unsaved}
 	settings, err := connectionSettings(from.DatabaseURL)
 	if err != nil {
 		return summary, err
@@ -48,83 +90,87 @@ func Save(ctx context.Context, from Place, output io.Writer, version string, now
 		return summary, fmt.Errorf("reach the database: %w", err)
 	}
 	defer func() { _ = connection.Close(context.WithoutCancel(ctx)) }()
-	snapshot, err := connection.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	transaction, err := connection.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return summary, fmt.Errorf("take a snapshot of the database: %w", err)
 	}
-	defer func() { _ = snapshot.Rollback(context.WithoutCancel(ctx)) }()
-	err = save(ctx, snapshot, from.FilesDir, output, &summary)
-	return summary, err
+	defer func() { _ = transaction.Rollback(context.WithoutCancel(ctx)) }()
+	taken := &snapshot{Tx: transaction, summary: summary}
+	if err := taken.describe(ctx); err != nil {
+		return summary, err
+	}
+	err = use(taken)
+	return taken.summary, err
 }
 
-func save(ctx context.Context, snapshot pgx.Tx, filesDir string, output io.Writer, summary *Summary) error {
-	queries := store.New(snapshot)
-	described, err := describe(ctx, snapshot, summary)
+func (s *snapshot) saveEverything(ctx context.Context, output io.Writer) error {
+	archive, err := newArchiveWriter(output, s.described)
 	if err != nil {
 		return err
 	}
-	contents, err := queries.ListContents(ctx)
-	if err != nil {
-		return fmt.Errorf("list the files: %w", err)
-	}
-	folder, err := openFiles(filesDir, described.FileStoreID, len(contents) > 0)
-	if err != nil {
+	if err := s.saveTables(ctx, archive); err != nil {
 		return err
 	}
-	if folder != nil {
-		defer func() { _ = folder.Close() }()
-	}
-	archive, err := newArchiveWriter(output, described)
-	if err != nil {
-		return err
-	}
-	for _, table := range described.Tables {
-		rows, err := saveTable(ctx, snapshot, archive, table)
-		if err != nil {
-			return err
-		}
-		summary.Rows += rows
-	}
-	for _, content := range contents {
-		saved, err := saveContent(ctx, folder, archive, content)
+	for _, content := range s.contents {
+		saved, err := saveContent(ctx, s.files, archive, content)
 		if err != nil {
 			return err
 		}
 		if saved {
-			summary.Files++
+			s.summary.Files++
 		} else {
-			summary.Lost = append(summary.Lost, content.ID)
+			s.summary.Lost = append(s.summary.Lost, content.ID)
 		}
 	}
 	return archive.finish()
 }
 
-func describe(ctx context.Context, snapshot pgx.Tx, summary *Summary) (manifest, error) {
-	described := manifest{Format: formatVersion, Version: summary.Version, CreatedAt: summary.CreatedAt}
-	applied, err := database.AppliedVersions(ctx, snapshot)
-	if err != nil {
-		return described, err
+func (s *snapshot) saveTables(ctx context.Context, archive *archiveWriter) error {
+	for _, table := range s.described.Tables {
+		rows, err := saveTable(ctx, s, archive, table)
+		if err != nil {
+			return err
+		}
+		s.summary.Rows += rows
 	}
-	if len(applied) == 0 {
-		return described, errors.New("the database is empty, start the hub once before the first backup")
-	}
-	if err := database.CheckVersions(applied); err != nil {
-		return described, err
-	}
-	described.Migrations = applied
-	queries := store.New(snapshot)
-	storeID, err := queries.GetFileStoreID(ctx)
-	if err != nil {
-		return described, fmt.Errorf("read the file store id: %w", err)
-	}
-	described.FileStoreID = storeID.String()
-	described.Tables, err = tablesInOrder(ctx, queries)
-	return described, err
+	return nil
 }
 
-func saveTable(ctx context.Context, snapshot pgx.Tx, archive *archiveWriter, saved table) (int64, error) {
+func (s *snapshot) describe(ctx context.Context) error {
+	applied, err := database.AppliedVersions(ctx, s)
+	if err != nil {
+		return err
+	}
+	if len(applied) == 0 {
+		return errors.New("the database is empty, start the hub once before the first backup")
+	}
+	if err := database.CheckVersions(applied); err != nil {
+		return err
+	}
+	queries := store.New(s)
+	storeID, err := queries.GetFileStoreID(ctx)
+	if err != nil {
+		return fmt.Errorf("read the file store id: %w", err)
+	}
+	if s.contents, err = queries.ListContents(ctx); err != nil {
+		return fmt.Errorf("list the files: %w", err)
+	}
+	tables, err := tablesInOrder(ctx, queries)
+	s.described = manifest{
+		Format:      formatVersion,
+		Version:     s.summary.Version,
+		CreatedAt:   s.summary.CreatedAt,
+		Migrations:  applied,
+		FileStoreID: storeID.String(),
+		Tables:      tables,
+		Unsaved:     s.summary.Unsaved,
+	}
+	return err
+}
+
+func saveTable(ctx context.Context, from pgx.Tx, archive *archiveWriter, saved table) (int64, error) {
 	chunks := &chunkWriter{archive: archive, table: saved.Name}
-	tag, err := snapshot.Conn().PgConn().CopyTo(ctx, chunks, "COPY "+saved.identifier()+" TO STDOUT")
+	tag, err := from.Conn().PgConn().CopyTo(ctx, chunks, "COPY "+saved.identifier()+" TO STDOUT")
 	if err != nil {
 		return 0, fmt.Errorf("save the table %s: %w", saved.Name, err)
 	}
@@ -135,6 +181,7 @@ type chunkWriter struct {
 	archive *archiveWriter
 	table   string
 	buffer  bytes.Buffer
+	packed  bytes.Buffer
 	number  int
 }
 
@@ -151,11 +198,19 @@ func (w *chunkWriter) flush() error {
 	if w.buffer.Len() == 0 {
 		return nil
 	}
+	w.packed.Reset()
+	packer, err := gzip.NewWriterLevel(&w.packed, gzip.BestSpeed)
+	if err != nil {
+		return fmt.Errorf("pack the table %s: %w", w.table, err)
+	}
+	if _, err := w.buffer.WriteTo(packer); err != nil {
+		return fmt.Errorf("pack the table %s: %w", w.table, err)
+	}
+	if err := packer.Close(); err != nil {
+		return fmt.Errorf("pack the table %s: %w", w.table, err)
+	}
 	w.number++
-	name := databasePart + w.table + "/" + strconv.Itoa(w.number)
-	err := w.archive.add(name, int64(w.buffer.Len()), &w.buffer)
-	w.buffer.Reset()
-	return err
+	return w.archive.addBytes(databasePart+w.table+"/"+strconv.Itoa(w.number), w.packed.Bytes())
 }
 
 func openFiles(directory, storeID string, needed bool) (*os.Root, error) {

@@ -27,7 +27,19 @@ WHERE activity.datname = current_database()
     AND activity.backend_type = 'client backend';
 
 -- name: ListContents :many
-SELECT id, received_bytes FROM files ORDER BY id;
+SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed FROM files ORDER BY id;
+
+-- name: ListUnfinished :many
+SELECT id FROM files WHERE completed_at IS NULL ORDER BY id;
+
+-- name: ListNames :many
+SELECT name FROM files WHERE id = ANY(sqlc.arg('ids')::uuid[]) ORDER BY name;
+
+-- name: MeasureDatabase :one
+SELECT pg_database_size(current_database())::bigint;
 
 -- name: GetFileStoreID :one
 SELECT id FROM file_store;
+
+-- name: MeasureDatabaseNamed :one
+SELECT pg_database_size(sqlc.arg('name')::text::name)::bigint;

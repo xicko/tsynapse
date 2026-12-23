@@ -44,27 +44,53 @@ function migrate(version) {
   state.data = { notes: [], ...state.data, schema: schemaOf(version) };
 }
 
-async function runOnce(version, [action]) {
+async function runOnce(version, [action, ...options]) {
   if (action === 'migrate') return migrate(version);
-  if (action === 'backup') {
-    if (!state.data) stop('there is nothing to save');
-    refuseNewer(version);
-    process.stdout.write(JSON.stringify(state.data));
-    if (state.slowBackup) await pause(60_000);
-    if (state.failBackup) stop('the disk is full');
+  if (action === 'backups') {
+    for (const name of Object.keys(state.kept).sort().reverse()) console.log(`${name}  1 MB`);
     return;
   }
+  if (action === 'backup') return backup(version, options);
   if (action === 'import-tsync') {
     if (words.includes('--apply')) state.data.notes.push('from tsync');
     return;
   }
   if (action !== 'restore') return stop(`unknown: ${action}`);
-  const saved = await text(process.stdin);
+  const name = options[options.indexOf('--kept') + 1];
+  const saved = options.includes('--kept') ? state.kept[name] : await text(process.stdin);
   if (state.running) stop('the database is in use');
-  if (!saved.startsWith('{')) stop('this is not a backup');
+  if (!saved?.startsWith('{')) stop('this is not a backup');
   const data = JSON.parse(saved);
   if (data.schema > schemaOf(version)) stop('a newer version saved this');
-  state.data = { ...data, schema: schemaOf(version) };
+  if (data.damaged && !options.includes('--without-missing')) stop('a file is damaged');
+  state.data = { notes: data.notes, schema: schemaOf(version) };
+}
+
+async function backup(version, options) {
+  const keepsBackups = !state.older.includes(version);
+  if (options.length > 0 && !keepsBackups) stop('flag provided but not defined');
+  if (options.includes('--help')) return console.error('  -keep reason');
+  if (options.includes('--size')) return console.log(state.size);
+  if (!state.data) stop('there is nothing to save');
+  refuseNewer(version);
+  const saved = JSON.stringify(state.data);
+  if (options.includes('--keep')) {
+    if (state.slowBackup) {
+      writeFileSync(join(folder, 'saving'), '');
+      await pause(60_000);
+    }
+    if (state.failBackup) stop('the disk is full');
+    const at = new Date()
+      .toISOString()
+      .replace(/\.\d+/, '')
+      .replaceAll(/(?<=T.*):/g, '');
+    const name = `tsynapse-${at}-${options.at(-1)}.tar`;
+    state.kept[name] = saved;
+    return console.log(name);
+  }
+  process.stdout.write(saved);
+  if (state.slowBackup) await pause(60_000);
+  if (state.failBackup) stop('the disk is full');
 }
 
 async function compose() {

@@ -12,10 +12,14 @@ usage='The tsynapse hub of this computer.
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer
-  hub.sh backup                save the database and the files
-  hub.sh keep <number>         keep this many backups, 7 without a choice
-  hub.sh restore <file>        put a backup in the place of what the hub holds,
-                               and save that first. --without-backup loses it
+  hub.sh backup                save the database and the files in one file that
+                               can go to another computer. The hub also saves
+                               its data by itself, see Settings in the app
+  hub.sh keep <number>         keep this many of these files, 7 without a choice
+  hub.sh backups               list both kinds of backups
+  hub.sh restore <backup>      put a backup in the place of what the hub holds,
+                               and save that first. --without-backup loses it,
+                               --without-missing leaves out damaged files
   hub.sh import-tsync [--apply]
                                show what can be copied from tsync, or copy it
   hub.sh back [--restore]      go back to the version before the last update
@@ -30,6 +34,9 @@ if [ -z "${TSYNAPSE_HOME:-}" ] && [ -f "$here/.env" ]; then
 fi
 settings=$home/.env
 hub_settings=$home/hub.env
+functions=$here/backups.sh
+[ -f "$functions" ] || functions=$home/backups.sh
+. "$functions"
 version=''
 kept=''
 locked=''
@@ -122,46 +129,6 @@ start_again() {
   fi
 }
 
-forget_unfinished() {
-  rm -f "$home"/backups/tsynapse-*.tar.part
-}
-
-save() {
-  forget_unfinished
-  name=tsynapse-$(date -u +%Y-%m-%dT%H%M%SZ)$1.tar
-  mkdir -p "$home/backups"
-  if compose up --detach --wait database >&2 && run_once backup </dev/null >"$home/backups/$name.part"; then
-    mv -f "$home/backups/$name.part" "$home/backups/$name"
-    echo "$name"
-    return
-  fi
-  forget_unfinished
-  return 1
-}
-
-is_count() {
-  case $1 in
-    '' | 0* | *[!0-9]* | ?????*) return 1 ;;
-  esac
-}
-
-rotate() {
-  needed=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
-  left=$(value_in "$settings" TSYNAPSE_KEEP_BACKUPS)
-  left=${left:-7}
-  if ! is_count "$left"; then
-    say "no old backup was deleted, because TSYNAPSE_KEEP_BACKUPS=$left in $settings is not a number from 1 to 9999"
-    return
-  fi
-  for name in $(cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$'); do
-    if [ "$left" -gt 0 ]; then
-      left=$((left - 1))
-    elif [ "$name" != "$needed" ] && [ "$name" != "$kept" ]; then
-      rm -f "$home/backups/$name"
-    fi
-  done
-}
-
 check_computer() {
   [ "$(uname -s)" = Linux ] || fail 'the hub needs a Linux computer. Docker on macOS and Windows hides from the hub which device calls'
   [ "$(id -u)" != 0 ] || say 'only root can manage this hub now. Without sudo it belongs to you'
@@ -228,6 +195,8 @@ unpack_release() {
   mkdir -p "$home/releases/$1"
   cp "$here/compose.yml" "$home/releases/$1/compose.yml"
   if [ "$here" != "$home" ]; then
+    cp "$here/backups.sh" "$home/backups.sh.new"
+    mv -f "$home/backups.sh.new" "$home/backups.sh"
     cp "$here/hub.sh" "$home/hub.sh.new"
     chmod 700 "$home/hub.sh.new"
     mv -f "$home/hub.sh.new" "$home/hub.sh"
@@ -246,8 +215,8 @@ install() {
     version=$old
     recovery=start_again
     compose stop hub
-    kept=$(save -before-update) || fail 'the data was not saved, so nothing was changed'
-    say "saved the data in $home/backups/$kept"
+    kept=$(save before-update) || fail 'the data was not saved, so nothing was changed'
+    say "saved the data in $(place_of "$kept")"
     recovery=undo_update
   fi
   version=$new
@@ -265,6 +234,9 @@ install() {
   rotate
   forget_old_releases
   say "the hub runs, version $new. Manage it with $home/hub.sh"
+  if crontab -l 2>/dev/null | grep -q 'hub\.sh backup'; then
+    say 'the hub saves its data every night by itself now. The line with "hub.sh backup" in crontab -e still writes complete files, so remove it if you do not copy them elsewhere'
+  fi
   explain_computer
 }
 
@@ -272,8 +244,8 @@ undo_update() {
   version=$old
   if ! { compose up --detach --wait database && run_once migrate </dev/null; }; then
     say 'the update had already changed the database, so the data from before it is put back'
-    if ! run_once restore --replace <"$home/backups/$kept"; then
-      say "that did not work. Try it again with: $home/hub.sh restore $home/backups/$kept --without-backup"
+    if ! put_back "$(place_of "$kept")"; then
+      say "that did not work. Try it again with: $home/hub.sh restore $(place_of "$kept") --without-backup"
       return
     fi
   fi
@@ -332,20 +304,6 @@ withdraw_trust() {
   mv -f "$hub_settings.before" "$hub_settings"
 }
 
-restore() {
-  [ -f "${1:-}" ] || fail 'name the file of a backup: hub.sh restore backups/tsynapse-....tar'
-  recovery=start_again
-  compose stop hub
-  if [ "${2:-}" != --without-backup ]; then
-    kept=$(save -before-restore) || fail "the present data was not saved, so nothing was changed. To lose it, run: $home/hub.sh restore $1 --without-backup"
-    say "the present data is saved in $home/backups/$kept"
-  fi
-  compose up --detach --wait database
-  run_once restore --replace <"$1" || fail 'the backup was not restored'
-  start || fail 'the hub does not start'
-  rotate
-}
-
 import_tsync() {
   [ -n "${TSYN_IMPORT_MONGO_URI:-}" ] || fail 'set TSYN_IMPORT_MONGO_URI first, as docs/import-tsync.md shows'
   storage=/var/tsync/storage
@@ -357,8 +315,8 @@ import_tsync() {
   [ -d "$storage" ] || fail "there is no folder $storage. Name the storage folder of tsync-server with --storage"
   case " $* " in
     *' --apply '*)
-      kept=$(save -before-import) || fail 'the present data was not saved, so nothing was imported'
-      say "the present data is saved in $home/backups/$kept"
+      kept=$(save before-import) || fail 'the present data was not saved, so nothing was imported'
+      say "the present data is saved in $(place_of "$kept")"
       ;;
   esac
   compose up --detach --wait database
@@ -376,10 +334,10 @@ back() {
   recovery=stay_with_newer
   compose stop hub
   if [ "${1:-}" = --restore ]; then
-    kept=$(save -before-back) || fail 'the present data was not saved, so nothing was changed'
-    say "the present data is saved in $home/backups/$kept"
+    kept=$(save before-back) || fail 'the present data was not saved, so nothing was changed'
+    say "the present data is saved in $(place_of "$kept")"
     version=$previous
-    run_once restore --replace <"$home/backups/$before" || fail 'the backup was not restored'
+    put_back "$(place_of "$before")" || fail 'the backup was not restored'
   else
     version=$previous
     compose up --detach --wait database
@@ -408,23 +366,11 @@ remove() {
   for folder in "$home"/releases/*; do
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true
   done
-  for name in releases backups credentials hub.env hub.sh .env .lock; do
+  for name in releases backups credentials hub.env hub.sh backups.sh .env .lock; do
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true
   say 'the hub, its data and its backups are gone'
-}
-
-make_backup() {
-  kept=$(save '') || fail 'the backup failed'
-  rotate
-  say "saved in $home/backups/$kept"
-}
-
-keep() {
-  is_count "${1:-}" || fail 'name how many backups to keep, from 1 to 9999: hub.sh keep 30'
-  put_in "$settings" TSYNAPSE_KEEP_BACKUPS "$1"
-  say "backups to keep from the next one on: $1"
 }
 
 main() {
@@ -467,6 +413,10 @@ main() {
     backup)
       open_hub alone
       make_backup
+      ;;
+    backups)
+      open_hub
+      list_backups
       ;;
     keep)
       open_hub alone

@@ -77,12 +77,14 @@ func (q *Queries) ListColumns(ctx context.Context) ([]ListColumnsRow, error) {
 }
 
 const listContents = `-- name: ListContents :many
-SELECT id, received_bytes FROM files ORDER BY id
+SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed FROM files ORDER BY id
 `
 
 type ListContentsRow struct {
 	ID            uuid.UUID
 	ReceivedBytes int64
+	Sha256        []byte
+	Completed     bool
 }
 
 func (q *Queries) ListContents(ctx context.Context) ([]ListContentsRow, error) {
@@ -94,10 +96,39 @@ func (q *Queries) ListContents(ctx context.Context) ([]ListContentsRow, error) {
 	items := []ListContentsRow{}
 	for rows.Next() {
 		var i ListContentsRow
-		if err := rows.Scan(&i.ID, &i.ReceivedBytes); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.Completed,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNames = `-- name: ListNames :many
+SELECT name FROM files WHERE id = ANY($1::uuid[]) ORDER BY name
+`
+
+func (q *Queries) ListNames(ctx context.Context, ids []uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -137,4 +168,50 @@ func (q *Queries) ListReferences(ctx context.Context) ([]ListReferencesRow, erro
 		return nil, err
 	}
 	return items, nil
+}
+
+const listUnfinished = `-- name: ListUnfinished :many
+SELECT id FROM files WHERE completed_at IS NULL ORDER BY id
+`
+
+func (q *Queries) ListUnfinished(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listUnfinished)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const measureDatabase = `-- name: MeasureDatabase :one
+SELECT pg_database_size(current_database())::bigint
+`
+
+func (q *Queries) MeasureDatabase(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, measureDatabase)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const measureDatabaseNamed = `-- name: MeasureDatabaseNamed :one
+SELECT pg_database_size($1::text::name)::bigint
+`
+
+func (q *Queries) MeasureDatabaseNamed(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, measureDatabaseNamed, name)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

@@ -16,8 +16,13 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database"
 )
 
-func Restore(ctx context.Context, into Place, input io.Reader, replace bool) (Summary, error) {
-	target, err := openTarget(ctx, into.DatabaseURL, replace)
+type Options struct {
+	Replace        bool
+	WithoutMissing bool
+}
+
+func Restore(ctx context.Context, into Place, input io.Reader, options Options) (Summary, error) {
+	target, err := openTarget(ctx, into.DatabaseURL, options.Replace)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -26,10 +31,10 @@ func Restore(ctx context.Context, into Place, input io.Reader, replace bool) (Su
 	if err != nil {
 		return Summary{}, err
 	}
-	summary := Summary{CreatedAt: described.CreatedAt, Version: described.Version}
+	summary := Summary{CreatedAt: described.CreatedAt, Version: described.Version, Unsaved: described.Unsaved}
 	storeID, err := uuid.Parse(described.FileStoreID)
 	if err != nil {
-		return summary, errors.New("the backup is damaged: it does not name its files folder")
+		return summary, fmt.Errorf("%w: it does not name its files folder", ErrDamaged)
 	}
 	if err := database.CheckVersions(described.Migrations); err != nil {
 		return summary, err
@@ -43,7 +48,7 @@ func Restore(ctx context.Context, into Place, input io.Reader, replace bool) (Su
 		return summary, err
 	}
 	defer target.discard()
-	loaded := loader{archive: archive, tables: described.Tables, files: staged, summary: &summary}
+	loaded := loader{archive: archive, described: described, files: staged, options: options, summary: &summary}
 	if err := target.load(ctx, loaded.run); err != nil {
 		return summary, err
 	}
@@ -66,18 +71,20 @@ func Restore(ctx context.Context, into Place, input io.Reader, replace bool) (Su
 }
 
 type loader struct {
-	archive *archiveReader
-	tables  []table
-	files   *stagedFiles
-	summary *Summary
+	archive   *archiveReader
+	described manifest
+	files     *stagedFiles
+	options   Options
+	summary   *Summary
 }
 
 func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
-	present, err := tablesInOrder(ctx, store.New(transaction))
+	queries := store.New(transaction)
+	present, err := tablesInOrder(ctx, queries)
 	if err != nil {
 		return err
 	}
-	if err := sameTables(present, l.tables); err != nil {
+	if err := sameTables(present, l.described.Tables); err != nil {
 		return err
 	}
 	if err := empty(ctx, transaction, present); err != nil {
@@ -86,7 +93,7 @@ func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
 	for {
 		name, content, err := l.archive.next()
 		if errors.Is(err, io.EOF) {
-			return nil
+			return l.finish(ctx, queries)
 		}
 		if err != nil {
 			return err
@@ -97,21 +104,49 @@ func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
 	}
 }
 
+func (l *loader) finish(ctx context.Context, queries *store.Queries) error {
+	if l.files == nil {
+		return nil
+	}
+	if len(l.summary.Lost) > 0 && !l.options.WithoutMissing {
+		names, err := queries.ListNames(ctx, l.summary.Lost)
+		if err != nil {
+			return fmt.Errorf("name the missing files: %w", err)
+		}
+		return &MissingError{Names: names, Count: len(l.summary.Lost)}
+	}
+	unfinished, err := queries.ListUnfinished(ctx)
+	if err != nil {
+		return fmt.Errorf("list the unfinished uploads: %w", err)
+	}
+	l.files.unfinished = unfinished
+	return nil
+}
+
 func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, content io.Reader) error {
-	if id, isFile := strings.CutPrefix(name, filesPart); isFile {
+	if id, isFile := strings.CutPrefix(name, filesPart); isFile && l.files != nil {
 		fileID, err := uuid.Parse(id)
 		if err != nil {
-			return fmt.Errorf("%q does not belong in a backup", name)
+			return stray(name)
 		}
 		l.summary.Files++
 		return l.files.add(fileID, content)
 	}
-	tableName, _, _ := strings.Cut(strings.TrimPrefix(name, databasePart), "/")
-	index := slices.IndexFunc(l.tables, func(candidate table) bool { return candidate.Name == tableName })
-	if !strings.HasPrefix(name, databasePart) || index < 0 {
-		return fmt.Errorf("%q does not belong in a backup", name)
+	if name == contentsName && l.described.isPacked() {
+		return l.takeBack(ctx, content)
 	}
-	tag, err := transaction.Conn().PgConn().CopyFrom(ctx, content, "COPY "+l.tables[index].identifier()+" FROM STDIN")
+	tableName, _, _ := strings.Cut(strings.TrimPrefix(name, databasePart), "/")
+	index := slices.IndexFunc(l.described.Tables, func(candidate table) bool { return candidate.Name == tableName })
+	if !strings.HasPrefix(name, databasePart) || index < 0 {
+		return stray(name)
+	}
+	if l.described.isPacked() {
+		var err error
+		if content, err = unpacked(content); err != nil {
+			return err
+		}
+	}
+	tag, err := transaction.Conn().PgConn().CopyFrom(ctx, content, "COPY "+l.described.Tables[index].identifier()+" FROM STDIN")
 	if err != nil {
 		return fmt.Errorf("restore the table %s: %w", tableName, cmp.Or(ctx.Err(), err))
 	}
@@ -119,13 +154,48 @@ func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, co
 	return nil
 }
 
+func (l *loader) takeBack(ctx context.Context, list io.Reader) error {
+	contents, err := readContents(l.described, list)
+	if err != nil || l.files == nil {
+		return err
+	}
+	for _, content := range contents {
+		found, err := l.files.takeBack(ctx, content)
+		if err != nil {
+			return err
+		}
+		if found {
+			l.summary.Files++
+		} else {
+			l.summary.Lost = append(l.summary.Lost, content.ID)
+		}
+	}
+	return nil
+}
+
+const mostNames = 10
+
+type MissingError struct {
+	Names []string
+	Count int
+}
+
+func (e *MissingError) Error() string {
+	named := e.Names[:min(len(e.Names), mostNames)]
+	more := ""
+	if e.Count > len(named) {
+		more = ", …"
+	}
+	return fmt.Sprintf("the content of %d files of this backup is not here or damaged: %s%s", e.Count, strings.Join(named, ", "), more)
+}
+
 func sameTables(present, saved []table) error {
 	if len(present) != len(saved) {
-		return errors.New("the backup is damaged: its tables are not those of its version")
+		return fmt.Errorf("%w: its tables are not those of its version", ErrDamaged)
 	}
 	for index, candidate := range present {
 		if candidate.Name != saved[index].Name || !sameColumns(candidate, saved[index]) {
-			return fmt.Errorf("the backup is damaged: the table %s is not that of its version", saved[index].Name)
+			return fmt.Errorf("%w: the table %s is not that of its version", ErrDamaged, saved[index].Name)
 		}
 	}
 	return nil

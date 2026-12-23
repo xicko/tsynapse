@@ -25,7 +25,7 @@ func TestABackupRestoresIntoAnEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	restored, err := Restore(t.Context(), target.Place, &output, false)
+	restored, err := Restore(t.Context(), target.Place, &output, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +96,10 @@ func TestALargeTableIsCutBetweenRows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.HasPrefix(header.Name, databasePart) && !bytes.HasSuffix(content, []byte("\n")) {
-			t.Errorf("%s ends inside a row", header.Name)
+		if strings.HasPrefix(header.Name, databasePart) {
+			if table := unpack(t, content); !bytes.HasSuffix(table, []byte("\n")) {
+				t.Errorf("%s ends inside a row", header.Name)
+			}
 		}
 		if strings.HasPrefix(header.Name, databasePart+"agent_events/") {
 			parts++
@@ -171,7 +173,7 @@ func TestABrokenBackupChangesNothing(t *testing.T) {
 		"nothing":             {},
 		"another file":        []byte(strings.Repeat("not a backup ", 100)),
 		"a changed file":      bytes.Replace(saved, []byte("whole content"), []byte("whale content"), 1),
-		"a changed table":     bytes.Replace(saved, []byte("from the backup"), []byte("for the burglar"), 1),
+		"a changed table":     flipped(t, saved, "database/notes/1"),
 		"a way out":           withEntry(t, saved, "files/../../escaped"),
 		"an unknown table":    withEntry(t, saved, "database/pg_authid/1"),
 		"an unknown part":     withEntry(t, saved, "settings/hub.env"),
@@ -225,7 +227,7 @@ func TestARunningHubIsNotReplaced(t *testing.T) {
 
 	target.leave(t)
 	startsMeanwhile := &hookedReader{input: bytes.NewReader(saved), hook: func() { target.run(t, "SELECT 1") }}
-	if _, err := Restore(t.Context(), target.Place, startsMeanwhile, true); !errors.Is(err, ErrInUse) {
+	if _, err := Restore(t.Context(), target.Place, startsMeanwhile, Options{Replace: true}); !errors.Is(err, ErrInUse) {
 		t.Fatalf("Restore() = %v, want ErrInUse for a hub that started meanwhile", err)
 	}
 	if notes := target.list(t, "SELECT body FROM notes"); !slices.Equal(notes, []string{"still here"}) {
@@ -241,7 +243,7 @@ func TestACancelledRestoreLeavesNothingBehind(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	cancelled := &hookedReader{input: bytes.NewReader(source.save(t)), hook: cancel}
-	if _, err := Restore(ctx, target.Place, cancelled, false); !errors.Is(err, context.Canceled) {
+	if _, err := Restore(ctx, target.Place, cancelled, Options{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Restore() = %v, want context.Canceled", err)
 	}
 	if tables := target.list(t, "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'"); len(tables) > 0 {
@@ -315,7 +317,7 @@ func TestARestoreThatFailsAtTheEndDamagesNoFile(t *testing.T) {
 	place.leave(t)
 	inTheWay := pgx.Identifier{place.pool.Config().ConnConfig.Database + oldSuffix}.Sanitize()
 	blocked := &hookedReader{input: bytes.NewReader(saved), hook: func() { place.administer(t, "CREATE DATABASE "+inTheWay) }}
-	if _, err := Restore(t.Context(), place.Place, blocked, true); err == nil || !strings.Contains(err.Error(), "put the new database in place") {
+	if _, err := Restore(t.Context(), place.Place, blocked, Options{Replace: true}); err == nil || !strings.Contains(err.Error(), "put the new database in place") {
 		t.Fatalf("Restore() = %v, want a failure at the end", err)
 	}
 	place.administer(t, "DROP DATABASE "+inTheWay)

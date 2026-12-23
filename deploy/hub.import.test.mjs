@@ -37,7 +37,8 @@ test('an import saves the data first and leaves the hub running', async (t) => {
   const { computer, storage, bring } = await prepare(t);
   computer.write('a note');
   const told = succeeded(bring(['--storage', storage, '--apply']));
-  const [backup] = computer.backups();
+  const [backup] = computer.kept();
+  assert.match(backup, /-before-import\.tar$/);
   assert.ok(told.includes(backup), told);
   assert.deepEqual(computer.savedNotes(backup), ['a note']);
   assert.deepEqual(computer.docker.data.notes, ['a note', 'from tsync']);

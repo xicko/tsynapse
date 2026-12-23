@@ -23,6 +23,7 @@ import { writeChecksums } from '../release/contents.mjs';
 
 const deploy = fileURLToPath(new URL('..', import.meta.url));
 const docker = fileURLToPath(new URL('docker.mjs', import.meta.url));
+const disk = fileURLToPath(new URL('disk.mjs', import.meta.url));
 const tailscale = `
 [ -z "\${FAKE_OFFLINE:-}" ] || exit 1
 case "$*" in
@@ -38,6 +39,8 @@ const tools = {
   uname: 'echo "${FAKE_SYSTEM:-Linux}"',
   tailscale,
   flock: 'exit 0',
+  crontab: 'cat "$FAKE_DOCKER/crontab" 2>/dev/null',
+  df: `printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/disk 1 100000000 1 %s 50%% /\\n' "$('${process.execPath}' '${disk}')"`,
   systemctl: '[ -z "${FAKE_DISABLED:-}" ]',
   docker: `exec '${process.execPath}' '${docker}' "$@"`,
 };
@@ -58,6 +61,10 @@ export class Computer {
       schemas: {},
       unfit: [],
       halfFit: [],
+      older: [],
+      kept: {},
+      size: 1000,
+      free: null,
       broken: [],
       security: '[name=seccomp]',
       engine: '29.1.0',
@@ -87,7 +94,7 @@ export class Computer {
     const folder = join(this.folder, `tsynapse-${version}`);
     mkdirSync(join(folder, 'programs'), { recursive: true });
     mkdirSync(join(folder, 'web'));
-    for (const file of ['compose.yml', 'Dockerfile', 'hub.sh']) {
+    for (const file of ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh']) {
       copyFileSync(join(deploy, file), join(folder, file));
     }
     writeFileSync(join(folder, 'VERSION'), `${version}\n`);
@@ -121,6 +128,7 @@ export class Computer {
     });
     const output = Promise.all([text(command.stdout), text(command.stderr)]);
     const ended = once(command, 'exit');
+    rmSync(join(this.folder, 'saving'), { force: true });
     while (!this.isSaving()) {
       if (command.exitCode !== null) throw new Error((await output).join(''));
       await pause(10);
@@ -164,6 +172,7 @@ export class Computer {
   }
 
   isSaving() {
+    if (existsSync(join(this.folder, 'saving'))) return true;
     const folder = join(this.home, 'backups');
     return this.backups().some(
       (name) => name.endsWith('.part') && statSync(join(folder, name)).size > 0,
@@ -175,7 +184,11 @@ export class Computer {
   }
 
   savedNotes(name) {
-    return JSON.parse(this.read(join('backups', name))).notes;
+    return JSON.parse(this.docker.kept[name] ?? this.read(join('backups', name))).notes;
+  }
+
+  kept() {
+    return Object.keys(this.docker.kept).sort();
   }
 }
 

@@ -1,8 +1,10 @@
 package backup
 
 import (
+	"archive/tar"
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -233,6 +235,36 @@ func wantSame(t *testing.T, got, want map[string]string) {
 }
 
 func restore(ctx context.Context, into hubPlace, saved []byte, replace bool) error {
-	_, err := Restore(ctx, into.Place, bytes.NewReader(saved), replace)
+	_, err := Restore(ctx, into.Place, bytes.NewReader(saved), Options{Replace: replace})
 	return err
+}
+
+func unpack(t *testing.T, content []byte) []byte {
+	t.Helper()
+	table, err := unpacked(bytes.NewReader(content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := io.ReadAll(table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rows
+}
+
+func flipped(t *testing.T, saved []byte, name string) []byte {
+	t.Helper()
+	reader := bytes.NewReader(saved)
+	archive := tar.NewReader(reader)
+	for {
+		header, err := archive.Next()
+		if err != nil {
+			t.Fatalf("find %s: %v", name, err)
+		}
+		if header.Name == name {
+			changed := bytes.Clone(saved)
+			changed[int(reader.Size())-reader.Len()+int(header.Size)/2] ^= 0x20
+			return changed
+		}
+	}
 }

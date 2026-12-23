@@ -9,17 +9,14 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"time"
 
 	"tailscale.com/client/local"
 
-	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/find"
-	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 type command func(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error
@@ -30,6 +27,7 @@ var commands = map[string]command{
 	"uninstall":    runUninstall,
 	"migrate":      runMigrate,
 	"backup":       runBackup,
+	"backups":      runBackups,
 	"restore":      runRestore,
 	"import-tsync": runImport,
 	"health":       runHealth,
@@ -97,49 +95,6 @@ func runMigrate(ctx context.Context, arguments []string, _ io.Reader, output io.
 	return hub.Migrate(ctx, settings)
 }
 
-func runBackup(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("backup", os.Stderr), arguments); err != nil {
-		return err
-	}
-	if file, isFile := output.(*os.File); isFile && isTerminal(file) {
-		return errors.New("a backup is not text. Send it to a file: tsyn backup > tsynapse.tar")
-	}
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	saved, err := backup.Save(ctx, placeOf(settings), output, version.Current(), time.Now())
-	if err != nil {
-		return err
-	}
-	for _, id := range saved.Lost {
-		tell("the content of the file %s is missing on disk, so the backup does not have it", id)
-	}
-	tell("saved %d rows and %d files", saved.Rows, saved.Files)
-	return nil
-}
-
-func runRestore(ctx context.Context, arguments []string, input io.Reader, _ io.Writer) error {
-	options := newOptions("restore", os.Stderr)
-	replace := options.Bool("replace", false, "delete what the hub holds now")
-	if err := parse(options, arguments); err != nil {
-		return err
-	}
-	settings, err := config.LoadHub()
-	if err != nil {
-		return err
-	}
-	restored, err := backup.Restore(ctx, placeOf(settings), input, *replace)
-	if errors.Is(err, backup.ErrHasTables) {
-		return fmt.Errorf("%w. Add --replace to delete that and put the backup in its place", err)
-	}
-	if err != nil {
-		return err
-	}
-	tell("restored %d rows and %d files, saved by version %s on %s", restored.Rows, restored.Files, restored.Version, restored.CreatedAt.Format(time.RFC1123))
-	return nil
-}
-
 func runHealth(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
 	if err := parse(newOptions("health", output), arguments); err != nil {
 		return err
@@ -163,11 +118,11 @@ func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.
 	return json.NewEncoder(output).Encode(hubs)
 }
 
-func placeOf(settings config.Hub) backup.Place {
-	return backup.Place{DatabaseURL: settings.DatabaseURL, FilesDir: settings.FilesDir}
-}
-
-func isTerminal(file *os.File) bool {
+func isTerminal(output io.Writer) bool {
+	file, isFile := output.(*os.File)
+	if !isFile {
+		return false
+	}
 	information, err := file.Stat()
 	return err == nil && information.Mode()&os.ModeCharDevice != 0
 }

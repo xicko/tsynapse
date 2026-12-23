@@ -11,7 +11,7 @@ import { checkVersion, goBuild, programs } from './programs.mjs';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const releases = join(root, 'deploy', 'dist');
 const server = join(root, 'server');
-const shipped = ['compose.yml', 'Dockerfile', 'hub.sh'];
+const shipped = ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh'];
 
 function run(command, options, { folder = root, environment = {}, read = false } = {}) {
   const { status, stdout, error } = spawnSync(command, options, {
