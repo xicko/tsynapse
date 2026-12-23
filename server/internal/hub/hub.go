@@ -31,6 +31,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
 	"github.com/xicko/tsynapse/server/internal/notifications"
+	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
 	"github.com/xicko/tsynapse/server/internal/settings"
 	"github.com/xicko/tsynapse/server/internal/terminals"
@@ -96,6 +97,7 @@ func (h *Hub) buildModules() []core.Module {
 		filesService,
 		terminals.New(dependencies),
 		agentsService,
+		programs.New(dependencies),
 	}
 }
 
@@ -136,13 +138,17 @@ func (h *Hub) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	address, err := listenAddress(ctx, h.config, h.tailnet)
+	if err != nil {
+		return err
+	}
 	group, ctx := errgroup.WithContext(ctx)
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })
 	}
-	server := httpx.NewServer(h.config.Listen, handler)
+	server := httpx.NewServer(address, handler)
 	group.Go(func() error {
-		h.logger.Info("listening", "address", h.config.Listen, "version", version.Current())
+		h.logger.Info("listening", "address", address, "version", version.Current())
 		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 			return fmt.Errorf("serve: %w", err)
 		}
@@ -158,6 +164,11 @@ func (h *Hub) Run(ctx context.Context) error {
 }
 
 func Start(ctx context.Context, settings config.Hub, logger *slog.Logger) error {
+	if settings.Environment == config.Production {
+		if err := database.CheckFits(ctx, settings.DatabaseURL); err != nil {
+			return err
+		}
+	}
 	if err := database.Migrate(ctx, settings.DatabaseURL); err != nil {
 		return err
 	}

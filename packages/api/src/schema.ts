@@ -466,6 +466,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/install.ps1': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get the script that makes a Windows computer a node of this hub */
+    readonly get: operations['get-windows-install-script'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/install.sh': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Get the script that makes a Linux or macOS computer a node of this hub */
+    readonly get: operations['get-install-script'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/jobs': {
     readonly parameters: {
       readonly query?: never;
@@ -654,6 +688,40 @@ export interface paths {
     readonly post?: never;
     /** Delete a mirrored notification */
     readonly delete: operations['delete-notification'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/programs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the tsyn programs that this hub gives out */
+    readonly get: operations['list-programs'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/programs/{name}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Download a tsyn program */
+    readonly get: operations['get-program'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -1310,6 +1378,25 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly Program: {
+      /** @enum {string} */
+      readonly arch: 'amd64' | 'arm64';
+      /** @description The oldest macOS it runs on, such as 12.0 */
+      readonly minimumSystem?: string;
+      /** @description The name of the file */
+      readonly name: string;
+      /** @enum {string} */
+      readonly os: 'darwin' | 'linux' | 'windows';
+      /** @description Lowercase hex */
+      readonly sha256: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+    };
+    readonly ProgramList: {
+      readonly items: readonly components['schemas']['Program'][];
+      /** @description The release that the programs belong to */
+      readonly version: string;
+    };
     readonly PushTokenInputBody: {
       readonly token: string;
     };
@@ -1456,6 +1543,8 @@ export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
+export type Program = components['schemas']['Program'];
+export type ProgramList = components['schemas']['ProgramList'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type Settings = components['schemas']['Settings'];
@@ -2441,6 +2530,70 @@ export interface operations {
       };
     };
   };
+  readonly 'get-windows-install-script': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly 'Content-Type'?: string;
+          readonly 'X-Content-Type-Options'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/plain': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-install-script': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly 'Content-Type'?: string;
+          readonly 'X-Content-Type-Options'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/x-shellscript': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-jobs': {
     readonly parameters: {
       readonly query?: {
@@ -2980,6 +3133,66 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-programs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ProgramList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-program': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly name: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
+        };
       };
       /** @description Error */
       readonly default: {

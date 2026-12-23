@@ -1667,6 +1667,70 @@
         ],
         "type": "object"
       },
+      "Program": {
+        "additionalProperties": false,
+        "properties": {
+          "arch": {
+            "enum": [
+              "amd64",
+              "arm64"
+            ],
+            "type": "string"
+          },
+          "minimumSystem": {
+            "description": "The oldest macOS it runs on, such as 12.0",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the file",
+            "type": "string"
+          },
+          "os": {
+            "enum": [
+              "darwin",
+              "linux",
+              "windows"
+            ],
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Lowercase hex",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "os",
+          "arch",
+          "sizeBytes",
+          "sha256"
+        ],
+        "type": "object"
+      },
+      "ProgramList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Program"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "The release that the programs belong to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "items"
+        ],
+        "type": "object"
+      },
       "PushTokenInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3373,6 +3437,106 @@
         ]
       }
     },
+    "/install.ps1": {
+      "get": {
+        "operationId": "get-windows-install-script",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the script that makes a Windows computer a node of this hub",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/install.sh": {
+      "get": {
+        "operationId": "get-install-script",
+        "responses": {
+          "200": {
+            "content": {
+              "text/x-shellscript": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the script that makes a Linux or macOS computer a node of this hub",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
     "/jobs": {
       "get": {
         "operationId": "list-jobs",
@@ -4204,6 +4368,81 @@
         "summary": "Delete a mirrored notification",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/programs": {
+      "get": {
+        "operationId": "list-programs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the tsyn programs that this hub gives out",
+        "tags": [
+          "programs"
+        ]
+      }
+    },
+    "/programs/{name}": {
+      "get": {
+        "operationId": "get-program",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download a tsyn program",
+        "tags": [
+          "programs"
         ]
       }
     },

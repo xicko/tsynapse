@@ -2,23 +2,56 @@ package hub
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
+	"net/netip"
+	"slices"
 	"strings"
+
+	"tailscale.com/client/local"
+	"tailscale.com/ipn/ipnstate"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 func (h *Hub) ownNames(ctx context.Context) ([]string, error) {
-	status, err := h.tailnet.StatusWithoutPeers(ctx)
+	self, err := thisDevice(ctx, h.tailnet)
 	if err != nil {
-		return nil, fmt.Errorf("ask tailscale for this computer's names: %w", err)
+		return nil, err
 	}
-	if status.Self == nil {
-		return nil, fmt.Errorf("tailscale is not signed in")
-	}
-	full := strings.ToLower(strings.TrimSuffix(status.Self.DNSName, "."))
+	full := strings.ToLower(strings.TrimSuffix(self.DNSName, "."))
 	short, _, _ := strings.Cut(full, ".")
 	names := []string{full, short}
-	for _, address := range status.Self.TailscaleIPs {
+	for _, address := range self.TailscaleIPs {
 		names = append(names, address.String())
 	}
 	return names, nil
+}
+
+func thisDevice(ctx context.Context, tailnet *local.Client) (*ipnstate.PeerStatus, error) {
+	status, err := tailnet.StatusWithoutPeers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("ask tailscale about this computer: %w", err)
+	}
+	if status.Self == nil {
+		return nil, errors.New("tailscale is not signed in")
+	}
+	return status.Self, nil
+}
+
+func listenAddress(ctx context.Context, settings config.Hub, tailnet *local.Client) (string, error) {
+	host, port, err := net.SplitHostPort(settings.Listen)
+	if err != nil || host != config.OwnTailnetAddress {
+		return settings.Listen, err
+	}
+	self, err := thisDevice(ctx, tailnet)
+	if err != nil {
+		return "", err
+	}
+	if len(self.TailscaleIPs) == 0 {
+		return "", errors.New("tailscale has no address yet, is it connected?")
+	}
+	own := self.TailscaleIPs[max(0, slices.IndexFunc(self.TailscaleIPs, netip.Addr.Is4))]
+	return net.JoinHostPort(own.String(), port), nil
 }
