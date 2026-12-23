@@ -1,4 +1,5 @@
 use std::{
+    env,
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
 };
@@ -8,7 +9,7 @@ use tauri::ipc::Channel;
 
 use crate::{
     error::{Error, Result},
-    node::{Event, Launch, Message, Report, Status, Supervisor},
+    node::{Event, FoundHub, Launch, Message, Report, Status, Supervisor, find_hubs, inherited},
     settings::{Settings, SettingsFile},
 };
 
@@ -32,6 +33,7 @@ struct State {
 
 pub struct Desktop {
     file: SettingsFile,
+    tsyn: PathBuf,
     state: Mutex<State>,
     node: Supervisor,
     news: Supervisor,
@@ -60,6 +62,7 @@ impl Desktop {
             let (node_owner, news_owner) = (this.clone(), this.clone());
             Self {
                 file: setup.file,
+                tsyn: setup.tsyn.clone(),
                 state: Mutex::new(State {
                     view: View {
                         settings,
@@ -96,6 +99,10 @@ impl Desktop {
         });
         desktop.run_programs(&desktop.settings());
         desktop
+    }
+
+    pub async fn find_hubs(&self) -> Result<Vec<FoundHub>> {
+        find_hubs(&self.tsyn, inherited(env::vars_os())).await
     }
 
     pub fn settings(&self) -> Settings {

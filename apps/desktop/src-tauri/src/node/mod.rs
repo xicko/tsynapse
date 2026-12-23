@@ -1,10 +1,11 @@
 mod child;
 mod launch;
 mod log;
-mod rights;
+mod search;
 mod supervisor;
 
-pub use launch::Launch;
+pub use launch::{Launch, inherited};
+pub use search::{FoundHub, find_hubs};
 pub use supervisor::Supervisor;
 
 use serde::{Deserialize, Serialize};

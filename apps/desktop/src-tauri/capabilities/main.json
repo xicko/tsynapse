@@ -6,6 +6,7 @@
   "platforms": ["linux", "macOS", "windows"],
   "permissions": [
     "allow-watch",
+    "allow-find-hubs",
     "allow-set-hub",
     "allow-set-theme",
     "allow-set-node",

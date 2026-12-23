@@ -6,7 +6,7 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import initialState from './desktop-state.json';
 
 type Listener = (state: DesktopState) => void;
-type ActionName = Exclude<keyof DesktopShell, 'watch' | 'checkForUpdate'>;
+type ActionName = Exclude<keyof DesktopShell, 'watch' | 'findHubs' | 'checkForUpdate'>;
 
 const firstState = initialState as DesktopState;
 let state = firstState;
@@ -25,6 +25,7 @@ function createShell(): jest.Mocked<DesktopShell> {
       listener = onState;
       return show({});
     }),
+    findHubs: jest.fn(() => Promise.resolve([])),
     setHub: jest.fn((hub: string | null) => show({ hub })),
     setTheme: jest.fn((theme: DesktopState['theme']) => show({ theme })),
     setNode: jest.fn((node: boolean) => show({ node })),

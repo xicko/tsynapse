@@ -28,6 +28,8 @@ pub enum Error {
     FolderName,
     #[error("{0}")]
     Mirror(&'static str),
+    #[error("the search for a hub failed: {0}")]
+    Search(String),
     #[error("this version cannot update itself")]
     NoUpdates,
     #[error(transparent)]

@@ -43,8 +43,14 @@ export type DesktopUpdate = {
   readonly notes: string | null;
 };
 
+export type FoundHub = {
+  readonly name: string;
+  readonly address: string;
+};
+
 export type DesktopShell = {
   readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
+  readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null) => Promise<void>;
   readonly setTheme: (theme: ThemeName) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;

@@ -100,6 +100,7 @@ fn run() -> tauri::Result<()> {
     builder
         .invoke_handler(tauri::generate_handler![
             commands::watch,
+            commands::find_hubs,
             commands::set_hub,
             commands::set_theme,
             commands::set_node,

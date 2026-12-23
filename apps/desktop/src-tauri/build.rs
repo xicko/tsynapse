@@ -2,6 +2,7 @@ use tauri_build::{AppManifest, Attributes, try_build};
 
 const COMMANDS: &[&str] = &[
     "watch",
+    "find_hubs",
     "set_hub",
     "set_theme",
     "set_node",

@@ -9,6 +9,7 @@ use crate::{
     desktop::{Desktop, View},
     error::{Error, Result},
     mirror,
+    node::FoundHub,
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
@@ -21,6 +22,11 @@ type App<'a> = State<'a, Arc<Desktop>>;
 #[tauri::command]
 pub fn watch(desktop: App<'_>, watcher: Channel<View>) {
     desktop.watch(watcher);
+}
+
+#[tauri::command]
+pub async fn find_hubs(desktop: App<'_>) -> Result<Vec<FoundHub>> {
+    desktop.find_hubs().await
 }
 
 #[tauri::command]
