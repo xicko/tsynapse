@@ -112,17 +112,111 @@ export type PickedDocument = KeptDocument & {
   readonly lasts: boolean;
 };
 
-export type OpenDocument = {
-  readonly read: (offset: number, length: number) => Promise<Uint8Array<ArrayBuffer>>;
-  readonly close: () => void;
-};
-
 export type Documents = {
   readonly pick: (multiple: boolean) => Promise<readonly PickedDocument[]>;
-  readonly open: (document: KeptDocument) => OpenDocument;
-  readonly copy: (uri: string, target: string) => Promise<void>;
-  readonly giveBack: (uri: string) => void;
-  readonly giveBackAllBut: (uris: readonly string[]) => void;
+  readonly putDown: (uri: string) => Promise<void>;
+};
+
+export type TransferProblem =
+  | 'another-file'
+  | 'file-changed'
+  | 'gone'
+  | 'mismatch'
+  | 'damaged'
+  | 'hub-full'
+  | 'phone-full'
+  | 'unreadable'
+  | 'refused';
+
+type KnownTransfer = {
+  readonly id: string;
+  readonly kind: 'upload' | 'download';
+  readonly hubUrl: string;
+  readonly name: string;
+  readonly mediaType: string | null;
+  readonly sizeBytes: number;
+  readonly doneBytes: number;
+  readonly startedAt: number;
+  readonly sha256: string | null;
+  readonly problem: TransferProblem | null;
+  readonly detail: string | null;
+  readonly recipientId: string | null;
+  readonly recipientName: string | null;
+  readonly way: 'direct' | 'hub' | null;
+  readonly discardedAt: string | null;
+  readonly fileId: string | null;
+};
+
+export type NativeTransfer = KnownTransfer & {
+  readonly phase:
+    | 'queued'
+    | 'checking'
+    | 'connecting'
+    | 'moving'
+    | 'waiting'
+    | 'paused'
+    | 'needs-file'
+    | 'stopped'
+    | 'finished';
+  readonly phaseBytes: number;
+  readonly bytesPerSecond: number | null;
+};
+
+export type EndedTransfer = KnownTransfer & {
+  readonly outcome: 'sent' | 'downloaded' | 'too-late' | 'stopped';
+};
+
+export type EarlierTransfer = Pick<
+  KnownTransfer,
+  'id' | 'kind' | 'hubUrl' | 'name' | 'sizeBytes' | 'doneBytes' | 'startedAt'
+> & {
+  readonly state: 'runnable' | 'paused' | 'needs-file' | 'finished' | 'cancelled';
+  readonly mediaType?: string | undefined;
+  readonly sha256?: string | undefined;
+  readonly sourceUri?: string | undefined;
+  readonly sourceSizeBytes?: number | undefined;
+  readonly sourceModifiedAt?: number | null | undefined;
+  readonly keepSeconds?: number | undefined;
+  readonly recipientId?: string | undefined;
+  readonly recipientName?: string | undefined;
+  readonly uploadId?: string | undefined;
+  readonly idempotencyKey?: string | undefined;
+  readonly directKey?: string | undefined;
+  readonly way?: 'direct' | 'hub' | undefined;
+  readonly discardedAt?: string | undefined;
+  readonly unchecked?: boolean | undefined;
+  readonly fileId?: string | undefined;
+  readonly fileName?: string | undefined;
+};
+
+export type FileOnHub = {
+  readonly fileId: string;
+  readonly name: string;
+  readonly fileName: string;
+  readonly mediaType: string;
+  readonly sizeBytes: number;
+  readonly sha256: string;
+};
+
+export type UploadOptions = {
+  readonly keepSeconds: number | null;
+  readonly recipientId: string | null;
+  readonly recipientName: string | null;
+};
+
+export type NativeTransfers = {
+  readonly list: () => readonly NativeTransfer[];
+  readonly onChanged: (listener: (transfers: readonly NativeTransfer[]) => void) => () => void;
+  readonly onEnded: (listener: (transfer: EndedTransfer) => void) => () => void;
+  readonly takeOver: (earlier: readonly EarlierTransfer[]) => Promise<void>;
+  readonly wake: () => void;
+  readonly upload: (id: string, file: PickedDocument, options: UploadOptions) => Promise<void>;
+  readonly download: (id: string, file: FileOnHub) => Promise<void>;
+  readonly choose: (id: string, file: PickedDocument) => Promise<void>;
+  readonly pause: (id: string) => Promise<void>;
+  readonly resume: (id: string) => Promise<void>;
+  readonly takeTheHub: (id: string) => Promise<void>;
+  readonly cancel: (id: string) => Promise<void>;
 };
 
 export type WidgetKind = 'devices' | 'requests';
@@ -139,5 +233,5 @@ export type TsynapseNative = {
   readonly push: PushMessages | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;
-  readonly widgets: HomeWidgets | null;
+  readonly transfers: NativeTransfers | null;
 };

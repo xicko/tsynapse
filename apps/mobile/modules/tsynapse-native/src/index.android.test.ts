@@ -21,10 +21,16 @@ jest.mock('expo', () => {
     addWidget: jest.fn((kind: string) => kind === 'devices'),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     pick: jest.fn(() => Promise.resolve([])),
-    copy: jest.fn(() => Promise.resolve()),
-    giveBack: jest.fn(),
-    giveBackAllBut: jest.fn(),
-    OpenDocument: jest.fn(),
+    putDown: jest.fn(() => Promise.resolve()),
+    list: jest.fn(() => []),
+    takeOver: jest.fn(() => Promise.resolve()),
+    wake: jest.fn(),
+    upload: jest.fn(() => Promise.resolve()),
+    choose: jest.fn(() => Promise.resolve()),
+    pause: jest.fn(() => Promise.resolve()),
+    resume: jest.fn(() => Promise.resolve()),
+    takeTheHub: jest.fn(() => Promise.resolve()),
+    cancel: jest.fn(() => Promise.resolve()),
   };
   return { requireNativeModule: () => android };
 });
@@ -75,23 +81,56 @@ test('each root request reaches its own function of the phone', async () => {
   expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
 });
 
-test('a widget is asked for by its kind', () => {
-  expect(tsynapseNative.widgets?.canAdd()).toBe(true);
-  expect(tsynapseNative.widgets?.add('devices')).toBe(true);
-  expect(called('addWidget')).toHaveBeenCalledWith('devices');
+test('each request about files reaches its own function of the phone', async () => {
+  const { documents, transfers } = tsynapseNative;
+  const uri = 'content://provider.test/document/1';
+  const file = { uri, sizeBytes: 5, modifiedAt: null, name: 'a', mediaType: null, lasts: true };
+  const options = { keepSeconds: null, recipientId: null, recipientName: null };
+  expect(await documents?.pick(true)).toEqual([]);
+  await documents?.putDown(uri);
+  await transfers?.takeOver([]);
+  transfers?.wake();
+  await transfers?.upload('a', file, options);
+  await transfers?.choose('b', file);
+  await transfers?.pause('c');
+  await transfers?.resume('d');
+  await transfers?.takeTheHub('e');
+  await transfers?.cancel('f');
+  expect(transfers?.list()).toEqual([]);
+  const requests = ['pick', 'putDown', 'takeOver', 'wake', 'upload', 'choose'];
+  const received = [...requests, 'pause', 'resume', 'takeTheHub', 'cancel'].map(
+    (name) => called(name)?.mock.calls,
+  );
+  expect(received).toEqual([
+    [[true]],
+    [[uri]],
+    [[[]]],
+    [[]],
+    [['a', file, options]],
+    [['b', file]],
+    [['c']],
+    [['d']],
+    [['e']],
+    [['f']],
+  ]);
 });
 
-test('each request about a chosen file reaches its own function of the phone', async () => {
-  const { documents } = tsynapseNative;
-  const uri = 'content://provider.test/document/1';
-  expect(await documents?.pick(true)).toEqual([]);
-  expect(called('pick')).toHaveBeenCalledWith(true);
-  documents?.open({ uri, sizeBytes: 5, modifiedAt: null });
-  expect(called('OpenDocument')).toHaveBeenCalledWith(uri, 5, null);
-  await documents?.copy(uri, 'file:///copy');
-  expect(called('copy')).toHaveBeenCalledWith(uri, 'file:///copy');
-  documents?.giveBack(uri);
-  expect(called('giveBack')).toHaveBeenCalledWith(uri);
-  documents?.giveBackAllBut([uri]);
-  expect(called('giveBackAllBut')).toHaveBeenCalledWith([uri]);
+test('hears of changes and ends of transfers until it stops listening', () => {
+  const heard = jest.fn();
+  const stops = [
+    tsynapseNative.transfers?.onChanged(heard),
+    tsynapseNative.transfers?.onEnded(heard),
+  ];
+  const [changed, ended] = called('addListener')?.mock.calls as [
+    string,
+    (event: unknown) => void,
+  ][];
+  changed?.[1]({ transfers: ['a'] });
+  ended?.[1]('b');
+  expect([changed?.[0], ended?.[0]]).toEqual(['onChanged', 'onEnded']);
+  expect(heard.mock.calls).toEqual([[['a']], ['b']]);
+  for (const stop of stops) stop?.();
+  for (const { value } of called('addListener')?.mock.results ?? []) {
+    expect((value as { remove: jest.Mock }).remove).toHaveBeenCalledTimes(1);
+  }
 });

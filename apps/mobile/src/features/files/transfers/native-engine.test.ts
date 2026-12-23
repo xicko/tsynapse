@@ -1,0 +1,222 @@
+import type { Api } from '@tsynapse/api';
+import { Directory, File, Paths } from 'expo-file-system';
+
+import { storage } from '@/storage/storage';
+
+import { chooseFiles } from '../on-device/sources';
+import { aDocument, calls, fakePhone } from '../testing/fake-native-transfers';
+import type { EngineOptions } from './engine';
+import { createNativeEngine } from './native-engine';
+import { savedTransfers, saveTransfer } from './saved-transfers';
+import type { DownloadRecord, UploadRecord } from './transfer';
+import { describePace, describeTransfer } from './transfer-text';
+
+jest.mock('tsynapse-native', () => jest.requireActual<object>('../testing/fake-native-transfers'));
+jest.mock('../on-device/sources', () =>
+  jest.requireActual<object>('../on-device/sources.android.ts'),
+);
+
+const hubUrl = 'http://hub.test:7420';
+const told = { onUploaded: jest.fn(), onDownloaded: jest.fn(), onTooLateToCancel: jest.fn() };
+const options: EngineOptions = { api: {} as Api, hubUrl, ...told };
+
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+function start() {
+  const engine = createNativeEngine(options);
+  engine.start();
+  return engine;
+}
+
+async function pickOne() {
+  const [file] = await chooseFiles({ multiple: false });
+  if (!file) throw new Error('No file was chosen.');
+  return file;
+}
+
+beforeEach(() => {
+  storage.clearAll();
+  fakePhone.reset();
+});
+
+test('shows what the phone moves for this hub', () => {
+  fakePhone.shows({ id: 'a' }, { id: 'b', hubUrl: 'http://other.test' });
+  const engine = start();
+  const ids = () => engine.store.getState().transfers.map(({ record }) => record.id);
+  expect(ids()).toEqual(['a']);
+  fakePhone.shows({ id: 'a' }, { id: 'c' });
+  expect(ids()).toEqual(['a', 'c']);
+  engine.stop();
+  expect(fakePhone.listeners()).toBe(0);
+});
+
+test('starting twice listens once', () => {
+  const engine = start();
+  engine.start();
+  expect(fakePhone.listeners()).toBe(2);
+});
+
+test('says how fast a file moves and how long it still takes', () => {
+  const engine = start();
+  fakePhone.shows({
+    phase: 'moving',
+    sizeBytes: 1_000 * 1024 ** 2,
+    phaseBytes: 400 * 1024 ** 2,
+    doneBytes: 384 * 1024 ** 2,
+    bytesPerSecond: 5 * 1024 ** 2,
+  });
+  const [transfer] = engine.store.getState().transfers;
+  expect(transfer && describeTransfer(transfer, 0)).toBe('Uploading, 400 MB of 1000 MB');
+  expect(transfer && describePace(transfer, 0)).toBe('5 MB/s, 2 min left');
+});
+
+test.each([
+  ['upload', 'file-changed', 'choose', 'This file changed or is gone since you chose it.'],
+  ['upload', 'gone', 'restart', 'The hub no longer has this upload.'],
+  ['upload', 'mismatch', 'restart', 'What arrived is not the same as the file'],
+  ['upload', 'hub-full', 'continue', 'The hub has no room for this file.'],
+  ['upload', 'unreadable', 'continue', 'This file cannot be read right now.'],
+  ['upload', 'refused', 'continue', 'Not on Sundays.'],
+  ['download', 'gone', 'none', 'This file is no longer on the hub.'],
+  ['download', 'damaged', 'restart', 'What arrived is damaged'],
+  ['download', 'phone-full', 'continue', 'This phone has no room for the file.'],
+] as const)('explains why an %s stopped: %s', (kind, problem, remedy, text) => {
+  const engine = start();
+  fakePhone.shows({ kind, problem, phase: 'stopped', detail: 'Not on Sundays.' });
+  const phase = engine.store.getState().transfers[0]?.phase;
+  expect(phase).toMatchObject({ name: 'stopped', remedy });
+  expect(phase?.name === 'stopped' && phase.problem).toContain(text);
+});
+
+test('asks for the same file again', () => {
+  const engine = start();
+  fakePhone.shows({ phase: 'needs-file', problem: 'another-file', doneBytes: 500 });
+  const [transfer] = engine.store.getState().transfers;
+  expect(transfer && describeTransfer(transfer, 0)).toBe(
+    'That is a different file. Choose the same file again to go on from 500 B.',
+  );
+});
+
+test('hands a chosen file to the phone', async () => {
+  const engine = start();
+  await engine.upload(await pickOne(), 3_600, { id: 'computer-1', name: 'Desk' });
+  expect(calls.upload).toHaveBeenCalledWith(expect.stringMatching(/^upload-/), aDocument, {
+    keepSeconds: 3_600,
+    recipientId: 'computer-1',
+    recipientName: 'Desk',
+  });
+  await engine.choose('upload-1', await pickOne());
+  expect(calls.choose).toHaveBeenCalledWith('upload-1', aDocument);
+  (await pickOne()).discard();
+  expect(calls.putDown).toHaveBeenCalledWith(aDocument.uri);
+});
+
+test.each([
+  ['ERR_NO_ROOM', 'This device has no room for the file.'],
+  ['ERR_FILE_NOT_READABLE', 'The file cannot be read any more.'],
+])('says why a file was not taken: %s', async (code, message) => {
+  const engine = start();
+  const file = await pickOne();
+  fakePhone.fails(code);
+  await expect(engine.upload(file)).rejects.toThrow(message);
+});
+
+test('passes the other requests on', async () => {
+  const engine = start();
+  engine.download({ id: '7', name: 'a/b.txt', mediaType: 'text/plain', sizeBytes: 1, sha256: 'x' });
+  expect(calls.download).toHaveBeenCalledWith('download-7', {
+    fileId: '7',
+    name: 'a/b.txt',
+    fileName: 'a_b.txt',
+    mediaType: 'text/plain',
+    sizeBytes: 1,
+    sha256: 'x',
+  });
+  engine.pause('a');
+  engine.resume('b');
+  engine.takeTheHub('c');
+  await engine.cancel('d');
+  engine.wake();
+  const requests = [calls.pause, calls.resume, calls.takeTheHub, calls.cancel];
+  expect(requests.map((call) => call.mock.calls)).toEqual([[['a']], [['b']], [['c']], [['d']]]);
+  expect(calls.wake).toHaveBeenCalledTimes(1);
+});
+
+test('tells how a transfer ended', () => {
+  start();
+  fakePhone.ends({ outcome: 'sent', recipientName: 'Desk', way: 'direct' });
+  fakePhone.ends({ outcome: 'downloaded', name: 'a.txt' });
+  fakePhone.ends({ outcome: 'too-late', name: 'b.txt' });
+  fakePhone.ends({ outcome: 'stopped' });
+  fakePhone.ends({ outcome: 'downloaded', hubUrl: 'http://other.test' });
+  expect(told.onUploaded.mock.calls).toEqual([
+    [{ name: 'holiday.mp4', recipientName: 'Desk', way: 'direct' }],
+  ]);
+  expect(told.onDownloaded.mock.calls).toEqual([['a.txt']]);
+  expect(told.onTooLateToCancel.mock.calls).toEqual([['b.txt']]);
+});
+
+describe('what the version before had begun', () => {
+  const upload: UploadRecord = {
+    id: 'upload-early',
+    kind: 'upload',
+    hubUrl,
+    name: 'early.mp4',
+    sizeBytes: 9,
+    doneBytes: 3,
+    startedAt: 1,
+    paused: false,
+    uploadId: 'on-hub',
+    sha256: 'abc',
+  };
+  const download: DownloadRecord = {
+    id: 'download-7',
+    kind: 'download',
+    hubUrl,
+    name: 'a.txt',
+    sizeBytes: 5,
+    doneBytes: 2,
+    startedAt: 2,
+    paused: true,
+    fileId: '7',
+    mediaType: 'text/plain',
+    sha256: 'def',
+    finished: false,
+  };
+
+  test('goes on with the file it had copied or kept', async () => {
+    const copies = new Directory(Paths.cache, 'uploads');
+    copies.create({ intermediates: true, idempotent: true });
+    new File(copies, 'upload-early').writeSync('123456789');
+    saveTransfer(upload);
+    saveTransfer({ ...upload, id: 'kept', startedAt: 2 });
+    storage.set(
+      'chosen-file/kept',
+      JSON.stringify({ uri: 'content://a', sizeBytes: 9, modifiedAt: 4 }),
+    );
+    saveTransfer({ ...upload, id: 'lost', startedAt: 3 });
+    saveTransfer({ ...upload, id: 'thrown-away', startedAt: 4, cancelled: true });
+    saveTransfer({ ...download, startedAt: 5 });
+    start();
+    await settle();
+    const [earlier] = calls.takeOver.mock.calls[0] ?? [];
+    expect(earlier).toMatchObject([
+      { id: 'upload-early', state: 'runnable', uploadId: 'on-hub', sourceSizeBytes: 9 },
+      { id: 'kept', state: 'runnable', sourceUri: 'content://a', sourceModifiedAt: 4 },
+      { id: 'lost', state: 'needs-file', doneBytes: 3 },
+      { id: 'thrown-away', state: 'cancelled' },
+      { id: 'download-7', state: 'paused', fileName: 'a.txt', fileId: '7' },
+    ]);
+    expect(earlier?.[0]?.sourceUri).toMatch(/uploads\/upload-early$/);
+    expect(savedTransfers()).toEqual([]);
+    expect(storage.getAllKeys()).toEqual([]);
+  });
+
+  test('stays until the phone has it', async () => {
+    saveTransfer(upload);
+    fakePhone.fails('ERR_DATABASE');
+    start();
+    await settle();
+    expect(savedTransfers()).toHaveLength(1);
+  });
+});

@@ -33,6 +33,7 @@ import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
+import expo.modules.tsynapsenative.transfers.Transfers
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
@@ -109,7 +110,7 @@ internal class Services(
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = schedule::deliver,
   )
-  val widgets = Widgets(context, settings, hub)
+  val transfers = Transfers(context, database, tailnetGuard, settings, hub, scope)
   private val network = NetworkWatch(context, ::networkArrived)
 
   fun useHub(hubUrl: String) {
@@ -127,6 +128,7 @@ internal class Services(
     MirrorListener.bindAgain(context)
     schedule.start(settings.connectionServiceEnabled)
     adbReports.start()
+    transfers.look()
   }
 
   fun listenerConnected(active: List<StatusBarNotification>) {
@@ -171,7 +173,7 @@ internal class Services(
 
   private fun networkArrived() {
     mirror.networkArrived()
-    refreshWidgets()
+    transfers.engine.wake()
   }
 
   private fun forgetAnnouncement() {

@@ -4,6 +4,46 @@
   <string name="tsynapse_channel_default">Messages</string>
   <string name="tsynapse_channel_quiet">Summaries</string>
   <string name="tsynapse_channel_connection">Connection</string>
+  <string name="tsynapse_channel_transfers">File transfers</string>
+  <string name="tsynapse_upload">Upload</string>
+  <string name="tsynapse_download">Download</string>
+  <string name="tsynapse_transfer_checking">reading the file</string>
+  <string name="tsynapse_transfer_connecting">connecting to the computer</string>
+  <string name="tsynapse_transfer_waiting">waiting for the hub</string>
+  <string name="tsynapse_transfer_left">%1$s left</string>
+  <string name="tsynapse_transfer_pause">Pause</string>
+  <string name="tsynapse_transfer_cancel">Cancel</string>
+  <string name="tsynapse_transfer_continue">Continue</string>
+  <string name="tsynapse_transfers_pause">Pause all</string>
+  <string name="tsynapse_transfers_ending">File transfers</string>
+  <string name="tsynapse_transfer_sent">Uploaded to the hub</string>
+  <string name="tsynapse_transfer_arrived">Arrived on the computer</string>
+  <string name="tsynapse_transfer_downloaded">Downloaded to this phone</string>
+  <string name="tsynapse_transfer_too_late">The upload had already finished</string>
+  <string name="tsynapse_transfer_paused">Paused</string>
+  <string name="tsynapse_transfer_hub_full">Stopped: the hub has no room for it</string>
+  <string name="tsynapse_transfer_phone_full">Stopped: this phone has no room for it</string>
+  <string name="tsynapse_transfer_file_changed">Stopped: choose the file again</string>
+  <string name="tsynapse_transfer_damaged">Stopped: what arrived is damaged</string>
+  <string name="tsynapse_transfer_gone">Stopped: the hub no longer has it</string>
+  <string name="tsynapse_transfer_unreadable">Stopped: the file cannot be read now</string>
+  <string name="tsynapse_transfer_refused">Stopped: open tsynapse to see why</string>
+  <plurals name="tsynapse_transfers">
+    <item quantity="one">%1$d file</item>
+    <item quantity="other">%1$d files</item>
+  </plurals>
+  <plurals name="tsynapse_transfers_arrived">
+    <item quantity="one">%1$d file arrived</item>
+    <item quantity="other">%1$d files arrived</item>
+  </plurals>
+  <plurals name="tsynapse_transfers_stopped">
+    <item quantity="one">%1$d transfer stopped</item>
+    <item quantity="other">%1$d transfers stopped</item>
+  </plurals>
+  <plurals name="tsynapse_transfers_paused">
+    <item quantity="one">%1$d transfer paused</item>
+    <item quantity="other">%1$d transfers paused</item>
+  </plurals>
   <string name="tsynapse_connection_lost_title">The hub cannot be reached</string>
   <string name="tsynapse_connection_lost_text">Notifications wait on this phone. Check Tailscale and the hub.</string>
   <string name="tsynapse_connection_refused_title">The hub refuses this phone</string>

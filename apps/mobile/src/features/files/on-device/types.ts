@@ -1,3 +1,5 @@
+import type { PickedDocument } from 'tsynapse-native';
+
 export type DigestOptions = {
   readonly signal: AbortSignal;
   readonly onProgress: (bytes: number) => void;
@@ -9,6 +11,7 @@ export type UploadSource = {
 };
 
 export type ChosenFile = {
+  readonly picked?: PickedDocument;
   readonly name: string;
   readonly mediaType: string | undefined;
   readonly sizeBytes: number;

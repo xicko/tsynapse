@@ -19,20 +19,6 @@ export function documentOf(transferId: string): KeptDocument | undefined {
   }
 }
 
-export function keepDocument(
-  transferId: string,
-  { uri, sizeBytes, modifiedAt }: KeptDocument,
-): void {
-  storage.set(prefix + transferId, JSON.stringify({ uri, sizeBytes, modifiedAt }));
-}
-
 export function forgetDocument(transferId: string): void {
   storage.delete(prefix + transferId);
-}
-
-export function idsOfDocuments(): readonly string[] {
-  return storage
-    .getAllKeys()
-    .filter((key) => key.startsWith(prefix))
-    .map((key) => key.slice(prefix.length));
 }

@@ -47,7 +47,9 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
 
 internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
-    if (services.watch.check() == Connection.OK) services.deliver()
+    if (services.watch.check() != Connection.OK) return true
+    services.transfers.engine.wake()
+    services.deliver()
     return true
   }
 }

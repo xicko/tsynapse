@@ -1,0 +1,101 @@
+package expo.modules.tsynapsenative.transfers
+
+import java.io.IOException
+import java.io.RandomAccessFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import okhttp3.Response
+
+private const val BUFFER = 256 shl 10
+private const val BETWEEN_FLUSHES = 64L shl 20
+
+internal class DownloadRun(private val api: FileApi, private val files: DownloadFiles) {
+  suspend fun fetch(record: Record, patience: Patience) {
+    val transfer = record.current
+    Part(record, files).use { part ->
+      part.goOn()
+      if (!files.hasRoomFor(transfer.size - part.received)) throw FullPhoneException()
+      while (part.received < transfer.size) {
+        val before = part.received
+        record.show(Phase.MOVING, before)
+        try {
+          api.download(transfer.hubUrl, transfer.fileId.orEmpty(), before) { part.take(it) }
+          if (part.received < transfer.size) throw UnreachableException("the answer ended early")
+        } catch (failure: TransferException) {
+          if (part.received > before) patience.progressed()
+          if (!failure.mayPass || !patience.canWaitAfter(failure)) throw failure
+        }
+      }
+      if (part.hash() != transfer.sha256) throw DamagedFileException()
+    }
+    if (!withContext(Dispatchers.IO) { files.finish(transfer) }) throw FullPhoneException()
+  }
+}
+
+private class Part(private val record: Record, files: DownloadFiles) : AutoCloseable {
+  private val size = record.current.size
+  private val digest = sha256()
+  private val file = open(files)
+  private var flushed = 0L
+
+  var received = 0L
+    private set
+
+  private fun open(files: DownloadFiles): RandomAccessFile {
+    val part = files.part(record.id)
+    part.parentFile?.mkdirs()
+    return inFile { RandomAccessFile(part, "rw") }
+  }
+
+  suspend fun goOn() = withContext(Dispatchers.IO) {
+    val kept = minOf(inFile { file.length() }, record.current.done, size)
+    val buffer = ByteArray(BUFFER)
+    while (received < kept) {
+      ensureActive()
+      val read = inFile { file.read(buffer, 0, minOf(buffer.size.toLong(), kept - received).toInt()) }
+      if (read < 0) break
+      digest.update(buffer, 0, read)
+      received += read
+      record.show(Phase.CHECKING, received)
+    }
+    inFile { file.setLength(received) }
+    save()
+  }
+
+  fun take(response: Response) {
+    val content = response.body?.byteStream() ?: throw UnreachableException("the answer is empty")
+    val buffer = ByteArray(BUFFER)
+    while (received < size) {
+      val read = try {
+        content.read(buffer, 0, minOf(buffer.size.toLong(), size - received).toInt())
+      } catch (failure: IOException) {
+        save()
+        throw UnreachableException("the answer broke off", failure)
+      }
+      if (read < 0) break
+      inFile { file.write(buffer, 0, read) }
+      digest.update(buffer, 0, read)
+      received += read
+      record.show(Phase.MOVING, received)
+      if (received - flushed >= BETWEEN_FLUSHES) save()
+    }
+    save()
+  }
+
+  fun hash(): String = digest.hex()
+
+  override fun close() = file.close()
+
+  private fun save() {
+    inFile { file.fd.sync() }
+    flushed = received
+    record.save { copy(done = received) }
+  }
+
+  private fun <T> inFile(work: () -> T): T = try {
+    work()
+  } catch (failure: IOException) {
+    throw FullPhoneException(failure)
+  }
+}

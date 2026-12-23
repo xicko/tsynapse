@@ -76,8 +76,7 @@ class DocumentsTest {
     files.forEach { assertTrue(documents.keepAccess(it)) }
     documents.giveAccessBack(files[0])
     assertEquals(files.drop(1).toSet(), accessible())
-    documents.giveBackAllBut(setOf(files[2]))
-    assertEquals(setOf(files[2]), accessible())
+    assertEquals(files.drop(1).toSet(), documents.accessible().toSet())
   }
 
   @Test

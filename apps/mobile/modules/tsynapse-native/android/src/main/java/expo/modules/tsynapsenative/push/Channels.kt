@@ -10,6 +10,7 @@ internal object Channels {
   const val DEFAULT = "default"
   const val QUIET = "quiet"
   const val CONNECTION = "connection"
+  const val TRANSFERS = "transfers"
 
   private val pushChannels = setOf(URGENT, DEFAULT, QUIET)
 
@@ -21,6 +22,7 @@ internal object Channels {
       channel(context, DEFAULT, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.tsynapse_channel_default),
       channel(context, QUIET, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_quiet),
       channel(context, CONNECTION, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_connection),
+      channel(context, TRANSFERS, NotificationManagerCompat.IMPORTANCE_LOW, R.string.tsynapse_channel_transfers),
     )
     NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels)
   }

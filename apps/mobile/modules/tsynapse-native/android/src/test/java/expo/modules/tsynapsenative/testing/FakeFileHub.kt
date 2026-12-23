@@ -1,0 +1,156 @@
+package expo.modules.tsynapsenative.testing
+
+import expo.modules.tsynapsenative.testing.TestHub.Companion.json
+import expo.modules.tsynapsenative.testing.TestHub.Companion.noContent
+import expo.modules.tsynapsenative.testing.TestHub.Companion.problem
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
+import okio.Buffer
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+internal fun hashOf(content: ByteArray): String =
+  MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
+
+internal class FakeFileHub(private val receiverKey: String? = null) : AutoCloseable {
+  class Stored(val id: String, val name: String, val size: Long, val sha256: String?) {
+    val received = ByteArrayOutputStream()
+
+    val isComplete: Boolean
+      get() = received.size().toLong() == size
+  }
+
+  private val server = MockWebServer()
+  private val byKey = ConcurrentHashMap<String, Stored>()
+
+  val uploads = ConcurrentHashMap<String, Stored>()
+  val files = ConcurrentHashMap<String, ByteArray>()
+  val calls = CopyOnWriteArrayList<String>()
+  val sizesOfChunks = CopyOnWriteArrayList<Int>()
+
+  @Volatile
+  var mostPerChunk = 1_000L
+
+  @Volatile
+  var introduces: FakeFileHub? = null
+
+  @Volatile
+  var before: (RecordedRequest) -> MockResponse? = { null }
+
+  @Volatile
+  var cutsNextBody = false
+
+  @Volatile
+  var answersWith = receiverKey
+
+  val url: String
+    get() = server.url("/").toString().removeSuffix("/")
+
+  init {
+    server.dispatcher = object : Dispatcher() {
+      override fun peek(): MockResponse {
+        val policy = if (cutsNextBody) SocketPolicy.DISCONNECT_DURING_REQUEST_BODY else SocketPolicy.KEEP_OPEN
+        return MockResponse().setSocketPolicy(policy)
+      }
+
+      override fun dispatch(request: RecordedRequest): MockResponse {
+        cutsNextBody = false
+        calls += "${request.method} ${request.path}"
+        val answer = before(request) ?: answer(request)
+        return answersWith?.let { answer.setHeader("Upload-Receiver", it) } ?: answer
+      }
+    }
+    server.start()
+  }
+
+  fun calls(start: String): List<String> = calls.filter { it.startsWith(start) }
+
+  fun content(name: String): ByteArray? = uploads.values.find { it.name == name }?.received?.toByteArray()
+
+  @Synchronized
+  fun create(key: String, name: String, size: Long, sha256: String?): Stored =
+    byKey.getOrPut(key) { Stored("upload-${byKey.size + 1}", name, size, sha256).also { uploads[it.id] = it } }
+
+  fun lose(uploadId: String) {
+    uploads.remove(uploadId)
+    byKey.values.removeAll { it.id == uploadId }
+  }
+
+  override fun close() = server.shutdown()
+
+  private fun answer(request: RecordedRequest): MockResponse {
+    val path = request.path.orEmpty().removePrefix("/api/v1/").split("/")
+    return when ("${request.method} ${path[0]}") {
+      "GET me" -> json("""{"deviceId":"phone-1","hubId":"hub-1"}""")
+      "POST uploads" -> describe(open(request))
+      "GET uploads" -> uploads[path[1]]?.let(::describe) ?: problem(404)
+      "PATCH uploads" -> uploads[path[1]]?.let { append(it, request) } ?: problem(404)
+      "DELETE uploads" -> discard(path[1])
+      "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
+      "POST upload-introductions" -> introduce(request)
+      else -> problem(404)
+    }
+  }
+
+  private fun open(request: RecordedRequest): Stored {
+    val body = JSONObject(request.body.readUtf8())
+    val key = checkNotNull(request.getHeader("Idempotency-Key"))
+    return create(key, body.getString("name"), body.getLong("sizeBytes"), body.optString("sha256").ifBlank { null })
+  }
+
+  private fun introduce(request: RecordedRequest): MockResponse {
+    val computer = introduces ?: return problem(503)
+    val upload = computer.open(request)
+    return json(
+      JSONObject()
+        .put("computerUrl", computer.url)
+        .put("uploadId", upload.id)
+        .put("senderKey", "sender-key")
+        .put("receiverKey", computer.receiverKey)
+        .put("expiresAt", "2026-01-02T03:04:05Z")
+        .toString()
+    )
+  }
+
+  @Synchronized
+  private fun append(upload: Stored, request: RecordedRequest): MockResponse {
+    if (request.getHeader("Upload-Offset") != upload.received.size().toString()) return problem(409).at(upload)
+    val piece = request.body.readByteArray()
+    sizesOfChunks += piece.size
+    upload.received.write(piece)
+    val isWrong = upload.isComplete && upload.sha256 != null && hashOf(upload.received.toByteArray()) != upload.sha256
+    if (isWrong) lose(upload.id)
+    return if (isWrong) problem(422) else noContent().at(upload)
+  }
+
+  private fun discard(uploadId: String): MockResponse {
+    val upload = uploads[uploadId] ?: return problem(404)
+    if (upload.isComplete) return problem(409)
+    lose(uploadId)
+    return noContent()
+  }
+
+  private fun MockResponse.at(upload: Stored) = setHeader("Upload-Offset", upload.received.size())
+
+  private fun describe(upload: Stored) = json(
+    JSONObject()
+      .put("id", upload.id)
+      .put("receivedBytes", upload.received.size())
+      .put("maxChunkBytes", mostPerChunk)
+      .put("expiresAt", "2026-01-02T03:04:05Z")
+      .toString()
+  )
+
+  private fun content(file: ByteArray, request: RecordedRequest): MockResponse {
+    val offset = request.getHeader("Range")?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+    val answer = MockResponse().setBody(Buffer().write(file, offset, file.size - offset))
+    if (offset == 0) return answer
+    return answer.setResponseCode(206).setHeader("Content-Range", "bytes $offset-${file.size - 1}/${file.size}")
+  }
+}

@@ -90,6 +90,7 @@ export const tsynapseNative: TsynapseNative = {
     },
   },
   documents: null,
+  transfers: null,
   services: {
     start: () => phone.calls.push('start'),
     readState: () => Promise.resolve(phone.state),

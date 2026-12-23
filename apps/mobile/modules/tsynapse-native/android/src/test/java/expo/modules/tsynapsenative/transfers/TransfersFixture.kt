@@ -1,0 +1,129 @@
+package expo.modules.tsynapsenative.transfers
+
+import android.net.Uri
+import expo.modules.tsynapsenative.hub.HubApi
+import expo.modules.tsynapsenative.hub.HubLink
+import expo.modules.tsynapsenative.hub.TailnetGuard
+import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.storage.TransferTable
+import expo.modules.tsynapsenative.testing.FakeDocuments
+import expo.modules.tsynapsenative.testing.FakeFileHub
+import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.hashOf
+import expo.modules.tsynapsenative.testing.waitUntil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+
+private val quick = Timing(
+  limits = Limits(connect = 1_000, answer = 2_000, silence = 1_000, chunkAnswer = 2_000),
+  firstDelay = 4,
+  lookEvery = 20,
+)
+
+internal class FakeCompany : Company {
+  val requests = AtomicInteger()
+  val hurries = AtomicInteger()
+
+  override fun request() {
+    requests.incrementAndGet()
+  }
+
+  override fun hurry() {
+    hurries.incrementAndGet()
+  }
+}
+
+internal class TransfersFixture : AutoCloseable {
+  val hub = FakeFileHub()
+  val provider = FakeDocuments.install()
+  val database = ServiceDatabase(context)
+  val settings = ServiceSettings(database)
+  val table = TransferTable(database)
+  val company = FakeCompany()
+  val endings = CopyOnWriteArrayList<Ending>()
+  var transfers = startProcess()
+    private set
+  private lateinit var scope: CoroutineScope
+
+  init {
+    settings.useHub(hub.url)
+  }
+
+  private fun startProcess(): Transfers {
+    scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val guard = TailnetGuard({ false }, settings::hubIsOnTailnet)
+    val link = HubLink(HubApi(guard, 2_000), settings)
+    return Transfers(context, database, guard, settings, link, scope, company, quick).also { started ->
+      scope.launch { started.endings.collect(endings::add) }
+    }
+  }
+
+  fun killProcess() {
+    scope.cancel()
+    Thread.sleep(50)
+    transfers = startProcess()
+  }
+
+  fun store(name: String, content: ByteArray): Chosen {
+    val uri = provider.store(name, content)
+    check(transfers.held.take(uri))
+    return Chosen(uri, name, content.size.toLong(), "video/mp4", modifiedAt = 1_000)
+  }
+
+  fun upload(name: String, content: ByteArray, recipient: Recipient? = null): String = runBlocking {
+    transfers.upload(name, store(name, content), null, recipient)
+    name
+  }
+
+  fun download(fileId: String, content: ByteArray, sha256: String = hashOf(content)): String = runBlocking {
+    hub.files[fileId] = content
+    val file = Transfer(
+      id = "",
+      direction = Direction.DOWNLOAD,
+      hubUrl = "",
+      name = "$fileId.mp4",
+      size = content.size.toLong(),
+      startedAt = 0,
+      sha256 = sha256,
+      fileId = fileId,
+      fileName = "$fileId.mp4",
+    )
+    transfers.download("download-$fileId", file)
+    "download-$fileId"
+  }
+
+  fun downloaded(id: String) = File(context.cacheDir, "downloads/$id/finished").listFiles().orEmpty().singleOrNull()
+
+  fun part(id: String) = File(context.cacheDir, "downloads/$id/part")
+
+  fun hold() = transfers.engine.hold(Holder.SCREEN)
+
+  fun find(id: String): Transfer? = table.find(id)
+
+  fun phaseOf(id: String): Phase? = transfers.now().find { it.transfer.id == id }?.shown?.phase
+
+  fun waitForState(id: String, state: State) = waitUntil("$id is ${state.value}") { find(id)?.state == state }
+
+  fun waitForEnd(id: String): Outcome {
+    waitUntil("$id ended") { endings.any { it.transfer.id == id } }
+    return endings.last { it.transfer.id == id }.outcome
+  }
+
+  fun accessible(): List<Uri> = context.contentResolver.persistedUriPermissions.map { it.uri }
+
+  override fun close() {
+    scope.cancel()
+    hub.close()
+    database.close()
+  }
+}
+
+internal fun bytes(count: Int) = ByteArray(count) { (it * 31 + it / 251).toByte() }

@@ -1,0 +1,48 @@
+package expo.modules.tsynapsenative.transfers
+
+internal class UploadRun(
+  private val api: FileApi,
+  private val direct: DirectRun,
+  private val chunks: ChunkSender,
+) {
+  suspend fun send(record: Record, content: Content, patience: Patience) {
+    if (record.current.isUnchecked) content.checkIsSame()
+    if (record.current.recipient != null && record.current.way != Way.HUB) {
+      if (direct.arrives(record, content, patience)) return
+      record.save { copy(way = Way.HUB, done = 0) }
+    }
+    sendToHub(record, content, patience)
+  }
+
+  private suspend fun sendToHub(record: Record, content: Content, patience: Patience) {
+    val hub = Peer(record.current.hubUrl)
+    val known = record.current.uploadId
+    val reached = if (known != null) {
+      ask(hub, record, known, patience)
+    } else {
+      content.knownHash()
+      begin(record, patience)
+    }
+    if (reached.offset >= record.current.size) return
+    content.mustBeUnchanged()
+    chunks.send(hub, reached, record, content.reader, patience) { ask(hub, record, reached.uploadId, patience).offset }
+  }
+
+  private suspend fun ask(hub: Peer, record: Record, uploadId: String, patience: Patience): Reached =
+    reached(record, untilAnswered(patience) { api.find(hub, uploadId) })
+
+  private suspend fun begin(record: Record, patience: Patience): Reached {
+    record.save { copy(idempotencyKey = idempotencyKey ?: directKey ?: newKey()) }
+    return try {
+      reached(record, untilAnswered(patience) { api.create(record.current) })
+    } catch (failure: TransferException) {
+      if (failure.isRefusal) record.save { copy(idempotencyKey = null) }
+      throw failure
+    }
+  }
+
+  private fun reached(record: Record, upload: Upload): Reached {
+    record.save { copy(uploadId = upload.id, done = upload.received, discardedAt = upload.expiresAt) }
+    return Reached(upload.id, upload.received, upload.mostPerChunk)
+  }
+}

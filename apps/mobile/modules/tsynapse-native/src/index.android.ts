@@ -3,7 +3,9 @@ import { requireNativeModule, type NativeModule } from 'expo';
 import type {
   CodesResult,
   Documents,
-  OpenDocument,
+  EndedTransfer,
+  NativeTransfer,
+  NativeTransfers,
   OpenedMessage,
   RootResult,
   ServiceState,
@@ -45,19 +47,31 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
 }
 
 declare class DocumentsModule extends NativeModule {
-  readonly OpenDocument: new (
-    uri: string,
-    sizeBytes: number,
-    modifiedAt: number | null,
-  ) => OpenDocument;
   pick: Documents['pick'];
-  copy: Documents['copy'];
-  giveBack: Documents['giveBack'];
-  giveBackAllBut: Documents['giveBackAllBut'];
+  putDown: Documents['putDown'];
+}
+
+type TransferEvents = {
+  onChanged: (event: { readonly transfers: readonly NativeTransfer[] }) => void;
+  onEnded: (transfer: EndedTransfer) => void;
+};
+
+declare class TransfersModule extends NativeModule<TransferEvents> {
+  list: NativeTransfers['list'];
+  takeOver: NativeTransfers['takeOver'];
+  wake: NativeTransfers['wake'];
+  upload: NativeTransfers['upload'];
+  download: NativeTransfers['download'];
+  choose: NativeTransfers['choose'];
+  pause: NativeTransfers['pause'];
+  resume: NativeTransfers['resume'];
+  takeTheHub: NativeTransfers['takeTheHub'];
+  cancel: NativeTransfers['cancel'];
 }
 
 const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
+const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
 
 async function allowNotifications(): Promise<void> {
   const { granted, canAskAgain } = await android.askForNotifications();
@@ -106,11 +120,27 @@ export const tsynapseNative: TsynapseNative = {
   },
   documents: {
     pick: (multiple) => documents.pick(multiple),
-    open: ({ uri, sizeBytes, modifiedAt }) =>
-      new documents.OpenDocument(uri, sizeBytes, modifiedAt),
-    copy: (uri, target) => documents.copy(uri, target),
-    giveBack: (uri) => documents.giveBack(uri),
-    giveBackAllBut: (uris) => documents.giveBackAllBut(uris),
+    putDown: (uri) => documents.putDown(uri),
+  },
+  transfers: {
+    list: () => transfers.list(),
+    onChanged: (listener) => {
+      const subscription = transfers.addListener('onChanged', (event) => listener(event.transfers));
+      return () => subscription.remove();
+    },
+    onEnded: (listener) => {
+      const subscription = transfers.addListener('onEnded', listener);
+      return () => subscription.remove();
+    },
+    takeOver: (earlier) => transfers.takeOver(earlier),
+    wake: () => transfers.wake(),
+    upload: (id, file, options) => transfers.upload(id, file, options),
+    download: (id, file) => transfers.download(id, file),
+    choose: (id, file) => transfers.choose(id, file),
+    pause: (id) => transfers.pause(id),
+    resume: (id) => transfers.resume(id),
+    takeTheHub: (id) => transfers.takeTheHub(id),
+    cancel: (id) => transfers.cancel(id),
   },
   widgets: {
     canAdd: () => android.canAddWidgets(),

@@ -6,8 +6,9 @@ import { useStore } from 'zustand';
 import { useHub } from '@/hub/hub-session';
 
 import { fileKeys } from '../keys';
-import type { Transfer, UploadRecord } from './transfer';
-import { createTransferEngine, downloadIdOf, type TransferEngine } from './transfer-engine';
+import { createEngine } from './create-engine';
+import { downloadIdOf, type EngineOptions, type TransferEngine } from './engine';
+import type { Transfer } from './transfer';
 
 type HubAccess = {
   readonly api: Api;
@@ -17,17 +18,19 @@ type HubAccess = {
 
 const engines = new WeakMap<Api, TransferEngine>();
 
-function arrivalTitle({ recipientName, way }: UploadRecord): string {
+type Uploaded = Parameters<EngineOptions['onUploaded']>[0];
+
+function arrivalTitle({ recipientName, way }: Uploaded): string {
   if (!recipientName) return 'File uploaded';
   return way === 'direct' ? `Sent straight to ${recipientName}` : `Uploaded for ${recipientName}`;
 }
 
-function createEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
+function openEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
   const refreshFiles = () => {
     void queryClient.invalidateQueries({ queryKey: fileKeys.lists });
     void queryClient.invalidateQueries({ queryKey: fileKeys.space });
   };
-  return createTransferEngine({
+  return createEngine({
     api,
     hubUrl,
     onUploaded: (upload) => {
@@ -45,7 +48,7 @@ function createEngine({ api, hubUrl, queryClient }: HubAccess): TransferEngine {
 function engineFor(access: HubAccess): TransferEngine {
   const known = engines.get(access.api);
   if (known) return known;
-  const engine = createEngine(access);
+  const engine = openEngine(access);
   engines.set(access.api, engine);
   return engine;
 }

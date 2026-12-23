@@ -74,10 +74,10 @@ internal class Documents(
     logFailure("giving a chosen file back", failure)
   }
 
-  fun giveBackAllBut(kept: Set<Uri>) =
+  fun accessible(): List<Uri> =
     resolver.persistedUriPermissions
-      .filter { it.isReadPermission && !DocumentsContract.isTreeUri(it.uri) && it.uri !in kept }
-      .forEach { giveAccessBack(it.uri) }
+      .filter { it.isReadPermission && !DocumentsContract.isTreeUri(it.uri) }
+      .map { it.uri }
 
   fun open(uri: Uri): FileInputStream = try {
     ParcelFileDescriptor.AutoCloseInputStream(descriptorOf(uri))

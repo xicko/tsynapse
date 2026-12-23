@@ -8,14 +8,22 @@ import com.facebook.react.ReactApplication
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 import expo.modules.core.interfaces.Package
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.transfers.ScreenWatch
 
 class TsynapseNativePackage : Package {
   override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> =
-    listOf(ChannelCreator(), OverlapWatcher())
+    listOf(ChannelCreator(), OverlapWatcher(), ScreenWatcher())
 }
 
 private class ChannelCreator : ApplicationLifecycleListener {
   override fun onCreate(application: Application) = Channels.create(application)
+}
+
+private class ScreenWatcher : ApplicationLifecycleListener {
+  override fun onCreate(application: Application) =
+    application.registerActivityLifecycleCallbacks(
+      ScreenWatch { isInFront -> Services.of(application).transfers.appIsInFront(isInFront) }
+    )
 }
 
 private class OverlapWatcher : ApplicationLifecycleListener {
