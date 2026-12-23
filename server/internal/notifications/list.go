@@ -36,6 +36,7 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 		Packages:      s.aliases.packagesOf(appID),
 		Since:         optionalTime(input.Since),
 		Until:         optionalTime(input.Until),
+		OnlyOpen:      input.Open,
 		Search:        literalPattern.Replace(strings.TrimSpace(storable(input.Search))),
 		NamedPackages: []string{},
 		RowLimit:      int64(input.Limit) + 1,
@@ -135,8 +136,9 @@ func toNotification(row store.ListNotificationsRow) Notification {
 			Conversation: row.Conversation,
 			PostedAt:     row.PostedAt,
 		},
-		ID:       row.ID.String(),
-		DeviceID: row.DeviceID,
+		ID:          row.ID.String(),
+		DeviceID:    row.DeviceID,
+		DismissedAt: row.DismissedAt,
 	}
 	if notification.AppName == "" && row.KnownAppName != nil {
 		notification.AppName = *row.KnownAppName

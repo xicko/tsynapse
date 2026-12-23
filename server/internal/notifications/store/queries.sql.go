@@ -62,6 +62,54 @@ func (q *Queries) DeleteNotificationRule(ctx context.Context, id uuid.UUID) (int
 	return result.RowsAffected(), nil
 }
 
+const dismissNotifications = `-- name: DismissNotifications :many
+WITH removed AS (
+    SELECT unnest($1::text[]) AS shown_as, unnest($2::timestamptz[]) AS removed_at
+), dismissed AS (
+    UPDATE notifications SET dismissed_at = removed.removed_at
+    FROM removed
+    WHERE notifications.device_id = $3
+      AND notifications.shown_as = removed.shown_as
+      AND notifications.shown_as <> ''
+      AND notifications.dismissed_at IS NULL
+      AND notifications.posted_at <= removed.removed_at
+    RETURNING notifications.id, notifications.shown_as, notifications.silent
+)
+SELECT id, shown_as, silent FROM dismissed ORDER BY id
+`
+
+type DismissNotificationsParams struct {
+	ShownAs   []string
+	RemovedAt []time.Time
+	DeviceID  string
+}
+
+type DismissNotificationsRow struct {
+	ID      uuid.UUID
+	ShownAs string
+	Silent  bool
+}
+
+func (q *Queries) DismissNotifications(ctx context.Context, arg DismissNotificationsParams) ([]DismissNotificationsRow, error) {
+	rows, err := q.db.Query(ctx, dismissNotifications, arg.ShownAs, arg.RemovedAt, arg.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DismissNotificationsRow{}
+	for rows.Next() {
+		var i DismissNotificationsRow
+		if err := rows.Scan(&i.ID, &i.ShownAs, &i.Silent); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const expireNotifications = `-- name: ExpireNotifications :execrows
 DELETE FROM notifications WHERE created_at < $1
 `
@@ -137,6 +185,7 @@ SELECT
     notifications.body,
     notifications.conversation,
     notifications.posted_at,
+    notifications.dismissed_at,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -162,6 +211,7 @@ type GetNotificationRow struct {
 	Body         string
 	Conversation string
 	PostedAt     time.Time
+	DismissedAt  *time.Time
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -180,6 +230,7 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.Body,
 		&i.Conversation,
 		&i.PostedAt,
+		&i.DismissedAt,
 		&i.KnownAppName,
 		&i.IconUrl,
 		&i.RecheckAt,
@@ -290,6 +341,7 @@ SELECT
     notifications.body,
     notifications.conversation,
     notifications.posted_at,
+    notifications.dismissed_at,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -307,17 +359,18 @@ WHERE notifications.id < $2
   )
   AND ($7::timestamptz IS NULL OR notifications.posted_at >= $7::timestamptz)
   AND ($8::timestamptz IS NULL OR notifications.posted_at <= $8::timestamptz)
+  AND (NOT $9::boolean OR notifications.dismissed_at IS NULL)
   AND (
-    $9::text = ''
-    OR notifications.search_text LIKE '%' || lower(normalize($9::text, NFC)) || '%'
+    $10::text = ''
+    OR notifications.search_text LIKE '%' || lower(normalize($10::text, NFC)) || '%'
     OR (
       notifications.platform = 'android'
       AND notifications.app_name = ''
-      AND lower(notifications.app_id) = ANY($10::text[])
+      AND lower(notifications.app_id) = ANY($11::text[])
     )
   )
 ORDER BY notifications.id DESC
-LIMIT $11::bigint
+LIMIT $12::bigint
 `
 
 type ListNotificationsParams struct {
@@ -329,6 +382,7 @@ type ListNotificationsParams struct {
 	Packages      []string
 	Since         *time.Time
 	Until         *time.Time
+	OnlyOpen      bool
 	Search        string
 	NamedPackages []string
 	RowLimit      int64
@@ -344,6 +398,7 @@ type ListNotificationsRow struct {
 	Body         string
 	Conversation string
 	PostedAt     time.Time
+	DismissedAt  *time.Time
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -359,6 +414,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 		arg.Packages,
 		arg.Since,
 		arg.Until,
+		arg.OnlyOpen,
 		arg.Search,
 		arg.NamedPackages,
 		arg.RowLimit,
@@ -380,6 +436,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.Body,
 			&i.Conversation,
 			&i.PostedAt,
+			&i.DismissedAt,
 			&i.KnownAppName,
 			&i.IconUrl,
 			&i.RecheckAt,

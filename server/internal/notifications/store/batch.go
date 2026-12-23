@@ -21,29 +21,53 @@ var (
 const insertNotifications = `-- name: InsertNotifications :batchone
 WITH claimed AS (
     INSERT INTO recent_notifications (fingerprint, posted_at, stored_at)
-    VALUES ($11::bytea, $12::timestamptz, $10::timestamptz)
+    VALUES ($1::bytea, $2::timestamptz, $3::timestamptz)
     ON CONFLICT (fingerprint) DO UPDATE
     SET posted_at = excluded.posted_at, stored_at = excluded.stored_at
-    WHERE recent_notifications.posted_at <= $13::timestamptz
-       OR recent_notifications.posted_at >= $14::timestamptz
+    WHERE recent_notifications.posted_at <= $4::timestamptz
+       OR recent_notifications.posted_at >= $5::timestamptz
     RETURNING fingerprint
-)
+), changed AS (
+    UPDATE notifications
+    SET app_name = $6::text,
+        title = $7::text,
+        body = $8::text,
+        dismissed_at = $9::timestamptz
+    FROM claimed
+    WHERE $10::boolean AND notifications.id = (
+        SELECT shown.id FROM notifications AS shown
+        WHERE shown.device_id = $11::text
+          AND shown.shown_as = $12::text
+          AND shown.shown_as <> ''
+          AND shown.dismissed_at IS NULL
+        ORDER BY shown.id DESC
+        LIMIT 1
+    )
+    RETURNING notifications.id
+), added AS (
 INSERT INTO notifications (
-    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
+    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at,
+    shown_as, silent, dismissed_at
 )
 SELECT
-    coalesce($1::uuid, uuidv7()),
-    $2::text,
-    $3::text,
-    $4::text,
-    $5::text,
+    coalesce($13::uuid, uuidv7()),
+    $11::text,
+    $14::text,
+    $15::text,
     $6::text,
     $7::text,
     $8::text,
-    $9::timestamptz,
-    $10::timestamptz
+    $16::text,
+    $17::timestamptz,
+    $3::timestamptz,
+    $12::text,
+    $18::boolean,
+    $9::timestamptz
 FROM claimed
+WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
+)
+SELECT id FROM changed UNION ALL SELECT id FROM added
 `
 
 type InsertNotificationsBatchResults struct {
@@ -53,40 +77,48 @@ type InsertNotificationsBatchResults struct {
 }
 
 type InsertNotificationsParams struct {
-	ID            *uuid.UUID
-	DeviceID      string
-	Platform      string
-	AppID         string
+	Fingerprint   []byte
+	PostedAt      time.Time
+	CreatedAt     time.Time
+	RepeatsAfter  time.Time
+	RepeatsBefore time.Time
 	AppName       string
 	Title         string
 	Body          string
+	DismissedAt   *time.Time
+	IsUpdate      bool
+	DeviceID      string
+	ShownAs       string
+	ID            *uuid.UUID
+	Platform      string
+	AppID         string
 	Conversation  string
 	ShownAt       time.Time
-	CreatedAt     time.Time
-	Fingerprint   []byte
-	PostedAt      time.Time
-	RepeatsAfter  time.Time
-	RepeatsBefore time.Time
+	Silent        bool
 }
 
 func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificationsParams) *InsertNotificationsBatchResults {
 	batch := &pgx.Batch{}
 	for _, a := range arg {
 		vals := []interface{}{
-			a.ID,
-			a.DeviceID,
-			a.Platform,
-			a.AppID,
+			a.Fingerprint,
+			a.PostedAt,
+			a.CreatedAt,
+			a.RepeatsAfter,
+			a.RepeatsBefore,
 			a.AppName,
 			a.Title,
 			a.Body,
+			a.DismissedAt,
+			a.IsUpdate,
+			a.DeviceID,
+			a.ShownAs,
+			a.ID,
+			a.Platform,
+			a.AppID,
 			a.Conversation,
 			a.ShownAt,
-			a.CreatedAt,
-			a.Fingerprint,
-			a.PostedAt,
-			a.RepeatsAfter,
-			a.RepeatsBefore,
+			a.Silent,
 		}
 		batch.Queue(insertNotifications, vals...)
 	}

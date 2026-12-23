@@ -20,6 +20,7 @@ import (
 
 const (
 	mostInBatch      = 100
+	longestShownAs   = 64
 	batchReadTimeout = 20 * time.Second
 )
 
@@ -30,11 +31,10 @@ var (
 )
 
 type sentItem struct {
-	sequence  int64
-	content   NotificationContent
-	distinct  bool
-	dismissed bool
-	problem   error
+	appearance
+	sequence int64
+	content  NotificationContent
+	problem  error
 }
 
 type sentBatch struct {
@@ -57,9 +57,7 @@ func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*co
 	batch := sentBatch{queueID: queueID, sentAt: input.Body.SentAt, remaining: input.Body.Remaining, report: input.Body.report()}
 	for _, item := range input.Body.Items {
 		content, problem := item.content()
-		batch.items = append(batch.items, sentItem{
-			sequence: item.Sequence, content: content, distinct: item.Distinct, dismissed: item.Dismissed, problem: problem,
-		})
+		batch.items = append(batch.items, sentItem{appearance: item.appearance(), sequence: item.Sequence, content: content, problem: problem})
 	}
 	result, err := s.settle(ctx, caller, batch)
 	if err != nil {
@@ -70,6 +68,14 @@ func (s *Service) mirrorBatch(ctx context.Context, input *MirrorBatchInput) (*co
 
 func (b MirrorBatch) report() senderReport {
 	return senderReport{state: b.State, leftOut: b.LeftOut, waitingSince: b.WaitingSince}
+}
+
+func (i MirrorBatchItem) appearance() appearance {
+	made := appearance{shownAs: storable(i.ShownAs), distinct: i.Distinct, dismissed: i.Dismissed, silent: i.Silent, isUpdate: i.Update}
+	if len(made.shownAs) > longestShownAs {
+		made.shownAs = ""
+	}
+	return made
 }
 
 func (i MirrorBatchItem) content() (NotificationContent, error) {
@@ -190,7 +196,7 @@ func (r *settlement) fresh(last int64) (items []incoming, positions []int) {
 			r.lastShownAt = item.content.PostedAt
 		}
 		id := core.OrderedIDAt(item.content.PostedAt, position)
-		items = append(items, incoming{id: &id, content: item.content, postedAt: postedAt, distinct: item.distinct})
+		items = append(items, incoming{appearance: item.appearance, id: &id, content: item.content, postedAt: postedAt})
 		positions = append(positions, position)
 	}
 	r.result.LastSequence = last
@@ -202,7 +208,7 @@ func (r *settlement) record(position int, item incoming, problem error) {
 	switch {
 	case problem == nil:
 		outcome.NotificationID = item.id.String()
-		r.stored = append(r.stored, arrival{id: *item.id, content: item.content, dismissed: r.batch.items[position].dismissed})
+		r.stored = append(r.stored, arrival{appearance: item.appearance, id: *item.id, content: item.content})
 	case errors.Is(problem, pgx.ErrNoRows):
 		outcome.Outcome = outcomeDuplicate
 	default:
@@ -213,8 +219,9 @@ func (r *settlement) record(position int, item incoming, problem error) {
 func (s *Service) insertTogether(ctx context.Context, transaction pgx.Tx, deviceID string, now time.Time, items []incoming) ([]error, error) {
 	problems := make([]error, len(items))
 	var failure error
-	s.insert(ctx, s.queries.WithTx(transaction), deviceID, now, items, func(index int, _ uuid.UUID, err error) {
+	s.insert(ctx, s.queries.WithTx(transaction), deviceID, now, items, func(index int, id uuid.UUID, err error) {
 		problems[index] = err
+		items[index].id = &id
 		if failure == nil && err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			failure = err
 		}

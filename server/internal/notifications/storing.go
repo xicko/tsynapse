@@ -19,11 +19,26 @@ const (
 	longestBelievable = 30 * 24 * time.Hour
 )
 
+type appearance struct {
+	shownAs   string
+	distinct  bool
+	dismissed bool
+	silent    bool
+	isUpdate  bool
+}
+
 type incoming struct {
+	appearance
 	id       *uuid.UUID
 	content  NotificationContent
 	postedAt time.Time
-	distinct bool
+}
+
+func (a appearance) dismissedAt(now time.Time) *time.Time {
+	if !a.dismissed {
+		return nil
+	}
+	return &now
 }
 
 func (s *Service) judge(rules blockRules, content NotificationContent) string {
@@ -58,6 +73,10 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			PostedAt:      item.postedAt,
 			RepeatsAfter:  item.postedAt.Add(-repeatWindow),
 			RepeatsBefore: item.postedAt.Add(repeatWindow),
+			ShownAs:       item.shownAs,
+			Silent:        item.silent,
+			IsUpdate:      item.isUpdate,
+			DismissedAt:   item.dismissedAt(now),
 		})
 	}
 	queries.InsertNotifications(ctx, rows).QueryRow(report)

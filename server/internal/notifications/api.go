@@ -27,6 +27,8 @@ type Notification struct {
 	ID       string `json:"id" format:"uuid"`
 	DeviceID string `json:"deviceId"`
 	IconURL  string `json:"iconUrl,omitempty" format:"uri"`
+
+	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
 }
 
 type MirrorInput struct {
@@ -51,6 +53,9 @@ type MirrorBatchItem struct {
 	PostedAt     string   `json:"postedAt" doc:"RFC 3339, by the clock of the device"`
 	Distinct     bool     `json:"distinct,omitempty" doc:"True for one message of a conversation, where the same text twice is two messages"`
 	Dismissed    bool     `json:"dismissed,omitempty" doc:"True when it was already removed on the device"`
+	ShownAs      string   `json:"shownAs,omitempty" doc:"Stays the same as long as the device shows one entry for it, such as a chat. At most 64 characters, a longer one is ignored"`
+	Silent       bool     `json:"silent,omitempty" doc:"True when it made no sound on the device. The hub stores it and tells nobody"`
+	Update       bool     `json:"update,omitempty" doc:"True when the app only changed the text of what is shown, such as the time until a delivery"`
 }
 
 type MirrorBatch struct {
@@ -106,6 +111,7 @@ type ListInput struct {
 	Search    string    `query:"search" maxLength:"200"`
 	Since     time.Time `query:"since"`
 	Until     time.Time `query:"until"`
+	Open      bool      `query:"open" doc:"Only those that were not opened or removed on their device"`
 }
 
 type PathInput struct {
@@ -135,6 +141,7 @@ type RulePathInput struct {
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("mirror-notification", http.MethodPost, "/devices/{deviceId}/notifications", tag, "Mirror a notification from the calling device", http.StatusOK), s.mirror)
 	huma.Register(api, batchOperation(api), s.mirrorBatch)
+	huma.Register(api, core.Operation("remove-notifications", http.MethodPost, "/devices/{deviceId}/notification-removals", tag, "Say which notifications were opened or removed on the calling device", http.StatusNoContent), s.remove)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-notification", http.MethodGet, "/notifications/{notificationId}", tag, "Read a mirrored notification", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)

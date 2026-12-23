@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -49,6 +48,7 @@ type announcer struct {
 	missed  *gathering.Gatherer[catchUp]
 	held    *gathering.Gatherer[heldMessage]
 	events  *occurrences
+	chats   *conversations
 
 	mutex sync.Mutex
 	live  map[string]*rate.Limiter
@@ -57,6 +57,7 @@ type announcer struct {
 func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
 	made := &announcer{push: push, devices: devices, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
 	made.events = newOccurrences(now)
+	made.chats = newConversations(now)
 	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
 	made.missed = gathering.New(catchUpPace, made.catchUp)
 	return made
@@ -69,7 +70,7 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 	}
 	var missed []arrival
 	for _, item := range arrived.items {
-		if item.dismissed {
+		if item.dismissed || item.silent || item.isUpdate {
 			continue
 		}
 		appID := a.aliases.appOf(item.content.Platform, item.content.AppID)
@@ -159,11 +160,12 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 
 func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
+	key, text := a.chats.add(sender.DeviceID, item)
 	return core.Message{
 		Title:           core.CallerName(ctx, a.devices, sender) + ": " + app,
-		Body:            shortened(strings.TrimSpace(item.content.Title+"\n"+item.content.Body), pushTextLimit),
+		Body:            text,
 		Category:        pushCategory,
-		Key:             pushKey(item.id),
+		Key:             key,
 		GivesWay:        true,
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),

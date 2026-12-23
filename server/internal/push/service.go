@@ -92,7 +92,7 @@ func (s *Service) Send(_ context.Context, outgoing core.Message) error {
 	if s.stopped {
 		return errStopped
 	}
-	s.ledger.expect(outgoing.Key)
+	s.ledger.expect(outgoing.Key, id.String())
 	pushedOut, accepted := s.waiting.add(message{Message: outgoing, id: id.String()})
 	for _, left := range pushedOut {
 		logDropped(s.dependencies.Logger, target{}, left, errPushedOut)

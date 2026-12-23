@@ -55,6 +55,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'node.updated': ['nodes', 'connections', 'providers', 'terminals'],
   'notification.created': ['notifications', 'senders'],
   'notification.deleted': ['notifications', 'notification'],
+  'notification.dismissed': ['notifications', 'notification'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
   'job.updated': ['jobs', 'job', 'jobRuns'],

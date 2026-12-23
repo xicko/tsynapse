@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
@@ -174,4 +176,40 @@ func TestManyWithdrawalsStayBelowTheLimitOfGoogle(t *testing.T) {
 			t.Fatalf("the last one names %v", keys)
 		}
 	})
+}
+
+func TestWhatIsReadOnOneDeviceLeavesTheOthers(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.registerDrawing(t, map[string]string{"n1": "phone", "n2": "tablet"})
+	running.start(t)
+	api := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n1"})
+	read := func(deviceID, key, id string) int {
+		items := []map[string]string{{"key": key, "id": id}}
+		return api.Post("/devices/"+deviceID+"/read-messages", map[string]any{"items": items}).Code
+	}
+	idOf := func(title string) string {
+		for _, one := range running.shown() {
+			if one.Data[titleKey] == title {
+				return one.Data[idKey]
+			}
+		}
+		t.Fatalf("%s was not sent", title)
+		return ""
+	}
+
+	running.push(t, core.Message{Title: "One", Key: "chat:1"})
+	eventually(t, "the first message", func() bool { return len(running.shown()) == 2 })
+	running.push(t, core.Message{Title: "One and two", Key: "chat:1"})
+	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
+	eventually(t, "every message", func() bool { return len(running.shown()) == 6 })
+
+	coretest.WantStatus(t, read("n2", "note:1", idOf("Milk")), http.StatusForbidden)
+	coretest.WantStatus(t, read("n1", "chat:1", idOf("One")), http.StatusNoContent)
+	coretest.WantStatus(t, read("n1", "note:1", idOf("Milk")), http.StatusNoContent)
+	eventually(t, "taking back what was read", func() bool { return len(running.takenBack()) > 0 })
+	running.finish(t)
+	if got := running.takenBack(); len(got) != 1 || got["tablet"] != "note:1" {
+		t.Fatalf("taken back: %v", got)
+	}
 }

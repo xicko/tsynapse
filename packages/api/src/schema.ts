@@ -397,6 +397,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/notification-removals': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Say which notifications were opened or removed on the calling device */
+    readonly post: operations['remove-notifications'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/notifications': {
     readonly parameters: {
       readonly query?: never;
@@ -447,6 +464,23 @@ export interface paths {
     readonly post?: never;
     /** Forget the calling device push token */
     readonly delete: operations['delete-push-token'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/read-messages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Say which push messages were opened or removed on the calling device, so that they leave the others */
+    readonly post: operations['read-messages'];
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -1553,7 +1587,13 @@ export interface components {
        * @description Grows with every notification of the queue. Gaps are allowed
        */
       readonly sequence: number;
+      /** @description Stays the same as long as the device shows one entry for it, such as a chat. At most 64 characters, a longer one is ignored */
+      readonly shownAs?: string;
+      /** @description True when it made no sound on the device. The hub stores it and tells nobody */
+      readonly silent?: boolean;
       readonly title?: string;
+      /** @description True when the app only changed the text of what is shown, such as the time until a delivery */
+      readonly update?: boolean;
     } & {
       readonly [key: string]: unknown;
     };
@@ -1647,6 +1687,11 @@ export interface components {
       readonly body?: string;
       readonly conversation?: string;
       readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When it was opened or removed on its device
+       */
+      readonly dismissedAt?: string;
       /** Format: uri */
       readonly iconUrl?: string;
       /** Format: uuid */
@@ -1667,6 +1712,15 @@ export interface components {
       /** Format: date-time */
       readonly postedAt: string;
       readonly title?: string;
+    };
+    readonly NotificationRemoval: {
+      /**
+       * Format: date-time
+       * @description By the clock of the device
+       */
+      readonly removedAt: string;
+      /** @description What the device called it when it sent it */
+      readonly shownAs: string;
     };
     readonly NotificationRule: {
       /** Format: date-time */
@@ -1800,6 +1854,22 @@ export interface components {
        */
       readonly accepts?: 'notification' | 'data';
       readonly token: string;
+    };
+    readonly ReadMessage: {
+      /** @description Which message it was. One that is older than the newest with this key takes nothing back */
+      readonly id: string;
+      readonly key: string;
+    };
+    readonly ReadMessagesInputBody: {
+      readonly items: readonly components['schemas']['ReadMessage'][];
+    };
+    readonly RemovalsInputBody: {
+      readonly items: readonly components['schemas']['NotificationRemoval'][];
+      /**
+       * Format: date-time
+       * @description The time of this request, by the clock of the device
+       */
+      readonly sentAt: string;
     };
     readonly ReportADBPortInputBody: {
       /**
@@ -2000,6 +2070,7 @@ export type NodeTrust = components['schemas']['NodeTrust'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
+export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
@@ -2017,6 +2088,9 @@ export type PageNotificationRule = components['schemas']['PageNotificationRule']
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
+export type ReadMessage = components['schemas']['ReadMessage'];
+export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
+export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
@@ -2854,6 +2928,39 @@ export interface operations {
       };
     };
   };
+  readonly 'remove-notifications': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RemovalsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'mirror-notification': {
     readonly parameters: {
       readonly query?: never;
@@ -2969,6 +3076,39 @@ export interface operations {
       readonly cookie?: never;
     };
     readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'read-messages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReadMessagesInputBody'];
+      };
+    };
     readonly responses: {
       /** @description No Content */
       readonly 204: {
@@ -3947,6 +4087,8 @@ export interface operations {
         readonly search?: string;
         readonly since?: string;
         readonly until?: string;
+        /** @description Only those that were not opened or removed on their device */
+        readonly open?: boolean;
       };
       readonly header?: never;
       readonly path?: never;

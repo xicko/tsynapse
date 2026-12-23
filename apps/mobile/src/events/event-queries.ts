@@ -32,6 +32,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [nodeKeys.list, remoteKeys.connections, agentKeys.providers, terminalKeys.list];
     case 'notification.created':
       return [notificationKeys.lists, notificationKeys.senders];
+    case 'notification.dismissed':
+      return [notificationKeys.lists, notificationKeys.details];
     case 'notification.deleted':
       return [notificationKeys.lists, notificationKeys.detail(event.data.notificationId)];
     case 'note.created':

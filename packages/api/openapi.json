@@ -1507,8 +1507,20 @@
             "minimum": 1,
             "type": "integer"
           },
+          "shownAs": {
+            "description": "Stays the same as long as the device shows one entry for it, such as a chat. At most 64 characters, a longer one is ignored",
+            "type": "string"
+          },
+          "silent": {
+            "description": "True when it made no sound on the device. The hub stores it and tells nobody",
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
+          },
+          "update": {
+            "description": "True when the app only changed the text of what is shown, such as the time until a delivery",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1812,6 +1824,11 @@
           "deviceId": {
             "type": "string"
           },
+          "dismissedAt": {
+            "description": "When it was opened or removed on its device",
+            "format": "date-time",
+            "type": "string"
+          },
           "iconUrl": {
             "format": "uri",
             "type": "string"
@@ -1889,6 +1906,27 @@
           "platform",
           "appId",
           "postedAt"
+        ],
+        "type": "object"
+      },
+      "NotificationRemoval": {
+        "additionalProperties": false,
+        "properties": {
+          "removedAt": {
+            "description": "By the clock of the device",
+            "format": "date-time",
+            "type": "string"
+          },
+          "shownAs": {
+            "description": "What the device called it when it sent it",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "shownAs",
+          "removedAt"
         ],
         "type": "object"
       },
@@ -2304,6 +2342,66 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "ReadMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Which message it was. One that is older than the newest with this key takes nothing back",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ReadMessagesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadMessage"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "RemovalsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationRemoval"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "sentAt": {
+            "description": "The time of this request, by the clock of the device",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sentAt",
+          "items"
         ],
         "type": "object"
       },
@@ -3928,6 +4026,51 @@
         ]
       }
     },
+    "/devices/{deviceId}/notification-removals": {
+      "post": {
+        "operationId": "remove-notifications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovalsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say which notifications were opened or removed on the calling device",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/devices/{deviceId}/notifications": {
       "post": {
         "operationId": "mirror-notification",
@@ -4128,6 +4271,51 @@
           }
         },
         "summary": "Store the calling device push token",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/devices/{deviceId}/read-messages": {
+      "post": {
+        "operationId": "read-messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadMessagesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say which push messages were opened or removed on the calling device, so that they leave the others",
         "tags": [
           "push"
         ]
@@ -5556,6 +5744,16 @@
             "schema": {
               "format": "date-time",
               "type": "string"
+            }
+          },
+          {
+            "description": "Only those that were not opened or removed on their device",
+            "explode": false,
+            "in": "query",
+            "name": "open",
+            "schema": {
+              "description": "Only those that were not opened or removed on their device",
+              "type": "boolean"
             }
           }
         ],

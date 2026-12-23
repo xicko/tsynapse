@@ -45,10 +45,23 @@ type BroadcastInput struct {
 	}
 }
 
+type ReadMessage struct {
+	Key string `json:"key" minLength:"1" maxLength:"200"`
+	ID  string `json:"id" maxLength:"200" doc:"Which message it was. One that is older than the newest with this key takes nothing back"`
+}
+
+type ReadMessagesInput struct {
+	DeviceID string `path:"deviceId" maxLength:"64"`
+	Body     struct {
+		Items []ReadMessage `json:"items" nullable:"false" minItems:"1" maxItems:"100"`
+	}
+}
+
 func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := discreetAPI{Group: huma.NewGroup(parent)}
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
+	huma.Register(api, core.Operation("read-messages", http.MethodPost, "/devices/{deviceId}/read-messages", tag, "Say which push messages were opened or removed on the calling device, so that they leave the others", http.StatusNoContent), s.read)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
 }
 
@@ -79,6 +92,20 @@ func (s *Service) deleteToken(ctx context.Context, input *DeletePushTokenInput) 
 	if err != nil {
 		return nil, fmt.Errorf("delete a push token: %w", err)
 	}
+	return nil, nil
+}
+
+func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Empty, error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	var keys []string
+	for _, item := range input.Body.Items {
+		if s.ledger.read(input.DeviceID, item.Key, item.ID) {
+			keys = append(keys, item.Key)
+		}
+	}
+	s.Withdraw(keys...)
 	return nil, nil
 }
 

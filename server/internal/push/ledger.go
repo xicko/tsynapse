@@ -14,6 +14,7 @@ const (
 )
 
 type sentMessage struct {
+	id      string
 	at      time.Time
 	devices map[string]struct{}
 }
@@ -43,7 +44,7 @@ func newLedger(now func() time.Time) *ledger {
 	}
 }
 
-func (l *ledger) expect(key string) {
+func (l *ledger) expect(key, id string) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	l.forgetOld()
@@ -51,7 +52,21 @@ func (l *ledger) expect(key string) {
 	for deviceID, keys := range l.taken {
 		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return one.key == key })
 	}
-	l.entry(key)
+	l.entry(key).id = id
+}
+
+func (l *ledger) read(deviceID, key, id string) (isNewest bool) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	found, known := l.sent[key]
+	if !known {
+		return true
+	}
+	if found.id != id {
+		return false
+	}
+	delete(found.devices, deviceID)
+	return true
 }
 
 func (l *ledger) begin(deviceID, key string) bool {

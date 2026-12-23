@@ -13,9 +13,9 @@ import (
 )
 
 type arrival struct {
-	id        uuid.UUID
-	content   NotificationContent
-	dismissed bool
+	appearance
+	id      uuid.UUID
+	content NotificationContent
 }
 
 type arrivals struct {

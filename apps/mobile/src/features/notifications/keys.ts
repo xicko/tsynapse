@@ -1,6 +1,7 @@
 export const notificationKeys = {
   lists: ['notifications', 'list'],
   list: (filter: object) => ['notifications', 'list', filter],
+  details: ['notifications', 'detail'],
   detail: (notificationId: string) => ['notifications', 'detail', notificationId],
   remove: (notificationId: string) => ['notifications', 'remove', notificationId],
   putAway: ['notifications', 'put-away'],

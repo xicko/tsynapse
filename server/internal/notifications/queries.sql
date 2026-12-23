@@ -7,9 +7,27 @@ WITH claimed AS (
     WHERE recent_notifications.posted_at <= sqlc.arg('repeats_after')::timestamptz
        OR recent_notifications.posted_at >= sqlc.arg('repeats_before')::timestamptz
     RETURNING fingerprint
-)
+), changed AS (
+    UPDATE notifications
+    SET app_name = sqlc.arg('app_name')::text,
+        title = sqlc.arg('title')::text,
+        body = sqlc.arg('body')::text,
+        dismissed_at = sqlc.narg('dismissed_at')::timestamptz
+    FROM claimed
+    WHERE sqlc.arg('is_update')::boolean AND notifications.id = (
+        SELECT shown.id FROM notifications AS shown
+        WHERE shown.device_id = sqlc.arg('device_id')::text
+          AND shown.shown_as = sqlc.arg('shown_as')::text
+          AND shown.shown_as <> ''
+          AND shown.dismissed_at IS NULL
+        ORDER BY shown.id DESC
+        LIMIT 1
+    )
+    RETURNING notifications.id
+), added AS (
 INSERT INTO notifications (
-    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at
+    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at,
+    shown_as, silent, dismissed_at
 )
 SELECT
     coalesce(sqlc.narg('id')::uuid, uuidv7()),
@@ -21,9 +39,30 @@ SELECT
     sqlc.arg('body')::text,
     sqlc.arg('conversation')::text,
     sqlc.arg('shown_at')::timestamptz,
-    sqlc.arg('created_at')::timestamptz
+    sqlc.arg('created_at')::timestamptz,
+    sqlc.arg('shown_as')::text,
+    sqlc.arg('silent')::boolean,
+    sqlc.narg('dismissed_at')::timestamptz
 FROM claimed
-RETURNING id;
+WHERE NOT EXISTS (SELECT 1 FROM changed)
+RETURNING id
+)
+SELECT id FROM changed UNION ALL SELECT id FROM added;
+
+-- name: DismissNotifications :many
+WITH removed AS (
+    SELECT unnest(sqlc.arg('shown_as')::text[]) AS shown_as, unnest(sqlc.arg('removed_at')::timestamptz[]) AS removed_at
+), dismissed AS (
+    UPDATE notifications SET dismissed_at = removed.removed_at
+    FROM removed
+    WHERE notifications.device_id = sqlc.arg('device_id')
+      AND notifications.shown_as = removed.shown_as
+      AND notifications.shown_as <> ''
+      AND notifications.dismissed_at IS NULL
+      AND notifications.posted_at <= removed.removed_at
+    RETURNING notifications.id, notifications.shown_as, notifications.silent
+)
+SELECT id, shown_as, silent FROM dismissed ORDER BY id;
 
 -- name: OpenMirrorQueue :one
 INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
@@ -91,6 +130,7 @@ SELECT
     notifications.body,
     notifications.conversation,
     notifications.posted_at,
+    notifications.dismissed_at,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -111,6 +151,7 @@ SELECT
     notifications.body,
     notifications.conversation,
     notifications.posted_at,
+    notifications.dismissed_at,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -128,6 +169,7 @@ WHERE notifications.id < sqlc.arg('before')
   )
   AND (sqlc.narg('since')::timestamptz IS NULL OR notifications.posted_at >= sqlc.narg('since')::timestamptz)
   AND (sqlc.narg('until')::timestamptz IS NULL OR notifications.posted_at <= sqlc.narg('until')::timestamptz)
+  AND (NOT sqlc.arg('only_open')::boolean OR notifications.dismissed_at IS NULL)
   AND (
     sqlc.arg('search')::text = ''
     OR notifications.search_text LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC)) || '%'
