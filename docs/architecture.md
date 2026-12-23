@@ -15,7 +15,7 @@ flowchart LR
 There is one server program, `tsyn`, with two long-running modes.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something: report its battery, send wake-on-LAN packets, drive ADB, open a terminal or run a coding agent. It dials the hub, so a computer never opens a port.
+- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, drive ADB, open a terminal or run a coding agent. It dials the hub, so a computer never opens a port.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
@@ -59,7 +59,24 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - When not a single byte arrived for 20 seconds, a side tests the link with the request `link.test`. No side serves that method, so the answer is the error `unknown_method`. The link ends when nothing arrives within 10 seconds after the request was written.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery` and `wake` are open to every node, the others need [trust](security.md#nodes).
+The methods and their types are in `nodelink/methods.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
+
+## Notifications of a computer
+
+A computer sends its notifications with `notifications.mirror` over the node link. The hub treats them like those of a phone: the same block rules, the same check for repeats, the same list and push. The capability `notifications` is off until it is named in `TSYN_NODE_CAPABILITIES`, which the switch in the desktop app does.
+
+| System  | How they are read                                                                                                                                                    |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux   | The node becomes a monitor of the session bus and reads the calls `org.freedesktop.Notifications.Notify` and `org.gtk.Notifications.AddNotification`                   |
+| Windows | The node starts the desktop app as `tsynapse read-notifications` and reads its output. It asks `UserNotificationListener` every 5 seconds and says only what is new |
+| macOS   | Not possible. No app may read the notifications of another one, and the app says so                                                                                  |
+
+- **The node reads for as long as it runs**, also while the hub is away. At most 200 notifications wait in memory for at most 24 hours, with the time at which they were shown. A notification leaves the queue when the hub has answered, so a lost answer sends it again and the hub recognises it.
+- **When reading stops**, for example because the bus restarts or Windows withdraws its consent, the node says why, tries again after 1 second and then up to every minute.
+- **Never sent:** notifications of tsynapse, tsync and ntfy, also those that a linked phone or a browser shows; transient ones; progress and volume bars; empty ones; and the same one shown again within 10 minutes.
+- **The hub stops echoes.** It remembers the pushes of the last day in memory. A notification that repeats the title and the text of one is a duplicate, and so is everything that comes from the page of the ntfy server.
+- **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site.
+- **Aliases of apps** join copies of an Android app and do not apply here.
 
 ## Terminals
 

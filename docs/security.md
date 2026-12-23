@@ -18,7 +18,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 ## Commands
 
 - Commands are argument arrays. Nothing is joined into a shell string.
-- A node runs only the capabilities enabled in its own config. `terminal` and `agent` are off by default.
+- A node runs only the capabilities enabled in its own config. `terminal`, `agent` and `notifications` are off by default.
 - A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown. It names the device that closed a terminal. A terminal that ended by itself, was left alone, or was lost with its node or the hub has no such device, so `system` closed it.
 - Closing a terminal ends every process in its session, also those started with `nohup`. A shell never sees the node's `TSYN_` settings.
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
@@ -29,7 +29,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery and send wake packets. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
+- Every computer that may call the hub may link as a node, report its battery, mirror its own notifications and send wake packets. The hub uses `adb`, `terminal` and `agent` only on nodes listed in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`. Nobody is trusted until it is set.
 - Trust works in both directions. A node that is not listed gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
 - **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
@@ -89,7 +89,8 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 - The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command.
 - The page can call the commands in `capabilities/main.json` and nothing of Tauri's own, except to ask if notifications are allowed: no files, no processes, no shell. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
 - `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. Return, Escape and Space all say no, because a script could open the dialog while the owner types. There is one question at a time, and after a no the next one waits 30 seconds.
-- The yes holds for one hub: another address switches both off, and the node refuses another device at the same address. The hub must also trust this computer for them, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
+- The notifications of the computer are off until the owner agrees in the same kind of dialog, because they hold private messages and one-time codes. On Windows the system asks as well. The switch turns on only after the app has really read a notification.
+- A yes holds for one hub: another address switches all three off, and the node refuses another device at the same address. For `terminal` and `agent` the hub must also trust this computer, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
 - Folders for agents are only added through the folder picker of the system.
 - The node gets its settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on.
 - A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
@@ -138,6 +139,9 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for 24 hours in a file that only the app can read and that no backup contains. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps.
+- A computer keeps unsent notifications for 24 hours in the memory of the node only, never on disk. Their text is never logged, also not when the hub refuses one.
+- On Linux the node sees every notification that the user's desktop shows, because the session bus lets every program of the user do that. It reads no other message on the bus.
+- The database in which macOS keeps its notifications is not read. That would need full access to the disk and is not meant for apps.
 - The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
