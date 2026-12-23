@@ -30,6 +30,7 @@ fn start_with(
         version: "1.2.3".into(),
         show_message: Box::new(show_message),
         show_requests: Box::new(show_requests),
+        start_by_itself: Box::new(|| true),
     })
 }
 
@@ -129,6 +130,26 @@ fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
         desktop.show(|view| view.node_report = report);
         assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
     }
+}
+
+#[test]
+fn the_app_starts_at_login_once_it_is_connected() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let views = watch(&desktop);
+    let report = |status| {
+        let missing = Vec::new();
+        desktop.follow(Event::Report(Report { status, missing }), |view, report| {
+            view.news_status = report.status;
+        });
+    };
+    report(Status::Starting);
+    assert_eq!(views.iter().nth(1).unwrap()["startAtLogin"], false);
+    report(Status::Linked {
+        device: "nHUB1CNTRL".into(),
+        capabilities: Vec::new(),
+    });
+    until(&views, |view| view["startAtLogin"] == true);
 }
 
 #[test]

@@ -10,6 +10,7 @@ use crate::{
     desktop::{Desktop, View},
     errand::{Errand, Errands},
     error::{Error, Result},
+    login::Choice,
     mirror,
     node::FoundHub,
     permission::{self, Questions},
@@ -198,7 +199,13 @@ pub async fn open_receive_folder(app: AppHandle) -> Result<()> {
 }
 
 #[tauri::command]
-pub fn set_start_at_login(app: AppHandle, desktop: App<'_>, on: bool) -> Result<()> {
+pub fn set_start_at_login(
+    app: AppHandle,
+    desktop: App<'_>,
+    choice: State<'_, Arc<Choice>>,
+    on: bool,
+) -> Result<()> {
+    choice.note()?;
     let start = app.autolaunch();
     if on {
         start.enable()?;

@@ -39,6 +39,7 @@ pub struct Desktop {
     state: Mutex<State>,
     show_message: Box<dyn Fn(Message) + Send + Sync>,
     show_requests: Box<dyn Fn(usize) + Send + Sync>,
+    start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     node: Supervisor,
     news: Supervisor,
 }
@@ -58,6 +59,7 @@ pub struct Setup {
     pub version: String,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
     pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
+    pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
 }
 
 impl Desktop {
@@ -82,6 +84,7 @@ impl Desktop {
                 }),
                 show_message: setup.show_message,
                 show_requests: setup.show_requests,
+                start_by_itself: setup.start_by_itself,
                 node: Supervisor::new(setup.tsyn.clone(), move |event| {
                     if let Some(desktop) = node_owner.upgrade() {
                         desktop.follow(event, |view, report| view.node_report = report);
@@ -173,7 +176,13 @@ impl Desktop {
 
     fn follow(&self, event: Event, note: impl FnOnce(&mut View, Report)) {
         match event {
-            Event::Report(report) => self.show(|view| note(view, report)),
+            Event::Report(report) => {
+                let is_linked = matches!(report.status, Status::Linked { .. });
+                self.show(|view| note(view, report));
+                if is_linked && (self.start_by_itself)() {
+                    self.set_start_at_login(true);
+                }
+            }
             Event::News(News::Requests { waiting }) => (self.show_requests)(waiting),
             Event::News(News::Message(message)) => {
                 if self.settings().notifications {

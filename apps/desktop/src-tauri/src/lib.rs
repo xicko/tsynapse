@@ -6,6 +6,7 @@ mod desktop;
 mod downloads;
 mod errand;
 mod error;
+mod login;
 mod menu;
 mod mirror;
 mod node;
@@ -38,6 +39,7 @@ use crate::{
     desktop::{Desktop, Setup},
     downloads::Downloads,
     errand::Errands,
+    login::Choice,
     page::Page,
     permission::Questions,
     settings::SettingsFile,
@@ -134,6 +136,7 @@ fn set_up(app: &App) -> error::Result<()> {
     let app = app.handle();
     let folder = app.path().app_config_dir()?;
     let comeback = Comeback::new(&folder);
+    let choice = Arc::new(Choice::new(&folder));
     app.manage(Requests::default());
     let desktop = Desktop::start(Setup {
         file: SettingsFile::new(&folder),
@@ -144,11 +147,13 @@ fn set_up(app: &App) -> error::Result<()> {
         version: app.package_info().version.to_string(),
         show_message: Box::new(notify::about(app.clone())),
         show_requests: Box::new(tray::about_requests(app.clone())),
+        start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();
     app.manage(Arc::clone(&desktop));
     app.manage(comeback);
+    app.manage(choice);
     app.manage(Questions::default());
     app.manage(Downloads::default());
     app.manage(Errands::load()?);
