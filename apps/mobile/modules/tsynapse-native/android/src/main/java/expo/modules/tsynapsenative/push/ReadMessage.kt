@@ -16,8 +16,10 @@ private const val ID = "tsynapse.read-id"
 
 internal data class ReadMessage(val key: String, val id: String)
 
+internal fun PushedMessage.asRead(): ReadMessage? = if (isGoneOnceRead) ReadMessage(key, id.orEmpty()) else null
+
 internal fun Intent.whenRead(message: PushedMessage): Intent =
-  if (message.isGoneOnceRead) putExtra(KEY, message.key).putExtra(ID, message.id) else this
+  message.asRead()?.let { putExtra(KEY, it.key).putExtra(ID, it.id) } ?: this
 
 internal fun takeReadMessage(intent: Intent?): ReadMessage? {
   val key = intent?.getStringExtra(KEY) ?: return null

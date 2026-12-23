@@ -4,6 +4,7 @@ import type { OpenedMessage } from 'tsynapse-native';
 
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
+import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, json } from '@/testing/fake-hub';
 import { phone, resetPhone, rooted } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
@@ -16,6 +17,7 @@ jest.mock('expo-local-authentication', () => ({
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
 
 const hub = installFakeHub();
+const appState = installFakeAppState();
 
 beforeEach(() => {
   resetPhone();
@@ -215,4 +217,18 @@ describe('a message about an agent', () => {
     act(() => useLockStore.setState({ unlocked: true }));
     await waitFor(() => expect(app.getPathname()).toBe(`/agents/approvals/${approvalId}`));
   });
+});
+
+test('the phone knows which page is on the screen, but not while the app is away or locked', async () => {
+  useSavedHub();
+  await startApp('/message');
+  await waitFor(() => expect(phone.pageOnScreen).toBe('/message'));
+  act(() => router.navigate('/devices'));
+  await waitFor(() => expect(phone.pageOnScreen).toBe('/devices'));
+  appState.change('background');
+  expect(phone.pageOnScreen).toBeNull();
+  appState.change('active');
+  expect(phone.pageOnScreen).toBe('/devices');
+  act(() => useLockStore.setState({ lockEnabled: true, unlocked: false }));
+  await waitFor(() => expect(phone.pageOnScreen).toBeNull());
 });

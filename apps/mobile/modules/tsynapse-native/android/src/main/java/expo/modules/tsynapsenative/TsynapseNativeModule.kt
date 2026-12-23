@@ -16,6 +16,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.takeOpenedMessage
 import expo.modules.tsynapsenative.push.takeReadMessage
 
@@ -57,10 +58,12 @@ class TsynapseNativeModule : Module() {
 
     OnActivityEntersForeground { appContext.currentActivity?.let(recentApps::cameToFront) }
     OnActivityEntersBackground {
+      OnScreen.path = null
       appContext.currentActivity?.let(recentApps::goesToBackground)
       services.refreshWidgets()
     }
 
+    Function("setPageOnScreen") { path: String? -> OnScreen.path = path }
     Function("hideContentInRecentApps") { hidden: Boolean ->
       recentApps.hidesContent = hidden
       appContext.currentActivity?.let(recentApps::cameToFront)
@@ -123,6 +126,7 @@ class TsynapseNativeModule : Module() {
     "batteryUnrestricted" to isBatteryUnrestricted(),
     "tailscaleInstalled" to services.tailscale.isInstalled,
     "pushSetUp" to services.push.isSetUp,
+    "lastMessageAt" to services.settings.lastMessageAt?.toDouble(),
     "connectionService" to services.settings.connectionServiceEnabled,
     "connectionNotices" to services.settings.connectionNoticesEnabled,
     "largeFilesOverMobileData" to services.settings.largeFilesOverMobileData,

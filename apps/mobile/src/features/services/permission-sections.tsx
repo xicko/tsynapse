@@ -2,6 +2,7 @@ import { Info } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
 
+import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { openScreen } from './open-screen';
@@ -51,7 +52,8 @@ function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
 }
 
 function PushSection({ services, state, onChanged }: ServiceSectionProps) {
-  const { notificationsAllowed, pushSetUp, approvalsPassDoNotDisturb } = state;
+  const { notificationsAllowed, pushSetUp, lastMessageAt, approvalsPassDoNotDisturb } = state;
+  const now = useNow();
   const change = () => {
     if (notificationsAllowed) openScreen(services.openNotificationSettings);
     else void services.allowNotifications().then(onChanged, onChanged);
@@ -79,6 +81,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
           This build has no Firebase settings, so the hub cannot send messages to this phone.
         </Hint>
       )}
+      {lastMessageAt ? <Hint>Last message of the hub: {clockTime(lastMessageAt, now)}</Hint> : null}
     </Section>
   );
 }

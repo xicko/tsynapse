@@ -9,12 +9,19 @@ internal class PushService : FirebaseMessagingService() {
   override fun onNewToken(token: String) = WorkSchedule(this).deliver()
 
   override fun onMessageReceived(message: RemoteMessage) {
-    val shade = MessageShade(this)
+    val services = Services.of(this)
+    val now = System.currentTimeMillis()
+    services.settings.lastMessageAt = now
     when (val withdrawal = readWithdrawal(message)) {
-      null -> readPushed(message, System.currentTimeMillis())?.let(shade::show)
-      else -> shade.takeBack(withdrawal)
+      null -> readPushed(message, now)?.let { show(it, services) }
+      else -> MessageShade(this).takeBack(withdrawal)
     }
-    Services.of(this).refreshWidgets()
+    services.refreshWidgets()
+  }
+
+  private fun show(message: PushedMessage, services: Services) {
+    if (!OnScreen.shows(message)) return MessageShade(this).show(message)
+    message.asRead()?.let(services::messageRead)
   }
 
   override fun onDeletedMessages() = MessageShade(this).tellAboutLostMessages()

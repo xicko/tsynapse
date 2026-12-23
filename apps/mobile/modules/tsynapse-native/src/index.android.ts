@@ -43,6 +43,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   hideContentInRecentApps(hidden: boolean): void;
   timeSinceStart(): number;
   takeOpenedMessage(): OpenedMessage | null;
+  setPageOnScreen(path: string | null): void;
   readWirelessAdb(): Promise<WirelessAdbState | null>;
   askRootAboutAdb(): Promise<RootResult>;
   verifyAdbPort(port: number): Promise<RootResult>;
@@ -129,6 +130,7 @@ export const tsynapseNative: TsynapseNative = {
       const subscription = android.addListener('onMessageOpened', listener);
       return () => subscription.remove();
     },
+    setPageOnScreen: (path) => android.setPageOnScreen(path),
   },
   wirelessAdb: {
     readState: () => android.readWirelessAdb(),

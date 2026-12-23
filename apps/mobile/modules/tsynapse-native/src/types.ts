@@ -17,6 +17,7 @@ export type ServiceState = {
   readonly batteryUnrestricted: boolean;
   readonly tailscaleInstalled: boolean;
   readonly pushSetUp: boolean;
+  readonly lastMessageAt: number | null;
   readonly connectionService: boolean;
   readonly connectionNotices: boolean;
   readonly largeFilesOverMobileData: boolean;
@@ -76,6 +77,7 @@ export type AppPrivacy = {
 export type PushMessages = {
   readonly takeOpened: () => OpenedMessage | null;
   readonly onOpened: (listener: () => void) => () => void;
+  readonly setPageOnScreen: (path: string | null) => void;
 };
 
 export type WirelessAdbState = {

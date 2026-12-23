@@ -41,7 +41,10 @@ class PushServiceTest {
   }
 
   @After
-  fun close() = services.close()
+  fun close() {
+    OnScreen.path = null
+    services.close()
+  }
 
   private fun message(vararg values: Pair<String, String>) = RemoteMessage(
     Bundle().apply { values.forEach { (name, value) -> putString(name, value) } }
@@ -230,6 +233,33 @@ class PushServiceTest {
     assertNull(posted("lost-messages").deleteIntent)
     SwipedAway().onReceive(context, shadowOf(posted("note:1").deleteIntent).savedIntent)
     waitUntil("it is noted") { toldAsRead() == listOf("note:1 id-of-note:1") }
+  }
+
+  @Test
+  fun `what is on the screen makes no message and counts as read`() {
+    services.current.settings.useHub(services.hub.url)
+    OnScreen.path = "/message"
+    service.onMessageReceived(data("note:1", "category" to "note"))
+    service.onMessageReceived(data("files:1", "category" to "files"))
+    assertEquals(listOf("files:1"), notifications.activeNotifications.map { it.tag })
+    assertEquals(listOf("note:1 id-of-note:1"), toldAsRead())
+    OnScreen.path = null
+    service.onMessageReceived(data("note:2", "category" to "note"))
+    assertEquals("notes", posted("note:2").channelId)
+  }
+
+  @Test
+  fun `a request is left out only where it can be answered`() {
+    fun request(id: String) = data("approval:$id", "category" to "agents", "approvalId" to id)
+    OnScreen.path = "/agents/approvals/1"
+    service.onMessageReceived(request("1"))
+    service.onMessageReceived(request("2"))
+    OnScreen.path = "/agents/some-session"
+    service.onMessageReceived(request("3"))
+    OnScreen.path = "/agents"
+    service.onMessageReceived(request("4"))
+    assertEquals(setOf("approval:2", "approval:3"), notifications.activeNotifications.map { it.tag }.toSet())
+    assertTrue(toldAsRead().isEmpty())
   }
 
   @Test

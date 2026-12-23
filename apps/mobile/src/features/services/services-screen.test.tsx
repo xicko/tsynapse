@@ -189,3 +189,10 @@ test('offers no widget when the home screen cannot take one from an app', async 
   expect(await screen.findByText(/choose Widgets to find them/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /widget/ })).not.toBeOnTheScreen();
 });
+
+test('says when the last message arrived', async () => {
+  const friday = new Date(2026, 0, 2, 18, 40).getTime();
+  phone.state = { ...phone.state, lastMessageAt: friday };
+  open();
+  expect(await screen.findByText(/^Last message of the hub: .*18:40$/)).toBeOnTheScreen();
+});

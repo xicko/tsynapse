@@ -11,6 +11,7 @@ import expo.modules.tsynapsenative.storage.SettingName.FACTS_SENT
 import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
+import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
@@ -36,6 +37,7 @@ private val perHub = listOf(
   ON_TAILNET,
   ANNOUNCED_CONNECTION,
   PUSH_SENT,
+  LAST_MESSAGE,
   REPORT_SENT,
   FACTS_SENT,
   WIDGET_DEVICES,
@@ -74,6 +76,10 @@ internal class ServiceSettings(
   var lastStop: Long?
     get() = database.readableDatabase.readSetting(LAST_STOP)?.toLongOrNull()
     set(stoppedAt) = write(LAST_STOP, stoppedAt.toString())
+
+  var lastMessageAt: Long?
+    get() = database.readableDatabase.readSetting(LAST_MESSAGE)?.toLongOrNull()
+    set(receivedAt) = write(LAST_MESSAGE, receivedAt.toString())
 
   var toldWaiting: String
     get() = database.readableDatabase.readSetting(TOLD_WAITING).orEmpty()

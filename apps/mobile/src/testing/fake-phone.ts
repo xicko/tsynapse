@@ -15,6 +15,7 @@ const settled: ServiceState = {
   batteryUnrestricted: true,
   tailscaleInstalled: true,
   pushSetUp: true,
+  lastMessageAt: null,
   connectionService: true,
   connectionNotices: true,
   largeFilesOverMobileData: false,
@@ -40,6 +41,7 @@ export const phone = {
   hubUrl: null as string | null,
   opened: null as OpenedMessage | null,
   openedListeners: new Set<() => void>(),
+  pageOnScreen: null as string | null,
   calls: [] as string[],
   hasSettingsScreens: true,
   wirelessAdb: null as WirelessAdbState | null,
@@ -59,6 +61,7 @@ export function resetPhone() {
   phone.hubUrl = null;
   phone.opened = null;
   phone.openedListeners.clear();
+  phone.pageOnScreen = null;
   phone.calls = [];
   phone.hasSettingsScreens = true;
   phone.wirelessAdb = null;
@@ -155,6 +158,9 @@ export const tsynapseNative: TsynapseNative = {
     onOpened: (listener) => {
       phone.openedListeners.add(listener);
       return () => phone.openedListeners.delete(listener);
+    },
+    setPageOnScreen: (path) => {
+      phone.pageOnScreen = path;
     },
   },
   wirelessAdb: {
