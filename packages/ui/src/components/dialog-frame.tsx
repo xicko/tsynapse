@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { View, YStack } from 'tamagui';
 
+import { useTypedField } from './use-typed-field';
+
 const widths = { dialog: 480, wide: 640, panel: 420 } as const;
 
 export type DialogForm = keyof typeof widths;
@@ -30,6 +32,7 @@ function useFocusInside() {
 
 export function DialogFrame({ form, backdropId, header, children, onClose }: DialogFrameProps) {
   const body = useFocusInside();
+  const typedField = useTypedField(body);
   const panel = form === 'panel';
   return (
     <View height="100%" {...(panel ? atTheSide : centred)}>
@@ -38,7 +41,11 @@ export function DialogFrame({ form, backdropId, header, children, onClose }: Dia
         aria-hidden
         tabIndex={-1}
         style={[StyleSheet.absoluteFill, styles.backdrop]}
-        onPress={onClose}
+        onPress={() => {
+          const field = typedField();
+          if (field) field.focus();
+          else onClose();
+        }}
       />
       <YStack
         animation="quick"

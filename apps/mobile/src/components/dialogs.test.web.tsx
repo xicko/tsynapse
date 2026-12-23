@@ -1,13 +1,15 @@
 import { BottomSheet, confirm, TextField } from '@tsynapse/ui';
+import { useState } from 'react';
 import { SheetManager, SheetProvider, SheetRegister } from 'react-native-actions-sheet';
 
 import { sheets } from '@/sheets/app-sheets';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 function NameSheet() {
+  const [name, setName] = useState('desk');
   return (
     <BottomSheet id="device-name-sheet" title="Rename">
-      <TextField label="Name" value="" onChangeText={() => undefined} />
+      <TextField label="Name" value={name} onChangeText={setName} />
     </BottomSheet>
   );
 }
@@ -15,6 +17,15 @@ function NameSheet() {
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const button = (name: string) =>
   [...document.querySelectorAll('button')].find(({ textContent }) => textContent === name);
+
+const nameField = () => document.querySelector<HTMLInputElement>('input[aria-label=Name]');
+const type = (text: string) =>
+  doing(() => {
+    const field = nameField();
+    if (!field) throw new Error('there is no field for a name');
+    Reflect.set(HTMLInputElement.prototype, 'value', text, field);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 
 let remove: () => Promise<void>;
 
@@ -66,4 +77,15 @@ test('Escape answers no', async () => {
 test('the first field has the focus', async () => {
   await doing(() => void SheetManager.show('device-name-sheet'));
   expect(document.activeElement?.tagName).toBe('INPUT');
+});
+
+test('a press outside closes a form only while nothing was typed', async () => {
+  await doing(() => void SheetManager.show('device-name-sheet'));
+  await type('desktop');
+  await doing(() => byId('device-name-sheet-backdrop')?.click());
+  expect(nameField()?.value).toBe('desktop');
+  expect(document.activeElement).toBe(nameField());
+  await type('desk');
+  await doing(() => byId('device-name-sheet-backdrop')?.click());
+  expect(nameField()).toBeNull();
 });
