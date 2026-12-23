@@ -1,0 +1,15 @@
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/tsynapse_widget_row"
+  style="@style/TsynapseWidgetRow"
+  android:background="?android:attr/selectableItemBackground">
+  <TextView
+    android:id="@+id/tsynapse_widget_question"
+    style="@style/TsynapseWidgetText"
+    android:layout_width="0dp"
+    android:layout_weight="1" />
+  <TextView
+    android:id="@+id/tsynapse_widget_until"
+    style="@style/TsynapseWidgetText.Muted"
+    android:layout_marginStart="8dp" />
+</LinearLayout>

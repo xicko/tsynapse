@@ -1,0 +1,59 @@
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/tsynapse_widget_row"
+  style="@style/TsynapseWidgetRow"
+  android:background="?android:attr/selectableItemBackground">
+  <ImageView
+    android:id="@+id/tsynapse_widget_dot_online"
+    android:layout_width="8dp"
+    android:layout_height="8dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/tsynapse_widget_online"
+    android:visibility="gone" />
+  <ImageView
+    android:id="@+id/tsynapse_widget_dot_offline"
+    android:layout_width="8dp"
+    android:layout_height="8dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/tsynapse_widget_offline"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/tsynapse_widget_name_online"
+    style="@style/TsynapseWidgetText"
+    android:layout_marginStart="12dp"
+    android:layout_width="0dp"
+    android:layout_weight="1"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/tsynapse_widget_name_offline"
+    style="@style/TsynapseWidgetText"
+    android:layout_marginStart="12dp"
+    android:layout_width="0dp"
+    android:layout_weight="1"
+    android:textColor="@color/tsynapse_widget_muted"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/tsynapse_widget_seen"
+    style="@style/TsynapseWidgetText.Muted"
+    android:layout_marginStart="8dp"
+    android:visibility="gone" />
+  <ImageView
+    android:id="@+id/tsynapse_widget_charging"
+    android:layout_width="14dp"
+    android:layout_height="14dp"
+    android:layout_marginStart="8dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/tsynapse_widget_charging"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/tsynapse_widget_level"
+    style="@style/TsynapseWidgetText.Muted"
+    android:layout_marginStart="8dp"
+    android:visibility="gone" />
+  <TextView
+    android:id="@+id/tsynapse_widget_level_low"
+    style="@style/TsynapseWidgetText.Muted"
+    android:layout_marginStart="8dp"
+    android:textColor="@color/tsynapse_widget_danger"
+    android:visibility="gone" />
+</LinearLayout>

@@ -43,6 +43,8 @@ class TsynapseNativeModule : Module() {
       }
     }
 
+    OnActivityEntersBackground { services.refreshWidgets() }
+
     Function("getHubUrl") { services.settings.hubUrl }
     Function("setHubUrl") { hubUrl: String -> services.useHub(hubUrl) }
     Function("start") { services.start() }
@@ -72,6 +74,9 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("keepAdbPort") Coroutine { port: Int -> services.wirelessAdb.keepAfterRestart(port).value }
     AsyncFunction("forgetAdbPort") Coroutine { -> services.wirelessAdb.forgetAfterRestart().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
+
+    Function("canAddWidgets") { services.widgets.canBeAdded }
+    Function("addWidget") { kind: String -> services.widgets.add(kind) }
 
     Function("takeOpenedMessage") {
       val message = openedMessage ?: takeOpened(appContext.currentActivity?.intent)

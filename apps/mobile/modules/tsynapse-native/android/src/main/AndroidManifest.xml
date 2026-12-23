@@ -45,6 +45,30 @@
       </intent-filter>
     </receiver>
 
+    <receiver
+      android:name=".widgets.DevicesWidget"
+      android:exported="false"
+      android:label="@string/tsynapse_widget_devices_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/tsynapse_devices_widget" />
+    </receiver>
+
+    <receiver
+      android:name=".widgets.RequestsWidget"
+      android:exported="false"
+      android:label="@string/tsynapse_widget_requests_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/tsynapse_requests_widget" />
+    </receiver>
+
     <meta-data
       android:name="com.google.firebase.messaging.default_notification_channel_id"
       android:value="default" />

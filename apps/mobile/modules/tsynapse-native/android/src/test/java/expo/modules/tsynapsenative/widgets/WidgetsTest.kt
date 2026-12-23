@@ -1,0 +1,233 @@
+package expo.modules.tsynapsenative.widgets
+
+import android.appwidget.AppWidgetManager
+import android.os.Bundle
+import android.util.SizeF
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.testing.ReceivedRequest
+import expo.modules.tsynapsenative.testing.TestHub
+import expo.modules.tsynapsenative.testing.TestServices
+import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.waitUntil
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit.HOURS
+import java.util.concurrent.TimeUnit.MINUTES
+
+@RunWith(RobolectricTestRunner::class)
+class WidgetsTest {
+  private val test = TestServices()
+  private val services = test.current
+  private val manager = AppWidgetManager.getInstance(context)
+  private val now = System.currentTimeMillis()
+  private var devices = emptyList<JSONObject>()
+  private var requests = emptyList<JSONObject>()
+
+  init {
+    test.hub.respond = ::answer
+  }
+
+  @After
+  fun close() = test.close()
+
+  private fun answer(request: ReceivedRequest): MockResponse? = when (request.path.substringBefore('?')) {
+    "/api/v1/devices" -> list(devices)
+    "/api/v1/agent-approvals" -> list(requests)
+    else -> null
+  }
+
+  private fun list(items: List<JSONObject>) = TestHub.json(JSONObject().put("items", JSONArray(items)).toString())
+
+  private fun device(name: String, online: Boolean, battery: JSONObject? = null, seenAt: Long = now) = JSONObject()
+    .put("id", "id-$name")
+    .put("displayName", name)
+    .put("online", online)
+    .put("current", name == "this phone")
+    .put("lastSeenAt", timestamp(seenAt))
+    .putOpt("battery", battery)
+
+  private fun battery(level: Int, charging: Boolean = false, measuredAt: Long = now) = JSONObject()
+    .put("level", level)
+    .put("charging", charging)
+    .put("measuredAt", timestamp(measuredAt))
+
+  private fun request(id: String, tool: String, expiresAt: Long) = JSONObject()
+    .put("id", id)
+    .put("sessionId", "session-1")
+    .put("tool", tool)
+    .put("summary", "a command that nobody may read")
+    .put("reason", "a reason that nobody may read")
+    .put("createdAt", timestamp(now))
+    .put("expiresAt", timestamp(expiresAt))
+
+  private fun add(source: Source, height: Float? = null): Int {
+    val id = shadowOf(manager).createWidget(providerOf(source), R.layout.tsynapse_widget)
+    if (height != null) {
+      val sizes = Bundle().apply {
+        putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(SizeF(300f, height)))
+      }
+      manager.updateAppWidgetOptions(id, sizes)
+    }
+    waitForWork()
+    return id
+  }
+
+  private fun refresh() {
+    runBlocking { services.updateWidgets() }
+    waitForWork()
+  }
+
+  private fun waitForWork() = waitUntil("the widgets are refreshed") { test.active("widgets").isEmpty() }
+
+  private fun view(id: Int): View = shadowOf(manager).getViewFor(id)
+
+  private fun View.texts(): List<String> = when {
+    visibility != View.VISIBLE -> emptyList()
+    this is TextView -> listOf(text.toString()).filter { it.isNotEmpty() }
+    this is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).texts() }
+    else -> emptyList()
+  }
+
+  private fun rows(id: Int): List<List<String>> {
+    val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    return List(rows.childCount) { rows.getChildAt(it).texts() }
+  }
+
+  private fun text(id: Int, view: Int): String = view(id).findViewById<TextView>(view).text.toString()
+
+  private fun note(id: Int): String? =
+    view(id).findViewById<TextView>(R.id.tsynapse_widget_note).takeIf { it.visibility == View.VISIBLE }?.text?.toString()
+
+  @Test
+  fun `shows the other devices, first what is on`() {
+    devices = listOf(
+      device("long away", online = false, seenAt = now - HOURS.toMillis(80)),
+      device("this phone", online = true, battery = battery(50)),
+      device("Tablet", online = true, battery = battery(12)),
+      device("just gone", online = false),
+      device("laptop", online = true, battery = battery(83, charging = true)),
+    )
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    assertEquals(listOf("laptop", "Tablet", "just gone", "long away"), rows(id).map { it.first() })
+    assertEquals(listOf("laptop", "83%"), rows(id)[0])
+    assertTrue(rows(id)[2][1].startsWith("Seen "))
+    assertEquals("2 online", text(id, R.id.tsynapse_widget_summary))
+    assertEquals(null, note(id))
+  }
+
+  @Test
+  fun `marks a battery that is low, and only while the reading is new`() {
+    devices = listOf(
+      device("low", online = true, battery = battery(12)),
+      device("old", online = true, battery = battery(12, measuredAt = now - HOURS.toMillis(7))),
+    )
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    val marks = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(R.id.tsynapse_widget_level_low).visibility }
+    assertEquals(listOf(View.VISIBLE, View.GONE), marks)
+  }
+
+  @Test
+  fun `shows as many rows as fit and says how many are left`() {
+    devices = List(5) { device("device $it", online = true) }
+    services.useHub(test.hub.url)
+    val tall = add(Source.DEVICES, height = 280f)
+    val middle = add(Source.DEVICES, height = 160f)
+    val flat = add(Source.DEVICES, height = 60f)
+    refresh()
+    assertEquals(5 to null, rows(tall).size to note(tall))
+    assertEquals(1 to "4 more", rows(middle).size to note(middle))
+    assertEquals(0 to null, rows(flat).size to note(flat))
+    assertEquals("5 online", text(flat, R.id.tsynapse_widget_summary))
+  }
+
+  @Test
+  fun `shows a waiting request without its command until it expires`() {
+    requests = listOf(
+      request("late", "Write", now + MINUTES.toMillis(9)),
+      request("over", "Read", now - 1_000),
+      request("first", "Bash", now + MINUTES.toMillis(4)),
+    )
+    services.useHub(test.hub.url)
+    val id = add(Source.REQUESTS, height = 400f)
+    refresh()
+    assertEquals(listOf("Wants to use Bash", "Wants to use Write"), rows(id).map { it.first() })
+    assertEquals("2 waiting", text(id, R.id.tsynapse_widget_summary))
+    assertFalse(checkNotNull(services.settings.listing(Source.REQUESTS.setting)).contains("nobody may read"))
+    assertEquals(1, test.active("late-widgets").size)
+  }
+
+  @Test
+  fun `keeps the last list when the hub is away and says so`() {
+    devices = listOf(device("laptop", online = true))
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    test.hub.respond = { TestHub.problem(503) }
+    refresh()
+    assertEquals(listOf("laptop"), rows(id).map { it.first() })
+    assertEquals("The hub cannot be reached", note(id))
+    test.hub.respond = ::answer
+    refresh()
+    assertEquals(null, note(id))
+  }
+
+  @Test
+  fun `has its own text without a hub, before the first answer and without entries`() {
+    val devicesId = add(Source.DEVICES)
+    val requestsId = add(Source.REQUESTS)
+    services.widgets.paint()
+    assertEquals("Open tsynapse to connect to your hub", note(devicesId))
+    services.useHub(test.hub.url)
+    assertEquals("Waiting for the hub", note(devicesId))
+    refresh()
+    assertEquals("No other device in your tailnet yet", note(devicesId))
+    assertEquals("No agent waits for an answer", note(requestsId))
+  }
+
+  @Test
+  fun `forgets the devices of a hub that is no longer used`() {
+    devices = listOf(device("laptop", online = true))
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    services.useHub("http://127.0.0.1:1")
+    assertEquals(emptyList<List<String>>(), rows(id))
+    assertEquals("Waiting for the hub", note(id))
+  }
+
+  @Test
+  fun `asks the hub only for what is on the home screen`() {
+    services.useHub(test.hub.url)
+    refresh()
+    services.refreshWidgets()
+    assertEquals(emptyList<String>(), asked())
+    assertEquals(0, test.work("widgets").size)
+    add(Source.DEVICES)
+    services.refreshWidgets()
+    waitForWork()
+    assertEquals(1, test.work("widgets").size)
+    refresh()
+    assertEquals(setOf("/api/v1/devices"), asked().toSet())
+  }
+
+  private fun asked() = test.hub.requests.map { it.path }.filter { it.endsWith("/devices") || "approvals" in it }
+}

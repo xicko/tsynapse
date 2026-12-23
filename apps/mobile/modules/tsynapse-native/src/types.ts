@@ -125,6 +125,13 @@ export type Documents = {
   readonly giveBackAllBut: (uris: readonly string[]) => void;
 };
 
+export type WidgetKind = 'devices' | 'requests';
+
+export type HomeWidgets = {
+  readonly canAdd: () => boolean;
+  readonly add: (kind: WidgetKind) => boolean;
+};
+
 export type TsynapseNative = {
   readonly hubAddress: HubAddressStore | null;
   readonly services: BackgroundServices | null;
@@ -132,4 +139,5 @@ export type TsynapseNative = {
   readonly push: PushMessages | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;
+  readonly widgets: HomeWidgets | null;
 };

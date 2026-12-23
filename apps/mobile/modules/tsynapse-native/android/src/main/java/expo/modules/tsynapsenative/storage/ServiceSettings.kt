@@ -15,6 +15,8 @@ import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
+import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
+import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
 
 internal enum class Connection(val value: String) {
   OK("ok"),
@@ -24,7 +26,17 @@ internal enum class Connection(val value: String) {
 
 private const val MOST_OPENED_MESSAGES = 100
 
-private val perHub = listOf(DEVICE_ID, HUB_ID, ON_TAILNET, ANNOUNCED_CONNECTION, PUSH_SENT, REPORT_SENT, FACTS_SENT)
+private val perHub = listOf(
+  DEVICE_ID,
+  HUB_ID,
+  ON_TAILNET,
+  ANNOUNCED_CONNECTION,
+  PUSH_SENT,
+  REPORT_SENT,
+  FACTS_SENT,
+  WIDGET_DEVICES,
+  WIDGET_REQUESTS,
+)
 
 internal class ServiceSettings(
   private val database: ServiceDatabase,
@@ -91,6 +103,10 @@ internal class ServiceSettings(
 
   fun rememberFacts(hubUrl: String, facts: String, sentAt: Long) =
     ifStillUsing(hubUrl) { saveSetting(FACTS_SENT, "$sentAt $facts") }
+
+  fun listing(name: String): String? = database.readableDatabase.readSetting(name)
+
+  fun rememberListing(hubUrl: String, name: String, listing: String) = ifStillUsing(hubUrl) { saveSetting(name, listing) }
 
   fun forgetSentPushToken() {
     database.writableDatabase.forgetSetting(PUSH_SENT)

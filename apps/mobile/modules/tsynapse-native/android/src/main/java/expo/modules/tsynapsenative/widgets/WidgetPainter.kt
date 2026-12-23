@@ -1,0 +1,133 @@
+package expo.modules.tsynapsenative.widgets
+
+import android.content.Context
+import android.text.format.DateUtils
+import android.view.View
+import android.widget.RemoteViews
+import androidx.annotation.StringRes
+import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.push.openAppIntent
+
+private const val HEADER_HEIGHT = 56f
+private const val ROW_HEIGHT = 44f
+private const val NOTE_HEIGHT = 32f
+
+internal sealed interface WidgetState {
+  data object NoHub : WidgetState
+
+  data class Known(val listing: Listing?) : WidgetState
+}
+
+internal class WidgetPainter(private val context: Context, private val now: () -> Long) {
+  fun devices(state: WidgetState, height: Float): RemoteViews {
+    val devices = (state as? WidgetState.Known)?.listing?.devices().orEmpty()
+    val frame = frame(Source.DEVICES, state, R.string.tsynapse_widget_devices)
+    if (devices.isNotEmpty()) {
+      val online = devices.count { it.online }
+      frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_online, online))
+    }
+    return frame.fill(devices.map(::row), state, height, R.string.tsynapse_widget_no_devices)
+  }
+
+  fun requests(state: WidgetState, height: Float): RemoteViews {
+    val requests = (state as? WidgetState.Known)?.listing?.requests(now()).orEmpty()
+    val frame = frame(Source.REQUESTS, state, R.string.tsynapse_widget_requests)
+    if (requests.isNotEmpty()) {
+      frame.setTextViewText(R.id.tsynapse_widget_summary, text(R.string.tsynapse_widget_waiting, requests.size))
+    }
+    return frame.fill(requests.map(::row), state, height, R.string.tsynapse_widget_no_requests)
+  }
+
+  private fun frame(source: Source, state: WidgetState, @StringRes title: Int): RemoteViews {
+    val takenAt = (state as? WidgetState.Known)?.listing?.takenAt?.takeIf { it > 0 }
+    return layout(R.layout.tsynapse_widget).apply {
+      setTextViewText(R.id.tsynapse_widget_title, text(title))
+      setTextViewText(R.id.tsynapse_widget_time, takenAt?.let(::clock).orEmpty())
+      setOnClickPendingIntent(R.id.tsynapse_widget_refresh, refreshIntent(context, source))
+      setOnClickPendingIntent(android.R.id.background, openAppIntent(context, "widget-$source", pageOf(source)))
+    }
+  }
+
+  private fun RemoteViews.fill(
+    rows: List<RemoteViews>,
+    state: WidgetState,
+    height: Float,
+    @StringRes nothing: Int,
+  ): RemoteViews {
+    val problem = problemOf(state)
+    val room = height - HEADER_HEIGHT
+    val withoutNote = (room / ROW_HEIGHT).toInt()
+    val fits = problem == null && rows.size <= withoutNote
+    val shown = if (fits) rows else rows.take(((room - NOTE_HEIGHT) / ROW_HEIGHT).toInt().coerceAtLeast(0))
+    val hidden = rows.size - shown.size
+    val note = when {
+      problem != null -> problem
+      rows.isEmpty() -> text(nothing)
+      hidden > 0 && shown.isNotEmpty() -> text(R.string.tsynapse_widget_more, hidden)
+      else -> null
+    }
+    if (problem != null && room < NOTE_HEIGHT) setTextViewText(R.id.tsynapse_widget_summary, problem)
+    removeAllViews(R.id.tsynapse_widget_rows)
+    shown.forEach { addView(R.id.tsynapse_widget_rows, it) }
+    setTextViewText(R.id.tsynapse_widget_note, note)
+    setViewVisibility(R.id.tsynapse_widget_note, if (note == null) View.GONE else View.VISIBLE)
+    return this
+  }
+
+  private fun problemOf(state: WidgetState): String? = when (state) {
+    WidgetState.NoHub -> text(R.string.tsynapse_widget_no_hub)
+    is WidgetState.Known -> when {
+      state.listing == null -> text(R.string.tsynapse_widget_loading)
+      state.listing.missed -> text(R.string.tsynapse_widget_hub_away)
+      else -> null
+    }
+  }
+
+  private fun row(device: DeviceLine): RemoteViews = layout(R.layout.tsynapse_widget_device).apply {
+    val charge = device.charge?.takeIf { device.online || !it.isOld(now()) }
+    val seen = device.lastSeenAt?.takeUnless { device.online }?.let { text(R.string.tsynapse_widget_seen, clock(it)) }
+    val name = if (device.online) R.id.tsynapse_widget_name_online else R.id.tsynapse_widget_name_offline
+    show(name, device.name)
+    show(if (device.online) R.id.tsynapse_widget_dot_online else R.id.tsynapse_widget_dot_offline)
+    seen?.let { show(R.id.tsynapse_widget_seen, it) }
+    charge?.let {
+      val level = if (it.isLow(now())) R.id.tsynapse_widget_level_low else R.id.tsynapse_widget_level
+      show(level, text(R.string.tsynapse_widget_percent, it.level))
+      if (it.charging) show(R.id.tsynapse_widget_charging)
+    }
+    val state = text(if (device.online) R.string.tsynapse_widget_is_online else R.string.tsynapse_widget_is_offline)
+    val battery = charge?.let { text(R.string.tsynapse_widget_battery, it.level) }
+    setContentDescription(R.id.tsynapse_widget_row, listOfNotNull(device.name, state, seen, battery).joinToString())
+    val target = mapOf("category" to "devices", "deviceId" to device.id)
+    setOnClickPendingIntent(R.id.tsynapse_widget_row, open("device", device.id, target))
+  }
+
+  private fun row(request: RequestLine): RemoteViews = layout(R.layout.tsynapse_widget_request).apply {
+    setTextViewText(R.id.tsynapse_widget_question, text(R.string.tsynapse_widget_wants, request.tool))
+    setTextViewText(R.id.tsynapse_widget_until, text(R.string.tsynapse_widget_until, clock(request.expiresAt)))
+    val target = mapOf("category" to "agents", "approvalId" to request.id, "sessionId" to request.sessionId)
+    setOnClickPendingIntent(R.id.tsynapse_widget_row, open("request", request.id, target))
+  }
+
+  private fun open(kind: String, id: String, target: Map<String, String>) =
+    openAppIntent(context, "widget-$kind-$id", target)
+
+  private fun pageOf(source: Source): Map<String, String> = when (source) {
+    Source.DEVICES -> mapOf("category" to "devices")
+    Source.REQUESTS -> mapOf("category" to "agents")
+  }
+
+  private fun RemoteViews.show(id: Int, text: String? = null) {
+    if (text != null) setTextViewText(id, text)
+    setViewVisibility(id, View.VISIBLE)
+  }
+
+  private fun clock(at: Long): String {
+    val day = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR
+    return DateUtils.formatDateTime(context, at, if (DateUtils.isToday(at)) DateUtils.FORMAT_SHOW_TIME else day)
+  }
+
+  private fun layout(id: Int) = RemoteViews(context.packageName, id)
+
+  private fun text(@StringRes id: Int, vararg values: Any): String = context.getString(id, *values)
+}

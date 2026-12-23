@@ -44,6 +44,7 @@ import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
 import expo.modules.tsynapsenative.wireless.WirelessDebugging
+import expo.modules.tsynapsenative.widgets.Widgets
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,10 +109,14 @@ internal class Services(
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = schedule::deliver,
   )
+  val widgets = Widgets(context, settings, hub)
   private val network = NetworkWatch(context, mirror::networkArrived)
 
   fun useHub(hubUrl: String) {
-    if (settings.useHub(hubUrl)) notice.hide()
+    if (settings.useHub(hubUrl)) {
+      notice.hide()
+      widgets.paint()
+    }
     start()
   }
 
@@ -148,6 +153,15 @@ internal class Services(
   }
 
   fun sendNow() = mirror.sendNow()
+
+  fun refreshWidgets() {
+    if (widgets.areUsed) schedule.refreshWidgets()
+  }
+
+  suspend fun updateWidgets() {
+    widgets.refresh()
+    widgets.untilNextChange()?.let(schedule::refreshWidgetsLater)
+  }
 
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()

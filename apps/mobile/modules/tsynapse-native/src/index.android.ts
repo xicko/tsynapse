@@ -8,6 +8,7 @@ import type {
   RootResult,
   ServiceState,
   TsynapseNative,
+  WidgetKind,
   WirelessAdbState,
 } from './types';
 
@@ -39,6 +40,8 @@ declare class AndroidModule extends NativeModule<{ onMessageOpened: () => void }
   keepAdbPort(port: number): Promise<RootResult>;
   forgetAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
+  canAddWidgets(): boolean;
+  addWidget(kind: WidgetKind): boolean;
 }
 
 declare class DocumentsModule extends NativeModule {
@@ -108,5 +111,9 @@ export const tsynapseNative: TsynapseNative = {
     copy: (uri, target) => documents.copy(uri, target),
     giveBack: (uri) => documents.giveBack(uri),
     giveBackAllBut: (uris) => documents.giveBackAllBut(uris),
+  },
+  widgets: {
+    canAdd: () => android.canAddWidgets(),
+    add: (kind) => android.addWidget(kind),
   },
 };

@@ -39,6 +39,7 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
   override suspend fun run(services: Services): Boolean {
     services.keepListening()
     val reached = services.battery.report() && services.facts.report()
+    services.updateWidgets()
     if (reached) services.deliver()
     return reached
   }
@@ -47,6 +48,13 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
 internal class ConnectionWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     if (services.watch.check() == Connection.OK) services.deliver()
+    return true
+  }
+}
+
+internal class WidgetWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.updateWidgets()
     return true
   }
 }

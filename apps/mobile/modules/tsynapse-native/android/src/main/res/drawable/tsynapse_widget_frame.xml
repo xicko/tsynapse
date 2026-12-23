@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/tsynapse_widget_surface" />
+  <corners android:radius="@dimen/tsynapse_widget_radius" />
+</shape>

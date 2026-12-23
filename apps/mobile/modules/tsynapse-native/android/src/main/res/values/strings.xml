@@ -12,4 +12,37 @@
   <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was away for too long. Open tsynapse to see everything.</string>
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
+  <string name="tsynapse_widget_devices">Devices</string>
+  <string name="tsynapse_widget_devices_label">Devices</string>
+  <string name="tsynapse_widget_devices_description">Which devices are online and how full their batteries are</string>
+  <string name="tsynapse_widget_online">%1$d online</string>
+  <string name="tsynapse_widget_no_devices">No other device in your tailnet yet</string>
+  <string name="tsynapse_widget_requests">Requests</string>
+  <string name="tsynapse_widget_requests_label">Requests of agents</string>
+  <string name="tsynapse_widget_requests_description">Agents that wait for your answer</string>
+  <string name="tsynapse_widget_waiting">%1$d waiting</string>
+  <string name="tsynapse_widget_no_requests">No agent waits for an answer</string>
+  <string name="tsynapse_widget_more">%1$d more</string>
+  <string name="tsynapse_widget_no_hub">Open tsynapse to connect to your hub</string>
+  <string name="tsynapse_widget_loading">Waiting for the hub</string>
+  <string name="tsynapse_widget_hub_away">The hub cannot be reached</string>
+  <string name="tsynapse_widget_refresh">Refresh</string>
+  <string name="tsynapse_widget_seen">Seen %1$s</string>
+  <string name="tsynapse_widget_percent">%1$d%%</string>
+  <string name="tsynapse_widget_is_online">online</string>
+  <string name="tsynapse_widget_is_offline">offline</string>
+  <string name="tsynapse_widget_battery">battery %1$d percent</string>
+  <string name="tsynapse_widget_wants">Wants to use %1$s</string>
+  <string name="tsynapse_widget_until">until %1$s</string>
+  <string name="tsynapse_widget_sample_online">2 online</string>
+  <string name="tsynapse_widget_sample_waiting">1 waiting</string>
+  <string name="tsynapse_widget_sample_time">09:41</string>
+  <string name="tsynapse_widget_sample_laptop">Laptop</string>
+  <string name="tsynapse_widget_sample_phone">Phone</string>
+  <string name="tsynapse_widget_sample_server">Server</string>
+  <string name="tsynapse_widget_sample_level" formatted="false">83%</string>
+  <string name="tsynapse_widget_sample_low" formatted="false">24%</string>
+  <string name="tsynapse_widget_sample_seen">Seen 08:15</string>
+  <string name="tsynapse_widget_sample_wants">Wants to use Bash</string>
+  <string name="tsynapse_widget_sample_until">until 09:46</string>
 </resources>

@@ -17,6 +17,8 @@ jest.mock('expo', () => {
     closeAdbPort: jest.fn(() => Promise.resolve('close')),
     keepAdbPort: jest.fn((port: number) => Promise.resolve(`keep ${port}`)),
     forgetAdbPort: jest.fn(() => Promise.resolve('forget')),
+    canAddWidgets: jest.fn(() => true),
+    addWidget: jest.fn((kind: string) => kind === 'devices'),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
     pick: jest.fn(() => Promise.resolve([])),
     copy: jest.fn(() => Promise.resolve()),
@@ -71,6 +73,12 @@ test('each root request reaches its own function of the phone', async () => {
   expect(await wirelessAdb?.close()).toBe('close');
   expect(await wirelessAdb?.keepAfterRestart(5556)).toBe('keep 5556');
   expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
+});
+
+test('a widget is asked for by its kind', () => {
+  expect(tsynapseNative.widgets?.canAdd()).toBe(true);
+  expect(tsynapseNative.widgets?.add('devices')).toBe(true);
+  expect(called('addWidget')).toHaveBeenCalledWith('devices');
 });
 
 test('each request about a chosen file reaches its own function of the phone', async () => {

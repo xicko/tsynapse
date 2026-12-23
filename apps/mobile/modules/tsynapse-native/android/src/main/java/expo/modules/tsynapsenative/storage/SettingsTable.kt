@@ -21,6 +21,8 @@ internal object SettingName {
   const val MIRRORS_SINCE = "mirrors-since"
   const val REPORT_SENT = "report-sent"
   const val FACTS_SENT = "facts-sent"
+  const val WIDGET_DEVICES = "widget-devices"
+  const val WIDGET_REQUESTS = "widget-requests"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

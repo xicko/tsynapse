@@ -1,0 +1,44 @@
+package expo.modules.tsynapsenative.widgets
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import expo.modules.tsynapsenative.Services
+
+private const val REFRESH = "expo.modules.tsynapsenative.REFRESH_WIDGETS"
+
+internal abstract class HubWidget : AppWidgetProvider() {
+  final override fun onReceive(context: Context, intent: Intent) {
+    if (intent.action == REFRESH) Services.of(context).refreshWidgets() else super.onReceive(context, intent)
+  }
+
+  final override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    val services = Services.of(context)
+    services.widgets.paint()
+    services.refreshWidgets()
+  }
+
+  final override fun onAppWidgetOptionsChanged(
+    context: Context,
+    manager: AppWidgetManager,
+    id: Int,
+    options: Bundle,
+  ) = Services.of(context).widgets.paint()
+}
+
+internal class DevicesWidget : HubWidget()
+
+internal class RequestsWidget : HubWidget()
+
+internal fun providerOf(source: Source): Class<out HubWidget> = when (source) {
+  Source.DEVICES -> DevicesWidget::class.java
+  Source.REQUESTS -> RequestsWidget::class.java
+}
+
+internal fun refreshIntent(context: Context, source: Source): PendingIntent {
+  val intent = Intent(context, providerOf(source)).setAction(REFRESH)
+  return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+}

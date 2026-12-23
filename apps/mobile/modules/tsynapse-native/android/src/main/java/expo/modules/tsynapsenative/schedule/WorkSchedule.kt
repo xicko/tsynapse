@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.schedule
 
 import android.content.Context
+import android.os.Build
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -8,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -49,6 +51,21 @@ internal class WorkSchedule(context: Context) {
     work.enqueueUniqueWork(LATE_DELIVERY, ExistingWorkPolicy.KEEP, request)
   }
 
+  fun refreshWidgets() {
+    val request = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(WIDGETS, ExistingWorkPolicy.REPLACE, request.build())
+  }
+
+  fun refreshWidgetsLater(delayMillis: Long) {
+    val request = OneTimeWorkRequest.Builder(WidgetWorker::class.java)
+      .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+      .build()
+    work.enqueueUniqueWork(LATE_WIDGETS, ExistingWorkPolicy.REPLACE, request)
+  }
+
   fun watchAdbPort(watching: Boolean) {
     if (watching) {
       repeat(ADB_PORT, PeriodicWorkRequest.Builder(AdbPortWorker::class.java, 15, TimeUnit.MINUTES))
@@ -84,6 +101,8 @@ internal class WorkSchedule(context: Context) {
     const val LATE_MINUTES = 5L
     const val CLEANUP = "cleanup"
     const val ADB_PORT = "adb-port"
+    const val WIDGETS = "widgets"
+    const val LATE_WIDGETS = "late-widgets"
     val notStarted = setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED)
   }
 }
