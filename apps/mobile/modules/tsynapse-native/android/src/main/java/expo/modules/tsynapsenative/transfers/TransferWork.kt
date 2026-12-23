@@ -22,6 +22,7 @@ internal class TransferWork(
   private val files: DownloadFiles,
   private val api: FileApi,
   private val alarm: Alarm,
+  private val wifi: WifiRule,
   private val meetHub: suspend () -> Unit = {},
   private val firstDelay: Long = 1_000,
   private val ended: (Transfer, Outcome) -> Unit,
@@ -35,16 +36,31 @@ internal class TransferWork(
   fun networkChanged() = api.forgetConnections()
 
   suspend fun run(id: String) {
-    val record = Record(id, table, board)
+    val record = Record(id, table, board, wifi)
     try {
       act(record)
     } catch (cancelled: CancellationException) {
       throw cancelled
+    } catch (_: WifiNeededException) {
+      logInfo("the ${record.current.direction.value} waits for Wi-Fi at ${record.current.done}")
     } catch (failure: TransferException) {
       stop(record, failure)
     } catch (failure: RuntimeException) {
       logFailure("a transfer", failure)
       stop(record, Problem.REFUSED)
+    }
+  }
+
+  suspend fun lookHowFar(id: String) {
+    val before = table.find(id)?.takeIf { it.isUpload && it.isRunnable } ?: return
+    try {
+      val received = uploads.received(before) ?: return
+      Record(id, table, board, wifi).save {
+        if (uploadId == before.uploadId && way == before.way) copy(done = received) else this
+      }
+      logInfo("$received of ${before.size} bytes of the upload arrived before it was cut")
+    } catch (failure: TransferException) {
+      logFailure("asking how far an upload came", failure)
     }
   }
 

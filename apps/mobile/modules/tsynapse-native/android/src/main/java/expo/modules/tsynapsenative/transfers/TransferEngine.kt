@@ -22,16 +22,23 @@ private const val HANGING = 5_000L
 private const val LAST_WORDS = 10_000L
 private const val AFTER_CRASH = 30_000L
 
-internal enum class Holder {
-  SCREEN,
-  JOB,
-  WORKER,
+internal enum class Need(val jobId: Int, val workName: String) {
+  NETWORK(1, "transfers"),
+  WIFI(2, "transfers-over-wifi"),
+}
+
+internal enum class Holder(val need: Need?) {
+  SCREEN(null),
+  JOB(Need.NETWORK),
+  WORKER(Need.NETWORK),
+  WIFI_JOB(Need.WIFI),
+  WIFI_WORKER(Need.WIFI),
 }
 
 internal interface Company {
-  fun request()
+  fun request(need: Need)
 
-  fun hurry()
+  fun hurry(need: Need)
 }
 
 internal class TransferEngine(
@@ -39,6 +46,8 @@ internal class TransferEngine(
   private val board: TransferBoard,
   private val work: TransferWork,
   private val alarm: Alarm,
+  private val wifi: WifiRule,
+  private val lastStop: LastStop,
   private val hubUrl: () -> String?,
   private val scope: CoroutineScope,
   private val company: Company,
@@ -49,11 +58,18 @@ internal class TransferEngine(
 ) {
   private val holders = mutableSetOf<Holder>()
   private val runs = mutableMapOf<String, Job>()
-  private val left = MutableStateFlow(0)
+  private val cut = mutableSetOf<String>()
+  private val looks = mutableSetOf<String>()
+  private val runnable = MutableStateFlow(0)
+  private val mayMove = MutableStateFlow(0)
   private val busy = MutableStateFlow(0)
+  private var heldBack = emptySet<String>()
+  private var hasBegun = false
 
-  val hasWork: Boolean
-    get() = left.value > 0
+  @Volatile
+  private var large = 0
+
+  fun hasWorkFor(holder: Holder): Boolean = if (holder.need == Need.WIFI) large > 0 else mayMove.value > 0
 
   suspend fun add(transfer: Transfer) = inTurn {
     if (!table.add(transfer)) startAgain(transfer)
@@ -64,6 +80,16 @@ internal class TransferEngine(
 
   suspend fun pauseAll(): List<Transfer> = inTurn {
     workOfHub().filter { it.isRunnable }.mapNotNull { pauseNow(it.id) }.also { fill() }
+  }
+
+  suspend fun stopAsTheOwnerDid() = inTurn {
+    pauseBecauseOfStop()
+    fill()
+  }
+
+  suspend fun useMobileData(ids: Collection<String>) = inTurn {
+    ids.forEach { id -> table.change(id) { it.copy(usesMobileData = true) } }
+    fill()
   }
 
   suspend fun goOn(ids: Collection<String>) = inTurn {
@@ -99,16 +125,22 @@ internal class TransferEngine(
 
   fun letGo(holder: Holder, mayAskAgain: Boolean = true) = post {
     if (!holders.remove(holder)) return@post
-    if (mayAskAgain && !isAccompanied && workOfHub().any { it.isRunnable }) company.hurry()
-    if (holders.isNotEmpty() || runs.isEmpty()) return@post
-    logInfo("${runs.size} transfers wait until Android lets them go on")
-    runs.values.forEach(Job::cancel)
+    survey()
+    cutHeldBack()
+    missing().forEach { need ->
+      if (mayAskAgain) company.hurry(need) else if (need != holder.need) company.request(need)
+    }
+    val moving = runs.filterKeys { it !in looks && it !in cut }
+    if (holders.isNotEmpty() || moving.isEmpty()) return@post
+    logInfo("${moving.size} transfers wait until Android lets them go on")
+    moving.values.forEach(Job::cancel)
   }
 
   fun wake() = post(::wakeNow)
 
   suspend fun workAs(holder: Holder): Boolean {
     val held = CompletableDeferred<Unit>()
+    val left = if (holder.need == Need.WIFI) runnable else mayMove
     var isDone = false
     board.startWatching()
     hold(holder)
@@ -126,12 +158,18 @@ internal class TransferEngine(
   }
 
   private val isAccompanied: Boolean
-    get() = Holder.JOB in holders || Holder.WORKER in holders
+    get() = holders.any { it.need != null }
+
+  private fun missing(): List<Need> = buildList {
+    if (mayMove.value > 0 && !isAccompanied) add(Need.NETWORK)
+    if (large > 0 && holders.none { it.need == Need.WIFI }) add(Need.WIFI)
+  }
 
   private fun workOfHub() = table.withWork(hubUrl().orEmpty())
 
   private fun wakeNow() {
-    if (workOfHub().none { it.isRunnable }) return
+    survey()
+    if (runnable.value == 0) return
     work.networkChanged()
     alarm.ring()
     endHangingRuns()
@@ -139,7 +177,7 @@ internal class TransferEngine(
       delay(HANGING)
       endHangingRuns()
     }
-    if (!isAccompanied) company.hurry()
+    missing().forEach(company::hurry)
   }
 
   private fun endHangingRuns() {
@@ -149,10 +187,15 @@ internal class TransferEngine(
     hanging.forEach(Job::cancel)
   }
 
-  private fun pauseNow(id: String): Transfer? {
+  private fun pauseNow(id: String, reason: Problem? = null): Transfer? {
     if (table.find(id)?.isRunnable != true) return null
     end(id)
-    return table.change(id) { if (it.isRunnable) it.copy(state = State.PAUSED) else it }
+    return table.change(id) { if (it.isRunnable) it.copy(state = State.PAUSED, problem = reason) else it }
+  }
+
+  private fun pauseBecauseOfStop() {
+    val paused = table.all().mapNotNull { pauseNow(it.id, Problem.APP_STOPPED) }
+    logInfo("the owner stopped the app, so ${paused.size} transfers are paused")
   }
 
   private fun startAgain(transfer: Transfer) {
@@ -167,35 +210,60 @@ internal class TransferEngine(
 
   private fun Transfer.goingOn() = copy(state = State.RUNNABLE, problem = null, detail = null)
 
-  private fun fill() {
+  private fun survey(): List<Transfer> {
     val withWork = workOfHub()
-    val ids = withWork.map { it.id }.toSet()
-    left.value = withWork.count { it.isRunnable }
-    board.changed()
-    runs.filterKeys { it !in ids }.values.forEach(Job::cancel)
-    if (hasWork && !isAccompanied) company.request()
-    if (holders.isEmpty()) return
-    val (running, waiting) = withWork.partition { it.id in runs }
-    lanes.next(waiting, running).forEach { start(it.id) }
+    val concerned = withWork.filter(wifi::concerns)
+    val waiting = wifi.heldBack(concerned)
+    large = concerned.size
+    heldBack = waiting.map { it.id }.toSet()
+    runnable.value = withWork.count { it.isRunnable }
+    mayMove.value = runnable.value - waiting.size
+    board.holdBack(waiting)
+    return withWork
   }
 
-  private fun start(id: String) {
-    val run = scope.launch(Dispatchers.IO, CoroutineStart.LAZY) { attempt(id) }
+  private fun fill() {
+    val withWork = survey()
+    val ids = withWork.map { it.id }.toSet()
+    runs.filterKeys { it !in ids || (it in looks && it !in heldBack) }.values.forEach(Job::cancel)
+    cutHeldBack()
+    missing().forEach(company::request)
+    if (holders.isEmpty()) return
+    val (running, waiting) = withWork.partition { it.id in runs }
+    val next = lanes.next(waiting.filter { it.id !in heldBack }, running.filter { it.id !in looks })
+    next.forEach { start(it.id, work::run) }
+  }
+
+  private fun cutHeldBack() {
+    val moving = runs.filterKeys { it in heldBack && it !in looks && it !in cut }
+    if (moving.isEmpty()) return
+    logInfo("${moving.size} large transfers wait for Wi-Fi")
+    cut += moving.keys
+    moving.values.forEach(Job::cancel)
+  }
+
+  private fun start(id: String, act: suspend (String) -> Unit) {
+    val run = scope.launch(Dispatchers.IO, CoroutineStart.LAZY) { attempt(id, act) }
     runs[id] = run
     busy.value = runs.size
-    run.invokeOnCompletion {
-      post {
-        runs.remove(id, run)
-        busy.value = runs.size
-        board.clear(id)
-        fill()
-      }
-    }
+    run.invokeOnCompletion { post { ended(id, run) } }
     run.start()
   }
 
-  private suspend fun attempt(id: String) = try {
-    work.run(id)
+  private fun ended(id: String, run: Job) {
+    runs.remove(id, run)
+    looks -= id
+    board.clear(id)
+    if (cut.remove(id) && table.find(id)?.let(wifi::holdsBack) == true) {
+      looks += id
+      start(id, work::lookHowFar)
+    }
+    busy.value = runs.size
+    fill()
+  }
+
+  private suspend fun attempt(id: String, act: suspend (String) -> Unit) = try {
+    act(id)
   } catch (failure: RuntimeException) {
     if (failure is CancellationException) throw failure
     logFailure("keeping the state of a transfer", failure)
@@ -207,11 +275,21 @@ internal class TransferEngine(
     board.clear(id)
   }
 
-  private suspend fun <T> inTurn(act: () -> T): T = withContext(inOrder) { act() }
+  private fun beginOnce() {
+    if (hasBegun) return
+    hasBegun = true
+    lastStop.whenNew(::pauseBecauseOfStop)
+  }
+
+  private suspend fun <T> inTurn(act: () -> T): T = withContext(inOrder) {
+    beginOnce()
+    act()
+  }
 
   private fun post(act: () -> Unit) {
     scope.launch(inOrder) {
       try {
+        beginOnce()
         act()
       } catch (failure: RuntimeException) {
         logFailure("arranging the transfers", failure)

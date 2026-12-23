@@ -24,7 +24,7 @@ internal class DirectRun(
         sendTo(introduction, record, content, patience)
         return true
       } catch (failure: TransferException) {
-        if (failure.isAboutTheFile) throw failure
+        if (!failure.isAboutTheWay) throw failure
         if (!hope.isLeftAfter(failure, record.current.done) || !patience.canWaitAfter(failure)) return false
       }
     }
@@ -43,6 +43,14 @@ internal class DirectRun(
     }
   }
 
+  suspend fun received(transfer: Transfer): Long? {
+    val recipient = transfer.recipient ?: return null
+    val key = transfer.directKey ?: return null
+    val sha256 = transfer.sha256 ?: return null
+    val (computer, uploadId) = api.introduce(transfer, recipient.id, key, sha256)
+    return api.find(computer, uploadId).received
+  }
+
   private suspend fun sendTo(introduction: Introduction, record: Record, content: Content, untilNow: Patience) {
     val (computer, uploadId) = introduction
     val patience = ShortPatience(alarm, firstDelay, whenProgressed = untilNow::progressed)
@@ -55,6 +63,9 @@ internal class DirectRun(
     }
   }
 
-  private val TransferException.isAboutTheFile: Boolean
-    get() = this is ChangedFileException || this is FileNeededException || this is UnreadableFileException
+  private val TransferException.isAboutTheWay: Boolean
+    get() = when (this) {
+      is ChangedFileException, is FileNeededException, is UnreadableFileException, is WifiNeededException -> false
+      else -> true
+    }
 }

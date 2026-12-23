@@ -80,6 +80,7 @@ internal class OutcomeNotice(private val context: Context) {
     Problem.DAMAGED, Problem.MISMATCH -> R.string.tsynapse_transfer_damaged
     Problem.GONE -> R.string.tsynapse_transfer_gone
     Problem.UNREADABLE -> R.string.tsynapse_transfer_unreadable
+    Problem.APP_STOPPED -> R.string.tsynapse_transfer_paused
     Problem.REFUSED, null -> R.string.tsynapse_transfer_refused
   }
 }

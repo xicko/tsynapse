@@ -12,6 +12,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import expo.modules.tsynapsenative.logFailure
 import java.util.concurrent.TimeUnit
 
@@ -22,28 +23,29 @@ internal class TransferSchedule(
   private val jobs: JobScheduler? = ownJobs(context),
 ) : Company {
 
-  override fun request() {
-    if (hasJob || startsJob()) return
-    startWork(ExistingWorkPolicy.KEEP)
+  override fun request(need: Need) {
+    if (hasJob(need) || startsJob(need)) return
+    startWork(need, ExistingWorkPolicy.KEEP)
   }
 
-  override fun hurry() {
-    if (startsJob()) return
-    startWork(ExistingWorkPolicy.REPLACE)
+  override fun hurry(need: Need) {
+    if (startsJob(need)) return
+    if (need == Need.WIFI && hasJob(need)) return
+    startWork(need, ExistingWorkPolicy.REPLACE)
   }
 
-  private val hasJob: Boolean
-    get() = jobs?.getPendingJob(JOB) != null
+  private fun hasJob(need: Need): Boolean = jobs?.getPendingJob(need.jobId) != null
 
-  private fun startsJob(): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && startsUserInitiatedJob()
+  private fun startsJob(need: Need): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && startsUserInitiatedJob(need)
 
   @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-  private fun startsUserInitiatedJob(): Boolean {
-    val job = JobInfo.Builder(JOB, ComponentName(context, TransferJobService::class.java))
+  private fun startsUserInitiatedJob(need: Need): Boolean {
+    val network = if (need == Need.WIFI) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY
+    val job = JobInfo.Builder(need.jobId, ComponentName(context, TransferJobService::class.java))
       .setUserInitiated(true)
       .setPersisted(true)
-      .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+      .setRequiredNetworkType(network)
       .setBackoffCriteria(firstPause, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
       .build()
     return try {
@@ -54,22 +56,23 @@ internal class TransferSchedule(
     }
   }
 
-  private fun startWork(policy: ExistingWorkPolicy) {
-    val whenConnected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+  private fun startWork(need: Need, policy: ExistingWorkPolicy) {
+    val network = if (need == Need.WIFI) NetworkType.UNMETERED else NetworkType.CONNECTED
     val request = OneTimeWorkRequest.Builder(TransferWorker::class.java)
-      .setConstraints(whenConnected)
+      .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
+      .setInputData(workDataOf(NEED to need.name))
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, firstPause, TimeUnit.MILLISECONDS)
       .build()
-    WorkManager.getInstance(context).enqueueUniqueWork(NAME, policy, request)
+    WorkManager.getInstance(context).enqueueUniqueWork(need.workName, policy, request)
   }
 
   companion object {
-    const val JOB = 1
-    const val NAME = "transfers"
+    const val NEED = "need"
+    private const val NAMESPACE = "transfers"
 
     private fun ownJobs(context: Context): JobScheduler? {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
-      return context.getSystemService(JobScheduler::class.java)?.forNamespace(NAME)
+      return context.getSystemService(JobScheduler::class.java)?.forNamespace(NAMESPACE)
     }
   }
 }

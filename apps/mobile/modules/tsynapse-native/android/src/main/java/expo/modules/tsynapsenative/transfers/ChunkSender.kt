@@ -20,6 +20,7 @@ internal class ChunkSender(private val api: FileApi) {
     var offset = from.offset
     var furthest = offset
     while (offset < size) {
+      record.mustNotWaitForWifi()
       record.show(Phase.MOVING, offset)
       val piece = PieceBody(content, offset, minOf(longest, size - offset)) { record.show(Phase.MOVING, it) }
       val reached = try {

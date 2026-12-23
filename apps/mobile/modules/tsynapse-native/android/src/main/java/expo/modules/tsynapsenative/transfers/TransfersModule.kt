@@ -86,6 +86,7 @@ class TransfersModule : Module() {
     AsyncFunction("pause") Coroutine { id: String -> transfers.engine.pause(listOf(id)).let { } }
     AsyncFunction("resume") Coroutine { id: String -> transfers.engine.goOn(listOf(id)) }
     AsyncFunction("takeTheHub") Coroutine { id: String -> transfers.takeTheHub(id) }
+    AsyncFunction("allowMobileData") Coroutine { id: String -> transfers.engine.useMobileData(listOf(id)) }
     AsyncFunction("cancel") Coroutine { id: String -> transfers.engine.cancel(id) }
   }
 

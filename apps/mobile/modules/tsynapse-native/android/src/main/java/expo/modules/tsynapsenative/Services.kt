@@ -36,6 +36,7 @@ import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.transfers.Transfers
+import expo.modules.tsynapsenative.transfers.WifiRule
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
@@ -113,9 +114,10 @@ internal class Services(
     inOrder = Dispatchers.IO.limitedParallelism(1),
     deliverLater = schedule::deliver,
   )
-  val transfers = Transfers(context, database, tailnetGuard, settings, hub, scope)
+  private val network: NetworkWatch = NetworkWatch(context, ::networkArrived, ::networkCostChanged)
+  private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
+  val transfers: Transfers = Transfers(context, database, tailnetGuard, settings, hub, scope, wifi)
   val widgets = Widgets(context, settings, hub)
-  private val network = NetworkWatch(context, News())
 
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
@@ -144,6 +146,7 @@ internal class Services(
 
   fun startAfterRestart() {
     forgetAnnouncement()
+    transfers.tellAgain()
     start()
   }
 
@@ -156,6 +159,16 @@ internal class Services(
   fun useConnectionNotices(enabled: Boolean) {
     settings.connectionNoticesEnabled = enabled
     if (!enabled) forgetAnnouncement()
+  }
+
+  fun letLargeFilesUseMobileData(enabled: Boolean) {
+    settings.largeFilesOverMobileData = enabled
+    transfers.look()
+  }
+
+  fun transfersWithNetwork(): Transfers {
+    network.start()
+    return transfers
   }
 
   fun sendNow() = mirror.sendNow()
@@ -186,6 +199,10 @@ internal class Services(
     override fun lost() = tailnet.changed()
 
     override fun tailnetCameUp() = tailnet.cameUp()
+  }
+
+  private fun networkCostChanged() {
+    transfers.look()
   }
 
   private fun forgetAnnouncement() {

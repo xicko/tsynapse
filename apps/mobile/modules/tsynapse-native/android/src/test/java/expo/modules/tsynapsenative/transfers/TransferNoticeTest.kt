@@ -3,6 +3,8 @@ package expo.modules.tsynapsenative.transfers
 import android.app.Notification
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
+import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.testing.context
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -101,6 +103,36 @@ class TransferNoticeTest {
     assertEquals(listOf("Continue"), shown()?.actions?.map { it.title.toString() })
     outcomes.forgetPaused()
     assertNull(shown())
+  }
+
+  @Test
+  fun `says what waits for Wi-Fi and offers mobile data`() {
+    granted()
+    val settings = ServiceSettings(ServiceDatabase(context))
+    val notice = WifiNotice(context, settings)
+    val waiting = film.copy(size = 1_495 * MIB, done = 380 * MIB)
+    notice.show(listOf(waiting))
+    assertEquals("film.mp4", shown()?.text(NotificationCompat.EXTRA_TITLE))
+    assertEquals("Waits for Wi-Fi, 380 MB of 1.46 GB", shown()?.text(NotificationCompat.EXTRA_TEXT))
+    assertEquals(listOf("Use mobile data"), shown()?.actions?.map { it.title.toString() })
+    manager.cancelAll()
+    WifiNotice(context, settings).show(listOf(waiting))
+    assertNull("the owner dismissed it", shown())
+    notice.tellAgain()
+    notice.show(listOf(waiting, waiting.copy(id = "second", done = 0)))
+    assertEquals("2 files wait for Wi-Fi", shown()?.text(NotificationCompat.EXTRA_TITLE))
+    assertEquals("Waits for Wi-Fi, 380 MB of 2.92 GB", shown()?.text(NotificationCompat.EXTRA_TEXT))
+    notice.show(emptyList())
+    assertNull(shown())
+  }
+
+  @Test
+  fun `leaves out what waits for Wi-Fi while something else moves`() {
+    val waiting = film.copy(id = "waiting", name = "waiting.mp4")
+    running = running + Pictured(waiting, Shown(Phase.WAITING_FOR_WIFI, 0))
+    var attached: Notification? = null
+    runBlocking { withTimeoutOrNull(100) { notice.follow { _, notification -> attached = notification } } }
+    assertEquals("film.mp4", attached?.text(NotificationCompat.EXTRA_TITLE))
   }
 
   @Test

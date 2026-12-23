@@ -29,6 +29,7 @@ internal enum class Problem(val value: String) {
   PHONE_FULL("phone-full"),
   UNREADABLE("unreadable"),
   REFUSED("refused"),
+  APP_STOPPED("app-stopped"),
 }
 
 internal data class Source(val uri: String, val size: Long, val modifiedAt: Long? = null)
@@ -59,6 +60,7 @@ internal data class Transfer(
   val way: Way? = null,
   val discardedAt: String? = null,
   val isUnchecked: Boolean = false,
+  val usesMobileData: Boolean = false,
 
   val fileId: String? = null,
   val fileName: String? = null,

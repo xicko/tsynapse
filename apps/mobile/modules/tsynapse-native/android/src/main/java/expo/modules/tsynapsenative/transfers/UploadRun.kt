@@ -14,6 +14,11 @@ internal class UploadRun(
     sendToHub(record, content, patience)
   }
 
+  suspend fun received(transfer: Transfer): Long? {
+    if (transfer.way == Way.DIRECT) return direct.received(transfer)
+    return transfer.uploadId?.let { api.find(Peer(transfer.hubUrl), it).received }
+  }
+
   private suspend fun sendToHub(record: Record, content: Content, patience: Patience) {
     val hub = Peer(record.current.hubUrl)
     val known = record.current.uploadId

@@ -48,6 +48,7 @@ class TransferTableTest {
     way = Way.HUB,
     discardedAt = "2026-01-02T03:04:05Z",
     isUnchecked = true,
+    usesMobileData = true,
     fileId = "f",
     fileName = "video.mp4",
   )
@@ -93,6 +94,20 @@ class TransferTableTest {
     ServiceDatabase(context).use { updated ->
       assertEquals(listOf("waiting"), Outbox(updated).titles())
       assertTrue(TransferTable(updated).add(full))
+    }
+  }
+
+  @Test
+  fun `an update keeps the transfers that wait on this phone`() {
+    table.add(full)
+    database.close()
+    val file = File(context.noBackupFilesDir, "tsynapse-services.db")
+    SQLiteDatabase.openDatabase(file.path, null, 0).use { old ->
+      old.execSQL("ALTER TABLE transfers DROP COLUMN uses_mobile_data")
+      old.version = 3
+    }
+    ServiceDatabase(context).use { updated ->
+      assertEquals(listOf(full.copy(usesMobileData = false)), TransferTable(updated).all())
     }
   }
 }

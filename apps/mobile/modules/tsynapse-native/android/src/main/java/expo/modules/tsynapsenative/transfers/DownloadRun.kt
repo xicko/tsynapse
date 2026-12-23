@@ -17,6 +17,7 @@ internal class DownloadRun(private val api: FileApi, private val files: Download
       part.goOn()
       if (!files.hasRoomFor(transfer.size - part.received)) throw FullPhoneException()
       while (part.received < transfer.size) {
+        record.mustNotWaitForWifi()
         val before = part.received
         record.show(Phase.MOVING, before)
         try {

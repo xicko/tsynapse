@@ -84,6 +84,7 @@ internal class TransferTable(
     put("way", way?.value)
     put("discarded_at", discardedAt)
     put("is_unchecked", isUnchecked)
+    put("uses_mobile_data", usesMobileData)
     put("file_id", fileId)
     put("file_name", fileName)
   }
@@ -111,6 +112,7 @@ internal class TransferTable(
     way = text("way")?.let { saved -> Way.entries.find { it.value == saved } },
     discardedAt = text("discarded_at"),
     isUnchecked = number("is_unchecked") == 1L,
+    usesMobileData = number("uses_mobile_data") == 1L,
     fileId = text("file_id"),
     fileName = text("file_name"),
   )

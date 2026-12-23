@@ -40,6 +40,33 @@ class LanesTest {
   }
 }
 
+class WifiRuleTest {
+  private var isMetered = true
+  private var isSwitchedOff = false
+  private val rule = WifiRule({ isMetered }, { isSwitchedOff })
+  private val film = waiting("film", 900 * MIB)
+
+  @Test
+  fun `holds back what has more than 100 MB left on a metered network`() {
+    assertTrue(rule.holdsBack(film))
+    assertTrue(rule.holdsBack(film.copy(done = 800 * MIB - 1)))
+    assertFalse(rule.holdsBack(film.copy(done = 800 * MIB)))
+    assertFalse(rule.holdsBack(waiting("photo", 100 * MIB)))
+    isMetered = false
+    assertFalse(rule.holdsBack(film))
+    assertTrue(rule.concerns(film))
+  }
+
+  @Test
+  fun `holds nothing back that the owner allowed or stopped`() {
+    assertFalse(rule.holdsBack(film.copy(usesMobileData = true)))
+    assertFalse(rule.holdsBack(film.copy(state = State.PAUSED)))
+    assertFalse(rule.holdsBack(film.copy(state = State.CANCELLED)))
+    isSwitchedOff = true
+    assertFalse(rule.holdsBack(film))
+  }
+}
+
 class SpeedometerTest {
   private var now = 0L
   private val speedometer = Speedometer { now }

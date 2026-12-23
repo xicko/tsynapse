@@ -24,6 +24,9 @@ internal object SettingName {
   const val FACTS_SENT = "facts-sent"
   const val WIDGET_DEVICES = "widget-devices"
   const val WIDGET_REQUESTS = "widget-requests"
+  const val LARGE_FILES_OVER_MOBILE_DATA = "large-files-over-mobile-data"
+  const val LAST_STOP = "last-stop"
+  const val TOLD_WAITING = "told-waiting"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

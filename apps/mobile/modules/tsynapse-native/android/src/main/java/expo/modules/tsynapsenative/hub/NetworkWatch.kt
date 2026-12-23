@@ -10,36 +10,72 @@ import expo.modules.tsynapsenative.logFailure
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal interface NetworkNews {
-  fun arrived()
-
-  fun lost()
-
-  fun tailnetCameUp()
-}
-
-internal class NetworkWatch(private val context: Context, private val news: NetworkNews) {
+internal class NetworkWatch(
+  context: Context,
+  private val arrived: () -> Unit,
+  private val costChanged: () -> Unit,
+) {
+  private val networks: ConnectivityManager? = context.getSystemService(ConnectivityManager::class.java)
   private val started = AtomicBoolean()
+  private val beneathVpn = ConcurrentHashMap<Network, Boolean>()
+
+  @Volatile
+  private var knowsBeneathVpn = false
+
   private val anyVpn = NetworkRequest.Builder()
     .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
     .build()
+  private val anyInternet = NetworkRequest.Builder()
+    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    .build()
+
+  val isMetered: Boolean
+    get() = try {
+      activeCapabilities()?.let(::isMetered) == true
+    } catch (failure: RuntimeException) {
+      logFailure("asking what the network costs", failure)
+      true
+    }
 
   fun start() {
-    val networks = context.getSystemService(ConnectivityManager::class.java) ?: return
+    val networks = networks ?: return
     if (!started.compareAndSet(false, true)) return
     try {
       networks.registerDefaultNetworkCallback(DefaultNetwork())
       networks.registerNetworkCallback(anyVpn, Vpn())
+      networks.registerNetworkCallback(anyInternet, BeneathVpn())
     } catch (failure: RuntimeException) {
       logFailure("watching the network", failure)
     }
   }
 
-  private inner class DefaultNetwork : ConnectivityManager.NetworkCallback() {
-    override fun onAvailable(network: Network) = news.arrived()
+  private fun activeCapabilities(): NetworkCapabilities? {
+    val networks = networks ?: return null
+    return networks.getNetworkCapabilities(networks.activeNetwork ?: return null)
+  }
 
-    override fun onLost(network: Network) = news.lost()
+  private fun isMetered(active: NetworkCapabilities): Boolean = when {
+    active.isFree -> false
+    active.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && knowsBeneathVpn ->
+      beneathVpn.isNotEmpty() && !beneathVpn.containsValue(true)
+    else -> true
+  }
+
+  private val NetworkCapabilities.isFree: Boolean
+    get() = hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+
+  private inner class DefaultNetwork : ConnectivityManager.NetworkCallback() {
+    private var wasFree: Boolean? = null
+
+    override fun onAvailable(network: Network) = arrived()
+
+    override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+      val isFree = capabilities.isFree
+      if (isFree == wasFree) return
+      wasFree = isFree
+      costChanged()
+    }
   }
 
   private inner class Vpn : ConnectivityManager.NetworkCallback() {
@@ -54,6 +90,19 @@ internal class NetworkWatch(private val context: Context, private val news: Netw
     override fun onLost(network: Network) {
       tailnets.remove(network)
       news.lost()
+    }
+  }
+
+  private inner class BeneathVpn : ConnectivityManager.NetworkCallback() {
+    override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+      val isFree = capabilities.isFree && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+      val wasFree = beneathVpn.put(network, isFree)
+      knowsBeneathVpn = true
+      if (isFree != wasFree) costChanged()
+    }
+
+    override fun onLost(network: Network) {
+      if (beneathVpn.remove(network) != null) costChanged()
     }
   }
 }

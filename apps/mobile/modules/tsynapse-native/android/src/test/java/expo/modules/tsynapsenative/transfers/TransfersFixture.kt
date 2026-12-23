@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicInteger
 
 private val quick = Timing(
   limits = Limits(connect = 1_000, answer = 2_000, silence = 1_000, chunkAnswer = 2_000),
@@ -29,15 +28,15 @@ private val quick = Timing(
 )
 
 internal class FakeCompany : Company {
-  val requests = AtomicInteger()
-  val hurries = AtomicInteger()
+  val requests = CopyOnWriteArrayList<Need>()
+  val hurries = CopyOnWriteArrayList<Need>()
 
-  override fun request() {
-    requests.incrementAndGet()
+  override fun request(need: Need) {
+    requests += need
   }
 
-  override fun hurry() {
-    hurries.incrementAndGet()
+  override fun hurry(need: Need) {
+    hurries += need
   }
 }
 
@@ -49,6 +48,14 @@ internal class TransfersFixture : AutoCloseable {
   val table = TransferTable(database)
   val company = FakeCompany()
   val endings = CopyOnWriteArrayList<Ending>()
+
+  @Volatile
+  var isMetered = false
+    set(metered) {
+      field = metered
+      transfers.look()
+    }
+
   var transfers = startProcess()
     private set
   private lateinit var scope: CoroutineScope
@@ -61,7 +68,8 @@ internal class TransfersFixture : AutoCloseable {
     scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val guard = TailnetGuard({ false }, settings::hubIsOnTailnet)
     val link = HubLink(HubApi(guard, 2_000), settings)
-    return Transfers(context, database, guard, settings, link, scope, company, quick).also { started ->
+    val wifi = WifiRule({ isMetered }, settings::largeFilesOverMobileData, most = 2_000)
+    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick).also { started ->
       scope.launch { started.endings.collect(endings::add) }
     }
   }

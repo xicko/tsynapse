@@ -29,6 +29,8 @@ internal class FullPhoneException(cause: IOException? = null) : TransferExceptio
 
 internal class DamagedFileException : TransferException("the content does not match its hash")
 
+internal class WifiNeededException : TransferException("so much waits for Wi-Fi")
+
 internal val IOException.isRefusal: Boolean
   get() = this is RefusedException && (status < 500 || status == NO_ROOM)
 

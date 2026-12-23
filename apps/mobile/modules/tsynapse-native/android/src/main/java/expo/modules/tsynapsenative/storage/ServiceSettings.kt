@@ -10,12 +10,14 @@ import expo.modules.tsynapsenative.storage.SettingName.DEVICE_ID
 import expo.modules.tsynapsenative.storage.SettingName.FACTS_SENT
 import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
+import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
+import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
-import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
+import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
 
@@ -60,9 +62,17 @@ internal class ServiceSettings(
     get() = isOn(CONNECTION_NOTICES, default = true)
     set(enabled) = write(CONNECTION_NOTICES, enabled.toString())
 
-  var tailnetLeftOff: Boolean
-    get() = isOn(TAILNET_LEFT_OFF, default = false)
-    set(leftOff) = write(TAILNET_LEFT_OFF, leftOff.toString())
+  var largeFilesOverMobileData: Boolean
+    get() = isOn(LARGE_FILES_OVER_MOBILE_DATA, default = false)
+    set(enabled) = write(LARGE_FILES_OVER_MOBILE_DATA, enabled.toString())
+
+  var lastStop: Long?
+    get() = database.readableDatabase.readSetting(LAST_STOP)?.toLongOrNull()
+    set(stoppedAt) = write(LAST_STOP, stoppedAt.toString())
+
+  var toldWaiting: String
+    get() = database.readableDatabase.readSetting(TOLD_WAITING).orEmpty()
+    set(waiting) = write(TOLD_WAITING, waiting)
 
   var announcedConnection: Connection
     get() = database.readableDatabase.readSetting(ANNOUNCED_CONNECTION).let { saved ->

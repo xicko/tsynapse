@@ -4,8 +4,11 @@ import android.os.SystemClock
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal enum class Phase(val value: String) {
   QUEUED("queued"),
@@ -13,6 +16,7 @@ internal enum class Phase(val value: String) {
   CONNECTING("connecting"),
   MOVING("moving"),
   WAITING("waiting"),
+  WAITING_FOR_WIFI("waiting-for-wifi"),
 }
 
 internal data class Shown(val phase: Phase, val bytes: Long, val bytesPerSecond: Long? = null)
@@ -30,9 +34,12 @@ internal class TransferBoard(private val uptime: () -> Long = SystemClock::elaps
   private val furthest = ConcurrentHashMap<Pair<String, Phase>, Long>()
   private val news = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+  private val waitingForWifi = MutableStateFlow<List<Transfer>?>(null)
+
   @Volatile
   private var movedAt = uptime()
 
+  val heldBack: StateFlow<List<Transfer>?> = waitingForWifi.asStateFlow()
   val changes: SharedFlow<Unit> = news.asSharedFlow()
 
   val quietFor: Long
@@ -57,6 +64,11 @@ internal class TransferBoard(private val uptime: () -> Long = SystemClock::elaps
     changed()
   }
 
+  fun holdBack(transfers: List<Transfer>) {
+    waitingForWifi.value = transfers
+    changed()
+  }
+
   fun changed() {
     news.tryEmit(Unit)
   }
@@ -66,10 +78,13 @@ internal class TransferBoard(private val uptime: () -> Long = SystemClock::elaps
   }
 
   fun of(transfer: Transfer): Shown {
-    val entry = entries[transfer.id] ?: return Shown(Phase.QUEUED, transfer.done)
+    val entry = entries[transfer.id] ?: return Shown(phaseOfIdle(transfer), transfer.done)
     val speed = if (entry.phase == Phase.MOVING) entry.speed.bytesPerSecond() else null
     return Shown(entry.phase, entry.bytes, speed)
   }
+
+  private fun phaseOfIdle(transfer: Transfer): Phase =
+    if (heldBack.value.orEmpty().any { it.id == transfer.id }) Phase.WAITING_FOR_WIFI else Phase.QUEUED
 
   fun hangsFor(id: String, millis: Long): Boolean {
     val entry = entries[id] ?: return false

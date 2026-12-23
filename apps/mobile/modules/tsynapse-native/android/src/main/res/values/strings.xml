@@ -14,6 +14,8 @@
   <string name="tsynapse_transfer_pause">Pause</string>
   <string name="tsynapse_transfer_cancel">Cancel</string>
   <string name="tsynapse_transfer_continue">Continue</string>
+  <string name="tsynapse_transfer_use_mobile_data">Use mobile data</string>
+  <string name="tsynapse_transfer_waits_for_wifi">Waits for Wi-Fi, %1$s of %2$s</string>
   <string name="tsynapse_transfers_pause">Pause all</string>
   <string name="tsynapse_transfers_ending">File transfers</string>
   <string name="tsynapse_transfer_sent">Uploaded to the hub</string>
@@ -39,6 +41,10 @@
   <plurals name="tsynapse_transfers_stopped">
     <item quantity="one">%1$d transfer stopped</item>
     <item quantity="other">%1$d transfers stopped</item>
+  </plurals>
+  <plurals name="tsynapse_transfers_wait_for_wifi">
+    <item quantity="one">%1$d file waits for Wi-Fi</item>
+    <item quantity="other">%1$d files wait for Wi-Fi</item>
   </plurals>
   <plurals name="tsynapse_transfers_paused">
     <item quantity="one">%1$d transfer paused</item>

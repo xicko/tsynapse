@@ -31,7 +31,7 @@ class EngineTest {
   @Test
   fun `asks Android for time and moves nothing before it has it`() {
     test.upload("video.mp4", content)
-    waitUntil("Android is asked") { test.company.requests.get() > 0 }
+    waitUntil("Android is asked") { Need.NETWORK in test.company.requests }
     Thread.sleep(50)
     assertTrue(hub.calls.isEmpty())
     runBlocking { withTimeout(5_000) { assertTrue(engine.workAs(Holder.JOB)) } }
@@ -76,7 +76,7 @@ class EngineTest {
     hub.before = { if (it.method == "PATCH") problem(503) else null }
     test.upload("video.mp4", content)
     test.transfers.appIsInFront(true)
-    waitUntil("Android is asked again") { test.company.hurries.get() == 1 }
+    waitUntil("Android is asked again") { test.company.hurries == listOf(Need.NETWORK, Need.WIFI) }
     waitUntil("it waits for the hub") { test.phaseOf("video.mp4") == Phase.WAITING }
   }
 

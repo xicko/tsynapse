@@ -18,6 +18,7 @@ internal enum class TransferAction {
   PAUSE,
   CANCEL,
   CONTINUE,
+  USE_MOBILE_DATA,
   ;
 
   private val key: String

@@ -27,19 +27,26 @@ internal class TransferNotice(
 ) {
   private val notifications = NotificationManagerCompat.from(context)
 
+  @Volatile
+  private var shown: Content? = null
+
   suspend fun follow(attach: suspend (id: Int, notification: Notification) -> Unit) {
     delay(beforeFirst)
-    var shown = contentOf(running())
-    attach(NOTICE, draw(shown))
+    val first = contentOf(running())
+    attach(NOTICE, draw(first))
+    shown = first
     while (true) {
       delay(betweenLooks)
       val content = contentOf(running())
-      if (content != shown && mayNotify(context)) notifications.notify(NOTICE, draw(content))
+      if (content == shown) continue
       shown = content
+      if (mayNotify(context)) notifications.notify(NOTICE, draw(content))
     }
   }
 
-  private suspend fun running() = withContext(Dispatchers.IO) { transfers().filter { it.transfer.isRunnable } }
+  private suspend fun running() = withContext(Dispatchers.IO) {
+    transfers().filter { it.transfer.isRunnable && it.shown.phase != Phase.WAITING_FOR_WIFI }
+  }
 
   internal data class Content(
     val title: String,

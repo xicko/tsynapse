@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 3
+private const val VERSION = 4
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -38,10 +38,14 @@ private const val TRANSFERS = """
     way TEXT,
     discarded_at TEXT,
     is_unchecked INTEGER NOT NULL,
+    uses_mobile_data INTEGER NOT NULL DEFAULT 0,
     file_id TEXT,
     file_name TEXT
   )
 """
+
+private const val MOBILE_DATA_SINCE_VERSION_FOUR =
+  "ALTER TABLE transfers ADD COLUMN uses_mobile_data INTEGER NOT NULL DEFAULT 0"
 
 internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
@@ -66,7 +70,7 @@ internal class ServiceDatabase(private val context: Context) :
 
   override fun onUpgrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     if (oldVersion < 2) keepQueueOfVersionOne(database)
-    createTransfers(database)
+    if (oldVersion < 3) createTransfers(database) else database.execSQL(MOBILE_DATA_SINCE_VERSION_FOUR)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

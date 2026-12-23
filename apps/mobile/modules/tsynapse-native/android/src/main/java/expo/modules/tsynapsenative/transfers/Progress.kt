@@ -21,14 +21,18 @@ internal class Progress(pictured: List<Pictured>) {
   val secondsLeft: Long? = bytesPerSecond?.takeIf { it > 0 }?.let { (size - done).coerceAtLeast(0) / it }
 }
 
-internal fun formatBytes(bytes: Long): String {
+internal fun formatBytes(bytes: Long): String = sizeText(bytes, mostDigits = 1)
+
+internal fun formatSize(bytes: Long): String = sizeText(bytes, mostDigits = 2)
+
+private fun sizeText(bytes: Long, mostDigits: Int): String {
   var amount = bytes.coerceAtLeast(0).toDouble()
   var unit = 0
   while (amount >= UNIT && unit < sizeUnits.lastIndex) {
     amount /= UNIT
     unit += 1
   }
-  val digits = if (amount >= 100 || unit == 0) 0 else 1
+  val digits = if (amount >= 100 || unit == 0) 0 else mostDigits
   val rounded = BigDecimal(amount).setScale(digits, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
   return "$rounded ${sizeUnits[unit]}"
 }

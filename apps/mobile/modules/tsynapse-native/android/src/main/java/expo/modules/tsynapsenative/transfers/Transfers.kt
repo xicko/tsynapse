@@ -14,8 +14,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -45,6 +48,7 @@ internal class Transfers(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val scope: CoroutineScope,
+  wifi: WifiRule,
   company: Company = TransferSchedule(context),
   timing: Timing = Timing(),
 ) {
@@ -70,6 +74,7 @@ internal class Transfers(
     files = files,
     api = FileApi(tailnetGuard, timing.limits),
     alarm = alarm,
+    wifi = wifi,
     meetHub = ::meetHub,
     firstDelay = timing.firstDelay,
     ended = { transfer, outcome -> ends.tryEmit(Ending(transfer, outcome)) },
@@ -80,6 +85,8 @@ internal class Transfers(
     board = board,
     work = work,
     alarm = alarm,
+    wifi = wifi,
+    lastStop = LastStop(context, settings),
     hubUrl = settings::hubUrl,
     scope = scope,
     company = company,
@@ -88,9 +95,16 @@ internal class Transfers(
 
   val notice = TransferNotice(context, ::now)
   private val outcomes = OutcomeNotice(context)
+  private val wifiNotice = WifiNotice(context, settings)
+  private val isInFront = MutableStateFlow(false)
 
   init {
     scope.launch { endings.collect(outcomes::tell) }
+    scope.launch(Dispatchers.IO) {
+      board.heldBack.filterNotNull()
+        .combine(isInFront) { waiting, inFront -> if (inFront) emptyList() else waiting }
+        .collect(wifiNotice::show)
+    }
   }
 
   private val hubUrl: String
@@ -155,17 +169,25 @@ internal class Transfers(
         outcomes.forgetPaused()
         engine.goOn(ids)
       }
+      TransferAction.USE_MOBILE_DATA -> engine.useMobileData(ids)
     }
   }
 
   fun appIsInFront(inFront: Boolean) {
     outcomes.appIsInFront(inFront)
+    isInFront.value = inFront
     if (inFront) engine.hold(Holder.SCREEN) else engine.letGo(Holder.SCREEN)
   }
 
   fun look() {
     scope.launch(Dispatchers.IO) { engine.look() }
   }
+
+  fun stopAsTheOwnerDid() {
+    scope.launch(Dispatchers.IO) { engine.stopAsTheOwnerDid() }
+  }
+
+  fun tellAgain() = wifiNotice.tellAgain()
 
   private val Transfer.mayTakeAnotherFile: Boolean
     get() = isUpload && state != State.CANCELLED && state != State.FINISHED
