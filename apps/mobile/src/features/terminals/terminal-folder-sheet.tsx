@@ -1,7 +1,7 @@
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -54,7 +54,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
         ...likelySize(window),
       });
       payload.onOpened(opened.id);
-      return { title: `Opened a terminal on ${payload.computer}` };
+      return undefined;
     });
   };
 
@@ -71,6 +71,7 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
           autoCorrect={false}
           autoComplete="off"
           spellCheck={false}
+          keyboardType={Platform.OS === 'android' ? 'visible-password' : 'default'}
           returnKeyType="go"
           onChangeText={(text) => {
             setDirectory(text);

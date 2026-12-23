@@ -45,9 +45,9 @@ export function useSheetForm<Field extends string>({
   const running = useRef(false);
   const open = useSheetOpen();
 
-  const finish = async (success: Success) => {
+  const finish = async (success: Success | undefined) => {
     if (open.current) await SheetManager.hide(sheetId);
-    showToast(success);
+    if (success) showToast(success);
   };
 
   const refuse = (error: unknown) => {
@@ -67,7 +67,7 @@ export function useSheetForm<Field extends string>({
         return { fields: kept };
       }),
     cancel: () => void SheetManager.hide(sheetId),
-    save: async (work: () => Promise<Success>) => {
+    save: async (work: () => Promise<Success | undefined>) => {
       if (running.current) return;
       running.current = true;
       setBusy(true);
