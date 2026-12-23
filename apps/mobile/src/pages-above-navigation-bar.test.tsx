@@ -23,6 +23,15 @@ beforeEach(() => {
   });
   hub.answer('get', '/devices', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
+  hub.answer('get', '/hub/status', {
+    version: '1.4.0',
+    startedAt: '2026-01-02T03:04:05Z',
+    database: { sizeBytes: 1, connections: 1, mostConnections: 10, largestTables: [] },
+    computers: [],
+    devices: [],
+    push: [],
+    text: '',
+  });
   act(() => useHubStore.getState().saveHubUrl(hub.url));
 });
 
@@ -39,7 +48,7 @@ function roomBelow(content: string) {
 
 test.each([
   ['/settings', 'Change Hub Address'],
-  ['/services', 'Only on Android'],
+  ['/services', 'This iPhone gets no messages yet'],
   ['/nodes', 'No computers yet'],
 ])('%s ends above the navigation bar of the phone', async (path, content) => {
   await startApp(path);
