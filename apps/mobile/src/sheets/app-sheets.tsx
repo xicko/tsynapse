@@ -18,6 +18,7 @@ import { NotificationRuleSheet } from '@/features/notifications/notification-rul
 import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
+import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
@@ -30,6 +31,7 @@ export const sheets = {
   'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,
   'arrivals-sheet': ArrivalsSheet,
+  'backup-sheet': BackupSheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,

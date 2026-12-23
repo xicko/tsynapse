@@ -10,6 +10,7 @@ import { PageColumn, pageEdge } from '@/components/page-column';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { AppActions } from './app-actions';
+import { BackupSection } from './backups/backup-section';
 import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
 import { LockSetting } from './lock-setting';
@@ -51,6 +52,7 @@ export function SettingsScreen() {
           </View>
         </Section>
         <HubSettings />
+        <BackupSection />
         <DesktopSettings />
         {Platform.OS === 'web' ? null : <LockSetting />}
         <AppActions />
