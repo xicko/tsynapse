@@ -1,9 +1,12 @@
 package expo.modules.tsynapsenative.transfers
 
+import expo.modules.tsynapsenative.logFailure
+
 internal class UploadRun(
   private val api: FileApi,
   private val direct: DirectRun,
   private val chunks: ChunkSender,
+  private val artist: Artist,
 ) {
   suspend fun send(record: Record, content: Content, patience: Patience) {
     if (record.current.isUnchecked) content.checkIsSame()
@@ -26,11 +29,22 @@ internal class UploadRun(
       ask(hub, record, known, patience)
     } else {
       content.knownHash()
-      begin(record, patience)
+      begin(record, patience).also { addThumbnail(hub, record.current, it.uploadId) }
     }
     if (reached.offset >= record.current.size) return
     content.mustBeUnchanged()
     chunks.send(hub, reached, record, content.reader, patience) { ask(hub, record, reached.uploadId, patience).offset }
+  }
+
+  private suspend fun addThumbnail(hub: Peer, transfer: Transfer, uploadId: String) {
+    val source = transfer.source ?: return
+    val mediaType = transfer.mediaType?.takeIf(::needsArtist) ?: return
+    val picture = artist.draw(source, mediaType) ?: return
+    try {
+      api.addThumbnail(hub, uploadId, picture)
+    } catch (failure: TransferException) {
+      logFailure("add a thumbnail", failure)
+    }
   }
 
   private suspend fun ask(hub: Peer, record: Record, uploadId: String, patience: Patience): Reached =

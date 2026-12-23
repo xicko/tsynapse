@@ -23,6 +23,7 @@ internal class TransferWork(
   private val files: DownloadFiles,
   folders: PhoneFolders,
   private val api: FileApi,
+  artist: Artist,
   private val alarm: Alarm,
   private val wifi: WifiRule,
   private val meetHub: suspend () -> Unit = {},
@@ -31,7 +32,7 @@ internal class TransferWork(
 ) {
   private val chunks = ChunkSender(api)
   private val direct = DirectRun(api, chunks, alarm, firstDelay)
-  private val uploads = UploadRun(api, direct, chunks)
+  private val uploads = UploadRun(api, direct, chunks, artist)
   private val downloads = DownloadRun(api, files, folders)
   private val discards = DiscardRun(api, direct)
 

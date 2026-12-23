@@ -22,6 +22,7 @@ private const val OFFSET = "Upload-Offset"
 private const val RECEIVER = "Upload-Receiver"
 
 private val jsonType = "application/json".toMediaType()
+private val pictureType = "image/jpeg".toMediaType()
 private val mediaTypeShape = Regex("""^[\w!#$&^.+-]+/[\w!#$&^.+-]+$""")
 
 internal data class Limits(
@@ -88,6 +89,11 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     } catch (failure: TransferException) {
       throw piece.problemOfFile ?: failure
     }
+  }
+
+  suspend fun addThumbnail(peer: Peer, uploadId: String, picture: ByteArray) {
+    val request = request(peer, "files", uploadId, "thumbnail") { put(picture.toRequestBody(pictureType)) }
+    client.newCall(request).answer(peer) { }
   }
 
   suspend fun discard(peer: Peer, uploadId: String) {

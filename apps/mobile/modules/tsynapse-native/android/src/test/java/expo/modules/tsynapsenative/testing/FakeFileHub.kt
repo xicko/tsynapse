@@ -32,6 +32,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
 
   val uploads = ConcurrentHashMap<String, Stored>()
   val files = ConcurrentHashMap<String, ByteArray>()
+  val thumbnails = ConcurrentHashMap<String, ByteArray>()
   val calls = CopyOnWriteArrayList<String>()
   val sizesOfChunks = CopyOnWriteArrayList<Int>()
 
@@ -108,11 +109,17 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       "PATCH uploads" -> uploads[path[1]]?.let { append(it, request) } ?: problem(404)
       "DELETE uploads" -> discard(path[1])
       "GET waiting-files" -> json(JSONObject().put("items", JSONArray(waiting.toList())).toString())
-      "PUT files" -> deliver(path[1], request)
+      "PUT files" -> if (path[2] == "thumbnail") picture(path[1], request) else deliver(path[1], request)
       "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
       "POST upload-introductions" -> introduce(request)
       else -> problem(404)
     }
+  }
+
+  private fun picture(uploadId: String, request: RecordedRequest): MockResponse {
+    if (!uploads.containsKey(uploadId)) return problem(404)
+    thumbnails[uploadId] = request.body.readByteArray()
+    return noContent()
   }
 
   private fun deliver(fileId: String, request: RecordedRequest): MockResponse {

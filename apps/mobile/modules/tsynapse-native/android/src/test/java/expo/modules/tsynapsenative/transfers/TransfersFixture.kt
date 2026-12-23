@@ -52,6 +52,9 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
   val endings = CopyOnWriteArrayList<Ending>()
 
   @Volatile
+  var drawn: ByteArray? = null
+
+  @Volatile
   var isMetered = false
     set(metered) {
       field = metered
@@ -77,7 +80,7 @@ internal class TransfersFixture(private val savesIntoFolders: Boolean = false) :
     link = HubLink(HubApi(guard, 2_000), settings)
     val wifi = WifiRule({ isMetered }, settings::largeFilesOverMobileData, most = 2_000)
     val folders = PhoneFolders(context, savesIntoFolders)
-    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick, folders).also { started ->
+    return Transfers(context, database, guard, settings, link, scope, wifi, company, quick, folders, { _, _ -> drawn }).also { started ->
       scope.launch { started.endings.collect(endings::add) }
     }
   }

@@ -52,6 +52,7 @@ internal class Transfers(
   company: Company = TransferSchedule(context),
   timing: Timing = Timing(),
   private val folders: PhoneFolders = PhoneFolders(context),
+  artist: Artist = PhoneArtist(context.contentResolver),
 ) {
   private val table = TransferTable(database)
   private val board = TransferBoard()
@@ -75,6 +76,7 @@ internal class Transfers(
     files = files,
     folders = folders,
     api = FileApi(tailnetGuard, timing.limits),
+    artist = artist,
     alarm = alarm,
     wifi = wifi,
     meetHub = ::meetHub,
