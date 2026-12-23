@@ -67,13 +67,16 @@ export function createPatience({ alarm, signal, onWaiting }: PatienceOptions): P
   };
 }
 
-type ShortPatienceOptions = Pick<PatienceOptions, 'alarm' | 'signal'>;
+type ShortPatienceOptions = Pick<PatienceOptions, 'alarm' | 'signal'> & {
+  readonly onProgress: () => void;
+};
 
-export function createShortPatience({ alarm, signal }: ShortPatienceOptions): Patience {
+export function createShortPatience({ alarm, signal, onProgress }: ShortPatienceOptions): Patience {
   let failures = 0;
   return {
     progressed: () => {
       failures = 0;
+      onProgress();
     },
     canWaitAfter: async () => {
       failures += 1;

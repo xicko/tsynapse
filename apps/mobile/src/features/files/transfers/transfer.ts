@@ -48,7 +48,7 @@ export type Phase =
   | { readonly name: 'queued' }
   | { readonly name: 'checking'; readonly bytes: number }
   | { readonly name: 'connecting' }
-  | { readonly name: 'moving' }
+  | { readonly name: 'moving'; readonly bytesPerSecond?: number | undefined }
   | { readonly name: 'waiting' }
   | { readonly name: 'paused' }
   | { readonly name: 'needs-file'; readonly problem?: string | undefined }
@@ -83,6 +83,11 @@ export function mayHaveArrived(record: UploadRecord): boolean {
 
 export function isSent({ record, phase }: Transfer): boolean {
   return record.kind === 'upload' && phase.name === 'finished';
+}
+
+export function mayTakeTheHub({ record, phase }: Transfer): boolean {
+  if (record.kind !== 'upload' || record.way !== 'direct') return false;
+  return phase.name === 'waiting' || phase.name === 'connecting';
 }
 
 export function isRunning({ phase }: Transfer): boolean {

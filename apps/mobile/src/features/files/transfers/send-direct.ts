@@ -1,4 +1,4 @@
-import { ApiError } from '@tsynapse/api';
+import { ApiError, type Introduction } from '@tsynapse/api';
 
 import { isUnreachable } from '@/hub/failure';
 import { fetchWithoutRedirectsWithin } from '@/hub/hub-fetch';
@@ -7,6 +7,7 @@ import { unwrap } from '@/hub/unwrap';
 import { throwIfAborted } from '../on-device/aborted';
 import { UnreadableFileError } from '../on-device/types';
 import { knownHash } from './check-source';
+import { createDirectHope } from './direct-hope';
 import { createShortPatience, untilAnswered, type Alarm } from './patience';
 import { FileNeededError } from './problems';
 import { sendChunks, type Reached } from './send-chunks';
@@ -18,20 +19,11 @@ const fetch = fetchWithoutRedirectsWithin(20_000);
 
 export type SendDirect = SendUpload & { readonly alarm: Alarm };
 
-async function sendToComputer(options: SendDirect, recipientId: string): Promise<boolean> {
-  const { api, source, signal, alarm, patience, record, save, show } = options;
+async function sendToComputer(options: SendDirect, introduction: Introduction): Promise<void> {
+  const { source, signal, alarm, patience, record, save, show } = options;
   const { sizeBytes } = record();
-  const sha256 = await knownHash(options, source);
-  const directKey = record().directKey ?? newId('request');
-  save({ directKey });
-
-  show({ name: 'connecting' });
-  const introduction = await untilAnswered(
-    () => introduce(api, record(), { recipientId, directKey, sha256 }, signal),
-    { signal, patience, isWorthRepeating: isUnreachable },
-  );
   const computer = computerApi(introduction);
-  const shortPatience = createShortPatience({ alarm, signal });
+  const shortPatience = createShortPatience({ alarm, signal, onProgress: patience.progressed });
   const askOnce = async (uploadId: string): Promise<Reached> => {
     const params = { path: { uploadId } };
     const reached = await unwrap(computer.GET('/uploads/{uploadId}', { params, signal }));
@@ -41,7 +33,7 @@ async function sendToComputer(options: SendDirect, recipientId: string): Promise
   const reached = await askOnce(introduction.uploadId);
   throwIfAborted(signal);
   save({ way: 'direct', doneBytes: reached.offset });
-  if (reached.offset >= sizeBytes) return true;
+  if (reached.offset >= sizeBytes) return;
   if (!source) throw new FileNeededError();
   show({ name: 'moving' });
   const chunks = {
@@ -59,18 +51,33 @@ async function sendToComputer(options: SendDirect, recipientId: string): Promise
     },
   };
   await sendChunks(chunks, reached);
-  return true;
 }
 
 export async function arrivesDirectly(options: SendDirect): Promise<boolean> {
-  const { recipientId, sizeBytes } = options.record();
+  const { api, source, signal, patience, record, save, show } = options;
+  const { recipientId, sizeBytes, way, doneBytes } = record();
   if (recipientId === undefined || sizeBytes === 0 || !mayReachComputers()) return false;
-  try {
-    return await sendToComputer(options, recipientId);
-  } catch (error) {
-    throwIfAborted(options.signal);
-    if (error instanceof UnreadableFileError || error instanceof FileNeededError) throw error;
-    return false;
+  const sha256 = await knownHash(options, source);
+  const directKey = record().directKey ?? newId('request');
+  save({ directKey });
+
+  const hope = createDirectHope(sizeBytes, way === 'direct' ? doneBytes : 0);
+  for (;;) {
+    try {
+      show({ name: 'connecting' });
+      const introduction = await untilAnswered(
+        () => introduce(api, record(), { recipientId, directKey, sha256 }, signal),
+        { signal, patience, isWorthRepeating: isUnreachable },
+      );
+      await sendToComputer(options, introduction);
+      return true;
+    } catch (error) {
+      throwIfAborted(signal);
+      if (error instanceof UnreadableFileError || error instanceof FileNeededError) throw error;
+      const reached = record().way === 'direct' ? record().doneBytes : 0;
+      if (!hope.isLeftAfter(error, reached)) return false;
+      if (!(await patience.canWaitAfter(error))) return false;
+    }
   }
 }
 

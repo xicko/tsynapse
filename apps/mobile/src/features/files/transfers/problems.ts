@@ -61,42 +61,52 @@ export function canContinueLater(error: unknown): boolean {
   return reportedOffset(error) !== undefined && statusOf(error) !== 507;
 }
 
+export const anotherFile = 'That is a different file.';
+
+export const unknownAnswer = 'The hub sent an answer this app does not understand.';
+
+export const stops = {
+  fileChanged: {
+    problem: 'This file changed or is gone since you chose it.',
+    remedy: 'choose',
+  },
+  unreadable: {
+    problem: 'This file cannot be read right now. Is the place where it lies connected?',
+    remedy: 'continue',
+  },
+  uploadGone: {
+    problem: 'The hub no longer has this upload. It keeps an unfinished one for a day.',
+    remedy: 'restart',
+  },
+  mismatch: {
+    problem: 'What arrived is not the same as the file, so the hub threw it away.',
+    remedy: 'restart',
+  },
+  hubFull: {
+    problem: 'The hub has no room for this file. Delete something there, then continue.',
+    remedy: 'continue',
+  },
+  fileGone: { problem: 'This file is no longer on the hub.', remedy: 'none' },
+  damaged: { problem: 'What arrived is damaged, so it was thrown away.', remedy: 'restart' },
+  phoneFull: {
+    problem: 'This phone has no room for the file. Free some space, then continue.',
+    remedy: 'continue',
+  },
+} as const satisfies Record<string, Stop>;
+
 export function uploadStop(error: unknown): Stop {
-  if (error instanceof UnreadableFileError) {
-    return { problem: 'This file changed or is gone since you chose it.', remedy: 'choose' };
-  }
-  if (isGone(error)) {
-    return {
-      problem:
-        'The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.',
-      remedy: 'restart',
-    };
-  }
-  if (isMismatch(error)) {
-    return {
-      problem: 'What arrived is not the same as the file, so the hub threw it away.',
-      remedy: 'restart',
-    };
-  }
-  if (statusOf(error) === 507) {
-    return {
-      problem: 'The hub has no room for this file. Delete something there, then continue.',
-      remedy: 'continue',
-    };
-  }
+  if (error instanceof UnreadableFileError) return stops.fileChanged;
+  if (isGone(error)) return stops.uploadGone;
+  if (isMismatch(error)) return stops.mismatch;
+  if (statusOf(error) === 507) return stops.hubFull;
   return { problem: failureMessage(error), remedy: 'continue' };
 }
 
 export function downloadStop(error: unknown): Stop {
-  if (isGone(error)) return { problem: 'This file is no longer on the hub.', remedy: 'none' };
+  if (isGone(error)) return stops.fileGone;
   if (error instanceof DamagedDownloadError || error instanceof UnreadableFileError) {
-    return { problem: 'What arrived is damaged, so it was thrown away.', remedy: 'restart' };
+    return stops.damaged;
   }
-  if (error instanceof FullDeviceError) {
-    return {
-      problem: 'This phone has no room for the file. Free some space, then continue.',
-      remedy: 'continue',
-    };
-  }
+  if (error instanceof FullDeviceError) return stops.phoneFull;
   return { problem: failureMessage(error), remedy: 'continue' };
 }

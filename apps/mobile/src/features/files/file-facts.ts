@@ -6,14 +6,22 @@ const aDay = 24 * 60 * 60_000;
 
 const sizeUnits = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 
-export function formatBytes(bytes: number): string {
+function sizeText(bytes: number, precision: number): string {
   let unit = 0;
   let amount = Math.max(0, bytes);
-  while (Math.round(amount * 100) / 100 >= 1024 && unit < sizeUnits.length - 1) {
+  while (Math.round(amount * precision) / precision >= 1024 && unit < sizeUnits.length - 1) {
     amount /= 1024;
     unit += 1;
   }
-  return `${Math.round(amount * 100) / 100} ${sizeUnits[unit] ?? 'B'}`;
+  return `${Math.round(amount * precision) / precision} ${sizeUnits[unit] ?? 'B'}`;
+}
+
+export function formatBytes(bytes: number): string {
+  return sizeText(bytes, 100);
+}
+
+export function formatSpeed(bytesPerSecond: number): string {
+  return `${sizeText(bytesPerSecond, 10)}/s`;
 }
 
 export function expiryOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number) {

@@ -1,6 +1,6 @@
 const shortest = 256 << 10;
 const first = 512 << 10;
-const longest = 4 << 20;
+const longest = 32 << 20;
 const wantedTime = 1_500;
 
 export type Pace = {

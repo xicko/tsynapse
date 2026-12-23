@@ -1,14 +1,14 @@
-import { FolderOpen, Pause, Play, RotateCcw, X } from '@tamagui/lucide-icons';
+import { FolderOpen, Pause, Play, RotateCcw, Server, X } from '@tamagui/lucide-icons';
 import { Button, Card, confirm, showToast } from '@tsynapse/ui';
-import { XStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
 import { chooseFiles } from '../on-device/sources';
 import { ProgressBar } from '../progress-bar';
 import { DownloadActions } from './download-actions';
-import { isRunning, isSent, type Remedy, type Transfer } from './transfer';
-import type { TransferEngine } from './transfer-engine';
-import { describeTransfer, shownPercent } from './transfer-text';
+import type { TransferEngine } from './engine';
+import { isRunning, isSent, mayTakeTheHub, type Remedy, type Transfer } from './transfer';
+import { describePace, describeTransfer, shownPercent } from './transfer-text';
 import { useTransferEngine } from './use-transfers';
 
 type TransferRowProps = {
@@ -51,6 +51,21 @@ async function chooseAgain(engine: TransferEngine, { record }: Transfer) {
 function remedyOf({ phase }: Transfer): Remedy {
   if (phase.name === 'needs-file') return 'choose';
   return phase.name === 'stopped' ? phase.remedy : 'none';
+}
+
+function HubButton({ transfer }: { readonly transfer: Transfer }) {
+  const engine = useTransferEngine();
+  const { id, name } = transfer.record;
+  if (!mayTakeTheHub(transfer)) return null;
+  return (
+    <Button
+      icon={Server}
+      aria-label={`Send ${name} through the hub`}
+      onPress={() => engine.takeTheHub(id)}
+    >
+      Send through the hub instead
+    </Button>
+  );
 }
 
 function RemedyButton({ transfer }: { readonly transfer: Transfer }) {
@@ -119,6 +134,7 @@ function PauseButton({ transfer }: { readonly transfer: Transfer }) {
 export function TransferRow({ transfer, now }: TransferRowProps) {
   const engine = useTransferEngine();
   const { record, phase } = transfer;
+  const pace = describePace(transfer, now);
   const showsProgress = phase.name !== 'finished' && phase.name !== 'stopped';
   return (
     <Card p="$3" gap="$3">
@@ -140,15 +156,23 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
         </XStack>
       </FileRow>
       {showsProgress ? (
-        <ProgressBar
-          label={`Progress of ${record.name}`}
-          percent={shownPercent(transfer)}
-          quiet={phase.name !== 'moving'}
-        />
+        <YStack gap="$2">
+          <ProgressBar
+            label={`Progress of ${record.name}`}
+            percent={shownPercent(transfer)}
+            quiet={phase.name !== 'moving'}
+          />
+          {pace ? (
+            <Text fontSize="$2" color="$textMuted">
+              {pace}
+            </Text>
+          ) : null}
+        </YStack>
       ) : null}
       {phase.name === 'finished' && record.kind === 'download' ? (
         <DownloadActions transfer={transfer} />
       ) : null}
+      <HubButton transfer={transfer} />
       <RemedyButton transfer={transfer} />
     </Card>
   );

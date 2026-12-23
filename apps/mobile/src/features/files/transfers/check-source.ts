@@ -1,5 +1,5 @@
 import type { UploadSource } from '../on-device/types';
-import { FileNeededError } from './problems';
+import { anotherFile, FileNeededError } from './problems';
 import type { Phase, UploadRecord } from './transfer';
 
 export type CheckSource = {
@@ -18,7 +18,7 @@ function hash({ signal, show }: CheckSource, source: UploadSource): Promise<stri
 export async function checkSameFile(options: CheckSource, source: UploadSource): Promise<void> {
   const { sha256 } = options.record();
   if (sha256 !== undefined && (await hash(options, source)) !== sha256) {
-    throw new FileNeededError('That is a different file.');
+    throw new FileNeededError(anotherFile);
   }
   options.save({ unchecked: undefined });
 }

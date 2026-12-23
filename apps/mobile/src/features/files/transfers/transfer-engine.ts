@@ -1,30 +1,40 @@
-import type { Api } from '@tsynapse/api';
-import { createStore, type StoreApi } from 'zustand/vanilla';
+import { createStore } from 'zustand/vanilla';
 
 import { downloadStore } from '../on-device/downloads';
 import { dropSource, dropUnknownSources, findSource } from '../on-device/sources';
 import { openTabClaims } from '../on-device/tab-claims';
-import { UnreadableFileError, type ChosenFile, type TabClaims } from '../on-device/types';
+import { UnreadableFileError, type TabClaims } from '../on-device/types';
 import { discardUpload } from './discard-upload';
+import { downloadIdOf, type EngineOptions, type TransferEngine } from './engine';
 import { fetchDownload } from './fetch-download';
 import { createAlarm, createPatience } from './patience';
-import { downloadStop, FileNeededError, isGone, isMismatch, uploadStop } from './problems';
+import {
+  anotherFile,
+  downloadStop,
+  FileNeededError,
+  isGone,
+  isMismatch,
+  uploadStop,
+} from './problems';
 import { forgetTransfer, savedTransfers, saveTransfer } from './saved-transfers';
 import { sendFile } from './send-file';
 import {
   isSent,
   mayHaveArrived,
+  mayTakeTheHub,
   newId,
   type DownloadRecord,
   type Phase,
-  type Recipient,
   type Transfer,
   type TransferRecord,
   type UploadRecord,
 } from './transfer';
+import { createSpeedometer, type Speedometer } from './speedometer';
 import { createTurns } from './turns';
 
-const atTheSameTime = 2;
+export type { TransferEngine } from './engine';
+
+const limits = { atOnce: 3, largeAtOnce: 2 };
 const forgottenAfter = 7 * 24 * 60 * 60 * 1_000;
 const fromTheStart = {
   uploadId: undefined,
@@ -34,41 +44,16 @@ const fromTheStart = {
   doneBytes: 0,
 } as const;
 
-export type DownloadableFile = Pick<
-  DownloadRecord,
-  'name' | 'mediaType' | 'sizeBytes' | 'sha256'
-> & { readonly id: string };
-
-type EngineOptions = {
-  readonly api: Api;
-  readonly hubUrl: string;
-  readonly onUploaded: (upload: UploadRecord) => void;
-  readonly onDownloaded: (name: string) => void;
-  readonly onTooLateToCancel: (name: string) => void;
-};
-
-export type TransferEngine = {
-  readonly store: StoreApi<{ readonly transfers: readonly Transfer[] }>;
-  readonly start: () => void;
-  readonly stop: () => void;
-  readonly wake: () => void;
-  readonly upload: (file: ChosenFile, keepSeconds?: number, recipient?: Recipient) => Promise<void>;
-  readonly download: (file: DownloadableFile) => void;
-  readonly pause: (transferId: string) => void;
-  readonly resume: (transferId: string) => void;
-  readonly choose: (transferId: string, file: ChosenFile) => Promise<void>;
-  readonly cancel: (transferId: string) => Promise<void>;
-};
-
 type Run = { readonly controller: AbortController; readonly ended: Promise<void> };
 
 type Job = {
+  readonly speedometer: Speedometer;
   transfer: Transfer;
   run?: Run;
 };
 
-export function downloadIdOf(fileId: string): string {
-  return `download-${fileId}`;
+function jobOf(record: TransferRecord): Job {
+  return { speedometer: createSpeedometer(), transfer: { record, phase: { name: 'queued' } } };
 }
 
 function isCancelled({ record }: Transfer): boolean {
@@ -82,7 +67,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
   }));
   const jobs = new Map<string, Job>();
   const alarm = createAlarm();
-  const turns = createTurns(atTheSameTime);
+  const turns = createTurns(limits);
   let claims: TabClaims | undefined;
   let tidied = false;
 
@@ -106,13 +91,18 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     publish();
   }
 
+  function withSpeed(job: Job, phase: Phase): Phase {
+    if (phase.name !== 'moving') return phase;
+    return { ...phase, bytesPerSecond: job.speedometer.reached(job.transfer.record.doneBytes) };
+  }
+
   function show(job: Job, phase: Phase) {
-    job.transfer = { ...job.transfer, phase };
+    job.transfer = { ...job.transfer, phase: withSpeed(job, phase) };
     if (isKnown(job)) publish();
   }
 
   function add(record: TransferRecord): Job {
-    const job: Job = { transfer: { record, phase: { name: 'queued' } } };
+    const job = jobOf(record);
     jobs.set(record.id, job);
     saveTransfer(record);
     publish();
@@ -212,7 +202,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         await runDiscard(job, record, signal);
         return;
       }
-      giveBack = await turns.take(signal);
+      giveBack = await turns.take(record.sizeBytes, signal);
       if (record.kind === 'upload') await runUpload(job, record, signal);
       else await runDownload(job, record, signal);
     } catch (error) {
@@ -275,7 +265,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     if (claims !== current) return;
     for (const record of savedButUnknown()) {
       if (!asked.includes(record.id) || held.has(record.id)) continue;
-      const job: Job = { transfer: { record, phase: { name: 'queued' } } };
+      const job = jobOf(record);
       jobs.set(record.id, job);
       restore(job);
     }
@@ -335,6 +325,13 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       if (job) run(job);
     },
 
+    takeTheHub: (transferId) => {
+      const job = shownJob(transferId);
+      if (!job || !mayTakeTheHub(job.transfer)) return;
+      save(job, { way: 'hub', doneBytes: 0 });
+      run(job);
+    },
+
     choose: async (transferId, file) => {
       const job = shownJob(transferId);
       const record = job?.transfer.record;
@@ -345,7 +342,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       const continues = mayHaveArrived(record);
       if (continues && file.sizeBytes !== record.sizeBytes) {
         file.discard();
-        show(job, { name: 'needs-file', problem: 'That is a different file.' });
+        show(job, { name: 'needs-file', problem: anotherFile });
         return;
       }
       if (continues) save(job, { unchecked: true });

@@ -166,6 +166,54 @@ describe('a computer that can be reached', () => {
   });
 });
 
+describe('a connection that is away for a while', () => {
+  async function loseAfterTwoChunks() {
+    computer.beforeAppend = ({ headers }) => {
+      if (headers.get('upload-offset') !== '20000') return undefined;
+      computer.beforeAppend = () => undefined;
+      computer.address.reachable = false;
+      hub.reachable = false;
+      throw new TypeError('Network request failed');
+    };
+    const started = await send();
+    await until(inPhase(started.engine, 'waiting'));
+    return started;
+  }
+
+  test('does not send a file over the hub that was on its straight way', async () => {
+    const { engine } = await loseAfterTwoChunks();
+    await settle(20 * 60_000);
+    expect(textOf(engine)).toMatch(/^Waiting for the connection to desk at 19.53 KB/);
+    computer.address.reachable = true;
+    hub.reachable = true;
+    engine.wake();
+    await until(inPhase(engine, 'finished'));
+    expectOnlyStraight();
+    expect(computer.chunks.slice(-3)).toEqual([20_000, 30_000, 40_000]);
+    expect(new Set(computer.keys).size).toBe(1);
+  });
+
+  test('waits up to ten minutes for a computer that has a part of the file', async () => {
+    const { engine } = await loseAfterTwoChunks();
+    hub.reachable = true;
+    computer.beforeIntroduction = () => problem(503);
+    engine.wake();
+    await settle(9 * 60_000);
+    expect(files.uploads.size).toBe(0);
+    await until(inPhase(engine, 'finished'));
+    expectThroughTheHub(engine);
+  });
+
+  test('takes the hub at once when the owner says so', async () => {
+    const { engine } = await loseAfterTwoChunks();
+    hub.reachable = true;
+    computer.beforeIntroduction = () => problem(503);
+    engine.takeTheHub(onlyTransfer(engine).record.id);
+    await until(inPhase(engine, 'finished'), 5_000);
+    expectThroughTheHub(engine);
+  });
+});
+
 describe('a computer that cannot be reached', () => {
   test.each([
     ['the hub cannot introduce it', () => (computer.beforeIntroduction = () => problem(503))],

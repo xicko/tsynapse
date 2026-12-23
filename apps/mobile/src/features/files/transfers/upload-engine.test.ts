@@ -94,22 +94,22 @@ describe('sending a file', () => {
     expect(files.onlyUpload().wanted.expiresAt).toBeUndefined();
   });
 
-  test('sends two files at a time and the third one after them', async () => {
+  test('sends three files at a time and the fourth one after them', async () => {
     const gate = createGate();
     files.beforeCreate = async () => {
       await gate.pass();
       return undefined;
     };
     const { engine } = startEngine(hub);
-    for (const name of ['one', 'two', 'three']) {
+    for (const name of ['one', 'two', 'three', 'four']) {
       await engine.upload(await pickFile(name, contentOf(100)));
     }
     await settle(500);
-    expect(hub.countOf('post', '/uploads')).toBe(2);
+    expect(hub.countOf('post', '/uploads')).toBe(3);
     expect(engine.store.getState().transfers.at(-1)?.phase.name).toBe('queued');
     gate.open();
     await until(() => engine.store.getState().transfers.length === 0);
-    expect(hub.countOf('post', '/uploads')).toBe(3);
+    expect(hub.countOf('post', '/uploads')).toBe(4);
   });
 });
 

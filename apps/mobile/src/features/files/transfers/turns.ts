@@ -1,42 +1,60 @@
 import { throwIfAborted } from '../on-device/aborted';
 
+const large = 32 << 20;
+
 export type Turns = {
-  readonly take: (signal: AbortSignal) => Promise<() => void>;
+  readonly take: (sizeBytes: number, signal: AbortSignal) => Promise<() => void>;
 };
 
-export function createTurns(limit: number): Turns {
-  const waiting: (() => void)[] = [];
-  let taken = 0;
+type Limits = { readonly atOnce: number; readonly largeAtOnce: number };
 
-  function giveBack() {
-    const next = waiting.shift();
-    if (next) next();
-    else taken -= 1;
+type Waiting = { readonly isLarge: boolean; readonly proceed: () => void };
+
+export function createTurns({ atOnce, largeAtOnce }: Limits): Turns {
+  let waiting: readonly Waiting[] = [];
+  let taken = 0;
+  let takenByLarge = 0;
+
+  const fits = (isLarge: boolean) => taken < atOnce && (!isLarge || takenByLarge < largeAtOnce);
+
+  function begin(isLarge: boolean): () => void {
+    taken += 1;
+    if (isLarge) takenByLarge += 1;
+    return () => {
+      taken -= 1;
+      if (isLarge) takenByLarge -= 1;
+      const next = waiting.find((one) => !one.isLarge && fits(false)) ?? waiting[0];
+      if (next && fits(next.isLarge)) next.proceed();
+    };
   }
 
-  async function handedOver(signal: AbortSignal): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      const proceed = () => {
+  async function handedOver(isLarge: boolean, signal: AbortSignal): Promise<() => void> {
+    return new Promise<() => void>((resolve, reject) => {
+      const forget = () => {
+        waiting = waiting.filter((one) => one !== turn);
         signal.removeEventListener('abort', leave);
-        resolve();
       };
       const leave = () => {
-        waiting.splice(waiting.indexOf(proceed), 1);
+        forget();
         reject(new DOMException('The transfer was stopped.', 'AbortError'));
       };
-      waiting.push(proceed);
+      const turn: Waiting = {
+        isLarge,
+        proceed: () => {
+          forget();
+          resolve(begin(isLarge));
+        },
+      };
+      waiting = [...waiting, turn];
       signal.addEventListener('abort', leave, { once: true });
     });
-    if (signal.aborted) giveBack();
-    throwIfAborted(signal);
   }
 
   return {
-    take: async (signal) => {
+    take: async (sizeBytes, signal) => {
       throwIfAborted(signal);
-      if (taken < limit) taken += 1;
-      else await handedOver(signal);
-      return giveBack;
+      const isLarge = sizeBytes > large;
+      return fits(isLarge) ? begin(isLarge) : handedOver(isLarge, signal);
     },
   };
 }

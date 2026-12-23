@@ -1,16 +1,15 @@
 import { createPace } from './pace';
 
 const smallest = 256 << 10;
-const largest = 4 << 20;
 
 test('grows on a fast connection and stops at the largest piece', () => {
   const pace = createPace();
-  const sizes = Array.from({ length: 6 }, () => {
+  const sizes = Array.from({ length: 9 }, () => {
     const size = pace.next(Infinity);
     pace.took(size, 10);
     return size;
   });
-  expect(sizes).toEqual([512 << 10, 1 << 20, 2 << 20, largest, largest, largest]);
+  expect(sizes).toEqual([0.5, 1, 2, 4, 8, 16, 32, 32, 32].map((size) => size * 2 ** 20));
 });
 
 test('shrinks on a slow connection, but not below the smallest piece', () => {

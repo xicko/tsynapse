@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { spanUntil } from '@/time/format-time';
 
-import { formatBytes, percentOf } from '../file-facts';
+import { formatBytes, formatSpeed, percentOf } from '../file-facts';
 import type { Transfer, TransferRecord, UploadRecord } from './transfer';
 
 function progressOf({ doneBytes, sizeBytes }: TransferRecord): string {
@@ -17,6 +17,11 @@ function keptUntil(record: TransferRecord, now: number): string {
 
 function recipientOf(record: TransferRecord): string {
   return (record.kind === 'upload' && record.recipientName) || 'the computer';
+}
+
+function awaitedBy(record: TransferRecord): string {
+  const isDirect = record.kind === 'upload' && record.way === 'direct';
+  return isDirect ? `the connection to ${recipientOf(record)}` : 'the hub';
 }
 
 function describeMovement(record: TransferRecord): string {
@@ -45,7 +50,7 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
     case 'moving':
       return `${describeMovement(record)}, ${progressOf(record)}`;
     case 'waiting':
-      return `Waiting for the hub at ${progressOf(record)}. It goes on by itself.`;
+      return `Waiting for ${awaitedBy(record)} at ${progressOf(record)}. It goes on by itself.`;
     case 'paused':
       return `Paused at ${progressOf(record)}.${keptUntil(record, now)}`;
     case 'needs-file': {
@@ -59,6 +64,14 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
     case 'finished':
       return uploading ? describeArrival(record) : 'Downloaded to this device';
   }
+}
+
+export function describePace({ record, phase }: Transfer, now: number): string | undefined {
+  if (phase.name !== 'moving') return undefined;
+  if (!phase.bytesPerSecond) return 'Measuring the speed';
+  const seconds = (record.sizeBytes - record.doneBytes) / phase.bytesPerSecond;
+  const ready = new Date(now + seconds * 1_000).toISOString();
+  return `${formatSpeed(phase.bytesPerSecond)}, ${spanUntil(ready, now)} left`;
 }
 
 export function shownPercent({ record, phase }: Transfer): number {

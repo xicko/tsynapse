@@ -11,6 +11,7 @@ import { DamagedDownloadError, ShortPieceError } from './problems';
 import type { DownloadRecord, Phase } from './transfer';
 
 const pieceLimit = 60_000;
+const largestPiece = 4 << 20;
 
 type FetchDownload = {
   readonly api: Api;
@@ -51,7 +52,7 @@ export async function fetchDownload(options: FetchDownload): Promise<void> {
   }
 
   async function receive(): Promise<void> {
-    const pace = createPace();
+    const pace = createPace(largestPiece);
     let offset = store.received(id);
     if (offset > sizeBytes) {
       store.drop(id);
