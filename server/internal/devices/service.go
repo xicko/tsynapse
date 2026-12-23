@@ -93,6 +93,10 @@ func (s *Service) find(ctx context.Context, deviceID string) (store.GetDeviceRow
 
 func toCoreDevice(row store.GetDeviceRow) core.Device {
 	config := toConfig(row)
+	var batteryAt time.Time
+	if row.BatteryMeasuredAt != nil {
+		batteryAt = *row.BatteryMeasuredAt
+	}
 	return core.Device{
 		ID:            row.Device.ID,
 		Name:          row.Device.Name,
@@ -102,6 +106,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Address:       mainAddress(row.Device.Addresses),
 		Online:        row.Device.Online,
 		BatterySync:   config.BatterySyncEnabled,
+		BatteryAt:     batteryAt,
 		AlertsEnabled: config.AlertsEnabled,
 		ADBPort:       usedADBPort(row),
 		ADBGuessed:    row.AdbPort == nil && row.FoundAdbSource != nil && *row.FoundAdbSource == foundByHub,

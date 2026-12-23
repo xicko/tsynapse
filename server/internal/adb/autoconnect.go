@@ -32,6 +32,13 @@ var (
 )
 
 func (s *Service) Run(ctx context.Context) error {
+	group, ctx := errgroup.WithContext(ctx)
+	group.Go(func() error { return s.followPhones(ctx) })
+	group.Go(func() error { return s.followBatteries(ctx) })
+	return group.Wait()
+}
+
+func (s *Service) followPhones(ctx context.Context) error {
 	source, followed := s.dependencies.Events.(eventSource)
 	if !followed {
 		return errNoSubscriptions

@@ -151,8 +151,14 @@ func (n *Nodes) Open(context.Context, string, string, any) (*nodelink.Stream, er
 type Devices struct {
 	Items []core.Device
 
-	mutex    sync.Mutex
-	machines map[string]ReportedMachine
+	mutex     sync.Mutex
+	machines  map[string]ReportedMachine
+	batteries []ReportedBattery
+}
+
+type ReportedBattery struct {
+	nodelink.BatteryReport
+	DeviceID string
 }
 
 type ReportedMachine struct {
@@ -173,8 +179,17 @@ func (d *Devices) List(context.Context) ([]core.Device, error) {
 	return d.Items, nil
 }
 
-func (d *Devices) ReportBattery(context.Context, string, nodelink.BatteryReport) error {
+func (d *Devices) ReportBattery(_ context.Context, deviceID string, report nodelink.BatteryReport) error {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.batteries = append(d.batteries, ReportedBattery{BatteryReport: report, DeviceID: deviceID})
 	return nil
+}
+
+func (d *Devices) Batteries() []ReportedBattery {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return slices.Clone(d.batteries)
 }
 
 func (d *Devices) ReportMachine(_ context.Context, deviceID string, machine nodelink.Machine, appVersion string) error {

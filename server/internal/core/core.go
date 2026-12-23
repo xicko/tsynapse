@@ -58,6 +58,7 @@ type Device struct {
 	Address       netip.Addr
 	Online        bool
 	BatterySync   bool
+	BatteryAt     time.Time
 	AlertsEnabled bool
 	ADBPort       int
 	ADBGuessed    bool
