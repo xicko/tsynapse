@@ -28,14 +28,15 @@ func (q *Queries) ClaimName(ctx context.Context, arg ClaimNameParams) (string, e
 }
 
 const connectNode = `-- name: ConnectNode :exec
-INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at)
-VALUES ($1, $2, $3, $4, $5, $6, now())
+INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, connected_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, now())
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     version = excluded.version,
     os = excluded.os,
     arch = excluded.arch,
     capabilities = excluded.capabilities,
+    unavailable = excluded.unavailable,
     connected_at = now(),
     disconnected_at = NULL
 `
@@ -47,6 +48,7 @@ type ConnectNodeParams struct {
 	Os           string
 	Arch         string
 	Capabilities []string
+	Unavailable  []byte
 }
 
 func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error {
@@ -57,6 +59,7 @@ func (q *Queries) ConnectNode(ctx context.Context, arg ConnectNodeParams) error 
 		arg.Os,
 		arg.Arch,
 		arg.Capabilities,
+		arg.Unavailable,
 	)
 	return err
 }
@@ -109,7 +112,7 @@ func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, 
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at FROM nodes ORDER BY name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable FROM nodes ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -130,6 +133,7 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.Capabilities,
 			&i.ConnectedAt,
 			&i.DisconnectedAt,
+			&i.Unavailable,
 		); err != nil {
 			return nil, err
 		}
@@ -163,4 +167,19 @@ func (q *Queries) ListOpenNodeIDs(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const storeOffer = `-- name: StoreOffer :exec
+UPDATE nodes SET capabilities = $1, unavailable = $2 WHERE id = $3
+`
+
+type StoreOfferParams struct {
+	Capabilities []string
+	Unavailable  []byte
+	ID           string
+}
+
+func (q *Queries) StoreOffer(ctx context.Context, arg StoreOfferParams) error {
+	_, err := q.db.Exec(ctx, storeOffer, arg.Capabilities, arg.Unavailable, arg.ID)
+	return err
 }

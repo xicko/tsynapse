@@ -17,4 +17,5 @@ type Node struct {
 	Capabilities   []string
 	ConnectedAt    time.Time
 	DisconnectedAt *time.Time
+	Unavailable    []byte
 }

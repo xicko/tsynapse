@@ -18,7 +18,7 @@ import (
 
 const (
 	storeTimeout = 5 * time.Second
-	helloLimit   = 4 << 10
+	helloLimit   = 16 << 10
 )
 
 type session struct {
@@ -27,6 +27,7 @@ type session struct {
 	peer     *nodelink.Peer
 	greeting sync.Mutex
 	link     atomic.Pointer[nodelink.Link]
+	node     candidate
 }
 
 func (s *session) hello(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -62,6 +63,41 @@ func readHello(body json.RawMessage) (nodelink.Hello, error) {
 	return hello, nil
 }
 
+func (s *session) offer(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var offered nodelink.Offer
+	if len(body) > helloLimit || json.Unmarshal(body, &offered) != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the offer is not valid")
+	}
+	release, err := s.service.turns.take(ctx, s.caller.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	link := s.link.Load()
+	if link == nil || !s.service.registry.Holds(link) {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "an offer needs a hello before it")
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	defer cancel()
+	lacks, err := json.Marshal(lacking(offered))
+	if err != nil {
+		return nil, err
+	}
+	err = s.service.queries.StoreOffer(ctx, store.StoreOfferParams{
+		ID:           s.caller.DeviceID,
+		Capabilities: converted[string](recognized(offered.Capabilities)),
+		Unavailable:  lacks,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store what a node offers: %w", err)
+	}
+	reached := s.service.trust.judge(s.node, offered.Capabilities)
+	link.Use(reached.used)
+	s.report("a node offers something else", offered, reached)
+	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: s.caller.DeviceID})
+	return struct{}{}, nil
+}
+
 func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 	node := candidate{id: s.caller.DeviceID, name: strings.ToLower(s.caller.DeviceName)}
 	if slices.Contains(s.service.trust.names(), node.name) {
@@ -71,34 +107,41 @@ func (s *session) join(ctx context.Context, hello nodelink.Hello) error {
 		}
 		node.nameHolder = holder
 	}
-	err := s.service.queries.ConnectNode(ctx, store.ConnectNodeParams{
+	s.node = node
+	offered := nodelink.Offer{Capabilities: hello.Capabilities, Unavailable: hello.Unavailable}
+	lacks, err := json.Marshal(lacking(offered))
+	if err != nil {
+		return err
+	}
+	err = s.service.queries.ConnectNode(ctx, store.ConnectNodeParams{
 		ID:           s.caller.DeviceID,
 		Name:         s.caller.DeviceName,
 		Version:      hello.Version,
 		Os:           hello.OS,
 		Arch:         hello.Arch,
 		Capabilities: converted[string](recognized(hello.Capabilities)),
+		Unavailable:  lacks,
 	})
 	if err != nil {
 		return fmt.Errorf("store the node: %w", err)
 	}
 	reached := s.service.trust.judge(node, hello.Capabilities)
 	s.link.Store(s.service.registry.Add(node.id, reached.used, s.peer))
-	s.report(hello, reached)
+	s.report("node linked", offered, reached, "version", hello.Version)
 	s.service.dependencies.Events.Publish(events.NodeUpdated, events.NodeData{NodeID: node.id})
 	return nil
 }
 
-func (s *session) report(hello nodelink.Hello, reached verdict) {
-	logger := s.service.dependencies.Logger.With("node", s.caller.DeviceID, "name", s.caller.DeviceName)
-	logger.Info("node linked", "version", hello.Version, "capabilities", reached.used)
+func (s *session) report(news string, offered nodelink.Offer, reached verdict, details ...any) {
+	logger := s.service.dependencies.Logger.With("node", s.caller.DeviceID, "name", s.caller.DeviceName).With(details...)
+	logger.Info(news, "capabilities", reached.used)
 	for _, withheld := range reached.withheld {
 		logger.Warn("a capability of a node is not in use", "capability", withheld.Capability, "reason", withheld.Reason)
 	}
-	if slices.ContainsFunc(hello.Capabilities, func(capability nodelink.Capability) bool {
+	if slices.ContainsFunc(offered.Capabilities, func(capability nodelink.Capability) bool {
 		return !slices.Contains(knownCapabilities, capability)
 	}) {
-		logger.Warn("a node offers a capability that this hub does not know", "version", hello.Version)
+		logger.Warn("a node offers a capability that this hub does not know")
 	}
 }
 

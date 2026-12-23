@@ -31,6 +31,11 @@ func openRoots(configured []string) ([]string, error) {
 	return roots, nil
 }
 
+func isFolder(root string) bool {
+	_, err := node.RealDirectory(root)
+	return err == nil
+}
+
 func allowedDirectory(roots []string, directory string) (string, error) {
 	resolved, err := node.RealDirectory(directory)
 	if err != nil {

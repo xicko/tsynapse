@@ -49,6 +49,10 @@ func (e *Executor) Available(context.Context) error {
 	return nil
 }
 
+func (e *Executor) Check(ctx context.Context) error {
+	return e.Available(ctx)
+}
+
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodADBDevices: e.devices,

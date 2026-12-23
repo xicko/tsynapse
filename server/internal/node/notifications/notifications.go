@@ -71,11 +71,11 @@ func (e *Executor) Available(context.Context) error {
 	folder, err := e.folder()
 	if err != nil {
 		e.logger.Warn("notifications that wait for the hub are only in memory", "error", err)
-		return e.missing
+		return node.Final(e.missing)
 	}
 	if e.missing != nil {
 		e.reportLeft((&spool{folder: folder}).removeIfOld(wallClock()))
-		return e.missing
+		return node.Final(e.missing)
 	}
 	e.outbox.keepIn(folder)
 	return nil

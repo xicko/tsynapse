@@ -27,6 +27,11 @@ const (
 	defaultIdleLimit = 30 * time.Minute
 )
 
+var (
+	errNoAgent  = errors.New("no coding agent is installed")
+	errNoFolder = errors.New("no folder where agents may work can be opened")
+)
+
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)
 
 type Executor struct {
@@ -74,14 +79,37 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(e.providers, func(provider provider) bool {
-		_, err := e.locate(provider.name())
-		return err == nil
-	}) {
-		return errors.New("no coding agent is installed")
+	if !e.hasProvider() {
+		return errNoAgent
 	}
 	e.roots = roots
 	return e.recover()
+}
+
+func (e *Executor) Check(context.Context) error {
+	if e.isBusy() {
+		return nil
+	}
+	if !e.hasProvider() {
+		return errNoAgent
+	}
+	if !slices.ContainsFunc(e.roots, isFolder) {
+		return errNoFolder
+	}
+	return nil
+}
+
+func (e *Executor) isBusy() bool {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	return len(e.sessions)+len(e.boxes) > 0
+}
+
+func (e *Executor) hasProvider() bool {
+	return slices.ContainsFunc(e.providers, func(provider provider) bool {
+		_, err := e.locate(provider.name())
+		return err == nil
+	})
 }
 
 func (e *Executor) recover() error {
@@ -99,26 +127,38 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return fmt.Errorf("open the folder for agent events: %w", err)
 	}
-	e.state = state
-	left, err := leftSessions(e.state)
+	boxes, err := e.openLeft(state)
 	if err != nil {
-		return err
+		for _, box := range boxes {
+			box.close()
+		}
+		return errors.Join(err, state.Close())
+	}
+	e.state, e.boxes = state, boxes
+	return nil
+}
+
+func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
+	boxes := map[string]*outbox{}
+	left, err := leftSessions(state)
+	if err != nil {
+		return boxes, err
 	}
 	for _, sessionID := range left {
-		processes := roster{folder: e.state, sessionID: sessionID, logger: e.logger}
+		processes := roster{folder: state, sessionID: sessionID, logger: e.logger}
 		killLeftovers(sessionID, processes.load())
 		processes.save(nil)
-		box, err := openOutbox(e.state, sessionID, e.tell, e.logger)
+		box, err := openOutbox(state, sessionID, e.tell, e.logger)
 		if err != nil {
-			return err
+			return boxes, err
 		}
 		if box.isEmpty() {
 			box.remove()
 			continue
 		}
-		e.boxes[sessionID] = box
+		boxes[sessionID] = box
 	}
-	return nil
+	return boxes, nil
 }
 
 func (e *Executor) tell() {

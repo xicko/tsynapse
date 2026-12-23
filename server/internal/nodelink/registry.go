@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 type Registry struct {
@@ -15,12 +16,21 @@ type Registry struct {
 
 type Link struct {
 	NodeID       string
-	capabilities []Capability
+	capabilities atomic.Pointer[[]Capability]
 	peer         *Peer
 }
 
+func (l *Link) Use(capabilities []Capability) {
+	used := slices.Clone(capabilities)
+	l.capabilities.Store(&used)
+}
+
+func (l *Link) uses(capability Capability) bool {
+	return slices.Contains(*l.capabilities.Load(), capability)
+}
+
 func (l *Link) Covers(method string) bool {
-	return slices.Contains(l.capabilities, capabilityOf(method))
+	return l.uses(capabilityOf(method))
 }
 
 func capabilityOf(method string) Capability {
@@ -33,7 +43,8 @@ func NewRegistry() *Registry {
 }
 
 func (r *Registry) Add(nodeID string, capabilities []Capability, peer *Peer) *Link {
-	link := &Link{NodeID: nodeID, capabilities: slices.Clone(capabilities), peer: peer}
+	link := &Link{NodeID: nodeID, peer: peer}
+	link.Use(capabilities)
 	r.mutex.Lock()
 	previous := r.links[nodeID]
 	r.links[nodeID] = link
@@ -71,7 +82,7 @@ func (r *Registry) WithCapability(capability Capability) []string {
 	defer r.mutex.RUnlock()
 	var nodeIDs []string
 	for nodeID, link := range r.links {
-		if slices.Contains(link.capabilities, capability) {
+		if link.uses(capability) {
 			nodeIDs = append(nodeIDs, nodeID)
 		}
 	}

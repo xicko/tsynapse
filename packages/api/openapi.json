@@ -1506,6 +1506,13 @@
           "os": {
             "type": "string"
           },
+          "unavailableCapabilities": {
+            "description": "What the owner of the node allowed and the node cannot do now. A node of an older version does not say it",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableCapability"
+            },
+            "type": "array"
+          },
           "version": {
             "type": "string"
           },
@@ -2216,6 +2223,32 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "UnavailableCapability": {
+        "additionalProperties": false,
+        "properties": {
+          "capability": {
+            "enum": [
+              "battery",
+              "wake",
+              "adb",
+              "terminal",
+              "agent",
+              "files",
+              "notifications"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "What the node said about it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capability",
+          "reason"
         ],
         "type": "object"
       },

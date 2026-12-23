@@ -120,6 +120,11 @@ type testNode struct {
 
 func (h *harness) dial(caller identity.Caller) *testNode {
 	h.t.Helper()
+	return h.dialWith(caller, nil)
+}
+
+func (h *harness) dialWith(caller identity.Caller, handlers map[string]nodelink.Handler) *testNode {
+	h.t.Helper()
 	h.callers.Store(caller.DeviceID, caller)
 	connection, _, err := websocket.Dial(h.t.Context(), h.url+"/nodes/link", &websocket.DialOptions{
 		HTTPHeader: http.Header{"Test-Caller": {caller.DeviceID}},
@@ -127,7 +132,7 @@ func (h *harness) dial(caller identity.Caller) *testNode {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	peer := nodelink.NewPeer(connection, "n", nil, slog.New(slog.DiscardHandler))
+	peer := nodelink.NewPeer(connection, "n", handlers, slog.New(slog.DiscardHandler))
 	ctx, cancel := context.WithCancel(h.t.Context())
 	finished := make(chan struct{})
 	go func() {

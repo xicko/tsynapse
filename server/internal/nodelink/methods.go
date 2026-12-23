@@ -19,6 +19,7 @@ const (
 
 const (
 	MethodHello         = "node.hello"
+	MethodOffer         = "node.offer"
 	MethodBatteryReport = "battery.report"
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
@@ -52,6 +53,18 @@ type Hello struct {
 	OS           string       `json:"os"`
 	Arch         string       `json:"arch"`
 	Capabilities []Capability `json:"capabilities"`
+
+	Unavailable []Unavailable `json:"unavailable,omitempty"`
+}
+
+type Offer struct {
+	Capabilities []Capability  `json:"capabilities"`
+	Unavailable  []Unavailable `json:"unavailable,omitempty"`
+}
+
+type Unavailable struct {
+	Capability Capability `json:"capability"`
+	Reason     string     `json:"reason"`
 }
 
 type BatteryReport struct {

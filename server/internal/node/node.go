@@ -7,19 +7,14 @@ import (
 	"log/slog"
 	"maps"
 	"net/url"
-	"runtime"
 	"slices"
 	"sync"
-	"time"
 
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/version"
 )
-
-const helloTimeout = 10 * time.Second
 
 type Caller interface {
 	Call(ctx context.Context, method string, parameters, result any) error
@@ -32,22 +27,12 @@ type Executor interface {
 	Run(ctx context.Context, hub Caller) error
 }
 
-type watcher interface {
-	Watch(ctx context.Context)
-}
-
-type closer interface {
-	Close()
-}
-
-type optional interface {
-	SwitchedOff()
-}
-
 type Node struct {
-	hub       dialer
-	executors []Executor
-	logger    *slog.Logger
+	hub    dialer
+	offers []*offer
+	checks []*check
+	news   chan struct{}
+	logger *slog.Logger
 }
 
 func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
@@ -57,48 +42,48 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	}
 	node := &Node{
 		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: NewTailnet(settings)},
+		news:   make(chan struct{}, 1),
 		logger: logger,
 	}
 	for _, executor := range executors {
-		if !slices.Contains(settings.Capabilities, string(executor.Capability())) {
-			if unwanted, cares := executor.(optional); cares {
-				unwanted.SwitchedOff()
-			}
-			continue
+		if slices.Contains(settings.Capabilities, string(executor.Capability())) {
+			node.offers = append(node.offers, newOffer(executor, logger, node.tell))
+		} else if unwanted, cares := executor.(optional); cares {
+			unwanted.SwitchedOff()
 		}
-		if err := executor.Available(ctx); err != nil {
-			logger.Warn("a capability is off", "capability", executor.Capability(), "reason", err)
-			continue
-		}
-		node.executors = append(node.executors, executor)
+	}
+	for _, offer := range node.offers {
+		node.checks = append(node.checks, offer.check(ctx))
+	}
+	for _, check := range node.checks {
+		<-check.decided
 	}
 	return node, nil
 }
 
+func (n *Node) tell() {
+	select {
+	case n.news <- struct{}{}:
+	default:
+	}
+}
+
 func (n *Node) Run(ctx context.Context) error {
-	watching := n.watch(ctx)
+	var watching sync.WaitGroup
+	for index, offer := range n.offers {
+		go offer.follow(ctx, n.checks[index])
+		watching.Go(func() { offer.watch(ctx) })
+	}
 	defer watching.Wait()
 	defer n.close()
 	KeepLinked(ctx, n.logger, n.connect)
 	return nil
 }
 
-func (n *Node) watch(ctx context.Context) *sync.WaitGroup {
-	var group sync.WaitGroup
-	for _, executor := range n.executors {
-		if running, watches := executor.(watcher); watches {
-			group.Go(func() { running.Watch(ctx) })
-		}
-	}
-	return &group
-}
-
 func (n *Node) close() {
 	var group sync.WaitGroup
-	for _, executor := range n.executors {
-		if running, holds := executor.(closer); holds {
-			group.Go(running.Close)
-		}
+	for _, offer := range n.offers {
+		group.Go(offer.close)
 	}
 	group.Wait()
 }
@@ -110,26 +95,18 @@ func (n *Node) connect(ctx context.Context) error {
 	}
 	hub := &link{device: device}
 	handlers := map[string]nodelink.Handler{}
-	hello := nodelink.Hello{Version: version.Current(), OS: runtime.GOOS, Arch: runtime.GOARCH, Capabilities: []nodelink.Capability{}}
-	for _, executor := range n.executors {
-		hello.Capabilities = append(hello.Capabilities, executor.Capability())
-		maps.Copy(handlers, executor.Handlers(hub))
+	for _, offer := range n.offers {
+		maps.Copy(handlers, offer.handlers(hub))
 	}
 	hub.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error { return hub.peer.Run(ctx) })
 	group.Go(func() error {
-		greeting, cancel := context.WithTimeout(ctx, helloTimeout)
-		defer cancel()
-		if err := hub.Call(greeting, nodelink.MethodHello, hello, nil); err != nil {
-			return fmt.Errorf("greet the hub: %w", err)
-		}
-		ReportLinked(n.logger, device, hello.Capabilities)
-		for _, executor := range n.executors {
-			group.Go(func() error { return executor.Run(ctx, hub) })
-		}
-		return nil
+		announced := &announcer{node: n, hub: hub, run: func(offer *offer) {
+			group.Go(func() error { return offer.executor.Run(ctx, hub) })
+		}}
+		return announced.keep(ctx)
 	})
 	return group.Wait()
 }

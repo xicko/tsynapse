@@ -2,16 +2,20 @@
 SELECT * FROM nodes ORDER BY name;
 
 -- name: ConnectNode :exec
-INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at)
-VALUES ($1, $2, $3, $4, $5, $6, now())
+INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, connected_at)
+VALUES (@id, @name, @version, @os, @arch, @capabilities, @unavailable, now())
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     version = excluded.version,
     os = excluded.os,
     arch = excluded.arch,
     capabilities = excluded.capabilities,
+    unavailable = excluded.unavailable,
     connected_at = now(),
     disconnected_at = NULL;
+
+-- name: StoreOffer :exec
+UPDATE nodes SET capabilities = @capabilities, unavailable = @unavailable WHERE id = @id;
 
 -- name: DisconnectNode :exec
 UPDATE nodes SET disconnected_at = now() WHERE id = $1;

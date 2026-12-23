@@ -1432,6 +1432,8 @@ export interface components {
       readonly id: string;
       readonly name: string;
       readonly os: string;
+      /** @description What the owner of the node allowed and the node cannot do now. A node of an older version does not say it */
+      readonly unavailableCapabilities?: readonly components['schemas']['UnavailableCapability'][];
       readonly version: string;
       /** @description What the node offers and the hub does not use */
       readonly withheldCapabilities: readonly components['schemas']['WithheldCapability'][];
@@ -1646,6 +1648,13 @@ export interface components {
     readonly TerminalList: {
       readonly items: readonly components['schemas']['Terminal'][];
     };
+    readonly UnavailableCapability: {
+      /** @enum {string} */
+      readonly capability:
+        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications';
+      /** @description What the node said about it */
+      readonly reason: string;
+    };
     readonly UnlockDeviceInputBody: {
       readonly pin: string;
     };
@@ -1784,6 +1793,7 @@ export type Settings = components['schemas']['Settings'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalList = components['schemas']['TerminalList'];
+export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];

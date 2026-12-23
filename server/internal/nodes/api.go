@@ -19,17 +19,18 @@ import (
 const tag = "nodes"
 
 type Node struct {
-	ID             string               `json:"id" doc:"The same as the device id"`
-	Name           string               `json:"name"`
-	DisplayName    string               `json:"displayName" doc:"The first label of the MagicDNS name"`
-	Version        string               `json:"version"`
-	OS             string               `json:"os"`
-	Arch           string               `json:"arch"`
-	Capabilities   []string             `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications" doc:"What the hub uses this node for"`
-	Withheld       []WithheldCapability `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
-	Connected      bool                 `json:"connected"`
-	ConnectedAt    time.Time            `json:"connectedAt"`
-	DisconnectedAt *time.Time           `json:"disconnectedAt,omitempty"`
+	ID             string                  `json:"id" doc:"The same as the device id"`
+	Name           string                  `json:"name"`
+	DisplayName    string                  `json:"displayName" doc:"The first label of the MagicDNS name"`
+	Version        string                  `json:"version"`
+	OS             string                  `json:"os"`
+	Arch           string                  `json:"arch"`
+	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications" doc:"What the hub uses this node for"`
+	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
+	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
+	Connected      bool                    `json:"connected"`
+	ConnectedAt    time.Time               `json:"connectedAt"`
+	DisconnectedAt *time.Time              `json:"disconnectedAt,omitempty"`
 }
 
 type WithheldCapability struct {
@@ -64,7 +65,10 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	for _, row := range rows {
 		name := strings.ToLower(row.Name)
 		listed := candidate{id: row.ID, name: name, nameHolder: holders[name]}
-		node := toNode(row, s.trust.judge(listed, converted[nodelink.Capability](row.Capabilities)))
+		node, err := toNode(row, s.trust.judge(listed, converted[nodelink.Capability](row.Capabilities)))
+		if err != nil {
+			return nil, err
+		}
 		node.Connected = slices.Contains(linked, row.ID)
 		items = append(items, node)
 	}
@@ -83,7 +87,11 @@ func connectedFirst(left, right Node) int {
 	}
 }
 
-func toNode(row store.Node, reached verdict) Node {
+func toNode(row store.Node, reached verdict) (Node, error) {
+	lacks, err := storedLacks(row.Unavailable)
+	if err != nil {
+		return Node{}, fmt.Errorf("read what a node cannot do: %w", err)
+	}
 	return Node{
 		ID:             row.ID,
 		Name:           row.Name,
@@ -93,7 +101,8 @@ func toNode(row store.Node, reached verdict) Node {
 		Arch:           row.Arch,
 		Capabilities:   converted[string](reached.used),
 		Withheld:       reached.withheld,
+		Unavailable:    lacks,
 		ConnectedAt:    row.ConnectedAt,
 		DisconnectedAt: row.DisconnectedAt,
-	}
+	}, nil
 }

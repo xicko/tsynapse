@@ -90,7 +90,7 @@ func (s *Service) accept(response http.ResponseWriter, request *http.Request) {
 }
 
 func (s *Service) handlers(session *session) map[string]nodelink.Handler {
-	handlers := map[string]nodelink.Handler{nodelink.MethodHello: session.hello}
+	handlers := map[string]nodelink.Handler{nodelink.MethodHello: session.hello, nodelink.MethodOffer: session.offer}
 	for _, module := range s.modules {
 		for method, handle := range module.LinkHandlers(session.caller.DeviceID) {
 			handlers[method] = session.guarded(method, handle)

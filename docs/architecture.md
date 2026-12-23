@@ -81,7 +81,15 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - When not a single byte arrived for 20 seconds, a side tests the link with the request `link.test`. No side serves that method, so the answer is the error `unknown_method`. The link ends when nothing arrives within 10 seconds after the request was written.
 - A terminal must not lose output, so both sides of `terminal.open` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
+The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
+
+**What a computer can do comes and goes by itself.**
+
+- The node looks at everything its owner allowed: when it starts, then after 2, 4 and up to 60 seconds. A disk that is mounted late or a tool that is installed later is found within a minute. The first look is the one that sets things up. Later ones only look for a program or a folder, and what works is not set up again.
+- What worked goes off after two failed looks, and agents never while one runs. An update that replaces a program for a moment changes nothing.
+- A look that takes more than 5 seconds does not hold up the link. macOS can ask on the screen before it lets a program open a folder, and nobody may be there to answer.
+- `unavailable` in both messages names what the owner allowed and does not work, with the reason. `GET /nodes` returns it as `unavailableCapabilities`, and the apps show it.
+- A new offer changes the open link, so no terminal ends. The hub judges [trust](security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
 
 ## Mirrored notifications
 
