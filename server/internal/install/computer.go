@@ -43,7 +43,7 @@ type Computer struct {
 	searchPath string
 	executable string
 	run        runner
-	device     func(ctx context.Context) (string, error)
+	device     func(ctx context.Context, socket string) (string, error)
 	discard    func(path string) error
 	patience   time.Duration
 }
@@ -134,8 +134,9 @@ func newCommand(ctx context.Context, path string, arguments []string) *exec.Cmd 
 	return command
 }
 
-func ownDevice(ctx context.Context) (string, error) {
-	status, err := (&local.Client{}).StatusWithoutPeers(ctx)
+func ownDevice(ctx context.Context, socket string) (string, error) {
+	tailscale := &local.Client{Socket: socket, UseSocketOnly: socket != ""}
+	status, err := tailscale.StatusWithoutPeers(ctx)
 	if err != nil {
 		return "", fmt.Errorf("ask tailscale about this computer: %w", err)
 	}

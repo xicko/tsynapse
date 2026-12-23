@@ -51,7 +51,7 @@ func newMachine(t *testing.T, system string) *machine {
 		searchPath: "/opt/tools/bin:/usr/bin",
 		executable: filepath.Join(t.TempDir(), "downloaded"),
 		run:        fake.answer,
-		device:     func(context.Context) (string, error) { return laptopDevice, nil },
+		device:     func(context.Context, string) (string, error) { return laptopDevice, nil },
 		discard:    os.Remove,
 		patience:   5 * time.Second,
 	}

@@ -1,0 +1,98 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+)
+
+func useSettings(t *testing.T, settings config.Hub) {
+	t.Helper()
+	t.Setenv("TSYN_ENV", string(settings.Environment))
+	t.Setenv("TSYN_LISTEN", settings.Listen)
+	t.Setenv("TSYN_DATABASE_URL", settings.DatabaseURL)
+	t.Setenv("TSYN_FILES_DIR", settings.FilesDir)
+}
+
+func emptyHub(t *testing.T) config.Hub {
+	t.Helper()
+	pool := databasetest.New(t)
+	settings := hubSettings(t, pool.Config().ConnString(), t.TempDir())
+	if _, err := pool.Exec(t.Context(), "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+		t.Fatal(err)
+	}
+	pool.Close()
+	return settings
+}
+
+func upload(t *testing.T, address, content string) string {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{"name": "letter.txt", "sizeBytes": len(content)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	answer := call(t, http.MethodPost, address+"/api/v1/uploads", string(body), map[string]string{"Content-Type": "application/json"})
+	if err := json.Unmarshal(answer, &created); err != nil {
+		t.Fatal(err)
+	}
+	call(t, http.MethodPatch, address+"/api/v1/uploads/"+created.ID, content, map[string]string{
+		"Content-Type":  "application/offset+octet-stream",
+		"Upload-Offset": "0",
+	})
+	return created.ID
+}
+
+func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
+	const letter = "the content of a file"
+	old := emptyHub(t)
+	address, stop := startHub(t, old)
+	file := upload(t, address, letter)
+	call(t, http.MethodPost, address+"/api/v1/notes", `{"body":"a note"}`, map[string]string{"Content-Type": "application/json"})
+
+	var saved bytes.Buffer
+	useSettings(t, old)
+	if err := run(t.Context(), []string{"backup"}, strings.NewReader(""), &saved); err != nil {
+		t.Fatalf("save a hub that runs: %v", err)
+	}
+	stop()
+
+	replacement := emptyHub(t)
+	useSettings(t, replacement)
+	if err := run(t.Context(), []string{"restore"}, bytes.NewReader(saved.Bytes()), io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	useSettings(t, replacement)
+	if err := run(t.Context(), []string{"restore"}, bytes.NewReader(saved.Bytes()), io.Discard); err == nil || !strings.Contains(err.Error(), "--replace") {
+		t.Errorf("a second restore without --replace = %v", err)
+	}
+
+	address, _ = startHub(t, replacement)
+	if content := call(t, http.MethodGet, address+"/api/v1/files/"+file+"/content", "", nil); string(content) != letter {
+		t.Errorf("the file has %q", content)
+	}
+	if notes := call(t, http.MethodGet, address+"/api/v1/notes", "", nil); !strings.Contains(string(notes), "a note") {
+		t.Errorf("notes = %s", notes)
+	}
+}
+
+func TestHealthSaysWhetherTheHubAnswers(t *testing.T) {
+	settings := emptyHub(t)
+	useSettings(t, settings)
+	if err := run(t.Context(), []string{"health"}, strings.NewReader(""), io.Discard); err == nil {
+		t.Error("a hub that does not run is healthy")
+	}
+	startHub(t, settings)
+	useSettings(t, settings)
+	if err := run(t.Context(), []string{"health"}, strings.NewReader(""), io.Discard); err != nil {
+		t.Error(err)
+	}
+}

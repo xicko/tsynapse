@@ -112,7 +112,7 @@ func (c Computer) confirmLink(ctx context.Context, settings config.Node, started
 }
 
 func (c Computer) explainTrust(ctx context.Context, settings config.Node, seen progress, say reporter) {
-	device, err := c.device(ctx)
+	device, err := c.device(ctx, settings.TailscaleSocket)
 	if err != nil || device == "" {
 		return
 	}
