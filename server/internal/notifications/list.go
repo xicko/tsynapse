@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
 )
 
@@ -111,6 +112,8 @@ func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, er
 	if deleted == 0 {
 		return nil, huma.Error404NotFound("the notification does not exist")
 	}
+	s.events.Publish(events.NotificationDeleted, events.NotificationData{NotificationID: id.String()})
+	s.push.Withdraw(pushKey(id))
 	return nil, nil
 }
 

@@ -34,7 +34,7 @@ func TestAWrongSettingStopsTheHub(t *testing.T) {
 		"unknown proto": {config.Hub{NtfyURL: "ftp://ntfy.example.com", NtfyTopic: "alerts"}, "TSYN_NTFY_URL"},
 	} {
 		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
-		err := New(core.Dependencies{Config: testCase.settings}).Run(ctx)
+		err := New(core.Dependencies{Config: testCase.settings, Now: time.Now}).Run(ctx)
 		cancel()
 		if err == nil || !strings.Contains(err.Error(), testCase.want) || strings.Contains(err.Error(), "secret-content") {
 			t.Errorf("%s: Run() = %v, want it to name %s", name, err, testCase.want)
@@ -61,7 +61,7 @@ func TestFindsTheKeyInTheFolderForCredentials(t *testing.T) {
 	find := func(settings config.Hub) string {
 		log.Reset()
 		settings.CredentialsDir = cmp.Or(settings.CredentialsDir, folder)
-		return New(core.Dependencies{Config: settings, Logger: slog.New(slog.NewTextHandler(&log, nil))}).dependencies.Config.FCMCredentialsFile
+		return New(core.Dependencies{Config: settings, Now: time.Now, Logger: slog.New(slog.NewTextHandler(&log, nil))}).dependencies.Config.FCMCredentialsFile
 	}
 	put("notes.json", writeFile(t, "secret-content"))
 	put("person.json", fake.credentials(t, map[string]string{"type": "authorized_user"}))

@@ -13,18 +13,26 @@ private const val PUSHED = 0
 private const val MOST_SHOWN = 40
 private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
+private const val SENT_AT = "tsynapse.sent-at"
 private const val LOST_MESSAGES = "lost-messages"
 
 internal class MessageShade(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
 
   fun show(message: PushedMessage) {
-    if (!mayNotify(context)) return
+    if (!mayNotify(context) || RecentWithdrawals.covers(message)) return
     Channels.create(context)
     val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
     val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
     makeRoom(others.filter { it.id == PUSHED })
     notifications.notify(message.key, PUSHED, draw(message, repeated))
+  }
+
+  fun takeBack(withdrawal: Withdrawal) {
+    RecentWithdrawals.remember(withdrawal)
+    notifications.activeNotifications
+      .filter { it.id == PUSHED && it.tag in withdrawal.keys && withdrawal.covers(it.notification.sentAt) }
+      .forEach { notifications.cancel(it.tag, it.id) }
   }
 
   fun tellAboutLostMessages() = show(
@@ -49,6 +57,9 @@ internal class MessageShade(private val context: Context) {
   private val Notification.givesWay: Boolean
     get() = extras.getBoolean(GIVES_WAY)
 
+  private val Notification.sentAt: Long
+    get() = extras.getLong(SENT_AT)
+
   private fun draw(message: PushedMessage, repeated: Boolean): Notification {
     val builder = NotificationCompat.Builder(context, message.channel)
       .setSmallIcon(R.drawable.tsynapse_notification)
@@ -65,6 +76,7 @@ internal class MessageShade(private val context: Context) {
     message.endsIn?.let { builder.setTimeoutAfter(it) }
     builder.extras.putString(ID, message.id)
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
+    builder.extras.putLong(SENT_AT, message.sentAt)
     return builder.build()
   }
 

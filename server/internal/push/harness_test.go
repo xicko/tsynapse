@@ -22,6 +22,7 @@ var quickPace = pace{
 	timeout:      5 * time.Second,
 	lastOrders:   20 * time.Millisecond,
 	drain:        5 * time.Second,
+	withdrawals:  10 * time.Millisecond,
 }
 
 type harness struct {

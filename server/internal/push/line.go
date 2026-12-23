@@ -42,6 +42,12 @@ func (l *line) replace(added message) bool {
 	return false
 }
 
+func (l *line) remove(keys []string) {
+	isUnwanted := func(waiting message) bool { return slices.Contains(keys, waiting.Key) }
+	l.first = slices.DeleteFunc(l.first, isUnwanted)
+	l.yielding = slices.DeleteFunc(l.yielding, isUnwanted)
+}
+
 func (l *line) putBack(tried message, behind bool) {
 	if _, index := l.find(tried.Key); index >= 0 {
 		return

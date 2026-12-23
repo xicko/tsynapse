@@ -15,6 +15,7 @@ internal data class PushedMessage(
   val period: Pair<Long, Long>? = null,
   val endsIn: Long? = null,
   val messageId: String? = null,
+  val sentAt: Long = 0,
   val data: Map<String, String> = emptyMap(),
 )
 
@@ -28,6 +29,7 @@ internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
     channel = Channels.forMessage(shown.channelId),
     happenedAt = shown.eventTime,
     messageId = message.messageId,
+    sentAt = message.sentTime,
     data = message.data,
   )
 }
@@ -50,6 +52,7 @@ private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
     period = if (since != null && until != null) since to until else null,
     endsIn = data["endsIn"]?.toLongOrNull()?.let { life -> (life - onTheWay).takeIf { it > 0 } ?: life },
     messageId = message.messageId,
+    sentAt = message.sentTime,
     data = data,
   )
 }

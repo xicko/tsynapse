@@ -210,8 +210,21 @@ func (d *Devices) Machine(deviceID string) (ReportedMachine, bool) {
 }
 
 type Push struct {
-	mutex    sync.Mutex
-	messages []core.Message
+	mutex     sync.Mutex
+	messages  []core.Message
+	withdrawn []string
+}
+
+func (p *Push) Withdraw(keys ...string) {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	p.withdrawn = append(p.withdrawn, keys...)
+}
+
+func (p *Push) Withdrawn() []string {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Clone(p.withdrawn)
 }
 
 func (p *Push) Send(_ context.Context, message core.Message) error {

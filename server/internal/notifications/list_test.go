@@ -3,12 +3,14 @@ package notifications
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 )
 
 func TestListPagesWhileNotificationsArrive(t *testing.T) {
@@ -170,6 +172,12 @@ func TestDeleteNotification(t *testing.T) {
 	coretest.WantStatus(t, response.Code, http.StatusNoContent)
 	if page := list(t, api, nil); len(page.Items) != 1 || page.Items[0].ID != kept.NotificationID {
 		t.Fatalf("listed %+v", page.Items)
+	}
+	if published := h.Events.Published(); published[len(published)-1] != events.NotificationDeleted {
+		t.Fatalf("other pages hear %v", published)
+	}
+	if taken := h.Push.Withdrawn(); !slices.Equal(taken, []string{pushKey(uuid.MustParse(removed.NotificationID))}) {
+		t.Fatalf("the phones forget %v", taken)
 	}
 	coretest.WantStatus(t, api.Delete("/notifications/"+removed.NotificationID).Code, http.StatusNotFound)
 	coretest.WantStatus(t, api.Delete("/notifications/"+uuid.NewString()).Code, http.StatusNotFound)

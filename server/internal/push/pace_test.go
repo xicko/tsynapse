@@ -68,7 +68,7 @@ func TestQuotaWithoutRetryAfterWaitsAMinute(t *testing.T) {
 }
 
 func waitingCourier(stopping <-chan struct{}) *courier {
-	return newCourier(context.Background(), nil, slog.New(slog.DiscardHandler), time.Now, defaultPace, stopping)
+	return newCourier(context.Background(), nil, slog.New(slog.DiscardHandler), time.Now, defaultPace, newLedger(time.Now), stopping)
 }
 
 func soon(key string) message {

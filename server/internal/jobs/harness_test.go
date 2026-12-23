@@ -65,6 +65,8 @@ func (p *pushes) Send(ctx context.Context, message core.Message) error {
 	return nil
 }
 
+func (*pushes) Withdraw(...string) {}
+
 func (p *pushes) failWith(err error) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()

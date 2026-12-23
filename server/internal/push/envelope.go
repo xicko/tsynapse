@@ -48,6 +48,7 @@ type fcmNotification struct {
 type fcmAndroid struct {
 	Priority     string                  `json:"priority"`
 	TimeToLive   string                  `json:"ttl"`
+	CollapseKey  string                  `json:"collapse_key,omitempty"`
 	Notification *fcmAndroidNotification `json:"notification,omitempty"`
 }
 
@@ -112,6 +113,12 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 		data[endsInKey] = strconv.FormatInt(max(outgoing.EndsAt.Sub(now), time.Second).Milliseconds(), 10)
 	}
 	return fcmMessage{Token: token, Data: data, Android: newFCMAndroid(outgoing, now)}
+}
+
+func newFCMWithdrawal(token string, outgoing message, now time.Time) fcmMessage {
+	android := newFCMAndroid(outgoing, now)
+	android.CollapseKey = withdrawalCategory
+	return fcmMessage{Token: token, Data: outgoing.Data, Android: android}
 }
 
 func newFCMAndroid(outgoing message, now time.Time) fcmAndroid {

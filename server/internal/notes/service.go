@@ -98,7 +98,12 @@ func (s *Service) remove(ctx context.Context, id uuid.UUID) (bool, error) {
 		return false, nil
 	}
 	s.events.Publish(events.NoteDeleted, events.NoteData{NoteID: id.String()})
+	s.push.Withdraw(pushKey(id))
 	return true, nil
+}
+
+func pushKey(id uuid.UUID) string {
+	return "note:" + id.String()
 }
 
 func pushMessage(note store.Note, sender string) core.Message {
@@ -106,7 +111,7 @@ func pushMessage(note store.Note, sender string) core.Message {
 		Title:           sender,
 		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
 		Category:        pushCategory,
-		Key:             "note:" + note.ID.String(),
+		Key:             pushKey(note.ID),
 		Urgent:          true,
 		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},
 		ExcludeDeviceID: note.DeviceID,

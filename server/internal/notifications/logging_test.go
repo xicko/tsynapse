@@ -20,6 +20,8 @@ func (refusingPush) Send(context.Context, core.Message) error {
 	return errors.New("the queue is full")
 }
 
+func (refusingPush) Withdraw(...string) {}
+
 func TestAFailedPushIsExplained(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

@@ -35,14 +35,19 @@ type courier struct {
 	shelf    *shelf
 	mirrored *rate.Limiter
 
+	withdrawals *withdrawals
+
 	mutex sync.Mutex
 	left  []leftMessage
 }
 
-func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
+func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
 	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare("")}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
+	})
+	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, func(deviceID string, outgoing message) {
+		made.enqueue(target{provider: providerFCM, deviceID: deviceID}, outgoing)
 	})
 	return made
 }
@@ -85,6 +90,9 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		if !found {
 			return
 		}
+		if !c.mayBegin(key, next) {
+			continue
+		}
 		next.attempts++
 		err := send(next)
 		if err == nil {
@@ -107,6 +115,10 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		}
 		c.lanes.putBack(key, next, c.pace.stepsAside(next, err))
 	}
+}
+
+func (c *courier) mayBegin(key target, next message) bool {
+	return next.isWithdrawal() || c.withdrawals.ledger.begin(key.deviceID, next.Key)
 }
 
 func (c *courier) leave(key target, outgoing message, err error) {
@@ -165,9 +177,15 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 		return errNoToken
 	}
 	token := current[0].Token
-	if current[0].Accepts == acceptsData {
+	drawsItself := current[0].Accepts == acceptsData
+	switch {
+	case outgoing.isWithdrawal() && drawsItself:
+		err = c.fcm.send(ctx, newFCMWithdrawal(token, outgoing, c.now()))
+	case outgoing.isWithdrawal():
+		return nil
+	case drawsItself:
 		err = c.sendData(ctx, deviceID, token, outgoing)
-	} else {
+	default:
 		err = c.fcm.send(ctx, newFCMMessage(token, outgoing, c.now()))
 	}
 	var refused *failure

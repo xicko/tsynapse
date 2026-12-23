@@ -32,6 +32,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [nodeKeys.list, remoteKeys.connections, agentKeys.providers, terminalKeys.list];
     case 'notification.created':
       return [notificationKeys.lists, notificationKeys.senders];
+    case 'notification.deleted':
+      return [notificationKeys.lists, notificationKeys.detail(event.data.notificationId)];
     case 'note.created':
     case 'note.deleted':
       return [noteKeys.list];
@@ -60,6 +62,11 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
 export function forgetDeleted(queryClient: QueryClient, event: HubEvent): void {
   if (event.type === 'note.deleted') {
     queryClient.setQueriesData({ queryKey: noteKeys.list }, withoutItem(event.data.noteId));
+  } else if (event.type === 'notification.deleted') {
+    queryClient.setQueriesData(
+      { queryKey: notificationKeys.lists },
+      withoutItem(event.data.notificationId),
+    );
   } else if (event.type === 'file.deleted') {
     queryClient.setQueriesData({ queryKey: fileKeys.lists }, withoutItem(event.data.fileId));
   }

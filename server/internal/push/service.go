@@ -33,14 +33,20 @@ type message struct {
 	attempts int
 }
 
+func (m message) isWithdrawal() bool {
+	return m.Category == withdrawalCategory
+}
+
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
 	pace         pace
 	fcmAddress   string
 	arrived      chan struct{}
+	ledger       *ledger
 	mutex        sync.Mutex
 	waiting      line
+	withdrawn    []string
 	stopped      bool
 }
 
@@ -56,6 +62,7 @@ func New(dependencies core.Dependencies) *Service {
 		pace:         defaultPace,
 		fcmAddress:   fcmAddress,
 		arrived:      make(chan struct{}, 1),
+		ledger:       newLedger(dependencies.Now),
 	}
 }
 
@@ -85,6 +92,7 @@ func (s *Service) Send(_ context.Context, outgoing core.Message) error {
 	if s.stopped {
 		return errStopped
 	}
+	s.ledger.expect(outgoing.Key)
 	pushedOut, accepted := s.waiting.add(message{Message: outgoing, id: id.String()})
 	for _, left := range pushedOut {
 		logDropped(s.dependencies.Logger, target{}, left, errPushedOut)
@@ -121,6 +129,7 @@ func (s *Service) Run(ctx context.Context) error {
 	s.goOn(work, courier)
 	waitsForStore := false
 	for accepting.Err() == nil {
+		courier.withdraw(work, s.takeWithdrawn())
 		next, found := s.next()
 		if !found {
 			select {
@@ -143,11 +152,13 @@ func (s *Service) Run(ctx context.Context) error {
 		waitsForStore = err != nil
 	}
 	s.stop()
+	courier.withdraw(work, s.takeWithdrawn())
 	for next, found := s.next(); found; next, found = s.next() {
 		if err := s.dispatchInTime(work, courier, next); err != nil {
 			courier.leave(everyone, next, err)
 		}
 	}
+	courier.withdrawals.gatherer.End()
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil
@@ -197,7 +208,7 @@ func (s *Service) configured() bool {
 func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*courier, error) {
 	settings := s.dependencies.Config
 	client := newClient(s.pace.timeout)
-	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, stopping)
+	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
 	if settings.FCMCredentialsFile != "" {
 		sender, err := openFCM(work, client, s.fcmAddress, settings.FCMCredentialsFile)
 		if err != nil {

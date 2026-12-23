@@ -29,6 +29,7 @@ class PushServiceTest {
   @Before
   fun allow() {
     Channels.create(context)
+    RecentWithdrawals.forgetAll()
     shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
   }
 
@@ -126,6 +127,13 @@ class PushServiceTest {
     )
   }
 
+  private fun withdrawal(vararg keys: String, sentAt: Long) = RemoteMessage(
+    Bundle().apply {
+      putLong("google.sent_time", sentAt)
+      putString("withdrawn", keys.joinToString(" "))
+    }
+  )
+
   private fun posted(key: String) = notifications.activeNotifications.single { it.tag == key }.notification
 
   @Test
@@ -185,6 +193,34 @@ class PushServiceTest {
     )
     val period = posted("catch-up:1").extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
     assertTrue(period, period.any { it.isDigit() } && period.contains('–'))
+  }
+
+  @Test
+  fun `what was answered elsewhere goes away and stays away`() {
+    val now = System.currentTimeMillis()
+    listOf("approval:1", "note:1", "note:2").forEach { service.onMessageReceived(data(it, sentAt = now)) }
+    service.onMessageReceived(withdrawal("approval:1", "note:1", "note:3", sentAt = now + 5))
+    assertEquals(listOf("note:2"), notifications.activeNotifications.map { it.tag })
+
+    service.onMessageReceived(data("note:3", sentAt = now + 1))
+    assertEquals("a message that Google delivers after its withdrawal", 1, notifications.activeNotifications.size)
+  }
+
+  @Test
+  fun `a newer message with the same key stays`() {
+    val now = System.currentTimeMillis()
+    service.onMessageReceived(data("device:1", sentAt = now + 10))
+    service.onMessageReceived(withdrawal("device:1", sentAt = now))
+    service.onMessageReceived(data("device:1", "body" to "newest", sentAt = now + 20))
+    assertEquals("newest", posted("device:1").extras.getString(Notification.EXTRA_TEXT))
+  }
+
+  @Test
+  fun `a notice of the app itself is not a message`() {
+    service.onMessageReceived(data("transfers"))
+    notifications.notify("transfers", 7, posted("transfers"))
+    service.onMessageReceived(withdrawal("transfers", sentAt = System.currentTimeMillis() + 1_000))
+    assertEquals(7, notifications.activeNotifications.single().id)
   }
 
   @Test

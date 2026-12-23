@@ -89,6 +89,7 @@ type Message struct {
 
 type Push interface {
 	Send(ctx context.Context, message Message) error
+	Withdraw(keys ...string)
 }
 
 type SettingsValues struct {

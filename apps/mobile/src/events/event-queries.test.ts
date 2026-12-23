@@ -23,6 +23,7 @@ const everyKey = {
   deviceNames: agentKeys.deviceNames,
   connections: remoteKeys.connections,
   notifications: notificationKeys.list({ deviceId: 'a' }),
+  notification: notificationKeys.detail('a'),
   senders: notificationKeys.senders,
   rules: notificationKeys.rules,
   notes: noteKeys.list,
@@ -53,6 +54,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'devices.synced': ['devices', 'device', 'otherDevice'],
   'node.updated': ['nodes', 'connections', 'providers', 'terminals'],
   'notification.created': ['notifications', 'senders'],
+  'notification.deleted': ['notifications', 'notification'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
   'job.updated': ['jobs', 'job', 'jobRuns'],
@@ -104,6 +106,7 @@ const pages: Pages = {
 
 test.each([
   ['note.deleted', noteKeys.list],
+  ['notification.deleted', notificationKeys.list({ deviceId: 'a' })],
   ['file.deleted', fileKeys.list('photo')],
 ] as const)('%s takes the item out of the loaded pages', (type, queryKey) => {
   const queryClient = new QueryClient();

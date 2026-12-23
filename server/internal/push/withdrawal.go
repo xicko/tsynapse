@@ -1,0 +1,124 @@
+package push
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/time/rate"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/gathering"
+	"github.com/xicko/tsynapse/server/internal/push/store"
+)
+
+const (
+	withdrawalCategory = "withdrawal"
+	withdrawnKey       = "withdrawn"
+
+	longestWithdrawal   = 5 * time.Minute
+	withdrawalsAtOnce   = 10
+	betweenWithdrawals  = 4 * time.Minute
+	withdrawalUsefulFor = rememberWithdrawnFor
+	withdrawnSeparator  = " "
+)
+
+type withdrawals struct {
+	ledger   *ledger
+	settle   time.Duration
+	now      func() time.Time
+	gatherer *gathering.Gatherer[struct{}]
+
+	mutex sync.Mutex
+	paces map[string]*rate.Limiter
+}
+
+func newWithdrawals(ledger *ledger, settle time.Duration, now func() time.Time, send func(deviceID string, outgoing message)) *withdrawals {
+	made := &withdrawals{ledger: ledger, settle: settle, now: now, paces: map[string]*rate.Limiter{}}
+	made.gatherer = gathering.New(gathering.Pace{Longest: longestWithdrawal}, func(deviceID string, _ *struct{}) {
+		made.paceOf(deviceID).AllowN(made.now(), 1)
+		if outgoing, isNeeded := made.compose(deviceID); isNeeded {
+			send(deviceID, outgoing)
+		}
+	})
+	return made
+}
+
+func (w *withdrawals) from(deviceID string, keys []string) {
+	w.ledger.take(deviceID, keys)
+	w.gatherer.Add(deviceID, func(*struct{}) time.Duration {
+		missing := 1 - w.paceOf(deviceID).TokensAt(w.now())
+		return max(w.settle, time.Duration(missing*float64(betweenWithdrawals)))
+	})
+}
+
+func (w *withdrawals) compose(deviceID string) (message, bool) {
+	keys := w.ledger.takenFrom(deviceID)
+	id, err := uuid.NewV7()
+	if err != nil || len(keys) == 0 {
+		return message{}, false
+	}
+	return message{id: id.String(), Message: core.Message{
+		Category:  withdrawalCategory,
+		Key:       withdrawalCategory,
+		GivesWay:  true,
+		ExpiresAt: w.now().Add(withdrawalUsefulFor),
+		Data:      map[string]string{withdrawnKey: strings.Join(keys, withdrawnSeparator)},
+	}}, true
+}
+
+func (w *withdrawals) paceOf(deviceID string) *rate.Limiter {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	if w.paces[deviceID] == nil {
+		w.paces[deviceID] = rate.NewLimiter(rate.Every(betweenWithdrawals), withdrawalsAtOnce)
+	}
+	return w.paces[deviceID]
+}
+
+func (s *Service) Withdraw(keys ...string) {
+	keys = slices.DeleteFunc(slices.Clone(keys), func(key string) bool {
+		return key == "" || strings.Contains(key, withdrawnSeparator)
+	})
+	if len(keys) == 0 || !s.configured() {
+		return
+	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.stopped {
+		return
+	}
+	s.ledger.withdraw(keys)
+	s.waiting.remove(keys)
+	s.withdrawn = append(s.withdrawn, keys...)
+	signal(s.arrived)
+}
+
+func (s *Service) takeWithdrawn() []string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	keys := s.withdrawn
+	s.withdrawn = nil
+	return keys
+}
+
+func (c *courier) withdraw(ctx context.Context, keys []string) {
+	holders, unknown := c.withdrawals.ledger.holdersOf(keys)
+	if len(unknown) > 0 && c.fcm != nil {
+		registered, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM})
+		if err != nil {
+			c.logger.Warn("some push messages stay on the phones after they were answered", "count", len(unknown), "error", err)
+		}
+		for _, row := range registered {
+			if row.Accepts == acceptsData {
+				holders[row.DeviceID] = append(holders[row.DeviceID], unknown...)
+			}
+		}
+	}
+	for deviceID, held := range holders {
+		c.withdrawals.from(deviceID, held)
+	}
+}

@@ -58,6 +58,8 @@ func (f pushFunc) Send(ctx context.Context, message core.Message) error {
 	return f(ctx, message)
 }
 
+func (pushFunc) Withdraw(...string) {}
+
 type logBuffer struct {
 	mutex sync.Mutex
 	text  bytes.Buffer

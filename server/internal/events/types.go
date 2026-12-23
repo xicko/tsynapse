@@ -9,6 +9,7 @@ const (
 	DevicesSynced        Type = "devices.synced"
 	NodeUpdated          Type = "node.updated"
 	NotificationCreated  Type = "notification.created"
+	NotificationDeleted  Type = "notification.deleted"
 	NoteCreated          Type = "note.created"
 	NoteDeleted          Type = "note.deleted"
 	JobUpdated           Type = "job.updated"
@@ -33,7 +34,7 @@ type NodeData struct {
 
 type NotificationData struct {
 	NotificationID string `json:"notificationId"`
-	DeviceID       string `json:"deviceId"`
+	DeviceID       string `json:"deviceId,omitempty"`
 }
 
 type NoteData struct {

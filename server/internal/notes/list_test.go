@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -88,6 +89,9 @@ func TestDeleteRemovesAndPublishesOnce(t *testing.T) {
 	group.Wait()
 	if deleted.Load() != 1 || missing.Load() != 7 {
 		t.Fatalf("%d requests deleted the note and %d missed it", deleted.Load(), missing.Load())
+	}
+	if taken := h.push.Withdrawn(); !slices.Equal(taken, []string{"note:" + gone.ID}) {
+		t.Fatalf("the phones forget %v", taken)
 	}
 
 	if items := list(t, fromPhone, "").Items; len(items) != 1 || items[0] != kept {

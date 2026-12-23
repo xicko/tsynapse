@@ -25,12 +25,16 @@ func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, a
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:   computer + " waits for your answer: " + asked.Tool,
-			Key:    "approval:" + asked.ID.String(),
+			Key:    approvalKey(asked),
 			Urgent: true,
 			EndsAt: s.expiryOf(asked),
 			Data:   map[string]string{"sessionId": session.ID.String(), "approvalId": asked.ID.String()},
 		}
 	})
+}
+
+func approvalKey(approval store.AgentApproval) string {
+	return "approval:" + approval.ID.String()
 }
 
 func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {

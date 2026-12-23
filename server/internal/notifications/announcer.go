@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -162,13 +163,17 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		Title:           core.CallerName(ctx, a.devices, sender) + ": " + app,
 		Body:            shortened(strings.TrimSpace(item.content.Title+"\n"+item.content.Body), pushTextLimit),
 		Category:        pushCategory,
-		Key:             "notification:" + item.id.String(),
+		Key:             pushKey(item.id),
 		GivesWay:        true,
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},
 		ExcludeDeviceID: sender.DeviceID,
 	}
+}
+
+func pushKey(id uuid.UUID) string {
+	return "notification:" + id.String()
 }
 
 func (a *announcer) send(ctx context.Context, message core.Message) {

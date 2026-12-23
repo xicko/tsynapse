@@ -139,7 +139,7 @@ func TestMirrorDropsRepeatsOfADeletedNotification(t *testing.T) {
 	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
 	h.clock.advance(time.Second)
 	wantOutcome(t, mirror(t, api, phone, nil), outcomeDuplicate)
-	if h.count(t) != 0 || len(h.Events.Published()) != 1 || len(h.Push.Sent()) != 1 {
+	if h.count(t) != 0 || len(h.Events.Published()) != 2 || len(h.Push.Sent()) != 1 {
 		t.Fatal("a deleted notification came back")
 	}
 	wantOutcome(t, mirror(t, api, phone, map[string]any{"postedAt": "2030-05-01T12:00:28Z"}), outcomeStored)
@@ -256,6 +256,8 @@ func (p timedPush) Send(ctx context.Context, _ core.Message) error {
 	p.remaining <- time.Until(deadline)
 	return nil
 }
+
+func (timedPush) Withdraw(...string) {}
 
 func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {
 	t.Parallel()

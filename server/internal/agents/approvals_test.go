@@ -55,6 +55,9 @@ func TestAnotherDeviceDecides(t *testing.T) {
 			if !slices.Contains(b.fixture.Events.Published(), events.AgentApprovalUpdated) {
 				t.Fatal("no device was told about the approval")
 			}
+			if taken := b.fixture.Push.Withdrawn(); !slices.Equal(taken, []string{"approval:" + asked.id}) {
+				t.Fatalf("the phones forget %v", taken)
+			}
 		})
 	}
 }
@@ -167,6 +170,7 @@ func TestARequestExpiresWithoutItsComputer(t *testing.T) {
 	go func() { _ = b.service.Run(ctx) }()
 	b.eventually("the request expires", func() bool { return len(b.approvals(statusExpired)) == 1 })
 	b.wantState(id, stateWorking)
+	b.eventually("the phones forget it", func() bool { return slices.Equal(b.fixture.Push.Withdrawn(), []string{"approval:" + asked.id}) })
 }
 
 func TestARestartedHubStillTakesTheAnswer(t *testing.T) {

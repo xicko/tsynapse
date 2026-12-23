@@ -154,6 +154,8 @@ func (b *brokenPush) Send(context.Context, core.Message) error {
 	return errors.New("the queue is full")
 }
 
+func (*brokenPush) Withdraw(...string) {}
+
 type brokenSettings struct{}
 
 func (brokenSettings) Current(context.Context) (core.SettingsValues, error) {
