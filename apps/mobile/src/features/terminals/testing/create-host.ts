@@ -33,6 +33,9 @@ export function installBrowser() {
   define('offsetHeight');
   define('clientWidth');
   define('clientHeight');
+  const style = document.createElement('style');
+  style.textContent = '* { padding: 0px; }';
+  document.head.append(style);
   Object.assign(window, {
     ResizeObserver: FakeResizeObserver,
     matchMedia: () => ({
@@ -51,10 +54,20 @@ export function resizeHost(host: HTMLElement, columns: number, rows: number) {
   FakeResizeObserver.resize();
 }
 
+export function placeAtOrigin(element: Element, columns: number, rows: number) {
+  const width = columns * cell.width;
+  const height = rows * cell.height;
+  const box = { x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height };
+  element.getBoundingClientRect = () => ({ ...box, toJSON: () => box });
+}
+
+export function centreOf(column: number, row: number) {
+  return { clientX: (column + 0.5) * cell.width, clientY: (row + 0.5) * cell.height };
+}
+
 export function createHost(columns = 80, rows = 24): HTMLElement {
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   resizeHost(host, columns, rows);
-  host.getBoundingClientRect = () => new DOMRect(0, 0, columns * cell.width, rows * cell.height);
   return host;
 }

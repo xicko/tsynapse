@@ -3,14 +3,14 @@ import type { IBufferLine, Terminal } from '@xterm/xterm';
 export type Position = { readonly column: number; readonly row: number };
 export type Span = { readonly start: number; readonly end: number };
 
-const separators = new Set([...' \t()[]{}\'"`,;|<>']);
+const separators = ' \t()[]{}\'"`,;|<>';
 
 function isWordCell(line: IBufferLine, column: number): boolean {
   const cell = line.getCell(column);
   if (!cell) return false;
   if (cell.getWidth() === 0) return true;
   const characters = cell.getChars();
-  return characters !== '' && !separators.has(characters);
+  return characters !== '' && !separators.includes(characters);
 }
 
 export function wordAt(terminal: Terminal, { column, row }: Position): Span {

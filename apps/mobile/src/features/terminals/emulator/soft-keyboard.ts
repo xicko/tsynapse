@@ -1,34 +1,39 @@
-import { guardLength, textChange } from './text-change';
+import type { Terminal } from '@xterm/xterm';
+
+import { createStrictField } from './strict-field';
+import { guardCharacter, guardLength, textChange } from './text-change';
 
 const erase = '\x7f';
-const guard = '\n'.repeat(16);
+const guard = guardCharacter.repeat(16);
 const leastGuard = 8;
 const longestText = 256;
-const unknownKey = 229;
+const namesOfText = ['Dead', 'Process', 'Unidentified'];
 
 type SoftKeyboardEvents = {
   readonly onType: (text: string) => void;
   readonly onInsert: (text: string) => void;
 };
 
-function writesText({ isComposing, keyCode, key, ctrlKey, altKey, metaKey }: KeyboardEvent) {
-  if (isComposing || keyCode === unknownKey) return true;
+function writesText({ isComposing, key, ctrlKey, altKey, metaKey }: KeyboardEvent) {
+  if (isComposing || namesOfText.includes(key)) return true;
   return key.length === 1 && !ctrlKey && !altKey && !metaKey;
 }
 
 export function attachSoftKeyboard(
-  host: HTMLElement,
-  field: HTMLTextAreaElement,
+  terminal: Terminal,
   { onType, onInsert }: SoftKeyboardEvents,
-): () => void {
-  const listening = new AbortController();
-  const options = { capture: true, signal: listening.signal };
+): HTMLInputElement | undefined {
+  const { element, textarea } = terminal;
+  if (!element || !textarea) return undefined;
+  const field = createStrictField();
   let composing = false;
   let before = guard;
+  let keysSent = 0;
 
   function refill() {
     if (composing) return;
     field.value = guard;
+    before = guard;
     field.setSelectionRange(guard.length, guard.length);
   }
 
@@ -36,48 +41,65 @@ export function attachSoftKeyboard(
     if (guardLength(field.value) < leastGuard || field.value.length > longestText) refill();
   }
 
-  const refillLater = () => setTimeout(refillWhenNeeded, 0);
-
   function onKeyDown(event: KeyboardEvent) {
-    if (writesText(event)) event.stopPropagation();
-    else refillLater();
+    if (writesText(event)) return;
+    const copy = new KeyboardEvent(event.type, event);
+    const sentBefore = keysSent;
+    event.stopPropagation();
+    textarea?.dispatchEvent(copy);
+    if (keysSent > sentBefore || copy.defaultPrevented) event.preventDefault();
+    if (event.key === 'Enter') refill();
   }
 
-  function onInput(event: Event) {
-    event.stopPropagation();
-    const { removed, inserted } = textChange(before, {
-      value: field.value,
-      caret: field.selectionEnd,
-    });
+  function onBeforeInput(event: InputEvent) {
     before = field.value;
+    const breaksLine = ['insertLineBreak', 'insertParagraph'].includes(event.inputType);
+    const lines = event.data ?? '';
+    if (!breaksLine && !/[\r\n]/.test(lines)) return;
+    event.preventDefault();
+    if (breaksLine || /^(\r\n?|\n)$/.test(lines)) onType('\r');
+    else onInsert(lines);
+    refill();
+  }
+
+  function onInput() {
+    const { value, selectionEnd } = field;
+    const { removed, inserted } = textChange(before, {
+      value,
+      caret: selectionEnd ?? value.length,
+    });
+    before = value;
     if (removed > 0) onType(erase.repeat(removed));
-    if (inserted === '\n') onType('\r');
-    else if (inserted.includes('\n')) onInsert(inserted);
-    else if (inserted !== '') onType(inserted);
-    if (inserted.includes('\n')) refill();
-    else refillWhenNeeded();
+    if (inserted !== '') onType(inserted);
+    refillWhenNeeded();
   }
 
-  const compose = (active: boolean) => (event: Event) => {
-    event.stopPropagation();
-    composing = active;
-    if (!active) refillLater();
-  };
-
-  host.addEventListener('keydown', onKeyDown, options);
-  host.addEventListener('keypress', (event) => event.stopPropagation(), options);
-  host.addEventListener('beforeinput', () => (before = field.value), options);
-  host.addEventListener('input', onInput, options);
-  host.addEventListener('compositionstart', compose(true), options);
-  host.addEventListener('compositionupdate', (event) => event.stopPropagation(), options);
-  host.addEventListener('compositionend', compose(false), options);
-  host.addEventListener('focusin', refill, options);
-
-  for (const name of ['autocomplete', 'autocorrect', 'autocapitalize']) {
-    field.setAttribute(name, 'off');
+  function onCompositionEnd() {
+    composing = false;
+    setTimeout(refillWhenNeeded, 0);
   }
-  field.spellcheck = false;
-  field.style.fontSize = '16px';
+
+  textarea.tabIndex = -1;
+  textarea.setAttribute('aria-hidden', 'true');
+  textarea.focus = (options) => field.focus(options);
+  textarea.blur = () => field.blur();
+  terminal.onKey(() => (keysSent += 1));
+
+  field.addEventListener('keydown', onKeyDown);
+  field.addEventListener('beforeinput', onBeforeInput);
+  field.addEventListener('input', onInput);
+  field.addEventListener('compositionstart', () => (composing = true));
+  field.addEventListener('compositionend', onCompositionEnd);
+  field.addEventListener('focus', () => {
+    refill();
+    textarea.dispatchEvent(new FocusEvent('focus'));
+  });
+  field.addEventListener('blur', () => {
+    composing = false;
+    textarea.dispatchEvent(new FocusEvent('blur'));
+  });
+
   refill();
-  return () => listening.abort();
+  element.append(field);
+  return field;
 }

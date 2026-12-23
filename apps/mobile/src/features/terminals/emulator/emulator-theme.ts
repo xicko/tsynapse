@@ -59,5 +59,9 @@ const dark: ITheme = {
 
 export function emulatorTheme(name: ThemeName): ITheme {
   const { background } = tamaguiConfig.themes[name];
-  return { ...(name === 'dark' ? dark : light), background: background.val };
+  return {
+    ...(name === 'dark' ? dark : light),
+    background: background.val,
+    overviewRulerBorder: background.val,
+  };
 }

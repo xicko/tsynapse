@@ -1,11 +1,13 @@
-export type FieldText = { readonly value: string; readonly caret: number };
-export type TextChange = { readonly removed: number; readonly inserted: string };
+export const guardCharacter = '\u00a0';
+
+type FieldText = { readonly value: string; readonly caret: number };
+type TextChange = { readonly removed: number; readonly inserted: string };
 
 const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
 
 export function guardLength(value: string): number {
   let length = 0;
-  while (value[length] === '\n') length += 1;
+  while (value[length] === guardCharacter) length += 1;
   return length;
 }
 

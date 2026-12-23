@@ -44,5 +44,6 @@ export interface EmulatorHandle extends DOMImperativeFactory {
 export type EmulatorViewProps = EmulatorEvents & {
   readonly ref?: Ref<EmulatorHandle>;
   readonly settings: EmulatorSettings;
+  readonly fillsWindow: boolean;
   readonly dom?: DOMProps;
 };

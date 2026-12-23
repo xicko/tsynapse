@@ -18,7 +18,7 @@ const replay = (bytes = 0, complete = true) =>
   socket().receive(JSON.stringify({ replay: { bytes, complete } }));
 const output = (text: string) => socket().receive(fromCharacters(text).buffer);
 const told = () =>
-  socket().sent.map((sent) => (typeof sent === 'string' ? JSON.parse(sent) : sent));
+  socket().sent.map((sent): unknown => (typeof sent === 'string' ? JSON.parse(sent) : sent));
 const settle = () => jest.advanceTimersByTimeAsync(0);
 
 function start() {
@@ -98,10 +98,8 @@ describe('opening', () => {
 
   test('survives a browser that refuses the address', () => {
     Object.assign(globalThis, {
-      WebSocket: class {
-        constructor() {
-          throw new Error('SyntaxError');
-        }
+      WebSocket: function refuse() {
+        throw new Error('SyntaxError');
       },
     });
     expect(start().getState()).toEqual({ kind: 'waiting' });

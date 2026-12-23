@@ -136,12 +136,10 @@ export function createEmulator(
 
   terminal.open(host);
   host.addEventListener('paste', onPaste, { capture: true, signal: listening.signal });
-  const field = terminal.textarea;
+  const field = settings.touch
+    ? attachSoftKeyboard(terminal, { onType: type, onInsert: events.onPaste })
+    : terminal.textarea;
   field?.setAttribute('aria-label', settings.label);
-  const detachKeyboard =
-    settings.touch && field
-      ? attachSoftKeyboard(host, field, { onType: type, onInsert: events.onPaste })
-      : undefined;
   const detachTouch = attachTouch(host, terminal);
   const resizing = new ResizeObserver(fitSoon);
   resizing.observe(host);
@@ -149,26 +147,42 @@ export function createEmulator(
 
   function run(command: EmulatorCommand) {
     switch (command.do) {
-      case 'begin':
-        return writer.begin(command.stream, command.replay);
-      case 'write':
-        return writer.write(command.stream, fromBase64(command.base64));
+      case 'begin': {
+        writer.begin(command.stream, command.replay);
+        return;
+      }
+      case 'write': {
+        writer.write(command.stream, fromBase64(command.base64));
+        return;
+      }
       case 'press': {
         const isApplication = terminal.modes.applicationCursorKeysMode;
         const sequence = keySequence(command.key, command.modifiers, isApplication);
-        return as('exact', () => terminal.input(sequence));
+        as('exact', () => terminal.input(sequence));
+        return;
       }
-      case 'insert':
-        return as('exact', () => terminal.input(command.text));
-      case 'paste':
-        return as('exact', () => terminal.paste(command.text));
+      case 'insert': {
+        as('exact', () => terminal.input(command.text));
+        return;
+      }
+      case 'paste': {
+        as('exact', () => terminal.paste(command.text));
+        return;
+      }
       case 'copy':
         copySelection();
-        return terminal.clearSelection();
-      case 'focus':
-        return terminal.focus();
-      case 'blur':
-        return terminal.blur();
+        {
+          terminal.clearSelection();
+          return;
+        }
+      case 'focus': {
+        terminal.focus();
+        return;
+      }
+      case 'blur': {
+        terminal.blur();
+        return;
+      }
     }
   }
 
@@ -179,14 +193,13 @@ export function createEmulator(
       if (wanted === applied) return;
       applied = wanted;
       terminal.options = appearanceOf(next);
-      terminal.textarea?.setAttribute('aria-label', next.label);
+      field?.setAttribute('aria-label', next.label);
       fitSoon();
     },
     dispose: () => {
       clearTimeout(settling);
       clearTimeout(titling);
       listening.abort();
-      detachKeyboard?.();
       detachTouch();
       resizing.disconnect();
       terminal.dispose();

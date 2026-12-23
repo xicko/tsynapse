@@ -135,6 +135,7 @@ export function TerminalPane({
           <EmulatorView
             ref={view}
             dom={webView}
+            fillsWindow={Platform.OS !== 'web'}
             settings={{
               theme: emulatorTheme(themeName),
               focusColor: palette.brand[8],

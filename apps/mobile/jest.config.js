@@ -12,11 +12,18 @@ const app = {
   setupFilesAfterEnv: [...base.setupFilesAfterEnv, '<rootDir>/src/testing/setup.ts'],
 };
 
+const compileForWeb = {
+  presets: [require.resolve('expo/internal/babel-preset')],
+  caller: { name: 'metro', bundler: 'jest', platform: 'web' },
+};
+
 const browser = {
   preset: 'jest-expo/web',
   displayName: 'browser',
+  setupFiles: ['<rootDir>/src/testing/browser.js'],
   moduleNameMapper: { ...moduleNameMapper, '\\.css$': '<rootDir>/src/testing/empty.js' },
   testMatch: ['<rootDir>/src/**/*.test.web.ts?(x)'],
+  transform: { '\\.[jt]sx?$': ['babel-jest', compileForWeb] },
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 

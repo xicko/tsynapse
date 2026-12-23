@@ -2,13 +2,13 @@
 
 import '@xterm/xterm/css/xterm.css';
 
-import { IS_DOM, useDOMImperativeHandle } from 'expo/dom';
+import { useDOMImperativeHandle } from 'expo/dom';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { createEmulator } from './emulator';
 import type { EmulatorCommand, EmulatorHandle, EmulatorViewProps } from './emulator-types';
 
-export default function EmulatorView({ ref, settings, ...events }: EmulatorViewProps) {
+export default function EmulatorView({ ref, settings, fillsWindow, ...events }: EmulatorViewProps) {
   const host = useRef<HTMLDivElement>(null);
   const emulator = useRef<ReturnType<typeof createEmulator>>(null);
   const onReady = useEffectEvent(events.onReady);
@@ -61,7 +61,7 @@ export default function EmulatorView({ ref, settings, ...events }: EmulatorViewP
     <div
       className="tsyn-terminal"
       style={{
-        position: IS_DOM ? 'fixed' : 'absolute',
+        position: fillsWindow ? 'fixed' : 'absolute',
         inset: 0,
         overflow: 'hidden',
         background: theme.background,
