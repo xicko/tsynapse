@@ -116,7 +116,9 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 				return
 			}
 			if err != nil {
-				logger.Error("identify a caller", "error", err)
+				if request.Context().Err() == nil {
+					logger.Error("identify a caller", "error", err)
+				}
 				httperror.Write(response, http.StatusServiceUnavailable, "the caller could not be identified")
 				return
 			}

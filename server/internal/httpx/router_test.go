@@ -63,6 +63,45 @@ func TestUnexpectedErrorsAreLoggedAndConcealed(t *testing.T) {
 	}
 }
 
+type lostTailscale struct{}
+
+func (lostTailscale) Resolve(context.Context, string) (identity.Caller, error) {
+	return identity.Caller{}, errors.New("no answer from tailscale")
+}
+
+func TestOnlyACallerThatStillWaitsMakesAnError(t *testing.T) {
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+	for name, testCase := range map[string]struct {
+		ctx    context.Context
+		logged bool
+	}{
+		"waits": {t.Context(), true},
+		"left":  {gone, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var logs bytes.Buffer
+			handler, _ := NewRouter(Options{
+				Version:      "test",
+				Logger:       slog.New(slog.NewTextHandler(&logs, nil)),
+				Resolver:     lostTailscale{},
+				AllowedHosts: []string{"hub"},
+				Modules:      []core.Module{probe{}},
+			})
+			request := httptest.NewRequestWithContext(testCase.ctx, http.MethodGet, "/api/v1/probe", nil)
+			request.Host = "hub"
+			recorder := httptest.NewRecorder()
+			handler.ServeHTTP(recorder, request)
+			if recorder.Code != http.StatusServiceUnavailable {
+				t.Fatalf("status = %d", recorder.Code)
+			}
+			if logged := strings.Contains(logs.String(), "level=ERROR"); logged != testCase.logged {
+				t.Fatalf("logged an error = %v: %s", logged, logs.String())
+			}
+		})
+	}
+}
+
 func TestTheDesktopAppCanResumeTransfers(t *testing.T) {
 	handler, _ := NewRouter(Options{
 		Version:        "test",
