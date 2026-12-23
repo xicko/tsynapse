@@ -8,6 +8,7 @@ export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
 export { Group, Row, SwitchRow } from './components/list';
 export { PlatformIcon } from './components/platform-icon';
+export { Reveal } from './components/reveal';
 export { Section } from './components/section';
 export {
   EmptyState,

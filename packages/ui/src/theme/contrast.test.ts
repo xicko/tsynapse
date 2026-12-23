@@ -1,5 +1,4 @@
 import { contrast, toRgb } from '../testing/contrast';
-import { toastColors } from '../toast/toast';
 import { neutrals, tones, type Tone } from './palette';
 import { themes } from './themes';
 
@@ -53,9 +52,4 @@ describe.each(names)('the %s theme', (name) => {
     const input = themes[`${name}_Input`];
     expect(between(input.placeholderColor, input.background)).toBeGreaterThanOrEqual(readable);
   });
-});
-
-test.each(['info', 'error'] as const)('an %s toast is readable', (tone) => {
-  const { text, [tone]: background } = toastColors;
-  expect(between(text, background)).toBeGreaterThanOrEqual(readable);
 });

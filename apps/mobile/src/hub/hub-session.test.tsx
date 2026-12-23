@@ -1,8 +1,8 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
-import { ConnectionIndicator } from '@/events/connection-indicator';
-import { ConnectionToasts } from '@/events/connection-toasts';
+import { ConnectionLine } from '@/events/connection-line';
+import { ConnectionWatch } from '@/events/connection-watch';
 import { NodesScreen } from '@/features/nodes/nodes-screen';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -28,6 +28,8 @@ const desktop = {
   connected: true,
   connectedAt: '2026-01-02T03:04:05Z',
 };
+const line = () => screen.queryByRole('button', { name: /Show what to do$/ });
+const wait = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
 const nodeFetches = () => hub.countOf('get', '/nodes');
 
 beforeEach(() => {
@@ -39,22 +41,42 @@ afterEach(() => jest.useRealTimers());
 async function open() {
   const view = renderWithHub(
     hub,
-    <>
-      <ConnectionToasts />
-      <ConnectionIndicator />
+    <ConnectionWatch>
+      <ConnectionLine />
       <NodesScreen />
-    </>,
+    </ConnectionWatch>,
   );
   await screen.findByText('No computers yet');
   await hub.connect();
   return view;
 }
 
-test('the first connection is announced', async () => {
+test('a working connection is not talked about', async () => {
   await open();
-  await act(() => jest.advanceTimersByTimeAsync(1_000));
-  expect(screen.getByText('Connected to the hub')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Connected to the hub')).toBeOnTheScreen();
+  await wait(10_000);
+  expect(line()).toBeNull();
+});
+
+test('a hub that never answers is reported after a few seconds', async () => {
+  renderWithHub(
+    hub,
+    <ConnectionWatch>
+      <ConnectionLine />
+    </ConnectionWatch>,
+  );
+  await wait(3_900);
+  expect(line()).toBeNull();
+  await wait(200);
+  expect(line()).toBeOnTheScreen();
+});
+
+test('a short gap stays quiet', async () => {
+  await open();
+  hub.disconnect();
+  await wait(2_000);
+  await hub.connect();
+  await wait(10_000);
+  expect(line()).toBeNull();
 });
 
 test('a change between the first answer and the first connection is not missed', async () => {
@@ -89,49 +111,58 @@ test('a socket that died without a word is replaced, and what it missed is fetch
   hub.answer('get', '/nodes', { items: [desktop] });
   await act(() => jest.advanceTimersByTimeAsync(60_000));
   expect(dead.closed).toBe(true);
-  expect(screen.getByLabelText('Connected to the hub')).toBeOnTheScreen();
+  expect(line()).toBeNull();
   await hub.connect();
   expect(await screen.findByText('desk')).toBeOnTheScreen();
-  expect(screen.queryByText('Disconnected from the hub')).toBeNull();
+  expect(line()).toBeNull();
 });
 
 test('a device without a network is not shown as connected', async () => {
   await open();
   changeNetwork('NONE');
   expect(lastSocket().closed).toBe(true);
-  expect(screen.getByLabelText('Not connected to the hub')).toBeOnTheScreen();
-  expect(screen.getByText(/This device is offline/)).toBeOnTheScreen();
+  await wait(5_000);
+  expect(line()).toHaveAccessibleName(/^This device is offline/);
   changeNetwork('WIFI');
   await hub.connect();
-  expect(screen.getByLabelText('Connected to the hub')).toBeOnTheScreen();
+  expect(line()).toBeNull();
   expect(screen.queryByText(/This device is offline/)).toBeNull();
 });
 
 test('a hub on this device needs no network', async () => {
   renderInApp(
     <HubSessionProvider hubUrl="http://127.0.0.1:7420">
-      <ConnectionIndicator />
-      <NodesScreen />
+      <ConnectionWatch>
+        <ConnectionLine />
+        <NodesScreen />
+      </ConnectionWatch>
     </HubSessionProvider>,
   );
   await screen.findByText('No computers yet');
   await hub.connect();
   changeNetwork('NONE');
-  expect(screen.getByLabelText('Connected to the hub')).toBeOnTheScreen();
+  await wait(5_000);
+  expect(line()).toBeNull();
   expect(screen.queryByText(/offline/)).toBeNull();
 });
 
 test('after a restart of the hub everything on screen is fetched again', async () => {
   await open();
   hub.disconnect();
-  expect(await screen.findByText('Disconnected from the hub')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Not connected to the hub')).toBeOnTheScreen();
   const before = nodeFetches();
   await act(() => jest.advanceTimersByTimeAsync(1_000));
   expect(nodeFetches()).toBe(before);
   await hub.connect();
   await waitFor(() => expect(nodeFetches()).toBe(before + 1));
-  expect(await screen.findByText('Connected to the hub')).toBeOnTheScreen();
+});
+
+test('a longer loss is shown until the hub is back', async () => {
+  await open();
+  hub.disconnect();
+  await wait(5_000);
+  expect(line()).toHaveAccessibleName(/^No connection to the hub/);
+  await hub.connect();
+  expect(line()).toBeNull();
 });
 
 test('the socket rests in the background and catches up in front', async () => {
@@ -145,7 +176,7 @@ test('the socket rests in the background and catches up in front', async () => {
   expect(FakeSocket.opened).toHaveLength(2);
   await hub.connect();
   await waitFor(() => expect(nodeFetches()).toBeGreaterThan(before));
-  expect(screen.queryByText('Disconnected from the hub')).toBeNull();
+  expect(line()).toBeNull();
 });
 
 test('coming back to the page replaces a socket that was quiet for long', async () => {

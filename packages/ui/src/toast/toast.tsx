@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck } from '@tamagui/lucide-icons';
 import { useEffect } from 'react';
 import { TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,9 +7,7 @@ import Toast, {
   type ToastConfigParams,
   type ToastShowParams,
 } from 'react-native-toast-message';
-import { Text, View, YStack } from 'tamagui';
-
-import { tones, white } from '../theme/palette';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 type ToastTone = 'info' | 'error';
 
@@ -18,11 +17,13 @@ type ToastRequest = {
   readonly tone?: ToastTone;
 };
 
-export const toastColors = {
-  text: white,
-  info: tones.light.accent.solid,
-  error: tones.light.danger.solid,
+const looks = {
+  info: { icon: CircleCheck, color: '$accentText' },
+  error: { icon: CircleAlert, color: '$dangerText' },
 } as const;
+
+const shownFor = { info: 2_500, error: 6_000 } as const;
+const aboveTabs = 88;
 
 function ToastCard({
   tone,
@@ -30,30 +31,40 @@ function ToastCard({
   text2,
   hide,
 }: ToastConfigParams<unknown> & { readonly tone: ToastTone }) {
-  const insets = useSafeAreaInsets();
+  const { icon: Icon, color } = looks[tone];
   return (
-    <View
-      pointerEvents="box-none"
-      width="100%"
-      items="center"
-      mt={insets.top ? insets.top / 2 : 12}
-    >
+    <View pointerEvents="box-none" width="100%" items="center">
       <TouchableOpacity
         activeOpacity={0.8}
         focusable={false}
         onPress={() => hide()}
-        style={{ width: '100%', maxWidth: 560, alignItems: 'center' }}
+        style={{ width: '100%', maxWidth: 480, alignItems: 'center' }}
       >
-        <YStack role="alert" width="92%" bg={toastColors[tone]} rounded={8} px={16} py={14} gap={4}>
-          <Text fontWeight="500" fontSize={16} letterSpacing={0.2} color={toastColors.text}>
-            {text1}
-          </Text>
-          {text2 ? (
-            <Text fontSize={14} color={toastColors.text}>
-              {text2}
+        <XStack
+          role="alert"
+          width="92%"
+          items="center"
+          gap="$3"
+          px="$4"
+          py="$3"
+          bg="$raised"
+          rounded="$5"
+          borderWidth={1}
+          borderColor="$borderColor"
+          boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
+        >
+          <Icon size={20} color={color} />
+          <YStack flex={1} minW={0} gap="$0.5">
+            <Text fontWeight="600" fontSize="$3">
+              {text1}
             </Text>
-          ) : null}
-        </YStack>
+            {text2 ? (
+              <Text fontSize="$2" color="$textMuted">
+                {text2}
+              </Text>
+            ) : null}
+          </YStack>
+        </XStack>
       </TouchableOpacity>
     </View>
   );
@@ -74,7 +85,8 @@ function present({ title, message, tone = 'info' }: ToastRequest, options: Toast
     type: tone,
     text1: title,
     ...(message ? { text2: message } : {}),
-    position: 'top',
+    visibilityTime: shownFor[tone],
+    position: 'bottom',
     swipeable: true,
     onHide: () => {
       shown = undefined;
@@ -83,7 +95,8 @@ function present({ title, message, tone = 'info' }: ToastRequest, options: Toast
 }
 
 export function ToastHost() {
-  return <Toast config={config} position="top" />;
+  const { bottom } = useSafeAreaInsets();
+  return <Toast config={config} position="bottom" bottomOffset={bottom + aboveTabs} />;
 }
 
 export function SheetToastHost() {

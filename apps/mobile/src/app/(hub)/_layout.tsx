@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
+import type { ReactElement } from 'react';
 import { SheetProvider } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ConnectionToasts } from '@/events/connection-toasts';
+import { ConnectionWatch } from '@/events/connection-watch';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { PhoneServices } from '@/features/services/phone-services';
@@ -10,12 +11,22 @@ import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
+import { PageFrame } from '@/navigation/page-frame';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
 const pageOptions = { ...headerOptions, headerLeft: BackButton, animation: 'fade' } as const;
+
+type StackPageProps = {
+  readonly options: { readonly headerShown?: boolean };
+  readonly children: ReactElement;
+};
+
+function StackPage({ options, children }: StackPageProps) {
+  return options.headerShown === false ? children : <PageFrame>{children}</PageFrame>;
+}
 
 function BackToAgents() {
   return <BackOrTo fallback="/agents" />;
@@ -34,20 +45,21 @@ export default function HubLayout() {
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <SheetProvider>
-          <ConnectionToasts />
           <TransferRunner />
-          <Stack screenOptions={pageOptions}>
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="services" options={page('Background Services')} />
-            <Stack.Screen name="settings" options={page('Settings')} />
-            <Stack.Screen name="nodes" options={page('Computers')} />
-            <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-            <Stack.Screen name="jobs/[jobId]" options={page('Cron')} />
-            <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
-            <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
-            <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
-          </Stack>
+          <ConnectionWatch>
+            <Stack screenOptions={pageOptions} screenLayout={StackPage}>
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="services" options={page('Background Services')} />
+              <Stack.Screen name="settings" options={page('Settings')} />
+              <Stack.Screen name="nodes" options={page('Computers')} />
+              <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+              <Stack.Screen name="jobs/[jobId]" options={page('Cron')} />
+              <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
+              <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
+              <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
+            </Stack>
+          </ConnectionWatch>
           <AppSheets />
           <PhoneServices />
         </SheetProvider>

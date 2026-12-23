@@ -1,6 +1,7 @@
 import { ConfirmSheet } from '@tsynapse/ui';
 import { SheetRegister } from 'react-native-actions-sheet';
 
+import { ConnectionSheet } from '@/events/connection-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
@@ -21,6 +22,7 @@ import { MoreTabsSheet } from '@/navigation/more-tabs-sheet';
 const sheets = {
   'adb-port-sheet': AdbPortSheet,
   'confirm-sheet': ConfirmSheet,
+  'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,
   'file-sheet': FileSheet,
   'hub-address-sheet': HubAddressSheet,
