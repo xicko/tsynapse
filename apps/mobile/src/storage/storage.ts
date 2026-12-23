@@ -17,7 +17,7 @@ export const storageKeys = {
   listWidth: 'list-width',
   hiddenTroubles: 'hidden-troubles',
   phoneSetUp: 'phone-set-up',
-  remoteDevice: 'remote-device',
+  remoteMemory: 'remote-memory',
   recentEntries: 'recent-entries',
   lastFileTarget: 'last-file-target',
 } as const;

@@ -1,10 +1,14 @@
+import type { Device } from '@tsynapse/api';
 import { Button } from '@tsynapse/ui';
-import { H4, ScrollView, Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { H4, Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 
 import { useDeviceInput } from './device-input';
 import { quickActionGroups, type QuickAction } from './quick-actions';
+import { SendTextCard } from './send-text-card';
+import { UnlockCard } from './unlock-card';
 
 const column = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
@@ -53,15 +57,17 @@ function SendingStatus({ sending }: { readonly sending: number }) {
   );
 }
 
-export function ActionsTab({ deviceId }: { readonly deviceId: string }) {
-  const { send, sending } = useDeviceInput(deviceId);
+export function ActionsTab({ device }: { readonly device: Device }) {
+  const { send, sending } = useDeviceInput(device);
   return (
     <View flex={1}>
       <PageColumn kind="controls" pt="$2">
         <SendingStatus sending={sending} />
       </PageColumn>
-      <ScrollView>
+      <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={80}>
         <PageColumn kind="controls" pb="$7" gap="$5">
+          <SendTextCard device={device} />
+          <UnlockCard device={device} />
           {quickActionGroups.map(({ title, rows }) => (
             <YStack key={title} role="group" aria-label={title} gap="$2">
               <H4 size="$4">{title}</H4>
@@ -83,7 +89,7 @@ export function ActionsTab({ deviceId }: { readonly deviceId: string }) {
             </YStack>
           ))}
         </PageColumn>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

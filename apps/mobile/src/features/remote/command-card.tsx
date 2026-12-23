@@ -1,6 +1,6 @@
 import { Button } from '@tsynapse/ui';
-import type { AdbResult } from '@tsynapse/api';
-import { CornerUpLeft, Square } from '@tamagui/lucide-icons';
+import type { AdbResult, Device } from '@tsynapse/api';
+import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Spinner, Text, XStack, YStack } from 'tamagui';
@@ -10,6 +10,8 @@ import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import type { CommandRun } from './commands';
+import { ObstacleLine } from './obstacle-line';
+import { explain, isObstacle, wayOutOf } from './obstacles';
 
 const firstLength = 4_000;
 const growth = 5;
@@ -27,9 +29,24 @@ function startOfTail(output: string, length: number): number {
   return lineEnd === -1 ? cut : cut + lineEnd + 1;
 }
 
-function Output({ result }: { readonly result: AdbResult }) {
+type OutputProps = { readonly result: AdbResult; readonly onLive: () => void };
+
+function TimeIsOver({ onLive }: Pick<OutputProps, 'onLive'>) {
+  return (
+    <XStack items="center" justify="space-between" flexWrap="wrap" gap="$2">
+      <Text role="status" fontSize="$2" color="$warningText">
+        Stopped after 30 seconds
+      </Text>
+      <Button height={44} px="$3" icon={Radio} onPress={onLive}>
+        Run live
+      </Button>
+    </XStack>
+  );
+}
+
+function Output({ result, onLive }: OutputProps) {
   const [length, setLength] = useState(firstLength);
-  const { output, exitCode, truncated } = result;
+  const { output, exitCode, truncated, timedOut } = result;
   const hidden = startOfTail(output, length);
   const shown = output.slice(hidden).trimEnd();
   return (
@@ -49,10 +66,11 @@ function Output({ result }: { readonly result: AdbResult }) {
       </Text>
       {truncated ? (
         <Text fontSize="$2" color="$textMuted">
-          The hub kept only the first part of this output.
+          The output was too long. A part of it is left out.
         </Text>
       ) : null}
-      {exitCode === 0 ? null : (
+      {timedOut ? <TimeIsOver onLive={onLive} /> : null}
+      {timedOut || exitCode === 0 ? null : (
         <Text fontSize="$2" color="$dangerText">
           {`Exit code ${exitCode}`}
         </Text>
@@ -63,7 +81,10 @@ function Output({ result }: { readonly result: AdbResult }) {
 
 type CommandCardProps = {
   readonly run: CommandRun;
+  readonly device: Device;
   readonly onReuse: (text: string) => void;
+  readonly onRepeat: () => void;
+  readonly onLive: () => void;
 };
 
 function Running({ controller }: Pick<CommandRun, 'controller'>) {
@@ -80,8 +101,18 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
   );
 }
 
-export function CommandCard({ run, onReuse }: CommandCardProps) {
-  const { text, startedAt, status, result, problem, controller } = run;
+function Failure({ run, device, onRepeat }: Pick<CommandCardProps, 'run' | 'device' | 'onRepeat'>) {
+  const now = useNow();
+  const { error, controller } = run;
+  if (controller.signal.aborted) {
+    return <ObstacleLine text="Stopped before it finished." wayOut={undefined} />;
+  }
+  const wayOut = wayOutOf(error, device, isObstacle(error) ? onRepeat : undefined);
+  return <ObstacleLine text={explain(error, device, now)} wayOut={wayOut} />;
+}
+
+export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandCardProps) {
+  const { text, startedAt, status, result, error, controller } = run;
   const now = useNow();
   return (
     <YStack p="$3" gap="$2" rounded="$3" borderWidth={1} borderColor="$borderColor" bg="$surface">
@@ -106,12 +137,8 @@ export function CommandCard({ run, onReuse }: CommandCardProps) {
         />
       </XStack>
       {status === 'pending' ? <Running controller={controller} /> : null}
-      {result ? <Output result={result} /> : null}
-      {problem ? (
-        <Text role="alert" fontSize="$2" color="$dangerText">
-          {problem}
-        </Text>
-      ) : null}
+      {result ? <Output result={result} onLive={onLive} /> : null}
+      {error ? <Failure run={run} device={device} onRepeat={onRepeat} /> : null}
     </YStack>
   );
 }

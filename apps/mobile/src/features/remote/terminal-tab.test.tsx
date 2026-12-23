@@ -26,6 +26,7 @@ const result: AdbResult = { nodeId: 'desk', exitCode: 0, output: 'Test Phone\n',
 
 const commandKeyboard = Platform.OS === 'android' ? 'visible-password' : 'ascii-capable';
 const field = () => screen.getByLabelText('ADB command');
+const cardOf = (text: string) => screen.queryByRole('button', { name: `Use again: ${text}` });
 const sent = () => hub.requests.filter(({ path }) => path.endsWith('/adb/commands'));
 
 function run(text: string) {
@@ -41,6 +42,7 @@ const echo = ({ body }: FakeRequest): AdbResult => ({
 beforeEach(() => {
   answerAsConnected(hub);
   hub.answer('post', commandsPath, result);
+  hub.answer('get', '/devices/{deviceId}/apps', { items: [] });
 });
 
 test('the keyboard corrects nothing in a command and closes with the terminal', async () => {
@@ -50,16 +52,16 @@ test('the keyboard corrects nothing in a command and closes with the terminal', 
   expect(field()).toHaveProp('keyboardType', commandKeyboard);
   dismiss.mockClear();
   pressTab('Tools');
-  expect(await screen.findByLabelText('Text to type')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByLabelText('ADB command')).toBeNull());
   expect(dismiss).toHaveBeenCalledTimes(1);
 });
 
 test('a command is sent as separate words and its output stays on the screen', async () => {
   await openShellTab(hub, 'Terminal');
-  expect(screen.getByText('No output yet. Start by sending a command.')).toBeOnTheScreen();
+  expect(screen.getByText('Useful commands')).toBeOnTheScreen();
   run('adb shell "echo a b"');
   expect(await screen.findByText('Test Phone')).toBeOnTheScreen();
-  expect(screen.getByText('adb shell "echo a b"')).toBeOnTheScreen();
+  expect(cardOf('adb shell "echo a b"')).toBeOnTheScreen();
   expect(field().props.value).toBe('');
   expect(sent()).toEqual([
     expect.objectContaining({
@@ -100,7 +102,7 @@ test('an exit code, a cut output and no output are all said', async () => {
   run('shell nothing');
   expect(await screen.findByText('Exit code 127')).toBeOnTheScreen();
   expect(screen.getByText('No output')).toBeOnTheScreen();
-  expect(screen.getByText(/kept only the first part/)).toBeOnTheScreen();
+  expect(screen.getByText(/A part of it is left out/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Copy output' })).toBeNull();
 });
 
@@ -118,7 +120,7 @@ test('a long output shows its end first and the rest on request', async () => {
 test('stopping a command ends its request and says so', async () => {
   hub.answer('post', commandsPath, () => new Promise<never>(() => undefined));
   await openShellTab(hub, 'Terminal');
-  run('logcat');
+  run('shell sleep 20');
   fireEvent.press(await screen.findByRole('button', { name: 'Stop command' }));
   expect(await screen.findByText('Stopped before it finished.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Stop command' })).toBeNull();
@@ -178,6 +180,6 @@ test('clearing removes what ended and keeps what still runs', async () => {
   run('shell second');
   await screen.findByRole('button', { name: 'Stop command' });
   fireEvent.press(screen.getByRole('button', { name: 'Clear output' }));
-  await waitForElementToBeRemoved(() => screen.queryByText('shell first'));
-  expect(screen.getByText('shell second')).toBeOnTheScreen();
+  await waitForElementToBeRemoved(() => cardOf('shell first'));
+  expect(cardOf('shell second')).toBeOnTheScreen();
 });

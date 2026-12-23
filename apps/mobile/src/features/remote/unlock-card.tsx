@@ -3,6 +3,9 @@ import { Unlock } from '@tamagui/lucide-icons';
 import { Button, TextField } from '@tsynapse/ui';
 import { useCallback, useState } from 'react';
 
+import { useNow } from '@/time/use-now';
+
+import { explain, wayOutOf } from './obstacles';
 import { ToolCard } from './tool-card';
 import { findPinProblem, useUnlock } from './unlock';
 import { useOnLeave } from './use-on-leave';
@@ -10,7 +13,11 @@ import { useOnLeave } from './use-on-leave';
 export function UnlockCard({ device }: { readonly device: Device }) {
   const [pin, setPin] = useState('');
   const [mistake, setMistake] = useState<string>();
-  const { unlock, unlocking, problem, forgetProblem } = useUnlock(device.id, device.displayName);
+  const { unlock, unlocking, error, forgetProblem } = useUnlock(device);
+
+  const now = useNow();
+  const problem = error ? explain(error, device, now) : undefined;
+  const wayOut = error ? wayOutOf(error, device) : undefined;
 
   const forget = useCallback(() => {
     setPin('');
@@ -53,6 +60,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
         textContentType="oneTimeCode"
         importantForAutofill="no"
       />
+      {wayOut ? <Button onPress={wayOut.onPress}>{wayOut.label}</Button> : null}
       <Button look="primary" busy={unlocking} onPress={submit}>
         {unlocking ? 'Unlocking…' : 'Unlock'}
       </Button>

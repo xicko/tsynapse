@@ -7,7 +7,6 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { failureMessage } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -29,14 +28,10 @@ export type CommandRun = {
   readonly startedAt: number;
   readonly status: MutationStatus;
   readonly result: AdbResult | undefined;
-  readonly problem: string | undefined;
+  readonly words: readonly string[];
+  readonly error: unknown;
   readonly controller: AbortController;
 };
-
-function problemOf(error: unknown, { controller }: CommandRequest): string | undefined {
-  if (!error) return undefined;
-  return controller.signal.aborted ? 'Stopped before it finished.' : failureMessage(error);
-}
 
 function forgetSettled(queryClient: QueryClient, deviceId?: string, kept = 0) {
   const cache = queryClient.getMutationCache();
@@ -77,10 +72,11 @@ export function useCommands(deviceId: string) {
       return {
         id: mutationId,
         text: request.text,
+        words: request.words,
         startedAt: state.submittedAt,
         status: state.status,
         result: state.data as AdbResult | undefined,
-        problem: problemOf(state.error, request),
+        error: state.error,
         controller: request.controller,
       };
     },

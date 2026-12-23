@@ -33,6 +33,10 @@ async function choose(deviceId: string, ready: boolean) {
   await SheetManager.hide(sheetId);
 }
 
+function onlineFirst(devices: readonly Device[]): readonly Device[] {
+  return [...devices.filter(({ online }) => online), ...devices.filter(({ online }) => !online)];
+}
+
 function DeviceOption({ device, chosen }: DeviceOptionProps) {
   const address = adbAddress(device);
   const selected = chosen && address !== undefined;
@@ -63,7 +67,7 @@ function DeviceOption({ device, chosen }: DeviceOptionProps) {
 export function RemoteDeviceSheet() {
   const chosenId = useRemoteStore((state) => state.deviceId);
   const maxHeight = useSheetScrollLimit();
-  const devices = useDevices().data?.filter(isAndroid) ?? [];
+  const devices = onlineFirst(useDevices().data?.filter(isAndroid) ?? []);
   return (
     <BottomSheet id={sheetId} title="Select device">
       <ScrollView style={{ maxHeight }}>

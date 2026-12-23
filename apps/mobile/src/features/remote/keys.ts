@@ -4,5 +4,7 @@ export const remoteKeys = {
   commands: ['adb', 'commands'],
   deviceCommands: (deviceId: string) => ['adb', 'commands', deviceId],
   inputs: (deviceId: string) => ['adb', 'inputs', deviceId],
+  apps: (deviceId: string) => ['adb', 'apps', deviceId],
+  appAction: (deviceId: string) => ['adb', 'app-action', deviceId],
   unlock: (deviceId: string) => ['adb', 'unlock', deviceId],
 } as const;

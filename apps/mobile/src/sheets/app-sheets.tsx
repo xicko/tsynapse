@@ -17,6 +17,8 @@ import { NotificationFilterSheet } from '@/features/notifications/notification-f
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
 import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
+import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
+import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
@@ -27,11 +29,13 @@ import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
 import { MoreSheet } from '@/navigation/more-sheet';
 
 export const sheets = {
+  'adb-help-sheet': AdbHelpSheet,
   'adb-port-sheet': AdbPortSheet,
   'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,
   'arrivals-sheet': ArrivalsSheet,
   'backup-sheet': BackupSheet,
+  'command-history-sheet': CommandHistorySheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,

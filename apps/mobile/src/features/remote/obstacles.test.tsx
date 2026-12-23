@@ -1,0 +1,140 @@
+import type { AdbConnection } from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+
+import { installFakeHub } from '@/testing/fake-hub';
+import { resetPhone } from '@/testing/fake-phone';
+import { adbNode, answerAsConnected, openShellTab, phone, tablet } from '@/testing/open-shell-tab';
+
+jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
+
+const hub = installFakeHub();
+const connectPath = '/devices/{deviceId}/adb/connect';
+const connections = '/adb/connections';
+const connected: AdbConnection = {
+  deviceId: phone.id,
+  nodeId: adbNode.id,
+  serial: '192.0.2.10:5555',
+  state: 'device',
+};
+
+const refuse = (kind: string, detail: string, status = 503) =>
+  hub.fail('post', connectPath, status, { type: `urn:tsynapse:adb:${kind}`, detail });
+const button = (name: string) => screen.findByRole('button', { name });
+const help = async () => within(await screen.findByTestId('adb-help-sheet'));
+
+beforeEach(() => {
+  resetPhone();
+  answerAsConnected(hub);
+  hub.answer('get', '/devices/{deviceId}', phone);
+  hub.answer('get', connections, { items: [] });
+});
+
+test('a closed port says how to open it, and goes on after that', async () => {
+  const text = 'ADB is closed on this phone. Android closes it when it restarts.';
+  refuse('refused', text);
+  await openShellTab(hub, 'Actions');
+  expect(await screen.findByText(text)).toBeOnTheScreen();
+  fireEvent.press(await button('How to open it'));
+  const sheet = await help();
+  expect(sheet.getByText('Turn on "Open port 5555 to your tailnet".')).toBeOnTheScreen();
+  expect(sheet.getByText('adb tcpip 5555')).toBeOnTheScreen();
+  hub.answer('post', connectPath, () => {
+    hub.answer('get', connections, { items: [connected] });
+    return connected;
+  });
+  fireEvent.press(sheet.getByRole('button', { name: 'Done, try again' }));
+  expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+  expect(screen.queryByText(text)).toBeNull();
+});
+
+test('on the phone itself the way leads to its own settings', async () => {
+  hub.answer('get', '/devices', { items: [{ ...phone, current: true }, tablet] });
+  refuse('refused', 'ADB is closed on this phone.');
+  const app = await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('How to open it'));
+  await waitFor(() => expect(app.getPathname()).toBe('/services'));
+});
+
+test('a silent phone is opened and closed once in the app', async () => {
+  refuse('silent', 'This phone is online, but its ADB port does not answer.');
+  await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('Open and close the port once in the app'));
+  const sheet = await help();
+  expect(sheet.getByText(/off and on again/)).toBeOnTheScreen();
+  fireEvent.press(sheet.getByRole('button', { name: 'Not now' }));
+  await waitFor(() => expect(screen.queryByTestId('adb-help-sheet')).toBeNull());
+  expect(hub.countOf('post', connectPath)).toBe(1);
+});
+
+test('a port of Wireless debugging has to be paired first', async () => {
+  refuse('unpaired', 'Pair this phone first.', 409);
+  await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('How to pair it'));
+  const sheet = await help();
+  expect(sheet.getByText('adb pair 192.0.2.10:PORT')).toBeOnTheScreen();
+});
+
+test.each([
+  ['no-port', 'the device has no ADB port, set one first'],
+  ['unconfirmed-port', 'nobody confirmed the ADB port that was found'],
+])('%s asks for the port', async (kind, detail) => {
+  refuse(kind, detail, 409);
+  await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('Set the ADB port'));
+  expect(await screen.findByLabelText('ADB port')).toBeOnTheScreen();
+});
+
+test('a phone that turned out to be offline says since when', async () => {
+  jest.setSystemTime(new Date(2026, 0, 15, 9, 0));
+  const lastSeenAt = new Date(2026, 0, 14, 22, 14).toISOString();
+  hub.answer('get', '/devices', { items: [{ ...phone, online: false, lastSeenAt }, tablet] });
+  refuse('offline', 'This phone is offline.');
+  await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('Try again'));
+  await waitFor(() => expect(hub.countOf('post', connectPath)).toBe(1));
+  expect(await screen.findByText('Offline since yesterday 22:14.')).toBeOnTheScreen();
+  expect(await button('Try again')).toBeEnabled();
+});
+
+describe('an action that could not reach the phone', () => {
+  const type = 'urn:tsynapse:adb:refused';
+  const detail = 'ADB is closed on this phone.';
+
+  beforeEach(() => hub.answer('get', connections, { items: [connected] }));
+
+  test('leads to the same help from its message', async () => {
+    hub.fail('post', '/devices/{deviceId}/adb/input', 503, { type, detail });
+    await openShellTab(hub, 'Actions');
+    fireEvent.press(screen.getByRole('button', { name: 'Home' }));
+    expect(await screen.findByText('Not sent')).toBeOnTheScreen();
+    fireEvent.press(await button('How to open it'));
+    expect((await help()).getByText('adb tcpip 5555')).toBeOnTheScreen();
+  });
+
+  test('is a command that can be sent again, because it never ran', async () => {
+    const commandsPath = '/devices/{deviceId}/adb/commands';
+    hub.fail('post', commandsPath, 503, { type: 'urn:tsynapse:adb:not-ready', detail: 'not yet' });
+    await openShellTab(hub, 'Terminal');
+    fireEvent.changeText(screen.getByLabelText('ADB command'), 'shell id');
+    fireEvent.press(screen.getByRole('button', { name: 'Send command' }));
+    expect(await screen.findByText('Not yet.')).toBeOnTheScreen();
+    hub.answer('post', commandsPath, {
+      nodeId: 'desk',
+      exitCode: 0,
+      output: 'uid=2000',
+      truncated: false,
+    });
+    fireEvent.press(await button('Try again'));
+    expect(await screen.findByText('uid=2000')).toBeOnTheScreen();
+  });
+
+  test('is not offered again when nobody knows whether it ran', async () => {
+    hub.fail('post', '/devices/{deviceId}/adb/commands', 504, { detail: 'no answer in time' });
+    await openShellTab(hub, 'Terminal');
+    fireEvent.changeText(screen.getByLabelText('ADB command'), 'shell id');
+    fireEvent.press(screen.getByRole('button', { name: 'Send command' }));
+    expect(await screen.findByText('no answer in time')).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(500));
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+});

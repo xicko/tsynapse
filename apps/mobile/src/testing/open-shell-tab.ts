@@ -1,5 +1,6 @@
 import type { Device, Node } from '@tsynapse/api';
 import {
+  act,
   fireEvent,
   screen,
   waitForElementToBeRemoved,
@@ -7,6 +8,7 @@ import {
 } from '@testing-library/react-native';
 
 import { useRemoteStore } from '@/features/remote/remote-store';
+import { useHubStore } from '@/hub/hub-store';
 
 import { createDevice } from './device-fixture';
 import type { FakeHub } from './fake-hub';
@@ -35,6 +37,7 @@ export const adbNode: Node = {
 export function answerAsConnected(hub: FakeHub, devices: readonly Device[] = [phone, tablet]) {
   hub.answer('get', '/devices', { items: devices });
   hub.answer('get', '/nodes', { items: [adbNode] });
+  hub.answer('get', '/terminals', { items: [] });
   hub.answer('get', '/adb/connections', {
     items: devices.map(({ id }) => ({
       deviceId: id,
@@ -49,8 +52,18 @@ export function pressTab(name: string) {
   fireEvent.press(screen.getByRole('tab', { name }), { preventDefault: () => undefined });
 }
 
+export function rememberPhone(hub: FakeHub, deviceId: string) {
+  act(() => {
+    useHubStore.getState().saveHubUrl(hub.url);
+    useRemoteStore.getState().selectDevice(deviceId);
+  });
+}
+
+export const headerOf = ({ displayName }: Pick<Device, 'displayName'>) =>
+  new RegExp(`^Device: ${displayName}, `);
+
 export async function openShellTab(hub: FakeHub, section: 'Terminal' | 'Actions' | 'Tools') {
-  useRemoteStore.setState({ deviceId: phone.id });
+  rememberPhone(hub, phone.id);
   const app = await openApp(hub, '/shell');
   await screen.findByRole('tab', { name: 'Terminal' });
   pressTab(section);
@@ -63,8 +76,8 @@ export async function closeSheet(id: string) {
 }
 
 export async function selectDevice(from: Device, to: Device) {
-  fireEvent.press(screen.getByRole('button', { name: `Device: ${from.displayName}` }));
+  fireEvent.press(screen.getByRole('button', { name: headerOf(from) }));
   fireEvent.press(await screen.findByRole('radio', { name: new RegExp(`^${to.displayName}`) }));
   await waitForElementToBeRemoved(() => screen.queryByTestId('remote-device-sheet'));
-  expect(screen.getByRole('button', { name: `Device: ${to.displayName}` })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: headerOf(to) })).toBeOnTheScreen();
 }

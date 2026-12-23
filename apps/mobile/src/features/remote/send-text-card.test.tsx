@@ -15,7 +15,7 @@ const hub = installFakeHub();
 const inputPath = '/devices/{deviceId}/adb/input';
 
 const field = () => screen.getByLabelText('Text to type');
-const type = () => fireEvent.press(screen.getByRole('button', { name: 'Type' }));
+const type = () => fireEvent.press(screen.getByRole('button', { name: 'Send text' }));
 const sent = () => hub.requests.filter(({ path }) => path.endsWith('/adb/input'));
 
 beforeEach(() => {
@@ -24,8 +24,8 @@ beforeEach(() => {
 });
 
 test('text is sent as it is and the field is emptied', async () => {
-  await openShellTab(hub, 'Tools');
-  expect(screen.getByRole('button', { name: 'Type' })).toBeDisabled();
+  await openShellTab(hub, 'Actions');
+  expect(screen.getByRole('button', { name: 'Send text' })).toBeDisabled();
   fireEvent.changeText(field(), ` it's; "fine" $HOME `);
   type();
   await waitFor(() => expect(field().props.value).toBe(''));
@@ -34,11 +34,11 @@ test('text is sent as it is and the field is emptied', async () => {
 
 test('text that was not sent stays in the field', async () => {
   hub.fail('post', inputPath, 502, { detail: 'the device did not accept the input' });
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), 'hello');
   type();
   expect(await screen.findByText('the device did not accept the input')).toBeOnTheScreen();
-  expect(await screen.findByRole('button', { name: 'Type' })).toBeEnabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Send text' })).toBeEnabled());
   expect(field().props.value).toBe('hello');
 });
 
@@ -48,18 +48,19 @@ test('what is typed while the text before it is sent is kept', async () => {
     await sending.pass();
     return new Response(null, { status: 204 });
   });
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), 'first');
   type();
-  expect(await screen.findByRole('button', { name: 'Sending…' })).toBeDisabled();
+  await waitFor(() => expect(sending.wasReached()).toBe(true));
+  expect(screen.getByRole('button', { name: 'Send text' })).toBeDisabled();
   fireEvent.changeText(field(), 'second');
   sending.open();
-  expect(await screen.findByRole('button', { name: 'Type' })).toBeEnabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Send text' })).toBeEnabled());
   expect(field().props.value).toBe('second');
 });
 
 test('letters that Android cannot type are pointed out before sending', async () => {
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), 'plain ~ text');
   expect(screen.queryByText(/plain English letters/)).toBeNull();
   fireEvent.changeText(field(), 'h\u00e9llo');
@@ -67,9 +68,9 @@ test('letters that Android cannot type are pointed out before sending', async ()
 });
 
 test('text for one device never goes to the next one', async () => {
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), 'for the phone');
   await selectDevice(phone, tablet);
-  pressTab('Tools');
+  pressTab('Actions');
   expect(field().props.value).toBe('');
 });

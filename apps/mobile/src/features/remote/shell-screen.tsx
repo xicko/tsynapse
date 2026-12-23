@@ -1,11 +1,9 @@
 import type { Device } from '@tsynapse/api';
-import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, EmptyState, PlatformIcon } from '@tsynapse/ui';
+import { EmptyState } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Platform } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
-import { SizableText, Tabs, Text, View, XStack } from 'tamagui';
+import { SizableText, Tabs, View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
@@ -14,25 +12,16 @@ import { PaneWidth, useHasDetails } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
 import { ActionsTab } from './actions-tab';
-import { ConnectionStatus } from './connection-status';
-import { useRemoteStore } from './remote-store';
+import { ChooseDevice, PhoneHeader } from './phone-header';
+import { sectionNamed, sections, useRemoteStore, type Section } from './remote-store';
 import { TerminalTab } from './terminal-tab';
 import { ToolsTab } from './tools-tab';
 
-const sections = [
-  { value: 'terminal', title: 'Terminal' },
-  { value: 'actions', title: 'Actions' },
-  { value: 'tools', title: 'Tools' },
-] as const;
+type Shown = (typeof sections)[number];
 
-type Section = (typeof sections)[number];
-
-const [{ value: firstSection }, ...besideTerminal] = sections;
-const [{ value: firstBeside }] = besideTerminal;
+const firstSection: Section = 'actions';
+const besideTerminal = sections.filter(({ value }) => value !== 'terminal');
 const controlsWidth = 380;
-const sectionNamed = (name: string | undefined) =>
-  sections.find(({ value }) => value === name)?.value ?? firstSection;
-
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
 function findSelected(devices: readonly Device[], chosenId: string | null): Device | undefined {
@@ -41,33 +30,9 @@ function findSelected(devices: readonly Device[], chosenId: string | null): Devi
   return ready.length === 1 ? ready[0] : undefined;
 }
 
-function DeviceSelector({ selected }: { readonly selected: Device | undefined }) {
-  return (
-    <Button
-      look="ghost"
-      rounded={0}
-      height={48}
-      borderBottomWidth={1}
-      borderBottomColor="$borderColor"
-      aria-label={selected ? `Device: ${selected.displayName}` : 'Select device'}
-      onPress={() => void SheetManager.show('remote-device-sheet')}
-    >
-      <XStack items="center" gap="$2" maxW="90%">
-        <PlatformIcon platform="android" size={18} />
-        <Text shrink={1} numberOfLines={1}>
-          {selected?.displayName ?? 'Select device'}
-        </Text>
-        <View shrink={0}>
-          <ChevronDown size={16} />
-        </View>
-      </XStack>
-    </Button>
-  );
-}
-
 type SectionTabsProps = {
-  readonly shown: readonly Section[];
-  readonly section: string;
+  readonly shown: readonly Shown[];
+  readonly section: Section;
   readonly onSection: (section: string) => void;
   readonly children: ReactNode;
 };
@@ -114,75 +79,81 @@ function SectionTabs({ shown, section, onSection, children }: SectionTabsProps) 
 
 type RemotePanelProps = {
   readonly device: Device;
-  readonly section: string;
+  readonly section: Section;
   readonly onSection: (section: string) => void;
 };
 
 function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const [draft, setDraft] = useState('');
   const hasColumn = useHasDetails();
-  const terminal = (
-    <TerminalTab key={device.id} deviceId={device.id} draft={draft} onDraft={setDraft} />
-  );
+  const terminal = <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />;
   const controls = (
     <>
       <Tabs.Content value="actions" flex={1}>
-        <ActionsTab key={device.id} deviceId={device.id} />
+        <ActionsTab key={device.id} device={device} />
       </Tabs.Content>
       <Tabs.Content value="tools" flex={1}>
-        <ToolsTab device={device} />
+        <ToolsTab key={device.id} device={device} />
       </Tabs.Content>
     </>
   );
+  if (!hasColumn) {
+    return (
+      <SectionTabs shown={sections} section={section} onSection={onSection}>
+        <Tabs.Content value="terminal" flex={1}>
+          {terminal}
+        </Tabs.Content>
+        {controls}
+      </SectionTabs>
+    );
+  }
   return (
-    <>
-      <ConnectionStatus key={`${device.id} ${adbAddress(device)}`} device={device} />
-      {hasColumn ? (
-        <XStack flex={1}>
-          <View flex={1} minW={0} role="region" aria-label="Terminal">
-            {terminal}
-          </View>
-          <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
-            <PaneWidth value={controlsWidth}>
-              <SectionTabs
-                shown={besideTerminal}
-                section={section === firstSection ? firstBeside : section}
-                onSection={onSection}
-              >
-                {controls}
-              </SectionTabs>
-            </PaneWidth>
-          </View>
-        </XStack>
-      ) : (
-        <SectionTabs shown={sections} section={section} onSection={onSection}>
-          <Tabs.Content value="terminal" flex={1}>
-            {terminal}
-          </Tabs.Content>
-          {controls}
-        </SectionTabs>
-      )}
-    </>
+    <XStack flex={1}>
+      <View flex={1} minW={0} role="region" aria-label="Terminal">
+        {terminal}
+      </View>
+      <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
+        <PaneWidth value={controlsWidth}>
+          <SectionTabs
+            shown={besideTerminal}
+            section={section === 'terminal' ? firstSection : section}
+            onSection={onSection}
+          >
+            {controls}
+          </SectionTabs>
+        </PaneWidth>
+      </View>
+    </XStack>
   );
+}
+
+function useSection() {
+  const { section: remembered, showSection } = useRemoteStore();
+  const address = useLocalSearchParams();
+  const [section, setSection] = useState<Section>(
+    () => sectionNamed(textIn(address, 'section')) ?? remembered ?? firstSection,
+  );
+  useKeepInAddress({ section: section === firstSection ? undefined : section });
+
+  const openSection = (name: string) => {
+    const next = sectionNamed(name) ?? firstSection;
+    Keyboard.dismiss();
+    setSection(next);
+    showSection(next);
+  };
+  return { section, openSection };
 }
 
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const { deviceId: chosenId, selectDevice } = useRemoteStore();
-  const address = useLocalSearchParams();
-  const [section, setSection] = useState(() => sectionNamed(textIn(address, 'section')));
+  const { section, openSection } = useSection();
   const phones = devices.filter(isAndroid);
   const selected = findSelected(phones, chosenId);
   const selectedId = selected?.id;
-  useKeepInAddress({ section: section === firstSection ? undefined : section });
-
-  const openSection = (next: string) => {
-    Keyboard.dismiss();
-    setSection(sectionNamed(next));
-  };
 
   useEffect(() => {
-    if (selectedId !== undefined) selectDevice(selectedId);
-  }, [selectedId, selectDevice]);
+    if (selectedId !== undefined && selectedId !== chosenId) selectDevice(selectedId);
+  }, [selectedId, chosenId, selectDevice]);
 
   if (phones.length === 0) {
     return (
@@ -192,17 +163,21 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
       />
     );
   }
-  return (
-    <>
-      <DeviceSelector selected={selected} />
-      {selected ? (
-        <RemotePanel device={selected} section={section} onSection={openSection} />
-      ) : (
+  if (!selected) {
+    return (
+      <>
+        <ChooseDevice />
         <EmptyState
           title="No device selected"
           message="Select the Android device to control. It needs wireless debugging and an ADB port."
         />
-      )}
+      </>
+    );
+  }
+  return (
+    <>
+      <PhoneHeader key={`${selected.id} ${adbAddress(selected)}`} device={selected} />
+      <RemotePanel device={selected} section={section} onSection={openSection} />
     </>
   );
 }

@@ -1,0 +1,98 @@
+import type { Device } from '@tsynapse/api';
+import { ApiError } from '@tsynapse/api';
+import { showToast } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { SheetManager } from 'react-native-actions-sheet';
+import { tsynapseNative } from 'tsynapse-native';
+
+import { sentence } from '@/features/nodes/capabilities';
+import { failureMessage } from '@/hub/failure';
+import { sinceTime } from '@/time/format-time';
+
+import type { HelpTopic } from './adb-help-sheet';
+
+const prefix = 'urn:tsynapse:adb:';
+
+const neverReachedThePhone = new Set([
+  'no-port',
+  'unconfirmed-port',
+  'no-computer',
+  'offline',
+  'refused',
+  'silent',
+  'unpaired',
+  'not-allowed',
+  'not-ready',
+]);
+
+export type WayOut = {
+  readonly label: string;
+  readonly shortLabel?: string;
+  readonly onPress: () => void;
+};
+
+type Reached = Pick<Device, 'id' | 'current' | 'online' | 'lastSeenAt'>;
+
+export function kindOf(error: unknown): string | undefined {
+  const type = error instanceof ApiError ? error.problem?.type : undefined;
+  return type?.startsWith(prefix) ? type.slice(prefix.length) : undefined;
+}
+
+export function isObstacle(error: unknown): boolean {
+  const kind = kindOf(error);
+  return kind !== undefined && neverReachedThePhone.has(kind);
+}
+
+export function offlineSince({ lastSeenAt }: Pick<Device, 'lastSeenAt'>, now: number): string {
+  return lastSeenAt ? `Offline since ${sinceTime(lastSeenAt, now)}.` : 'This phone is offline.';
+}
+
+export function explain(error: unknown, device: Reached, now: number): string {
+  if (kindOf(error) === 'offline' && !device.online) return offlineSince(device, now);
+  return kindOf(error) === undefined ? failureMessage(error) : sentence(failureMessage(error));
+}
+
+async function showHelp(deviceId: string, topic: HelpTopic, retry: (() => void) | undefined) {
+  const answer = await SheetManager.show('adb-help-sheet', { payload: { deviceId, topic } });
+  if (answer === 'done') retry?.();
+}
+
+function openPort({ id, current }: Reached, topic: HelpTopic, retry: (() => void) | undefined) {
+  if (current && tsynapseNative.wirelessAdb) router.push('/services');
+  else void showHelp(id, topic, retry);
+}
+
+export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
+  switch (kindOf(error)) {
+    case 'refused':
+      return { label: 'How to open it', onPress: () => openPort(device, 'closed', retry) };
+    case 'silent':
+      return {
+        label: 'Open and close the port once in the app',
+        shortLabel: 'How to fix it',
+        onPress: () => openPort(device, 'silent', retry),
+      };
+    case 'unpaired':
+      return { label: 'How to pair it', onPress: () => void showHelp(device.id, 'pair', retry) };
+    case 'no-port':
+    case 'unconfirmed-port':
+      return {
+        label: 'Set the ADB port',
+        onPress: () =>
+          void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } }),
+      };
+    case 'no-computer':
+    case 'older-node':
+      return { label: 'Computers', onPress: () => router.push('/nodes') };
+    case undefined:
+    default:
+      return retry && { label: 'Try again', onPress: retry };
+  }
+}
+
+export function showObstacle(title: string, error: unknown, device: Reached, more = ''): void {
+  const wayOut = wayOutOf(error, device);
+  const action = wayOut && { ...wayOut, label: wayOut.shortLabel ?? wayOut.label };
+  const message = `${explain(error, device, Date.now())}${more}`;
+  showToast({ title, message, tone: 'error', ...(action ? { action } : {}) });
+}

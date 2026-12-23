@@ -15,8 +15,6 @@ import {
   tablet,
 } from '@/testing/open-shell-tab';
 
-import { notConnected } from './connection-status';
-
 const appState = installFakeAppState();
 const hub = installFakeHub();
 const unlockPath = '/devices/{deviceId}/adb/unlock';
@@ -64,7 +62,7 @@ test('the PIN is hidden, sent once and gone from the app at once', async () => {
     await unlocking.pass();
     return accept();
   });
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   expect(field().props.secureTextEntry).toBe(true);
   fireEvent.changeText(field(), pin);
   unlock();
@@ -73,7 +71,7 @@ test('the PIN is hidden, sent once and gone from the app at once', async () => {
   expect(screen.getByRole('button', { name: 'Unlocking…' })).toBeDisabled();
   expectNoTraceOfPin();
   unlocking.open();
-  expect(await screen.findByText('PIN sent to phone')).toBeOnTheScreen();
+  expect(await screen.findByText('phone is unlocked')).toBeOnTheScreen();
   expectNoTraceOfPin();
   expect(sent()).toEqual([
     expect.objectContaining({ path: '/devices/phone/adb/unlock', body: { pin } }),
@@ -82,33 +80,34 @@ test('the PIN is hidden, sent once and gone from the app at once', async () => {
 
 test('unlocking refreshes the line about the connection that it made', async () => {
   hub.answer('get', '/adb/connections', { items: [] });
+  hub.fail('post', '/devices/{deviceId}/adb/connect', 503, { detail: 'not yet' });
   hub.respond('post', unlockPath, () => {
     answerAsConnected(hub);
     return accept();
   });
-  await openShellTab(hub, 'Tools');
-  expect(await screen.findByText(notConnected)).toBeOnTheScreen();
+  await openShellTab(hub, 'Actions');
+  expect(await screen.findByText('not yet')).toBeOnTheScreen();
   fireEvent.changeText(field(), pin);
   unlock();
   expect(await screen.findByText('Connected through desk', {}, { timeout: 500 })).toBeOnTheScreen();
 });
 
 test('two fast presses send the PIN once', async () => {
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), pin);
   const button = screen.getByRole('button', { name: 'Unlock' });
   act(() => {
     fireEvent.press(button);
     fireEvent.press(button);
   });
-  expect(await screen.findByText('PIN sent to phone')).toBeOnTheScreen();
+  expect(await screen.findByText('phone is unlocked')).toBeOnTheScreen();
   expect(sent()).toHaveLength(1);
 });
 
 test.each(['', '123', '12 34', '1234;', 'x'.repeat(65), '\u0661\u0662\u0663\u0664'])(
   '"%s" is not sent',
   async (typed) => {
-    await openShellTab(hub, 'Tools');
+    await openShellTab(hub, 'Actions');
     fireEvent.changeText(field(), typed);
     unlock();
     expect(screen.getByText('Use 4 to 64 letters or digits.')).toBeOnTheScreen();
@@ -118,13 +117,13 @@ test.each(['', '123', '12 34', '1234;', 'x'.repeat(65), '\u0661\u0662\u0663\u066
 
 test.each([
   [503, 'no node that can run ADB is connected'],
-  [409, 'the device has no ADB port, set one first'],
+  [409, 'Still locked. The PIN was wrong, or the phone makes you wait after several wrong ones.'],
   [502, 'the phone did not confirm that its lock screen is in front, so unlocking stopped'],
 ])(
   'a failure with %s says why without the PIN, which has to be typed again',
   async (status, detail) => {
     hub.fail('post', unlockPath, status, { detail });
-    await openShellTab(hub, 'Tools');
+    await openShellTab(hub, 'Actions');
     fireEvent.changeText(field(), pin);
     unlock();
     expect(await screen.findByText('Not unlocked')).toBeOnTheScreen();
@@ -141,7 +140,7 @@ test.each([
 
 test('without an answer the PIN is not sent again', async () => {
   hub.answer('post', unlockPath, () => new Promise<never>(() => undefined));
-  await openShellTab(hub, 'Tools');
+  await openShellTab(hub, 'Actions');
   fireEvent.changeText(field(), pin);
   unlock();
   await act(() => jest.advanceTimersByTimeAsync(91_000));
@@ -151,7 +150,7 @@ test('without an answer the PIN is not sent again', async () => {
 });
 
 test('a typed PIN does not wait behind another screen, tab, device or app', async () => {
-  const app = await openShellTab(hub, 'Tools');
+  const app = await openShellTab(hub, 'Actions');
   const typeAgain = () => {
     fireEvent.changeText(field(), pin);
     expect(field().props.value).toBe(pin);
@@ -165,8 +164,8 @@ test('a typed PIN does not wait behind another screen, tab, device or app', asyn
   expect(field().props.value).toBe('');
 
   typeAgain();
-  pressTab('Actions');
   pressTab('Tools');
+  pressTab('Actions');
   expect(field().props.value).toBe('');
 
   typeAgain();

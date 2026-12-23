@@ -1,13 +1,15 @@
+import type { Device } from '@tsynapse/api';
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
+import { isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 
 import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
 import { forgetAfter, remoteLimit } from './limits';
+import { showObstacle } from './obstacles';
 import { createSecret, type Secret } from './secret';
 
 const allowedPin = /^[0-9A-Za-z]{4,64}$/;
@@ -16,7 +18,8 @@ export function findPinProblem(pin: string): string | undefined {
   return allowedPin.test(pin) ? undefined : 'Use 4 to 64 letters or digits.';
 }
 
-export function useUnlock(deviceId: string, deviceName: string) {
+export function useUnlock(device: Device) {
+  const { id: deviceId, displayName } = device;
   const { api } = useHub();
   const queryClient = useQueryClient();
   const mutationKey = remoteKeys.unlock(deviceId);
@@ -32,17 +35,13 @@ export function useUnlock(deviceId: string, deviceName: string) {
         fetch: hubFetchWithin(remoteLimit),
       });
     },
-    onSuccess: () =>
-      showToast({
-        title: `PIN sent to ${deviceName}`,
-        message: 'The device does not say whether it was the right one.',
-      }),
+    onSuccess: () => showToast({ title: `${displayName} is unlocked` }),
     onError: (failure) =>
-      showToast({
-        title: isUnreachable(failure) ? 'Unlock not confirmed' : 'Not unlocked',
-        message: failureMessage(failure),
-        tone: 'error',
-      }),
+      showObstacle(
+        isUnreachable(failure) ? 'Unlock not confirmed' : 'Not unlocked',
+        failure,
+        device,
+      ),
     onSettled: (_unlocked, failure) => checkConnection(failure),
   });
   return {
@@ -50,7 +49,7 @@ export function useUnlock(deviceId: string, deviceName: string) {
       if (queryClient.isMutating({ mutationKey }) === 0) mutate(createSecret(pin));
     },
     unlocking,
-    problem: error ? failureMessage(error) : undefined,
+    error,
     forgetProblem: reset,
   };
 }

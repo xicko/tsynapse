@@ -42,7 +42,7 @@ function swipe(x: number, y: number, toX: number, toY: number): DeviceInput {
 
 export const quickActionGroups: readonly QuickActionGroup[] = [
   {
-    title: 'System',
+    title: 'Screen',
     rows: [
       [
         { label: 'Wake screen', icon: Sun, input: press('WAKEUP') },

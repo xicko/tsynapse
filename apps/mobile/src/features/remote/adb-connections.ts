@@ -8,13 +8,14 @@ import { unwrap } from '@/hub/unwrap';
 import { remoteKeys } from './keys';
 import { connectLimit } from './limits';
 
-const lookAgainAfter = 5_000;
+const awaitedLookAfter = 5_000;
+const connectedLookAfter = 15_000;
 
 function lacks(deviceId: string, { items }: AdbConnectionList): boolean {
   return items.every((found) => found.deviceId !== deviceId || found.state !== 'device');
 }
 
-export function useAdbConnections(awaitedDeviceId?: string) {
+export function useAdbConnections(watchedDeviceId?: string) {
   const { api } = useHub();
   return useQuery({
     queryKey: remoteKeys.connections,
@@ -22,10 +23,10 @@ export function useAdbConnections(awaitedDeviceId?: string) {
       unwrap(api.GET('/adb/connections', { signal })),
     select: ({ items }): readonly AdbConnection[] => items,
     refetchOnMount: 'always',
-    refetchInterval: ({ state: { data } }) =>
-      awaitedDeviceId !== undefined && data && lacks(awaitedDeviceId, data)
-        ? lookAgainAfter
-        : false,
+    refetchInterval: ({ state: { data } }) => {
+      if (watchedDeviceId === undefined || !data) return false;
+      return lacks(watchedDeviceId, data) ? awaitedLookAfter : connectedLookAfter;
+    },
   });
 }
 
@@ -57,7 +58,7 @@ export function useConnectAdb(deviceId: string) {
   return {
     connect: () => mutate(),
     connecting,
-    asking: data?.state === 'unauthorized' ? data.nodeId : undefined,
+    answer: data,
     refusal: error,
     forgetAttempt: reset,
   };

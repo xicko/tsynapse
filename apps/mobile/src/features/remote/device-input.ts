@@ -1,4 +1,4 @@
-import type { DeviceInputInputBody } from '@tsynapse/api';
+import type { Device, DeviceInputInputBody } from '@tsynapse/api';
 import {
   useMutation,
   useMutationState,
@@ -6,15 +6,15 @@ import {
   type MutationKey,
   type QueryClient,
 } from '@tanstack/react-query';
-import { showToast } from '@tsynapse/ui';
 
-import { failureMessage, isUnreachable } from '@/hub/failure';
+import { isUnreachable } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 
 import { useConnectionCheck } from './adb-connections';
 import { remoteKeys } from './keys';
 import { forgetAfter, remoteLimit } from './limits';
+import { showObstacle } from './obstacles';
 
 const maxQueued = 20;
 
@@ -31,13 +31,13 @@ function dropQueued(queryClient: QueryClient, mutationKey: MutationKey): number 
   return queued.length;
 }
 
-function explain(error: unknown, dropped: number): string {
-  const message = failureMessage(error);
-  if (dropped === 0) return message;
-  return `${message} (${dropped} more ${dropped === 1 ? 'was' : 'were'} not sent)`;
+function alsoDropped(dropped: number): string {
+  if (dropped === 0) return '';
+  return ` (${dropped} more ${dropped === 1 ? 'was' : 'were'} not sent)`;
 }
 
-export function useDeviceInput(deviceId: string) {
+export function useDeviceInput(device: Device) {
+  const { id: deviceId } = device;
   const { api } = useHub();
   const queryClient = useQueryClient();
   const mutationKey = remoteKeys.inputs(deviceId);
@@ -55,11 +55,12 @@ export function useDeviceInput(deviceId: string) {
       });
     },
     onError: (error) =>
-      showToast({
-        title: isUnreachable(error) ? 'Not confirmed' : 'Not sent',
-        message: explain(error, dropQueued(queryClient, mutationKey)),
-        tone: 'error',
-      }),
+      showObstacle(
+        isUnreachable(error) ? 'Not confirmed' : 'Not sent',
+        error,
+        device,
+        alsoDropped(dropQueued(queryClient, mutationKey)),
+      ),
     onSettled: (_sent, error) => checkConnection(error),
   });
 

@@ -1,15 +1,22 @@
-import { Button } from '@tsynapse/ui';
-import { Send, Trash2 } from '@tamagui/lucide-icons';
+import type { Device } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import { Input, Text, View, XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { Problem } from '@/features/devices/problem';
 
 import { CommandCard } from './command-card';
+import { CommandField } from './command-field';
+import { isLive, riskOf } from './command-kinds';
+import { CommandSuggestions } from './command-suggestions';
 import { useCommands, type CommandRun } from './commands';
+import { EmptyTerminal } from './empty-terminal';
+import { useStartLiveView } from './live-view';
+import { LiveViews } from './live-views';
 import { parseCommand, straightenQuotes } from './parse-command';
+import { useRemoteStore } from './remote-store';
 
 const maxWidth = 1000;
 
@@ -18,15 +25,15 @@ function progressOf(runs: readonly CommandRun[]): string {
 }
 
 type TerminalTabProps = {
-  readonly deviceId: string;
+  readonly device: Device;
   readonly draft: string;
   readonly onDraft: (text: string) => void;
 };
 
-const commandKeyboard = Platform.OS === 'android' ? 'visible-password' : 'ascii-capable';
-
-export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
-  const { runs, run, clear } = useCommands(deviceId);
+export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
+  const { runs, run, clear } = useCommands(device.id);
+  const { start, starting } = useStartLiveView(device);
+  const rememberCommand = useRemoteStore((state) => state.rememberCommand);
   const [problem, setProblem] = useState<string>();
   const transcript = useRef<ScrollViewInstance>(null);
   const followed = useRef('');
@@ -37,16 +44,21 @@ export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
     setProblem(undefined);
   };
 
+  const send = async (text: string, words: readonly string[]) => {
+    const risk = riskOf(words, device.displayName);
+    if (risk && !(await confirm({ ...risk, destroys: true }))) return;
+    edit('');
+    rememberCommand(text, device.id);
+    if (isLive(words)) start(words, () => run(text, words));
+    else run(text, words);
+  };
+
   const submit = () => {
     const text = (Platform.OS === 'ios' ? straightenQuotes(draft) : draft).trim();
     if (text === '') return;
     const parsed = parseCommand(text);
-    if (parsed.words === undefined) {
-      setProblem(parsed.problem);
-      return;
-    }
-    edit('');
-    run(text, parsed.words);
+    if (parsed.words === undefined) setProblem(parsed.problem);
+    else void send(text, parsed.words);
   };
 
   const followNewest = () => {
@@ -59,6 +71,7 @@ export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
       <YStack flex={1} width="100%" maxW={maxWidth} self="center" px="$3" pb="$3" gap="$3">
+        <LiveViews deviceId={device.id} />
         <ScrollView
           ref={transcript}
           onContentSizeChange={followNewest}
@@ -71,53 +84,30 @@ export function TerminalTab({ deviceId, draft, onDraft }: TerminalTabProps) {
           }}
         >
           {runs.map((shown) => (
-            <CommandCard key={shown.id} run={shown} onReuse={edit} />
+            <CommandCard
+              key={shown.id}
+              run={shown}
+              device={device}
+              onReuse={edit}
+              onRepeat={() => run(shown.text, shown.words)}
+              onLive={() => start(shown.words)}
+            />
           ))}
           {runs.length > 0 ? null : (
-            <View flex={1} items="center" justify="center" py="$8">
-              <Text text="center" color="$textMuted">
-                No output yet. Start by sending a command.
-              </Text>
-            </View>
+            <EmptyTerminal starting={starting} onPick={edit} onLive={(words) => start(words)} />
           )}
         </ScrollView>
         <Problem message={problem} />
-        <XStack gap="$2" items="center">
-          {settled ? (
-            <Button
-              width={44}
-              height={44}
-              p={0}
-              icon={Trash2}
-              aria-label="Clear output"
-              onPress={clear}
-            />
-          ) : null}
-          <Input
-            flex={1}
-            aria-label="ADB command"
-            aria-invalid={problem !== undefined}
-            placeholder="adb shell getprop ro.product.model"
-            value={draft}
-            onChangeText={edit}
-            onSubmitEditing={submit}
-            submitBehavior="submit"
-            returnKeyType="send"
-            autoCorrect={false}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            keyboardType={commandKeyboard}
-          />
-          <Button
-            width={44}
-            height={44}
-            p={0}
-            icon={Send}
-            aria-label="Send command"
-            onPress={submit}
-          />
-        </XStack>
+        <CommandSuggestions deviceId={device.id} typed={draft} onPick={edit} />
+        <CommandField
+          deviceId={device.id}
+          draft={draft}
+          invalid={problem !== undefined}
+          sending={starting}
+          onDraft={edit}
+          onSubmit={submit}
+          onClear={settled ? clear : undefined}
+        />
       </YStack>
     </KeyboardAvoidingView>
   );

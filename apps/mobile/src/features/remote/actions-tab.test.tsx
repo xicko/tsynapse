@@ -10,10 +10,9 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { answerAsConnected, openShellTab, phone } from '@/testing/open-shell-tab';
 
-import { notConnected } from './connection-status';
-
 const hub = installFakeHub();
 const inputPath = '/devices/{deviceId}/adb/input';
+const connectPath = '/devices/{deviceId}/adb/connect';
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const inputs = () =>
@@ -106,12 +105,13 @@ describe('the line about the connection', () => {
 
   test('follows a key that made the hub connect', async () => {
     hub.answer('get', connections, { items: [] });
+    hub.fail('post', connectPath, 503, { detail: 'not yet' });
     hub.respond('post', inputPath, () => {
       answerAsConnected(hub);
       return accept();
     });
     await openShellTab(hub, 'Actions');
-    expect(await screen.findByText(notConnected)).toBeOnTheScreen();
+    expect(await screen.findByText('not yet')).toBeOnTheScreen();
     press('Lock');
     expect(await screen.findByText('Connected through desk', {}, atOnce)).toBeOnTheScreen();
     const reads = hub.countOf('get', connections);
@@ -124,6 +124,7 @@ describe('the line about the connection', () => {
   test('is read again after a key that failed', async () => {
     hub.respond('post', inputPath, () => {
       hub.answer('get', connections, { items: [] });
+      hub.fail('post', connectPath, 503, { detail: 'not yet' });
       return Response.json(
         { detail: 'the device is not ready for ADB yet' },
         { status: 503, headers: { 'content-type': 'application/problem+json' } },
@@ -132,6 +133,6 @@ describe('the line about the connection', () => {
     await openShellTab(hub, 'Actions');
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
     press('Lock');
-    expect(await screen.findByText(notConnected, {}, atOnce)).toBeOnTheScreen();
+    expect(await screen.findByText('not yet', {}, atOnce)).toBeOnTheScreen();
   });
 });
