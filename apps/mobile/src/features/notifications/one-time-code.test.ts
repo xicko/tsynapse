@@ -7,6 +7,7 @@ test.each([
   ['Code: 0042', '0042'],
   ['Таны баталгаажуулах код: 55102', '55102'],
   ['Card 4411, OTP 903311 for 25000 MNT', '903311'],
+  ['Code for order #44120: 6127', '6127'],
 ])('%s', (text, code) => {
   expect(oneTimeCodeOf(text)).toBe(code);
 });
@@ -20,6 +21,9 @@ test.each([
   ['Verify the download: 1500 MB'],
   [`A code ${'was asked for a long time ago and '.repeat(3)}123456`],
   ['482913'],
+  ['Your code for account 1234567890123'],
+  ['Баркод 482913'],
+  ['Your code costs $4829'],
 ])('is not seen in: %s', (text) => {
   expect(oneTimeCodeOf(text)).toBeUndefined();
 });
