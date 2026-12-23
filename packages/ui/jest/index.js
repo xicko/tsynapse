@@ -12,6 +12,7 @@ const compiledPackages = [
 module.exports = {
   preset: 'jest-expo',
   maxWorkers: 4,
+  workerIdleMemoryLimit: '1GB',
   testTimeout: 60_000,
   resolver: require.resolve('./resolver'),
   testMatch: ['**/*.test.ts?(x)'],
