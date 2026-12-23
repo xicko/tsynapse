@@ -12,6 +12,7 @@ usage='The tsynapse hub of this computer.
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer
   hub.sh backup                save the database and the files
+  hub.sh keep <number>         keep this many backups, 7 without a choice
   hub.sh restore <file>        put a backup in the place of what the hub holds,
                                and save that first. --without-backup loses it
   hub.sh back [--restore]      go back to the version before the last update
@@ -135,13 +136,24 @@ save() {
   return 1
 }
 
+is_count() {
+  case $1 in
+    '' | 0* | *[!0-9]* | ?????*) return 1 ;;
+  esac
+}
+
 rotate() {
   needed=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
-  left=${TSYNAPSE_KEEP_BACKUPS:-7}
+  left=$(value_in "$settings" TSYNAPSE_KEEP_BACKUPS)
+  left=${left:-7}
+  if ! is_count "$left"; then
+    say "no old backup was deleted, because TSYNAPSE_KEEP_BACKUPS=$left in $settings is not a number from 1 to 9999"
+    return
+  fi
   for name in $(cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$'); do
     if [ "$left" -gt 0 ]; then
       left=$((left - 1))
-    elif [ "$name" != "$needed" ]; then
+    elif [ "$name" != "$needed" ] && [ "$name" != "$kept" ]; then
       rm -f "$home/backups/$name"
     fi
   done
@@ -377,6 +389,12 @@ make_backup() {
   say "saved in $home/backups/$kept"
 }
 
+keep() {
+  is_count "${1:-}" || fail 'name how many backups to keep, from 1 to 9999: hub.sh keep 30'
+  put_in "$settings" TSYNAPSE_KEEP_BACKUPS "$1"
+  say "from the next backup on, the last $1 stay"
+}
+
 main() {
   action=${1:-}
   [ $# = 0 ] || shift
@@ -417,6 +435,10 @@ main() {
     backup)
       open_hub alone
       make_backup
+      ;;
+    keep)
+      open_hub alone
+      keep "$@"
       ;;
     restore)
       open_hub alone

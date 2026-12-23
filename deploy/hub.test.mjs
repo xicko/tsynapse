@@ -271,7 +271,7 @@ test('removing the hub keeps its data until that is asked for', async (t) => {
 test('a hub that is not installed is not managed', (t) => {
   const computer = new Computer(t);
   const script = new URL('hub.sh', import.meta.url).pathname;
-  for (const action of ['start', 'backup', 'back', 'remove', 'trust']) {
+  for (const action of ['start', 'backup', 'keep', 'back', 'remove', 'trust']) {
     refused(computer.run(script, [action]), /there is no hub in/);
   }
   assert.match(succeeded(computer.run(script, [])), /hub\.sh install <login>/);

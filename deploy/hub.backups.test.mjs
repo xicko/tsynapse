@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+import { computerWith, refused, succeeded } from './testing/computer.mjs';
+
+function dayOf(number) {
+  return `tsynapse-2001-01-${String(number).padStart(2, '0')}T040000Z.tar`;
+}
+
+function addBackups(computer, count) {
+  for (let day = 1; day <= count; day += 1) computer.addBackup(dayOf(day));
+}
+
+test('the last 7 backups stay, and the one from before the update', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.addBackup('photos.tar');
+  succeeded(await computer.install('v2'));
+  const needed = computer.setting('TSYNAPSE_PREVIOUS_BACKUP');
+  for (let day = 1; day <= 9; day += 1) computer.addBackup(`tsynapse-2999-01-0${day}T000000Z.tar`);
+  addBackups(computer, 3);
+  succeeded(computer.hub('backup'));
+  const left = computer.backups();
+  assert.ok(left.includes(needed) && left.includes('photos.tar'), left.join());
+  assert.equal(left.filter((name) => name.startsWith('tsynapse-2999')).length, 7);
+  assert.equal(left.filter((name) => name.startsWith('tsynapse-2001')).length, 0);
+});
+
+test('a new backup stays, although the clock was wrong when the others were made', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  for (let day = 1; day <= 9; day += 1) computer.addBackup(`tsynapse-2999-01-0${day}T000000Z.tar`);
+  const saved = /tsynapse-[^/]*\.tar$/m.exec(succeeded(computer.hub('backup')))?.[0];
+  assert.ok(computer.backups().includes(saved), `${saved} is gone`);
+});
+
+test('the number of backups to keep is chosen once and used by every command', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  succeeded(computer.hub('keep', '20'));
+  addBackups(computer, 25);
+  assert.equal(computer.backups().length, 25);
+  succeeded(computer.hub('backup'));
+  assert.equal(computer.backups().length, 20);
+  succeeded(await computer.install('v2'));
+  assert.equal(computer.backups().length, 20);
+  succeeded(computer.hub('restore', join(computer.home, 'backups', computer.backups()[0])));
+  assert.equal(computer.backups().length, 20);
+  assert.equal(computer.mode('.env'), '600');
+});
+
+test('nonsense instead of a number deletes no backup', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  addBackups(computer, 9);
+  for (const nonsense of [[], [''], ['0'], ['-1'], ['30d'], ['all'], ['99999999999999999999']]) {
+    refused(computer.hub('keep', ...nonsense), /from 1 to 9999/);
+  }
+  assert.equal(computer.setting('TSYNAPSE_KEEP_BACKUPS'), undefined);
+
+  appendFileSync(join(computer.home, '.env'), 'TSYNAPSE_KEEP_BACKUPS=30d\n');
+  assert.match(succeeded(computer.hub('backup')), /no old backup was deleted/);
+  assert.equal(computer.backups().length, 10);
+});
+
+test('the rest of a backup that was cut off by a power cut is deleted', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  writeFileSync(join(computer.home, 'backups', `${dayOf(1)}.part`), 'private');
+  succeeded(computer.hub('backup'));
+  const [saved, ...others] = computer.backups();
+  assert.match(saved, /\.tar$/);
+  assert.deepEqual(others, []);
+});
