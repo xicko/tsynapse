@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -69,5 +70,51 @@ func TestACallerWhoLeavesDoesNotWaitForItsTurn(t *testing.T) {
 		if open := len(client.peer.calls); open != 1 {
 			t.Fatalf("%d calls are open, want 1", open)
 		}
+	})
+}
+
+func TestALargeFrameOnASlowLineArrives(t *testing.T) {
+	const size, bytesPerSecond = 1 << 20, 10 << 10
+	received := make(chan int, 1)
+	take := func(_ context.Context, body json.RawMessage, _ *Stream) (any, error) {
+		received <- len(body)
+		return struct{}{}, nil
+	}
+	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
+		client.join(map[string]Handler{MethodAgentSend: take})
+		client.wire.pace.Store(bytesPerSecond)
+		started := time.Now()
+		if err := client.peer.Call(t.Context(), MethodAgentSend, text(size), nil); err != nil {
+			t.Fatalf("Call() = %v after %v", err, time.Since(started))
+		}
+		if arrived := <-received; arrived != size {
+			t.Fatalf("received %d bytes", arrived)
+		}
+		if took := time.Since(started); took < 5*writeTimeout {
+			t.Fatalf("the line was not slow, the frame took %v", took)
+		}
+	})
+}
+
+func TestALargeFrameThatStopsMovingEndsTheLink(t *testing.T) {
+	withoutBuffers(t, nil, func(t *testing.T, client *client) {
+		sent := make(chan error, 1)
+		go func() { sent <- client.peer.Call(t.Context(), MethodAgentSend, text(1<<20), nil) }()
+		_, message, err := client.connection.Reader(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		half := make([]byte, 100<<10)
+		if _, err := io.ReadFull(message, half); err != nil {
+			t.Fatal(err)
+		}
+		started := time.Now()
+		if err := <-sent; err == nil {
+			t.Fatal("the frame arrived")
+		}
+		if waited := time.Since(started); waited > writeTimeout {
+			t.Fatalf("the link ended after %v", waited)
+		}
+		client.wantEnd(nil)
 	})
 }

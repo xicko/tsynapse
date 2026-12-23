@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -17,6 +18,7 @@ import (
 const (
 	readLimit    = 4 << 20
 	writeTimeout = 10 * time.Second
+	pieceBytes   = 32 << 10
 )
 
 var (
@@ -37,8 +39,8 @@ type Peer struct {
 	rooms    map[string]*room
 	refusals *refusals
 	turn     chan struct{}
-	heard    atomic.Bool
 
+	clock     func() time.Time
 	created   time.Time
 	lastHeard atomic.Int64
 
@@ -60,6 +62,7 @@ func NewPeer(connection *websocket.Conn, side string, handlers map[string]Handle
 		handlers:   handlers,
 		logger:     logger,
 		side:       side,
+		clock:      time.Now,
 		created:    time.Now(),
 		rooms:      rooms,
 		refusals:   newRefusals(),
@@ -237,13 +240,32 @@ func (p *Peer) write(ctx context.Context, message frame) error {
 
 func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 	defer func() { <-p.turn }()
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancel()
-	if err := p.connection.Write(ctx, websocket.MessageText, encoded); err != nil {
+	stuck := time.AfterFunc(writeTimeout, cancel)
+	defer stuck.Stop()
+	if err := p.writePieces(ctx, encoded, stuck); err != nil {
 		_ = p.connection.CloseNow()
 		return fmt.Errorf("write to the link: %w", err)
 	}
 	return nil
+}
+
+func (p *Peer) writePieces(ctx context.Context, encoded []byte, stuck *time.Timer) error {
+	if len(encoded) <= pieceBytes {
+		return p.connection.Write(ctx, websocket.MessageText, encoded)
+	}
+	message, err := p.connection.Writer(ctx, websocket.MessageText)
+	if err != nil {
+		return err
+	}
+	for piece := range slices.Chunk(encoded, pieceBytes) {
+		if _, err := message.Write(piece); err != nil {
+			return err
+		}
+		stuck.Reset(writeTimeout)
+	}
+	return message.Close()
 }
 
 func (p *Peer) takeTurn(ctx context.Context) error {

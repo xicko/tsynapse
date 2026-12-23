@@ -22,7 +22,7 @@ const (
 	outboxEvents = 10_000
 	outboxBytes  = 16 << 20
 	batchEvents  = 100
-	batchBytes   = 1 << 20
+	batchBytes   = 128 << 10
 	spentBytes   = 8 << 20
 
 	spoolSuffix = ".jsonl"

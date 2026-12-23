@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -98,6 +99,65 @@ func TestASilentLinkEnds(t *testing.T) {
 		client.wantEnd(nil)
 		if waited := time.Since(started); waited < testInterval || waited > 2*testInterval+testTimeout {
 			t.Fatalf("the link ended after %v of silence", waited)
+		}
+	})
+}
+
+type sleepyClock struct {
+	slept atomic.Int64
+}
+
+func (c *sleepyClock) now() time.Time {
+	return time.Now().Add(time.Duration(c.slept.Load()))
+}
+
+func (c *sleepyClock) sleep(duration time.Duration) {
+	c.slept.Add(int64(duration))
+}
+
+func TestALinkThatDiedDuringSleepEndsAtOnce(t *testing.T) {
+	clock := &sleepyClock{}
+	withClock(t, clock.now, smallBuffer, nil, func(t *testing.T, client *client) {
+		time.Sleep(testInterval / 2)
+		client.send(frame{Kind: kindCancel, ID: "n1"})
+		clock.sleep(time.Hour)
+		started := time.Now()
+		client.wantEnd(nil)
+		if waited := time.Since(started); waited > lookInterval+wokenTimeout {
+			t.Fatalf("the link ended %v after the computer woke up", waited)
+		}
+	})
+}
+
+func TestALinkThatLivesAfterSleepStays(t *testing.T) {
+	clock := &sleepyClock{}
+	withClock(t, clock.now, smallBuffer, nil, func(t *testing.T, client *client) {
+		tests := client.answerTests(wokenTimeout - time.Second)
+		time.Sleep(time.Second)
+		for range 3 {
+			before := tests.Load()
+			clock.sleep(time.Minute)
+			time.Sleep(lookInterval + wokenTimeout)
+			if tests.Load() != before+1 {
+				t.Fatal("the link was not tested once after the computer woke up")
+			}
+		}
+		clock.sleep(-time.Hour)
+		time.Sleep(lookInterval)
+		select {
+		case err := <-client.ended:
+			t.Fatalf("the link ended with %v", err)
+		default:
+		}
+	})
+}
+
+func TestAQuietLinkIsNotTestedMoreOftenThanNeeded(t *testing.T) {
+	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
+		tests := client.answerTests(0)
+		time.Sleep(time.Hour)
+		if count := tests.Load(); count > int64(time.Hour/testInterval) || count < int64(time.Hour/(testInterval+2*lookInterval)) {
+			t.Fatalf("a quiet link was tested %d times in an hour", count)
 		}
 	})
 }

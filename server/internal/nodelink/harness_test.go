@@ -30,7 +30,7 @@ type client struct {
 	ended      chan error
 }
 
-func serveClient(handlers map[string]Handler, peers chan<- *Peer, ended chan<- error) http.Handler {
+func serveClient(handlers map[string]Handler, clock func() time.Time, peers chan<- *Peer, ended chan<- error) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)
 		if err != nil {
@@ -38,6 +38,7 @@ func serveClient(handlers map[string]Handler, peers chan<- *Peer, ended chan<- e
 			return
 		}
 		peer := NewPeer(connection, "h", handlers, slog.New(slog.DiscardHandler))
+		peer.clock = clock
 		peers <- peer
 		ended <- peer.Run(request.Context())
 	})
@@ -46,7 +47,7 @@ func serveClient(handlers map[string]Handler, peers chan<- *Peer, ended chan<- e
 func connectClient(t *testing.T, handlers map[string]Handler) *client {
 	t.Helper()
 	peers, ended := make(chan *Peer, 1), make(chan error, 1)
-	server := httptest.NewServer(serveClient(handlers, peers, ended))
+	server := httptest.NewServer(serveClient(handlers, time.Now, peers, ended))
 	t.Cleanup(server.Close)
 	connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
 	if err != nil {
@@ -60,6 +61,7 @@ func connectClient(t *testing.T, handlers map[string]Handler) *client {
 type wire struct {
 	net.Conn
 	cut    atomic.Bool
+	pace   atomic.Int64
 	buffer chan []byte
 	closed chan struct{}
 	once   sync.Once
@@ -77,12 +79,24 @@ func (w *wire) forward() {
 	for {
 		select {
 		case data := <-w.buffer:
+			w.linger(len(data))
 			if _, err := w.Conn.Write(data); err != nil {
 				return
 			}
 		case <-w.closed:
 			return
 		}
+	}
+}
+
+func (w *wire) linger(size int) {
+	bytesPerSecond := w.pace.Load()
+	if bytesPerSecond == 0 {
+		return
+	}
+	select {
+	case <-w.closed:
+	case <-time.After(time.Duration(size) * time.Second / time.Duration(bytesPerSecond)):
 	}
 }
 
@@ -146,10 +160,15 @@ func withoutBuffers(t *testing.T, handlers map[string]Handler, use func(t *testi
 
 func withBuffers(t *testing.T, buffered int, handlers map[string]Handler, use func(t *testing.T, client *client)) {
 	t.Helper()
+	withClock(t, time.Now, buffered, handlers, use)
+}
+
+func withClock(t *testing.T, clock func() time.Time, buffered int, handlers map[string]Handler, use func(t *testing.T, client *client)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		peers, ended := make(chan *Peer, 1), make(chan error, 1)
 		listener := pipes{accepted: make(chan net.Conn), closed: make(chan struct{}), wires: make(chan *wire, 1), buffered: buffered}
-		server := &http.Server{Handler: serveClient(handlers, peers, ended), ReadHeaderTimeout: time.Minute}
+		server := &http.Server{Handler: serveClient(handlers, clock, peers, ended), ReadHeaderTimeout: time.Minute}
 		served := make(chan struct{})
 		go func() {
 			defer close(served)
