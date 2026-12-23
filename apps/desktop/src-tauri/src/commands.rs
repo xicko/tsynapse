@@ -110,11 +110,12 @@ pub async fn set_mirror(
     };
     if on {
         let question = permission::about_mirror;
-        let Some(hub) = permission::agree(&window, &desktop, &questions, question).await? else {
-            return Ok(());
-        };
-        mirror::prove(&app).await?;
-        return permission::turn_on(&desktop, hub, switch);
+        let agreed = permission::agree(&window, &desktop, &questions, question).await?;
+        if let Some(agreement) = agreed {
+            mirror::prove(&app).await?;
+            agreement.turn_on(&desktop, switch)?;
+        }
+        return Ok(());
     }
     desktop.change(switch)?;
     Ok(())

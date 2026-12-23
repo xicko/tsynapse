@@ -67,8 +67,24 @@ pub struct Questions {
     last: Mutex<Last>,
 }
 
+pub struct OpenQuestion<'a> {
+    questions: &'a Questions,
+    refused_at: Option<Instant>,
+}
+
+impl Drop for OpenQuestion<'_> {
+    fn drop(&mut self) {
+        *self.questions.last() = self.refused_at.map_or(Last::Settled, Last::Refused);
+    }
+}
+
+pub struct Agreement<'a> {
+    hub: LinkedHub,
+    _question: OpenQuestion<'a>,
+}
+
 impl Questions {
-    fn begin(&self, now: Instant) -> Result<()> {
+    fn begin(&self, now: Instant) -> Result<OpenQuestion<'_>> {
         let mut last = self.last();
         match *last {
             Last::Open => return Err(Error::AlreadyAsked),
@@ -81,11 +97,10 @@ impl Questions {
             Last::Settled => {}
         }
         *last = Last::Open;
-        Ok(())
-    }
-
-    fn end(&self, refused_at: Option<Instant>) {
-        *self.last() = refused_at.map_or(Last::Settled, Last::Refused);
+        Ok(OpenQuestion {
+            questions: self,
+            refused_at: None,
+        })
     }
 
     fn last(&self) -> MutexGuard<'_, Last> {
@@ -101,31 +116,38 @@ pub async fn grant(
     switch: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
     match agree(window, desktop, questions, question).await? {
-        Some(hub) => turn_on(desktop, hub, switch),
+        Some(agreement) => agreement.turn_on(desktop, switch),
         None => Ok(()),
     }
 }
 
-pub async fn agree(
+pub async fn agree<'a>(
     window: &WebviewWindow,
     desktop: &Desktop,
-    questions: &Questions,
+    questions: &'a Questions,
     question: impl FnOnce(&str) -> Question,
-) -> Result<Option<LinkedHub>> {
+) -> Result<Option<Agreement<'a>>> {
     let hub = desktop.linked_hub()?;
-    questions.begin(Instant::now())?;
-    let allowed = ask(window, question(&hub.address)).await;
-    questions.end((!allowed).then(Instant::now));
-    Ok(allowed.then_some(hub))
+    let mut open = questions.begin(Instant::now())?;
+    if ask(window, question(&hub.address)).await {
+        return Ok(Some(Agreement {
+            hub,
+            _question: open,
+        }));
+    }
+    open.refused_at = Some(Instant::now());
+    Ok(None)
 }
 
-pub fn turn_on(
-    desktop: &Desktop,
-    hub: LinkedHub,
-    switch: impl FnOnce(&mut Settings) -> Result<()>,
-) -> Result<()> {
-    desktop.change(|settings| turn_on_for(hub, settings, switch))?;
-    Ok(())
+impl Agreement<'_> {
+    pub fn turn_on(
+        self,
+        desktop: &Desktop,
+        switch: impl FnOnce(&mut Settings) -> Result<()>,
+    ) -> Result<()> {
+        desktop.change(|settings| turn_on_for(self.hub, settings, switch))?;
+        Ok(())
+    }
 }
 
 fn turn_on_for(
@@ -167,7 +189,7 @@ pub async fn choose_folder(
     window: &WebviewWindow,
     questions: &Questions,
 ) -> Result<Option<String>> {
-    questions.begin(Instant::now())?;
+    let _question = questions.begin(Instant::now())?;
     let (sender, mut answers) = channel(1);
     window
         .dialog()
@@ -178,7 +200,6 @@ pub async fn choose_folder(
             let _ = sender.try_send(folder);
         });
     let folder = answers.recv().await.flatten();
-    questions.end(None);
     folder.map(|folder| folder_name(&folder)).transpose()
 }
 
@@ -245,14 +266,32 @@ mod tests {
     fn the_page_cannot_pile_up_questions() {
         let questions = Questions::default();
         let start = Instant::now();
-        questions.begin(start).unwrap();
+        let mut open = questions.begin(start).unwrap();
         assert!(matches!(questions.begin(start), Err(Error::AlreadyAsked)));
-        questions.end(Some(start));
+        open.refused_at = Some(start);
+        drop(open);
         let soon = start + Duration::from_secs(10);
         assert!(matches!(questions.begin(soon), Err(Error::JustRefused(20))));
+        drop(questions.begin(start + QUIET_AFTER_A_NO).unwrap());
         questions.begin(start + QUIET_AFTER_A_NO).unwrap();
-        questions.end(None);
-        questions.begin(start + QUIET_AFTER_A_NO).unwrap();
+    }
+
+    #[test]
+    fn nothing_else_is_asked_until_an_agreement_took_effect() {
+        let questions = Questions::default();
+        let agreement = Agreement {
+            hub: LinkedHub {
+                address: "http://hub.test".into(),
+                device: "nHUB1CNTRL".into(),
+            },
+            _question: questions.begin(Instant::now()).unwrap(),
+        };
+        assert!(matches!(
+            questions.begin(Instant::now()),
+            Err(Error::AlreadyAsked)
+        ));
+        drop(agreement);
+        questions.begin(Instant::now()).unwrap();
     }
 
     #[test]
