@@ -282,9 +282,12 @@ func (r *rig) waitUntilReceived(id string, count int) {
 
 func (r *rig) wantAudit(want ...coretest.AuditEntry) {
 	r.t.Helper()
-	waitUntil(r.t, fmt.Sprintf("the audit log is %v", want), func() bool {
-		return slices.Equal(r.fixture.Audit.Entries(), want)
+	waitUntil(r.t, fmt.Sprintf("the audit log has %d entries", len(want)), func() bool {
+		return len(r.fixture.Audit.Entries()) >= len(want)
 	})
+	if got := r.fixture.Audit.Entries(); !slices.Equal(got, want) {
+		r.t.Fatalf("the audit log is %v, want %v", got, want)
+	}
 }
 
 func audited(action string, outcome core.Outcome) coretest.AuditEntry {

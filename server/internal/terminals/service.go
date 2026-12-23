@@ -124,6 +124,7 @@ func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal
 		return Terminal{}, err
 	}
 	s.record(ctx, wanted.action, target, core.Succeeded)
+	close(opened.announced)
 	return opened.describe(), nil
 }
 
@@ -234,6 +235,7 @@ func (s *Service) follow(opened *session, current *line) {
 			s.forget(opened)
 		}
 	}
+	<-opened.announced
 	action, target := opened.terminal.place().audited()
 	s.record(opened.whoClosed(), action, target, outcome)
 }

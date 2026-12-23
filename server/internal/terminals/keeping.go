@@ -114,6 +114,7 @@ func (s *Service) restore(row store.Terminal) {
 	now := s.dependencies.Now()
 	left := newSession(Terminal{ID: id, NodeID: row.NodeID, DeviceID: row.DeviceID, Directory: row.Directory, CreatedAt: row.CreatedAt.UTC()}, row.Owner, true, now)
 	left.awaySince = now
+	close(left.announced)
 	s.sessions[id] = left
 	s.held[row.Owner]++
 	s.active.Go(func() { s.follow(left, nil) })

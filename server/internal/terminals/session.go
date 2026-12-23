@@ -23,14 +23,15 @@ type ending struct {
 }
 
 type session struct {
-	terminal Terminal
-	owner    string
-	isKept   bool
-	running  context.Context
-	stop     context.CancelCauseFunc
-	recorded chan struct{}
-	input    chan struct{}
-	woken    chan struct{}
+	terminal  Terminal
+	owner     string
+	isKept    bool
+	running   context.Context
+	stop      context.CancelCauseFunc
+	announced chan struct{}
+	recorded  chan struct{}
+	input     chan struct{}
+	woken     chan struct{}
 
 	mutex     sync.Mutex
 	line      *line
@@ -49,16 +50,17 @@ type session struct {
 func newSession(terminal Terminal, owner string, isKept bool, now time.Time) *session {
 	running, stop := context.WithCancelCause(context.Background())
 	return &session{
-		terminal: terminal,
-		owner:    owner,
-		isKept:   isKept,
-		running:  running,
-		stop:     stop,
-		recorded: make(chan struct{}),
-		input:    make(chan struct{}, 1),
-		woken:    make(chan struct{}, 1),
-		leftAt:   now,
-		closedBy: context.Background(),
+		terminal:  terminal,
+		owner:     owner,
+		isKept:    isKept,
+		running:   running,
+		stop:      stop,
+		announced: make(chan struct{}),
+		recorded:  make(chan struct{}),
+		input:     make(chan struct{}, 1),
+		woken:     make(chan struct{}, 1),
+		leftAt:    now,
+		closedBy:  context.Background(),
 	}
 }
 
