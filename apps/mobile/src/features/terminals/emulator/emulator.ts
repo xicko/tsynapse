@@ -2,7 +2,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal } from '@xterm/xterm';
 
-import { fromBase64 } from '../connection/bytes';
+import { decodeBase64 } from '../connection/bytes';
 
 import type { EmulatorCommand, EmulatorEvents, EmulatorSettings } from './emulator-types';
 import { mayRun } from './inserted-text';
@@ -164,7 +164,7 @@ export function createEmulator(
         return;
       }
       case 'write': {
-        writer.write(command.stream, fromBase64(command.base64));
+        writer.write(command.stream, decodeBase64(command.base64));
         return;
       }
       case 'press': {

@@ -1,6 +1,6 @@
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
 
-import { toBase64 } from '../connection/bytes';
+import { encodeBase64 } from '../connection/bytes';
 import { pressModifier } from '../key-bar/holds';
 
 import { createTerminalSession } from './terminal-session';
@@ -56,7 +56,7 @@ test('output reaches the emulator with the stream it belongs to', () => {
   start();
   const bytes = new Uint8Array([0, 27, 255]);
   lastSocket('/stream').receive(bytes.buffer);
-  expect(run).toHaveBeenCalledWith({ do: 'write', stream: 1, base64: toBase64(bytes) });
+  expect(run).toHaveBeenCalledWith({ do: 'write', stream: 1, base64: encodeBase64(bytes) });
 });
 
 describe('a modifier of the key bar', () => {

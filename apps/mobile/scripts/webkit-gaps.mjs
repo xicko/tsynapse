@@ -72,6 +72,11 @@ export const styles = [
 
 export const exceptions = [
   {
+    name: 'OffscreenCanvas',
+    module: /Required font metrics not supported/,
+    reason: 'xterm.js catches the error and measures its font with an element instead',
+  },
+  {
     name: 'requestIdleCallback',
     module: /enabled:\w+,visible:\w+,children:\w+/,
     reason: 'the Lazy component of expo-router, which none of its navigators renders',

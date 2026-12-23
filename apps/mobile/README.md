@@ -112,7 +112,7 @@ In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `b
 The desktop app shows the export in the WebKit of the system, on macOS 12 as old as Safari 15.6. `scripts/check-webkit.mjs` runs at the end of `build` and names every line of the bundle and of the styles that uses something newer without looking for it first.
 
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
-- When it finds something, use an older way or test for it. `exceptions` is for code that the export contains and never runs on such a Mac, each with its reason.
+- When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
 
 ## Android background services
 

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-import { fromCharacters, toBase64 } from '../connection/bytes';
+import { fromCharacters, encodeBase64 } from '../connection/bytes';
 import {
   createTerminalConnection,
   type StreamAddress,
@@ -40,7 +40,7 @@ export function createTerminalSession({ addressOf, stillExists }: SessionOptions
   const connection = createTerminalConnection(addressOf, {
     stillExists,
     onReplay: (stream, replay) => run({ do: 'begin', stream, replay }),
-    onOutput: (stream, bytes) => run({ do: 'write', stream, base64: toBase64(bytes) }),
+    onOutput: (stream, bytes) => run({ do: 'write', stream, base64: encodeBase64(bytes) }),
   });
   return {
     view,

@@ -1,4 +1,4 @@
-import { toBase64 } from '../connection/bytes';
+import { encodeBase64 } from '../connection/bytes';
 import { createEmulator } from '../emulator/emulator';
 import type { EmulatorCommand, EmulatorEvents, EmulatorSettings } from '../emulator/emulator-types';
 
@@ -46,7 +46,7 @@ export function openEmulator(host = createHost(), chosen: Partial<EmulatorSettin
   const emulator = createEmulator(host, { ...plainSettings, ...chosen }, events);
   const run = (command: EmulatorCommand) => emulator.run(command);
   const settle = () => jest.advanceTimersByTimeAsync(500);
-  const encode = (text: string) => toBase64(new TextEncoder().encode(text));
+  const encode = (text: string) => encodeBase64(new TextEncoder().encode(text));
   const field = host.querySelector(chosen.touch ? 'input' : 'textarea');
   if (!field) throw new Error('The terminal has no text field');
   return {

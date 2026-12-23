@@ -1,4 +1,4 @@
-import { toBase64 } from '../connection/bytes';
+import { encodeBase64 } from '../connection/bytes';
 import {
   centreOf,
   createHost,
@@ -66,7 +66,7 @@ describe('output', () => {
     terminal.begin(1);
     const bytes = new TextEncoder().encode('\x1b[1mé\x1b[0m!');
     for (const byte of bytes) {
-      terminal.run({ do: 'write', stream: 1, base64: toBase64(Uint8Array.of(byte)) });
+      terminal.run({ do: 'write', stream: 1, base64: encodeBase64(Uint8Array.of(byte)) });
     }
     await terminal.settle();
     expect(terminal.screen()).toEqual(['é!']);
