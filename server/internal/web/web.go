@@ -9,6 +9,12 @@ import (
 
 func Handler(root fs.FS) http.Handler {
 	files := http.FileServerFS(root)
+	small := newCompressor(root)
+	page := func(response http.ResponseWriter, request *http.Request, name string) {
+		if !small.serve(response, request, name) {
+			http.ServeFileFS(response, request, root, name)
+		}
+	}
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
 		response.Header().Set("X-Content-Type-Options", "nosniff")
@@ -19,15 +25,16 @@ func Handler(root fs.FS) http.Handler {
 		} else {
 			response.Header().Set("Cache-Control", "no-cache")
 		}
-		if name == "" || exists(root, name) {
-			files.ServeHTTP(response, request)
-			return
+		switch {
+		case name != "" && exists(root, name):
+			if !small.serve(response, request, name) {
+				files.ServeHTTP(response, request)
+			}
+		case name != "" && exists(root, name+".html"):
+			page(response, request, name+".html")
+		default:
+			page(response, request, "index.html")
 		}
-		if exists(root, name+".html") {
-			http.ServeFileFS(response, request, root, name+".html")
-			return
-		}
-		http.ServeFileFS(response, request, root, "index.html")
 	})
 }
 
