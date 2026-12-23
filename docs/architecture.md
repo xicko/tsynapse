@@ -41,6 +41,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
+| `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
@@ -50,6 +51,12 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
 `settings` is the smallest complete feature. Copy its shape.
+
+## The import from tsync
+
+`importer/tsync` is the only package that knows the old system, and it can only read. It reads the live MongoDB, the storage folder and Supabase, and turns untidy documents into plain records. `importer` plans each record in memory. With `--apply` it writes the row and a record of its origin in one statement, so a stop between the two is not possible.
+
+A file is copied to a draft first, which the cleanup of the hub does not touch. Then an unfinished upload is announced, the draft gets the name of that upload, and the upload is completed. At each moment the hub sees either nothing or an upload like any other, so both can run at the same time. The guide is [import-tsync.md](import-tsync.md).
 
 ## The node link
 
