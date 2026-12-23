@@ -187,12 +187,18 @@ func (n *Node) meet(device string, unlink context.CancelCauseFunc) bool {
 	return true
 }
 
+func (n *Node) isAgreed(device string) bool {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	return n.hub.device == "" || n.hub.device == device
+}
+
 func (n *Node) handlers(hub Caller) map[string]nodelink.Handler {
 	handlers := map[string]nodelink.Handler{}
 	for method, capability := range n.methods {
 		handlers[method] = func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			offer := n.find(capability)
-			if offer == nil {
+			if offer == nil || !n.isAgreed(HubOf(hub)) {
 				return nil, turnedOff(capability)
 			}
 			return offer.serve(ctx, hub, method, body, stream)

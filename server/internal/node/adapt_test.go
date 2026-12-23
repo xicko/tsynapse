@@ -156,6 +156,19 @@ func TestAnExecutorThatCanAdaptIsKept(t *testing.T) {
 	})
 }
 
+func TestAnotherHubDeviceGetsNoAnswerBeforeTheLinkEnds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := follow(t, &fakeHub{}, &fakeExecutor{capability: nodelink.CapabilityWake})
+		handle := b.node.handlers(&link{device: "nHUB1CNTRL"})["wake.do"]
+		for device, answers := range map[string]bool{"": true, "nHUB1CNTRL": true, "nOTHER9CNTRL": false} {
+			b.node.agreeOn(device)
+			if _, err := handle(t.Context(), nil, nil); (err == nil) != answers {
+				t.Errorf("with %q agreed on, the handler answers %v", device, err)
+			}
+		}
+	})
+}
+
 func TestAnotherHubDeviceEndsTheLink(t *testing.T) {
 	b := &Node{news: make(chan struct{}, 1)}
 	ended := make(chan error, 3)
