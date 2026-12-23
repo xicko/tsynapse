@@ -31,6 +31,7 @@ func New(dependencies core.Dependencies) *Service {
 type target struct {
 	deviceID string
 	serial   string
+	guessed  bool
 }
 
 func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
@@ -43,9 +44,9 @@ func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
 	}
 	serial, reachable := serialOf(device)
 	if !reachable {
-		return target{}, huma.Error409Conflict("the device has no ADB port, set one first")
+		return target{}, huma.Error409Conflict("no ADB port of this device is known. Open wireless ADB on it, or type the port")
 	}
-	return target{deviceID: device.ID, serial: serial}, nil
+	return target{deviceID: device.ID, serial: serial, guessed: device.ADBGuessed}, nil
 }
 
 func serialOf(device core.Device) (string, bool) {

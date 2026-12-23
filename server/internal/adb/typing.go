@@ -21,6 +21,8 @@ var typingFunctions string
 
 const lockScreenHidden = 3
 
+const guessedPort = "the hub found this ADB port by trying it, and another app could be the one that answers. Type the port once to confirm it"
+
 type keystrokes struct {
 	arguments []string
 	input     string
@@ -48,6 +50,10 @@ func (s *Service) send(ctx context.Context, deviceID, action string, typed keyst
 	device, err := s.find(ctx, deviceID)
 	if err != nil {
 		return nil, err
+	}
+	if device.guessed && typed.input != "" {
+		s.record(ctx, action, device.deviceID, core.Refused)
+		return nil, huma.Error409Conflict(guessedPort)
 	}
 	err = s.typeOn(ctx, device, typed)
 	s.record(ctx, action, device.deviceID, outcomeOf(err))
