@@ -1,4 +1,12 @@
-use std::{collections::BTreeMap, ffi::OsString, io, path::Path, process::Stdio, time::Duration};
+use std::{
+    collections::BTreeMap,
+    ffi::OsString,
+    io,
+    path::Path,
+    process::Stdio,
+    sync::{Mutex, PoisonError},
+    time::Duration,
+};
 
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader},
@@ -9,6 +17,8 @@ use tokio::{
 
 const LAST_LINES: Duration = Duration::from_millis(200);
 const LONGEST_LINE: u64 = 16 * 1024;
+
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 pub struct Process {
     child: Child,
@@ -40,7 +50,10 @@ impl Process {
             .kill_on_drop(true);
         #[cfg(windows)]
         command.creation_flags(0x0800_0000);
-        let mut child = command.spawn()?;
+        let mut child = {
+            let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+            command.spawn()?
+        };
         let (sender, lines) = mpsc::channel(64);
         if let Some(errors) = child.stderr.take() {
             tokio::spawn(forward(errors, sender.clone(), Output::Log));
@@ -105,9 +118,38 @@ async fn forward(
 
 #[cfg(test)]
 mod tests {
+    use std::{sync::Barrier, thread};
+
     use tauri::async_runtime::block_on;
 
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn programs_that_start_together_do_not_keep_each_other_alive() {
+        const TOGETHER: usize = 8;
+        const ROUNDS: usize = 40;
+        let ready = Barrier::new(TOGETHER);
+        let start = || {
+            ready.wait();
+            block_on(async { Process::start(Path::new("/bin/cat"), "-", BTreeMap::new()) }).unwrap()
+        };
+        for _ in 0..ROUNDS {
+            let mut programs: Vec<_> = thread::scope(|scope| {
+                let starting: Vec<_> = (0..TOGETHER).map(|_| scope.spawn(start)).collect();
+                starting
+                    .into_iter()
+                    .map(|program| program.join().unwrap())
+                    .collect()
+            });
+            for program in &mut programs {
+                drop(program.input.take());
+                let ended =
+                    block_on(async { timeout(Duration::from_secs(5), program.child.wait()).await });
+                assert!(ended.is_ok(), "another program holds its input open");
+            }
+        }
+    }
 
     #[test]
     fn the_rest_of_an_endless_line_is_left_out() {
