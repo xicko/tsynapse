@@ -1,14 +1,21 @@
 import { FileUp, Upload, X } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, showToast } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  SheetButton,
+  SheetButtons,
+  showToast,
+  useSheetScrollLimit,
+} from '@tsynapse/ui';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform } from 'react-native';
 import {
   ScrollView,
   SheetManager,
   type SheetDefinition,
   type SheetProps,
 } from 'react-native-actions-sheet';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { DropZone } from './drop-zone';
 import { formatBytes } from './file-facts';
@@ -125,7 +132,7 @@ function ChooseButton({ opening, small, onPress }: ChooseButtonProps) {
 
 export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const engine = useTransferEngine();
-  const { height } = useWindowDimensions();
+  const maxHeight = useSheetScrollLimit(shareOfScreen);
   const chosen = useChosenFiles(payload ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
   const { files, opening } = chosen;
@@ -150,9 +157,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   };
 
   return (
-    <BottomSheet id={sheetId} title="Upload files">
+    <BottomSheet id={sheetId} title="Upload files" inWideWindow="wide">
       <DropZone onFiles={chosen.add} onRefused={chosen.setProblem}>
-        <ScrollView style={{ maxHeight: height * shareOfScreen }}>
+        <ScrollView style={{ maxHeight }}>
           <YStack gap="$4" pb="$2">
             {files.map((file, index) => (
               <FileRow
@@ -197,10 +204,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 {problem}
               </Text>
             ) : null}
-            <XStack gap="$3">
+            <SheetButtons>
               <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
-              <Button
-                flex={1}
+              <SheetButton
                 look="primary"
                 icon={Upload}
                 disabled={!ready}
@@ -208,8 +214,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 onPress={upload}
               >
                 {computer ? 'Send' : 'Upload'}
-              </Button>
-            </XStack>
+              </SheetButton>
+            </SheetButtons>
           </YStack>
         </ScrollView>
       </DropZone>

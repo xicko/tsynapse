@@ -20,7 +20,7 @@ import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-shee
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
 import { MoreSheet } from '@/navigation/more-sheet';
 
-const sheets = {
+export const sheets = {
   'adb-port-sheet': AdbPortSheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,

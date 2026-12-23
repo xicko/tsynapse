@@ -33,6 +33,7 @@ function RuleRow({ rule, scope }: RuleRowProps) {
       title: 'Delete this rule?',
       message: `Notifications with “${rule.pattern}” will be stored and pushed again.`,
       confirmLabel: 'Delete',
+      destroys: true,
     });
     if (agreed) mutate();
   };
@@ -100,7 +101,7 @@ function RuleList() {
 
 export function NotificationRulesSheet() {
   return (
-    <BottomSheet id={sheetId} title="Block rules">
+    <BottomSheet id={sheetId} title="Block rules" inWideWindow="panel">
       <View minH={120}>
         <RuleList />
       </View>

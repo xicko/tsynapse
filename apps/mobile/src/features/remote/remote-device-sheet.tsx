@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Button } from '@tsynapse/ui';
-import { useWindowDimensions } from 'react-native';
+import { BottomSheet, Button, useSheetScrollLimit } from '@tsynapse/ui';
 import { ScrollView, SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { H6, Text, XStack, YGroup, YStack } from 'tamagui';
 
@@ -63,11 +62,11 @@ function DeviceOption({ device, chosen }: DeviceOptionProps) {
 
 export function RemoteDeviceSheet() {
   const chosenId = useRemoteStore((state) => state.deviceId);
-  const { height } = useWindowDimensions();
+  const maxHeight = useSheetScrollLimit();
   const devices = useDevices().data?.filter(isAndroid) ?? [];
   return (
     <BottomSheet id={sheetId} title="Select device">
-      <ScrollView style={{ maxHeight: height * 0.6 }}>
+      <ScrollView style={{ maxHeight }}>
         <YGroup role="radiogroup" aria-label="Android devices" gap="$0.5">
           {devices.map((device) => (
             <DeviceOption key={device.id} device={device} chosen={device.id === chosenId} />

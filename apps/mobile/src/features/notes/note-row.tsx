@@ -32,6 +32,7 @@ export const NoteRow = memo(function NoteRow({ note, sender, own, now }: NoteRow
       title: 'Delete this note?',
       message: 'It disappears from every device.',
       confirmLabel: 'Delete',
+      destroys: true,
     });
     if (agreed) mutate();
   };

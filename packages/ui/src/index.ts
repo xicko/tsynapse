@@ -4,6 +4,7 @@ export { Button, type ButtonLook, type ButtonProps } from './components/button';
 export { Card } from './components/card';
 export { ChoiceGroup, MultiChoiceGroup, type Choice } from './components/choice-group';
 export { confirm, ConfirmSheet } from './components/confirm-sheet';
+export { useShowsDialogs, useSheetScrollLimit } from './components/dialog-window';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
@@ -18,6 +19,7 @@ export {
   OfflineState,
   StaleNotice,
 } from './components/states';
+export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { ToggleTrack } from './components/toggle';

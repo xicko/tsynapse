@@ -86,6 +86,7 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
   return (
     <BottomSheet
       id={sheetId}
+      inWideWindow="wide"
       title={job ? 'Edit job' : 'New job'}
       subtitle={job ? kindLabel(job.kind) : undefined}
     >

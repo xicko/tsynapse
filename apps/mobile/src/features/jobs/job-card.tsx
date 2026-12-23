@@ -61,6 +61,7 @@ export function JobCard({ job, now, onDeleted }: JobCardProps) {
       title: `Delete ${job.name}?`,
       message: 'Its history goes too.',
       confirmLabel: 'Delete',
+      destroys: true,
     });
     if (agreed) remove.mutate(undefined, { onSuccess: onDeleted });
   };

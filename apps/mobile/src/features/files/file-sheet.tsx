@@ -1,7 +1,14 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, confirm, ErrorState, LoadingState, showToast } from '@tsynapse/ui';
-import { useWindowDimensions } from 'react-native';
+import {
+  BottomSheet,
+  Button,
+  confirm,
+  ErrorState,
+  LoadingState,
+  showToast,
+  useSheetScrollLimit,
+} from '@tsynapse/ui';
 import {
   ScrollView,
   SheetManager,
@@ -112,6 +119,7 @@ function DeleteButton({ file }: { readonly file: HubFile }) {
       title: 'Delete this file?',
       message: `"${file.name}" is deleted from the hub for every device.`,
       confirmLabel: 'Delete',
+      destroys: true,
     });
     if (!sure) return;
     mutate(file.id, {
@@ -181,10 +189,10 @@ function FileContent({ fileId }: { readonly fileId: string }) {
 }
 
 export function FileSheet({ payload }: SheetProps<'file-sheet'>) {
-  const { height } = useWindowDimensions();
+  const maxHeight = useSheetScrollLimit(shareOfScreen);
   return (
     <BottomSheet id={sheetId} title="File">
-      <ScrollView style={{ maxHeight: height * shareOfScreen }}>
+      <ScrollView style={{ maxHeight }}>
         {payload ? <FileContent fileId={payload.fileId} /> : null}
       </ScrollView>
     </BottomSheet>

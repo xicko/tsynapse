@@ -1,8 +1,8 @@
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Text, XStack } from 'tamagui';
-import { Button } from './button';
+import { Text } from 'tamagui';
 
 import { BottomSheet } from './bottom-sheet';
+import { SheetButton, SheetButtons } from './sheet-buttons';
 
 const sheetId = 'confirm-sheet';
 
@@ -10,6 +10,7 @@ type ConfirmRequest = {
   readonly title: string;
   readonly message: string;
   readonly confirmLabel: string;
+  readonly destroys?: boolean;
 };
 
 declare module 'react-native-actions-sheet' {
@@ -28,14 +29,12 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
   return (
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
       <Text>{payload?.message}</Text>
-      <XStack gap="$3">
-        <Button flex={1} onPress={() => answer(false)}>
-          Cancel
-        </Button>
-        <Button flex={1} look="primary" onPress={() => answer(true)}>
+      <SheetButtons>
+        <SheetButton onPress={() => answer(false)}>Cancel</SheetButton>
+        <SheetButton look={payload?.destroys ? 'danger' : 'primary'} onPress={() => answer(true)}>
           {payload?.confirmLabel}
-        </Button>
-      </XStack>
+        </SheetButton>
+      </SheetButtons>
     </BottomSheet>
   );
 }

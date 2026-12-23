@@ -5,19 +5,90 @@ import { Text, useTheme, XStack, YStack } from 'tamagui';
 
 import { ToastHost } from '../toast/toast';
 import { Button } from './button';
+import { DialogFrame, type DialogForm } from './dialog-frame';
+import { useShowsDialogs } from './dialog-window';
 
 const maxWidth = 640;
 const corner = 24;
+const wholeWindow = {
+  width: '100%',
+  height: '100%',
+  maxWidth: '100%',
+  backgroundColor: 'transparent',
+} as const;
 
 type BottomSheetProps = {
   readonly id: string;
   readonly title: string;
   readonly subtitle?: string | undefined;
+  readonly inWideWindow?: DialogForm;
   readonly children: ReactNode;
 };
 
-export function BottomSheet({ id, title, subtitle, children }: BottomSheetProps) {
+type SheetHeaderProps = Pick<BottomSheetProps, 'title' | 'subtitle'> & {
+  readonly onClose: () => void;
+};
+
+function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
+  return (
+    <XStack justify="space-between" items="center">
+      <YStack flex={1} justify="center">
+        <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </YStack>
+      <Button
+        look="ghost"
+        width={44}
+        height={44}
+        p={0}
+        icon={<X size={20} />}
+        aria-label="Close"
+        onPress={onClose}
+      />
+    </XStack>
+  );
+}
+
+export function BottomSheet({
+  id,
+  title,
+  subtitle,
+  inWideWindow = 'dialog',
+  children,
+}: BottomSheetProps) {
   const theme = useTheme();
+  const showsDialogs = useShowsDialogs();
+  const close = () => void SheetManager.hide(id);
+  const header = <SheetHeader title={title} subtitle={subtitle} onClose={close} />;
+  if (showsDialogs) {
+    return (
+      <ActionSheet
+        id={id}
+        animated={false}
+        gestureEnabled={false}
+        disableElevation
+        overdrawEnabled={false}
+        containerStyle={wholeWindow}
+        testIDs={{ modal: `${id}-window`, sheet: id }}
+        ExtraOverlayComponent={<ToastHost />}
+      >
+        <DialogFrame
+          form={inWideWindow}
+          backdropId={`${id}-backdrop`}
+          header={header}
+          onClose={close}
+        >
+          {children}
+        </DialogFrame>
+      </ActionSheet>
+    );
+  }
   return (
     <ActionSheet
       id={id}
@@ -33,27 +104,7 @@ export function BottomSheet({ id, title, subtitle, children }: BottomSheetProps)
       ExtraOverlayComponent={<ToastHost />}
     >
       <YStack px="$4" pt="$2" pb="$5" gap="$4">
-        <XStack justify="space-between" items="center">
-          <YStack flex={1} justify="center">
-            <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </YStack>
-          <Button
-            look="ghost"
-            width={44}
-            height={44}
-            p={0}
-            icon={<X size={20} />}
-            aria-label="Close"
-            onPress={() => void SheetManager.hide(id)}
-          />
-        </XStack>
+        {header}
         {children}
       </YStack>
     </ActionSheet>

@@ -1,5 +1,4 @@
-import { BottomSheet } from '@tsynapse/ui';
-import { useWindowDimensions } from 'react-native';
+import { BottomSheet, useSheetScrollLimit } from '@tsynapse/ui';
 import {
   ScrollView,
   SheetManager,
@@ -27,7 +26,7 @@ declare module 'react-native-actions-sheet' {
 const hide = () => SheetManager.hide(sheetId);
 
 function DeviceSheet({ deviceId }: SheetPayload) {
-  const { height } = useWindowDimensions();
+  const maxHeight = useSheetScrollLimit(shareOfScreen);
   const query = useDevice(deviceId);
   const device = query.data;
   return (
@@ -39,7 +38,7 @@ function DeviceSheet({ deviceId }: SheetPayload) {
         [device.facts?.model, systemOf(device), mainAddress(device)].filter(Boolean).join(' · ')
       }
     >
-      <ScrollView style={{ maxHeight: height * shareOfScreen }}>
+      <ScrollView style={{ maxHeight }}>
         <QueryView query={query} loading="Loading the device…" failed="Could not load the device">
           {(loaded) => <DeviceControls device={loaded} leave={hide} />}
         </QueryView>

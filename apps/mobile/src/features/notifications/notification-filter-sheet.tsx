@@ -8,10 +8,11 @@ import {
   MultiChoiceGroup,
   PlatformIcon,
   Row,
+  SheetButton,
+  SheetButtons,
 } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
@@ -60,7 +61,7 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
   const choices = deviceChoices(devices, { platform, chosen: deviceIds });
 
   return (
-    <BottomSheet id={sheetId} title="Filter">
+    <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
       <SheetScroll>
         {app ? (
           <Button
@@ -98,12 +99,12 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           <Row title="Blocked apps and words" icon={Ban} onPress={() => void showRules()} />
         </Group>
       </SheetScroll>
-      <XStack gap="$3">
+      <SheetButtons>
         <Button onPress={() => change({ ...noFilter, search: filter.search })}>Reset</Button>
-        <Button flex={1} look="primary" icon={Check} onPress={apply}>
+        <SheetButton look="primary" icon={Check} onPress={apply}>
           Apply
-        </Button>
-      </XStack>
+        </SheetButton>
+      </SheetButtons>
     </BottomSheet>
   );
 }

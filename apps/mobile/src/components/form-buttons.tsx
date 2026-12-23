@@ -1,8 +1,6 @@
-import { Button } from '@tsynapse/ui';
+import { SheetButton, SheetButtons } from '@tsynapse/ui';
 import { ArrowLeft, type Check } from '@tamagui/lucide-icons';
-import { Text, XStack, YStack } from 'tamagui';
-
-const half = { grow: 1, shrink: 1, flexBasis: 0 } as const;
+import { Text, YStack } from 'tamagui';
 
 type FormButtonsProps = {
   readonly submitLabel: string;
@@ -30,14 +28,14 @@ export function FormButtons({
           {problem}
         </Text>
       ) : null}
-      <XStack gap="$3">
-        <Button {...half} icon={ArrowLeft} onPress={onCancel}>
+      <SheetButtons>
+        <SheetButton icon={ArrowLeft} onPress={onCancel}>
           Cancel
-        </Button>
-        <Button {...half} look="primary" icon={icon} busy={busy} onPress={onSubmit}>
+        </SheetButton>
+        <SheetButton look="primary" icon={icon} busy={busy} onPress={onSubmit}>
           {busy ? busyLabel : submitLabel}
-        </Button>
-      </XStack>
+        </SheetButton>
+      </SheetButtons>
     </YStack>
   );
 }
