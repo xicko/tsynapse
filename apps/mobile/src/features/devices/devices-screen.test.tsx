@@ -1,6 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -88,6 +89,25 @@ test('a device says what it is in the list and on its page', async () => {
   expect(await screen.findByText('Reading corner')).toBeOnTheScreen();
   expect(screen.getByText('macOS 12.7.6')).toBeOnTheScreen();
   expect(screen.getByText('0.1.0')).toBeOnTheScreen();
+});
+
+test('a key that runs out is said in the list and on the page', async () => {
+  const keyExpiresAt = new Date(Date.now() + 8.5 * 86_400_000).toISOString();
+  const book = createDevice({ id: 'book', os: 'macOS', keyExpiresAt });
+  devices = [book, createDevice({ id: 'old', online: false, keyExpired: true })];
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await openDevices();
+  expect(names()).toEqual([
+    'book, online. Key expires in 9 days. Show details',
+    'old, offline. Key expired. Show details',
+  ]);
+  expect(screen.getByText('Key expires in 9 days')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: /^book, / }));
+  expect(
+    await screen.findByText(/^Key expires in 9 days\. Sign in to Tailscale/),
+  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Open the Tailscale console' }));
+  expect(openURL).toHaveBeenCalledWith('https://login.tailscale.com/admin/machines');
 });
 
 test('an empty tailnet says so', async () => {

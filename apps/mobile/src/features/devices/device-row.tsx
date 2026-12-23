@@ -7,6 +7,7 @@ import { timeAgo } from '@/time/format-time';
 import { BatteryMark } from './battery-mark';
 import { UsualAction } from './device-actions';
 import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
+import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
 import { openDevice, showControls, useDeviceMenu } from './use-device-menu';
 
@@ -32,6 +33,7 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
 export function DeviceRow(props: DeviceRowProps) {
   const { device, now, shown } = props;
   const { displayName, battery } = device;
+  const warning = keyWarning(device, now);
   return (
     <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
@@ -39,8 +41,9 @@ export function DeviceRow(props: DeviceRowProps) {
           title={displayName}
           titleLines={1}
           shown={shown}
+          problem={warning}
           detail={factsOf(props)}
-          label={`${summaryOf(device)}. Show details`}
+          label={`${[summaryOf(device), warning].filter(Boolean).join('. ')}. Show details`}
           leading={<DeviceMark device={device} />}
           trailing={battery ? <BatteryMark battery={battery} now={now} /> : null}
           actions={useDeviceMenu(device)}

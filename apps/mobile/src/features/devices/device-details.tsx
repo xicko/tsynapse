@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
+import { openAddress } from '@/features/notes/open-address';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -12,9 +13,11 @@ import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { DeviceControls } from './device-controls';
 import { adbAddress, isAndroid, isComputer, ownerOf, systemOf } from './device-facts';
+import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
 import { FactRow, FactSection } from './fact-section';
 import { macAddressOf, originOfMacAddress } from './mac-address';
+import { Problem } from './problem';
 import { SenderSection } from './sender-section';
 
 type DeviceProps = { readonly device: Device };
@@ -51,9 +54,27 @@ function MacAddress({ device }: DeviceProps) {
   );
 }
 
+function KeyExpiry({ device, now }: DeviceProps & { readonly now: number }) {
+  const { keyExpiresAt } = device;
+  const warning = keyWarning(device, now);
+  return (
+    <>
+      <FactRow label="Key expires" value={keyExpiresAt ? fullTime(keyExpiresAt, now) : 'Never'} />
+      {warning ? (
+        <>
+          <Problem
+            message={`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}
+          />
+          <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function Facts({ device }: DeviceProps) {
   const now = useNow();
-  const { config, battery, keyExpiresAt, facts } = device;
+  const { config, battery, facts } = device;
   return (
     <YStack gap="$5">
       <FactSection title="Device">
@@ -97,7 +118,7 @@ function Facts({ device }: DeviceProps) {
       </FactSection>
       <FactSection title="Status">
         <FactRow label="Last seen" value={lastSeen(device, now)} />
-        <FactRow label="Key expires" value={keyExpiresAt ? fullTime(keyExpiresAt, now) : 'Never'} />
+        <KeyExpiry device={device} now={now} />
       </FactSection>
     </YStack>
   );
