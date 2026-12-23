@@ -15,6 +15,7 @@ import { goTo, ownPages, placeOf, type PlaceName } from './places';
 import { SidebarRow } from './sidebar-row';
 import { dailyTabs, otherTabs, type TabName } from './tabs';
 import { useNotices } from './use-notices';
+import { useSidebarShortcut } from './use-sidebar-shortcut';
 
 const curve = cubicBezier(...settle);
 
@@ -38,6 +39,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { canOpen, open, width } = useSidebar();
   const toggle = useLayoutStore((state) => state.toggleSidebar);
+  const shortcut = useSidebarShortcut(toggle, canOpen);
   const notices = useNotices();
   const duration = useReducedMotion() ? 0 : motion.standard;
   const current = placeOf(pathname);
@@ -94,6 +96,7 @@ export function Sidebar() {
               title={open ? 'Collapse' : 'Show names'}
               icon={open ? PanelLeftClose : PanelLeftOpen}
               open={open}
+              hint={shortcut}
               onPress={toggle}
             />
           ) : null}

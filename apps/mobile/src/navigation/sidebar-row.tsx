@@ -41,6 +41,7 @@ type SidebarRowProps = {
   readonly role?: 'link' | 'button';
   readonly current?: boolean;
   readonly notice?: Notice | undefined;
+  readonly hint?: string | undefined;
   readonly onPress: () => void;
 };
 
@@ -51,16 +52,18 @@ export function SidebarRow({
   role = 'link',
   current = false,
   notice,
+  hint,
   onPress,
 }: SidebarRowProps) {
   const duration = useReducedMotion() ? 0 : motion.standard;
   const Icon = typeof icon === 'function' ? icon : undefined;
   const name = [title, notice?.text].filter(Boolean).join(', ');
+  const tooltip = hint ? `${name} (${hint})` : name;
   return (
     <Frame
       {...reachable}
       {...(current ? { 'aria-current': 'page' as const } : {})}
-      {...(open || Platform.OS !== 'web' ? {} : { title: name })}
+      {...(open || Platform.OS !== 'web' ? {} : { title: tooltip })}
       role={role}
       aria-label={name}
       current={current}
@@ -82,6 +85,9 @@ export function SidebarRow({
         style={{
           flex: 1,
           minWidth: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
           opacity: open ? 1 : 0,
           transitionProperty: 'opacity',
           transitionDuration: duration,
@@ -96,6 +102,11 @@ export function SidebarRow({
         >
           {title}
         </Text>
+        {hint ? (
+          <Text aria-hidden fontSize="$2" color="$textMuted">
+            {hint}
+          </Text>
+        ) : null}
       </Animated.View>
     </Frame>
   );
