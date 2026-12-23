@@ -159,17 +159,17 @@ This brings back all devices, also when the old server is gone. Nothing changes 
 
    In PowerShell, start the second one with `cmd /c`, because PowerShell itself damages such a file: `cmd /c "tsyn copies --export newest > tsynapse.tar"`.
 
-2. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. Every phone, browser and computer then finds the hub where it was. If you skip this, enter the new address on every device.
+2. **Install the hub** as in [step 2](#2-the-hub), with the same version as before or a newer one. The new server still has an address of its own, so no device sees the empty hub.
 
-3. **Install the hub** as in [step 2](#2-the-hub), with the same version as before or a newer one.
+3. **Put the settings back.** Copy the lines that you had added from the old `hub.env` into the new `~/tsynapse/hub.env`, and the keys into `~/tsynapse/credentials/`. Without the old files, set them again as in [step 3](#3-a-computer) and [step 4](#4-the-phone).
 
-4. **Put the settings back.** Copy the lines that you had added from the old `hub.env` into the new `~/tsynapse/hub.env`, and the keys into `~/tsynapse/credentials/`. Without the old files, set them again as in [step 3](#3-a-computer) and [step 4](#4-the-phone).
-
-5. **Restore.** This also starts the hub with the settings from before:
+4. **Restore.** This also starts the hub with the settings from before:
 
    ```bash
    ~/tsynapse/hub.sh restore tsynapse.tar
    ```
+
+5. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. The hub there notices it within a minute and starts again. Every phone, browser and computer then finds the hub where it was. If you skip this, enter the new address on every device.
 
 6. **Wait a minute.** Phones, browsers and computers come back by themselves, and what you allowed on your phone still counts. A computer checks that the new server has the key of your hub, which is in the backup, and writes `the hub moved to another computer` in its log. One that is off now does so when it is on again. The computer that keeps copies goes on in the same folder and fetches only what is new.
 
