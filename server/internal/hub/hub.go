@@ -17,7 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/adb"
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/audit"
-	"github.com/xicko/tsynapse/server/internal/backups"
+	"github.com/xicko/tsynapse/server/internal/care"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/database"
@@ -48,6 +48,7 @@ type Hub struct {
 	tailnet  *local.Client
 	events   *events.Hub
 	modules  []core.Module
+	care     *care.Service
 	logger   *slog.Logger
 }
 
@@ -86,8 +87,7 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
 	notificationsService := notifications.New(dependencies)
-	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, filesService, notificationsService, backupsService})
-	backupsService.UseTrust(nodesService)
+	h.care = care.New(dependencies, devicesService.Checks())
 
 	return []core.Module{
 		settingsService,
@@ -103,7 +103,7 @@ func (h *Hub) buildModules() []core.Module {
 		terminalsService,
 		agentsService,
 		programs.New(dependencies),
-		backupsService,
+		h.care,
 	}
 }
 
@@ -148,6 +148,16 @@ func (h *Hub) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	start, err := h.care.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	problem := h.serve(ctx, address, handler)
+	start.End(ctx, problem)
+	return problem
+}
+
+func (h *Hub) serve(ctx context.Context, address string, handler http.Handler) error {
 	group, ctx := errgroup.WithContext(ctx)
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })

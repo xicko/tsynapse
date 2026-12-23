@@ -61,6 +61,7 @@ func (s *Service) sync(ctx context.Context) error {
 	if err := s.keep(ctx, observed); err != nil {
 		return err
 	}
+	s.hubDevice.Store(&observed[0].ID)
 	s.sendAlerts(ctx, s.presence.next(observed))
 	return nil
 }
@@ -158,6 +159,7 @@ func storeParameters(device store.Device, now time.Time) store.StoreDeviceParams
 		Online:       device.Online,
 		LastSeenAt:   device.LastSeenAt,
 		KeyExpiresAt: device.KeyExpiresAt,
+		KeyExpired:   device.KeyExpired,
 		SyncedAt:     now,
 	}
 }

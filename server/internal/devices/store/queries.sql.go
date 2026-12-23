@@ -129,7 +129,7 @@ func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPort
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -202,6 +202,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.Device.FirstSyncedAt,
 		&i.Device.SyncedAt,
 		&i.Device.RemovedAt,
+		&i.Device.KeyExpired,
 		&i.BatterySyncEnabled,
 		&i.AlertsEnabled,
 		&i.MacAddress,
@@ -275,7 +276,7 @@ func (q *Queries) ListCards(ctx context.Context, deviceID string) ([]DeviceCard,
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -355,6 +356,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.Device.FirstSyncedAt,
 			&i.Device.SyncedAt,
 			&i.Device.RemovedAt,
+			&i.Device.KeyExpired,
 			&i.BatterySyncEnabled,
 			&i.AlertsEnabled,
 			&i.MacAddress,
@@ -418,7 +420,7 @@ func (q *Queries) ListOpenWakes(ctx context.Context) ([]DeviceWake, error) {
 }
 
 const listSyncedDevices = `-- name: ListSyncedDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at FROM devices WHERE removed_at IS NULL
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired FROM devices WHERE removed_at IS NULL
 `
 
 func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
@@ -444,6 +446,7 @@ func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
 			&i.FirstSyncedAt,
 			&i.SyncedAt,
 			&i.RemovedAt,
+			&i.KeyExpired,
 		); err != nil {
 			return nil, err
 		}
@@ -638,8 +641,8 @@ func (q *Queries) StoreCard(ctx context.Context, arg StoreCardParams) error {
 }
 
 const storeDevice = `-- name: StoreDevice :exec
-INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, first_synced_at, synced_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     hostname = excluded.hostname,
@@ -650,6 +653,7 @@ SET name = excluded.name,
     online = excluded.online,
     last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
     key_expires_at = excluded.key_expires_at,
+    key_expired = excluded.key_expired,
     synced_at = excluded.synced_at,
     removed_at = NULL
 `
@@ -665,6 +669,7 @@ type StoreDeviceParams struct {
 	Online       bool
 	LastSeenAt   *time.Time
 	KeyExpiresAt *time.Time
+	KeyExpired   bool
 	SyncedAt     time.Time
 }
 
@@ -680,6 +685,7 @@ func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error 
 		arg.Online,
 		arg.LastSeenAt,
 		arg.KeyExpiresAt,
+		arg.KeyExpired,
 		arg.SyncedAt,
 	)
 	return err

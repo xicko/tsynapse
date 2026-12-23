@@ -55,7 +55,7 @@ func (p *presence) next(observed []store.Device) []alert {
 			alerts = append(alerts, alert{deviceID: device.ID, body: addedBody})
 		case known && previous.settled != device.Online && previous.latest != device.Online:
 			seen.settled = previous.settled
-		case known && previous.settled != device.Online:
+		case known && previous.settled != device.Online && (device.Online || !device.KeyExpired):
 			alerts = append(alerts, alert{deviceID: device.ID, body: stateBody(device.Online)})
 		}
 		current[device.ID] = seen

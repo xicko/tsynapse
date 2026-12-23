@@ -24,6 +24,7 @@ type Device struct {
 	FirstSyncedAt time.Time
 	SyncedAt      time.Time
 	RemovedAt     *time.Time
+	KeyExpired    bool
 }
 
 type DeviceCard struct {

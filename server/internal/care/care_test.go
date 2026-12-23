@@ -1,0 +1,220 @@
+package care
+
+import (
+	"net/http"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+const hub = "hub"
+
+func TestAProblemIsToldOnceAndOnceWhenItIsOver(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(1)
+	bench.wantTold()
+	bench.wantListed()
+
+	bench.look(1)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.start()
+	bench.look(5)
+	bench.wantTold()
+	bench.wantListed("hub is wrong")
+
+	bench.find("disk", fine(hub))
+	bench.look(1)
+	bench.wantTold()
+	bench.wantListed("hub is wrong")
+	bench.look(1)
+	bench.wantTold("Solved: hub works again.")
+	bench.wantListed()
+	bench.start()
+	bench.look(5)
+	bench.wantTold()
+
+	sent := bench.Push.Sent()
+	if sent[0].Key != sent[1].Key || sent[0].Category != category {
+		t.Errorf("the messages %+v and %+v do not replace each other", sent[0], sent[1])
+	}
+	want := []events.Type{events.ProblemUpdated, events.ProblemUpdated}
+	if got := bench.Events.Published(); !slices.Equal(got, want) {
+		t.Errorf("events = %v, want %v", got, want)
+	}
+}
+
+func TestASingleLookProvesNothing(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	for range 4 {
+		bench.find("disk", problemOf(hub, 1))
+		bench.look(1)
+		bench.find("disk", fine(hub))
+		bench.look(1)
+	}
+	bench.wantTold()
+
+	certain := problemOf(hub, 1)
+	certain.Sure = true
+	bench.find("disk", certain)
+	bench.look(1)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+	for range 4 {
+		bench.find("disk", fine(hub))
+		bench.look(1)
+		bench.find("disk", problemOf(hub, 1))
+		bench.look(1)
+	}
+	bench.wantTold()
+}
+
+func TestAWorseProblemIsToldAgainAndABetterOneIsNot(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	for _, level := range []int{1, 2, 1, 1, 2} {
+		bench.find("key", problemOf(hub, level))
+		bench.look(3)
+	}
+	sentence := "hub is wrong: It broke. Mend it."
+	bench.wantTold(sentence, sentence, sentence)
+}
+
+func TestAProblemNearItsLimitStaysAsItIs(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	near := fine(hub)
+	near.Keeps = 1
+	bench.find("disk", near)
+	bench.look(3)
+	bench.wantListed()
+
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(2)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.find("disk", near)
+	bench.look(5)
+	bench.wantListed("hub is wrong")
+	bench.wantTold()
+}
+
+func TestAProblemThatStaysIsToldAgainAfterAWeek(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.find("disk", problemOf("disk", 1))
+	bench.find("key", problemOf("key", 1))
+	bench.look(2)
+	bench.wantTold("2 things need attention: disk is wrong\nkey is wrong")
+	bench.now = bench.now.Add(6 * 24 * time.Hour)
+	bench.look(1)
+	bench.wantTold()
+	bench.now = bench.now.Add(24 * time.Hour)
+	bench.look(3)
+	bench.wantTold("disk is wrong: It broke. Mend it.")
+}
+
+func TestAProblemThatReturnsWithinADayIsListedAndNotTold(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(2)
+	bench.find("disk", fine(hub))
+	bench.look(2)
+	bench.wantTold("hub is wrong: It broke. Mend it.", "Solved: hub works again.")
+
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(2)
+	bench.wantListed("hub is wrong")
+	bench.find("disk", fine(hub))
+	bench.look(2)
+	bench.wantTold()
+
+	bench.now = bench.now.Add(25 * time.Hour)
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(2)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+}
+
+func TestAnUrgentProblemIsToldAloneAndEachTime(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	urgent := problemOf(hub, 1)
+	urgent.Urgent = true
+	bench.find("disk", urgent, problemOf("a", 1), problemOf("b", 1))
+	bench.look(2)
+	bench.wantTold("hub is wrong: It broke. Mend it.", "2 things need attention: a is wrong\nb is wrong")
+	bench.wantListed("hub is wrong", "a is wrong", "b is wrong")
+	if !bench.Push.Sent()[0].Urgent {
+		t.Error("the message is not urgent")
+	}
+	bench.find("disk", fine(hub), fine("a"), fine("b"))
+	bench.look(2)
+	bench.wantTold("Solved: a works again.\nb works again.\nhub works again.")
+	bench.find("disk", urgent)
+	bench.look(2)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+}
+
+func TestASubjectThatIsGoneEndsWithoutAWord(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.find("disk", problemOf("computer", 1))
+	bench.look(2)
+	bench.wantTold("computer is wrong: It broke. Mend it.")
+	bench.find("disk")
+	bench.look(3)
+	bench.wantTold()
+	bench.wantListed()
+}
+
+func TestACheckThatFailsChangesNothing(t *testing.T) {
+	t.Parallel()
+	for name, problem := range map[string]error{"fails": errAway, "too early": core.ErrTooEarly} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			bench := newBench(t)
+			bench.find("disk", problemOf(hub, 1))
+			bench.look(2)
+			bench.wantTold("hub is wrong: It broke. Mend it.")
+			bench.find("disk", fine(hub))
+			bench.err = problem
+			bench.look(5)
+			bench.wantTold()
+			bench.wantListed("hub is wrong")
+		})
+	}
+}
+
+func TestAMutedKindIsListedAndNotTold(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.mute("disk", true)
+	bench.mute("disk", true)
+	bench.find("disk", problemOf(hub, 1))
+	bench.look(2)
+	bench.wantTold()
+	if listed := bench.list(); len(listed.Items) != 1 || !listed.Items[0].Muted || !listed.Kinds[0].Muted || listed.Kinds[1].Muted {
+		t.Fatalf("listed %+v", listed)
+	}
+
+	bench.mute("disk", false)
+	bench.look(1)
+	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.mute("disk", true)
+	bench.find("disk", fine(hub))
+	bench.look(3)
+	bench.mute("disk", false)
+	bench.look(3)
+	bench.wantTold()
+
+	coretest.WantStatus(t, bench.api.Patch("/problem-kinds/weather", map[string]any{"muted": true}).Code, http.StatusNotFound)
+	want := coretest.AuditEntry{Action: muteAction, Target: "disk", Outcome: core.Succeeded}
+	if entries := bench.Audit.Entries(); len(entries) != 5 || entries[0] != want {
+		t.Errorf("audit = %+v", entries)
+	}
+}

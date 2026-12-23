@@ -8,6 +8,7 @@ import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
+import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
@@ -64,8 +65,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.events(event.data.sessionId)];
     case 'agent.approval.updated':
       return [agentKeys.approvals];
-    case 'backups.updated':
-      return [settingsKeys.backups];
+    case 'problem.updated':
+      return [problemKeys.list];
   }
 }
 

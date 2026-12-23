@@ -27,6 +27,7 @@ type Service struct {
 	answers        func(ctx context.Context, address netip.AddrPort) bool
 	portsCheckedAt time.Time
 	knownHubID     atomic.Pointer[string]
+	hubDevice      atomic.Pointer[string]
 }
 
 func New(dependencies core.Dependencies) *Service {

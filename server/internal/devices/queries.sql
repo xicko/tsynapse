@@ -65,8 +65,8 @@ WHERE devices.id = @id AND devices.removed_at IS NULL;
 SELECT * FROM devices WHERE removed_at IS NULL;
 
 -- name: StoreDevice :exec
-INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at)
-VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @synced_at, @synced_at)
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, first_synced_at, synced_at)
+VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @key_expired, @synced_at, @synced_at)
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     hostname = excluded.hostname,
@@ -77,6 +77,7 @@ SET name = excluded.name,
     online = excluded.online,
     last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
     key_expires_at = excluded.key_expires_at,
+    key_expired = excluded.key_expired,
     synced_at = excluded.synced_at,
     removed_at = NULL;
 

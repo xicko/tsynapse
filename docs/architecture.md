@@ -43,6 +43,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
+| `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
@@ -178,6 +179,26 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **One event on several devices** rings once. The same app and text within 2 minutes from another device is a copy: it is stored but not pushed or counted. For an app that did this in the last 7 days the first one waits 3 seconds, so the hub knows which devices show the original and leaves them out.
 - **What the owner had dismissed** on the device it came from is not pushed.
 - **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
+
+## Problems
+
+The hub looks after itself every minute. What it finds is in `GET /problems`, in the app under **Settings > Needs attention**, and in a push message that says what to do. It asks nobody and needs no setting.
+
+A feature hands `hub` a `core.Check` for each kind of problem, and `care` decides what becomes of the findings. So a check never sends a message itself and remembers nothing between two looks that the hub must not forget.
+
+- **A check names every subject it looked at**, a device or a part of the hub, also when all is well. `Level` 0 is well, and a higher number is worse. A subject that it no longer names ends without a word: a computer that was switched off, a device that left the tailnet.
+- **`Keeps` is the distance from the limit.** A known problem stays up to this level although the finding alone would not start one, so a disk that is just at the limit does not come and go. A check also uses it after a start of the hub, while it cannot say yet that a known problem is over.
+- **Two looks in a row** open a problem, and two end it. A finding that is `Sure` opens it at once.
+- **Each problem is told once**, again when its level rises, and once more when it is over. One that stays is told again after 7 days, unless the kind is `Once`, whose levels are the reminders. The table `problems` remembers it, so a restart repeats nothing.
+- **A problem that returns within a day** is listed and not told again, unless it is urgent.
+- **Several at a time** make one message with their titles. An urgent one always comes alone.
+- **Muting** belongs to a kind, with `PATCH /problem-kinds/{kind}`. A muted problem is listed, has no message and does not count for the dot at Settings. The switch for alerts about devices does not matter here, because that is about coming and going.
+- **`core.ErrTooEarly`** or any other error of a check changes nothing.
+
+| Kind | Found when |
+| --- | --- |
+| `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
+| `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
 
 ## What a device is
 

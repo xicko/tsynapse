@@ -989,6 +989,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/problem-kinds/{kind}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Choose whether the hub sends messages about a kind of problem */
+    readonly patch: operations['update-problem-kind'];
+    readonly trace?: never;
+  };
+  readonly '/problems': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what the hub found that needs attention */
+    readonly get: operations['list-problems'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/programs': {
     readonly parameters: {
       readonly query?: never;
@@ -1415,6 +1449,8 @@ export interface components {
       readonly hostname: string;
       /** @description Tailscale's stable node id */
       readonly id: string;
+      /** @description The device left the tailnet, because its Tailscale key expired */
+      readonly keyExpired?: boolean;
       /** Format: date-time */
       readonly keyExpiresAt?: string;
       /** Format: date-time */
@@ -2002,6 +2038,39 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly Problem: {
+      /** @description What to do about it */
+      readonly action: string;
+      readonly detail: string;
+      /** @description The device that has the problem */
+      readonly deviceId?: string;
+      readonly kind: string;
+      /** @description Problems of this kind are listed, and no message is sent about them */
+      readonly muted: boolean;
+      /** Format: date-time */
+      readonly since: string;
+      /** @description What the problem is about. Together with the kind it names the problem */
+      readonly subject: string;
+      readonly title: string;
+      /**
+       * Format: date-time
+       * @description When the last push message about it was sent
+       */
+      readonly toldAt?: string;
+      readonly urgent: boolean;
+    };
+    readonly ProblemKind: {
+      readonly kind: string;
+      /** @description For a person to read */
+      readonly label: string;
+      readonly muted: boolean;
+    };
+    readonly ProblemList: {
+      /** @description What needs attention now, the urgent ones first */
+      readonly items: readonly components['schemas']['Problem'][];
+      /** @description Everything the hub looks for */
+      readonly kinds: readonly components['schemas']['ProblemKind'][];
+    };
     readonly Program: {
       /** @enum {string} */
       readonly arch: 'amd64' | 'arm64';
@@ -2149,6 +2218,9 @@ export interface components {
       readonly schedule?: string;
       readonly timeZone?: string;
     };
+    readonly UpdateProblemKindInputBody: {
+      readonly muted: boolean;
+    };
     readonly UpdateSettingsInputBody: {
       /** Format: int32 */
       readonly agentAnswerMinutes?: number;
@@ -2282,6 +2354,9 @@ export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
+export type Problem = components['schemas']['Problem'];
+export type ProblemKind = components['schemas']['ProblemKind'];
+export type ProblemList = components['schemas']['ProblemList'];
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type Proof = components['schemas']['Proof'];
@@ -2301,6 +2376,7 @@ export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody
 export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
+export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
@@ -4555,6 +4631,70 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-problem-kind': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly kind: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateProblemKindInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ProblemKind'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-problems': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ProblemList'];
+        };
       };
       /** @description Error */
       readonly default: {

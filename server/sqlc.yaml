@@ -464,11 +464,11 @@ sql:
             go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
-    queries: internal/backups/queries.sql
+    queries: internal/care/queries.sql
     gen:
       go:
         package: store
-        out: internal/backups/store
+        out: internal/care/store
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         emit_empty_slices: true

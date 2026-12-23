@@ -856,6 +856,10 @@
             "description": "Tailscale's stable node id",
             "type": "string"
           },
+          "keyExpired": {
+            "description": "The device left the tailnet, because its Tailscale key expired",
+            "type": "boolean"
+          },
           "keyExpiresAt": {
             "format": "date-time",
             "type": "string"
@@ -2428,6 +2432,104 @@
         ],
         "type": "object"
       },
+      "Problem": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "What to do about it",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "deviceId": {
+            "description": "The device that has the problem",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "muted": {
+            "description": "Problems of this kind are listed, and no message is sent about them",
+            "type": "boolean"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "description": "What the problem is about. Together with the kind it names the problem",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "toldAt": {
+            "description": "When the last push message about it was sent",
+            "format": "date-time",
+            "type": "string"
+          },
+          "urgent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "subject",
+          "title",
+          "detail",
+          "action",
+          "urgent",
+          "muted",
+          "since"
+        ],
+        "type": "object"
+      },
+      "ProblemKind": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "description": "For a person to read",
+            "type": "string"
+          },
+          "muted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "muted"
+        ],
+        "type": "object"
+      },
+      "ProblemList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "What needs attention now, the urgent ones first",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array"
+          },
+          "kinds": {
+            "description": "Everything the hub looks for",
+            "items": {
+              "$ref": "#/components/schemas/ProblemKind"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "kinds"
+        ],
+        "type": "object"
+      },
       "Program": {
         "additionalProperties": false,
         "properties": {
@@ -2896,6 +2998,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateProblemKindInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "muted"
+        ],
         "type": "object"
       },
       "UpdateSettingsInputBody": {
@@ -6347,6 +6461,89 @@
         "summary": "Read a mirrored notification",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/problem-kinds/{kind}": {
+      "patch": {
+        "operationId": "update-problem-kind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProblemKindInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemKind"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose whether the hub sends messages about a kind of problem",
+        "tags": [
+          "problems"
+        ]
+      }
+    },
+    "/problems": {
+      "get": {
+        "operationId": "list-problems",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what the hub found that needs attention",
+        "tags": [
+          "problems"
         ]
       }
     },

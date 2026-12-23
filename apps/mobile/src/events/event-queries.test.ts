@@ -8,6 +8,7 @@ import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
+import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
@@ -45,7 +46,7 @@ const everyKey = {
   approval: agentKeys.approval('a'),
   providers: agentKeys.providers,
   terminals: terminalKeys.list,
-  backups: settingsKeys.backups,
+  problems: problemKeys.list,
 } satisfies Record<string, QueryKey>;
 
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
@@ -69,7 +70,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.session.updated': ['runningSessions', 'recentSessions', 'session'],
   'agent.event.created': ['sessionEvents'],
   'agent.approval.updated': ['approvals', 'approval'],
-  'backups.updated': ['backups'],
+  'problem.updated': ['problems'],
 };
 
 function eventOf(type: HubEvent['type']): HubEvent {

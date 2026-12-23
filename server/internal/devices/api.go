@@ -44,6 +44,7 @@ type Device struct {
 	Current      bool         `json:"current" doc:"True for the device making the request"`
 	LastSeenAt   *time.Time   `json:"lastSeenAt,omitempty"`
 	KeyExpiresAt *time.Time   `json:"keyExpiresAt,omitempty"`
+	KeyExpired   bool         `json:"keyExpired,omitempty" doc:"The device left the tailnet, because its Tailscale key expired"`
 	Battery      *Battery     `json:"battery,omitempty"`
 	Config       DeviceConfig `json:"config"`
 
@@ -227,6 +228,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, cal
 		Current:      row.Device.ID == caller.DeviceID,
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,
+		KeyExpired:   row.Device.KeyExpired,
 		Config:       toConfig(row),
 		Facts:        toFacts(row),
 		FoundADBPort: toFoundADBPort(row),

@@ -21,7 +21,7 @@ const (
 	AgentSessionUpdated  Type = "agent.session.updated"
 	AgentEventCreated    Type = "agent.event.created"
 	AgentApprovalUpdated Type = "agent.approval.updated"
-	BackupsUpdated       Type = "backups.updated"
+	ProblemUpdated       Type = "problem.updated"
 )
 
 type DeviceData struct {

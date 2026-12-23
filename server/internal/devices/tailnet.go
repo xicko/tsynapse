@@ -70,6 +70,7 @@ func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time)
 	if peer.KeyExpiry != nil {
 		device.KeyExpiresAt = storedTime(*peer.KeyExpiry)
 	}
+	device.KeyExpired = peer.Expired || (device.KeyExpiresAt != nil && !device.KeyExpiresAt.After(now))
 	return device
 }
 
@@ -90,6 +91,7 @@ func sameDevice(stored, observed store.Device) bool {
 		slices.Equal(stored.Addresses, observed.Addresses) &&
 		slices.Equal(stored.Tags, observed.Tags) &&
 		sameTime(stored.KeyExpiresAt, observed.KeyExpiresAt) &&
+		stored.KeyExpired == observed.KeyExpired &&
 		(observed.Online || observed.LastSeenAt == nil || sameTime(stored.LastSeenAt, observed.LastSeenAt))
 }
 
