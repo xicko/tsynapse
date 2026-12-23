@@ -7,10 +7,13 @@ import { ScrollView, View } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
+import { findShell } from '@/desktop/shell';
 import { NeedsAttention } from '@/features/problems/needs-attention';
 import { useThemeStore } from '@/theme/theme-store';
 
+import { AndroidApp } from './android-app';
 import { AppActions } from './app-actions';
+import { AppVersion } from './app-version';
 import { BackupSection } from './backups/backup-section';
 import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
@@ -60,6 +63,8 @@ export function SettingsScreen() {
         <HubSettings />
         <BackupSection />
         <DesktopSettings />
+        <AppVersion />
+        {Platform.OS === 'web' && !findShell() ? <AndroidApp /> : null}
         {Platform.OS === 'web' ? null : <LockSetting />}
         <AppActions />
       </PageColumn>

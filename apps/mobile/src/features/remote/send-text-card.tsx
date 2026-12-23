@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Send } from '@tamagui/lucide-icons';
-import { Button, Card } from '@tsynapse/ui';
+import { Button, Card, useTypedText } from '@tsynapse/ui';
 import { useId, useState } from 'react';
 import { Input, Text, XStack } from 'tamagui';
 
@@ -16,6 +16,7 @@ const asciiHint = 'Android can only type plain English letters, digits and signs
 export function SendTextCard({ device }: { readonly device: Device }) {
   const hintId = useId();
   const [text, setText] = useState('');
+  useTypedText(text);
   const { send, sending } = useDeviceInput(device);
   const busy = sending > 0;
 

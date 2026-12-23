@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, useTypedText } from '@tsynapse/ui';
 import { Send, Trash2 } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
 import { Input, XStack } from 'tamagui';
@@ -26,6 +26,7 @@ export function CommandField({
   onSubmit,
   onClear,
 }: CommandFieldProps) {
+  useTypedText(draft);
   const { recall, forgetPlace } = useRecall(deviceId, draft, onDraft);
   const submit = () => {
     forgetPlace();

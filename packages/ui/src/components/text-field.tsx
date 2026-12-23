@@ -1,6 +1,8 @@
 import { useId, type ComponentProps } from 'react';
 import { Input, Text, YStack } from 'tamagui';
 
+import { useTypedText } from './typed-texts';
+
 type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id' | 'aria-label'> & {
   readonly label: string;
   readonly hint?: string | undefined;
@@ -9,6 +11,7 @@ type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id' | 'aria-label'> & 
 
 export function TextField({ label, hint, error, ...input }: TextFieldProps) {
   const id = useId();
+  useTypedText(input.value);
   return (
     <YStack gap="$2">
       <Text fontSize="$3" color="$textMuted">

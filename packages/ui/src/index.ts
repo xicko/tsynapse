@@ -23,6 +23,7 @@ export {
 export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
+export { holdsTypedText, useTypedText } from './components/typed-texts';
 export { ToggleTrack } from './components/toggle';
 export { MenuHost } from './menu/menu-host';
 export { MenuSheet } from './menu/menu-sheet';

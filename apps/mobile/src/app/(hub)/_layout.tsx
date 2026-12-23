@@ -25,6 +25,7 @@ import { WithSidebar } from '@/navigation/with-sidebar';
 import { NewPageWatch } from '@/page/new-page-watch';
 import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
+import { AppUpdateWatch } from '@/releases/app-update-watch';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -102,6 +103,7 @@ export default function HubLayout() {
             <DropAnywhere />
             <NewRequestWatch />
             <NewPageWatch />
+            <AppUpdateWatch />
             <OwnBattery />
           </SheetProvider>
         </WaitingChanges>

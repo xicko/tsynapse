@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
 import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -44,6 +44,7 @@ export function DecisionBar({
   suggestedReason,
 }: DecisionBarProps) {
   const [reason, setReason] = useState(suggestedReason);
+  useTypedText(reason);
   const [explaining, setExplaining] = useState(suggestedReason !== '');
   const { mutate, isPending, variables, error } = decide;
   const sending = isPending ? variables?.decision : undefined;
