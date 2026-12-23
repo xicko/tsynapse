@@ -132,7 +132,7 @@ func TestTheScriptPicksTheProgramForTheComputer(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%v: %s", err, output)
 			}
-			want := []string{test.want, "install", "--hub", server.URL, "--hub-device", "", "--capabilities", "battery, wake"}
+			want := []string{test.want, "install", "--hub=" + server.URL, "--hub-device=", "--capabilities", "battery, wake"}
 			if got := machine.ran(t); strings.Join(got, "|") != strings.Join(want, "|") {
 				t.Fatalf("ran %q, want %q", got, want)
 			}

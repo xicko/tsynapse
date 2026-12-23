@@ -17,7 +17,7 @@ func TestANewComputerBecomesANode(t *testing.T) {
 		t.Run(system, func(t *testing.T) {
 			laptop := newMachine(t, system)
 			output := laptop.mustInstall(t, ourHub)
-			wantText(t, output, "linked to "+hubAddress, "TSYN_TRUSTED_NODES contains adb:"+laptopDevice)
+			wantText(t, output, "linked to "+hubAddress, "hub.sh trust adb:"+laptopDevice)
 			if read(t, laptop.program()) != "the first version" {
 				t.Error("the program is another one")
 			}
@@ -180,7 +180,7 @@ func TestWhatIsMissingIsNamedAndNotTrusted(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.log = `{"time":%[1]q,"msg":"a capability is off","capability":"adb","reason":"adb was not found"}` + "\n" + `{"time":%[1]q,"msg":"linked to the hub"}`
 	output := laptop.mustInstall(t, Options{Hub: hubAddress, Capabilities: "adb,terminal,wake"})
-	wantText(t, output, "adb is off: adb was not found", "contains terminal:"+laptopDevice)
+	wantText(t, output, "adb is off: adb was not found", "hub.sh trust terminal:"+laptopDevice)
 	if strings.Contains(output, "adb:"+laptopDevice) {
 		t.Errorf("a capability that is off should be trusted:\n%s", output)
 	}

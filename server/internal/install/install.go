@@ -123,7 +123,7 @@ func (c Computer) explainTrust(ctx context.Context, settings config.Node, seen p
 		}
 	}
 	if len(entries) > 0 {
-		say("the hub uses %s here only when its TSYN_TRUSTED_NODES contains %s", namesOf(entries), strings.Join(entries, ","))
+		say("the hub uses %s here only after you allow it on the computer of the hub: hub.sh trust %s", namesOf(entries), strings.Join(entries, ","))
 	}
 }
 

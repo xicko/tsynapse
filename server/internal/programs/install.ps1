@@ -35,7 +35,7 @@ function Install-Node {
     if ($checksum -ne $chosen.Checksum) {
       throw 'tsynapse: the download is damaged, run the command again'
     }
-    & $program install --hub $hub_url --hub-device $hub_device @Options
+    & $program install "--hub=$hub_url" "--hub-device=$hub_device" @Options
     if ($LASTEXITCODE -ne 0) { throw 'tsynapse: the installation did not finish, see above' }
   } finally {
     Remove-Item -Recurse -Force -Path $folder
