@@ -73,5 +73,5 @@ No Mac with macOS 12 was at hand when this was built. On macOS 15, `tsyn news` b
 3. Look through every tab once in light and in dark, and send a note.
 4. Allow notifications when macOS asks. Hide the window with the red button, wait 30 minutes, and send a note from the phone. It should show once.
 5. Before step 4 ends, look in Activity Monitor: 10 minutes after the window was hidden, the web content process of the app should be gone. Then click the icon in the Dock. The app should open where it was.
-6. Close the lid for 10 minutes and open it again. Within a minute the node should be linked, and what came in between should show once.
+6. Close the lid for 10 minutes and open it again. Within 15 seconds after Tailscale is connected the node should be linked, and what came in between should show once.
 7. Switch on the shell and open a terminal to this Mac from the phone.

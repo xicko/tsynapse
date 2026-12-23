@@ -29,12 +29,12 @@ type Executor interface {
 }
 
 type Node struct {
-	hub    dialer
-	offers []*offer
-	checks []*check
-	news   chan struct{}
-	about  func() nodelink.Machine
-	logger *slog.Logger
+	hub     dialer
+	tailnet Network
+	offers  []*offer
+	checks  []*check
+	news    chan struct{}
+	logger  *slog.Logger
 }
 
 func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
@@ -42,11 +42,12 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	if err != nil {
 		return nil, err
 	}
+	tailnet := NewTailnet(settings)
 	node := &Node{
-		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: NewTailnet(settings)},
-		news:   make(chan struct{}, 1),
-		about:  sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
-		logger: logger,
+		hub:     dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: tailnet},
+		tailnet: tailnet,
+		news:    make(chan struct{}, 1),
+		logger:  logger,
 	}
 	for _, executor := range executors {
 		if slices.Contains(settings.Capabilities, string(executor.Capability())) {
@@ -79,7 +80,7 @@ func (n *Node) Run(ctx context.Context) error {
 	}
 	defer watching.Wait()
 	defer n.close()
-	KeepLinked(ctx, n.logger, n.connect)
+	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
 	return nil
 }
 

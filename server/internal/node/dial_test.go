@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -122,7 +123,10 @@ func TestTheReasonForALostLinkIsShort(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	var output bytes.Buffer
-	pause(ctx, slog.New(slog.NewJSONHandler(&output, nil)), 0, errors.New(strings.Repeat("ө", 1<<20)))
+	KeepLinked(ctx, &fakeNetwork{}, slog.New(slog.NewJSONHandler(&output, nil)), func(context.Context) error {
+		time.AfterFunc(firstDelay/10, cancel)
+		return errors.New(strings.Repeat("ө", 1<<20))
+	})
 	var entry struct{ Reason string }
 	if err := json.Unmarshal(output.Bytes(), &entry); err != nil {
 		t.Fatal(err)

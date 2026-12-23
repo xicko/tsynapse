@@ -10,6 +10,7 @@ import (
 
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn"
 	"tailscale.com/ipn/ipnstate"
 )
 
@@ -77,6 +78,17 @@ func (t Tailscale) HasAddress(ctx context.Context, address netip.Addr) (bool, er
 		return false, fmt.Errorf("ask tailscale for the addresses of this computer: %w", err)
 	}
 	return slices.Contains(status.TailscaleIPs, address), nil
+}
+
+func (t Tailscale) Standing(ctx context.Context) (string, error) {
+	status, err := t.client.StatusWithoutPeers(ctx)
+	if err != nil {
+		return "", fmt.Errorf("ask tailscale about this computer: %w", err)
+	}
+	if status.BackendState != ipn.Running.String() {
+		return "", fmt.Errorf("tailscale is not connected, its state is %s", status.BackendState)
+	}
+	return fmt.Sprint(status.TailscaleIPs), nil
 }
 
 type Fixed struct {

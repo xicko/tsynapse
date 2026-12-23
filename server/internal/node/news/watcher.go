@@ -18,8 +18,11 @@ import (
 )
 
 const (
-	pingInterval = 20 * time.Second
+	lookInterval = 5 * time.Second
+	looksToPing  = 4
+	pingInterval = looksToPing * lookInterval
 	pingTimeout  = 10 * time.Second
+	wokenTimeout = 5 * time.Second
 )
 
 type Message struct {
@@ -28,9 +31,10 @@ type Message struct {
 }
 
 type Watcher struct {
-	hub    *node.HubClient
-	desk   *desk
-	logger *slog.Logger
+	hub     *node.HubClient
+	tailnet node.Network
+	desk    *desk
+	logger  *slog.Logger
 }
 
 func New(settings config.Node, memoryFile string, output io.Writer, logger *slog.Logger) (*Watcher, error) {
@@ -53,13 +57,13 @@ func New(settings config.Node, memoryFile string, output io.Writer, logger *slog
 			logger.Warn("what was shown may be shown again after a restart", "error", err)
 		}
 	}
-	return &Watcher{hub: hub, desk: desk, logger: logger}, nil
+	return &Watcher{hub: hub, tailnet: node.NewTailnet(settings), desk: desk, logger: logger}, nil
 }
 
 func (w *Watcher) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
-	node.KeepLinked(ctx, w.logger, func(ctx context.Context) error {
+	node.KeepLinked(ctx, w.tailnet, w.logger, func(ctx context.Context) error {
 		err := w.follow(ctx)
 		if w.desk.broken != nil {
 			stop(w.desk.broken)
@@ -102,22 +106,30 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 }
 
 func keepAlive(ctx context.Context, connection *websocket.Conn) error {
-	ticker := time.NewTicker(pingInterval)
+	ticker := time.NewTicker(lookInterval)
 	defer ticker.Stop()
-	for {
+	naps := nodelink.WatchNaps(time.Now)
+	for looks := 1; ; looks++ {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-ticker.C:
-			if err := ping(ctx, connection); err != nil {
-				return fmt.Errorf("the hub does not answer: %w", err)
-			}
 		}
+		patience := pingTimeout
+		if naps.After(lookInterval) > 0 {
+			patience = wokenTimeout
+		} else if looks%looksToPing != 0 {
+			continue
+		}
+		if err := ping(ctx, connection, patience); err != nil {
+			return fmt.Errorf("the hub does not answer: %w", err)
+		}
+		naps.After(0)
 	}
 }
 
-func ping(ctx context.Context, connection *websocket.Conn) error {
-	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
+func ping(ctx context.Context, connection *websocket.Conn, patience time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
 	return connection.Ping(ctx)
 }
