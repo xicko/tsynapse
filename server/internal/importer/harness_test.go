@@ -99,8 +99,8 @@ func (w *world) sweep() {
 	hub := files.New(w.fixture.Dependencies)
 	go func() { stopped <- hub.Run(ctx) }()
 	eventually(w.t, func() bool {
-		_, err := os.Stat(filepath.Join(w.fixture.Dependencies.Config.FilesDir, markerName))
-		return err == nil
+		marker, err := os.ReadFile(filepath.Join(w.fixture.Dependencies.Config.FilesDir, markerName))
+		return err == nil && string(marker) == w.text("SELECT id::text FROM file_store")
 	})
 	time.Sleep(20 * time.Millisecond)
 	cancel()
