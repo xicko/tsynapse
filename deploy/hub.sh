@@ -12,7 +12,8 @@ usage='The tsynapse hub of this computer.
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer
   hub.sh backup                save the database and the files
-  hub.sh restore <file>        put a backup in the place of what the hub holds
+  hub.sh restore <file>        put a backup in the place of what the hub holds,
+                               and save that first. --without-backup loses it
   hub.sh back [--restore]      go back to the version before the last update
   hub.sh remove [--with-data]  remove the hub'
 
@@ -26,6 +27,9 @@ fi
 settings=$home/.env
 hub_settings=$home/hub.env
 version=''
+kept=''
+locked=''
+recovery=''
 
 say() {
   printf 'tsynapse: %s\n' "$1"
@@ -54,12 +58,25 @@ put_in() {
   mv -f "$1.new" "$1"
 }
 
+finish() {
+  status=$?
+  trap '' HUP INT PIPE TERM
+  set +e
+  if [ -n "$recovery" ] && [ "$status" -gt 128 ]; then
+    say 'interrupted, wait a moment' 2>/dev/null || exec >/dev/null 2>&1
+  fi
+  [ -z "$locked" ] || forget_unfinished
+  $recovery
+  exit "$status"
+}
+
 only_one() {
   exec 9>"$home/.lock"
   if ! flock -n 9; then
     say 'waiting for another hub.sh to finish'
     flock 9
   fi
+  locked=yes
 }
 
 open_hub() {
@@ -84,13 +101,29 @@ run_once() {
 start() {
   mkdir -p "$home/credentials"
   chmod -R u=rwX,go=rX "$home/credentials"
-  if ! compose up --detach --wait --wait-timeout 180 --remove-orphans; then
-    compose logs --no-log-prefix --tail 20 hub >&2 || true
-    return 1
+  if compose up --detach --wait --wait-timeout 180 --remove-orphans; then
+    recovery=''
+    return
+  fi
+  recovery=''
+  compose logs --no-log-prefix --tail 20 hub >&2 || true
+  return 1
+}
+
+start_again() {
+  if start; then
+    say "version $version runs again"
+  else
+    say "the hub does not start. See why with: $home/hub.sh logs"
   fi
 }
 
+forget_unfinished() {
+  rm -f "$home"/backups/tsynapse-*.tar.part
+}
+
 save() {
+  forget_unfinished
   name=tsynapse-$(date -u +%Y-%m-%dT%H%M%SZ)$1.tar
   mkdir -p "$home/backups"
   if compose up --detach --wait database >&2 && run_once backup </dev/null >"$home/backups/$name.part"; then
@@ -98,7 +131,7 @@ save() {
     echo "$name"
     return
   fi
-  rm -f "$home/backups/$name.part"
+  forget_unfinished
   return 1
 }
 
@@ -187,33 +220,42 @@ install() {
   prepare_home "${1:-}"
   unpack_release "$new"
   old=$(value_in "$settings" TSYNAPSE_VERSION)
-  kept=''
   if [ -n "$old" ] && [ "$old" != "$new" ]; then
     version=$old
+    recovery=start_again
     compose stop hub
-    if ! kept=$(save -before-update); then
-      start || true
-      fail 'the data was not saved, so nothing was changed'
-    fi
+    kept=$(save -before-update) || fail 'the data was not saved, so nothing was changed'
     say "saved the data in $home/backups/$kept"
+    recovery=undo_update
   fi
   version=$new
   if ! { compose up --detach --wait database && run_once migrate </dev/null; }; then
     [ -n "$kept" ] || fail 'the hub does not start'
-    version=$old
-    start || fail "neither version works with the database now. Put the data back with: $home/hub.sh restore $home/backups/$kept"
-    fail "$new does not work with the present data, so $old runs again"
+    fail "$new does not work with the present data, so nothing was changed"
   fi
   if [ -n "$kept" ]; then
     put_in "$settings" TSYNAPSE_PREVIOUS_BACKUP "$kept"
     put_in "$settings" TSYNAPSE_PREVIOUS_VERSION "$old"
   fi
   put_in "$settings" TSYNAPSE_VERSION "$new"
+  [ -z "$old" ] || recovery=start_again
   start || fail "$new does not start. If another version ran before, go back to it with: $home/hub.sh back"
   rotate
   forget_old_releases
   say "the hub runs, version $new. Manage it with $home/hub.sh"
   explain_computer
+}
+
+undo_update() {
+  version=$old
+  if ! { compose up --detach --wait database && run_once migrate </dev/null; }; then
+    say 'the update had already changed the database, so the data from before it is put back'
+    if ! run_once restore --replace <"$home/backups/$kept"; then
+      say "that did not work. Try it again with: $home/hub.sh restore $home/backups/$kept --without-backup"
+      return
+    fi
+  fi
+  start_again
 }
 
 forget_old_releases() {
@@ -255,31 +297,29 @@ trust() {
     return
   fi
   cp "$hub_settings" "$hub_settings.before"
+  recovery=withdraw_trust
   put_in "$hub_settings" TSYN_TRUSTED_NODES "${present:+$present,}$1"
-  if ! run_once migrate </dev/null; then
-    mv -f "$hub_settings.before" "$hub_settings"
-    fail 'the hub does not understand this, so nothing was changed'
-  fi
+  run_once migrate </dev/null || fail 'the hub does not understand this, so nothing was changed'
+  recovery=start_again
   rm -f "$hub_settings.before"
   start || fail 'the hub does not start'
   say "trusted: $(value_in "$hub_settings" TSYN_TRUSTED_NODES)"
 }
 
+withdraw_trust() {
+  mv -f "$hub_settings.before" "$hub_settings"
+}
+
 restore() {
   [ -f "${1:-}" ] || fail 'name the file of a backup: hub.sh restore backups/tsynapse-....tar'
+  recovery=start_again
   compose stop hub
   if [ "${2:-}" != --without-backup ]; then
-    if ! kept=$(save -before-restore); then
-      start || true
-      fail 'the present data was not saved, so nothing was changed. To lose it, add --without-backup'
-    fi
+    kept=$(save -before-restore) || fail "the present data was not saved, so nothing was changed. To lose it, run: $home/hub.sh restore $1 --without-backup"
     say "the present data is saved in $home/backups/$kept"
   fi
   compose up --detach --wait database
-  if ! run_once restore --replace <"$1"; then
-    start || true
-    fail 'the backup was not restored'
-  fi
+  run_once restore --replace <"$1" || fail 'the backup was not restored'
   start || fail 'the hub does not start'
   rotate
 }
@@ -289,20 +329,19 @@ back() {
   before=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
   [ -n "$previous" ] || fail 'there is no version to go back to'
   newer=$version
+  recovery=stay_with_newer
   compose stop hub
   if [ "${1:-}" = --restore ]; then
-    if ! kept=$(save -before-back); then
-      start || true
-      fail 'the present data was not saved, so nothing was changed'
-    fi
+    kept=$(save -before-back) || fail 'the present data was not saved, so nothing was changed'
     say "the present data is saved in $home/backups/$kept"
     version=$previous
-    run_once restore --replace <"$home/backups/$before" || stay_with_newer 'the backup was not restored'
+    run_once restore --replace <"$home/backups/$before" || fail 'the backup was not restored'
   else
     version=$previous
     compose up --detach --wait database
-    run_once migrate </dev/null || stay_with_newer "$newer changed the database. To go back to the data from before the update, and to lose everything since then, run: $home/hub.sh back --restore"
+    run_once migrate </dev/null || fail "$newer changed the database. To go back to the data from before the update, and to lose everything since then, run: $home/hub.sh back --restore"
   fi
+  recovery=start_again
   put_in "$settings" TSYNAPSE_VERSION "$previous"
   put_in "$settings" TSYNAPSE_PREVIOUS_VERSION ''
   put_in "$settings" TSYNAPSE_PREVIOUS_BACKUP ''
@@ -312,8 +351,7 @@ back() {
 
 stay_with_newer() {
   version=$newer
-  start || true
-  fail "$1"
+  start_again
 }
 
 remove() {
@@ -342,6 +380,11 @@ make_backup() {
 main() {
   action=${1:-}
   [ $# = 0 ] || shift
+  trap finish EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 141' PIPE
+  trap 'exit 143' TERM
   case $action in
     install)
       install "$@"

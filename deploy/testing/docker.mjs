@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
+import { setTimeout as pause } from 'node:timers/promises';
 
 const folder = process.env.FAKE_DOCKER;
 const statePath = join(folder, 'state.json');
@@ -21,12 +22,25 @@ function schemaOf(version) {
   return state.schemas[version] ?? 1;
 }
 
+function save() {
+  writeFileSync(statePath, JSON.stringify(state));
+}
+
+function refuseNewer(version) {
+  if ((state.data?.schema ?? 0) > schemaOf(version)) stop('a newer version changed this database');
+}
+
 function migrate(version) {
   if (!state.images.includes(version)) stop(`no image ${version}`);
   const settings = readFileSync(join(optionAfter('--project-directory'), 'hub.env'), 'utf8');
   if (settings.includes('nonsense')) stop('nonsense is not a capability');
   if (state.unfit.includes(version)) stop('the migration failed');
-  if ((state.data?.schema ?? 0) > schemaOf(version)) stop('a newer version changed this database');
+  refuseNewer(version);
+  if (state.halfFit.includes(version)) {
+    state.data.schema = schemaOf(version);
+    save();
+    stop('the second migration failed');
+  }
   state.data = { notes: [], ...state.data, schema: schemaOf(version) };
 }
 
@@ -34,7 +48,9 @@ async function runOnce(version, [action]) {
   if (action === 'migrate') return migrate(version);
   if (action === 'backup') {
     if (!state.data) stop('there is nothing to save');
+    refuseNewer(version);
     process.stdout.write(JSON.stringify(state.data));
+    if (state.slowBackup) await pause(60_000);
     if (state.failBackup) stop('the disk is full');
     return;
   }
@@ -79,4 +95,4 @@ if (command === 'info') {
 } else if (command === 'compose' && action !== 'version') {
   await compose();
 }
-writeFileSync(statePath, JSON.stringify(state));
+save();

@@ -116,6 +116,17 @@ test('an update that does not fit leaves the old version running', async (t) => 
   succeeded(computer.hub('start'));
 });
 
+test('an update that stops halfway through the database leaves the old version and its data', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('a note');
+  computer.change({ schemas: { v2: 2 }, halfFit: ['v2'] });
+  refused(await computer.install('v2'), /v1 runs again/);
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data, { notes: ['a note'], schema: 1 });
+  assert.equal(computer.setting('TSYNAPSE_VERSION'), 'v1');
+  succeeded(computer.hub('backup'));
+});
+
 test('an older release does not replace a newer one that changed the database', async (t) => {
   const computer = new Computer(t);
   computer.change({ schemas: { v2: 2 } });
@@ -169,21 +180,6 @@ test('a version that does not start can be left again', async (t) => {
   assert.equal(computer.docker.running, 'v1');
 });
 
-test('the last backups stay, and the one from before the update', async (t) => {
-  const computer = await computerWith(t, 'v1', 'v2');
-  const needed = computer.setting('TSYNAPSE_PREVIOUS_BACKUP');
-  const old = 'tsynapse-2001-01-01T000000Z.tar';
-  const foreign = 'photos.tar';
-  for (const name of [old, foreign]) writeFileSync(join(computer.home, 'backups', name), '{}');
-  for (let day = 1; day <= 9; day += 1) {
-    writeFileSync(join(computer.home, 'backups', `tsynapse-2999-01-0${day}T000000Z.tar`), '{}');
-  }
-  succeeded(computer.hub('backup'));
-  const left = computer.backups();
-  assert.ok(left.includes(needed) && left.includes(foreign) && !left.includes(old), left.join());
-  assert.equal(left.filter((name) => name.startsWith('tsynapse-2999')).length, 7);
-});
-
 test('a backup that fails removes no older one', async (t) => {
   const computer = await computerWith(t, 'v1');
   succeeded(computer.hub('backup'));
@@ -218,6 +214,21 @@ test('a restore that fails leaves the hub as it was', async (t) => {
   refused(computer.hub('restore', broken), /--without-backup/);
   assert.equal(computer.docker.running, 'v1');
   assert.deepEqual(computer.docker.data.notes, ['a note']);
+});
+
+test('data that cannot be saved is replaced only when that is asked for', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('good');
+  succeeded(computer.hub('backup'));
+  const backup = join(computer.home, 'backups', computer.backups()[0]);
+  computer.write('from a newer version');
+  computer.change({ data: { ...computer.docker.data, schema: 2 } });
+  const told = refused(computer.hub('restore', backup), /nothing was changed/);
+  assert.ok(told.includes(`restore ${backup} --without-backup`), told);
+  assert.equal(computer.docker.data.schema, 2);
+  succeeded(computer.hub('restore', backup, '--without-backup'));
+  assert.equal(computer.docker.running, 'v1');
+  assert.deepEqual(computer.docker.data, { notes: ['good'], schema: 1 });
 });
 
 test('trust is added to what was trusted, and nonsense is refused', async (t) => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import {
   chmodSync,
   copyFileSync,
@@ -12,8 +13,10 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { writeChecksums } from '../release/contents.mjs';
@@ -54,6 +57,7 @@ export class Computer {
       images: [],
       schemas: {},
       unfit: [],
+      halfFit: [],
       broken: [],
       security: '[name=seccomp]',
       engine: '29.1.0',
@@ -109,6 +113,26 @@ export class Computer {
     return { status, output: stdout + stderr };
   }
 
+  async interrupt(signal, shell, script, options) {
+    const command = spawn(shell, [script, ...options], {
+      detached: true,
+      env: this.environment,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const output = Promise.all([text(command.stdout), text(command.stderr)]);
+    const ended = once(command, 'exit');
+    while (!this.isSaving()) {
+      if (command.exitCode !== null) throw new Error((await output).join(''));
+      await pause(10);
+    }
+    process.kill(-command.pid, signal);
+    const [status] = await ended;
+    return {
+      interrupted: status === 128 + constants.signals[signal],
+      output: (await output).join(''),
+    };
+  }
+
   async install(version, ...options) {
     const folder = await this.release(version);
     return this.run(join(folder, 'hub.sh'), ['install', ...options]);
@@ -137,6 +161,17 @@ export class Computer {
   backups() {
     const folder = join(this.home, 'backups');
     return existsSync(folder) ? readdirSync(folder).sort() : [];
+  }
+
+  isSaving() {
+    const folder = join(this.home, 'backups');
+    return this.backups().some(
+      (name) => name.endsWith('.part') && statSync(join(folder, name)).size > 0,
+    );
+  }
+
+  addBackup(name) {
+    writeFileSync(join(this.home, 'backups', name), JSON.stringify({ notes: [], schema: 1 }));
   }
 
   savedNotes(name) {
