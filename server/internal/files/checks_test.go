@@ -27,7 +27,7 @@ func TestWhenADiskIsLow(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {
 		total, free  int64
-		level, keeps int
+		level, keeps int32
 	}{
 		"a large disk with room":     {1000, 25, 0, 0},
 		"a large disk near the end":  {1000, 23, 0, 1},

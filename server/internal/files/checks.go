@@ -52,7 +52,7 @@ func aboutDisk(measured diskspace.Space) core.Finding {
 	}
 }
 
-func diskLevels(measured diskspace.Space) (level, keeps int) {
+func diskLevels(measured diskspace.Space) (level, keeps int32) {
 	low := min(max(measured.Total/10, leastFree), mostFree, measured.Total/4)
 	urgent := min(urgentFree, measured.Total/10)
 	switch {

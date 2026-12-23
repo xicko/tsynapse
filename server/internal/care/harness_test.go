@@ -96,13 +96,13 @@ func (b *bench) wantListed(want ...string) {
 	}
 }
 
-func (b *bench) mute(kind string, muted bool) {
+func (b *bench) muteDisk(muted bool) {
 	b.t.Helper()
-	response := b.api.Patch("/problem-kinds/"+kind, map[string]any{"muted": muted})
+	response := b.api.Patch("/problem-kinds/disk", map[string]any{"muted": muted})
 	coretest.WantStatus(b.t, response.Code, http.StatusOK)
 }
 
-func problemOf(subject string, level int) core.Finding {
+func problemOf(subject string, level int32) core.Finding {
 	return core.Finding{
 		Subject: subject,
 		Level:   level,

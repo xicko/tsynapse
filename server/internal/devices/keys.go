@@ -72,14 +72,14 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 	return finding
 }
 
-func keyLevel(device store.Device, now time.Time) int {
+func keyLevel(device store.Device, now time.Time) int32 {
 	if device.KeyExpired {
 		return expiredLevel
 	}
 	if device.KeyExpiresAt == nil {
 		return 0
 	}
-	level := 0
+	level := int32(0)
 	for _, warning := range keyWarnings {
 		if device.KeyExpiresAt.Sub(now) <= warning {
 			level++

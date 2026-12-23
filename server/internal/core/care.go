@@ -10,8 +10,8 @@ var ErrTooEarly = errors.New("it is too early to say")
 type Finding struct {
 	Subject  string
 	DeviceID string
-	Level    int
-	Keeps    int
+	Level    int32
+	Keeps    int32
 	Sure     bool
 	Urgent   bool
 	Title    string

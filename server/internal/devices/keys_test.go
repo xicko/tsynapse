@@ -41,7 +41,7 @@ func TestAKeyIsAnnouncedInSteps(t *testing.T) {
 	const hour = time.Hour
 	for name, test := range map[string]struct {
 		left  time.Duration
-		level int
+		level int32
 		title string
 	}{
 		"far away":       {15 * day, 0, ""},

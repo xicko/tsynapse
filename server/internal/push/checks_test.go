@@ -57,7 +57,7 @@ func TestAWayThatFailsForLongIsFound(t *testing.T) {
 	for minute := range 7 {
 		at := start.Add(time.Duration(minute) * 5 * time.Minute)
 		known.note(providerNtfy, unreachable, at)
-		want := 0
+		want := int32(0)
 		if minute == 6 {
 			want = 1
 		}

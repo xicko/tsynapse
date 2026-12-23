@@ -77,7 +77,7 @@ func TestASingleLookProvesNothing(t *testing.T) {
 func TestAWorseProblemIsToldAgainAndABetterOneIsNot(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	for _, level := range []int{1, 2, 1, 1, 2} {
+	for _, level := range []int32{1, 2, 1, 1, 2} {
 		bench.find("key", problemOf(hub, level))
 		bench.look(3)
 	}
@@ -193,8 +193,8 @@ func TestACheckThatFailsChangesNothing(t *testing.T) {
 func TestAMutedKindIsListedAndNotTold(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	bench.mute("disk", true)
-	bench.mute("disk", true)
+	bench.muteDisk(true)
+	bench.muteDisk(true)
 	bench.find("disk", problemOf(hub, 1))
 	bench.look(2)
 	bench.wantTold()
@@ -202,13 +202,13 @@ func TestAMutedKindIsListedAndNotTold(t *testing.T) {
 		t.Fatalf("listed %+v", listed)
 	}
 
-	bench.mute("disk", false)
+	bench.muteDisk(false)
 	bench.look(1)
 	bench.wantTold("hub is wrong: It broke. Mend it.")
-	bench.mute("disk", true)
+	bench.muteDisk(true)
 	bench.find("disk", fine(hub))
 	bench.look(3)
-	bench.mute("disk", false)
+	bench.muteDisk(false)
 	bench.look(3)
 	bench.wantTold()
 

@@ -42,7 +42,7 @@ func (c counts) weigh(kind string, known map[string]store.Problem, findings []co
 			}
 			continue
 		}
-		level := max(finding.Level, min(int(before.Level), finding.Keeps))
+		level := max(finding.Level, min(before.Level, finding.Keeps))
 		if level > 0 {
 			delete(c.gone, at)
 			if after := updated(before, finding, level); after != before {
@@ -98,19 +98,19 @@ func opened(kind string, before store.Problem, finding core.Finding, now time.Ti
 	return after
 }
 
-func updated(before store.Problem, finding core.Finding, level int) store.Problem {
+func updated(before store.Problem, finding core.Finding, level int32) store.Problem {
 	after := before
 	if finding.Level == level {
 		after = worded(before, finding)
 	}
-	after.Level = int32(level)
+	after.Level = level
 	after.ToldLevel = min(after.ToldLevel, after.Level)
 	return after
 }
 
 func worded(problem store.Problem, finding core.Finding) store.Problem {
 	problem.DeviceID = finding.DeviceID
-	problem.Level = int32(finding.Level)
+	problem.Level = finding.Level
 	problem.Urgent = finding.Urgent
 	problem.Title = finding.Title
 	problem.Detail = finding.Detail
