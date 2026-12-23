@@ -36,6 +36,9 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, discardUnfini
 	if err := services.stop(ctx); err != nil {
 		return fmt.Errorf("stop the node: %w", err)
 	}
+	if err := c.removeProgram(); err != nil {
+		return err
+	}
 	if !c.hasDesktopApp() {
 		if err := discardUnfinished(); err != nil {
 			return fmt.Errorf("remove the unfinished files: %w", err)

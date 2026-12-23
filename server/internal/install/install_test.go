@@ -361,6 +361,20 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 	}
 }
 
+func TestUninstallingRemovesWhatTheNodeWroteUntilItStopped(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	isStopped := false
+	laptop.answers["systemctl --user stop"] = func() (string, error) {
+		isStopped = true
+		return "", os.WriteFile(laptop.Place().Part("0123"), nil, 0o600)
+	}
+	laptop.mustUninstall(t)
+	if files := laptop.files(t); !isStopped || len(files) > 0 {
+		t.Fatalf("stopped: %v, left behind: %q", isStopped, files)
+	}
+}
+
 func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
 	laptop := newMachine(t, "windows")
 	laptop.mustInstall(t, ourHub)
