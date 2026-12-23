@@ -110,6 +110,18 @@ test('a key that runs out is said in the list and on the page', async () => {
   expect(openURL).toHaveBeenCalledWith('https://login.tailscale.com/admin/machines');
 });
 
+test('a list that the hub could not renew says since when', async () => {
+  const syncedAt = new Date(2026, 0, 2, 14, 5).toISOString();
+  let outdated = true;
+  hub.answer('get', '/devices', () => ({ items: devices, syncedAt, outdated }));
+  await openDevices();
+  expect(screen.getByText(/^Not updated since .*14:05\. The hub does not hear/)).toBeOnTheScreen();
+  await hub.connect();
+  outdated = false;
+  hub.publish({ type: 'devices.synced', data: undefined });
+  await waitFor(() => expect(screen.queryByText(/^Not updated since/)).toBeNull());
+});
+
 test('an empty tailnet says so', async () => {
   devices = [];
   await openApp(hub, '/devices');

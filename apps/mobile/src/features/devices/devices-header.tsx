@@ -2,9 +2,13 @@ import type { Device } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { Platform } from 'react-native';
-import { Text } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { useOutdatedSince } from './devices-queries';
 
 type DevicesHeaderProps = {
   readonly devices: readonly Device[];
@@ -14,11 +18,20 @@ type DevicesHeaderProps = {
 
 export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderProps) {
   const online = devices.filter((device) => device.online).length;
+  const outdatedSince = useOutdatedSince();
+  const now = useNow();
   return (
     <PageColumn kind="list" flexDirection="row" items="center" justify="space-between" minH={32}>
-      <Text role="status" px="$1" fontSize="$2" color="$textMuted">
-        {`${online} online · ${devices.length - online} offline`}
-      </Text>
+      <YStack flex={1} role="status" px="$1">
+        <Text fontSize="$2" color="$textMuted">
+          {`${online} online · ${devices.length - online} offline`}
+        </Text>
+        {outdatedSince ? (
+          <Text fontSize="$2" color="$dangerText">
+            {`Not updated since ${clockTime(outdatedSince, now)}. The hub does not hear from Tailscale.`}
+          </Text>
+        ) : null}
+      </YStack>
       {Platform.OS === 'web' ? (
         <Button
           look="ghost"

@@ -1,7 +1,7 @@
 import type { Device, DeviceList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useHub } from '@/hub/hub-session';
+import { useHub, type HubSession } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { useUnsavedConfig, withChange } from './device-config';
@@ -15,12 +15,25 @@ function useWithUnsaved() {
   });
 }
 
+function deviceList({ api }: Pick<HubSession, 'api'>) {
+  return {
+    queryKey: deviceKeys.list,
+    queryFn: ({ signal }: { readonly signal: AbortSignal }): Promise<DeviceList> =>
+      unwrap(api.GET('/devices', { signal })),
+  };
+}
+
+export function useOutdatedSince(): string | undefined {
+  return useQuery({
+    ...deviceList(useHub()),
+    select: ({ outdated, syncedAt }) => (outdated ? syncedAt : undefined),
+  }).data;
+}
+
 export function useDevices() {
-  const { api } = useHub();
   const withUnsaved = useWithUnsaved();
   return useQuery({
-    queryKey: deviceKeys.list,
-    queryFn: ({ signal }): Promise<DeviceList> => unwrap(api.GET('/devices', { signal })),
+    ...deviceList(useHub()),
     select: ({ items }): readonly Device[] => items.map(withUnsaved),
   });
 }
