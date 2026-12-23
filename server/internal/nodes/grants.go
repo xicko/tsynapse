@@ -78,7 +78,7 @@ func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, er
 		Capability:      input.Capability,
 		GrantedByLogin:  caller.Login,
 		GrantedByDevice: caller.DeviceID,
-		GrantedByName:   core.ShortName(caller.DeviceName),
+		GrantedByName:   core.CallerName(ctx, s.dependencies.Devices, caller),
 		GrantedAt:       s.dependencies.Now(),
 	})
 	if err != nil {
@@ -90,8 +90,8 @@ func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, er
 	node.granted = append(node.granted, capability)
 	s.settle(ctx, node, row, capability)
 	s.announce(ctx, allowAction, input, core.Message{
-		Title: core.ShortName(row.Name),
-		Body:  fmt.Sprintf("May %s now, allowed by %s", permissions[capability], core.ShortName(caller.DeviceName)),
+		Title: s.nameOf(ctx, row),
+		Body:  fmt.Sprintf("May %s now, allowed by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
 	})
 	return nil, nil
 }
@@ -122,14 +122,18 @@ func (s *Service) withdraw(ctx context.Context, input *TrustInput) (*core.Empty,
 			s.settle(ctx, node, row, capability)
 		}
 		s.announce(ctx, withdrawAction, input, core.Message{
-			Title: core.ShortName(row.Name),
-			Body:  fmt.Sprintf("May no longer %s, taken back by %s", permissions[capability], core.ShortName(caller.DeviceName)),
+			Title: s.nameOf(ctx, row),
+			Body:  fmt.Sprintf("May no longer %s, taken back by %s", permissions[capability], core.CallerName(ctx, s.dependencies.Devices, caller)),
 		})
 	}
 	if isFixed {
 		return nil, s.refuse(ctx, withdrawAction, input, huma.Error409Conflict(trustSetting+" on the hub allows this, so it has to be changed there"))
 	}
 	return nil, nil
+}
+
+func (s *Service) nameOf(ctx context.Context, row store.Node) string {
+	return core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.ID, DeviceName: row.Name})
 }
 
 func (s *Service) find(ctx context.Context, nodeID string) (candidate, store.Node, error) {

@@ -77,12 +77,21 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	for _, claim := range claimed {
 		holders[claim.Name] = claim.NodeID
 	}
+	devices, err := s.dependencies.Devices.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the names of nodes: %w", err)
+	}
+	names := make(map[string]string, len(devices))
+	for _, device := range devices {
+		names[device.ID] = device.DisplayName()
+	}
 	grants, err := s.queries.ListGrants(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list what nodes may do: %w", err)
 	}
 	granted := map[string][]store.NodeGrant{}
 	for _, grant := range grants {
+		grant.GrantedByName = cmp.Or(names[grant.GrantedByDevice], grant.GrantedByName)
 		granted[grant.NodeID] = append(granted[grant.NodeID], grant)
 	}
 	caller, _ := identity.FromContext(ctx)
@@ -93,10 +102,6 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	rows, err := s.queries.ListNodes(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list nodes: %w", err)
-	}
-	hasLeft, err := s.departed(ctx)
-	if err != nil {
-		return nil, err
 	}
 	linked := s.registry.NodeIDs()
 	items := make([]Node, 0, len(rows))

@@ -154,6 +154,36 @@ func TestAPhoneAllowsAComputerWithoutANewLink(t *testing.T) {
 	}
 }
 
+func TestWhoAllowedHasTheNameThatTheOwnerChose(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.link(laptop, everything...)
+	h.nameDevice(laptop, "Reading corner")
+	h.nameDevice(phone, "Pocket")
+	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
+	sent := h.fixture.Push.Sent()
+	if len(sent) != 1 || sent[0].Title != "Reading corner" || !strings.Contains(sent[0].Body, "allowed by Pocket") {
+		t.Fatalf("sent = %+v", sent)
+	}
+	h.nameDevice(phone, "Old phone")
+	if given := h.node(laptop).Trust.Given; len(given) != 1 || given[0].By != "Old phone" {
+		t.Fatalf("given = %+v", given)
+	}
+}
+
+func (h *harness) nameDevice(caller identity.Caller, name string) {
+	h.t.Helper()
+	items := slices.Clone(h.fixture.Devices.Items)
+	for index := range items {
+		if items[index].ID == caller.DeviceID {
+			items[index].OwnName = name
+			h.fixture.Devices.Items = items
+			return
+		}
+	}
+	h.t.Fatalf("the hub does not know %s", caller.DeviceName)
+}
+
 func TestWhatWasAllowedStaysAfterARestart(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)
