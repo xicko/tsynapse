@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Dimensions } from 'react-native';
 
 import { installFakeAppState } from '@/testing/fake-app-state';
-import { installFakeHub, problem } from '@/testing/fake-hub';
+import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 
 import { useTerminalStore } from './terminal-store';
@@ -316,6 +316,18 @@ describe('closing', () => {
     expect(await screen.findByText('Open a new one on')).toBeOnTheScreen();
     expect(hub.countOf('delete', '/terminals/one')).toBe(1);
     expect(streamOf('one').closed).toBe(true);
+  });
+
+  test('leaves it when the hub confirms with an empty answer', async () => {
+    hub.respond('delete', '/terminals/{terminalId}', () => {
+      hub.answer('get', '/terminals', { items: [two] });
+      act(() => streamOf('one').end(4004));
+      return json(204, undefined);
+    });
+    await openTerminalTab(hub, 'one');
+    await closeFromOptions();
+    expect(await screen.findByText('Open a new one on')).toBeOnTheScreen();
+    expect(screen.queryByText('Terminal options')).toBeNull();
   });
 
   test('that fails keeps the terminal', async () => {

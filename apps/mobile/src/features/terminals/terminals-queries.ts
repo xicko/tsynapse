@@ -78,9 +78,7 @@ export function useCloseTerminal(terminalId: string) {
   return useSingleMutation({
     mutationKey: [...terminalKeys.close, terminalId],
     mutationFn: () =>
-      ignoreMissing(
-        unwrap(api.DELETE('/terminals/{terminalId}', { params: { path: { terminalId } } })),
-      ),
+      ignoreMissing(api.DELETE('/terminals/{terminalId}', { params: { path: { terminalId } } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
   });
 }

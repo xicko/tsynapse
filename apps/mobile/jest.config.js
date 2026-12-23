@@ -1,4 +1,4 @@
-const base = require('@tsynapse/ui/jest');
+const { maxWorkers, testTimeout, ...base } = require('@tsynapse/ui/jest');
 
 const moduleNameMapper = {
   '^@/(.*)$': '<rootDir>/src/$1',
@@ -27,4 +27,4 @@ const browser = {
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 
-module.exports = { testTimeout: 20_000, projects: [app, browser] };
+module.exports = { maxWorkers, testTimeout, projects: [app, browser] };
