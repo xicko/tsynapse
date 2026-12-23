@@ -7,6 +7,7 @@ import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
+import { problemKeys } from '@/features/problems/keys';
 import { settingsKeys } from '@/features/settings/keys';
 
 const keys: readonly QueryKey[] = [
@@ -19,6 +20,7 @@ const keys: readonly QueryKey[] = [
   jobKeys.list,
   agentKeys.runningSessions,
   agentKeys.recentSessions,
+  problemKeys.list,
   settingsKeys.current,
   settingsKeys.thisDevice,
 ];

@@ -8,6 +8,7 @@ import { XStack } from 'tamagui';
 import { arrangeTabs } from './arrange-tabs';
 import { arrowKeys } from './arrow-keys';
 import { chooseDestination } from './more-sheet';
+import type { Notice } from './notice-mark';
 import { MoreItem, TabItem } from './tab-item';
 import { estimateLabelWidth, LabelRuler } from './tab-label';
 import { dailyTabs, otherTabs, tabs, type Tab } from './tabs';
@@ -38,7 +39,9 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   });
   const behindMore = [...moved, ...otherTabs];
   const openBehindMore = behindMore.find(({ name }) => name === activeName);
-  const hidden = behindMore.flatMap(({ name }) => notices[name] ?? []);
+  const hidden = [...behindMore.map(({ name }) => name), 'settings' as const].flatMap(
+    (name) => notices[name] ?? [],
+  );
 
   const open = (name: string) => {
     const route = state.routes.find((candidate) => candidate.name === name);
@@ -51,7 +54,9 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
     if (choosing.current) return;
     choosing.current = true;
     const problems = Object.fromEntries(
-      behindMore.flatMap(({ name }) => (notices[name] ? [[name, notices[name].text]] : [])),
+      Object.entries<Notice | undefined>(notices).flatMap(([name, notice]) =>
+        notice ? [[name, notice.text]] : [],
+      ),
     );
     const chosen = await chooseDestination({ tabs: behindMore, problems });
     choosing.current = false;

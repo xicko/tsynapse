@@ -7,6 +7,7 @@ import { ScrollView, View } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
+import { NeedsAttention } from '@/features/problems/needs-attention';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { AppActions } from './app-actions';
@@ -26,6 +27,7 @@ export function SettingsScreen() {
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$5">
+        <NeedsAttention />
         <Section label="General">
           <Group>
             <Row

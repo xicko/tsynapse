@@ -6,6 +6,7 @@ import { jobSwitch } from '@/features/jobs/jobs-queries';
 import { noteRemoval } from '@/features/notes/notes-queries';
 import { ruleRemoval } from '@/features/notifications/rules-queries';
 import { notificationRemoval } from '@/features/notifications/use-put-away';
+import { muteChange } from '@/features/problems/problems-queries';
 import { settingsChange } from '@/features/settings/settings-queries';
 import { useHub, type HubSession } from '@/hub/hub-session';
 
@@ -25,6 +26,7 @@ function restore(session: HubSession): void {
   register(noteRemoval(session));
   register(notificationRemoval(session));
   register(ruleRemoval(session));
+  register(muteChange(session));
   restoreChanges(queryClient, hubUrl);
 }
 

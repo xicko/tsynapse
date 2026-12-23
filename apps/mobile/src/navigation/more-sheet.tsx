@@ -32,7 +32,7 @@ export type Destination = TabName | (typeof pages)[number]['name'];
 
 type MorePayload = {
   readonly tabs: readonly Tab[];
-  readonly problems: Readonly<Partial<Record<TabName, string>>>;
+  readonly problems: Readonly<Partial<Record<Destination, string>>>;
 };
 
 declare module 'react-native-actions-sheet' {
@@ -69,6 +69,7 @@ export function MoreSheet({ payload }: SheetProps<'more-sheet'>) {
             <Row
               key={name}
               title={title}
+              problem={payload?.problems[name]}
               detail={detail}
               icon={icon}
               onPress={() => choose(name)}
