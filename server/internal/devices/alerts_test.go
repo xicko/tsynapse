@@ -71,6 +71,39 @@ func TestAlertsAreSent(t *testing.T) {
 	if got.ExcludeDeviceID != phoneID || got.Data["deviceId"] != phoneID || got.Category != "devices" || !got.Urgent {
 		t.Fatalf("message = %+v", got)
 	}
+	if back := bench.Push.Sent()[2]; got.Key != "device:"+phoneID || back.Key != got.Key {
+		t.Errorf("the keys %q and %q leave an old state beside the new one", got.Key, back.Key)
+	}
+	if left := got.ExpiresAt.Sub(bench.clock.read()); left <= 0 || left > alertUsefulFor {
+		t.Errorf("an alert is useful for another %v", left)
+	}
+}
+
+func TestDevicesThatChangeTogetherGiveOneMessage(t *testing.T) {
+	t.Parallel()
+	tablet := peerOf("n4", "tablet", "android", "100.64.0.4")
+	bench := newBench(t, phone(), server(), tablet)
+	for range 2 {
+		bench.sync(offline(phone()), offline(server()), offline(peerOf("n4", "tablet", "android", "100.64.0.4")))
+	}
+	for range 2 {
+		bench.sync(phone(), server(), offline(peerOf("n4", "tablet", "android", "100.64.0.4")), peerOf("n5", "desk", "linux", "100.64.0.5"))
+	}
+	bench.wantAlerts(
+		"3 devices: Now offline: phone, server, tablet",
+		"desk: Added to the tailnet",
+		"2 devices: Now online: phone, server",
+	)
+	sent := bench.Push.Sent()
+	if sent[0].Key != "devices" || sent[2].Key != "devices" || sent[0].ExcludeDeviceID != "" || !sent[0].Urgent {
+		t.Errorf("messages = %+v", sent)
+	}
+	mixed := alertMessage([]toldAlert{
+		{alert: alert{body: onlineBody}, name: "phone"}, {alert: alert{body: offlineBody}, name: "server"}, {alert: alert{body: onlineBody}, name: "tablet"},
+	})
+	if mixed.Title != "3 devices" || mixed.Body != "Now offline: server\nNow online: phone, tablet" {
+		t.Errorf("mixed changes read %q: %q", mixed.Title, mixed.Body)
+	}
 }
 
 func TestAlertsRespectTheGlobalSetting(t *testing.T) {
@@ -133,15 +166,15 @@ func TestAFailedAlertDoesNotStopTheSync(t *testing.T) {
 	push := &brokenPush{}
 	bench.service.dependencies.Push = push
 	bench.sync(phone(), server(), peerOf("n4", "tablet", "android", "100.64.0.4"))
-	if push.calls != 2 {
-		t.Fatalf("tried %d alerts, want 2", push.calls)
+	if push.calls != 1 {
+		t.Fatalf("tried %d messages, want 1 for both devices", push.calls)
 	}
 
 	bench.service.dependencies.Settings = brokenSettings{}
 	bench.sync(phone())
 	bench.sync(phone())
 	bench.sync(phone(), server())
-	if push.calls != 2 {
+	if push.calls != 1 {
 		t.Fatal("an alert was sent without knowing whether alerts are on")
 	}
 }

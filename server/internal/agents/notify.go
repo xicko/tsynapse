@@ -37,6 +37,7 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:            ended.text + " on " + computer,
+			Key:             "session:" + session.ID.String(),
 			Data:            map[string]string{"sessionId": session.ID.String()},
 			ExcludeDeviceID: ended.deviceID,
 		}

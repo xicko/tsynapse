@@ -158,3 +158,33 @@ func TestTheServiceRefusesTheAddressItWouldDial(t *testing.T) {
 		t.Fatal("a refused address was reached")
 	}
 }
+
+func TestAStateReplacesTheOneBefore(t *testing.T) {
+	onFakeClock(t, "2026-01-05T12:00:30Z", func(hub *harness) {
+		job := hub.create(healthCheck("* * * * *"))
+		hub.create(reminder("Break", "3 12 * * *"))
+		hub.sleep(time.Minute)
+		hub.site.set(false, down)
+		hub.sleep(time.Minute)
+		hub.site.set(true, up)
+		hub.sleep(time.Minute)
+		sent := hub.push.kept()
+		if len(sent) != 3 {
+			t.Fatalf("%d messages were pushed, want 3", len(sent))
+		}
+		left := map[string]time.Duration{}
+		for _, message := range sent {
+			left[message.Key] = max(left[message.Key], message.ExpiresAt.Sub(hub.service.dependencies.Now()))
+		}
+		healthKept := left["job:"+job.ID]
+		delete(left, "job:"+job.ID)
+		if healthKept > 24*time.Hour || healthKept < 23*time.Hour || len(left) != 1 {
+			t.Errorf("a health change is useful for %v, and the others are %v", healthKept, left)
+		}
+		for _, reminderKept := range left {
+			if reminderKept > 12*time.Hour || reminderKept < 11*time.Hour {
+				t.Errorf("a reminder is useful for %v", reminderKept)
+			}
+		}
+	})
+}

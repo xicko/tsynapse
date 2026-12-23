@@ -81,6 +81,7 @@ func pushMessage(note store.Note) core.Message {
 		Title:           core.ShortName(note.DeviceName),
 		Body:            shortened(strings.TrimSpace(note.Body), pushTextLimit),
 		Category:        pushCategory,
+		Key:             "note:" + note.ID.String(),
 		Urgent:          true,
 		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},
 		ExcludeDeviceID: note.DeviceID,

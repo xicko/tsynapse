@@ -3,16 +3,28 @@ package devices
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 )
 
-const alertCategory = "devices"
+const (
+	alertCategory  = "devices"
+	alertUsefulFor = time.Hour
+)
 
 type alert struct {
 	deviceID string
 	body     string
+}
+
+type toldAlert struct {
+	alert
+	name string
 }
 
 const (
@@ -78,27 +90,57 @@ func (s *Service) sendAlerts(ctx context.Context, alerts []alert) {
 	if !settings.AlertsEnabled {
 		return
 	}
+	var told []toldAlert
 	for _, pending := range alerts {
-		if err := s.sendAlert(ctx, pending); err != nil {
-			s.dependencies.Logger.Error("send a device alert", "device", pending.deviceID, "error", err)
+		device, err := s.Find(ctx, pending.deviceID)
+		switch {
+		case err == nil && device.AlertsEnabled:
+			told = append(told, toldAlert{alert: pending, name: core.ShortName(device.Name)})
+		case err != nil && !errors.Is(err, core.ErrNotFound):
+			s.dependencies.Logger.Error("read the device of an alert", "device", pending.deviceID, "error", err)
 		}
+	}
+	if len(told) == 0 {
+		return
+	}
+	message := alertMessage(told)
+	message.ExpiresAt = s.dependencies.Now().Add(alertUsefulFor)
+	if err := s.dependencies.Push.Send(ctx, message); err != nil {
+		s.dependencies.Logger.Error("send device alerts", "devices", len(told), "error", err)
 	}
 }
 
-func (s *Service) sendAlert(ctx context.Context, pending alert) error {
-	device, err := s.Find(ctx, pending.deviceID)
-	if errors.Is(err, core.ErrNotFound) || (err == nil && !device.AlertsEnabled) {
-		return nil
+func alertMessage(told []toldAlert) core.Message {
+	if len(told) == 1 {
+		only := told[0]
+		return core.Message{
+			Title:           only.name,
+			Body:            only.body,
+			Category:        alertCategory,
+			Key:             "device:" + only.deviceID,
+			Urgent:          true,
+			Data:            map[string]string{"deviceId": only.deviceID},
+			ExcludeDeviceID: only.deviceID,
+		}
 	}
-	if err != nil {
-		return err
+	var parts []string
+	for _, body := range []string{offlineBody, onlineBody, addedBody} {
+		var names []string
+		for _, one := range told {
+			if one.body == body {
+				names = append(names, one.name)
+			}
+		}
+		slices.Sort(names)
+		if len(names) > 0 {
+			parts = append(parts, body+": "+strings.Join(names, ", "))
+		}
 	}
-	return s.dependencies.Push.Send(ctx, core.Message{
-		Title:           core.ShortName(device.Name),
-		Body:            pending.body,
-		Category:        alertCategory,
-		Urgent:          true,
-		Data:            map[string]string{"deviceId": device.ID},
-		ExcludeDeviceID: device.ID,
-	})
+	return core.Message{
+		Title:    fmt.Sprintf("%d devices", len(told)),
+		Body:     strings.Join(parts, "\n"),
+		Category: alertCategory,
+		Key:      "devices",
+		Urgent:   true,
+	}
 }

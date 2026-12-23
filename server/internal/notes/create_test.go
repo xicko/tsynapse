@@ -45,6 +45,7 @@ func TestCreateStoresPublishesAndPushes(t *testing.T) {
 		Title:           "phone",
 		Body:            "Milk,\n  eggs",
 		Category:        "note",
+		Key:             "note:" + created.ID,
 		Urgent:          true,
 		Data:            map[string]string{"noteId": created.ID, "deviceId": "phone1"},
 		ExcludeDeviceID: "phone1",

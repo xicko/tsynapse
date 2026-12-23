@@ -3,12 +3,19 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 )
 
 const pushCategory = "jobs"
+
+var usefulFor = map[string]time.Duration{
+	kindReminder:    12 * time.Hour,
+	kindDayCount:    12 * time.Hour,
+	kindHealthCheck: 24 * time.Hour,
+}
 
 const unsentMessage = "the push message could not be sent"
 
@@ -40,11 +47,13 @@ func (s *Service) push(ctx context.Context, job store.Job, body, message string)
 	sending, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	err := s.dependencies.Push.Send(sending, core.Message{
-		Title:    job.Name,
-		Body:     body,
-		Category: pushCategory,
-		Urgent:   true,
-		Data:     map[string]string{"jobId": job.ID.String()},
+		Title:     job.Name,
+		Body:      body,
+		Category:  pushCategory,
+		Key:       "job:" + job.ID.String(),
+		Urgent:    true,
+		ExpiresAt: s.dependencies.Now().Add(usefulFor[job.Kind]),
+		Data:      map[string]string{"jobId": job.ID.String()},
 	})
 	if err == nil {
 		return outcome{message: message}

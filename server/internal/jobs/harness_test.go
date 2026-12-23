@@ -77,6 +77,12 @@ func (p *pushes) getStuck() {
 	p.stuck = true
 }
 
+func (p *pushes) kept() []core.Message {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Clone(p.messages)
+}
+
 func (p *pushes) take() []string {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
