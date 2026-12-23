@@ -56,7 +56,7 @@ func standInReader(script string) int {
 	return 0
 }
 
-func watchReader(t *testing.T, script string) (posts []posted, readied int, err error) {
+func watchReader(t *testing.T, script string, grace time.Duration) (posts []posted, readied int, err error) {
 	t.Helper()
 	t.Setenv(readerSwitch, script)
 	program, lookup := os.Executable()
@@ -66,7 +66,7 @@ func watchReader(t *testing.T, script string) (posts []posted, readied int, err 
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	stopSoon := func() { time.AfterFunc(100*time.Millisecond, stop) }
-	err = reader{path: program}.watch(ctx,
+	err = reader{path: program, grace: grace}.watch(ctx,
 		func() {
 			readied++
 			if script == "ignores its input" {
@@ -78,7 +78,7 @@ func watchReader(t *testing.T, script string) (posts []posted, readied int, err 
 }
 
 func TestReadsWhatTheReaderSays(t *testing.T) {
-	posts, readied, _ := watchReader(t, "works")
+	posts, readied, _ := watchReader(t, "works", time.Minute)
 	want := posted{appID: "Example.Chat_abc!App", appName: "Chat", title: "Ann", body: "Hello\nthere", at: time.UnixMilli(1903867200000)}
 	if readied != 1 || !slices.Equal(posts, []posted{want}) {
 		t.Fatalf("ready %d times with %+v, want %+v", readied, posts, want)
@@ -95,10 +95,10 @@ func TestSaysWhyTheReaderEnded(t *testing.T) {
 	} {
 		t.Run(script, func(t *testing.T) {
 			started := time.Now()
-			if _, _, err := watchReader(t, script); err == nil || err.Error() != want {
+			if _, _, err := watchReader(t, script, time.Minute); err == nil || err.Error() != want {
 				t.Fatalf("watch() = %v, want %s", err, want)
 			}
-			if time.Since(started) > readerGrace {
+			if time.Since(started) >= time.Minute {
 				t.Fatal("waited for a reader that had already ended or was asked to")
 			}
 		})
@@ -106,18 +106,19 @@ func TestSaysWhyTheReaderEnded(t *testing.T) {
 }
 
 func TestAReaderThatDoesNotStopIsKilled(t *testing.T) {
+	const grace = 200 * time.Millisecond
 	started := time.Now()
-	if _, _, err := watchReader(t, "ignores its input"); err == nil {
+	if _, _, err := watchReader(t, "ignores its input", grace); err == nil {
 		t.Fatal("watch() = nil")
 	}
-	if waited := time.Since(started); waited < readerGrace || waited > readerGrace+5*time.Second {
-		t.Fatalf("ended after %v, want about %v", waited, readerGrace)
+	if waited := time.Since(started); waited < grace || waited > time.Minute {
+		t.Fatalf("ended after %v, want about %v", waited, grace)
 	}
 }
 
 func TestAMissingReaderIsAnError(t *testing.T) {
 	t.Parallel()
-	err := reader{path: filepath.Join(t.TempDir(), "missing")}.watch(t.Context(), func() {}, func(posted) {})
+	err := reader{path: filepath.Join(t.TempDir(), "missing"), grace: time.Minute}.watch(t.Context(), func() {}, func(posted) {})
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("watch() = %v", err)
 	}

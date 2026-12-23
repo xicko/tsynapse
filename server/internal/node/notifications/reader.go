@@ -14,7 +14,6 @@ import (
 
 const (
 	readCommand   = "read-notifications"
-	readerGrace   = 3 * time.Second
 	longestReport = 1 << 20
 	longestStderr = 4 << 10
 	longestReason = 300
@@ -23,7 +22,8 @@ const (
 var errReaderGarbled = errors.New("the program that reads notifications sent something else")
 
 type reader struct {
-	path string
+	path  string
+	grace time.Duration
 }
 
 type report struct {
@@ -38,7 +38,7 @@ type report struct {
 func (r reader) watch(ctx context.Context, ready func(), post func(posted)) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	command := readerCommand(ctx, r.path)
+	command := readerCommand(ctx, r.path, r.grace)
 	complaint := &lastLine{}
 	command.Stderr = complaint
 	input, err := command.StdinPipe()
@@ -57,7 +57,7 @@ func (r reader) watch(ctx context.Context, ready func(), post func(posted)) erro
 	if unreadable != nil {
 		stop()
 	}
-	impatience := time.AfterFunc(readerGrace, stop)
+	impatience := time.AfterFunc(r.grace, stop)
 	defer impatience.Stop()
 	ended := command.Wait()
 	switch {
@@ -72,10 +72,10 @@ func (r reader) watch(ctx context.Context, ready func(), post func(posted)) erro
 	}
 }
 
-func readerCommand(ctx context.Context, program string) *exec.Cmd {
+func readerCommand(ctx context.Context, program string, grace time.Duration) *exec.Cmd {
 	command := exec.CommandContext(ctx, program)
 	command.Args = append(command.Args, readCommand)
-	command.WaitDelay = readerGrace
+	command.WaitDelay = grace
 	return command
 }
 
