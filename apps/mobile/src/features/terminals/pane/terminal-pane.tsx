@@ -44,7 +44,7 @@ type TerminalPaneProps = {
   readonly returns: number;
   readonly onTitle: (title: string) => void;
   readonly onEnd: () => void;
-  readonly onReplace: () => void;
+  readonly onReplace: (() => void) | undefined;
   readonly onLeave: () => void;
   readonly onFocusOut: () => void;
 };
@@ -113,6 +113,7 @@ export function TerminalPane({
     <PaneNotice
       state={state}
       computer={computer}
+      phone={Boolean(terminal.deviceId)}
       floats={!hasEnded}
       onRetry={connection.checkNow}
       onTakeBack={connection.takeBack}

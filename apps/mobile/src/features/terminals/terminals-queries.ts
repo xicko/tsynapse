@@ -1,4 +1,4 @@
-import type { Node, Terminal, TerminalList } from '@tsynapse/api';
+import type { Device, Node, Terminal, TerminalList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -8,13 +8,24 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import type { TerminalSize } from './connection/terminal-connection';
 import { terminalKeys } from './keys';
+import { useLiveArguments } from './live-arguments';
 
 const listLastsFor = 15_000;
 
-export type NewTerminal = TerminalSize & {
-  readonly nodeId: Node['id'];
-  readonly directory?: string;
-};
+export type OnComputer = { readonly nodeId: Node['id']; readonly directory?: string };
+export type OnPhone = { readonly deviceId: Device['id']; readonly words: readonly string[] };
+export type NewTerminal = TerminalSize & (OnComputer | OnPhone);
+
+const isShell = (words: readonly string[]) => words.length === 1 && words[0] === 'shell';
+
+function placeOf(wanted: OnComputer | OnPhone) {
+  if ('nodeId' in wanted) {
+    const { nodeId, directory } = wanted;
+    return { nodeId, ...(directory ? { directory } : {}) };
+  }
+  const { deviceId, words } = wanted;
+  return { deviceId, ...(isShell(words) ? {} : { arguments: words }) };
+}
 
 function useListOptions() {
   const { api } = useHub();
@@ -54,15 +65,13 @@ function withTerminal(list: TerminalList | undefined, opened: Terminal): Termina
 export function useOpenTerminal() {
   const { api } = useHub();
   const queryClient = useQueryClient();
+  const remember = useLiveArguments((state) => state.remember);
   return useSingleMutation({
     mutationKey: terminalKeys.open,
-    mutationFn: ({ nodeId, directory, columns, rows }: NewTerminal) =>
-      unwrap(
-        api.POST('/terminals', {
-          body: { nodeId, columns, rows, ...(directory ? { directory } : {}) },
-        }),
-      ),
-    onSuccess: async (opened) => {
+    mutationFn: ({ columns, rows, ...wanted }: NewTerminal) =>
+      unwrap(api.POST('/terminals', { body: { ...placeOf(wanted), columns, rows } })),
+    onSuccess: async (opened, wanted) => {
+      if ('words' in wanted) remember(opened.id, wanted.words);
       await queryClient.cancelQueries({ queryKey: terminalKeys.list });
       queryClient.setQueryData<TerminalList>(terminalKeys.list, (list) =>
         withTerminal(list, opened),

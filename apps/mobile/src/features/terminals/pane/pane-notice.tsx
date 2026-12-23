@@ -16,10 +16,11 @@ type Notice = {
 type PaneNoticeProps = {
   readonly state: ConnectionState;
   readonly computer: Node['name'];
+  readonly phone: boolean;
   readonly floats: boolean;
   readonly onRetry: () => void;
   readonly onTakeBack: () => void;
-  readonly onReplace: () => void;
+  readonly onReplace: (() => void) | undefined;
   readonly onLeave: () => void;
 };
 
@@ -33,13 +34,14 @@ const floating = {
 } as const;
 
 function noticeOf(
-  { state, computer, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
+  { state, computer, phone, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
   offline: boolean,
 ): Notice | undefined {
   const endings = [
-    { label: 'Open a new one', onPress: onReplace },
+    ...(onReplace ? [{ label: phone ? 'Start again' : 'Open a new one', onPress: onReplace }] : []),
     { label: 'Leave', onPress: onLeave },
   ];
+  const what = phone ? 'live view' : 'terminal';
   switch (state.kind) {
     case 'open':
       return undefined;
@@ -48,7 +50,9 @@ function noticeOf(
       return { title: `Connecting to ${computer}…` };
     case 'away':
       return {
-        title: `${computer} is away, the terminal waits for it`,
+        title: phone
+          ? `The computer that reaches ${computer} is away, the live view waits for it`
+          : `${computer} is away, the terminal waits for it`,
         message: 'What you type now is not sent.',
       };
     case 'waiting':
@@ -60,7 +64,7 @@ function noticeOf(
     case 'replaced':
       return {
         title: 'Open somewhere else',
-        message: 'Another window or device shows this terminal now.',
+        message: `Another window or device shows this ${what} now.`,
         actions: [
           { label: 'Take it back', onPress: onTakeBack },
           { label: 'Leave', onPress: onLeave },
@@ -77,16 +81,16 @@ function noticeOf(
       };
     case 'gone':
       return {
-        title: 'This terminal is gone',
-        message:
-          'It was closed, the computer started again, or nobody looked at it ' +
-          'for an hour at a prompt or a day with a program.',
+        title: `This ${what} is gone`,
+        message: phone
+          ? 'It was closed, the computer that reaches the phone started again, or nobody looked at it for an hour.'
+          : 'It was closed, the computer started again, or nobody looked at it ' +
+            'for an hour at a prompt or a day with a program.',
         actions: endings,
       };
     case 'exited':
       return {
-        title:
-          state.exitCode === 0 ? 'The shell ended' : `The shell ended with code ${state.exitCode}`,
+        title: `The ${phone ? 'live view' : 'shell'} ended${state.exitCode === 0 ? '' : ` with code ${state.exitCode}`}`,
         actions: endings,
       };
   }

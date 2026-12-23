@@ -7,20 +7,27 @@ import { ScrollView, type HostInstance } from 'react-native';
 import { Text, View, XStack, type TamaguiElement } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
-import { useComputers } from '@/features/agents/use-computers';
 import { showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
+import { useLiveArguments } from './live-arguments';
 import { TerminalPane } from './pane/terminal-pane';
 import { arrangePanes, changePane, dropPane, showPane, type Pane } from './panes';
+import { usePlaceName } from './places';
 import { TerminalChoices } from './terminal-choices';
 import { askForFolder } from './terminal-folder-sheet';
 import { TerminalKeeper } from './terminal-keeper';
 import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
 import { chooseTerminal } from './terminals-sheet';
-import { useOpenTerminal, useRefreshTerminals, useTerminals } from './terminals-queries';
+import {
+  useOpenTerminal,
+  useRefreshTerminals,
+  useTerminals,
+  type OnComputer,
+  type OnPhone,
+} from './terminals-queries';
 
 type SelectorProps = {
   readonly ref: Ref<TamaguiElement>;
@@ -68,10 +75,12 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const selector = useRef<TamaguiElement>(null);
   const focusSelector = () => (selector.current as unknown as HostInstance | null)?.focus();
   const space = useContentSize();
-  const computers = useComputers();
+  const nameOfPlace = usePlaceName();
+  const wordsOf = useLiveArguments((state) => state.byTerminal);
   const open = useOpenTerminal();
   const refresh = useRefreshTerminals();
-  const openingOn = open.isPending ? open.variables?.nodeId : undefined;
+  const opening = open.isPending ? open.variables : undefined;
+  const openingOn = opening && 'nodeId' in opening ? opening.nodeId : undefined;
 
   if (leaving !== undefined && leaving !== activeId) setLeaving(undefined);
   const wanted = terminals.find(({ id }) => id === activeId && id !== leaving);
@@ -95,20 +104,27 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     refresh();
   };
 
-  const openOn = (nodeId: string) =>
+  const openAt = (place: OnComputer | OnPhone) =>
     open.mutate(
-      { nodeId, ...likelySize(space) },
+      { ...place, ...likelySize(space) },
       {
         onSuccess: ({ id }) => showTerminal(id),
         onError: (error) =>
-          showFailure(`Could not open a terminal on ${computers.nameOf(nodeId)}`, error),
+          showFailure(`Could not open a terminal on ${nameOfPlace(place)}`, error),
       },
     );
+  const openOn = (nodeId: string) => openAt({ nodeId });
+
+  const placeAgain = ({ id, nodeId, deviceId }: Terminal): OnComputer | OnPhone | undefined => {
+    if (!deviceId) return { nodeId };
+    const words = wordsOf[id];
+    return words && { deviceId, words };
+  };
 
   const returnToTerminal = () => setReturns((count) => count + 1);
 
   const openInFolder = async (nodeId: string) => {
-    await askForFolder({ nodeId, computer: computers.nameOf(nodeId), onOpened: showTerminal });
+    await askForFolder({ nodeId, computer: nameOfPlace({ nodeId }), onOpened: showTerminal });
     returnToTerminal();
   };
 
@@ -122,13 +138,15 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   };
 
   const showActiveOptions = async ({ terminal }: Pane) => {
-    const computer = computers.nameOf(terminal.nodeId);
+    const computer = nameOfPlace(terminal);
     if ((await showOptions({ terminalId: terminal.id, computer })) === 'closed') leave(terminal.id);
     returnToTerminal();
   };
 
   const nameOf = ({ terminal, title }: Pane) =>
-    [computers.nameOf(terminal.nodeId), title].filter(Boolean).join(' · ');
+    [nameOfPlace(terminal), title || (terminal.deviceId ? terminal.running : '')]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <>
@@ -139,7 +157,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
                 headerTitle: () => (
                   <TerminalSelector
                     ref={selector}
-                    name={openingOn ? `Opening on ${computers.nameOf(openingOn)}…` : nameOf(active)}
+                    name={opening ? `Opening on ${nameOfPlace(opening)}…` : nameOf(active)}
                     onPress={() => void choose()}
                   />
                 ),
@@ -173,17 +191,18 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         <TerminalKeeper key={id} terminalId={id} onEnd={() => markEnded(id)} />
       ))}
       {viewed.map((pane) => {
-        const { id, nodeId } = pane.terminal;
+        const { id } = pane.terminal;
+        const again = placeAgain(pane.terminal);
         return (
           <TerminalPane
             key={id}
             terminal={pane.terminal}
-            computer={computers.nameOf(nodeId)}
+            computer={nameOfPlace(pane.terminal)}
             shown={pane === active}
             returns={returns}
             onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
             onEnd={() => markEnded(id)}
-            onReplace={() => openOn(nodeId)}
+            onReplace={again && (() => openAt(again))}
             onLeave={() => leave(id)}
             onFocusOut={focusSelector}
           />

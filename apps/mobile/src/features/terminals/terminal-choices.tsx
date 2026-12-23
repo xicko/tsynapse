@@ -2,11 +2,11 @@ import type { Terminal } from '@tsynapse/api';
 import { EmptyState, Section } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
 import { hostsOf, newestFirst } from './hosts';
+import { usePlaceName } from './places';
 import { StartRow } from './start-row';
 import { TerminalRow } from './terminal-row';
 
@@ -33,7 +33,7 @@ export function TerminalChoices({
   onOpen,
   onChooseFolder,
 }: TerminalChoicesProps) {
-  const computers = useComputers();
+  const nameOfPlace = usePlaceName();
   return (
     <YStack gap="$5">
       {terminals.length > 0 ? (
@@ -42,7 +42,7 @@ export function TerminalChoices({
             <TerminalRow
               key={terminal.id}
               terminal={terminal}
-              computer={computers.nameOf(terminal.nodeId)}
+              computer={nameOfPlace(terminal)}
               title={titles[terminal.id] ?? ''}
               active={terminal.id === activeId}
               onShow={() => onShow(terminal.id)}

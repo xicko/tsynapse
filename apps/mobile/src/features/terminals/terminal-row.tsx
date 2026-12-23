@@ -43,6 +43,7 @@ export function TerminalRow({
   const { directory, createdAt, running, away } = terminal;
   const since = `since ${clockTime(createdAt, useNow())}`;
   const details = [
+    terminal.deviceId ? 'live over ADB' : '',
     away ? 'computer away' : '',
     title,
     running ? `${revealHidden(running)} runs` : '',
