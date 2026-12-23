@@ -14,6 +14,9 @@ import (
 func (c *client) wantRoom(count int) {
 	c.t.Helper()
 	kind, message, err := c.read()
+	for err == nil && kind == websocket.MessageBinary && len(message) == 0 {
+		kind, message, err = c.read()
+	}
 	if err != nil || kind != websocket.MessageText {
 		c.t.Fatalf("the hub sent %v %q, %v, want room for input", kind, message, err)
 	}
