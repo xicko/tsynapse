@@ -111,8 +111,9 @@ test('an update saves the data first and keeps the settings', async (t) => {
   const update = computer
     .calls()
     .slice(computer.calls().findLastIndex((call) => /^build /.test(call)));
-  const position = (end) => update.findIndex((call) => call.endsWith(end));
-  assert.ok(position(' stop hub') < position(' hub backup'), 'the backup misses the last changes');
+  const stopped = update.findIndex((call) => call.endsWith(' stop hub'));
+  const saved = update.findIndex((call) => call.endsWith(' hub backup'));
+  assert.ok(stopped >= 0 && stopped < saved, 'the backup misses the last changes');
   assert.deepEqual(computer.savedNotes(backup), ['a note']);
   assert.equal(computer.mode(join('backups', backup)), '600');
 });

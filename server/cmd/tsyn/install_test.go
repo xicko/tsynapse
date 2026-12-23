@@ -171,6 +171,25 @@ func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
 	}
 }
 
+func TestTheInstallationSaysWhyFilesAreOff(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("a node does not run as root")
+	}
+	laptop := prepareComputer(t, hubWithPrograms(t))
+	missing := filepath.Join(laptop.home, "missing")
+	output := laptop.install(t, "--capabilities battery,files --receive-dir '"+missing+"'")
+	if !strings.Contains(output, "files is off: ") || !strings.Contains(output, "linked to ") {
+		t.Fatalf("the reason is not shown:\n%s", output)
+	}
+
+	if err := os.Mkdir(missing, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if output := laptop.install(t, ""); strings.Contains(output, "files is off") {
+		t.Fatalf("the folder is there, but files stay off:\n%s", output)
+	}
+}
+
 func TestAWrongOptionStartsNoNode(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
