@@ -78,7 +78,7 @@ compose() {
 }
 
 run_once() {
-  compose run --rm -T --no-deps hub "$@"
+  compose run --rm -T --no-deps once "$@"
 }
 
 start() {

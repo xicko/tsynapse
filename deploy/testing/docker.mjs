@@ -52,7 +52,7 @@ async function compose() {
   const file = optionAfter('--file');
   if (!existsSync(file)) stop(`no ${file}`);
   const [action, ...rest] = words.slice(words.indexOf('--file') + 2);
-  if (action === 'run') return runOnce(version, rest.slice(rest.indexOf('hub') + 1));
+  if (action === 'run') return runOnce(version, rest.slice(rest.indexOf('once') + 1));
   if (action === 'stop') state.running = null;
   if (action === 'down') {
     state.running = null;

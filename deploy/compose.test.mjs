@@ -26,7 +26,7 @@ test('no password has a default', () => {
 });
 
 test('both services come back by themselves and say how they are', () => {
-  for (const service of Object.values(services)) {
+  for (const service of [services.database, services.hub]) {
     assert.equal(service.restart, 'unless-stopped');
     assert.ok(service.healthcheck.test);
     assert.equal(service.logging.driver, 'local');
@@ -42,6 +42,16 @@ test('the hub has no rights on its computer', () => {
   const written = services.hub.volumes.filter((volume) => !volume.endsWith(':ro'));
   assert.deepEqual(written, ['files:/var/lib/tsynapse/files']);
   assert.ok(!text.includes('docker.sock'));
+});
+
+test('one command of the hub ends for good, and Docker keeps nothing that it prints', () => {
+  const { extends: base, profiles, restart, healthcheck, logging, ...rest } = services.once;
+  assert.deepEqual(base, { service: 'hub' });
+  assert.deepEqual([profiles, restart, healthcheck], [['once'], 'no', { disable: true }]);
+  assert.deepEqual(logging, { driver: 'none' });
+  assert.deepEqual(rest, {});
+  const script = readFileSync(new URL('hub.sh', import.meta.url), 'utf8');
+  assert.deepEqual(script.match(/compose run .*/g), ['compose run --rm -T --no-deps once "$@"']);
 });
 
 test('the data outlives the containers', () => {

@@ -112,7 +112,7 @@ test('an update saves the data first and keeps the settings', async (t) => {
     .calls()
     .slice(computer.calls().findLastIndex((call) => /^build /.test(call)));
   const stopped = update.findIndex((call) => call.endsWith(' stop hub'));
-  const saved = update.findIndex((call) => call.endsWith(' hub backup'));
+  const saved = update.findIndex((call) => call.endsWith(' once backup'));
   assert.ok(stopped >= 0 && stopped < saved, 'the backup misses the last changes');
   assert.deepEqual(computer.savedNotes(backup), ['a note']);
   assert.equal(computer.mode(join('backups', backup)), '600');
@@ -289,6 +289,6 @@ test('the secrets of the hub are in no command', async (t) => {
   const computer = await computerWith(t, 'v1', 'v2');
   succeeded(computer.hub('backup'));
   const calls = computer.calls().join('\n');
-  assert.ok(calls.includes('hub backup'));
+  assert.ok(calls.includes(' once backup'));
   assert.ok(!calls.includes(computer.setting('TSYNAPSE_DATABASE_PASSWORD')));
 });

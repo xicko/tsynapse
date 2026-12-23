@@ -56,6 +56,16 @@ services:
     logging:
       driver: local
 
+  once:
+    extends:
+      service: hub
+    profiles: [once]
+    restart: 'no'
+    healthcheck:
+      disable: true
+    logging:
+      driver: none
+
 volumes:
   database:
   files:
