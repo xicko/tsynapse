@@ -20,6 +20,7 @@ const (
 	logName           = "node.log"
 	agentsName        = "agents"
 	desktopFolderName = "com.xicko.tsynapse.desktop"
+	cacheName         = "tsynapse-node"
 
 	folderMode   = 0o700
 	settingsMode = 0o600
@@ -39,6 +40,7 @@ type Computer struct {
 	account    account
 	home       string
 	configs    string
+	caches     string
 	programs   string
 	searchPath string
 	executable string
@@ -62,6 +64,10 @@ func This() (Computer, error) {
 	if err != nil {
 		return Computer{}, fmt.Errorf("find the settings folder: %w", err)
 	}
+	caches, err := os.UserCacheDir()
+	if err != nil {
+		return Computer{}, fmt.Errorf("find the folder for temporary files: %w", err)
+	}
 	executable, err := os.Executable()
 	if err != nil {
 		return Computer{}, fmt.Errorf("find this program: %w", err)
@@ -71,6 +77,7 @@ func This() (Computer, error) {
 		account:    user,
 		home:       home,
 		configs:    configs,
+		caches:     caches,
 		programs:   filepath.Join(home, ".local", "bin"),
 		searchPath: os.Getenv("PATH"),
 		executable: executable,
@@ -81,11 +88,7 @@ func This() (Computer, error) {
 		patience:   30 * time.Second,
 	}
 	if runtime.GOOS == "windows" {
-		cache, err := os.UserCacheDir()
-		if err != nil {
-			return Computer{}, fmt.Errorf("find the program folder: %w", err)
-		}
-		computer.programs = filepath.Join(cache, "Programs", folderName)
+		computer.programs = filepath.Join(caches, "Programs", folderName)
 		computer.patience = 90 * time.Second
 	}
 	return computer, nil

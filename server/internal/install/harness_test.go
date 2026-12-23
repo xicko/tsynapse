@@ -47,6 +47,7 @@ func newMachine(t *testing.T, system string) *machine {
 		account:    account{ID: "501", Name: "me", Privileged: system == "windows"},
 		home:       home,
 		configs:    filepath.Join(home, "configs"),
+		caches:     filepath.Join(home, "caches"),
 		programs:   filepath.Join(home, "programs"),
 		searchPath: "/opt/tools/bin:/usr/bin",
 		executable: filepath.Join(t.TempDir(), "downloaded"),

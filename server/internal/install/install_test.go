@@ -270,6 +270,10 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			if err := os.WriteFile(kept, nil, 0o600); err != nil {
 				t.Fatal(err)
 			}
+			waiting := filepath.Join(laptop.caches, cacheName)
+			if err := errors.Join(os.MkdirAll(waiting, 0o700), os.WriteFile(filepath.Join(waiting, "notifications.jsonl"), nil, 0o600)); err != nil {
+				t.Fatal(err)
+			}
 			for range 2 {
 				laptop.mustUninstall(t)
 				if files := laptop.files(t); !slices.Equal(files, []string{filepath.Join("programs", "another-program")}) {

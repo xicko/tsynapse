@@ -36,6 +36,9 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer) error {
 	if err := c.removeFolder(func(string, ...any) {}); err != nil {
 		return err
 	}
+	if err := removeOnceClosed(filepath.Join(c.caches, cacheName)); err != nil {
+		return fmt.Errorf("remove the waiting notifications: %w", err)
+	}
 	say("the node, its settings and its log are gone from this computer")
 	return nil
 }
