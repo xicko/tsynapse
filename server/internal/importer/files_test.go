@@ -104,19 +104,21 @@ func TestFilesThatCannotBeImported(t *testing.T) {
 		"expired":     changed(w.stored("h", "h"), bson.M{"expiresAt": time.Now().Add(-time.Minute)}),
 		"on supabase": {"storedIn": "supabase", "path": "x"},
 		"nowhere":     {"storedIn": nil, "path": "x"},
+		"short":       changed(w.stored("i", "abc"), bson.M{"sha256": nil, "sizeBytes": 60000000}),
 	} {
 		document["_id"] = id
 		w.insert(tsync.Files, document)
 	}
 	for _, world := range []*world{w.dry(), w} {
 		report := world.run()
-		if got := countsOf(report)[kindFiles]; got != (counts{found: 11, skipped: 11}) {
+		if got := countsOf(report)[kindFiles]; got != (counts{found: 12, skipped: 12}) {
 			t.Errorf("counted %+v", got)
 		}
 		for id, reason := range map[string]string{
 			"changed": "checksum", "gone": "is gone", "parent": "outside the storage folder", "deeper": "outside the storage folder",
 			"linked": "not a file", "folder": "not a file", "pathless": "not a file", "odd path": "not a file", "expired": "expired",
 			"on supabase": "TSYN_IMPORT_SUPABASE_URL", "nowhere": "does not say where",
+			"short": "does not have the size",
 		} {
 			world.wantSkipped(report, kindFiles, id, reason)
 		}
@@ -128,7 +130,7 @@ func TestFilesThatCannotBeImported(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(w.storage, truncated["path"].(string)), restored, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := countsOf(w.run())[kindFiles]; got != (counts{found: 11, imported: 1, skipped: 10}) {
+	if got := countsOf(w.run())[kindFiles]; got != (counts{found: 12, imported: 1, skipped: 11}) {
 		t.Errorf("after the file came back, counted %+v", got)
 	}
 }
@@ -144,15 +146,18 @@ func TestUntidyFiles(t *testing.T) {
 		"no checksum": changed(w.stored("y", "5"), bson.M{"sha256": nil, "sizeBytes": "many", "createdAt": "2026-01-02 03:04:05"}),
 		"future":      changed(w.stored("z", "6"), bson.M{"createdAt": time.Now().Add(1000 * time.Hour)}),
 		"empty":       w.stored("empty", ""),
+		"only a size": changed(w.stored("s", "7777"), bson.M{"sha256": "none"}),
+		"wrong size":  changed(w.stored("t", "8"), bson.M{"sizeBytes": 5000}),
 	} {
 		document["_id"] = id
 		w.insert(tsync.Files, document)
 	}
 	report := w.run()
-	if got := countsOf(report)[kindFiles]; got != (counts{found: 7, imported: 7}) {
+	if got := countsOf(report)[kindFiles]; got != (counts{found: 9, imported: 9}) {
 		t.Fatalf("counted %+v, %+v", got, report.section(kindFiles).Skipped)
 	}
-	w.wantNote(report, kindFiles, "no checksum", "no checksum")
+	w.wantNote(report, kindFiles, "no checksum", "neither a checksum nor a size")
+	w.wantNote(report, kindFiles, "only a size", "only its size")
 	target := "(SELECT target_id FROM tsync_imports WHERE source_id = $1)"
 	for id, want := range map[string]string{
 		"path name": ".._.._etc_pass_wd", "long name": strings.Repeat("é", 251) + "….gz", "no name": defaultFileName, "dots": defaultFileName,

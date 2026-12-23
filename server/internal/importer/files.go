@@ -27,9 +27,11 @@ const (
 	defaultMediaType = "application/octet-stream"
 
 	reasonChanged = "the content is not what was sent: its checksum is another one"
+	reasonSize    = "the content does not have the size that tsync noted, and tsync has no checksum for it"
 	reasonNoSpace = "there is not enough free space. tsynapse keeps 1 GiB free"
 	noteLater     = "the content is on Supabase. It is loaded and checked with --apply"
-	noteChecksum  = "tsync has no checksum for it, so nobody can tell whether the content is complete"
+	noteSize      = "tsync has no checksum for it, so only its size is compared"
+	noteUnknown   = "tsync has neither a checksum nor a size for it, so nobody can tell whether the content is complete"
 )
 
 func (r *run) takeFile(ctx context.Context, item tsync.File) (verdict, error) {
@@ -41,8 +43,11 @@ func (r *run) takeFile(ctx context.Context, item tsync.File) (verdict, error) {
 		return verdict{}, err
 	}
 	expected, decision := checksumOf(item.SHA256), verdict{outcome: outcomeImported}
-	if expected == nil {
-		decision.notes = append(decision.notes, noteChecksum)
+	switch {
+	case expected == nil && item.Size == nil:
+		decision.notes = append(decision.notes, noteUnknown)
+	case expected == nil:
+		decision.notes = append(decision.notes, noteSize)
 	}
 	if r.queries == nil {
 		return r.planFile(ctx, item, expected, room-r.planned, decision)
@@ -68,7 +73,7 @@ func (r *run) planFile(ctx context.Context, item tsync.File, expected []byte, ro
 		problem, err := r.withContent(ctx, item, func(source io.Reader) error {
 			received, err := readAll(ctx, io.Discard, source, room)
 			size = received.size
-			return errors.Join(err, compare(received, expected))
+			return errors.Join(err, compare(received, item, expected))
 		})
 		if problem != "" || err != nil {
 			return skipped(problem), err
@@ -84,17 +89,26 @@ func (r *run) copyFile(ctx context.Context, item tsync.File, expected []byte, ro
 		if err != nil {
 			return err
 		}
-		if err := compare(received, expected); err != nil {
+		if err := compare(received, item, expected); err != nil {
 			return errors.Join(err, r.shelf.drop(draft))
 		}
 		return r.publish(ctx, item, draft, received)
 	})
 }
 
-var errChanged = errors.New(reasonChanged)
+var (
+	errChanged   = errors.New(reasonChanged)
+	errOtherSize = errors.New(reasonSize)
+)
 
-func compare(received content, expected []byte) error {
-	if expected != nil && !bytes.Equal(received.sha256[:], expected) {
+func compare(received content, item tsync.File, expected []byte) error {
+	if expected == nil {
+		if item.Size != nil && *item.Size != received.size {
+			return errOtherSize
+		}
+		return nil
+	}
+	if !bytes.Equal(received.sha256[:], expected) {
 		return errChanged
 	}
 	return nil
@@ -116,6 +130,8 @@ func (r *run) withContent(ctx context.Context, item tsync.File, use func(io.Read
 		return reasonNoSpace, nil
 	case errors.Is(err, errChanged):
 		return reasonChanged, nil
+	case errors.Is(err, errOtherSize):
+		return reasonSize, nil
 	case errors.As(err, &stopped):
 		return stopped.Error(), nil
 	}
