@@ -2,7 +2,7 @@ import type { Notification } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { leaveShown } from '@/navigation/details/leave-shown';
 
 import { AppIcon } from './app-icon';
@@ -46,7 +46,7 @@ export function NotificationPage({ notificationId, onOnly }: NotificationPagePro
     <NotificationView query={useOneNotification(notificationId)}>
       {(notification) => (
         <ScrollView>
-          <PageColumn kind="text" py={pageEdge} gap="$4">
+          <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
             <Heading notification={notification} />
             <NotificationText notification={notification} />
             <NotificationActions

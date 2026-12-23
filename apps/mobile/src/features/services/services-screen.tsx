@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { ScrollView } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 
 import { ConnectionSection } from './connection-section';
 import { IphoneMessages } from './iphone-messages';
@@ -19,7 +19,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
   if (state) {
     return (
       <ScrollView bg="$background">
-        <PageColumn kind="text" py={pageEdge} gap="$4">
+        <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
           <PermissionSections services={services} state={state} onChanged={refresh} />
           <ConnectionSection services={services} state={state} onChanged={refresh} />
           <TransfersSection services={services} state={state} onChanged={refresh} />

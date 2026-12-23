@@ -5,7 +5,7 @@ import { useEffect, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
-import { pageEdge } from '@/components/page-column';
+import { pageEdge, spaceBelow } from '@/components/page-column';
 import { useHub } from '@/hub/hub-session';
 import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
@@ -130,7 +130,7 @@ function OverviewList({ requests, sessions }: OverviewListProps) {
           renderItem={({ item }) => (
             <Row row={item} columns={columns} now={now} requests={requests} sessions={sessions} />
           )}
-          contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge }}
+          contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge, paddingBottom: spaceBelow }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
           ListEmptyComponent={

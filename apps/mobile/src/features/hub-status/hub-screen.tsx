@@ -2,7 +2,7 @@ import type { HubStatus } from '@tsynapse/api';
 import { Card, EmptyState, Section } from '@tsynapse/ui';
 import { ScrollView, Text, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
@@ -42,7 +42,7 @@ function Report({ status }: { readonly status: HubStatus }) {
   const { version, startedAt, disk, database, lastBackupAt, push, computers, devices } = status;
   return (
     <ScrollView bg="$background">
-      <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$5">
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <FactSection title="This hub">
           <FactRow label="Version" value={version} />
           <FactRow label="Running since" value={fullTime(startedAt, now)} />

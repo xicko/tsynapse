@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { YStack } from 'tamagui';
 
 export const pageEdge = 16;
+export const spaceBelow = 120;
 
 const widths = { list: 900, text: 760, controls: 560 } as const;
 

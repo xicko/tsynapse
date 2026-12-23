@@ -6,7 +6,7 @@ import { SheetManager } from 'react-native-actions-sheet';
 import { ScrollView, View } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { findShell } from '@/desktop/shell';
 import { NeedsAttention } from '@/features/problems/needs-attention';
 import { useThemeStore } from '@/theme/theme-store';
@@ -29,7 +29,7 @@ export function SettingsScreen() {
   const { choice, choose } = useThemeStore();
   return (
     <ScrollView bg="$background">
-      <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$5">
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <NeedsAttention />
         <Section label="General">
           <Group>

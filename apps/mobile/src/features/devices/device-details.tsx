@@ -3,7 +3,7 @@ import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
 import { openAddress } from '@/features/notes/open-address';
 import { fullTime, timeAgo } from '@/time/format-time';
@@ -129,7 +129,7 @@ export function DeviceDetails({ device }: DeviceProps) {
   const [raw, setRaw] = useState(false);
   return (
     <ScrollView bg="$background" {...takesDropsFor(device.id)}>
-      <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$4">
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
         <XStack items="center" gap="$3">
           <DeviceMark device={device} />
           <YStack flex={1}>

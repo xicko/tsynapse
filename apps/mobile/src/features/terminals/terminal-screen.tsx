@@ -6,7 +6,7 @@ import { useRef, useState, type Ref } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
 import { Text, View, XStack, type TamaguiElement } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { showFailure } from '@/hub/show-failure';
 import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
@@ -173,7 +173,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
         }
       />
       {active ? null : (
-        <ScrollView contentContainerStyle={{ paddingVertical: pageEdge }}>
+        <ScrollView contentContainerStyle={{ paddingTop: pageEdge, paddingBottom: spaceBelow }}>
           <PageColumn kind="text">
             <TerminalChoices
               terminals={terminals}

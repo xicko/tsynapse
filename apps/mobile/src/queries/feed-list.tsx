@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { View } from 'tamagui';
 
-import { type ColumnKind, columnStyle } from '@/components/page-column';
+import { type ColumnKind, columnStyle, spaceBelow } from '@/components/page-column';
 
 import type { FeedItem } from './feed-pages';
 import { ListFooter } from './query-list';
@@ -12,7 +12,6 @@ import { QueryView } from './query-view';
 import type { FeedView } from './use-feed';
 import { useManualRefresh } from './use-manual-refresh';
 
-const spareEnd = 160;
 const besideField = 12;
 
 type FeedListProps<Item, FeedRow> = {
@@ -98,7 +97,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
               flexGrow: 1,
               gap,
               paddingTop: upwards ? besideField : 0,
-              paddingBottom: upwards ? 0 : spareEnd,
+              paddingBottom: upwards ? 0 : spaceBelow,
             }}
             keyboardShouldPersistTaps="handled"
             initialNumToRender={12}

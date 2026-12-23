@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'tamagui';
 import { tsynapseNative, type BackgroundServices, type ServiceState } from 'tsynapse-native';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { lastTab } from '@/navigation/last-tab';
 
 import { useServiceState } from '../service-state';
@@ -33,7 +33,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
   };
   return (
     <ScrollView bg="$background">
-      <PageColumn kind="text" py={pageEdge} gap="$4">
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
         <Text color="$textMuted">
           This phone is connected. Android asks for each of these once, and you can change them
           later in Settings, Background Services.

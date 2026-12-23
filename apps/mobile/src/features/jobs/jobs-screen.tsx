@@ -46,7 +46,6 @@ export function JobsScreen() {
           message: 'A job sends a reminder, counts days or checks an address on a schedule.',
         }}
         keyOf={(job) => job.id}
-        spareEnd={wide ? 0 : 72}
         groupsOf={jobGroups}
         renderItem={(job) => <JobRow job={job} now={now} shown={isShown(job.id)} />}
       />

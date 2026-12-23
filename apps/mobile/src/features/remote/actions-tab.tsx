@@ -3,7 +3,7 @@ import { Button } from '@tsynapse/ui';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { H4, Spinner, Text, View, XStack, YStack } from 'tamagui';
 
-import { PageColumn } from '@/components/page-column';
+import { PageColumn, spaceBelow } from '@/components/page-column';
 
 import { useDeviceInput } from './device-input';
 import { quickActionGroups, type QuickAction } from './quick-actions';
@@ -65,7 +65,7 @@ export function ActionsTab({ device }: { readonly device: Device }) {
         <SendingStatus sending={sending} />
       </PageColumn>
       <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={80}>
-        <PageColumn kind="controls" pb="$7" gap="$5">
+        <PageColumn kind="controls" pb={spaceBelow} gap="$5">
           <SendTextCard device={device} />
           <UnlockCard device={device} />
           {quickActionGroups.map(({ title, rows }) => (

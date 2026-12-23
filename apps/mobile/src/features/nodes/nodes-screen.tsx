@@ -31,7 +31,6 @@ export function NodesScreen() {
           message: 'Press “Add a computer” for the command that connects one.',
         }}
         keyOf={(node) => node.id}
-        spareEnd={wide ? 0 : 72}
         renderItem={(node) => <NodeCard node={node} now={now} />}
       />
       {wide ? (

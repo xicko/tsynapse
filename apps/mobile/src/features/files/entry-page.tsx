@@ -1,7 +1,7 @@
 import { FlatList } from 'react-native';
 import { ScrollView } from 'tamagui';
 
-import { columnStyle, PageColumn, pageEdge } from '@/components/page-column';
+import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { leaveShown } from '@/navigation/details/leave-shown';
 
 import { FileDetails } from './file-details';
@@ -22,7 +22,11 @@ export function EntryPage({ entryId }: { readonly entryId: string }) {
         draw={(list) => (
           <FlatList
             {...list}
-            contentContainerStyle={{ ...columnStyle('text'), paddingVertical: pageEdge }}
+            contentContainerStyle={{
+              ...columnStyle('text'),
+              paddingTop: pageEdge,
+              paddingBottom: spaceBelow,
+            }}
           />
         )}
       />
@@ -30,7 +34,7 @@ export function EntryPage({ entryId }: { readonly entryId: string }) {
   }
   return (
     <ScrollView>
-      <PageColumn kind="text" py={pageEdge}>
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow}>
         <FileDetails inRow fileId={entryId} onStarted={stay} onDelete={leaveShown} />
       </PageColumn>
     </ScrollView>

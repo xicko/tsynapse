@@ -22,7 +22,7 @@ type ListProps<Item> = ComponentProps<typeof QueryList<Item>>;
 
 type GroupedListProps<Item> = Pick<
   ListProps<Item>,
-  'query' | 'loading' | 'failed' | 'empty' | 'keyOf' | 'renderItem' | 'spareEnd'
+  'query' | 'loading' | 'failed' | 'empty' | 'keyOf' | 'renderItem'
 > & {
   readonly groupsOf?: (items: readonly Item[]) => readonly ItemGroup<Item>[];
 };

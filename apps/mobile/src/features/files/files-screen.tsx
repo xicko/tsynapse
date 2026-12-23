@@ -28,8 +28,6 @@ import { SortedBySize } from './sorted-by-size';
 import { useChosenEntries } from './use-chosen-entries';
 import { openEntry } from './use-entry-menu';
 
-const buttonSpace = 80;
-
 const nothingYet = {
   title: 'No files yet',
   message: 'Upload a file, and every device on your tailnet can download it here.',
@@ -92,7 +90,6 @@ export function FilesScreen() {
               selectionActions={selectionMenu(selection, actions)}
             />
           )}
-          spareEnd={wide ? 0 : buttonSpace}
         />
         {wide ? (
           <HeaderAction {...upload} />

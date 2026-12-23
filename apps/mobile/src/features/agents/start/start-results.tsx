@@ -4,7 +4,7 @@ import { Button, Card } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
-import { PageColumn, pageEdge } from '@/components/page-column';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 
 import { folderName, providerName } from '../names';
 import { openSession } from '../open-agent';
@@ -50,7 +50,7 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
   const started = sessions.length - failed.length;
   return (
     <ScrollView>
-      <PageColumn kind="text" py={pageEdge} gap="$3">
+      <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$3">
         <Text role="status" fontSize="$5" fontWeight="600">
           {`${started} of ${sessions.length} started`}
         </Text>

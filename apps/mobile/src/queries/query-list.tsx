@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Spinner, Text, View, YStack } from 'tamagui';
 
-import { type ColumnKind, columnStyle, pageEdge } from '@/components/page-column';
+import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';
 
 import { QueryView, type QueryState } from './query-view';
@@ -24,7 +24,6 @@ type QueryListProps<Item> = {
   readonly minColumnWidth?: number;
   readonly column?: ColumnKind;
   readonly gap?: number;
-  readonly spareEnd?: number;
 };
 
 type FooterProps = {
@@ -54,7 +53,6 @@ export function QueryList<Item>({
   minColumnWidth = 360,
   column,
   gap = usualGap,
-  spareEnd = 0,
 }: QueryListProps<Item>) {
   const { width } = useContentSize();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
@@ -88,7 +86,7 @@ export function QueryList<Item>({
             flexGrow: 1,
             gap,
             padding: pageEdge,
-            paddingBottom: pageEdge + spareEnd,
+            paddingBottom: spaceBelow,
             ...(column ? columnStyle(column) : {}),
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
