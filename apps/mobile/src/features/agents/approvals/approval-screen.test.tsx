@@ -280,9 +280,7 @@ describe('too late', () => {
     fireEvent.press(button('Allow'));
     expect(await screen.findByText('Your answer did not count')).toBeOnTheScreen();
     expect(screen.getByText('the request expired before this answer')).toBeOnTheScreen();
-    expect(
-      await screen.findByText('Nobody answered in time, so the agent got a no'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nobody answered in time, which is a no')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Deny' })).toBeNull();
     expect(answers()).toHaveLength(1);
@@ -290,7 +288,7 @@ describe('too late', () => {
 
   test('a request that expired before it was opened offers no answer', async () => {
     await openApproval(ask(expired).approval);
-    expect(screen.getByText('Nobody answered in time, so the agent got a no')).toBeOnTheScreen();
+    expect(screen.getByText('Nobody answered in time, which is a no')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
   });
 
@@ -301,9 +299,7 @@ describe('too late', () => {
     expect(screen.getByText(/0:\d\d left/)).toBeOnTheScreen();
     agents.settle(approval, expired);
     await agents.wait(45_000);
-    expect(
-      await screen.findByText('Nobody answered in time, so the agent got a no'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nobody answered in time, which is a no')).toBeOnTheScreen();
   });
 
   test('somebody else answers while the request is open', async () => {

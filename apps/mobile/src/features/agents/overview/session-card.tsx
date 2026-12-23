@@ -21,19 +21,21 @@ type SessionCardProps = {
 };
 
 export function SessionCard({ session, computer, news, now, shown }: SessionCardProps) {
-  const { title, state, prompt, failure, updatedAt } = session;
+  const { title, prompt, failure, updatedAt } = session;
   const place = [computer, folderName(session.directory), providerName(session.provider)].join(
     ' · ',
   );
   const when = shortTime(updatedAt, now);
   return (
     <CardButton
-      label={[title, stateLabel(state), place, when, news ? 'new' : ''].filter(Boolean).join(', ')}
+      label={[title, stateLabel(session), place, when, news ? 'new' : '']
+        .filter(Boolean)
+        .join(', ')}
       shown={shown}
       onPress={() => openSession(session.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">
-        <SessionState state={state} />
+        <SessionState session={session} />
         <XStack items="center" gap="$2" shrink={1}>
           {news ? <Badge tone="accent">New</Badge> : null}
           <Text fontSize="$2" color="$textMuted">

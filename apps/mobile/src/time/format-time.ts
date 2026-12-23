@@ -125,6 +125,12 @@ export function timeHereAndIn(at: string, timeZone: string, now: number): string
 export function timeLeft(until: string, now: number): string | undefined {
   const seconds = Math.ceil((Date.parse(until) - now) / second);
   if (seconds <= 0) return undefined;
+  if (seconds >= hour / second) {
+    const minutes = Math.floor(seconds / 60);
+    return [`${Math.floor(minutes / 60)} h`, minutes % 60 ? `${minutes % 60} min` : '']
+      .filter(Boolean)
+      .join(' ');
+  }
   return `${Math.floor(seconds / 60)}:${twoDigits(seconds % 60)}`;
 }
 

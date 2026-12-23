@@ -63,6 +63,24 @@ export function useSendMessage(sessionId: string, onSent: (text: string) => void
   });
 }
 
+function askAgain(tool: string): string {
+  return `Nobody answered your request to use ${tool} in time, so you were stopped. If you still need it, make the request again and go on from there.`;
+}
+
+export function useAskAgain(sessionId: string, onAsked?: () => void) {
+  const { api } = useHub();
+  return useSessionChange({
+    sessionId,
+    mutationKey: agentKeys.askAgain(sessionId),
+    mutationFn: (tool: string) =>
+      api.POST('/agent-sessions/{sessionId}/messages', {
+        params: { path: { sessionId } },
+        body: { text: askAgain(tool) },
+      }),
+    ...(onAsked ? { onDone: onAsked } : {}),
+  });
+}
+
 export function useStopSession(sessionId: string) {
   const { api } = useHub();
   return useSessionChange<undefined>({

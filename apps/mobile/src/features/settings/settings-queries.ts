@@ -12,7 +12,10 @@ import { settingsKeys } from './keys';
 
 const saveLimit = 20_000;
 
-export type SettingsChange = Pick<UpdateSettingsInputBody, 'alertsEnabled' | 'wakeEnabled'>;
+export type SettingsChange = Pick<
+  UpdateSettingsInputBody,
+  'agentAnswerMinutes' | 'alertsEnabled' | 'wakeEnabled'
+>;
 
 export function useSettings() {
   const { api } = useHub();

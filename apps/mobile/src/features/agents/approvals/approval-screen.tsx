@@ -130,6 +130,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
       ) : (
         <OutcomeBar
           approval={approval}
+          session={session}
           tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
         />
       )}

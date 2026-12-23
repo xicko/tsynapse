@@ -3,6 +3,7 @@ import { Group, StaleNotice, SwitchRow } from '@tsynapse/ui';
 import { switchState } from '@/changes/switch-state';
 import { useProblem } from '@/queries/use-problem';
 
+import { AnswerTime } from './answer-time';
 import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
 
 export function HubSettings() {
@@ -30,6 +31,13 @@ export function HubSettings() {
           onChange={(wakeEnabled) => save({ wakeEnabled })}
         />
       </Group>
+      {settings?.agentAnswerMinutes ? (
+        <AnswerTime
+          minutes={settings.agentAnswerMinutes}
+          waits={unsaved.agentAnswerMinutes !== undefined && waits}
+          onChange={(agentAnswerMinutes) => save({ agentAnswerMinutes })}
+        />
+      ) : null}
     </>
   );
 }

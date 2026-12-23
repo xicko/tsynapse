@@ -5,14 +5,12 @@ import { router } from 'expo-router';
 import { View, XStack } from 'tamagui';
 
 import { useDraft } from '@/drafts/use-draft';
-import { failureMessage } from '@/hub/failure';
 
 import { startHref } from '../agent-routes';
 import { MultilineField } from '../multiline-field';
-import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
-import { wasRefused } from '../refused';
 
+import { Failure } from './failure';
 import { useSendMessage, useStopSession } from './session-queries';
 
 const messageLimit = 100_000;
@@ -48,17 +46,6 @@ function SquareButton({
       busy={busy}
       opacity={disabled ? 0.4 : 1}
       onPress={onPress}
-    />
-  );
-}
-
-function Failure({ what, error }: { readonly what: string; readonly error: unknown }) {
-  if (!error) return null;
-  return (
-    <Notice
-      tone="error"
-      title={wasRefused(error) ? `${what}: failed` : `${what}: not confirmed`}
-      message={failureMessage(error)}
     />
   );
 }

@@ -15,6 +15,7 @@ import { hasEnded } from '../overview/arrange-sessions';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
+import { AskAgain } from './ask-again';
 import { Composer } from './composer';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
@@ -45,6 +46,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
           />
         ) : null}
         <WaitingApproval sessionId={session.id} />
+        <AskAgain session={session} />
         <Composer session={session} computer={name} />
       </BottomBar>
     </KeyboardAvoidingView>

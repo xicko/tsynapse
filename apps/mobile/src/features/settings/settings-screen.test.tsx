@@ -1,3 +1,4 @@
+import type { Settings } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -10,7 +11,11 @@ import { useThemeStore } from '@/theme/theme-store';
 import { SettingsScreen } from './settings-screen';
 
 const hub = installFakeHub();
-let saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
+let saved: Settings = {
+  alertsEnabled: true,
+  wakeEnabled: true,
+  updatedAt: '2026-01-02T03:04:05Z',
+};
 
 const alerts = () => screen.getByRole('switch', { name: 'Device alerts' });
 const wake = () => screen.getByRole('switch', { name: 'Wake-on-LAN' });
@@ -104,6 +109,22 @@ test('a hub that stops answering gets the changes in their order when it is back
   expect(wake()).not.toBeChecked();
   expect(wake()).not.toBeBusy();
   expect(saved).toMatchObject({ alertsEnabled: false, wakeEnabled: false });
+});
+
+test('the time that an agent waits is chosen here, and only when the hub knows it', async () => {
+  await open();
+  expect(screen.queryByRole('radiogroup', { name: /An agent waits/ })).toBeNull();
+  await hub.connect();
+  saved = { ...saved, agentAnswerMinutes: 90 };
+  hub.publish({ type: 'settings.updated', data: undefined });
+  expect(await screen.findByRole('radio', { name: '90 minutes' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: '24 hours' }));
+  await waitFor(() => expect(saved.agentAnswerMinutes).toBe(1_440));
+  await waitFor(() => expect(screen.queryByRole('radio', { name: '90 minutes' })).toBeNull());
+  expect(screen.getByRole('radio', { name: '24 hours' })).toBeChecked();
+  expect(hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body)).toEqual([
+    { agentAnswerMinutes: 1_440 },
+  ]);
 });
 
 test('a change made on another device arrives through its event', async () => {

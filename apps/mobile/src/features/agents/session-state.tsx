@@ -13,12 +13,18 @@ const states = {
   { readonly label: string; readonly color: `$${string}` }
 >;
 
-export function stateLabel(state: AgentSession['state']): string {
-  return states[state].label;
+const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } as const;
+
+function stateOf({ state, unanswered: tool }: AgentSession) {
+  return state === 'idle' && tool ? unanswered : states[state];
 }
 
-export function SessionState({ state }: { readonly state: AgentSession['state'] }) {
-  const { label, color } = states[state];
+export function stateLabel(session: AgentSession): string {
+  return stateOf(session).label;
+}
+
+export function SessionState({ session }: { readonly session: AgentSession }) {
+  const { label, color } = stateOf(session);
   return (
     <XStack items="center" gap="$2">
       <View width={8} height={8} rounded="$round" bg={color} />

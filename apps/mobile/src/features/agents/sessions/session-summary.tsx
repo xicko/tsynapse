@@ -50,12 +50,12 @@ export function SessionSummary({ session, computer }: SessionSummaryProps) {
           minH={44}
           px="$4"
           justify="flex-start"
-          aria-label={`${action}. ${stateLabel(session.state)}, ${place}`}
+          aria-label={`${action}. ${stateLabel(session)}, ${place}`}
           aria-expanded={open}
           onPress={() => setOpen(!open)}
         >
           <XStack flex={1} minW={0} items="center" gap="$3">
-            <SessionState state={session.state} />
+            <SessionState session={session} />
             <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
               {place}
             </Text>
