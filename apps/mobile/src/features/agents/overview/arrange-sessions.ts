@@ -37,15 +37,20 @@ function lastChangedFirst(left: AgentSession, right: AgentSession): number {
   return Date.parse(right.updatedAt) - Date.parse(left.updatedAt) || lastStartedFirst(left, right);
 }
 
+export type Reading = { readonly sessionId: string; readonly news: boolean };
+
 export function arrangeSessions(
   sessions: readonly AgentSession[],
   seen: Seen | undefined,
+  reading?: Reading,
 ): ArrangedSessions {
+  const isNews = (session: AgentSession) =>
+    session.id === reading?.sessionId ? reading.news : hasNews(session, seen);
   const all = newestOfEach(sessions);
   const resting = all.filter((session) => !isRunning(session)).sort(lastChangedFirst);
   return {
     running: all.filter(isRunning).sort(lastStartedFirst),
-    news: resting.filter((session) => hasNews(session, seen)),
-    earlier: resting.filter((session) => !hasNews(session, seen)),
+    news: resting.filter(isNews),
+    earlier: resting.filter((session) => !isNews(session)),
   };
 }

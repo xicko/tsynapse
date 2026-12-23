@@ -8,6 +8,8 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { pageEdge } from '@/components/page-column';
 import { useHub } from '@/hub/hub-session';
 import { HeaderAction } from '@/navigation/header-action';
+import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { useShownItem, type ShownItem } from '@/navigation/details/shown-item';
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
 import { ListFooter } from '@/queries/query-list';
 import { QueryView } from '@/queries/query-view';
@@ -16,6 +18,8 @@ import { useNow } from '@/time/use-now';
 
 import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
+import { ApprovalPage } from '../approvals/approval-screen';
+import { SessionPage } from '../sessions/session-screen';
 import { useComputers } from '../use-computers';
 
 import { overviewRows, type OverviewRow } from './overview-rows';
@@ -41,12 +45,19 @@ function CardRow({ columns, children }: CardRowProps) {
   );
 }
 
-function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: number }) {
+type RowProps = {
+  readonly row: OverviewRow;
+  readonly columns: number;
+  readonly requests: ShownItem;
+  readonly sessions: ShownItem;
+};
+
+function Row({ row, columns, requests, sessions }: RowProps) {
   const computers = useComputers();
   const now = useNow(minute);
   if (row.kind === 'heading') {
     return (
-      <Text role="heading" fontSize="$3" color="$textMuted" mt="$2">
+      <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted" mt="$2">
         {row.title}
       </Text>
     );
@@ -54,7 +65,13 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
   return (
     <CardRow columns={columns}>
       {row.kind === 'approvals'
-        ? row.items.map((approval) => <ApprovalCard key={approval.id} approval={approval} />)
+        ? row.items.map((approval) => (
+            <ApprovalCard
+              key={approval.id}
+              approval={approval}
+              shown={requests.isShown(approval.id)}
+            />
+          ))
         : row.items.map((session) => (
             <SessionCard
               key={session.id}
@@ -62,6 +79,7 @@ function Row({ row, columns }: { readonly row: OverviewRow; readonly columns: nu
               computer={computers.nameOf(session.nodeId)}
               news={row.news}
               now={now}
+              shown={sessions.isShown(session.id)}
             />
           ))}
     </CardRow>
@@ -91,45 +109,71 @@ function StartBar() {
   );
 }
 
+type OverviewListProps = { readonly requests: ShownItem; readonly sessions: ShownItem };
+
+function OverviewList({ requests, sessions }: OverviewListProps) {
+  const { width } = useContentSize();
+  const { query, recent, loadNextPage } = useOverview(sessions.shown);
+  const { refreshing, refresh } = useManualRefresh(query.refetch);
+  const columns = Math.max(1, Math.floor(width / minColumnWidth));
+
+  return (
+    <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
+      {(overview) => (
+        <FlatList
+          testID="agents-list"
+          data={overviewRows(overview, columns)}
+          keyExtractor={({ key }) => key}
+          renderItem={({ item }) => (
+            <Row row={item} columns={columns} requests={requests} sessions={sessions} />
+          )}
+          contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+          onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
+          ListEmptyComponent={
+            <EmptyState
+              title="No agents yet"
+              message="Start Claude Code or Codex on any of your computers and follow it from here."
+            />
+          }
+          ListFooterComponent={
+            <ListFooter
+              loading={recent.isFetchingNextPage}
+              failed={recent.isFetchNextPageError}
+              onRetry={loadNextPage}
+            />
+          }
+        />
+      )}
+    </QueryView>
+  );
+}
+
+const noAgent = {
+  title: 'Choose an agent',
+  message: 'What it does and what it asks appear here.',
+};
+
 export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
-  const { width } = useContentSize();
-  const { query, recent, loadNextPage } = useOverview();
-  const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const columns = Math.max(1, Math.floor(width / minColumnWidth));
+  const requests = useShownItem('request');
+  const sessions = useShownItem();
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
   return (
-    <View flex={1} bg="$background">
-      <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
-        {(overview) => (
-          <FlatList
-            testID="agents-list"
-            data={overviewRows(overview, columns)}
-            keyExtractor={({ key }) => key}
-            renderItem={({ item }) => <Row row={item} columns={columns} />}
-            contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge }}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-            onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
-            ListEmptyComponent={
-              <EmptyState
-                title="No agents yet"
-                message="Start Claude Code or Codex on any of your computers and follow it from here."
-              />
-            }
-            ListFooterComponent={
-              <ListFooter
-                loading={recent.isFetchingNextPage}
-                failed={recent.isFetchNextPageError}
-                onRetry={loadNextPage}
-              />
-            }
-          />
-        )}
-      </QueryView>
+    <>
+      <ListAndDetails
+        shown={requests.shown ?? sessions.shown}
+        nothing={noAgent}
+        details={(id) =>
+          id === requests.shown ? <ApprovalPage approvalId={id} /> : <SessionPage sessionId={id} />
+        }
+      >
+        <OverviewList requests={requests} sessions={sessions} />
+      </ListAndDetails>
       {useHasSidebar() ? <HeaderAction {...start} /> : <StartBar />}
-    </View>
+    </>
   );
 }

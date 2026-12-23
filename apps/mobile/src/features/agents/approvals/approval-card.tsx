@@ -1,10 +1,9 @@
 import type { AgentApproval } from '@tsynapse/api';
-import { router } from 'expo-router';
 import { Text, XStack } from 'tamagui';
 
-import { approvalHref } from '../agent-routes';
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
+import { openApproval } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 import { fold } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
@@ -14,7 +13,12 @@ import { TimeLeft } from './time-left';
 
 const preview = { lines: 2, characters: 200 };
 
-export function ApprovalCard({ approval }: { readonly approval: AgentApproval }) {
+type ApprovalCardProps = {
+  readonly approval: AgentApproval;
+  readonly shown?: boolean | undefined;
+};
+
+export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
   const { data: session } = useSession(approval.sessionId);
   const { nameOf } = useComputers();
   const place = session
@@ -26,7 +30,8 @@ export function ApprovalCard({ approval }: { readonly approval: AgentApproval })
     <CardButton
       urgent
       label={`Review the request for ${approval.tool}, ${place}`}
-      onPress={() => router.push(approvalHref(approval.id))}
+      shown={shown}
+      onPress={() => openApproval(approval.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">
         <PlainText fontWeight="600" shrink={1} numberOfLines={1} select="none">

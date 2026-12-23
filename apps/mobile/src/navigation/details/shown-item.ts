@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useHasDetails } from '../layout-store';
 
+export type ShownAs = 'show' | 'request';
+
 export type ShownItem = {
   readonly shown: string | undefined;
   readonly isShown: (itemId: string) => boolean | undefined;
@@ -9,9 +11,9 @@ export type ShownItem = {
 
 export const showItem = (itemId: string | undefined) => router.setParams({ show: itemId });
 
-export function useShownItem(): ShownItem {
-  const { show } = useLocalSearchParams<{ show?: string }>();
+export function useShownItem(as: ShownAs = 'show'): ShownItem {
+  const itemId = useLocalSearchParams()[as];
   const hasDetails = useHasDetails();
-  const shown = hasDetails && show ? show : undefined;
-  return { shown, isShown: (itemId) => (hasDetails ? itemId === shown : undefined) };
+  const shown = hasDetails && typeof itemId === 'string' && itemId ? itemId : undefined;
+  return { shown, isShown: (other) => (hasDetails ? other === shown : undefined) };
 }

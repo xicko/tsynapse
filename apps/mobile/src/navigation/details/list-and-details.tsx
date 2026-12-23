@@ -1,9 +1,9 @@
 import { EmptyState } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
+import { useDeferredValue, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { View, XStack } from 'tamagui';
 
-import { useHasDetails } from '../layout-store';
+import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
 import { useArrowsInList } from './arrows-in-list';
 
 const roomyFrom = 1600;
@@ -20,21 +20,23 @@ type ListAndDetailsProps = {
 export function ListAndDetails({ shown, nothing, details, children }: ListAndDetailsProps) {
   const { width } = useWindowDimensions();
   const hasDetails = useHasDetails();
+  const content = useContentSize();
   const pane = useArrowsInList(hasDetails, shown);
+  const drawn = useDeferredValue(shown);
+  const listPane = width >= roomyFrom ? roomyListWidth : listWidth;
   return (
     <XStack flex={1} bg="$background">
-      <View
-        {...pane}
-        {...(hasDetails ? { width: width >= roomyFrom ? roomyListWidth : listWidth } : { flex: 1 })}
-      >
-        {children}
+      <View {...pane} {...(hasDetails ? { width: listPane } : { flex: 1 })}>
+        <PaneWidth value={hasDetails ? listPane : undefined}>{children}</PaneWidth>
       </View>
       {hasDetails ? (
         <View flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
-          {shown ? (
-            <View key={shown} flex={1}>
-              {details(shown)}
-            </View>
+          {shown && drawn ? (
+            <PaneWidth value={content.width - listPane}>
+              <View key={drawn} flex={1}>
+                {details(drawn)}
+              </View>
+            </PaneWidth>
           ) : (
             <EmptyState title={nothing.title} message={nothing.message} />
           )}

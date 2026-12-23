@@ -1,8 +1,10 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { View } from 'tamagui';
 
+import { BesideList } from '@/navigation/details/beside-list';
+import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 
 import { ApprovalCard } from '../approvals/approval-card';
@@ -30,7 +32,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   const away = computers.get(session.nodeId)?.connected === false && !hasEnded(session);
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: revealHidden(session.title) }} />
+      <PageTitle>{revealHidden(session.title)}</PageTitle>
       <SessionSummary session={session} computer={name} />
       <View flex={1}>
         <SessionTimeline session={session} />
@@ -49,8 +51,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   );
 }
 
-export function SessionScreen() {
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+export function SessionPage({ sessionId }: { readonly sessionId: string }) {
   return (
     <View key={sessionId} flex={1} bg="$background">
       <QueryView
@@ -61,5 +62,14 @@ export function SessionScreen() {
         {(session) => <LoadedSession session={session} />}
       </QueryView>
     </View>
+  );
+}
+
+export function SessionScreen() {
+  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  return (
+    <BesideList list="/agents" itemId={sessionId}>
+      <SessionPage sessionId={sessionId} />
+    </BesideList>
   );
 }

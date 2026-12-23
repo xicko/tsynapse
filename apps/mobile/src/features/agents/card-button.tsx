@@ -9,19 +9,22 @@ type CardButtonProps = {
   readonly label: string;
   readonly onPress: () => void;
   readonly urgent?: boolean;
+  readonly shown?: boolean | undefined;
   readonly children: ReactNode;
 };
 
-export function CardButton({ label, onPress, urgent = false, children }: CardButtonProps) {
+export function CardButton({ label, onPress, urgent = false, shown, children }: CardButtonProps) {
+  const usual = urgent ? '$warningBorder' : '$borderColor';
   return (
     <Button
       aria-label={label}
+      {...(shown === undefined ? {} : { 'aria-current': shown })}
       height="auto"
       justify="flex-start"
       p="$4"
       rounded="$5"
-      bg="$surface"
-      borderColor={urgent ? '$warningBorder' : '$borderColor'}
+      bg={shown ? '$accentSurface' : '$surface'}
+      borderColor={shown ? '$accentBorder' : usual}
       onPress={onPress}
     >
       <YStack flex={1} minW={0} gap="$2" {...leftAligned}>

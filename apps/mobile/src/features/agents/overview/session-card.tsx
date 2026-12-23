@@ -1,13 +1,12 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Badge } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { Text, XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
 
-import { sessionHref } from '../agent-routes';
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
+import { openSession } from '../open-agent';
 import { SessionState, stateLabel } from '../session-state';
 import { revealHidden } from '../text/plain-text';
 
@@ -18,9 +17,10 @@ type SessionCardProps = {
   readonly computer: string;
   readonly news: boolean;
   readonly now: number;
+  readonly shown?: boolean | undefined;
 };
 
-export function SessionCard({ session, computer, news, now }: SessionCardProps) {
+export function SessionCard({ session, computer, news, now, shown }: SessionCardProps) {
   const { title, state, prompt, failure, updatedAt } = session;
   const place = [computer, folderName(session.directory), providerName(session.provider)].join(
     ' · ',
@@ -29,7 +29,8 @@ export function SessionCard({ session, computer, news, now }: SessionCardProps) 
   return (
     <CardButton
       label={[title, stateLabel(state), place, when, news ? 'new' : ''].filter(Boolean).join(', ')}
-      onPress={() => router.push(sessionHref(session.id))}
+      shown={shown}
+      onPress={() => openSession(session.id)}
     >
       <XStack justify="space-between" items="center" gap="$3">
         <SessionState state={state} />

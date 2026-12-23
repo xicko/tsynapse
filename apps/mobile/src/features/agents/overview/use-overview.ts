@@ -1,4 +1,5 @@
-import type { AgentApproval } from '@tsynapse/api';
+import type { AgentApproval, AgentSession } from '@tsynapse/api';
+import { useState } from 'react';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { useHub } from '@/hub/hub-session';
@@ -6,19 +7,34 @@ import { loadMore } from '@/queries/load-more';
 
 import { useWaitingApprovals } from '../approvals/approval-queries';
 
-import { arrangeSessions, type ArrangedSessions } from './arrange-sessions';
+import { arrangeSessions, type ArrangedSessions, type Reading } from './arrange-sessions';
 import { useRecentSessions, useRunningSessions } from './overview-queries';
-import { useSeenStore } from './seen-store';
+import { hasNews, useSeenStore, type Seen } from './seen-store';
 import { useLastingError } from './use-lasting-error';
 
 export type Overview = ArrangedSessions & { readonly approvals: readonly AgentApproval[] };
 
-export function useOverview() {
+function useReading(
+  shown: string | undefined,
+  sessions: readonly AgentSession[],
+  seen: Seen | undefined,
+): Reading | undefined {
+  const [reading, setReading] = useState<Reading>();
+  const session = sessions.find(({ id }) => id === shown);
+  if (reading?.sessionId === session?.id) return reading;
+  const next = session && { sessionId: session.id, news: hasNews(session, seen) };
+  setReading(next);
+  return next;
+}
+
+export function useOverview(shown?: string) {
   const { hubUrl } = useHub();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   const approvals = useWaitingApprovals();
   const running = useRunningSessions();
   const recent = useRecentSessions();
+  const sessions = [...(running.data ?? []), ...(recent.data ?? [])];
+  const reading = useReading(shown, sessions, seen);
   const approvalsError = useLastingError(approvals);
   const runningError = useLastingError(running);
   const recentError = useLastingError(recent);
@@ -33,7 +49,7 @@ export function useOverview() {
     settled && anyLoaded
       ? {
           approvals: approvals.data ?? [],
-          ...arrangeSessions([...(running.data ?? []), ...(recent.data ?? [])], seen),
+          ...arrangeSessions(sessions, seen, reading),
         }
       : undefined;
   const refetch = () => Promise.all(queries.map((query) => query.refetch()));

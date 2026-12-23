@@ -6,8 +6,8 @@ import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
 
-import { sessionHref } from '../agent-routes';
 import { folderName, providerName } from '../names';
+import { openSession } from '../open-agent';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
@@ -32,7 +32,7 @@ function Result({ session, computer }: { session: AgentSession; computer: string
         </YStack>
         <Button
           aria-label={`Open the session on ${computer} in ${folderName(session.directory)}`}
-          onPress={() => router.push(sessionHref(session.id))}
+          onPress={() => openSession(session.id)}
         >
           Open
         </Button>

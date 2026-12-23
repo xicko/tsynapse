@@ -1,8 +1,7 @@
 import { Bot, Clock, File, Pencil, SquareTerminal, Zap } from '@tamagui/lucide-icons';
-import { router } from 'expo-router';
 
-import { sessionHref } from '@/features/agents/agent-routes';
 import { folderName, providerName } from '@/features/agents/names';
+import { openSession } from '@/features/agents/open-agent';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
@@ -32,7 +31,7 @@ export function useSessionEntries(): Part {
     label: revealHidden(title),
     detail: inOneLine(computers.nameOf(nodeId), folderName(directory), providerName(provider)),
     icon: Bot,
-    run: () => router.push(sessionHref(id)),
+    run: () => openSession(id),
   }));
   return { entries, isPending, isError };
 }

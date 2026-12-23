@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 
 import { storage, storageKeys } from '@/storage/storage';
 import { createGate } from '@/testing/gate';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -194,5 +195,56 @@ describe('what is new', () => {
       storage.set(storageKeys.agentsSeen, damaged);
       expect(savedSeen()).toEqual({});
     }
+  });
+});
+
+describe('in a wide window', () => {
+  const card = (name: RegExp) => screen.findByRole('button', { name });
+  const isCurrent = async (name: RegExp) => (await card(name)).props['aria-current'] as unknown;
+
+  beforeEach(() => resizeWindow(1280));
+  afterEach(restoreWindow);
+
+  test('a session opens beside the list and stays in its group while it is read', async () => {
+    const news = agents.session({ title: 'title news', state: 'idle', lastSequence: 9 });
+    const other = agents.session({ title: 'title other', state: 'idle', lastSequence: 3 });
+    looked(news, 5);
+    looked(other, 3);
+    const app = await openList();
+    fireEvent.press(await card(/^title news/));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?show=${news.id}`));
+    expect(await screen.findByRole('heading', { name: 'title news' })).toBeOnTheScreen();
+    expect(await isCurrent(/^title news/)).toBe(true);
+    expect(await isCurrent(/^title other/)).toBe(false);
+    looked(news, 9);
+    expect(headingsAndCards()).toEqual([
+      'Since you looked',
+      'title news',
+      'Earlier',
+      'title other',
+    ]);
+    fireEvent.press(await card(/^title other/));
+    await waitFor(() =>
+      expect(headingsAndCards()).toEqual(['Earlier', 'title other', 'title news']),
+    );
+  });
+
+  test('a request opens beside the list and leads to its session', async () => {
+    const session = agents.session({ title: 'title asks', state: 'waiting' });
+    const approval = agents.approval(session, { summary: 'command: rm -rf build' });
+    const app = await openList();
+    fireEvent.press(await card(/^Review the request/));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?request=${approval.id}`));
+    fireEvent.press(await card(/^Open the session$/));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?show=${session.id}`));
+    expect(await screen.findByRole('heading', { name: 'title asks' })).toBeOnTheScreen();
+  });
+
+  test('a notification about a request leads there too', async () => {
+    const session = agents.session({ state: 'waiting' });
+    const approval = agents.approval(session);
+    await agents.open(`/agents/approvals/${approval.id}`);
+    expect(await screen.findByRole('heading', { name: 'Request' })).toBeOnTheScreen();
+    expect(await isCurrent(/^Review the request/)).toBe(true);
   });
 });

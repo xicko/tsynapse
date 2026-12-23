@@ -1,14 +1,13 @@
 import { Button } from '@tsynapse/ui';
 import type { AgentApproval } from '@tsynapse/api';
-import { router } from 'expo-router';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { approvalHref } from '../agent-routes';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BottomBar } from '../bottom-bar';
 import { Notice } from '../notice';
+import { goOnToApproval } from '../open-agent';
 import { PlainText } from '../text/plain-text-view';
 import { useDeviceName } from '../use-computers';
 
@@ -49,7 +48,7 @@ export function OutcomeBar({ approval, tooLate }: OutcomeBarProps) {
       </YStack>
       {next ? (
         <XStack>
-          <Button onPress={() => router.replace(approvalHref(next.id))}>
+          <Button onPress={() => goOnToApproval(next.id)}>
             {waiting.length > 1 ? `Next request (${waiting.length} wait)` : 'Next request'}
           </Button>
         </XStack>

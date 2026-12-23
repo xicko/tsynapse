@@ -1,3 +1,4 @@
+import { createContext, use } from 'react';
 import { Dimensions, useWindowDimensions } from 'react-native';
 import { create } from 'zustand';
 
@@ -41,8 +42,11 @@ export function useSidebar() {
   return { canOpen, open, width: open ? sidebarWidth : railWidth };
 }
 
+export const PaneWidth = createContext<number | undefined>(undefined);
+
 export function useContentSize(): { readonly width: number; readonly height: number } {
   const { width, height } = useWindowDimensions();
   const sidebar = useSidebar();
-  return { width: useHasSidebar() ? width - sidebar.width : width, height };
+  const page = useHasSidebar() ? width - sidebar.width : width;
+  return { width: use(PaneWidth) ?? page, height };
 }

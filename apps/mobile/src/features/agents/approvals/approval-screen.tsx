@@ -1,18 +1,20 @@
 import { Button } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import { useLocalSearchParams, router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Text, View, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
+import { BesideList } from '@/navigation/details/beside-list';
+import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 
-import { sessionHref } from '../agent-routes';
 import { Fact, Facts } from '../facts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
+import { returnToSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
@@ -75,6 +77,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
 
   return (
     <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
+      <PageTitle>Request</PageTitle>
       <ScrollView
         {...scroller}
         {...focusable}
@@ -112,7 +115,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
           <Request summary={approval.summary} />
         </YStack>
         <View {...endMarker} />
-        <Button self="flex-start" onPress={() => router.dismissTo(sessionHref(session.id))}>
+        <Button self="flex-start" onPress={() => returnToSession(session.id)}>
           Open the session
         </Button>
       </ScrollView>
@@ -146,8 +149,7 @@ function LoadedApproval({ approval }: { readonly approval: AgentApproval }) {
   );
 }
 
-export function ApprovalScreen() {
-  const { approvalId } = useLocalSearchParams<{ approvalId: string }>();
+export function ApprovalPage({ approvalId }: { readonly approvalId: string }) {
   return (
     <View flex={1} bg="$background">
       <QueryView
@@ -159,5 +161,14 @@ export function ApprovalScreen() {
         {(approval) => <LoadedApproval approval={approval} />}
       </QueryView>
     </View>
+  );
+}
+
+export function ApprovalScreen() {
+  const { approvalId } = useLocalSearchParams<{ approvalId: string }>();
+  return (
+    <BesideList list="/agents" itemId={approvalId} as="request">
+      <ApprovalPage approvalId={approvalId} />
+    </BesideList>
   );
 }
