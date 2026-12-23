@@ -223,9 +223,9 @@ describe('with a real keyboard', () => {
     expect(focusAsked()).toBe(1);
   });
 
-  test('typing goes on after a sheet was closed', async () => {
+  test.each(['Terminal options', 'Terminal: desk'])('typing goes on after %s', async (sheet) => {
     await openTerminalTab(hub, 'one');
-    press('Terminal options');
+    await pressLater(sheet);
     await pressLater('Close');
     await waitFor(() => expect(focusAsked()).toBe(2));
   });
