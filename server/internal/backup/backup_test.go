@@ -39,6 +39,35 @@ func TestABackupRestoresIntoAnEmptyDatabase(t *testing.T) {
 	}
 }
 
+type hookedWriter struct {
+	output io.Writer
+	hook   func()
+}
+
+func (w *hookedWriter) Write(content []byte) (int, error) {
+	if w.hook != nil {
+		w.hook()
+		w.hook = nil
+	}
+	return w.output.Write(content)
+}
+
+func TestABackupIsOneMomentOfAHubThatRuns(t *testing.T) {
+	t.Parallel()
+	source, target := newPlace(t), newEmptyPlace(t)
+	source.fill(t)
+	want := source.contents(t)
+	var saved bytes.Buffer
+	output := &hookedWriter{output: &saved, hook: func() { source.addNote(t, "written while the backup runs") }}
+	if _, err := Save(t.Context(), source.Place, output, "1.2.3", savedAt); err != nil {
+		t.Fatal(err)
+	}
+	if err := restore(t.Context(), target, saved.Bytes(), false); err != nil {
+		t.Fatal(err)
+	}
+	wantSame(t, target.contents(t), want)
+}
+
 func TestABackupCoversEverySequence(t *testing.T) {
 	t.Parallel()
 	place := newPlace(t)
