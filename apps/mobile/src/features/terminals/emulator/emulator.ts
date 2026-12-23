@@ -169,12 +169,11 @@ export function createEmulator(
         as('exact', () => terminal.paste(command.text));
         return;
       }
-      case 'copy':
+      case 'copy': {
         copySelection();
-        {
-          terminal.clearSelection();
-          return;
-        }
+        terminal.clearSelection();
+        return;
+      }
       case 'focus': {
         terminal.focus();
         return;

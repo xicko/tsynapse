@@ -22,7 +22,7 @@ export function confirmClose(computer: string): Promise<boolean> {
   return confirm({
     title: 'Close this terminal?',
     message: `Programs that still run in it on ${computer} are ended.`,
-    confirmLabel: 'Close',
+    confirmLabel: 'Close terminal',
   });
 }
 
