@@ -22,7 +22,7 @@ jobs:
   check:
     name: Lint, test and build
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18-alpine
@@ -48,3 +48,4 @@ jobs:
       - run: make cross
       - run: make current
       - run: make vuln
+      - run: make monterey

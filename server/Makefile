@@ -4,12 +4,20 @@ VULN := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
 PLATFORMS := linux/amd64 linux/arm64 darwin/arm64 windows/amd64
 
+MONTEREY_SYSTEM := 12.0
+MONTEREY_GO := 1.26.12
+MONTEREY_TAILSCALE := v1.102.5
+MONTEREY := GOTOOLCHAIN=go$(MONTEREY_GO) go
+MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm64
+NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/node/... ./internal/nodelink
+
 .PHONY: build check cross current generate hub lint test tidy vuln
+.PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
 
 build:
 	go build -trimpath -o bin/tsyn ./cmd/tsyn
 
-check: tidy lint test cross current vuln
+check: tidy lint test cross current vuln monterey
 
 cross:
 	@for platform in $(PLATFORMS); do \
@@ -36,8 +44,41 @@ lint:
 test:
 	go test -race -timeout 120s ./...
 
-tidy:
+tidy: monterey-tidy
 	go mod tidy -diff
 
 vuln:
 	$(VULN) ./...
+
+monterey: monterey-build monterey-vuln monterey-test
+
+define derive-monterey-modules
+mkdir -p $(1)
+sed -e 's/^go .*/go $(MONTEREY_GO)/' -e 's/tailscale\.com v.*/tailscale.com $(MONTEREY_TAILSCALE)/' go.mod > $(1)/go.mod
+cp go.sum $(1)/go.sum
+$(MONTEREY) mod tidy -modfile=$(1)/go.mod
+endef
+
+monterey-modules:
+	$(call derive-monterey-modules,monterey)
+
+monterey-tidy:
+	$(call derive-monterey-modules,bin/monterey)
+	diff -u monterey/go.mod bin/monterey/go.mod
+	diff -u monterey/go.sum bin/monterey/go.sum
+
+monterey-build:
+	@for program in $(MONTEREY_PROGRAMS); do \
+		echo "build $$program"; \
+		GOOS=darwin GOARCH=$${program##*-} CGO_ENABLED=0 $(MONTEREY) build -modfile=monterey/go.mod -trimpath -o $$program ./cmd/tsyn || exit 1; \
+	done
+	go run ./cmd/macos-minimum $(MONTEREY_SYSTEM) $(MONTEREY_PROGRAMS)
+
+monterey-vuln: monterey-build
+	@for program in $(MONTEREY_PROGRAMS); do $(VULN) -mode=binary $$program || exit 1; done
+
+monterey-test:
+	$(MONTEREY) test -modfile=monterey/go.mod -race -timeout 120s ./...
+ifeq ($(shell uname -sm),Darwin arm64)
+	GOARCH=amd64 CGO_ENABLED=1 $(MONTEREY) test -modfile=monterey/go.mod -race -timeout 120s $(NODE_PACKAGES)
+endif
