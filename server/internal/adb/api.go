@@ -73,6 +73,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), s.run)
 	huma.Register(api, unlock, s.unlock)
 	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), s.sendInput)
+	huma.Register(api, core.Operation("list-device-apps", http.MethodGet, "/devices/{deviceId}/apps", tag, "List the apps on an Android device", http.StatusOK), s.listApps)
+	huma.Register(api, core.Operation("act-on-device-app", http.MethodPost, "/devices/{deviceId}/apps/{package}/actions", tag, "Open, stop, show or uninstall an app", http.StatusNoContent), s.actOnApp)
 }
 
 func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[ADBConnectionList], error) {

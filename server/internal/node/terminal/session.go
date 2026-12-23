@@ -28,6 +28,7 @@ type session struct {
 	id      string
 	hub     string
 	console *console
+	program string
 	usage   *usage
 	logger  *slog.Logger
 

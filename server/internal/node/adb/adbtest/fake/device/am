@@ -1,0 +1,5 @@
+#!/bin/sh
+echo "am $*" >>"$FAKE_PHONE/started"
+if [ -f "$FAKE_PHONE/start-failure" ]; then
+  echo "Error: Activity class does not exist."
+fi

@@ -80,21 +80,10 @@ func (s *Service) typeOn(ctx context.Context, device target, typed keystrokes) e
 	}
 	defer release()
 	_, result, err := s.perform(ctx, device, order{arguments: typed.arguments, input: typed.input, finishes: true})
-	problem, isKnown := typed.problems[result.ExitCode]
-	switch {
-	case err != nil:
+	if err != nil {
 		return err
-	case result.TimedOut:
-		return core.Problem(http.StatusGatewayTimeout, unfinished, "The phone did not finish in time, so nobody knows how much of it arrived.")
-	case result.ExitCode == 0:
-		return nil
-	case isLostBefore(result):
-		return errNotReady()
-	case isKnown:
-		return problem
-	default:
-		return huma.NewError(http.StatusBadGateway, "the device did not accept the input")
 	}
+	return problemIn(result, typed.problems, "the device did not accept the input")
 }
 
 func keystrokesFor(input *DeviceInputInput) (keystrokes, string) {

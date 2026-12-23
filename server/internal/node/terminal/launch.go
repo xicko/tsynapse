@@ -22,9 +22,17 @@ type launch struct {
 	arguments   []string
 	directory   string
 	environment []string
+	program     string
+	ended       func()
 }
 
-func (e *Executor) prepare(ctx context.Context, request nodelink.TerminalOpen) (launch, error) {
+func (l launch) end() {
+	if l.ended != nil {
+		l.ended()
+	}
+}
+
+func (e *Executor) prepareShell(ctx context.Context, request nodelink.TerminalOpen) (launch, error) {
 	account, err := user.Current()
 	if err != nil {
 		return launch{}, fmt.Errorf("find the account of this node: %w", err)

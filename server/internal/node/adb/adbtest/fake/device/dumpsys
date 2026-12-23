@@ -1,4 +1,8 @@
 #!/bin/sh
+if [ "$1" = usagestats ]; then
+  cat "$FAKE_PHONE/usage"
+  exit
+fi
 if [ -f "$FAKE_PHONE/keyguard" ]; then
   cat "$FAKE_PHONE/keyguard"
 fi

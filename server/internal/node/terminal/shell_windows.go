@@ -32,3 +32,7 @@ func loginArguments(shell string) []string {
 func environment(inherited []string, _ *user.User, _, _ string) []string {
 	return withoutNodeSettings(inherited)
 }
+
+func forScreens(inherited []string) []string {
+	return append(withoutNodeSettings(inherited), "TERM=xterm-256color")
+}

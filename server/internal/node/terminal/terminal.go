@@ -19,6 +19,7 @@ const forgottenAfter = 10 * time.Minute
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
+	kind     kind
 	limits   limits
 	usage    usage
 
@@ -28,7 +29,9 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{settings: settings, logger: logger, limits: defaultLimits, kept: map[string]*session{}}
+	created := &Executor{settings: settings, logger: logger, limits: defaultLimits, kept: map[string]*session{}}
+	created.kind = created.shells()
+	return created
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -45,20 +48,20 @@ func (e *Executor) Available(ctx context.Context) error {
 
 func (e *Executor) Busy() string {
 	if e.usage.isWithin(forgottenAfter) {
-		return "a terminal is in use"
+		return e.kind.busy
 	}
 	return ""
 }
 
 func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodTerminalOpen: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+		e.kind.open: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.open(ctx, hub, body, stream)
 		},
-		nodelink.MethodTerminalJoin: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+		e.kind.join: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.join(ctx, hub, body, stream)
 		},
-		nodelink.MethodTerminalClose: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		e.kind.close: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return nil, e.close(ctx, hub, body)
 		},
 	}
@@ -72,17 +75,22 @@ func (e *Executor) open(ctx context.Context, hub node.Caller, body json.RawMessa
 	if request.Columns == 0 || request.Rows == 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "a terminal needs at least one column and one row")
 	}
-	plan, err := e.prepare(ctx, request)
+	plan, err := e.kind.prepare(ctx, request)
 	if err != nil {
 		return nil, err
 	}
 	console, err := start(plan, size{columns: request.Columns, rows: request.Rows})
 	if err != nil {
+		plan.end()
 		e.logger.Error("start a shell", "error", err)
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the shell could not be started")
 	}
 	opened := newSession(request.KeepAs, node.HubOf(hub), console, &e.usage, e.logger)
-	go opened.live()
+	opened.program = plan.program
+	go func() {
+		defer plan.end()
+		opened.live()
+	}()
 	if !opened.isKept() {
 		return serveOnce(ctx, opened, stream)
 	}

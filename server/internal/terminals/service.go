@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
@@ -105,50 +104,53 @@ func (s *Service) leave() {
 	s.active.Wait()
 }
 
-func (s *Service) open(ctx context.Context, owner, nodeID string, request nodelink.TerminalOpen) (Terminal, error) {
+func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal, error) {
 	if err := s.restored(ctx); err != nil {
 		return Terminal{}, err
 	}
-	if !slices.Contains(s.dependencies.Nodes.WithCapability(nodelink.CapabilityTerminal), nodeID) {
-		s.record(ctx, openAction, nodeID, core.Refused)
+	_, target := wanted.audited()
+	if !slices.Contains(s.dependencies.Nodes.WithCapability(wanted.way().capability), wanted.nodeID) {
+		s.record(ctx, wanted.action, target, core.Refused)
 		return Terminal{}, huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
 	}
 	if !s.reserve(owner) {
-		s.record(ctx, openAction, nodeID, core.Refused)
+		s.record(ctx, wanted.action, target, core.Refused)
 		return Terminal{}, huma.Error409Conflict(fmt.Sprintf("you have %d terminals, close one first", terminalsPerLogin))
 	}
-	opened, err := s.start(ctx, owner, nodeID, request)
+	opened, err := s.start(ctx, owner, wanted)
 	if err != nil {
 		s.giveBack(owner)
-		s.record(ctx, openAction, nodeID, core.Failed)
+		s.record(ctx, wanted.action, target, core.Failed)
 		return Terminal{}, err
 	}
-	s.record(ctx, openAction, nodeID, core.Succeeded)
+	s.record(ctx, wanted.action, target, core.Succeeded)
 	return opened.describe(), nil
 }
 
-func (s *Service) start(ctx context.Context, owner, nodeID string, request nodelink.TerminalOpen) (*session, error) {
+func (s *Service) start(ctx context.Context, owner string, wanted wish) (*session, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return nil, err
 	}
+	request, at := wanted.request, wanted.place
 	request.KeepAs = id.String()
-	s.expect(request.KeepAs, nodeID)
+	s.expect(request.KeepAs, at.nodeID)
 	defer s.expected(request.KeepAs)
-	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), nodeID, nodelink.MethodTerminalOpen, request)
+	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), at.nodeID, at.way().open, request)
 	if err != nil {
-		return nil, core.NodeError(err)
+		return nil, s.explain(ctx, at, err)
 	}
 	first, err := firstOutput(ctx, stream)
 	if err != nil {
 		stream.Close()
-		s.closeLater(nodeID, request.KeepAs)
-		return nil, core.NodeError(err)
+		s.closeLater(at, request.KeepAs)
+		return nil, s.explain(ctx, at, err)
 	}
 	now := s.dependencies.Now()
 	opened := newSession(Terminal{
 		ID:        request.KeepAs,
-		NodeID:    nodeID,
+		NodeID:    at.nodeID,
+		DeviceID:  at.deviceID,
 		Directory: request.Directory,
 		CreatedAt: now.UTC(),
 	}, owner, first.Kept != nil, now)
@@ -157,13 +159,13 @@ func (s *Service) start(ctx context.Context, owner, nodeID string, request nodel
 	if opened.isKept {
 		if err := s.keep(ctx, opened); err != nil {
 			stream.Close()
-			s.closeLater(nodeID, request.KeepAs)
+			s.closeLater(at, request.KeepAs)
 			return nil, err
 		}
 	}
 	if !s.add(opened, current) {
 		stream.Close()
-		s.closeLater(nodeID, request.KeepAs)
+		s.closeLater(at, request.KeepAs)
 		return nil, huma.Error503ServiceUnavailable(errStopping.Error())
 	}
 	return opened, nil
@@ -232,14 +234,15 @@ func (s *Service) follow(opened *session, current *line) {
 			s.forget(opened)
 		}
 	}
-	s.record(opened.whoClosed(), closeAction, opened.terminal.NodeID, outcome)
+	action, target := opened.terminal.place().audited()
+	s.record(opened.whoClosed(), action, target, outcome)
 }
 
-func (s *Service) record(ctx context.Context, action, nodeID string, outcome core.Outcome) {
+func (s *Service) record(ctx context.Context, action, target string, outcome core.Outcome) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
 	defer cancel()
-	if err := s.dependencies.Audit.Record(ctx, action, nodeID, outcome); err != nil {
-		s.dependencies.Logger.Error("record a terminal", "action", action, "node", nodeID, "error", err)
+	if err := s.dependencies.Audit.Record(ctx, action, target, outcome); err != nil {
+		s.dependencies.Logger.Error("record a terminal", "action", action, "target", target, "error", err)
 	}
 }
 
@@ -298,17 +301,17 @@ func (s *Service) forget(ended *session) {
 	}
 	s.mutex.Unlock()
 	if isListed && ended.isKept {
-		s.closeLater(ended.terminal.NodeID, ended.terminal.ID)
+		s.closeLater(ended.terminal.place(), ended.terminal.ID)
 	}
 }
 
-func (s *Service) closeLater(nodeID, terminalID string) {
+func (s *Service) closeLater(at place, terminalID string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.stopping {
 		return
 	}
-	s.active.Go(func() { s.closeOnNode(nodeID, terminalID) })
+	s.active.Go(func() { s.closeOnNode(at, terminalID) })
 }
 
 func (s *Service) arrive() bool {

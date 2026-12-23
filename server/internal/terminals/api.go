@@ -11,7 +11,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
-	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const tag = "terminals"
@@ -19,6 +18,7 @@ const tag = "terminals"
 type Terminal struct {
 	ID        string    `json:"id" format:"uuid"`
 	NodeID    string    `json:"nodeId"`
+	DeviceID  string    `json:"deviceId,omitempty" doc:"The phone that is shown live over ADB. nodeId is the computer that reaches it"`
 	Directory string    `json:"directory,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 	Running   string    `json:"running,omitempty" doc:"The program in front of the shell. Absent at a prompt and when the node is too old to say"`
@@ -31,11 +31,24 @@ type TerminalList struct {
 
 type OpenTerminalInput struct {
 	Body struct {
-		NodeID    string `json:"nodeId" minLength:"1" maxLength:"64"`
-		Directory string `json:"directory,omitempty" maxLength:"1000"`
-		Columns   uint16 `json:"columns,omitempty" minimum:"1" maximum:"1000" default:"80"`
-		Rows      uint16 `json:"rows,omitempty" minimum:"1" maximum:"1000" default:"24"`
+		NodeID    string   `json:"nodeId,omitempty" maxLength:"64" doc:"The computer whose shell to open. Either this or deviceId is needed"`
+		DeviceID  string   `json:"deviceId,omitempty" maxLength:"64" doc:"The Android phone to show live over ADB. The hub picks the computer"`
+		Arguments []string `json:"arguments,omitempty" maxItems:"200" doc:"What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone"`
+		Directory string   `json:"directory,omitempty" maxLength:"1000" doc:"Only with nodeId"`
+		Columns   uint16   `json:"columns,omitempty" minimum:"1" maximum:"1000" default:"80"`
+		Rows      uint16   `json:"rows,omitempty" minimum:"1" maximum:"1000" default:"24"`
 	}
+}
+
+func (i *OpenTerminalInput) Resolve(huma.Context) []error {
+	body := i.Body
+	if (body.NodeID == "") == (body.DeviceID == "") {
+		return []error{&huma.ErrorDetail{Location: "body", Message: "name either nodeId or deviceId"}}
+	}
+	if body.DeviceID == "" && len(body.Arguments) > 0 || body.DeviceID != "" && body.Directory != "" {
+		return []error{&huma.ErrorDetail{Location: "body", Message: "arguments belong to deviceId, and directory to nodeId"}}
+	}
+	return nil
 }
 
 type PathInput struct {
@@ -44,7 +57,7 @@ type PathInput struct {
 
 func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-terminals", http.MethodGet, "/terminals", tag, "List the caller's open terminals", http.StatusOK), s.listTerminals)
-	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node", http.StatusCreated), s.openTerminal)
+	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node, or show a phone live", http.StatusCreated), s.openTerminal)
 	huma.Register(api, core.Operation("close-terminal", http.MethodDelete, "/terminals/{terminalId}", tag, "Close a terminal", http.StatusNoContent), s.closeTerminal)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)
 }
@@ -66,11 +79,11 @@ func (s *Service) openTerminal(ctx context.Context, input *OpenTerminalInput) (*
 	if err != nil {
 		return nil, err
 	}
-	opened, err := s.open(ctx, owner, input.Body.NodeID, nodelink.TerminalOpen{
-		Directory: input.Body.Directory,
-		Columns:   input.Body.Columns,
-		Rows:      input.Body.Rows,
-	})
+	wanted, err := s.wishFor(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := s.open(ctx, owner, wanted)
 	if err != nil {
 		return nil, err
 	}

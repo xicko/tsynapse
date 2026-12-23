@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -18,6 +19,12 @@ var defaultLimits = limits{
 	look:     2 * time.Second,
 }
 
+var liveLimits = limits{
+	alone:    nodelink.LiveViewLifeAlone,
+	atPrompt: nodelink.LiveViewLifeAlone,
+	look:     2 * time.Second,
+}
+
 func (l limits) isOver(now, left, active time.Time, hasProgram bool) bool {
 	if now.Sub(left) >= l.alone {
 		return true
@@ -28,7 +35,7 @@ func (l limits) isOver(now, left, active time.Time, hasProgram bool) bool {
 func (s *session) look(now time.Time, limits limits) (isOver bool) {
 	running := ""
 	if s.alive.Err() == nil {
-		running = s.console.running()
+		running = cmp.Or(s.program, s.console.running())
 	}
 	s.mutex.Lock()
 	if s.exit == nil && s.running != running {

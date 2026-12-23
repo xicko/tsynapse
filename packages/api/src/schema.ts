@@ -448,6 +448,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/apps': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the apps on an Android device */
+    readonly get: operations['list-device-apps'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/apps/{package}/actions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Open, stop, show or uninstall an app */
+    readonly post: operations['act-on-device-app'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/battery': {
     readonly parameters: {
       readonly query?: never;
@@ -1283,7 +1317,7 @@ export interface paths {
     /** List the caller's open terminals */
     readonly get: operations['list-terminals'];
     readonly put?: never;
-    /** Open a terminal on a node */
+    /** Open a terminal on a node, or show a phone live */
     readonly post: operations['open-terminal'];
     readonly delete?: never;
     readonly options?: never;
@@ -1405,9 +1439,12 @@ export interface components {
       /** @description Something in the middle of the output is left out. A node of an older version leaves out the end */
       readonly truncated: boolean;
     };
-    readonly ActivityInputBody: {
-      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
-      readonly inUse: boolean;
+    readonly ActOnAppInputBody: {
+      /**
+       * @description info opens the page of the app in the settings of the phone
+       * @enum {string}
+       */
+      readonly action: 'open' | 'stop' | 'info' | 'uninstall';
     };
     readonly AgentApproval: {
       /** Format: date-time */
@@ -1722,6 +1759,17 @@ export interface components {
       readonly os: string;
       readonly ownerLogin?: string;
       readonly tags: readonly string[];
+    };
+    readonly DeviceApp: {
+      /** @description Known when the app sent a notification to this hub before */
+      readonly name?: string;
+      readonly package: string;
+      /** @description It came with the phone and cannot be uninstalled */
+      readonly system?: boolean;
+    };
+    readonly DeviceAppList: {
+      /** @description The app that was used last comes first */
+      readonly items: readonly components['schemas']['DeviceApp'][];
     };
     readonly DeviceConfig: {
       /**
@@ -2378,13 +2426,19 @@ export interface components {
       readonly items: readonly components['schemas']['NotificationSender'][];
     };
     readonly OpenTerminalInputBody: {
+      /** @description What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone */
+      readonly arguments?: readonly string[] | null;
       /**
        * Format: int32
        * @default 80
        */
       readonly columns: number;
+      /** @description The Android phone to show live over ADB. The hub picks the computer */
+      readonly deviceId?: string;
+      /** @description Only with nodeId */
       readonly directory?: string;
-      readonly nodeId: string;
+      /** @description The computer whose shell to open. Either this or deviceId is needed */
+      readonly nodeId?: string;
       /**
        * Format: int32
        * @default 24
@@ -2596,6 +2650,8 @@ export interface components {
       readonly away?: boolean;
       /** Format: date-time */
       readonly createdAt: string;
+      /** @description The phone that is shown live over ADB. nodeId is the computer that reaches it */
+      readonly deviceId?: string;
       readonly directory?: string;
       /** Format: uuid */
       readonly id: string;
@@ -2755,7 +2811,7 @@ export interface components {
 export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
-export type ActivityInputBody = components['schemas']['ActivityInputBody'];
+export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
@@ -2785,6 +2841,8 @@ export type DecideApprovalInputBody = components['schemas']['DecideApprovalInput
 export type DeletionInputBody = components['schemas']['DeletionInputBody'];
 export type DeletionInputBody1 = components['schemas']['DeletionInputBody1'];
 export type Device = components['schemas']['Device'];
+export type DeviceApp = components['schemas']['DeviceApp'];
+export type DeviceAppList = components['schemas']['DeviceAppList'];
 export type DeviceConfig = components['schemas']['DeviceConfig'];
 export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
@@ -3763,6 +3821,71 @@ export interface operations {
     readonly requestBody: {
       readonly content: {
         readonly 'application/json': components['schemas']['UnlockDeviceInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-device-apps': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DeviceAppList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'act-on-device-app': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+        readonly package: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ActOnAppInputBody'];
       };
     };
     readonly responses: {

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
@@ -399,5 +400,45 @@ func TestAnAbandonedOpenIsNotKept(t *testing.T) {
 	}
 	opened.end(errClosed)
 	<-opened.over
+	executor.wantKept(t, 0)
+}
+
+func TestALiveViewEndsWhenNobodyLooksEvenWhileItPrints(t *testing.T) {
+	t.Parallel()
+	ended := make(chan struct{})
+	executor := ForPhones(slog.New(slog.DiscardHandler), func(_ context.Context, request nodelink.TerminalOpen) (node.LiveView, error) {
+		if request.Serial != "phone" {
+			return node.LiveView{}, nodelink.Errorf(nodelink.CodeInvalid, "which phone?")
+		}
+		return node.LiveView{
+			Path:      "/bin/sh",
+			Arguments: []string{"adb", "-c", "while :; do echo $TERM; sleep 0.05; done"},
+			Program:   "logcat",
+			Ended:     func() { close(ended) },
+		}, nil
+	})
+	t.Cleanup(executor.Close)
+	if executor.limits.alone != nodelink.LiveViewLifeAlone {
+		t.Fatalf("a live view waits for %s", executor.limits.alone)
+	}
+	executor.limits = limits{alone: time.Second, atPrompt: time.Second, look: 20 * time.Millisecond}
+	link := linkTo(t, executor.Handlers(nil))
+	stream, err := link.hub.Open(t.Context(), nodelink.MethodADBOpen, nodelink.TerminalOpen{Serial: "phone", Columns: 80, Rows: 24, KeepAs: uuid.NewString()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened := &kept{terminal: &terminal{t: t, stream: stream}}
+	opened.wantPlace()
+	opened.look(true)
+	opened.waitFor("xterm-256color")
+	if executor.Busy() == "" {
+		t.Fatal("the computer may sleep during a live view")
+	}
+	opened.look(false)
+	select {
+	case <-ended:
+	case <-time.After(patience):
+		t.Fatal("the live view goes on without a viewer")
+	}
 	executor.wantKept(t, 0)
 }

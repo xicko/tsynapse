@@ -32,7 +32,22 @@ disconnect)
   ;;
 shell)
   shift
+  if [ "$1" = -t ]; then
+    shift
+  fi
+  if [ $# = 0 ]; then
+    PATH="$tools:$PATH" exec sh
+  fi
   PATH="$tools:$PATH" exec sh -c "$*"
+  ;;
+logcat)
+  echo "$$" >"$FAKE_PHONE/logcat"
+  line=0
+  while :; do
+    line=$((line + 1))
+    echo "line $line."
+    sleep 0.05
+  done
   ;;
 *)
   echo "adb: unknown command $1" >&2

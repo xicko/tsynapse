@@ -17,10 +17,12 @@ import (
 )
 
 func executors(settings config.Node, output io.Writer, logger *slog.Logger) []node.Executor {
+	phones := adb.New(settings, logger)
+	phones.ShowLiveIn(terminal.ForPhones(logger, phones.LiveView))
 	return []node.Executor{
 		battery.New(settings, logger),
 		wake.New(settings, logger),
-		adb.New(settings, logger),
+		phones,
 		terminal.New(settings, logger),
 		agent.New(settings, logger),
 		files.New(settings, output, logger),

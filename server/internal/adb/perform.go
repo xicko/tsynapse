@@ -2,8 +2,11 @@ package adb
 
 import (
 	"context"
+	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -65,4 +68,20 @@ func (s *Service) isReadyOn(ctx context.Context, nodeID string, device target) b
 func (s *Service) hasLeft(ctx context.Context, device target) bool {
 	current, err := s.dependencies.Devices.Find(ctx, device.deviceID)
 	return err == nil && !current.Online
+}
+
+func problemIn(result nodelink.ADBResult, known map[int]error, otherwise string) error {
+	problem, isKnown := known[result.ExitCode]
+	switch {
+	case result.TimedOut:
+		return core.Problem(http.StatusGatewayTimeout, unfinished, "The phone did not finish in time, so nobody knows how much of it arrived.")
+	case result.ExitCode == 0:
+		return nil
+	case isLostBefore(result):
+		return errNotReady()
+	case isKnown:
+		return problem
+	default:
+		return huma.NewError(http.StatusBadGateway, otherwise)
+	}
 }

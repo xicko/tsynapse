@@ -16,4 +16,5 @@ type Terminal struct {
 	Owner     string
 	Directory string
 	CreatedAt time.Time
+	DeviceID  string
 }

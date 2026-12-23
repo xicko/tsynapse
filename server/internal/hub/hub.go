@@ -91,6 +91,9 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
 	notificationsService := notifications.New(dependencies)
+	dependencies.AppNames = notificationsService
+	adbService := adb.New(dependencies)
+	dependencies.Phones = adbService
 	terminalsService := terminals.New(dependencies)
 	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, filesService, notificationsService, terminalsService, backupsService})
 	backupsService.UseTrust(nodesService)
@@ -105,7 +108,7 @@ func (h *Hub) buildModules() []core.Module {
 		pushService,
 		devicesService,
 		nodesService,
-		adb.New(dependencies),
+		adbService,
 		notificationsService,
 		notes.New(dependencies),
 		jobs.New(dependencies),

@@ -573,6 +573,43 @@ func (q *Queries) MarkSenderTold(ctx context.Context, arg MarkSenderToldParams) 
 	return err
 }
 
+const nameApps = `-- name: NameApps :many
+SELECT asked.app_id::text AS app_id, coalesce(seen.app_name, app_icons.app_name, '')::text AS app_name
+FROM unnest($1::text[]) AS asked (app_id)
+LEFT JOIN app_icons ON app_icons.app_id = asked.app_id
+LEFT JOIN LATERAL (
+    SELECT notifications.app_name FROM notifications
+    WHERE lower(notifications.app_id) = lower(asked.app_id) AND notifications.app_name <> ''
+    ORDER BY notifications.id DESC
+    LIMIT 1
+) AS seen ON true
+`
+
+type NameAppsRow struct {
+	AppID   string
+	AppName string
+}
+
+func (q *Queries) NameApps(ctx context.Context, appIds []string) ([]NameAppsRow, error) {
+	rows, err := q.db.Query(ctx, nameApps, appIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NameAppsRow{}
+	for rows.Next() {
+		var i NameAppsRow
+		if err := rows.Scan(&i.AppID, &i.AppName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const openMirrorQueue = `-- name: OpenMirrorQueue :one
 INSERT INTO mirror_queues (device_id, queue_id, last_received_at)
 VALUES ($1, $2, $3)

@@ -26,6 +26,7 @@ const (
 	MethodAgentApproval = "agent.approval"
 	MethodAgentSync     = "agent.sync"
 	MethodTerminalSync  = "terminal.sync"
+	MethodADBSync       = "adb.sync"
 
 	MethodFilesWaiting   = "files.waiting"
 	MethodFilesDelivered = "files.delivered"
@@ -41,6 +42,9 @@ const (
 	MethodADBDevices    = "adb.devices"
 	MethodADBConnect    = "adb.connect"
 	MethodADBRun        = "adb.run"
+	MethodADBOpen       = "adb.open"
+	MethodADBJoin       = "adb.join"
+	MethodADBClose      = "adb.close"
 	MethodTerminalOpen  = "terminal.open"
 	MethodTerminalJoin  = "terminal.join"
 	MethodTerminalClose = "terminal.close"
@@ -190,6 +194,7 @@ type ADBResult struct {
 }
 
 type TerminalOpen struct {
+	Serial    string   `json:"serial,omitempty"`
 	Command   []string `json:"command,omitempty"`
 	Directory string   `json:"directory,omitempty"`
 	Columns   uint16   `json:"columns"`

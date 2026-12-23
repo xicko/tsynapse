@@ -80,16 +80,22 @@
         ],
         "type": "object"
       },
-      "ActivityInputBody": {
+      "ActOnAppInputBody": {
         "additionalProperties": false,
         "properties": {
-          "inUse": {
-            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute",
-            "type": "boolean"
+          "action": {
+            "description": "info opens the page of the app in the settings of the phone",
+            "enum": [
+              "open",
+              "stop",
+              "info",
+              "uninstall"
+            ],
+            "type": "string"
           }
         },
         "required": [
-          "inUse"
+          "action"
         ],
         "type": "object"
       },
@@ -1022,6 +1028,42 @@
           "online",
           "current",
           "config"
+        ],
+        "type": "object"
+      },
+      "DeviceApp": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Known when the app sent a notification to this hub before",
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "system": {
+            "description": "It came with the phone and cannot be uninstalled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "package"
+        ],
+        "type": "object"
+      },
+      "DeviceAppList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The app that was used last comes first",
+            "items": {
+              "$ref": "#/components/schemas/DeviceApp"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -2651,6 +2693,17 @@
       "OpenTerminalInputBody": {
         "additionalProperties": false,
         "properties": {
+          "arguments": {
+            "description": "What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "columns": {
             "default": 80,
             "format": "int32",
@@ -2658,13 +2711,19 @@
             "minimum": 1,
             "type": "integer"
           },
+          "deviceId": {
+            "description": "The Android phone to show live over ADB. The hub picks the computer",
+            "maxLength": 64,
+            "type": "string"
+          },
           "directory": {
+            "description": "Only with nodeId",
             "maxLength": 1000,
             "type": "string"
           },
           "nodeId": {
+            "description": "The computer whose shell to open. Either this or deviceId is needed",
             "maxLength": 64,
-            "minLength": 1,
             "type": "string"
           },
           "rows": {
@@ -2675,9 +2734,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "nodeId"
-        ],
         "type": "object"
       },
       "PageAgentApproval": {
@@ -3350,6 +3406,10 @@
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "deviceId": {
+            "description": "The phone that is shown live over ADB. nodeId is the computer that reaches it",
             "type": "string"
           },
           "directory": {
@@ -5084,6 +5144,103 @@
           }
         },
         "summary": "Unlock an Android device",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
+    "/devices/{deviceId}/apps": {
+      "get": {
+        "operationId": "list-device-apps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAppList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the apps on an Android device",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
+    "/devices/{deviceId}/apps/{package}/actions": {
+      "post": {
+        "operationId": "act-on-device-app",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "package",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*([.][A-Za-z0-9_]+)+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActOnAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open, stop, show or uninstall an app",
         "tags": [
           "adb"
         ]
@@ -7989,7 +8146,7 @@
             "description": "Error"
           }
         },
-        "summary": "Open a terminal on a node",
+        "summary": "Open a terminal on a node, or show a phone live",
         "tags": [
           "terminals"
         ]

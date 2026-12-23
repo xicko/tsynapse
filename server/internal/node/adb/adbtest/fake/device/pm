@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$1" in
+list) cat "$FAKE_PHONE/installed" ;;
+path) grep -qx "package:$2" "$FAKE_PHONE/installed" && echo "package:/data/app/$2/base.apk" ;;
+uninstall)
+  echo "pm uninstall $2" >>"$FAKE_PHONE/started"
+  cat "$FAKE_PHONE/uninstall"
+  ;;
+esac

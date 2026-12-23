@@ -71,6 +71,10 @@ func (s *session) describe() Terminal {
 	return described
 }
 
+func (s *session) isAt(nodeID string, by way) bool {
+	return s.terminal.NodeID == nodeID && s.terminal.place().way() == by
+}
+
 func (s *session) isAway() bool {
 	return !s.awaySince.IsZero()
 }

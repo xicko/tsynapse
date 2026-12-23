@@ -41,6 +41,8 @@ type Dependencies struct {
 	Settings Settings
 	Audit    Audit
 	Backups  Backups
+	Phones   Phones
+	AppNames AppNames
 	Logger   *slog.Logger
 	Now      func() time.Time
 }
@@ -97,6 +99,20 @@ type Devices interface {
 	List(ctx context.Context) ([]Device, error)
 	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
 	ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error
+}
+
+type LivePhone struct {
+	NodeID  string
+	Serial  string
+	Command string
+}
+
+type Phones interface {
+	ReadyForLive(ctx context.Context, deviceID string, arguments []string) (LivePhone, error)
+}
+
+type AppNames interface {
+	NamesOf(ctx context.Context, appIDs []string) (map[string]string, error)
 }
 
 type Message struct {

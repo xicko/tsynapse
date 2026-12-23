@@ -11,6 +11,7 @@ const (
 
 	TerminalLifeAlone     = 24 * time.Hour
 	TerminalLifeAtAPrompt = time.Hour
+	LiveViewLifeAlone     = time.Hour
 
 	LongestAnswer = 24 * time.Hour
 )

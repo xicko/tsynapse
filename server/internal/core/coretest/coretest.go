@@ -39,6 +39,8 @@ type Fixture struct {
 	Settings     *Settings
 	Audit        *Audit
 	Backups      *Backups
+	Phones       *Phones
+	AppNames     AppNames
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -51,6 +53,8 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour, QuietWhileInUse: true}},
 		Audit:    &Audit{},
 		Backups:  &Backups{},
+		Phones:   &Phones{},
+		AppNames: AppNames{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -62,6 +66,8 @@ func New(database *pgxpool.Pool) *Fixture {
 		Settings: fixture.Settings,
 		Audit:    fixture.Audit,
 		Backups:  fixture.Backups,
+		Phones:   fixture.Phones,
+		AppNames: fixture.AppNames,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}
@@ -93,6 +99,26 @@ func WantStatus(t *testing.T, got, want int) {
 	if got != want {
 		t.Fatalf("status = %d %s, want %d %s", got, http.StatusText(got), want, http.StatusText(want))
 	}
+}
+
+type Phones struct {
+	Ready core.LivePhone
+	Err   error
+}
+
+func (p *Phones) ReadyForLive(_ context.Context, _ string, arguments []string) (core.LivePhone, error) {
+	ready := p.Ready
+	ready.Command = "shell"
+	if len(arguments) > 0 {
+		ready.Command = arguments[0]
+	}
+	return ready, p.Err
+}
+
+type AppNames map[string]string
+
+func (n AppNames) NamesOf(context.Context, []string) (map[string]string, error) {
+	return n, nil
 }
 
 type Tailnet struct {

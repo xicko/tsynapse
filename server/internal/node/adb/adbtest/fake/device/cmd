@@ -1,0 +1,2 @@
+#!/bin/sh
+[ "$1 $2" = "package query-activities" ] && cat "$FAKE_PHONE/launcher"

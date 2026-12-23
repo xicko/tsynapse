@@ -22,21 +22,26 @@ const (
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodTerminalSync: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			var report nodelink.TerminalSync
-			if err := json.Unmarshal(body, &report); err != nil {
-				return nil, nodelink.Errorf(nodelink.CodeInvalid, "the list of terminals is not valid")
-			}
-			if err := s.restored(ctx); err != nil {
-				s.dependencies.Logger.Error("compare the terminals of a node", "node", nodeID, "error", err)
-				return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the hub does not know its terminals yet")
-			}
-			return s.compare(nodeID, report)
-		},
+		nodelink.MethodTerminalSync: s.compareWith(nodeID, toComputers),
+		nodelink.MethodADBSync:      s.compareWith(nodeID, toPhones),
 	}
 }
 
-func (s *Service) compare(nodeID string, report nodelink.TerminalSync) (nodelink.TerminalSyncResult, error) {
+func (s *Service) compareWith(nodeID string, by way) nodelink.Handler {
+	return func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+		var report nodelink.TerminalSync
+		if err := json.Unmarshal(body, &report); err != nil {
+			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the list of terminals is not valid")
+		}
+		if err := s.restored(ctx); err != nil {
+			s.dependencies.Logger.Error("compare the terminals of a node", "node", nodeID, "error", err)
+			return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the hub does not know its terminals yet")
+		}
+		return s.compare(nodeID, by, report)
+	}
+}
+
+func (s *Service) compare(nodeID string, by way, report nodelink.TerminalSync) (nodelink.TerminalSyncResult, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	result := nodelink.TerminalSyncResult{Close: []string{}}
@@ -45,12 +50,12 @@ func (s *Service) compare(nodeID string, report nodelink.TerminalSync) (nodelink
 	}
 	for _, id := range report.Terminals {
 		known := s.sessions[id]
-		if s.opening[id] != nodeID && (known == nil || known.terminal.NodeID != nodeID) {
+		if s.opening[id] != nodeID && (known == nil || !known.isAt(nodeID, by)) {
 			result.Close = append(result.Close, id)
 		}
 	}
 	for _, known := range s.sessions {
-		if known.terminal.NodeID == nodeID {
+		if known.isAt(nodeID, by) {
 			notify(known.woken)
 		}
 	}
@@ -58,7 +63,7 @@ func (s *Service) compare(nodeID string, report nodelink.TerminalSync) (nodelink
 }
 
 func (s *Service) NodeChanged(ctx context.Context, nodeID string, used []nodelink.Capability) {
-	if slices.Contains(used, nodelink.CapabilityTerminal) {
+	if slices.Contains(used, toComputers.capability) && slices.Contains(used, toPhones.capability) {
 		return
 	}
 	if err := s.restored(ctx); err != nil {
@@ -68,7 +73,7 @@ func (s *Service) NodeChanged(ctx context.Context, nodeID string, used []nodelin
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	for _, unused := range s.sessions {
-		if unused.terminal.NodeID == nodeID {
+		if unused.terminal.NodeID == nodeID && !slices.Contains(used, unused.terminal.place().way().capability) {
 			unused.stop(errNotUsed)
 		}
 	}
@@ -107,7 +112,7 @@ func (s *Service) restore(row store.Terminal) {
 		return
 	}
 	now := s.dependencies.Now()
-	left := newSession(Terminal{ID: id, NodeID: row.NodeID, Directory: row.Directory, CreatedAt: row.CreatedAt.UTC()}, row.Owner, true, now)
+	left := newSession(Terminal{ID: id, NodeID: row.NodeID, DeviceID: row.DeviceID, Directory: row.Directory, CreatedAt: row.CreatedAt.UTC()}, row.Owner, true, now)
 	left.awaySince = now
 	s.sessions[id] = left
 	s.held[row.Owner]++
@@ -124,6 +129,7 @@ func (s *Service) keep(ctx context.Context, opened *session) error {
 	err = s.queries.KeepTerminal(ctx, store.KeepTerminalParams{
 		ID:        id,
 		NodeID:    opened.terminal.NodeID,
+		DeviceID:  opened.terminal.DeviceID,
 		Owner:     opened.owner,
 		Directory: opened.terminal.Directory,
 		CreatedAt: opened.terminal.CreatedAt,
@@ -134,7 +140,7 @@ func (s *Service) keep(ctx context.Context, opened *session) error {
 	return nil
 }
 
-func (s *Service) closeOnNode(nodeID, terminalID string) {
+func (s *Service) closeOnNode(at place, terminalID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), closeTimeout)
 	defer cancel()
 	if id, err := uuid.Parse(terminalID); err == nil {
@@ -142,9 +148,9 @@ func (s *Service) closeOnNode(nodeID, terminalID string) {
 			s.dependencies.Logger.Error("forget a terminal", "terminal", terminalID, "error", err)
 		}
 	}
-	err := s.dependencies.Nodes.Call(ctx, nodeID, nodelink.MethodTerminalClose, nodelink.TerminalClose{TerminalID: terminalID}, nil)
+	err := s.dependencies.Nodes.Call(ctx, at.nodeID, at.way().close, nodelink.TerminalClose{TerminalID: terminalID}, nil)
 	if err != nil && !errors.Is(err, nodelink.ErrDisconnected) && !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		s.dependencies.Logger.Info("a node closes a terminal with its next link", "node", nodeID, "terminal", terminalID, "reason", err)
+		s.dependencies.Logger.Info("a node closes a terminal with its next link", "node", at.nodeID, "terminal", terminalID, "reason", err)
 	}
 }
 
@@ -193,7 +199,7 @@ func (s *Service) reconnect(opened *session) (*line, error) {
 
 func (s *Service) takeUp(opened *session) (*line, error) {
 	after, watched := opened.position()
-	stream, err := s.dependencies.Nodes.Open(opened.running, opened.terminal.NodeID, nodelink.MethodTerminalJoin, nodelink.TerminalJoin{
+	stream, err := s.dependencies.Nodes.Open(opened.running, opened.terminal.NodeID, opened.terminal.place().way().join, nodelink.TerminalJoin{
 		TerminalID: opened.terminal.ID,
 		After:      after,
 		Watched:    watched,

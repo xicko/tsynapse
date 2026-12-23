@@ -18,13 +18,19 @@ const (
 )
 
 var (
-	errClosed     = gone("it was closed")
-	errLeftAlone  = gone("nobody looked at it for too long")
-	errNotTrusted = gone("the hub does not use terminals on this computer")
-	errOlderHub   = gone("this hub is older and cannot take it up again")
-	errTurnedOff  = gone("terminals were turned off on this computer")
-	errShutDown   = gone("the node on this computer was shut down")
+	errClosed    = gone("it was closed")
+	errLeftAlone = gone("nobody looked at it for too long")
+	errOlderHub  = gone("this hub is older and cannot take it up again")
+	errShutDown  = gone("the node on this computer was shut down")
 )
+
+func (k kind) errNotTrusted() error {
+	return gone(fmt.Sprintf("the hub does not use %s on this computer", k.feature))
+}
+
+func (k kind) errTurnedOff() error {
+	return gone(fmt.Sprintf("this computer no longer offers %s", k.feature))
+}
 
 func gone(reason string) error {
 	return nodelink.Errorf(nodelink.CodeNotFound, "the terminal ended, because %s", reason)
@@ -35,7 +41,7 @@ func (e *Executor) keep(ctx context.Context, opened *session) error {
 	defer e.mutex.Unlock()
 	switch {
 	case e.closed:
-		return nodelink.Errorf(nodelink.CodeUnavailable, "terminals are being turned off on this computer")
+		return nodelink.Errorf(nodelink.CodeUnavailable, "this computer stops offering %s", e.kind.feature)
 	case ctx.Err() != nil:
 		return context.Cause(ctx)
 	case e.kept[opened.id] != nil:
@@ -118,7 +124,7 @@ func (e *Executor) endAll(reason error) {
 }
 
 func (e *Executor) TurnOff() {
-	e.endAll(errTurnedOff)
+	e.endAll(e.kind.errTurnedOff())
 }
 
 func (e *Executor) Close() {
@@ -129,7 +135,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	unwanted, err := e.compare(ctx, hub)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeForbidden):
-		e.endUnwanted(errNotTrusted, e.of(hub))
+		e.endUnwanted(e.kind.errNotTrusted(), e.of(hub))
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		e.endUnwanted(errOlderHub, e.of(hub))
 	case err == nil:
@@ -171,7 +177,7 @@ func (e *Executor) ask(ctx context.Context, hub node.Caller, report nodelink.Ter
 	ctx, cancel := context.WithTimeout(ctx, syncTimeout)
 	defer cancel()
 	var result nodelink.TerminalSyncResult
-	if err := hub.Call(ctx, nodelink.MethodTerminalSync, report, &result); err != nil {
+	if err := hub.Call(ctx, e.kind.sync, report, &result); err != nil {
 		return result, fmt.Errorf("compare the open terminals: %w", err)
 	}
 	return result, nil

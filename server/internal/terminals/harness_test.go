@@ -86,7 +86,7 @@ func (r *rig) startHub() {
 		}
 		linked := chi.URLParam(request, "nodeId")
 		peer := nodelink.NewPeer(connection, "h", service.LinkHandlers(linked), slog.New(slog.DiscardHandler))
-		link := registry.Add(linked, []nodelink.Capability{nodelink.CapabilityTerminal}, peer)
+		link := registry.Add(linked, []nodelink.Capability{nodelink.CapabilityTerminal, nodelink.CapabilityADB}, peer)
 		defer registry.Remove(link)
 		_ = peer.Run(request.Context())
 	})

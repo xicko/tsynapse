@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type Executor struct {
 	controls slots
 
 	connections openConnections
+	live        LiveViews
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -59,12 +61,16 @@ func (e *Executor) Check(ctx context.Context) error {
 	return e.Available(ctx)
 }
 
-func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{
+func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
+	handlers := map[string]nodelink.Handler{
 		nodelink.MethodADBDevices: e.devices,
 		nodelink.MethodADBConnect: e.connect,
 		nodelink.MethodADBRun:     e.run,
 	}
+	if e.live != nil {
+		maps.Copy(handlers, e.live.Handlers(hub))
+	}
+	return handlers
 }
 
 func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -72,11 +78,8 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.St
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, errInvalidRequest
 	}
-	if request.Serial == "" || strings.HasPrefix(request.Serial, "-") || strings.ContainsRune(request.Serial, 0) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the serial is not valid")
-	}
-	if _, err := policy.Check(request.Arguments); err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "%s", err)
+	if err := checkCommand(request.Serial, request.Arguments); err != nil {
+		return nil, err
 	}
 	if request.TimeoutMS < 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the timeout is negative")
@@ -85,6 +88,16 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.St
 	e.connections.use(request.Serial)
 	defer e.connections.use(request.Serial)
 	return e.command(ctx, timeoutFor(request.TimeoutMS), request.Input, arguments...)
+}
+
+func checkCommand(serial string, arguments []string) error {
+	if serial == "" || strings.HasPrefix(serial, "-") || strings.ContainsRune(serial, 0) {
+		return nodelink.Errorf(nodelink.CodeInvalid, "the serial is not valid")
+	}
+	if _, err := policy.Check(arguments); err != nil {
+		return nodelink.Errorf(nodelink.CodeInvalid, "%s", err)
+	}
+	return nil
 }
 
 func timeoutFor(milliseconds int64) time.Duration {

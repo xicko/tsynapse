@@ -1,0 +1,95 @@
+//go:build unix
+
+package adb
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func TestWhatALiveViewRuns(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.List(phoneSerial + " device")
+	executor := newExecutor(phone.Path)
+	for name, test := range map[string]struct {
+		command []string
+		runs    []string
+		program string
+	}{
+		"nothing":            {nil, []string{"shell"}, ""},
+		"the shell":          {[]string{"shell"}, []string{"shell"}, ""},
+		"the log":            {[]string{"logcat", "-v", "time"}, []string{"logcat", "-v", "time"}, "logcat"},
+		"a program":          {[]string{"shell", "top"}, []string{"shell", "-t", "top"}, "top"},
+		"one line":           {[]string{"shell", "top -d 1"}, []string{"shell", "-t", "top -d 1"}, "top"},
+		"options are kept":   {[]string{"shell", "-T", "top"}, []string{"shell", "-T", "top"}, "top"},
+		"an unusual command": {[]string{"shell", "PASS=1 run"}, []string{"shell", "-t", "PASS=1 run"}, unknownProgram},
+	} {
+		view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial, Command: test.command})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		view.Ended()
+		if want := slices.Concat([]string{phone.Path, "-s", phoneSerial}, test.runs); !slices.Equal(view.Arguments, want) || view.Path != phone.Path {
+			t.Errorf("%s runs %q, want %q", name, view.Arguments, want)
+		}
+		if view.Program != test.program {
+			t.Errorf("%s is called %q, want %q", name, view.Program, test.program)
+		}
+	}
+}
+
+func TestALiveViewThatIsRefused(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.List(phoneSerial+" offline", "100.64.0.8:5555 device")
+	executor := newExecutor(phone.Path)
+	for name, test := range map[string]struct {
+		request nodelink.TerminalOpen
+		code    nodelink.Code
+	}{
+		"no phone":               {nodelink.TerminalOpen{Command: []string{"logcat"}}, nodelink.CodeInvalid},
+		"an option as the phone": {nodelink.TerminalOpen{Serial: "-a", Command: []string{"logcat"}}, nodelink.CodeInvalid},
+		"the computer itself":    {nodelink.TerminalOpen{Serial: phoneSerial, Command: []string{"kill-server"}}, nodelink.CodeInvalid},
+		"files of the computer":  {nodelink.TerminalOpen{Serial: phoneSerial, Command: []string{"push", "/etc/hosts", "/sdcard"}}, nodelink.CodeInvalid},
+		"a phone that is away":   {nodelink.TerminalOpen{Serial: phoneSerial}, nodelink.CodeUnavailable},
+		"an unknown phone":       {nodelink.TerminalOpen{Serial: "100.64.0.9:5555"}, nodelink.CodeUnavailable},
+	} {
+		if _, err := executor.LiveView(t.Context(), test.request); !nodelink.HasCode(err, test.code) {
+			t.Errorf("%s: error = %v, want %s", name, err, test.code)
+		}
+	}
+}
+
+func TestAConnectionStaysOpenWhileItIsShownLive(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.AnswerConnect("connected to " + phoneSerial)
+	phone.ListAfterConnect(phoneSerial + " device")
+	executor := newExecutor(phone.Path)
+	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
+		t.Fatal(err)
+	}
+	view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial, Command: []string{"logcat"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	executor.letTimePass(2 * idleLimit)
+	executor.closeIdle(t.Context())
+	if disconnects(phone) != 0 {
+		t.Fatal("the connection was closed under a live view")
+	}
+	view.Ended()
+	executor.closeIdle(t.Context())
+	if disconnects(phone) != 0 {
+		t.Fatal("the end of a live view did not count as use")
+	}
+	executor.letTimePass(idleLimit)
+	executor.closeIdle(t.Context())
+	if disconnects(phone) != 1 {
+		t.Fatal("the connection stayed open after the live view")
+	}
+}

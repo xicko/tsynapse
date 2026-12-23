@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
@@ -34,6 +37,7 @@ echo child=$!
 type computer struct {
 	*rig
 	executor *terminal.Executor
+	phones   *adb.Executor
 }
 
 func newComputer(t *testing.T, script string) *computer {
@@ -55,17 +59,21 @@ func newComputer(t *testing.T, script string) *computer {
 
 func (c *computer) link() {
 	c.t.Helper()
-	c.linkNode(c.executor.Handlers(nil))
+	handlers := c.executor.Handlers(nil)
+	if c.phones != nil {
+		maps.Copy(handlers, c.phones.Handlers(nil))
+	}
+	c.linkNode(handlers)
 	linked := c.node.peer
 	ctx, cancel := context.WithCancel(context.Background())
-	finished := make(chan struct{})
-	go func() {
-		defer close(finished)
-		_ = c.executor.Run(ctx, linked)
-	}()
+	var running sync.WaitGroup
+	running.Go(func() { _ = c.executor.Run(ctx, linked) })
+	if c.phones != nil {
+		running.Go(func() { _ = c.phones.Run(ctx, linked) })
+	}
 	c.t.Cleanup(func() {
 		cancel()
-		<-finished
+		running.Wait()
 	})
 }
 

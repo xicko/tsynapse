@@ -226,3 +226,14 @@ ON CONFLICT (app_id) DO UPDATE
 SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
     icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
     recheck_at = excluded.recheck_at;
+
+-- name: NameApps :many
+SELECT asked.app_id::text AS app_id, coalesce(seen.app_name, app_icons.app_name, '')::text AS app_name
+FROM unnest(sqlc.arg('app_ids')::text[]) AS asked (app_id)
+LEFT JOIN app_icons ON app_icons.app_id = asked.app_id
+LEFT JOIN LATERAL (
+    SELECT notifications.app_name FROM notifications
+    WHERE lower(notifications.app_id) = lower(asked.app_id) AND notifications.app_name <> ''
+    ORDER BY notifications.id DESC
+    LIMIT 1
+) AS seen ON true;

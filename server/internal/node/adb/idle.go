@@ -16,6 +16,7 @@ const (
 type openConnections struct {
 	mutex sync.Mutex
 	used  map[string]time.Time
+	held  map[string]int
 }
 
 func (o *openConnections) opened(serial string) {
@@ -35,12 +36,30 @@ func (o *openConnections) use(serial string) {
 	}
 }
 
+func (o *openConnections) hold(serial string) (release func()) {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	if o.held == nil {
+		o.held = map[string]int{}
+	}
+	o.held[serial]++
+	return sync.OnceFunc(func() {
+		o.use(serial)
+		o.mutex.Lock()
+		defer o.mutex.Unlock()
+		o.held[serial]--
+		if o.held[serial] == 0 {
+			delete(o.held, serial)
+		}
+	})
+}
+
 func (o *openConnections) takeIdle() []string {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	var idle []string
 	for serial, used := range o.used {
-		if time.Since(used) >= idleLimit {
+		if o.held[serial] == 0 && time.Since(used) >= idleLimit {
 			idle = append(idle, serial)
 			delete(o.used, serial)
 		}
@@ -48,7 +67,12 @@ func (o *openConnections) takeIdle() []string {
 	return idle
 }
 
-func (e *Executor) Run(ctx context.Context, _ node.Caller) error {
+func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	var running sync.WaitGroup
+	defer running.Wait()
+	if e.live != nil {
+		running.Go(func() { _ = e.live.Run(ctx, hub) })
+	}
 	ticker := time.NewTicker(idleInterval)
 	defer ticker.Stop()
 	for {

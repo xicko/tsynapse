@@ -73,6 +73,28 @@ func (p *Phone) FailKeyguard() {
 	p.write("keyguard-failure", "")
 }
 
+func (p *Phone) Install(launcher, installed, usage []string) {
+	p.t.Helper()
+	p.write("launcher", strings.Join(launcher, "\n")+"\n")
+	p.write("installed", strings.Join(installed, "\n")+"\n")
+	p.write("usage", strings.Join(usage, "\n")+"\n")
+}
+
+func (p *Phone) AnswerUninstall(output string) {
+	p.t.Helper()
+	p.write("uninstall", output+"\n")
+}
+
+func (p *Phone) FailStart() {
+	p.t.Helper()
+	p.write("start-failure", "")
+}
+
+func (p *Phone) Started() []string {
+	p.t.Helper()
+	return p.lines("started")
+}
+
 func (p *Phone) HoldLists() {
 	p.t.Helper()
 	p.write("held-lists", "")

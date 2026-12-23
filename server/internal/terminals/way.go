@@ -1,0 +1,97 @@
+package terminals
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	liveAction      = "adb.live."
+	closeLiveAction = "adb.live.close"
+	olderNode       = "adb:older-node"
+)
+
+type way struct {
+	capability nodelink.Capability
+	open       string
+	join       string
+	close      string
+}
+
+var (
+	toComputers = way{
+		capability: nodelink.CapabilityTerminal,
+		open:       nodelink.MethodTerminalOpen,
+		join:       nodelink.MethodTerminalJoin,
+		close:      nodelink.MethodTerminalClose,
+	}
+	toPhones = way{
+		capability: nodelink.CapabilityADB,
+		open:       nodelink.MethodADBOpen,
+		join:       nodelink.MethodADBJoin,
+		close:      nodelink.MethodADBClose,
+	}
+)
+
+type place struct {
+	nodeID   string
+	deviceID string
+}
+
+func (t Terminal) place() place {
+	return place{nodeID: t.NodeID, deviceID: t.DeviceID}
+}
+
+func (p place) way() way {
+	if p.deviceID != "" {
+		return toPhones
+	}
+	return toComputers
+}
+
+func (p place) audited() (closing, target string) {
+	if p.deviceID != "" {
+		return closeLiveAction, p.deviceID
+	}
+	return closeAction, p.nodeID
+}
+
+type wish struct {
+	place
+	action  string
+	request nodelink.TerminalOpen
+}
+
+func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, error) {
+	wanted := wish{
+		place:   place{nodeID: input.Body.NodeID},
+		action:  openAction,
+		request: nodelink.TerminalOpen{Directory: input.Body.Directory, Columns: input.Body.Columns, Rows: input.Body.Rows},
+	}
+	if input.Body.DeviceID == "" {
+		return wanted, nil
+	}
+	phone, err := s.dependencies.Phones.ReadyForLive(ctx, input.Body.DeviceID, input.Body.Arguments)
+	if err != nil {
+		return wish{}, err
+	}
+	wanted.place = place{nodeID: phone.NodeID, deviceID: input.Body.DeviceID}
+	wanted.action = liveAction + phone.Command
+	wanted.request.Serial, wanted.request.Command = phone.Serial, input.Body.Arguments
+	return wanted, nil
+}
+
+func (s *Service) explain(ctx context.Context, at place, err error) error {
+	if at.deviceID == "" || !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		return core.NodeError(err)
+	}
+	name := at.nodeID
+	if node, findErr := s.dependencies.Devices.Find(ctx, at.nodeID); findErr == nil {
+		name = node.DisplayName()
+	}
+	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("%s runs an older version of tsyn, which cannot show a phone live. Update it.", name))
+}

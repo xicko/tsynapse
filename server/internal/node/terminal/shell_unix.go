@@ -43,19 +43,21 @@ func loginArguments(shell string) []string {
 }
 
 func environment(inherited []string, owner *user.User, shell, directory string) []string {
-	variables := withoutNodeSettings(inherited)
-	if !choosesCharacters(variables) {
-		variables = append(variables, "LANG="+defaultLanguage())
-	}
-	return append(variables,
-		"TERM=xterm-256color",
-		"COLORTERM=truecolor",
+	return append(forScreens(inherited),
 		"HOME="+owner.HomeDir,
 		"USER="+owner.Username,
 		"LOGNAME="+owner.Username,
 		"SHELL="+shell,
 		"PWD="+directory,
 	)
+}
+
+func forScreens(inherited []string) []string {
+	variables := withoutNodeSettings(inherited)
+	if !choosesCharacters(variables) {
+		variables = append(variables, "LANG="+defaultLanguage())
+	}
+	return append(variables, "TERM=xterm-256color", "COLORTERM=truecolor")
 }
 
 func choosesCharacters(variables []string) bool {
