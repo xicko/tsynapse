@@ -7,7 +7,7 @@ import { useThemeStore } from '@/theme/theme-store';
 import type { DesktopShell } from './desktop-shell';
 import { useDesktopStore } from './desktop-store';
 import { findShell } from './shell';
-import { useKeepTypedText } from './typed-text';
+import { useKeepUnfinishedWork } from './unfinished-work';
 
 function report(error: unknown) {
   const message = error instanceof Error ? error.message : 'Try to open the app again.';
@@ -17,7 +17,7 @@ function report(error: unknown) {
 function ShellLink({ shell }: { readonly shell: DesktopShell }) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const theme = useThemeStore((state) => state.theme);
-  useKeepTypedText();
+  useKeepUnfinishedWork();
 
   useEffect(() => {
     shell.watch((state) => useDesktopStore.setState({ state })).catch(report);

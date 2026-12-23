@@ -1,0 +1,94 @@
+import { renderHook } from '@testing-library/react-native';
+import { Platform } from 'react-native';
+
+import { chosenFrom, dropUnknownSources } from '@/features/files/on-device/sources.web';
+import { browserFile } from '@/features/files/testing/browser-file';
+import { contentOf } from '@/features/files/testing/content';
+import {
+  onlyTransfer,
+  phaseOf,
+  settle,
+  startEngine,
+  stopEngines,
+  until,
+} from '@/features/files/testing/engine-harness';
+import { FakeFiles } from '@/features/files/testing/fake-files';
+import { installFakeHub } from '@/testing/fake-hub';
+
+import { useKeepUnfinishedWork } from './unfinished-work';
+
+jest.mock('@/features/files/on-device/downloads', () =>
+  jest.requireActual<object>('@/features/files/on-device/downloads.web'),
+);
+jest.mock('@/features/files/on-device/sources', () =>
+  jest.requireActual<object>('@/features/files/on-device/sources.web'),
+);
+
+const hub = installFakeHub();
+const before = { window: globalThis.window, document: globalThis.document };
+let page: EventTarget;
+
+const mayClose = () => page.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+const showField = (value: string) => {
+  const field = { value, readOnly: false };
+  globalThis.document = { querySelectorAll: () => [field] } as unknown as Document;
+};
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.replaceProperty(Platform, 'OS', 'web');
+  page = new EventTarget();
+  Object.assign(globalThis, { window: page });
+  showField('');
+});
+
+afterEach(() => {
+  stopEngines();
+  Object.assign(globalThis, before);
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+test('typed text keeps the page open', () => {
+  const { unmount } = renderHook(useKeepUnfinishedWork);
+  expect(mayClose()).toBe(true);
+  showField('half a note');
+  expect(mayClose()).toBe(false);
+  unmount();
+  expect(mayClose()).toBe(true);
+});
+
+test('a paused upload keeps the page open, because only the page has its file', async () => {
+  const files = new FakeFiles(hub);
+  files.uploadLimit = 10_000;
+  files.beforeAppend = () => new Promise(() => undefined);
+  const { unmount } = renderHook(useKeepUnfinishedWork);
+  const { engine } = startEngine(hub);
+  await engine.upload(chosenFrom(browserFile('holiday.mp4', contentOf(50_000))));
+  await until(() => files.chunks.length === 1);
+  const { id } = onlyTransfer(engine).record;
+  engine.pause(id);
+  await settle(100);
+  expect(phaseOf(engine)).toBe('paused');
+  expect(mayClose()).toBe(false);
+
+  files.beforeAppend = () => undefined;
+  engine.resume(id);
+  await until(() => phaseOf(engine) === 'none');
+  expect(mayClose()).toBe(true);
+  unmount();
+});
+
+test('an upload whose file is gone does not keep the page open', async () => {
+  const files = new FakeFiles(hub);
+  files.beforeAppend = () => new Promise(() => undefined);
+  const { unmount } = renderHook(useKeepUnfinishedWork);
+  const { engine } = startEngine(hub);
+  await engine.upload(chosenFrom(browserFile('holiday.mp4', contentOf(50_000))));
+  await until(() => files.chunks.length === 1);
+  engine.pause(onlyTransfer(engine).record.id);
+  dropUnknownSources(new Set());
+  expect(phaseOf(engine)).toBe('paused');
+  expect(mayClose()).toBe(true);
+  unmount();
+});

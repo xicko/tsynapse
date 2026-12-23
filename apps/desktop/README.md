@@ -38,7 +38,7 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 
 ## How it behaves
 
-- **Window.** Closing it hides it, and the app stays in the tray. After 10 minutes the page is closed as well to free its memory, and the next click opens it where it was. Typed text, an upload and a download keep it open. The output in the Shell tab, filters and the scroll position do not. When the tray icon is hidden, closing quits on Windows and Linux, because nothing would bring the window back. macOS has the Dock. In full screen on a Mac the first close only leaves full screen. Size and position are kept.
+- **Window.** Closing it hides it, and the app stays in the tray. After 10 minutes the page is closed as well to free its memory, and the next click opens it where it was. Typed text, a running download and an upload that is not finished keep it open. The output in the Shell tab, filters and the scroll position do not. When the tray icon is hidden, closing quits on Windows and Linux, because nothing would bring the window back. macOS has the Dock. In full screen on a Mac the first close only leaves full screen. Size and position are kept.
 - **One instance.** Starting the app again shows the window that is there.
 - **Start at login** is off until it is switched on. It starts without a window and without a page.
 - **Links** to other addresses open in the browser. The window only ever shows the app.
