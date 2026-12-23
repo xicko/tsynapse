@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -112,13 +113,16 @@ func TestAnIntroductionIsForOneFileOnce(t *testing.T) {
 func TestAFinishedFileIsNotStoredTwice(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.patience.answered = 20 * time.Millisecond
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	sent.wantAppended(sent.append(0, content), 100, "complete")
 	sent.wantAppended(sent.append(100, nil), 100, "complete")
 	sent.want(sent.ask(http.MethodDelete), http.StatusConflict)
+	sent = h.introduce(described("a.txt", content))
+	h.setPatience(func(patience *patience) { patience.answered = time.Millisecond })
+	sent.wantAppended(sent.append(100, nil), 100, "complete")
 	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	h.setPatience(func(patience *patience) { patience.answered = time.Minute })
 
 	again := h.introduce(described("a.txt", content))
 	if got := again.received(); got != 100 {
@@ -196,14 +200,15 @@ func TestAPageOfTheHubMayAsk(t *testing.T) {
 func TestTheListenerIsOpenOnlyWhileAFileIsExpected(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.patience.unused = 30 * time.Millisecond
 	if h.isOpen() {
 		t.Fatal("the computer listens without an introduction")
 	}
 	sent := h.introduce(described("a.txt", pattern(10, 1)))
-	if !h.isOpen() {
+	if !h.isOpen() || sent.received() != 0 {
 		t.Fatal("the computer does not listen for an introduced file")
 	}
+	h.setPatience(func(patience *patience) { patience.unused = 30 * time.Millisecond })
+	sent = h.introduce(described("a.txt", pattern(10, 1)))
 	eventually(t, "the introduction to end", func() bool { return !h.isOpen() })
 	if _, err := exchange(sent.request(t.Context(), http.MethodGet, nil, http.NoBody)); err == nil {
 		t.Fatal("something still answers after the introduction ended")
@@ -221,6 +226,41 @@ func TestAStalledTransferIsForgotten(t *testing.T) {
 	eventually(t, "the transfer to be forgotten", func() bool { return !h.isOpen() })
 	h.wantSettled()
 	h.wantNames()
+}
+
+func TestQuestionsDoNotKeepAStalledTransfer(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.patience.idle = 100 * time.Millisecond
+	content := pattern(100, 1)
+	sent := h.introduce(described("a.txt", content))
+	sent.wantAppended(sent.append(0, content[:1]), 1, "incomplete")
+	eventually(t, "the transfer to be forgotten", sent.isGone)
+	h.wantSettled()
+	h.wantNames()
+}
+
+func TestATransferThatIsAboutToEndStartsOver(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.patience.idle = h.patience.unused
+	content := pattern(100, 1)
+	first := h.introduce(described("a.txt", content))
+	first.wantAppended(first.append(0, content[:40]), 40, "incomplete")
+	h.setPatience(func(patience *patience) { patience.idle = time.Millisecond })
+	again := h.introduce(described("a.txt", content))
+	if got := again.received(); got != 0 {
+		t.Fatalf("a transfer without time left continues at %d", got)
+	}
+	h.wantNames()
+	h.wantSettled()
+	again.wantAppended(again.append(0, content), 100, "complete")
+	h.setPatience(func(patience *patience) { patience.answered = patience.unused / 2 })
+	finished := h.introduce(described("a.txt", content))
+	if got := finished.received(); got != 100 {
+		t.Fatalf("a finished file is asked for again from %d", got)
+	}
+	h.wantNames("a.txt")
 }
 
 func TestAnIntroductionNeedsTheRightDetails(t *testing.T) {
@@ -251,14 +291,31 @@ func TestAnIntroductionNeedsTheRightDetails(t *testing.T) {
 	if h.isOpen() {
 		t.Fatal("a refused introduction opened a port")
 	}
-	for number := range mostExpected {
-		wanted := described("a.txt", pattern(10, 1))
-		wanted.Key = "many-" + string(rune('a'+number))
-		h.introduce(wanted)
+}
+
+func TestOneSenderCannotKeepOthersOut(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	content := pattern(10, 1)
+	next := func(number int) nodelink.FileExpect {
+		wanted := described("a.txt", content)
+		wanted.Key = "many-" + strconv.Itoa(number)
+		return wanted
 	}
-	if _, err := h.expect(t.Context(), described("a.txt", pattern(10, 1))); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+	for number := range mostExpected + 5 {
+		sent := h.introduce(next(number))
+		sent.wantAppended(sent.append(0, content), 10, "complete")
+	}
+	for number := range mostExpected {
+		h.introduce(next(100 + number))
+	}
+	if _, err := h.expect(t.Context(), next(99)); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
 		t.Fatalf("one introduction too many got %v", err)
 	}
+	h.introduce(next(100))
+	other := next(99)
+	other.SenderID = "n-other"
+	h.introduce(other)
 }
 
 func TestTheConfiguredPortIsUsedAgain(t *testing.T) {

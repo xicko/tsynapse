@@ -3,10 +3,14 @@ package files
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"sync"
 	"testing"
+	"testing/iotest"
 	"time"
 )
 
@@ -132,6 +136,75 @@ func TestStoppingRemovesTheUnfinishedFile(t *testing.T) {
 	if _, err := h.expect(t.Context(), described("b.txt", content)); err == nil {
 		t.Fatal("a stopped computer still expects files")
 	}
+}
+
+func TestAChunkThatWasInterruptedGetsNoTurn(t *testing.T) {
+	t.Parallel()
+	waiting, err := newArrival("key", described("a.txt", pattern(10, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	interrupted, interrupt := context.WithCancel(t.Context())
+	interrupt()
+	for range 100 {
+		if _, _, err := waiting.take(interrupted); err == nil {
+			t.Fatal("a chunk got its turn after it was interrupted")
+		}
+	}
+	_, finish, err := waiting.take(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	finish()
+}
+
+func TestAFileHasArrivedOnlyOnceItIsKept(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	content := pattern(100, 1)
+	sent := h.introduce(described("a.txt", content))
+	sent.wantAppended(sent.append(0, content[:40]), 40, "incomplete")
+	h.mutex.Lock()
+	expected := h.arrivals[sent.UploadID]
+	h.mutex.Unlock()
+	h.allowNewFiles(false)
+	sent.want(sent.append(40, content[40:]), http.StatusInternalServerError)
+	h.allowNewFiles(true)
+	if got := expected.received.Load(); got != 40 {
+		t.Fatalf("a file that was not kept counts as received up to %d", got)
+	}
+	if !sent.isGone() {
+		t.Fatal("the computer still answers for a file that it did not keep")
+	}
+}
+
+func (h *harness) allowNewFiles(allowed bool) {
+	h.t.Helper()
+	mode := os.FileMode(0o500)
+	if allowed {
+		mode = 0o700
+	}
+	if err := os.Chmod(h.directory, mode); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func TestABrokenConnectionAfterTheLastByteChangesNothing(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	content := pattern(100, 1)
+	expected, err := newArrival("key", described("a.txt", content))
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := iotest.ErrReader(errors.New("the connection broke"))
+	if err := expected.receive(h.folder, io.MultiReader(bytes.NewReader(content), broken)); err != nil {
+		t.Fatal(err)
+	}
+	if !expected.finished.Load() || expected.received.Load() != 100 {
+		t.Fatalf("the file is kept up to %d", expected.received.Load())
+	}
+	h.wantContent("a.txt", content)
 }
 
 func TestFilesWithTheSameNameArriveTogether(t *testing.T) {

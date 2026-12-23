@@ -50,6 +50,7 @@ func (r receiver) routes() http.Handler {
 	routes.HandleFunc("PATCH "+uploadPath, r.introduced(r.append))
 	routes.HandleFunc("DELETE "+uploadPath, r.introduced(r.cancel))
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		_ = http.NewResponseController(response).SetReadDeadline(time.Now().Add(r.reception.patience.body))
 		if request.Host != r.host {
 			refuse(response, refusal{http.StatusMisdirectedRequest, "this address is not the one that was introduced"})
 			return
@@ -105,7 +106,7 @@ func (r receiver) tell(response http.ResponseWriter, _ *http.Request, expected *
 		SizeBytes:     expected.expected.SizeBytes,
 		ReceivedBytes: expected.received.Load(),
 		MaxChunkBytes: maxChunk,
-		ExpiresAt:     time.Now().Add(r.reception.patience.idle).UTC(),
+		ExpiresAt:     r.reception.expiryOf(expected),
 	})
 }
 

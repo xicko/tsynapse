@@ -15,6 +15,7 @@ import (
 
 const (
 	mostConnections = 64
+	mostOfOneDevice = 16
 	headerTimeout   = 10 * time.Second
 	keepAlive       = time.Minute
 	headerLimit     = 16 << 10
@@ -49,7 +50,7 @@ func (r *reception) openDoor(ctx context.Context, address netip.Addr) (uint16, e
 	}
 	r.door = &door{address: opened, listener: listener, server: server}
 	r.group.Go(func() {
-		err := server.Serve(netutil.LimitListener(listener, mostConnections))
+		err := server.Serve(netutil.LimitListener(newFairListener(listener, mostOfOneDevice), mostConnections))
 		if !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
 			r.logger.Error("listen for files", "error", err)
 		}

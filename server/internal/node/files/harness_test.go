@@ -161,6 +161,11 @@ func (i introduction) request(ctx context.Context, method string, headers map[st
 	return request
 }
 
+func (i introduction) isGone() bool {
+	got, err := exchange(i.request(i.t.Context(), http.MethodGet, nil, http.NoBody))
+	return err != nil || got.status == http.StatusNotFound
+}
+
 func (i introduction) send(request *http.Request) answer {
 	i.t.Helper()
 	got, err := exchange(request)
@@ -289,6 +294,12 @@ func (h *harness) wantSettled() {
 	if parts := slices.DeleteFunc(h.names(), func(name string) bool { return !strings.HasPrefix(name, partPrefix) }); len(parts) > 0 {
 		h.t.Fatalf("unfinished files are left: %q", parts)
 	}
+}
+
+func (h *harness) setPatience(change func(*patience)) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	change(&h.patience)
 }
 
 func (h *harness) isOpen() bool {

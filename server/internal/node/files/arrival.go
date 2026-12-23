@@ -29,6 +29,8 @@ type arrival struct {
 	receiverKey string
 	users       int
 	timer       *time.Timer
+	movedAt     time.Time
+	endsAt      time.Time
 
 	mutex     sync.Mutex
 	interrupt context.CancelFunc
@@ -64,14 +66,19 @@ func (a *arrival) take(ctx context.Context) (context.Context, func(), error) {
 	}
 	select {
 	case a.turn <- struct{}{}:
-		return ctx, func() {
-			cancel()
-			<-a.turn
-		}, nil
 	case <-ctx.Done():
 		cancel()
 		return nil, nil, ctx.Err()
 	}
+	release := func() {
+		cancel()
+		<-a.turn
+	}
+	if err := ctx.Err(); err != nil {
+		release()
+		return nil, nil, err
+	}
+	return ctx, release, nil
 }
 
 func (a *arrival) interruptFor(newer context.CancelFunc) bool {
@@ -110,6 +117,14 @@ func (a *arrival) drop() error {
 	return a.part.drop()
 }
 
+func (a *arrival) startOver() error {
+	err := a.drop()
+	a.part = nil
+	a.received.Store(0)
+	a.movedAt = time.Time{}
+	return err
+}
+
 func (a *arrival) remaining() int64 {
 	return a.expected.SizeBytes - a.received.Load()
 }
@@ -123,13 +138,14 @@ func (a *arrival) receive(folder *folder, content io.Reader) error {
 		a.part = begun
 	}
 	err := a.part.copyFrom(content)
-	a.received.Store(a.part.received)
-	if err != nil || a.remaining() > 0 {
+	if isRefused(err) || a.part.received < a.expected.SizeBytes {
+		a.received.Store(a.part.received)
 		return err
 	}
 	if err := a.part.keep(a.expected.Name, a.expected.SHA256); err != nil {
 		return err
 	}
 	a.finished.Store(true)
+	a.received.Store(a.expected.SizeBytes)
 	return nil
 }

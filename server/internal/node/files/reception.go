@@ -29,6 +29,7 @@ type patience struct {
 	unused   time.Duration
 	idle     time.Duration
 	silent   time.Duration
+	body     time.Duration
 	answered time.Duration
 }
 
@@ -36,6 +37,7 @@ var usualPatience = patience{
 	unused:   time.Minute,
 	idle:     10 * time.Minute,
 	silent:   30 * time.Second,
+	body:     restTimeout,
 	answered: time.Minute,
 }
 
@@ -75,7 +77,7 @@ func (r *reception) expect(ctx context.Context, wanted nodelink.FileExpect) (nod
 	expected.renewKeys()
 	r.arrivals[expected.id] = expected
 	if expected.users == 0 {
-		r.wait(expected, r.patience.unused)
+		r.wait(expected)
 	}
 	return nodelink.FileExpected{
 		UploadID:    expected.id,
@@ -109,10 +111,13 @@ func (r *reception) arrivalFor(wanted nodelink.FileExpect) (*arrival, error) {
 		if known.expected.SHA256 != wanted.SHA256 || known.expected.SizeBytes != wanted.SizeBytes {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "this key belongs to another file")
 		}
+		if r.isEnding(known) {
+			return known, known.startOver()
+		}
 		return known, nil
 	}
-	if len(r.arrivals) >= mostExpected {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the computer expects %d files already", mostExpected)
+	if r.unfinishedFrom(wanted.SenderID) >= mostExpected {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the computer expects %d files from this device already", mostExpected)
 	}
 	created, err := newArrival(key, wanted)
 	if err != nil {
@@ -127,6 +132,16 @@ func (r *reception) arrivalFor(wanted nodelink.FileExpect) (*arrival, error) {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the computer cannot take the file: %s", describe(err))
 	}
 	return created, nil
+}
+
+func (r *reception) unfinishedFrom(senderID string) int {
+	count := 0
+	for _, known := range r.arrivals {
+		if known.expected.SenderID == senderID && !known.finished.Load() {
+			count++
+		}
+	}
+	return count
 }
 
 func (r *reception) enter(id, senderID, senderKey string) (*arrival, string, error) {
@@ -145,26 +160,50 @@ func (r *reception) leave(used *arrival) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	used.users--
-	if used.users > 0 || r.arrivals[used.id] != used {
-		return
+	if used.users == 0 && r.arrivals[used.id] == used {
+		r.wait(used)
 	}
-	if used.finished.Load() {
-		r.wait(used, r.patience.answered)
-		return
-	}
-	r.wait(used, r.patience.idle)
 }
 
-func (r *reception) wait(expected *arrival, limit time.Duration) {
+func (r *reception) wait(expected *arrival) {
 	if expected.timer != nil {
 		expected.timer.Stop()
 	}
+	limit := r.lasts(expected)
+	expected.endsAt = time.Now().Add(limit)
 	expected.timer = time.AfterFunc(limit, func() { r.expire(expected) })
+}
+
+func (r *reception) isEnding(known *arrival) bool {
+	return known.users == 0 && !known.finished.Load() && r.lasts(known) < r.patience.unused
+}
+
+func (r *reception) lasts(expected *arrival) time.Duration {
+	switch {
+	case expected.finished.Load():
+		return r.patience.answered
+	case expected.movedAt.IsZero():
+		return r.patience.unused
+	default:
+		return time.Until(expected.movedAt.Add(r.patience.idle))
+	}
+}
+
+func (r *reception) moved(used *arrival) {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	used.movedAt = time.Now()
+}
+
+func (r *reception) expiryOf(used *arrival) time.Time {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	return time.Now().Add(r.lasts(used)).UTC()
 }
 
 func (r *reception) expire(expected *arrival) {
 	r.mutex.Lock()
-	due := expected.users == 0 && r.remove(expected)
+	due := expected.users == 0 && !time.Now().Before(expected.endsAt) && r.remove(expected)
 	r.mutex.Unlock()
 	if due {
 		r.discard(expected)
@@ -192,7 +231,11 @@ func (r *reception) forget(expected *arrival) bool {
 }
 
 func (r *reception) receive(expected *arrival, content io.Reader) error {
+	before := expected.received.Load()
 	err := expected.receive(r.folder, content)
+	if expected.received.Load() > before {
+		r.moved(expected)
+	}
 	if isRefused(err) {
 		expected.close()
 		r.forget(expected)
