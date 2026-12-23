@@ -26,7 +26,8 @@ The hub can run commands on phones and computers. Treat every route as remote co
   - No escape sequence writes to the clipboard, reads it, or has the title typed into the shell.
   - A title is shown as plain text of at most 80 characters, and hidden characters in it become visible.
   - A question that a program asked before a reconnect is not answered again, because the answer would be typed into the shell.
-- Pasted text loses its control characters, so it cannot end the bracketed paste early. Text with several lines is shown first, because each line may run at once.
+  - Output cannot fill the memory of the app or freeze it. A letter has at most 8 marks, a terminal at most 10,000 links with a name of their own, and what xterm.js remembers of colours and widths is forgotten again and again.
+- Pasted text loses its control characters, so it cannot end the bracketed paste early. Text with several lines is shown first, because each line may run at once. Text that a keyboard inserts in one piece, such as from its own clipboard, is checked in the same way when it has a line break or a control character.
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
 - ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
 - A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.

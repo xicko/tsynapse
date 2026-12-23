@@ -91,6 +91,7 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 - **Code in `emulator/` runs in a web view on a phone.** It gets settings, sends events and has one function, `run(command)`. Only JSON passes, so bytes travel as Base64.
 - **`strict-field.ts` decides which keyboard Android shows.** Its field has to be a password field first and a text field after. Without that, or as a `textarea`, the keyboard corrects commands.
+- **`limit-memory.ts` uses parts of xterm.js that are not public.** Its test fails when an update moves them.
 - **After a change of the emulator,** open `vim` and `less` in the web export with a touch screen and with a mouse, and then on a real phone: what a keyboard sends differs from one keyboard to the next.
 
 ## File transfers
