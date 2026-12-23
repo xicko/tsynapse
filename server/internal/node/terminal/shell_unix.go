@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/account"
 )
 
 const lookupTimeout = 5 * time.Second
@@ -28,7 +30,7 @@ func findShell(ctx context.Context, configured string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, lookupTimeout)
 	defer cancel()
-	for _, candidate := range []string{accountShell(ctx), os.Getenv("SHELL"), "/bin/sh"} {
+	for _, candidate := range []string{account.Shell(ctx), os.Getenv("SHELL"), "/bin/sh"} {
 		if path, err := exec.LookPath(candidate); err == nil {
 			return path, nil
 		}
@@ -36,15 +38,11 @@ func findShell(ctx context.Context, configured string) (string, error) {
 	return "", errors.New("no shell was found, set TSYN_NODE_SHELL")
 }
 
-func findProgram(name string) (string, error) {
-	return exec.LookPath(name)
-}
-
 func loginArguments(shell string) []string {
 	return []string{"-" + filepath.Base(shell)}
 }
 
-func environment(inherited []string, account *user.User, shell, directory string) []string {
+func environment(inherited []string, owner *user.User, shell, directory string) []string {
 	variables := withoutNodeSettings(inherited)
 	if !choosesCharacters(variables) {
 		variables = append(variables, "LANG="+defaultLanguage())
@@ -52,9 +50,9 @@ func environment(inherited []string, account *user.User, shell, directory string
 	return append(variables,
 		"TERM=xterm-256color",
 		"COLORTERM=truecolor",
-		"HOME="+account.HomeDir,
-		"USER="+account.Username,
-		"LOGNAME="+account.Username,
+		"HOME="+owner.HomeDir,
+		"USER="+owner.Username,
+		"LOGNAME="+owner.Username,
 		"SHELL="+shell,
 		"PWD="+directory,
 	)

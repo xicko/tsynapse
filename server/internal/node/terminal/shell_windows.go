@@ -25,10 +25,6 @@ func findShell(_ context.Context, configured string) (string, error) {
 	return "", errors.New("no shell was found, set TSYN_NODE_SHELL")
 }
 
-func findProgram(name string) (string, error) {
-	return exec.LookPath(name)
-}
-
 func loginArguments(shell string) []string {
 	return []string{shell}
 }

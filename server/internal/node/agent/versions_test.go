@@ -64,7 +64,7 @@ func TestListingAgentsDoesNotStartAProgramEachTime(t *testing.T) {
 	t.Parallel()
 	program, runs := countingProgram(t, "echo 'agent 1.2.3'")
 	b := newBench(t, agenttest.Install(t), func(executor *Executor) {
-		executor.locate = func(string) (string, error) { return program, nil }
+		executor.locate = func(context.Context, string) (string, error) { return program, nil }
 	})
 	var group sync.WaitGroup
 	for range 30 {

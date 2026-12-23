@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"os/exec"
 	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/adb/policy"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -42,11 +42,17 @@ func (e *Executor) Capability() nodelink.Capability {
 	return nodelink.CapabilityADB
 }
 
-func (e *Executor) Available(context.Context) error {
-	if _, err := exec.LookPath(e.settings.ADBPath); err != nil {
-		return fmt.Errorf("find adb through TSYN_ADB_PATH: %w", err)
+func (e *Executor) Available(ctx context.Context) error {
+	_, err := e.program(ctx)
+	return err
+}
+
+func (e *Executor) program(ctx context.Context) (string, error) {
+	path, err := tools.Find(ctx, e.settings.ADBPath)
+	if err != nil {
+		return "", fmt.Errorf("%w. Install the Android platform tools, or set TSYN_ADB_PATH", err)
 	}
-	return nil
+	return path, nil
 }
 
 func (e *Executor) Check(ctx context.Context) error {

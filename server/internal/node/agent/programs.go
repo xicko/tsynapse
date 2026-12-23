@@ -1,39 +1,21 @@
 package agent
 
 import (
-	"fmt"
+	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/node/tools"
 )
 
-func findProgram(name string) (string, error) {
+func findProgram(ctx context.Context, name string) (string, error) {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	if path, err := exec.LookPath(name); err == nil {
-		return path, nil
-	}
-	for _, directory := range programDirectories() {
-		if path, err := exec.LookPath(filepath.Join(directory, name)); err == nil {
-			return path, nil
-		}
-	}
-	return "", fmt.Errorf("%s is not installed", name)
-}
-
-func programDirectories() []string {
-	directories := []string{"/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"}
-	if runtime.GOOS == "windows" {
-		directories = nil
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		directories = append([]string{filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin")}, directories...)
-	}
-	return directories
+	return tools.Find(ctx, name)
 }
 
 var passedVariables = []string{
@@ -67,7 +49,7 @@ func hasPassedPrefix(name string) bool {
 
 func searchPath(inherited, program string) string {
 	directories := filepath.SplitList(inherited)
-	for _, directory := range append([]string{filepath.Dir(program)}, programDirectories()...) {
+	for _, directory := range append([]string{filepath.Dir(program)}, tools.Folders()...) {
 		if !slices.Contains(directories, directory) {
 			directories = append(directories, directory)
 		}

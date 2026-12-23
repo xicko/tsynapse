@@ -41,7 +41,7 @@ type Executor struct {
 	stateDirectory string
 	state          *os.Root
 	providers      []provider
-	locate         func(name string) (string, error)
+	locate         func(ctx context.Context, name string) (string, error)
 	timing         timing
 	hub            *hubLink
 	versions       *versions
@@ -74,23 +74,23 @@ func (e *Executor) Capability() nodelink.Capability {
 	return nodelink.CapabilityAgent
 }
 
-func (e *Executor) Available(context.Context) error {
+func (e *Executor) Available(ctx context.Context) error {
 	roots, err := openRoots(e.settings.AgentRoots)
 	if err != nil {
 		return err
 	}
-	if !e.hasProvider() {
+	if !e.hasProvider(ctx) {
 		return errNoAgent
 	}
 	e.roots = roots
 	return e.recover()
 }
 
-func (e *Executor) Check(context.Context) error {
+func (e *Executor) Check(ctx context.Context) error {
 	if e.isBusy() {
 		return nil
 	}
-	if !e.hasProvider() {
+	if !e.hasProvider(ctx) {
 		return errNoAgent
 	}
 	if !slices.ContainsFunc(e.roots, isFolder) {
@@ -114,9 +114,9 @@ func (e *Executor) isBusy() bool {
 	return len(e.sessions)+len(e.boxes) > 0
 }
 
-func (e *Executor) hasProvider() bool {
+func (e *Executor) hasProvider(ctx context.Context) bool {
 	return slices.ContainsFunc(e.providers, func(provider provider) bool {
-		_, err := e.locate(provider.name())
+		_, err := e.locate(ctx, provider.name())
 		return err == nil
 	})
 }
@@ -191,7 +191,7 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 	var group sync.WaitGroup
 	for index, provider := range e.providers {
 		group.Go(func() {
-			program, err := e.locate(provider.name())
+			program, err := e.locate(ctx, provider.name())
 			if err != nil {
 				return
 			}
@@ -225,7 +225,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if index < 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", request.Provider)
 	}
-	program, err := e.locate(request.Provider)
+	program, err := e.locate(ctx, request.Provider)
 	if err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", request.Provider)
 	}

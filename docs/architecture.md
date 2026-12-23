@@ -101,6 +101,15 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - The one that waits says who works and for which hub, in its log and in the settings of the desktop app. It does nothing else.
 - Nodes of two accounts on one computer do not see each other's locks, and older programs take none. The hub counts when a link takes the place of one that was heard in the last 10 seconds. From the third time within 10 minutes on, `GET /nodes` returns a `problem` for that computer.
 
+**Tools are found in the same places, whoever starts the node.** `node/tools` looks for `adb`, `claude`, `codex` and the command of a terminal:
+
+1. A full path in `TSYN_ADB_PATH` always wins.
+2. The `PATH` of the node. The install command keeps the one of its shell in `TSYN_NODE_PATH`.
+3. Known places: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, the SDK folder of Android Studio, `~/.local/bin`, `~/bin`, Homebrew, Bun, Volta, mise, asdf, WinGet and Snap.
+4. On macOS and Linux the `PATH` that the login shell of the account sets. The shell gets no input and 5 seconds. It is asked at most once an hour, and after a minute when a tool that it had named is gone, as after an update of Node.js.
+
+Agents get all these folders at the end of their `PATH`.
+
 **A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, or whether an open terminal had input or output in the last 10 minutes.
 
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.

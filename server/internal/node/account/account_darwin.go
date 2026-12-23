@@ -1,4 +1,4 @@
-package terminal
+package account
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func accountShell(ctx context.Context) string {
+func Shell(ctx context.Context) string {
 	entry, err := exec.CommandContext(ctx, "/usr/bin/id", "-P").Output()
 	if err != nil {
 		return ""

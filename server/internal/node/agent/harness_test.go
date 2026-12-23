@@ -163,7 +163,9 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 	log := &syncBuffer{}
 	logger := slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	executor := New(config.Node{AgentRoots: []string{computer.Root}}, logger)
-	executor.locate = func(name string) (string, error) { return filepath.Join(computer.Programs, name), nil }
+	executor.locate = func(_ context.Context, name string) (string, error) {
+		return filepath.Join(computer.Programs, name), nil
+	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
 	if change != nil {
 		change(executor)

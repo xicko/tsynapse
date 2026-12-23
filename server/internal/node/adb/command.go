@@ -17,15 +17,19 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 	limited, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	program, err := e.program(limited)
+	if err != nil {
+		return nodelink.ADBResult{}, err
+	}
 	output := &cappedOutput{}
-	command := newCommand(limited, e.settings.ADBPath, arguments)
+	command := newCommand(limited, program, arguments)
 	command.Stdout = output
 	command.Stderr = output
 	if input != "" {
 		command.Stdin = strings.NewReader(input)
 	}
 
-	err := command.Run()
+	err = command.Run()
 	var exited *exec.ExitError
 	switch {
 	case err == nil, errors.Is(err, exec.ErrWaitDelay):

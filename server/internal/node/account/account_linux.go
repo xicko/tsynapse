@@ -1,4 +1,4 @@
-package terminal
+package account
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 
 const shellField = 6
 
-func accountShell(ctx context.Context) string {
+func Shell(ctx context.Context) string {
 	lookup := exec.CommandContext(ctx, "getent", "passwd")
 	lookup.Args = append(lookup.Args, strconv.Itoa(os.Getuid()))
 	answer, err := lookup.Output()

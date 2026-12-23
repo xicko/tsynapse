@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -44,7 +45,7 @@ func (e *Executor) prepare(ctx context.Context, request nodelink.TerminalOpen) (
 	}
 	if len(request.Command) > 0 {
 		plan.arguments = request.Command
-		plan.path, err = findProgram(request.Command[0])
+		plan.path, err = tools.Find(ctx, request.Command[0])
 		if err != nil {
 			return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the command does not exist on this computer")
 		}
