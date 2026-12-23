@@ -29,9 +29,10 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		return core.SettingsValues{}, fmt.Errorf("read settings: %w", err)
 	}
 	return core.SettingsValues{
-		AlertsEnabled: row.AlertsEnabled,
-		WakeEnabled:   row.WakeEnabled,
-		AgentAnswer:   time.Duration(row.AgentAnswerMinutes) * time.Minute,
+		AlertsEnabled:   row.AlertsEnabled,
+		WakeEnabled:     row.WakeEnabled,
+		AgentAnswer:     time.Duration(row.AgentAnswerMinutes) * time.Minute,
+		QuietWhileInUse: row.QuietWhileInUse,
 	}, nil
 }
 

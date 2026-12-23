@@ -113,6 +113,7 @@ func pushMessage(note store.Note, sender string) core.Message {
 		Category:        pushCategory,
 		Key:             pushKey(note.ID),
 		Urgent:          true,
+		OnComputers:     true,
 		Data:            map[string]string{"noteId": note.ID.String(), "deviceId": note.DeviceID},
 		ExcludeDeviceID: note.DeviceID,
 	}

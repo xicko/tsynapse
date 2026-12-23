@@ -18,6 +18,7 @@ type Settings struct {
 	AlertsEnabled      bool      `json:"alertsEnabled" doc:"Send push alerts when devices come and go"`
 	WakeEnabled        bool      `json:"wakeEnabled" doc:"Allow wake-on-LAN"`
 	AgentAnswerMinutes int32     `json:"agentAnswerMinutes,omitempty" doc:"How long an agent waits for an answer before it stops. An agent that runs already keeps its own time until its next start, unless this one is shorter"`
+	QuietWhileInUse    bool      `json:"quietWhileInUse" required:"false" doc:"While somebody works at a computer that shows a message too, it reaches the phones without a sound"`
 	UpdatedAt          time.Time `json:"updatedAt"`
 }
 
@@ -26,6 +27,7 @@ type UpdateSettingsInput struct {
 		AlertsEnabled      *bool  `json:"alertsEnabled,omitempty"`
 		WakeEnabled        *bool  `json:"wakeEnabled,omitempty"`
 		AgentAnswerMinutes *int32 `json:"agentAnswerMinutes,omitempty" minimum:"10" maximum:"1440"`
+		QuietWhileInUse    *bool  `json:"quietWhileInUse,omitempty"`
 	}
 }
 
@@ -47,6 +49,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		AlertsEnabled:      input.Body.AlertsEnabled,
 		WakeEnabled:        input.Body.WakeEnabled,
 		AgentAnswerMinutes: input.Body.AgentAnswerMinutes,
+		QuietWhileInUse:    input.Body.QuietWhileInUse,
 	})
 	if err != nil {
 		return nil, err

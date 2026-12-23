@@ -1,6 +1,7 @@
 package node
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -45,6 +46,35 @@ func NewHubClient(settings config.Node) (*HubClient, error) {
 
 func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error) {
 	return c.events.dial(ctx)
+}
+
+func (c *HubClient) Put(ctx context.Context, path string, body any) (err error) {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	content, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("write what the hub shall know: %w", err)
+	}
+	address := *c.address
+	address.Path += path
+	request, err := http.NewRequestWithContext(ctx, http.MethodPut, address.String(), bytes.NewReader(content))
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	response, err := c.requests.Do(request)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, response.Body.Close()) }()
+	switch response.StatusCode {
+	case http.StatusNoContent, http.StatusOK:
+		return nil
+	case http.StatusNotFound, http.StatusMethodNotAllowed:
+		return fmt.Errorf("%w %s", ErrUnknownPath, path)
+	default:
+		return fmt.Errorf("the hub answered %s with %d", path, response.StatusCode)
+	}
 }
 
 func (c *HubClient) Read(ctx context.Context, path string, query url.Values, result any) (err error) {

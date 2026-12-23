@@ -41,7 +41,7 @@ func TestMirrorStoresPublishesAndPushes(t *testing.T) {
 	}
 	sent := h.Push.Sent()
 	wantMessage := core.Message{
-		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true, GivesWay: true,
+		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true, GivesWay: true, OnComputers: true,
 		Key:             "notification:" + result.NotificationID,
 		HappenedAt:      want.PostedAt,
 		ExpiresAt:       h.clock.now().Add(copyUsefulFor),

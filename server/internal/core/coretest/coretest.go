@@ -48,7 +48,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Nodes:    &Nodes{Handlers: map[string]NodeHandler{}},
 		Devices:  &Devices{},
 		Push:     &Push{},
-		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour}},
+		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour, QuietWhileInUse: true}},
 		Audit:    &Audit{},
 		Backups:  &Backups{},
 	}

@@ -346,6 +346,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/activity': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say whether somebody works at the calling computer, so that the phones need not ring for what it shows */
+    readonly put: operations['put-activity'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/adb-port': {
     readonly parameters: {
       readonly query?: never;
@@ -1203,6 +1220,10 @@ export interface components {
       readonly nodeId: string;
       readonly output: string;
       readonly truncated: boolean;
+    };
+    readonly ActivityInputBody: {
+      /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
+      readonly inUse: boolean;
     };
     readonly AgentApproval: {
       /** Format: date-time */
@@ -2234,6 +2255,8 @@ export interface components {
       readonly agentAnswerMinutes?: number;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
+      /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
+      readonly quietWhileInUse?: boolean;
       /** Format: date-time */
       readonly updatedAt: string;
       /** @description Allow wake-on-LAN */
@@ -2313,6 +2336,7 @@ export interface components {
       /** Format: int32 */
       readonly agentAnswerMinutes?: number;
       readonly alertsEnabled?: boolean;
+      readonly quietWhileInUse?: boolean;
       readonly wakeEnabled?: boolean;
     };
     readonly Upload: {
@@ -2372,6 +2396,7 @@ export interface components {
 export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
+export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
@@ -3177,6 +3202,39 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Device'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'put-activity': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ActivityInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

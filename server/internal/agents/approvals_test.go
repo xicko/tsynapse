@@ -310,10 +310,9 @@ func TestPushMessagesNameTheSessionButNothingPrivate(t *testing.T) {
 	}
 	want := []core.Message{
 		{Title: "claude in app", Body: "workshop waits for your answer: Bash", Category: pushCategory, Key: "approval:" + asked.id, Urgent: true, EndsAt: ends, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
-		{Title: "claude in app", Body: "Answered from phone", Category: pushCategory, Key: "approval:" + asked.id, Quiet: true, ExpiresAt: ends, EndsAt: sent[1].EndsAt, Data: map[string]string{"sessionId": id, "approvalId": asked.id}},
-		{Title: "claude in app", Body: "Finished on workshop", Category: pushCategory, Key: "session:" + id, Data: map[string]string{"sessionId": id}},
-		{Title: "claude in app", Body: "Failed on workshop", Category: pushCategory, Key: "session:" + id, Data: map[string]string{"sessionId": id}},
-		{Title: "claude in app", Body: "Stopped on workshop", Category: pushCategory, Key: "session:" + stopped, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
+		{Title: "claude in app", Body: "Finished on workshop", Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: "claude in app", Body: "Failed on workshop", Category: pushCategory, Key: "session:" + id, OnComputers: true, Data: map[string]string{"sessionId": id}},
+		{Title: "claude in app", Body: "Stopped on workshop", Category: pushCategory, Key: "session:" + stopped, OnComputers: true, Data: map[string]string{"sessionId": stopped}, ExcludeDeviceID: phone.DeviceID},
 	}
 	got, err := json.Marshal(sent)
 	if err != nil {

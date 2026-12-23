@@ -62,6 +62,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
 	huma.Register(api, core.Operation("read-messages", http.MethodPost, "/devices/{deviceId}/read-messages", tag, "Say which push messages were opened or removed on the calling device, so that they leave the others", http.StatusNoContent), s.read)
+	huma.Register(api, core.Operation("put-activity", http.MethodPut, "/devices/{deviceId}/activity", tag, "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows", http.StatusNoContent), s.noteActivity)
 	huma.Register(api, core.Operation("test-push", http.MethodPost, "/devices/{deviceId}/push-tests", tag, "Send a test message to the calling device, and say why when that fails", http.StatusNoContent), s.test)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
 }

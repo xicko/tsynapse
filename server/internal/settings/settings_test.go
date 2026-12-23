@@ -19,7 +19,7 @@ func TestSettings(t *testing.T) {
 
 	response := api.Get("/settings")
 	coretest.WantStatus(t, response.Code, http.StatusOK)
-	if got := coretest.Decode[Settings](t, response.Body.Bytes()); !got.AlertsEnabled || !got.WakeEnabled {
+	if got := coretest.Decode[Settings](t, response.Body.Bytes()); !got.AlertsEnabled || !got.WakeEnabled || !got.QuietWhileInUse {
 		t.Fatalf("unexpected defaults %+v", got)
 	}
 
@@ -34,6 +34,11 @@ func TestSettings(t *testing.T) {
 
 	current, err := service.Current(t.Context())
 	if err != nil || current.WakeEnabled {
+		t.Fatalf("Current() = %+v, %v", current, err)
+	}
+
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"quietWhileInUse": false}).Code, http.StatusOK)
+	if current, err = service.Current(t.Context()); err != nil || current.QuietWhileInUse || !current.AlertsEnabled {
 		t.Fatalf("Current() = %+v, %v", current, err)
 	}
 

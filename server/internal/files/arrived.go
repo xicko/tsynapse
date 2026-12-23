@@ -51,6 +51,7 @@ func (s *Service) sendArrived(deviceID string, tally *arrivedFiles) {
 	message := tally.message()
 	message.Key = fileKeyPrefix + deviceID
 	message.ExcludeDeviceID = deviceID
+	message.OnComputers = true
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
 		s.dependencies.Logger.Error("announce files", "device", deviceID, "files", tally.count, "error", err)
 	}

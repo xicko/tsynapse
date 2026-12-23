@@ -46,10 +46,11 @@ type Waiting struct {
 }
 
 type Watcher struct {
-	hub     *node.HubClient
-	tailnet node.Network
-	desk    *desk
-	logger  *slog.Logger
+	hub      *node.HubClient
+	tailnet  node.Network
+	desk     *desk
+	presence *presence
+	logger   *slog.Logger
 }
 
 func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, output io.Writer, logger *slog.Logger) (*Watcher, error) {
@@ -60,7 +61,7 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	encoder := json.NewEncoder(output)
 	encoder.SetEscapeHTML(false)
 	show := func(message Message) error { return encoder.Encode(message) }
-	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), logger: logger}
+	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), presence: newPresence(hub, logger), logger: logger}
 	reader := newReader(hub, logger, func(requests int) {
 		if err := encoder.Encode(Waiting{Requests: requests}); err != nil {
 			watcher.desk.broken = fmt.Errorf("pass on how many requests wait: %w", err)
@@ -109,6 +110,7 @@ func (w *Watcher) stay(ctx context.Context, connection *websocket.Conn) error {
 	group.Go(func() error { return w.listen(ctx, connection) })
 	group.Go(func() error { return keepAlive(ctx, connection) })
 	group.Go(func() error { return w.desk.run(ctx) })
+	group.Go(func() error { return w.presence.run(ctx) })
 	return group.Wait()
 }
 

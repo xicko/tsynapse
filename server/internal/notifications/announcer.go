@@ -167,6 +167,7 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		Category:        pushCategory,
 		Key:             key,
 		GivesWay:        true,
+		OnComputers:     true,
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},

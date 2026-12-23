@@ -121,6 +121,7 @@ func watch(t *testing.T, settings config.Node) *running {
 	if err != nil {
 		t.Fatal(err)
 	}
+	watcher.presence.idleTime = func(context.Context) (time.Duration, error) { return 0, nil }
 	ctx, stop := context.WithCancel(t.Context())
 	r.stop = stop
 	go func() {

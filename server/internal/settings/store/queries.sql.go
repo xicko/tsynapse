@@ -11,13 +11,14 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT alerts_enabled, wake_enabled, agent_answer_minutes, updated_at FROM settings
+SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, updated_at FROM settings
 `
 
 type GetSettingsRow struct {
 	AlertsEnabled      bool
 	WakeEnabled        bool
 	AgentAnswerMinutes int32
+	QuietWhileInUse    bool
 	UpdatedAt          time.Time
 }
 
@@ -28,6 +29,7 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.AlertsEnabled,
 		&i.WakeEnabled,
 		&i.AgentAnswerMinutes,
+		&i.QuietWhileInUse,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -38,30 +40,39 @@ UPDATE settings
 SET alerts_enabled = coalesce($1, alerts_enabled),
     wake_enabled = coalesce($2, wake_enabled),
     agent_answer_minutes = coalesce($3, agent_answer_minutes),
+    quiet_while_in_use = coalesce($4, quiet_while_in_use),
     updated_at = now()
-RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, updated_at
+RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, updated_at
 `
 
 type UpdateSettingsParams struct {
 	AlertsEnabled      *bool
 	WakeEnabled        *bool
 	AgentAnswerMinutes *int32
+	QuietWhileInUse    *bool
 }
 
 type UpdateSettingsRow struct {
 	AlertsEnabled      bool
 	WakeEnabled        bool
 	AgentAnswerMinutes int32
+	QuietWhileInUse    bool
 	UpdatedAt          time.Time
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
-	row := q.db.QueryRow(ctx, updateSettings, arg.AlertsEnabled, arg.WakeEnabled, arg.AgentAnswerMinutes)
+	row := q.db.QueryRow(ctx, updateSettings,
+		arg.AlertsEnabled,
+		arg.WakeEnabled,
+		arg.AgentAnswerMinutes,
+		arg.QuietWhileInUse,
+	)
 	var i UpdateSettingsRow
 	err := row.Scan(
 		&i.AlertsEnabled,
 		&i.WakeEnabled,
 		&i.AgentAnswerMinutes,
+		&i.QuietWhileInUse,
 		&i.UpdatedAt,
 	)
 	return i, err

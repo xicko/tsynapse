@@ -45,6 +45,7 @@ type Service struct {
 	fcmAddress   string
 	arrived      chan struct{}
 	outcomes     *outcomes
+	desks        desks
 	fcm          atomic.Pointer[fcmSender]
 	keysProblem  error
 	mutex        sync.Mutex
@@ -70,7 +71,7 @@ func New(dependencies core.Dependencies) *Service {
 	}
 }
 
-func (s *Service) Send(_ context.Context, outgoing core.Message) error {
+func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	if !s.configured() {
 		return nil
 	}
@@ -81,6 +82,9 @@ func (s *Service) Send(_ context.Context, outgoing core.Message) error {
 	outgoing.Title = shortened(outgoing.Title, titleLimit)
 	outgoing.Body = shortened(outgoing.Body, textLimit-encodedLength(outgoing.Title))
 	outgoing.Data = maps.Clone(outgoing.Data)
+	if s.isSeenAtADesk(ctx, outgoing) {
+		outgoing.Quiet, outgoing.Urgent = true, false
+	}
 	if outgoing.Key == "" {
 		outgoing.Key = id.String()
 	}

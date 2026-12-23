@@ -105,6 +105,7 @@ type Message struct {
 	Urgent          bool
 	Quiet           bool
 	GivesWay        bool
+	OnComputers     bool
 	HappenedAt      time.Time
 	ExpiresAt       time.Time
 	EndsAt          time.Time
@@ -119,9 +120,10 @@ type Push interface {
 }
 
 type SettingsValues struct {
-	AlertsEnabled bool
-	WakeEnabled   bool
-	AgentAnswer   time.Duration
+	AlertsEnabled   bool
+	WakeEnabled     bool
+	AgentAnswer     time.Duration
+	QuietWhileInUse bool
 }
 
 type Settings interface {

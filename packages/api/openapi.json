@@ -75,6 +75,19 @@
         ],
         "type": "object"
       },
+      "ActivityInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "inUse": {
+            "description": "Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inUse"
+        ],
+        "type": "object"
+      },
       "AgentApproval": {
         "additionalProperties": false,
         "properties": {
@@ -2929,6 +2942,10 @@
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
           },
+          "quietWhileInUse": {
+            "description": "While somebody works at a computer that shows a message too, it reaches the phones without a sound",
+            "type": "boolean"
+          },
           "updatedAt": {
             "format": "date-time",
             "type": "string"
@@ -3184,6 +3201,9 @@
             "type": "integer"
           },
           "alertsEnabled": {
+            "type": "boolean"
+          },
+          "quietWhileInUse": {
             "type": "boolean"
           },
           "wakeEnabled": {
@@ -4371,6 +4391,51 @@
         "summary": "Read a device",
         "tags": [
           "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/activity": {
+      "put": {
+        "operationId": "put-activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows",
+        "tags": [
+          "push"
         ]
       }
     },

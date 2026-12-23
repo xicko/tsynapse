@@ -106,6 +106,7 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 			Body:            ended.on(computer),
 			Key:             "session:" + session.ID.String(),
 			Data:            map[string]string{"sessionId": session.ID.String()},
+			OnComputers:     true,
 			ExcludeDeviceID: ended.deviceID,
 		}
 	})
