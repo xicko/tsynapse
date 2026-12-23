@@ -11,6 +11,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
+var everyone = target{}
+
 type leftMessage struct {
 	target
 	message
@@ -62,7 +64,10 @@ func (s *Service) goOn(ctx context.Context, courier *courier) {
 			continue
 		}
 		waiting.Message = content
-		if courier.serves(to.provider) {
+		switch {
+		case to == everyone:
+			s.putBack(waiting)
+		case courier.serves(to.provider):
 			courier.enqueue(to, waiting)
 		}
 	}

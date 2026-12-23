@@ -139,13 +139,27 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	s.stop()
 	for next, found := s.next(); found; next, found = s.next() {
-		if err := courier.dispatch(work, next); err != nil {
-			logDropped(s.dependencies.Logger, target{provider: providerFCM}, next, err)
+		if err := s.dispatchInTime(work, courier, next); err != nil {
+			courier.leave(everyone, next, err)
 		}
 	}
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil
+}
+
+func (s *Service) dispatchInTime(work context.Context, courier *courier, outgoing message) error {
+	for {
+		err := courier.dispatch(work, outgoing)
+		if err == nil {
+			return nil
+		}
+		select {
+		case <-time.After(s.pace.storeDelay):
+		case <-work.Done():
+			return err
+		}
+	}
 }
 
 func (s *Service) next() (message, bool) {

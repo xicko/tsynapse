@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -85,11 +87,12 @@ type flakyDatabase struct {
 	store.DBTX
 	queries int
 	failing int
+	away    atomic.Bool
 }
 
 func (f *flakyDatabase) Query(ctx context.Context, query string, arguments ...any) (pgx.Rows, error) {
 	f.queries++
-	if f.queries == f.failing {
+	if f.queries == f.failing || f.away.Load() {
 		return nil, errors.New("the connection is gone")
 	}
 	return f.DBTX.Query(ctx, query, arguments...)
@@ -113,5 +116,30 @@ func TestAMessageSurvivesAShortDatabaseFailure(t *testing.T) {
 				t.Fatalf("the database was read %d times", database.queries)
 			}
 		})
+	}
+}
+
+func TestAMessageSurvivesADatabaseThatIsAwayWhileTheHubStops(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.pace.drain = 100 * time.Millisecond
+	running.register(t, map[string]string{"n1": "phone", "n2": "tablet"})
+	database := &flakyDatabase{DBTX: running.dependencies.Database}
+	database.away.Store(true)
+	running.queries = store.New(database)
+	running.push(t, core.Message{Title: "Bins", Key: "job:1", ExcludeDeviceID: "n2"})
+	running.push(t, core.Message{Title: "chat", Key: "notification:1", GivesWay: true})
+	running.start(t)
+	running.finish(t)
+	if sent, kept := running.fcm.tokens(), running.countKept(t); len(sent) != 0 || kept != 1 {
+		t.Fatalf("sent to %v and kept %d messages, want only the one that is not mirrored to be kept", sent, kept)
+	}
+
+	running.restartAfter(t, time.Minute)
+	eventually(t, "delivery after the restart", func() bool { return len(running.fcm.sent()) > 0 })
+	running.finish(t)
+	wantTokens(t, running.fcm.tokens(), "phone")
+	if kept := running.countKept(t); kept != 0 {
+		t.Fatalf("%d messages stay in the database", kept)
 	}
 }
