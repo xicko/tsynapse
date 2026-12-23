@@ -1,4 +1,4 @@
-import { Bot, Moon, PanelLeftClose, Plus, Sun, Upload } from '@tamagui/lucide-icons';
+import { Bot, Moon, PanelLeftClose, Plus, Sun, SunMoon, Upload } from '@tamagui/lucide-icons';
 import { router, usePathname } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
@@ -8,7 +8,7 @@ import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
 import { goTo, ownPages } from '@/navigation/places';
 import { tabs } from '@/navigation/tabs';
-import { useThemeStore } from '@/theme/theme-store';
+import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
 
@@ -24,12 +24,19 @@ export function usePageEntries(): readonly Entry[] {
   }));
 }
 
+const themeIcons = { system: SunMoon, light: Sun, dark: Moon } as const;
+
+const themeLabels: Readonly<Record<ThemeChoice, string>> = {
+  system: 'Use the theme of the system',
+  light: 'Use the light theme',
+  dark: 'Use the dark theme',
+};
+
 export function useActionEntries(): readonly Entry[] {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useThemeStore();
+  const { choice, choose } = useThemeStore();
   const { canOpen, open } = useSidebar();
   const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
-  const otherTheme = theme === 'dark' ? 'light' : 'dark';
   const actions: Entry[] = [
     {
       id: 'start agent',
@@ -61,15 +68,17 @@ export function useActionEntries(): readonly Entry[] {
         void SheetManager.show('job-sheet');
       },
     },
-    {
-      id: 'theme',
-      kind: 'Action',
-      label: `Use the ${otherTheme} theme`,
-      words: 'mode colors appearance',
-      icon: otherTheme === 'dark' ? Moon : Sun,
-      staysHere: true,
-      run: toggleTheme,
-    },
+    ...themeChoices
+      .filter((other) => other !== choice)
+      .map((other): Entry => ({
+        id: `theme ${other}`,
+        kind: 'Action',
+        label: themeLabels[other],
+        words: 'mode colors appearance',
+        icon: themeIcons[other],
+        staysHere: true,
+        run: () => choose(other),
+      })),
   ];
   if (!canOpen) return actions;
   const sidebar: Entry = {

@@ -118,10 +118,11 @@ test('the rest of the screen works while the hub fails', async () => {
   hub.fail('get', '/settings', 500, { detail: 'the database is away' });
   renderWithHub(hub, <SettingsScreen />);
   expect(await screen.findByText('the database is away')).toBeOnTheScreen();
-  const before = useThemeStore.getState().theme;
-  fireEvent.press(screen.getByRole('button', { name: 'Toggle Theme' }));
-  expect(useThemeStore.getState().theme).not.toBe(before);
-  expect(storage.getString(storageKeys.theme)).toBe(useThemeStore.getState().theme);
+  expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: 'Light' }));
+  expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked();
+  expect(useThemeStore.getState().theme).toBe('light');
+  expect(storage.getString(storageKeys.theme)).toBe('light');
 });
 
 test('the hub address changes only after the new one was checked', async () => {

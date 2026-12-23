@@ -16,7 +16,7 @@ function report(error: unknown) {
 
 function ShellLink({ shell }: { readonly shell: DesktopShell }) {
   const hubUrl = useHubStore((state) => state.hubUrl);
-  const theme = useThemeStore((state) => state.theme);
+  const theme = useThemeStore((state) => state.choice);
   useKeepUnfinishedWork();
 
   useEffect(() => {

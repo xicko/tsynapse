@@ -1,7 +1,7 @@
 {
   "hub": null,
   "hubDevice": null,
-  "theme": "dark",
+  "theme": "system",
   "node": true,
   "terminal": false,
   "agent": false,

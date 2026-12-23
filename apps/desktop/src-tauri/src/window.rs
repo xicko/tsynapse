@@ -35,8 +35,7 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
     let navigating = (app.clone(), page.clone());
     let opening = (app.clone(), page);
     let window = WebviewWindowBuilder::from_config(app, &config)?
-        .theme(Some(window_theme(theme)))
-        .background_color(background(theme))
+        .theme(fixed(theme))
         .on_navigation(move |url| follow(&navigating.0, url, &navigating.1))
         .on_new_window(move |url, _| {
             if destination(&url, &opening.1) == Destination::Browser {
@@ -54,6 +53,7 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
             _ => PermissionResponse::Deny,
         })
         .build()?;
+    window.set_background_color(Some(background(window.theme()?)))?;
     Ok(window)
 }
 
@@ -70,8 +70,8 @@ pub fn bring_forward(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 pub fn set_theme(window: &WebviewWindow, theme: Theme) -> Result<()> {
-    window.set_theme(Some(window_theme(theme)))?;
-    window.set_background_color(Some(background(theme)))?;
+    window.set_theme(fixed(theme))?;
+    window.set_background_color(Some(background(window.theme()?)))?;
     Ok(())
 }
 
@@ -109,6 +109,11 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             api.prevent_close();
             app.state::<Page>().hide();
         }
+        RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::ThemeChanged(theme),
+            ..
+        } if label == LABEL => follow_system(app, *theme),
         RunEvent::ExitRequested {
             code: None, api, ..
         } if app.state::<Page>().is_resting() => api.prevent_exit(),
@@ -149,17 +154,26 @@ fn open_in_browser(app: &AppHandle, url: &Url) {
     }
 }
 
-fn window_theme(theme: Theme) -> WindowTheme {
+fn fixed(theme: Theme) -> Option<WindowTheme> {
     match theme {
-        Theme::Dark => WindowTheme::Dark,
-        Theme::Light => WindowTheme::Light,
+        Theme::System => None,
+        Theme::Dark => Some(WindowTheme::Dark),
+        Theme::Light => Some(WindowTheme::Light),
     }
 }
 
-fn background(theme: Theme) -> Color {
+fn follow_system(app: &AppHandle, theme: WindowTheme) {
+    if let Some(window) = app.get_webview_window(LABEL)
+        && let Err(error) = window.set_background_color(Some(background(theme)))
+    {
+        log::warn!("the window could not follow the theme of the system: {error}");
+    }
+}
+
+fn background(theme: WindowTheme) -> Color {
     match theme {
-        Theme::Dark => Color(0x17, 0x17, 0x17, 0xff),
-        Theme::Light => Color(0xff, 0xff, 0xff, 0xff),
+        WindowTheme::Light => Color(0xff, 0xff, 0xff, 0xff),
+        _ => Color(0x17, 0x17, 0x17, 0xff),
     }
 }
 

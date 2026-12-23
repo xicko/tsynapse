@@ -1,4 +1,4 @@
-import type { ThemeName } from '@tsynapse/ui';
+import type { ThemeChoice } from '@/theme/theme-store';
 
 export type ProgramStatus =
   | { readonly state: 'off' }
@@ -20,7 +20,7 @@ export type NodeReport = {
 export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
-  readonly theme: ThemeName;
+  readonly theme: ThemeChoice;
   readonly node: boolean;
   readonly terminal: boolean;
   readonly agent: boolean;
@@ -52,7 +52,7 @@ export type DesktopShell = {
   readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
   readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null) => Promise<void>;
-  readonly setTheme: (theme: ThemeName) => Promise<void>;
+  readonly setTheme: (theme: ThemeChoice) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;
   readonly setTerminal: (on: boolean) => Promise<void>;
   readonly setAgent: (on: boolean) => Promise<void>;

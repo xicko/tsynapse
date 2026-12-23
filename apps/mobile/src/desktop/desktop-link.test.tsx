@@ -18,9 +18,9 @@ test('the desktop app follows the hub and the theme of the page', async () => {
   await waitFor(() => expect(useDesktopStore.getState().state?.hub).toBe('http://one.test:7420'));
   act(() => useHubStore.getState().saveHubUrl('http://two.test:7420'));
   await waitFor(() => expect(useDesktopStore.getState().state?.hub).toBe('http://two.test:7420'));
-  act(() => useThemeStore.getState().toggleTheme());
-  const { theme } = useThemeStore.getState();
-  await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe(theme));
+  await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe('system'));
+  act(() => useThemeStore.getState().choose('light'));
+  await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe('light'));
   expect(shell.calls.watch).toHaveBeenCalledTimes(1);
 });
 

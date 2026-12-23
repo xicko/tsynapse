@@ -1,9 +1,9 @@
-import { Activity, Globe, Palette, QrCode, Server } from '@tamagui/lucide-icons';
-import { Group, Row, Section } from '@tsynapse/ui';
+import { Activity, Globe, QrCode, Server } from '@tamagui/lucide-icons';
+import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import { ScrollView, Text } from 'tamagui';
+import { ScrollView, View } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
@@ -14,20 +14,19 @@ import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
 import { LockSetting } from './lock-setting';
 
+const themes = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
 export function SettingsScreen() {
-  const { theme, toggleTheme } = useThemeStore();
+  const { choice, choose } = useThemeStore();
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb="$8" gap="$5">
         <Section label="General">
           <Group>
-            <Row
-              title="Theme"
-              label="Toggle Theme"
-              icon={Palette}
-              trailing={<Text color="$textMuted">{theme === 'dark' ? 'Dark' : 'Light'}</Text>}
-              onPress={toggleTheme}
-            />
             <Row
               title="Change Hub Address"
               icon={Globe}
@@ -47,6 +46,9 @@ export function SettingsScreen() {
               />
             ) : null}
           </Group>
+          <View pt="$2">
+            <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />
+          </View>
         </Section>
         <HubSettings />
         <DesktopSettings />
