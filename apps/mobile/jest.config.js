@@ -21,7 +21,11 @@ const browser = {
   preset: 'jest-expo/web',
   displayName: 'browser',
   setupFiles: ['<rootDir>/src/testing/browser.js'],
-  moduleNameMapper: { ...moduleNameMapper, '\\.css$': '<rootDir>/src/testing/empty.js' },
+  moduleNameMapper: {
+    ...moduleNameMapper,
+    '\\.css$': '<rootDir>/src/testing/empty.js',
+    '^@react-native/assets-registry/registry$': 'react-native-web/dist/modules/AssetRegistry',
+  },
   testMatch: ['<rootDir>/src/**/*.test.web.ts?(x)'],
   transform: { '\\.[jt]sx?$': ['babel-jest', compileForWeb] },
   transformIgnorePatterns: base.transformIgnorePatterns,

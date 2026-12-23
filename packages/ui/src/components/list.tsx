@@ -128,6 +128,16 @@ function RowText({ title, titleLines, detail, problem, danger = false }: RowText
   );
 }
 
+function onSecondPress(show: () => void) {
+  if (Platform.OS !== 'web') return { onLongPress: show };
+  return {
+    onContextMenu: (event: { readonly preventDefault: () => void }) => {
+      event.preventDefault();
+      show();
+    },
+  };
+}
+
 type RowProps = RowTextProps & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
@@ -166,7 +176,7 @@ export function Row({
       disabled={off}
       opacity={disabled ? unavailable : 1}
       onPress={off ? undefined : onPress}
-      {...(onLongPress && !off ? { onLongPress } : {})}
+      {...(onLongPress && !off ? onSecondPress(onLongPress) : {})}
     >
       {Icon ? (
         <View shrink={0}>
