@@ -9,6 +9,7 @@ import (
 )
 
 type outlet struct {
+	link    int
 	name    string
 	address netip.Prefix
 	router  net.HardwareAddr
@@ -24,7 +25,7 @@ func (s survey) outlets() []outlet {
 		for _, address := range candidate.networks {
 			router := s.routerOf(candidate.index, address)
 			if isLocalNetwork(address) && (physical || len(router) > 0) {
-				outlets = append(outlets, outlet{name: candidate.name, address: address, router: router})
+				outlets = append(outlets, outlet{link: candidate.index, name: candidate.name, address: address, router: router})
 			}
 		}
 	}

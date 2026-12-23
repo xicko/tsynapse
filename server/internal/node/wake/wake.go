@@ -4,7 +4,10 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/netip"
 	"runtime"
+
+	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -15,11 +18,13 @@ type Executor struct {
 	system string
 	look   func(ctx context.Context) (survey, error)
 	open   func(ctx context.Context, target outlet) (net.Conn, error)
+	pathTo func(ctx context.Context, address netip.Addr) (directPath, error)
 	logger *slog.Logger
 }
 
-func New(_ config.Node, logger *slog.Logger) *Executor {
-	return &Executor{system: runtime.GOOS, look: look, open: openBroadcast, logger: logger}
+func New(settings config.Node, logger *slog.Logger) *Executor {
+	client := &local.Client{Socket: settings.TailscaleSocket, UseSocketOnly: settings.TailscaleSocket != ""}
+	return &Executor{system: runtime.GOOS, look: look, open: openBroadcast, pathTo: tailnet{client: client}.pathTo, logger: logger}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -32,5 +37,5 @@ func (e *Executor) Available(context.Context) error {
 }
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{nodelink.MethodWakeSend: e.send}
+	return map[string]nodelink.Handler{nodelink.MethodWakeSend: e.send, nodelink.MethodWakeNeighbour: e.neighbour}
 }

@@ -32,15 +32,16 @@ const (
 
 	MethodWakeCards = "wake.cards"
 
-	MethodWakeSend     = "wake.send"
-	MethodADBDevices   = "adb.devices"
-	MethodADBConnect   = "adb.connect"
-	MethodADBRun       = "adb.run"
-	MethodTerminalOpen = "terminal.open"
-	MethodAgentStart   = "agent.start"
-	MethodAgentSend    = "agent.send"
-	MethodAgentStop    = "agent.stop"
-	MethodAgentList    = "agent.providers"
+	MethodWakeSend      = "wake.send"
+	MethodWakeNeighbour = "wake.neighbour"
+	MethodADBDevices    = "adb.devices"
+	MethodADBConnect    = "adb.connect"
+	MethodADBRun        = "adb.run"
+	MethodTerminalOpen  = "terminal.open"
+	MethodAgentStart    = "agent.start"
+	MethodAgentSend     = "agent.send"
+	MethodAgentStop     = "agent.stop"
+	MethodAgentList     = "agent.providers"
 
 	MethodFilesExpect = "files.expect"
 	MethodFilesLook   = "files.look"
@@ -103,6 +104,14 @@ type WakeSend struct {
 
 type WakeSent struct {
 	Absent bool `json:"absent,omitempty"`
+}
+
+type WakeLook struct {
+	Address netip.Addr `json:"address"`
+}
+
+type WakeFound struct {
+	Card *WakeCard `json:"card,omitempty"`
 }
 
 type ADBDevice struct {
