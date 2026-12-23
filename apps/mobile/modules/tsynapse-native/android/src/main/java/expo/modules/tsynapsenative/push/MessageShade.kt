@@ -1,0 +1,81 @@
+package expo.modules.tsynapsenative.push
+
+import android.app.Notification
+import android.content.Context
+import android.service.notification.StatusBarNotification
+import android.text.format.DateUtils
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.connection.mayNotify
+
+private const val PUSHED = 0
+private const val MOST_SHOWN = 40
+private const val ID = "tsynapse.id"
+private const val GIVES_WAY = "tsynapse.gives-way"
+private const val LOST_MESSAGES = "lost-messages"
+
+internal class MessageShade(private val context: Context) {
+  private val notifications = NotificationManagerCompat.from(context)
+
+  fun show(message: PushedMessage) {
+    if (!mayNotify(context)) return
+    Channels.create(context)
+    val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
+    val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
+    makeRoom(others.filter { it.id == PUSHED })
+    notifications.notify(message.key, PUSHED, draw(message, repeated))
+  }
+
+  fun tellAboutLostMessages() = show(
+    PushedMessage(
+      key = LOST_MESSAGES,
+      id = null,
+      title = context.getString(R.string.tsynapse_lost_messages_title),
+      body = context.getString(R.string.tsynapse_lost_messages_text),
+      channel = Channels.DEFAULT,
+    )
+  )
+
+  private fun makeRoom(shown: List<StatusBarNotification>) {
+    val tooMany = shown.size - MOST_SHOWN + 1
+    if (tooMany <= 0) return
+    shown
+      .sortedWith(compareByDescending<StatusBarNotification> { it.notification.givesWay }.thenBy { it.postTime })
+      .take(tooMany)
+      .forEach { notifications.cancel(it.tag, it.id) }
+  }
+
+  private val Notification.givesWay: Boolean
+    get() = extras.getBoolean(GIVES_WAY)
+
+  private fun draw(message: PushedMessage, repeated: Boolean): Notification {
+    val builder = NotificationCompat.Builder(context, message.channel)
+      .setSmallIcon(R.drawable.tsynapse_notification)
+      .setContentTitle(message.title)
+      .setContentText(message.body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(message.body))
+      .setPriority(priorityOf(message.channel))
+      .setContentIntent(openAppIntent(context, message.key, message.data, message.messageId))
+      .setOnlyAlertOnce(repeated)
+      .setAutoCancel(true)
+    if (message.channel != Channels.QUIET) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
+    message.happenedAt?.let { builder.setWhen(it).setShowWhen(true) }
+    message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }
+    message.endsIn?.let { builder.setTimeoutAfter(it) }
+    builder.extras.putString(ID, message.id)
+    builder.extras.putBoolean(GIVES_WAY, message.givesWay)
+    return builder.build()
+  }
+
+  private fun priorityOf(channel: String) = when (channel) {
+    Channels.URGENT -> NotificationCompat.PRIORITY_HIGH
+    Channels.QUIET -> NotificationCompat.PRIORITY_LOW
+    else -> NotificationCompat.PRIORITY_DEFAULT
+  }
+
+  private fun periodText(since: Long, until: Long): String {
+    val days = if (DateUtils.isToday(since)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+    return DateUtils.formatDateRange(context, since, until, DateUtils.FORMAT_SHOW_TIME or days)
+  }
+}

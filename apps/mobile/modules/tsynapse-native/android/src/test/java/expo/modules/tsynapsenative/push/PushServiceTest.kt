@@ -12,6 +12,7 @@ import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.testing.context
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,5 +113,103 @@ class PushServiceTest {
     shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
     service.onMessageReceived(shown("message-1", "one"))
     assertTrue(notifications.activeNotifications.isEmpty())
+  }
+
+  private fun data(key: String, vararg values: Pair<String, String>, sentAt: Long = System.currentTimeMillis()): RemoteMessage {
+    val fields = mapOf("category" to "notification", "key" to key, "id" to "id-of-$key", "title" to "desk", "body" to "hello") + values
+    return RemoteMessage(
+      Bundle().apply {
+        putString("google.message_id", "google-$key")
+        putLong("google.sent_time", sentAt)
+        fields.forEach { (name, value) -> putString(name, value) }
+      }
+    )
+  }
+
+  private fun posted(key: String) = notifications.activeNotifications.single { it.tag == key }.notification
+
+  @Test
+  fun `draws a data message with its time`() {
+    service.onMessageReceived(data("note:1", "channel" to "urgent", "happenedAt" to "1767323045678"))
+    val drawn = posted("note:1")
+    assertEquals("urgent", drawn.channelId)
+    assertEquals("desk", drawn.extras.getString(Notification.EXTRA_TITLE))
+    assertEquals("hello", drawn.extras.getString(Notification.EXTRA_TEXT))
+    assertEquals(1_767_323_045_678, drawn.`when`)
+    assertTrue(drawn.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+    assertEquals(0L, drawn.timeoutAfter)
+  }
+
+  @Test
+  fun `a newer state replaces the older one and rings, the same message again does not`() {
+    service.onMessageReceived(data("device:1", "id" to "1", "body" to "offline"))
+    service.onMessageReceived(data("device:1", "id" to "1", "body" to "offline"))
+    assertTrue(posted("device:1").ringsOnce)
+    service.onMessageReceived(data("device:1", "id" to "2", "body" to "online"))
+    assertFalse(posted("device:1").ringsOnce)
+    assertEquals("online", posted("device:1").extras.getString(Notification.EXTRA_TEXT))
+  }
+
+  private val Notification.ringsOnce: Boolean
+    get() = flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
+
+  @Test
+  fun `a request goes away when its time is over`() {
+    val minute = 60_000L
+    val now = System.currentTimeMillis()
+    val life = "endsIn" to (10 * minute).toString()
+    service.onMessageReceived(data("approval:1", life, sentAt = now - 4 * minute))
+    assertTrue(posted("approval:1").timeoutAfter in 5 * minute..6 * minute)
+    listOf("the clock of the phone is late" to now + 60 * minute, "the clock is early" to now - 60 * minute).forEach { (case, sentAt) ->
+      service.onMessageReceived(data(case, life, sentAt = sentAt))
+      assertEquals(case, 10 * minute, posted(case).timeoutAfter)
+    }
+  }
+
+  @Test
+  fun `a mirrored notification that waited for the phone does not ring`() {
+    val hourAgo = System.currentTimeMillis() - 3_600_000
+    val urgent = "channel" to "urgent"
+    service.onMessageReceived(data("fresh", urgent, "givesWay" to "true"))
+    service.onMessageReceived(data("late", urgent, "givesWay" to "true", sentAt = hourAgo))
+    service.onMessageReceived(data("late note", urgent, sentAt = hourAgo))
+    assertEquals(listOf("urgent", "quiet", "urgent"), listOf("fresh", "late", "late note").map { posted(it).channelId })
+  }
+
+  @Test
+  fun `a summary says from when to when`() {
+    val day = 24 * 60 * 60 * 1000L
+    val now = System.currentTimeMillis()
+    service.onMessageReceived(
+      data("catch-up:1", "channel" to "quiet", "since" to (now - 2 * day).toString(), "until" to now.toString())
+    )
+    val period = posted("catch-up:1").extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
+    assertTrue(period, period.any { it.isDigit() } && period.contains('–'))
+  }
+
+  @Test
+  fun `there is always room for a request`() {
+    repeat(20) { service.onMessageReceived(data("note:$it")) }
+    repeat(60) { service.onMessageReceived(data("notification:$it", "givesWay" to "true")) }
+    service.onMessageReceived(data("approval:1", "channel" to "urgent"))
+    val shown = notifications.activeNotifications.map { it.tag }
+    assertEquals(40, shown.size)
+    assertTrue("approval:1" in shown && (0 until 20).all { "note:$it" in shown })
+    assertTrue("notification:59" in shown && "notification:0" !in shown)
+  }
+
+  @Test
+  fun `works before the app was opened once after an update`() {
+    notifications.deleteNotificationChannel("quiet")
+    service.onMessageReceived(data("catch-up:1", "channel" to "quiet"))
+    assertEquals(NotificationManager.IMPORTANCE_LOW, notifications.getNotificationChannel("quiet").importance)
+  }
+
+  @Test
+  fun `says that messages were lost on the way`() {
+    service.onDeletedMessages()
+    service.onDeletedMessages()
+    val told = notifications.activeNotifications.single().notification
+    assertEquals("Some messages did not reach this phone", told.extras.getString(Notification.EXTRA_TITLE))
   }
 }

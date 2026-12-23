@@ -1,0 +1,55 @@
+package expo.modules.tsynapsenative.push
+
+import com.google.firebase.messaging.RemoteMessage
+
+private const val LATE_AFTER = 10 * 60 * 1000L
+
+internal data class PushedMessage(
+  val key: String,
+  val id: String?,
+  val title: String?,
+  val body: String?,
+  val channel: String,
+  val givesWay: Boolean = false,
+  val happenedAt: Long? = null,
+  val period: Pair<Long, Long>? = null,
+  val endsIn: Long? = null,
+  val messageId: String? = null,
+  val data: Map<String, String> = emptyMap(),
+)
+
+internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
+  val shown = message.notification ?: return readData(message, now)
+  return PushedMessage(
+    key = shown.tag ?: message.messageId ?: return null,
+    id = message.messageId,
+    title = shown.title,
+    body = shown.body,
+    channel = Channels.forMessage(shown.channelId),
+    happenedAt = shown.eventTime,
+    messageId = message.messageId,
+    data = message.data,
+  )
+}
+
+private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
+  val data = message.data
+  val key = data["key"] ?: return null
+  val onTheWay = (now - message.sentTime).takeIf { message.sentTime > 0 && it > 0 } ?: 0
+  val givesWay = data["givesWay"] == "true"
+  val since = data["since"]?.toLongOrNull()
+  val until = data["until"]?.toLongOrNull()
+  return PushedMessage(
+    key = key,
+    id = data["id"],
+    title = data["title"],
+    body = data["body"],
+    channel = if (givesWay && onTheWay > LATE_AFTER) Channels.QUIET else Channels.forMessage(data["channel"]),
+    givesWay = givesWay,
+    happenedAt = data["happenedAt"]?.toLongOrNull(),
+    period = if (since != null && until != null) since to until else null,
+    endsIn = data["endsIn"]?.toLongOrNull()?.let { life -> (life - onTheWay).takeIf { it > 0 } ?: life },
+    messageId = message.messageId,
+    data = data,
+  )
+}

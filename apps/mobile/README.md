@@ -162,6 +162,8 @@ The script answers with one fact per line, such as `result=done`, `port=5555` or
 
 ### Push messages
 
+The hub sends data, and `MessageShade` draws the message. It replaces one with the same key, keeps room for new ones and tells once when Google threw messages away. A phone whose app was stopped with **Force stop** gets nothing until the app is opened again.
+
 A tap on a message opens the screen that `src/features/services/opened-message.ts` names for its category. A category without a screen only opens the app.
 
 The app builds and runs without Firebase, and then push messages are off. To turn them on:

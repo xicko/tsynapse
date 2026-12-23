@@ -40,6 +40,25 @@ class PushRegistrationTest {
   }
 
   @Test
+  fun `says that this app draws messages itself`() {
+    register()
+    assertEquals("data", hub.requests.last().json.getString("accepts"))
+  }
+
+  @Test
+  fun `an older hub gets the token without what it does not understand, until it does`() {
+    hub.respond = { if ("accepts" in it.body) TestHub.problem(422) else null }
+    assertTrue(register())
+    assertFalse(hub.requests.last().json.has("accepts"))
+    hub.respond = { null }
+    assertTrue(register())
+    assertEquals("data", hub.requests.last().json.getString("accepts"))
+    val asked = hub.requests.size
+    assertTrue(register())
+    assertEquals(asked, hub.requests.size)
+  }
+
+  @Test
   fun `sends a new token and sends again after a restart of the services`() {
     register()
     tokens.token = "push-token-2"

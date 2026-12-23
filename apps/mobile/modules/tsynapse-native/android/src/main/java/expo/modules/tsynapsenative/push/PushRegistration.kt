@@ -10,6 +10,9 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.security.MessageDigest
 
+private const val DATA = "data"
+private const val NOT_UNDERSTOOD = 422
+
 internal class PushRegistration(
   private val settings: ServiceSettings,
   private val hub: HubLink,
@@ -46,9 +49,9 @@ internal class PushRegistration(
       if (settings.hasSentPushToken(url, deviceId, fingerprint)) {
         HubAnswer.Accepted(null, onTailnet = false)
       } else {
-        savePushToken(url, deviceId, token).also {
-          if (it is HubAnswer.Accepted) settings.rememberPushToken(url, deviceId, fingerprint)
-        }
+        val saved = savePushToken(url, deviceId, token, accepts = DATA)
+        if (saved is HubAnswer.Accepted) settings.rememberPushToken(url, deviceId, fingerprint)
+        if (saved is HubAnswer.Refused && saved.status == NOT_UNDERSTOOD) savePushToken(url, deviceId, token) else saved
       }
     }
     if (answer is HubAnswer.Refused) logInfo("the hub refused the push token: ${answer.status}")
