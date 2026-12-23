@@ -13,6 +13,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -32,6 +33,7 @@ type Node struct {
 	offers []*offer
 	checks []*check
 	news   chan struct{}
+	about  func() nodelink.Machine
 	logger *slog.Logger
 }
 
@@ -43,6 +45,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 	node := &Node{
 		hub:    dialer{address: sockets.JoinPath("/nodes/link").String(), device: settings.HubDevice, tailnet: NewTailnet(settings)},
 		news:   make(chan struct{}, 1),
+		about:  sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		logger: logger,
 	}
 	for _, executor := range executors {

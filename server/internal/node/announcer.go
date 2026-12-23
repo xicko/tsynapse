@@ -88,12 +88,14 @@ func (a *announcer) keep(ctx context.Context) error {
 
 func (a *announcer) greet(ctx context.Context) (standing, error) {
 	now := a.node.standing()
+	about := a.node.about()
 	hello := nodelink.Hello{
 		Version:      version.Current(),
 		OS:           runtime.GOOS,
 		Arch:         runtime.GOARCH,
 		Capabilities: now.offered.Capabilities,
 		Unavailable:  now.offered.Unavailable,
+		Machine:      &about,
 	}
 	if encoded, err := json.Marshal(hello); err != nil || len(encoded) > largestOldHello {
 		hello.Unavailable, now.offered.Unavailable = nil, nil

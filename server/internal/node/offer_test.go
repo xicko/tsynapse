@@ -17,6 +17,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+var thisMachine = nodelink.Machine{Kind: nodelink.KindLaptop, Model: "Test Book", System: "Test OS 3"}
+
 var errNoTool = errors.New("the tool is not installed")
 
 type fakeExecutor struct {
@@ -86,6 +88,7 @@ func (e *fakeExecutor) Handlers(Caller) map[string]nodelink.Handler {
 type told struct {
 	method  string
 	offered nodelink.Offer
+	machine *nodelink.Machine
 }
 
 type fakeHub struct {
@@ -101,6 +104,7 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, _ any) erro
 	switch said := parameters.(type) {
 	case nodelink.Hello:
 		heard.offered = nodelink.Offer{Capabilities: said.Capabilities, Unavailable: said.Unavailable}
+		heard.machine = said.Machine
 	case nodelink.Offer:
 		heard.offered = said
 	}
@@ -148,6 +152,7 @@ func follow(t *testing.T, hub *fakeHub, executors ...*fakeExecutor) offerBench {
 	if err != nil {
 		t.Fatal(err)
 	}
+	made.about = func() nodelink.Machine { return thisMachine }
 	for index, offer := range made.offers {
 		go offer.follow(t.Context(), made.checks[index])
 		go offer.watch(t.Context())
@@ -169,6 +174,16 @@ func lacks(capability nodelink.Capability, reason error) nodelink.Unavailable {
 
 func offers(capabilities ...nodelink.Capability) []nodelink.Capability {
 	return append([]nodelink.Capability{}, capabilities...)
+}
+
+func TestTheGreetingSaysWhatThisComputerIs(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		bench := follow(t, &fakeHub{})
+		heard := bench.hub.heard()
+		if len(heard) != 1 || heard[0].machine == nil || *heard[0].machine != thisMachine {
+			t.Fatalf("the hub heard %+v", heard)
+		}
+	})
 }
 
 func TestWhatWasNotReadyAtTheStartComesWithoutANewLink(t *testing.T) {
