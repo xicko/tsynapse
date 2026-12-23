@@ -25,7 +25,7 @@ type Node struct {
 	Version        string               `json:"version"`
 	OS             string               `json:"os"`
 	Arch           string               `json:"arch"`
-	Capabilities   []string             `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent" doc:"What the hub uses this node for"`
+	Capabilities   []string             `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,notifications" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Connected      bool                 `json:"connected"`
 	ConnectedAt    time.Time            `json:"connectedAt"`

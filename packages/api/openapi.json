@@ -1137,7 +1137,8 @@
                 "wake",
                 "adb",
                 "terminal",
-                "agent"
+                "agent",
+                "notifications"
               ],
               "type": "string"
             },

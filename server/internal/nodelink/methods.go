@@ -5,11 +5,12 @@ import "time"
 type Capability string
 
 const (
-	CapabilityBattery  Capability = "battery"
-	CapabilityWake     Capability = "wake"
-	CapabilityADB      Capability = "adb"
-	CapabilityTerminal Capability = "terminal"
-	CapabilityAgent    Capability = "agent"
+	CapabilityBattery       Capability = "battery"
+	CapabilityWake          Capability = "wake"
+	CapabilityADB           Capability = "adb"
+	CapabilityTerminal      Capability = "terminal"
+	CapabilityAgent         Capability = "agent"
+	CapabilityNotifications Capability = "notifications"
 )
 
 const (
@@ -18,6 +19,8 @@ const (
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
 	MethodAgentSync     = "agent.sync"
+
+	MethodNotificationsMirror = "notifications.mirror"
 
 	MethodWakeSend     = "wake.send"
 	MethodADBDevices   = "adb.devices"
@@ -41,6 +44,16 @@ type BatteryReport struct {
 	Level      int       `json:"level"`
 	Charging   bool      `json:"charging"`
 	MeasuredAt time.Time `json:"measuredAt"`
+}
+
+type MirroredNotification struct {
+	Platform     string    `json:"platform"`
+	AppID        string    `json:"appId"`
+	AppName      string    `json:"appName,omitempty"`
+	Title        string    `json:"title,omitempty"`
+	Body         string    `json:"body,omitempty"`
+	Conversation string    `json:"conversation,omitempty"`
+	PostedAt     time.Time `json:"postedAt"`
 }
 
 type WakeSend struct {

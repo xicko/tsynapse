@@ -35,33 +35,37 @@ func (s *Service) mirror(ctx context.Context, input *MirrorInput) (*core.Output[
 	if err != nil {
 		return nil, err
 	}
-	content, err := normalized(input.Body)
+	result, err := s.accept(ctx, caller, input.Body)
 	if err != nil {
 		return nil, err
 	}
-	blocked, err := s.isBlocked(ctx, caller.DeviceID, content)
+	return &core.Output[MirrorResult]{Body: result}, nil
+}
+
+func (s *Service) accept(ctx context.Context, sender identity.Caller, content NotificationContent) (MirrorResult, error) {
+	content, err := normalized(content)
 	if err != nil {
-		return nil, err
+		return MirrorResult{}, err
+	}
+	blocked, err := s.isBlocked(ctx, sender.DeviceID, content)
+	if err != nil {
+		return MirrorResult{}, err
 	}
 	if blocked {
-		return mirrorOutput(MirrorResult{Outcome: outcomeBlocked}), nil
+		return MirrorResult{Outcome: outcomeBlocked}, nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
-	id, err := s.store(ctx, caller.DeviceID, content)
+	id, err := s.store(ctx, sender.DeviceID, content)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return mirrorOutput(MirrorResult{Outcome: outcomeDuplicate}), nil
+		return MirrorResult{Outcome: outcomeDuplicate}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("store a notification: %w", err)
+		return MirrorResult{}, fmt.Errorf("store a notification: %w", err)
 	}
-	s.announce(ctx, caller, id, content)
-	return mirrorOutput(MirrorResult{Outcome: outcomeStored, NotificationID: id.String()}), nil
-}
-
-func mirrorOutput(result MirrorResult) *core.Output[MirrorResult] {
-	return &core.Output[MirrorResult]{Body: result}
+	s.announce(ctx, sender, id, content)
+	return MirrorResult{Outcome: outcomeStored, NotificationID: id.String()}, nil
 }
 
 func normalized(content NotificationContent) (NotificationContent, error) {
