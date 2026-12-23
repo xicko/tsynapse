@@ -108,17 +108,19 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 | From | To | Way |
 |---|---|---|
 | any app: phone, browser, desktop | a connected computer that receives files | straight, else through the hub |
-| any app | such a computer that is not connected | the hub keeps it until the computer is back |
+| any app | such a computer that is not connected | the hub keeps it until the computer is back or the file expires |
 | a page opened over https | a computer | through the hub, because a browser does not let such a page call an http address |
 | any device | a phone, a browser or every device | through the hub, because nothing listens there |
 
 1. The app sends name, size and SHA-256 to `POST /upload-introductions`. The hub tells the node with `files.expect` who will send what, and answers with the address of the computer, an upload id and two keys. The first key proves the sender, the second one proves the computer.
-2. The app asks the computer for the offset and sends chunks, with the same requests that the hub takes for `/uploads/{uploadId}`. After the last chunk the computer compares the hash and gives the file its name.
+2. The app asks the computer for the offset and sends chunks, with the same requests that the hub takes for `/uploads/{uploadId}`. After the last chunk the computer compares the hash, gives the file its name and only then answers that all of it arrived.
 3. If any step fails, the app uploads the file to the hub with the same `Idempotency-Key` and the computer as `recipientId`. The hub nudges the node with `files.look`, and the node asks for waiting files, fetches them and reports the result. The row of the transfer says which way was used.
 
 - **A computer that has the file does not store it twice.** The key of the introduction is also the key of the upload. When only the last answer was lost, the node recognises the file on the hub and reports it as delivered. It remembers finished files for 7 days in memory, so a restart in just that moment can leave a second copy.
 - **The way is chosen once per transfer.** After the first failure the rest goes to the hub, from the first byte, because the hub has none of the content yet.
-- **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. The port is open only in between.
+- **An introduction** that nobody uses ends after a minute, and an upload without progress after 10. Questions about it are not progress. The port is open only in between.
+- **The app gives up on a computer** after three failures in a row without a new byte. An answer that keeps only a part of a chunk counts as a failure.
+- **The node takes every waiting file.** The hub offers 100 at a time, and the node asks for the next ones after the last id. A file that cannot be stored after its download is not fetched again for 15 minutes, then twice as long after each failure, up to a day. The reason shows in the details of the file.
 - **A delivered file stays on the hub** as long as the sender asked for, and other devices see it in the list. It sends no push message.
 
 ## Coding agents

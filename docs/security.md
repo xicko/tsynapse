@@ -37,7 +37,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - Development mode only listens on loopback and trusts its own node while the setting is empty.
 - **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale and ends at a device of the tailnet, or when the hub is on the same computer. Without Tailscale a hub's name or address leads to whatever the network at hand puts there. The check asks the local Tailscale for both ends of the connection, so a network that hands out Tailscale addresses does not pass it.
 - `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
-- A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses.
+- A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses. The app does not follow redirects of a computer that receives a file either.
 
 ## Wireless ADB on a rooted phone
 
@@ -101,15 +101,15 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 
 ## Receiving files
 
-A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices and writes them to `TSYN_RECEIVE_DIR`. It is off by default. In the desktop app the owner turns it on by choosing the folder in the folder picker of the system, and another hub turns it off again.
+A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices and writes them to `TSYN_RECEIVE_DIR`. It is off by default. In the desktop app the owner turns it on by choosing the folder in the folder picker of the system. That needs a connection to the hub and counts only for this hub: another address turns it off, and another computer under the same address is refused.
 
 - **The node listens only while a file is expected**, and only on a Tailscale address of its own. `TSYN_RECEIVE_PORT` fixes the port, for a firewall or an access rule of the tailnet. Without it the system picks a free one.
 - **A sender passes three checks**: Tailscale `WhoIs` names the device that the hub introduced, the request has the key of the introduction, and the `Host` header is the address that was introduced. An introduction is for one file with a fixed name, size and hash. Everybody else gets 404.
 - **The sender checks the computer too.** Each answer carries a second key that only the hub, the sender and the computer know. The app sends no content before it has seen that key.
 - **Any page may ask, but not without the key.** The listener allows every origin, because the desktop app and pages of the hub have different ones. There are no cookies, and the key is never in a URL.
-- **The name is a label.** The node removes path parts, control and direction-changing characters, and what Windows reserves, and shortens long names. A file with the same name gets a number. Nothing is ever replaced.
+- **The name is a label.** The node removes path parts, control and direction-changing characters, and what Windows reserves, and shortens long names. When the disk refuses what is left, a plainer name follows. A file with the same name gets a number. Nothing is ever replaced.
 - **The content cannot leave the folder**, also not through a symbolic link in it. It is written to a hidden file with access for the owner only, and gets its name after its hash fits. It is never executable.
-- **Limits:** 64 GiB per file, 32 expected files, and 1 GiB of the disk stays free.
+- **Limits:** 64 GiB per file, 32 unfinished files and 16 connections for each device, 64 connections in all, and 1 GiB of the disk stays free. A request without its body ends after 5 seconds, also one without a key. A device that may call the hub can still keep the port open by announcing files again and again.
 - The hub never sees the content of a file that went straight. Keys are never logged.
 - **The file is not marked as downloaded.** macOS and Windows do not warn before such a file is opened, as they do for a download of a browser.
 
