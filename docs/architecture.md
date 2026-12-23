@@ -405,6 +405,7 @@ A folder, and more than 3 files in one step, are one entry in every list: a **gr
 - **Several things are deleted in one request** with `POST /file-deletions` and `POST /notification-deletions`, up to 500 at a time, in one transaction. What is already gone is passed over.
 - **One message for a group**, when its last file is there. If nothing came for 10 minutes and some are missing, the message says "38 of 40 files", and another one follows when the rest arrives. The hub counts in the row of the group, so a restart changes nothing.
 - **On a computer** the files land in a folder with the name of the group. The node writes down which folder that is, so all files of the group end there, also after a restart and when some came straight and some through the hub. A second group with the same name gets a number. A node from before groups puts all files into the one folder.
+- **The app makes one group of each folder** and one of the loose files when there are more than 3 (`bundles.ts`). Its transfers have the key of their group, and the list of transfers draws one row for each key, with the speed of all its files together. The Files page asks for `/file-entries` and takes `/files` from a hub that does not know it. The same hub refuses the field `group`, so the app sends the file once more without it.
 - **`tsyn send`** sends a folder, or more than 3 files, as a group. The key of the group comes from its files, their sizes and times, so the same command goes on after an interruption, and a changed folder is sent as a new group.
 
 ### Transfers on Android

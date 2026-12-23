@@ -2,34 +2,58 @@ import type { Api } from '@tsynapse/api';
 import type { StoreApi } from 'zustand/vanilla';
 
 import type { ChosenFile } from '../on-device/types';
-import type { DownloadRecord, Recipient, Transfer, UploadRecord } from './transfer';
+import type { GroupSpeeds } from './group-speeds';
+import type { DownloadRecord, Recipient, SentGroup, Transfer, UploadRecord } from './transfer';
 
 export type DownloadableFile = Pick<
   DownloadRecord,
   'name' | 'mediaType' | 'sizeBytes' | 'sha256'
-> & { readonly id: string; readonly recipientId?: string | undefined };
+> & {
+  readonly id: string;
+  readonly recipientId?: string | undefined;
+  readonly folder?: string | undefined;
+};
+
+export type PlaceInGroup = {
+  readonly group: SentGroup;
+  readonly folder?: string | undefined;
+};
+
+export type Uploaded = Pick<UploadRecord, 'name' | 'recipientName' | 'way'> & {
+  readonly count?: number | undefined;
+};
+
+type TransfersState = {
+  readonly transfers: readonly Transfer[];
+  readonly speeds: GroupSpeeds;
+};
 
 export type EngineOptions = {
   readonly api: Api;
   readonly hubUrl: string;
-  readonly onUploaded: (upload: Pick<UploadRecord, 'name' | 'recipientName' | 'way'>) => void;
+  readonly onUploaded: (upload: Uploaded) => void;
   readonly onDownloaded: (name: string) => void;
   readonly onTooLateToCancel: (name: string) => void;
 };
 
 export type TransferEngine = {
-  readonly store: StoreApi<{ readonly transfers: readonly Transfer[] }>;
+  readonly store: StoreApi<TransfersState>;
   readonly start: () => void;
   readonly stop: () => void;
   readonly wake: () => void;
-  readonly upload: (file: ChosenFile, keepSeconds?: number, recipient?: Recipient) => Promise<void>;
-  readonly download: (file: DownloadableFile) => void;
-  readonly pause: (transferId: string) => void;
-  readonly resume: (transferId: string) => void;
+  readonly upload: (
+    file: ChosenFile,
+    keepSeconds?: number,
+    recipient?: Recipient,
+    place?: PlaceInGroup,
+  ) => Promise<void>;
+  readonly download: (files: readonly DownloadableFile[], group?: SentGroup) => void;
+  readonly pause: (...transferIds: readonly string[]) => void;
+  readonly resume: (...transferIds: readonly string[]) => void;
   readonly choose: (transferId: string, file: ChosenFile) => Promise<void>;
-  readonly takeTheHub: (transferId: string) => void;
-  readonly allowMobileData?: (transferId: string) => void;
-  readonly cancel: (transferId: string) => Promise<void>;
+  readonly takeTheHub: (...transferIds: readonly string[]) => void;
+  readonly allowMobileData?: (...transferIds: readonly string[]) => void;
+  readonly cancel: (...transferIds: readonly string[]) => Promise<void>;
 };
 
 export function downloadIdOf(fileId: string): string {

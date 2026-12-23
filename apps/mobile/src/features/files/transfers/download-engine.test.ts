@@ -47,7 +47,7 @@ const partOf = (engine: TransferEngine) =>
 function startDownload(body = content) {
   const file = files.store('holiday.mp4', body);
   const started = startEngine(hub);
-  started.engine.download(file);
+  started.engine.download([file]);
   return { ...started, file };
 }
 
@@ -180,7 +180,7 @@ test('a file that was deleted on the hub ends the download', async () => {
 test('a phone without room does not start to fetch', async () => {
   const file = files.store('huge.iso', contentOf(10), { sizeBytes: 480_000_000 });
   const { engine } = startEngine(hub);
-  engine.download(file);
+  engine.download([file]);
   await until(inPhase(engine, 'stopped'));
   expect(onlyTransfer(engine).phase).toMatchObject({ remedy: 'continue' });
   expect(problemOf(engine)).toMatch(/no room/);
@@ -217,10 +217,10 @@ test('pause, continue and remove', async () => {
 
 test('asking twice for a file downloads it once, and asking for a paused one continues it', async () => {
   const { engine, file } = startDownload();
-  engine.download(file);
+  engine.download([file]);
   expect(engine.store.getState().transfers).toHaveLength(1);
   engine.pause(onlyTransfer(engine).record.id);
-  engine.download(file);
+  engine.download([file]);
   await expectWhole(engine);
 });
 

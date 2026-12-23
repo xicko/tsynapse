@@ -5,8 +5,14 @@ import { dropSource, dropUnknownSources, findSource } from '../on-device/sources
 import { openTabClaims } from '../on-device/tab-claims';
 import { UnreadableFileError, type TabClaims } from '../on-device/types';
 import { discardUpload } from './discard-upload';
-import { downloadIdOf, type EngineOptions, type TransferEngine } from './engine';
+import {
+  downloadIdOf,
+  type DownloadableFile,
+  type EngineOptions,
+  type TransferEngine,
+} from './engine';
 import { fetchDownload } from './fetch-download';
+import { createGroupSpeeds, noSpeeds } from './group-speeds';
 import { createAlarm, createPatience } from './patience';
 import {
   anotherFile,
@@ -25,6 +31,7 @@ import {
   newId,
   type DownloadRecord,
   type Phase,
+  type SentGroup,
   type Transfer,
   type TransferRecord,
   type UploadRecord,
@@ -62,9 +69,11 @@ function isCancelled({ record }: Transfer): boolean {
 
 export function createTransferEngine(options: EngineOptions): TransferEngine {
   const { api, hubUrl, onUploaded, onDownloaded, onTooLateToCancel } = options;
-  const store = createStore<{ readonly transfers: readonly Transfer[] }>(() => ({
+  const store: TransferEngine['store'] = createStore(() => ({
     transfers: [],
+    speeds: noSpeeds,
   }));
+  const speedsOf = createGroupSpeeds();
   const jobs = new Map<string, Job>();
   const alarm = createAlarm();
   const turns = createTurns(limits);
@@ -78,9 +87,14 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     return job && !isCancelled(job.transfer) ? job : undefined;
   }
 
+  const shownJobs = (transferIds: readonly string[]) =>
+    transferIds.flatMap((id) => shownJob(id) ?? []);
+
   function publish() {
-    const transfers = Array.from(jobs.values(), ({ transfer }) => transfer);
-    store.setState({ transfers: transfers.filter((transfer) => !isCancelled(transfer)) });
+    const transfers = Array.from(jobs.values(), ({ transfer }) => transfer).filter(
+      (transfer) => !isCancelled(transfer),
+    );
+    store.setState({ transfers, speeds: speedsOf(transfers) });
   }
 
   function save(job: Job, change: Partial<UploadRecord> | Partial<DownloadRecord>) {
@@ -115,6 +129,18 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     publish();
   }
 
+  function isGroupDone({ kind, group }: TransferRecord): boolean {
+    return Array.from(jobs.values(), ({ transfer }) => transfer)
+      .filter(({ record }) => record.kind === kind && record.group?.key === group?.key)
+      .every((transfer) => transfer.phase.name === 'finished' || isCancelled(transfer));
+  }
+
+  function tellUploaded(sent: UploadRecord) {
+    const { group } = sent;
+    if (!group) onUploaded(sent);
+    else if (isGroupDone(sent)) onUploaded({ ...sent, name: group.name, count: group.count });
+  }
+
   async function runDiscard(job: Job, record: UploadRecord, signal: AbortSignal) {
     dropSource(record.id);
     const patience = createPatience({ alarm, signal, onWaiting: () => undefined });
@@ -146,7 +172,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       forgetTransfer(id);
     }
     dropSource(id);
-    onUploaded(sent);
+    tellUploaded(sent);
   }
 
   async function runDownload(job: Job, record: DownloadRecord, signal: AbortSignal) {
@@ -164,7 +190,8 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     });
     save(job, { finished: true });
     show(job, { name: 'finished' });
-    onDownloaded(record.name);
+    if (!record.group) onDownloaded(record.name);
+    else if (isGroupDone(record)) onDownloaded(record.group.name);
   }
 
   function forgetFailedUpload(job: Job, record: UploadRecord, error: unknown) {
@@ -271,6 +298,37 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     }
   }
 
+  function fetchFile(file: DownloadableFile, group: SentGroup | undefined) {
+    const { id: fileId, name, mediaType, sizeBytes, sha256, folder } = file;
+    const id = downloadIdOf(fileId);
+    const known = jobs.get(id);
+    if (known) {
+      const { phase } = known.transfer;
+      if (phase.name === 'paused' || phase.name === 'stopped') run(known);
+      return;
+    }
+    const place = { id, hubUrl, startedAt: Date.now(), paused: false, doneBytes: 0 };
+    const wanted = { fileId, name, mediaType, sizeBytes, sha256, folder, finished: false };
+    run(add({ kind: 'download', ...place, ...wanted, group }));
+  }
+
+  async function cancelJob(job: Job) {
+    if (isSent(job.transfer)) {
+      forget(job);
+      return;
+    }
+    if (job.transfer.record.kind === 'upload') {
+      save(job, { cancelled: true });
+      run(job);
+      await job.run?.ended;
+      return;
+    }
+    forget(job);
+    job.run?.controller.abort();
+    await job.run?.ended;
+    downloadStore?.drop(job.transfer.record.id);
+  }
+
   return {
     store,
     start: () => {
@@ -289,7 +347,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       if (claims) void adopt();
     },
 
-    upload: async (file, keepSeconds, recipient) => {
+    upload: async (file, keepSeconds, recipient, inGroup) => {
       const id = newId('upload');
       await file.keep(id);
       const { name, mediaType, sizeBytes } = file;
@@ -300,40 +358,31 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         recipientName: recipient.name,
         way: recipient.way,
       };
-      run(add({ kind: 'upload', ...place, ...sent, ...to }));
+      run(add({ kind: 'upload', ...place, ...sent, ...to, ...inGroup }));
     },
 
-    download: ({ id: fileId, name, mediaType, sizeBytes, sha256 }) => {
-      const id = downloadIdOf(fileId);
-      const known = jobs.get(id);
-      if (known) {
-        const { phase } = known.transfer;
-        if (phase.name === 'paused' || phase.name === 'stopped') run(known);
-        return;
+    download: (files, group) => {
+      for (const file of files) fetchFile(file, group);
+    },
+
+    pause: (...transferIds) => {
+      for (const job of shownJobs(transferIds)) {
+        job.run?.controller.abort();
+        save(job, { paused: true });
+        show(job, { name: 'paused' });
       }
-      const place = { id, hubUrl, startedAt: Date.now(), paused: false, doneBytes: 0 };
-      const file = { fileId, name, mediaType, sizeBytes, sha256, finished: false };
-      run(add({ kind: 'download', ...place, ...file }));
     },
 
-    pause: (transferId) => {
-      const job = shownJob(transferId);
-      if (!job) return;
-      job.run?.controller.abort();
-      save(job, { paused: true });
-      show(job, { name: 'paused' });
+    resume: (...transferIds) => {
+      for (const job of shownJobs(transferIds)) run(job);
     },
 
-    resume: (transferId) => {
-      const job = shownJob(transferId);
-      if (job) run(job);
-    },
-
-    takeTheHub: (transferId) => {
-      const job = shownJob(transferId);
-      if (!job || !mayTakeTheHub(job.transfer)) return;
-      save(job, { way: 'hub', doneBytes: 0 });
-      run(job);
+    takeTheHub: (...transferIds) => {
+      for (const job of shownJobs(transferIds)) {
+        if (!mayTakeTheHub(job.transfer)) continue;
+        save(job, { way: 'hub', doneBytes: 0 });
+        run(job);
+      }
     },
 
     choose: async (transferId, file) => {
@@ -359,23 +408,8 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
       run(job);
     },
 
-    cancel: async (transferId) => {
-      const job = shownJob(transferId);
-      if (!job) return;
-      if (isSent(job.transfer)) {
-        forget(job);
-        return;
-      }
-      if (job.transfer.record.kind === 'upload') {
-        save(job, { cancelled: true });
-        run(job);
-        await job.run?.ended;
-        return;
-      }
-      forget(job);
-      job.run?.controller.abort();
-      await job.run?.ended;
-      downloadStore?.drop(transferId);
+    cancel: async (...transferIds) => {
+      await Promise.all(shownJobs(transferIds).map(cancelJob));
     },
   };
 }

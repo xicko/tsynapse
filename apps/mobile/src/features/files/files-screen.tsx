@@ -16,15 +16,17 @@ import { GroupedList } from '@/queries/grouped-list';
 import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useNow } from '@/time/use-now';
 
-import { FileListRow } from './file-list-row';
-import { FilePage } from './file-page';
+import { EntryListRow } from './entry-list-row';
+import { EntryPage } from './entry-page';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
 import { LatestArrival } from './latest-arrival';
+import type { FileOrder } from './keys';
 import { openUploadSheet } from './open-upload-sheet';
 import { TransfersPanel } from './transfers/transfers-panel';
-import { useChosenFiles } from './use-chosen-files';
-import { openFile } from './use-file-menu';
+import { SortedBySize } from './sorted-by-size';
+import { useChosenEntries } from './use-chosen-entries';
+import { openEntry } from './use-entry-menu';
 
 const buttonSpace = 80;
 
@@ -46,19 +48,22 @@ export function FilesScreen() {
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
-  useKeepInAddress({ q: search || undefined });
+  const [order, setOrder] = useState<FileOrder>(() =>
+    textIn(address, 'order') === 'size' ? 'size' : 'newest',
+  );
+  useKeepInAddress({ q: search || undefined, order: order === 'size' ? order : undefined });
   const { shown, isShown } = useShownItem();
-  useItemToOpen((id) => openFile({ id }));
-  const files = useFiles(search);
-  const { selection, actions } = useChosenFiles(files.data, shown);
+  useItemToOpen(openEntry);
+  const files = useFiles(search, order);
+  const { selection, actions } = useChosenEntries(files.data, shown);
   const nothingFound = {
     title: 'No file found',
-    message: `No file name contains "${search}".`,
+    message: `Nothing here has "${search}" in its name.`,
   };
 
   return (
     <View flex={1} bg="$background">
-      <ListAndDetails shown={shown} nothing={noFile} details={(id) => <FilePage fileId={id} />}>
+      <ListAndDetails shown={shown} nothing={noFile} details={(id) => <EntryPage entryId={id} />}>
         <PageColumn kind="list" pb="$2" gap="$3">
           {selection.choosing ? (
             <SelectionBar selection={selection} actions={actions} />
@@ -67,7 +72,8 @@ export function FilesScreen() {
               <SearchField label="Search files" value={typed} onChange={setTyped} />
             </XStack>
           )}
-          <FileSpace />
+          <FileSpace onPress={() => setOrder('size')} />
+          {order === 'size' ? <SortedBySize onClear={() => setOrder('newest')} /> : null}
           <LatestArrival now={now} />
         </PageColumn>
         <TransfersPanel />
@@ -77,11 +83,11 @@ export function FilesScreen() {
           failed="Could not load files"
           empty={search ? nothingFound : nothingYet}
           keyOf={({ id }) => id}
-          renderItem={(file) => (
-            <FileListRow
-              file={file}
+          renderItem={(entry) => (
+            <EntryListRow
+              entry={entry}
               now={now}
-              shown={isShown(file.id)}
+              shown={isShown(entry.id)}
               selection={selection}
               selectionActions={selectionMenu(selection, actions)}
             />

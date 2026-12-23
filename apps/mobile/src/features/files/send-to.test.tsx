@@ -3,9 +3,11 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createDevice } from '@/testing/device-fixture';
+import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { FilesScreen } from './files-screen';
+import { rememberTarget } from './last-target';
 import { contentOf } from './testing/content';
 import { resetFileSystem } from './testing/engine-harness';
 import { FakeComputer } from './testing/fake-computer';
@@ -134,6 +136,49 @@ test('chooses the computer that got the last file, and puts it first', async () 
   expect(names()).toEqual(['attic', 'Every device', 'desk']);
   choose('desk');
   expect(names()).toEqual(['attic', 'Every device', 'desk']);
+});
+
+describe('while the list of devices is still loading', () => {
+  const targetOf = () => files.onlyUpload().wanted.recipientId;
+
+  test('the file waits for it, and goes to every device only when that was chosen', async () => {
+    const gate = createGate();
+    hub.answer('get', '/nodes', async () => {
+      await gate.pass();
+      return { items: [nodeOf('desk')] };
+    });
+    await openWith('film.mp4');
+    expect(screen.getByText('Looking for your other devices…')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Every device' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
+    choose('Every device');
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled();
+    press('Upload');
+    await screen.findByText('File uploaded');
+    expect(targetOf()).toBeUndefined();
+    gate.open();
+  });
+
+  test('the last target is there at once, and the file goes to it', async () => {
+    const gate = createGate();
+    rememberTarget(hub.url, { id: 'pixel', name: 'Pixel', way: 'hub' });
+    hub.answer('get', '/devices', async () => {
+      await gate.pass();
+      return { items: [] };
+    });
+    await openWith('film.mp4');
+    expect(screen.getByRole('radio', { name: 'Pixel' })).toBeChecked();
+    press('Send');
+    await waitFor(() => expect(files.uploads.size).toBe(1));
+    expect(targetOf()).toBe('pixel');
+    gate.open();
+  });
+
+  test('a list that cannot be loaded does not hold back a file for ever', async () => {
+    hub.fail('get', '/nodes', 500);
+    await openWith('film.mp4');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled());
+  });
 });
 
 test('a phone that fetches files can be chosen like a computer', async () => {

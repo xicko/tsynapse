@@ -341,13 +341,18 @@ describe('put away with a swipe', () => {
   test('takes a folded chat as a whole', async () => {
     stored = ['4', '3', '2'].map((id) => mirrored(id, { title: 'Weekend' }));
     accept();
+    hub.answer('post', '/notification-deletions', () => {
+      stored = [];
+      return undefined;
+    });
     renderWithHub(hub, <NotificationsScreen />);
     await screen.findByText('Weekend');
     swipe('Weekend', 'Delete 3');
     expect(await screen.findByText('3 notifications deleted')).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(6_000));
-    await waitFor(() => expect(deletions()).toBe(3));
-    expect(stored).toEqual([]);
+    await waitFor(() => expect(stored).toEqual([]));
+    expect(hub.countOf('post', '/notification-deletions')).toBe(1);
+    expect(deletions()).toBe(0);
   });
 
   test('comes back with the reason when the hub refuses', async () => {

@@ -34,6 +34,10 @@ export function isGone(error: unknown): boolean {
   return statusOf(error) === 404;
 }
 
+export function isGroupDeleted(error: unknown): boolean {
+  return statusOf(error) === 410;
+}
+
 export function isConflict(error: unknown): boolean {
   return statusOf(error) === 409;
 }
@@ -81,6 +85,10 @@ export const stops = {
       'The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.',
     remedy: 'restart',
   },
+  groupGone: {
+    problem: 'What it was sent with was deleted on the hub, so this file is not sent either.',
+    remedy: 'none',
+  },
   mismatch: {
     problem: 'What arrived is not the same as the file, so the hub threw it away.',
     remedy: 'restart',
@@ -100,6 +108,7 @@ export const stops = {
 export function uploadStop(error: unknown): Stop {
   if (error instanceof UnreadableFileError) return stops.fileChanged;
   if (isGone(error)) return stops.uploadGone;
+  if (isGroupDeleted(error)) return stops.groupGone;
   if (isMismatch(error)) return stops.mismatch;
   if (statusOf(error) === 507) return stops.hubFull;
   return { problem: failureMessage(error), remedy: 'continue' };

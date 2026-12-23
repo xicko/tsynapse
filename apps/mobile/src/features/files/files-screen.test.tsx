@@ -70,7 +70,7 @@ describe('the list', () => {
   });
 
   test('says what went wrong and tries again', async () => {
-    hub.fail('get', '/files', 503, { detail: 'the files directory is not available' });
+    hub.fail('get', '/file-entries', 503, { detail: 'the files directory is not available' });
     hub.fail('get', '/file-space', 503);
     renderWithHub(hub, <FilesScreen />);
     expect(
@@ -105,10 +105,10 @@ describe('the list', () => {
     for (const typed of ['b', 'bu', 'bud ']) fireEvent.changeText(field, typed);
     await waitFor(() => expect(screen.queryByText('photo.jpg')).not.toBeOnTheScreen());
     expect(await screen.findByText('budget.xlsx')).toBeOnTheScreen();
-    const searches = hub.requests.filter(({ path }) => path === '/files');
+    const searches = hub.requests.filter(({ path }) => path === '/file-entries');
     expect(searches.map(({ query }) => query.search)).toEqual([undefined, 'bud']);
     fireEvent.changeText(field, 'nothing');
-    expect(await screen.findByText('No file name contains "nothing".')).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing here has "nothing" in its name.')).toBeOnTheScreen();
     press('Clear the search');
     expect(await screen.findByText('photo.jpg')).toBeOnTheScreen();
   });
@@ -165,7 +165,7 @@ describe('uploading', () => {
     expect(await screen.findByText('File uploaded')).toBeOnTheScreen();
     expect(files.onlyUpload().wanted).toMatchObject({ name: 'two.txt', sizeBytes: 2_000 });
     expect(files.onlyUpload().wanted.expiresAt).toBeUndefined();
-    expect(hub.countOf('get', '/files')).toBeGreaterThan(1);
+    expect(hub.countOf('get', '/file-entries')).toBeGreaterThan(1);
   });
 
   test('does not send what the hub has no room for', async () => {

@@ -3,6 +3,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { agentKeys } from '@/features/agents/keys';
 import { deviceKeys } from '@/features/devices/keys';
+import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
@@ -13,6 +14,8 @@ import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
 import { withoutItem } from '@/queries/pages';
+
+const listsOfFiles = [fileKeys.lists, fileKeys.groups, fileKeys.contents];
 
 export function staleQueries(event: HubEvent): readonly QueryKey[] {
   switch (event.type) {
@@ -51,14 +54,25 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'settings.updated':
       return [settingsKeys.current];
     case 'file.created':
-      return [fileKeys.lists, fileKeys.space];
+      return [...listsOfFiles, fileKeys.space];
     case 'file.arrived':
     case 'file.arrivals.cleared':
       return [fileKeys.arrivals];
     case 'file.updated':
-      return [fileKeys.lists, fileKeys.detail(event.data.fileId)];
+      return [...listsOfFiles, fileKeys.detail(event.data.fileId)];
     case 'file.deleted':
-      return [fileKeys.lists, fileKeys.space, fileKeys.detail(event.data.fileId)];
+      return [...listsOfFiles, fileKeys.space, fileKeys.detail(event.data.fileId)];
+    case 'file.group.updated':
+      return [fileKeys.lists, fileKeys.group(event.data.groupId)];
+    case 'file.group.deleted': {
+      const { groupId } = event.data;
+      return [
+        fileKeys.lists,
+        fileKeys.space,
+        fileKeys.group(groupId),
+        fileKeys.contentsOf(groupId),
+      ];
+    }
     case 'agent.session.updated':
     case 'agent.session.deleted':
       return [agentKeys.sessions, agentKeys.session(event.data.sessionId)];
@@ -87,6 +101,8 @@ export function forgetDeleted(queryClient: QueryClient, event: HubEvent): void {
       withoutItem(event.data.sessionId),
     );
   } else if (event.type === 'file.deleted') {
-    queryClient.setQueriesData({ queryKey: fileKeys.lists }, withoutItem(event.data.fileId));
+    forgetFiles(queryClient, [event.data.fileId]);
+  } else if (event.type === 'file.group.deleted') {
+    forgetFiles(queryClient, [groupEntryId(event.data.groupId)]);
   }
 }

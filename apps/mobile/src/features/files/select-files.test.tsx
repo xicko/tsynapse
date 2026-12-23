@@ -47,23 +47,23 @@ test('deletes several files after one question', async () => {
   if (sure) fireEvent.press(sure);
   expect(await screen.findByText('2 files deleted')).toBeOnTheScreen();
   expect(names()).toEqual(['two.txt']);
+  expect(hub.countOf('post', '/file-deletions')).toBe(1);
   await waitFor(() => expect(screen.queryByText('one.txt')).not.toBeOnTheScreen());
   expect(screen.getByLabelText('Search files')).toBeOnTheScreen();
 });
 
-test('says which file was not deleted, and why', async () => {
+test('says when nothing was deleted, and why', async () => {
   await selectTwo();
-  const [stuck] = [...files.files.values()].filter(({ name }) => name === 'three.txt');
-  hub.respond('delete', `/files/${stuck?.id ?? ''}`, () =>
+  hub.respond('post', '/file-deletions', () =>
     problem(500, { detail: 'the disk does not answer' }),
   );
   fireEvent.press(button('Delete'));
   await screen.findByText('Delete 2 files?');
   const [, sure] = screen.getAllByRole('button', { name: 'Delete' });
   if (sure) fireEvent.press(sure);
-  expect(await screen.findByText('1 of 2 files not deleted')).toBeOnTheScreen();
-  expect(screen.getByText('three.txt: the disk does not answer')).toBeOnTheScreen();
-  expect(names()).toEqual(['two.txt', 'three.txt']);
+  expect(await screen.findByText('2 files not deleted')).toBeOnTheScreen();
+  expect(screen.getByText('the disk does not answer')).toBeOnTheScreen();
+  expect(names()).toEqual(['one.txt', 'two.txt', 'three.txt']);
 });
 
 test('downloads several files', async () => {

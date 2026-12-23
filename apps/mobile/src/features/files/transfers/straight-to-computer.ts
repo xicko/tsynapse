@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { fetchWithoutRedirectsWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
+import { askWithGroup } from './sent-group';
 import type { UploadRecord } from './transfer';
 
 const answerLimit = 6_000;
@@ -27,16 +28,19 @@ type Wanted = {
 
 export function introduce(
   api: Api,
-  { name, sizeBytes }: UploadRecord,
+  record: UploadRecord,
   { recipientId, directKey, sha256 }: Wanted,
   signal: AbortSignal,
 ) {
-  return unwrap(
-    api.POST('/upload-introductions', {
-      params: { header: { 'Idempotency-Key': directKey } },
-      body: { recipientId, name, sizeBytes, sha256 },
-      signal,
-    }),
+  const { name, sizeBytes } = record;
+  return askWithGroup(record, (inGroup) =>
+    unwrap(
+      api.POST('/upload-introductions', {
+        params: { header: { 'Idempotency-Key': directKey } },
+        body: { recipientId, name, sizeBytes, sha256, ...inGroup },
+        signal,
+      }),
+    ),
   );
 }
 

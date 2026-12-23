@@ -1,0 +1,166 @@
+import type { FileGroup, File as HubFile } from '@tsynapse/api';
+import { Download } from '@tamagui/lucide-icons';
+import { Button, ErrorState, LoadingState, Row } from '@tsynapse/ui';
+import type { ReactElement } from 'react';
+import type { FlatListProps } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
+import { useProblem } from '@/queries/use-problem';
+import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
+import { countOf, groupCount, groupDelivery } from './entry-text';
+import { Fact, Failure } from './fact';
+import { groupEntryId, type StoredEntry } from './file-entries';
+import { formatBytes } from './file-facts';
+import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
+import { GroupBadge } from './group-badge';
+import { filesByFolder } from './group-folders';
+import { downloadStore } from './on-device/downloads';
+import { isGone } from './transfers/problems';
+import { isRunning } from './transfers/transfer';
+import { usePhoneDownload } from './transfers/use-phone-download';
+import { useTransfers } from './transfers/use-transfers';
+import { openFile } from './use-entry-menu';
+import { FileThumbnail } from './view/file-thumbnail';
+
+export type ContentsList = Pick<
+  FlatListProps<GroupedRow<HubFile>>,
+  'data' | 'keyExtractor' | 'renderItem'
+> & { readonly ListHeaderComponent: ReactElement };
+
+type GroupDetailsProps = DetailsActions & {
+  readonly groupId: string;
+  readonly inRow?: boolean;
+  readonly draw: (list: ContentsList) => ReactElement;
+};
+
+type PhoneDownloadProps = Pick<DetailsActions, 'onStarted'> & { readonly entry: StoredEntry };
+
+function PhoneDownload({ entry, onStarted }: PhoneDownloadProps) {
+  const { mutate, isPending, error } = usePhoneDownload();
+  const running = useTransfers().some(
+    (transfer) =>
+      transfer.record.kind === 'download' &&
+      isRunning(transfer) &&
+      groupEntryId(transfer.record.group?.key ?? '') === entry.id,
+  );
+  return (
+    <>
+      <Button
+        justify="flex-start"
+        look="primary"
+        icon={Download}
+        busy={isPending}
+        disabled={running}
+        onPress={() => mutate([entry], { onSuccess: onStarted })}
+      >
+        {running ? 'Downloading…' : 'Download'}
+      </Button>
+      <Failure error={error} />
+    </>
+  );
+}
+
+type FactsProps = DetailsActions & {
+  readonly group: FileGroup;
+  readonly inRow: boolean;
+  readonly contents: ReturnType<typeof useGroupFiles>;
+};
+
+function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps) {
+  const now = useNow();
+  const from = useDeviceName(group.deviceId);
+  const delivery = groupDelivery(group, useDeviceName(group.recipientId));
+  const problem = useProblem(contents.error);
+  const entry: StoredEntry = { id: groupEntryId(group.id), group };
+  const { name, sizeBytes, createdAt, expiresAt, arrived, count } = group;
+  const missing = count - arrived;
+  const expires = expiresAt && `${fullTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
+  const Actions = inRow ? XStack : YStack;
+  return (
+    <YStack gap="$4" pb="$4">
+      <XStack items="center" gap="$3">
+        <GroupBadge previews={group.previews} />
+        <YStack flex={1} minW={0}>
+          <Text role="heading" fontWeight="500" select="text" wordWrap="break-word">
+            {name}
+          </Text>
+          <Text fontSize="$2" color="$textMuted">
+            {`${groupCount(group)}, ${formatBytes(sizeBytes)}`}
+          </Text>
+        </YStack>
+      </XStack>
+      <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
+        {downloadStore ? (
+          <PhoneDownload entry={entry} onStarted={onStarted} />
+        ) : (
+          <BrowserDownload entry={entry} onStarted={onStarted} />
+        )}
+        <DeleteButton entry={entry} onDelete={onDelete} />
+      </Actions>
+      <Fact
+        label="Missing"
+        value={missing > 0 ? `${countOf(missing)} did not arrive yet` : undefined}
+      />
+      <Fact label="From" value={from} />
+      <Fact label="Delivery" value={delivery} />
+      <Fact label="Added" value={`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`} />
+      <Fact label="Expires" value={expires} />
+      {problem ? (
+        <ErrorState
+          title="Could not load the files in it"
+          message={problem}
+          onRetry={() => void contents.refetch()}
+        />
+      ) : null}
+      {contents.isPending && !problem ? <LoadingState message="Loading the files…" /> : null}
+    </YStack>
+  );
+}
+
+function ContentRow({ file }: { readonly file: HubFile }) {
+  const { name, sizeBytes } = file;
+  return (
+    <Row
+      title={name}
+      titleLines={1}
+      detail={formatBytes(sizeBytes)}
+      leading={<FileThumbnail file={file} />}
+      onPress={() => openFile(file)}
+    />
+  );
+}
+
+export function GroupDetails({ groupId, inRow = false, draw, ...actions }: GroupDetailsProps) {
+  const { data, error, refetch } = useFileGroup(groupId);
+  const contents = useGroupFiles(groupId);
+  const problem = useProblem(error);
+  if (isGone(error)) {
+    return <ErrorState title="These files are gone" message="They were deleted or they expired." />;
+  }
+  if (data) {
+    return draw({
+      data: groupedRows(filesByFolder(contents.data ?? []), ({ id }) => id),
+      keyExtractor: ({ key }) => key,
+      renderItem: ({ item }) => (
+        <GroupedRowView row={item} renderItem={(file) => <ContentRow file={file} />} />
+      ),
+      ListHeaderComponent: (
+        <GroupFacts group={data} inRow={inRow} contents={contents} {...actions} />
+      ),
+    });
+  }
+  if (problem) {
+    return (
+      <ErrorState
+        title="Could not load these files"
+        message={problem}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+  return <LoadingState message="Loading the files…" />;
+}

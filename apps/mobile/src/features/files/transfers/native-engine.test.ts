@@ -162,7 +162,9 @@ test.each([
 
 test('passes the other requests on', async () => {
   const engine = start();
-  engine.download({ id: '7', name: 'a/b.txt', mediaType: 'text/plain', sizeBytes: 1, sha256: 'x' });
+  engine.download([
+    { id: '7', name: 'a/b.txt', mediaType: 'text/plain', sizeBytes: 1, sha256: 'x' },
+  ]);
   expect(calls.download).toHaveBeenCalledWith('download-7', {
     fileId: '7',
     name: 'a/b.txt',

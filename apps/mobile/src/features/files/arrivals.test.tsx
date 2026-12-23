@@ -90,6 +90,18 @@ test('older ones are loaded when they are asked for', async () => {
   expect(sheet.queryByText('Show older ones')).toBeNull();
 });
 
+test('files that were sent together are one line', async () => {
+  const group = { key: 'trip-0001', name: 'Trip', count: 3, arrived: 2 };
+  files.arrive('a.jpg', { arrivedAt: ago(3 * minute), group });
+  files.arrive('contract.pdf', { arrivedAt: ago(2 * minute) });
+  files.arrive('b.jpg', { arrivedAt: ago(minute), group });
+  const sheet = await openHistory();
+  expect(sheet.getAllByText('Trip')).toHaveLength(1);
+  expect(sheet.getByText('11:59 · 2 of 3 files · My phone → Desk, directly')).toBeOnTheScreen();
+  expect(sheet.getByText('contract.pdf')).toBeOnTheScreen();
+  expect(sheet.queryByText('a.jpg')).toBeNull();
+});
+
 test('the list is cleared after a question', async () => {
   files.arrive('contract.pdf', { arrivedAt: ago(minute) });
   await openHistory();

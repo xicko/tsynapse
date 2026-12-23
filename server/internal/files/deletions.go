@@ -12,14 +12,14 @@ import (
 	"github.com/xicko/tsynapse/server/internal/files/store"
 )
 
-type DeletionInput struct {
+type FileDeletionInput struct {
 	Body struct {
 		FileIDs  []string `json:"fileIds,omitempty" maxItems:"500" nullable:"false" format:"uuid" doc:"One that does not exist any more is passed over"`
 		GroupIDs []string `json:"groupIds,omitempty" maxItems:"500" nullable:"false" format:"uuid" doc:"Groups to delete with all their files"`
 	}
 }
 
-func (s *Service) deleteTogether(ctx context.Context, input *DeletionInput) (*core.Empty, error) {
+func (s *Service) deleteTogether(ctx context.Context, input *FileDeletionInput) (*core.Empty, error) {
 	files, err := core.ParseIDs("body.fileIds", input.Body.FileIDs)
 	if err != nil {
 		return nil, err

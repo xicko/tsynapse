@@ -6,13 +6,18 @@ import type { Recipient } from './transfers/transfer';
 
 export type FileTarget = Recipient & { readonly connected: boolean };
 
-type Recipients = { readonly targets: readonly FileTarget[]; readonly complete: boolean };
+type Recipients = {
+  readonly targets: readonly FileTarget[];
+  readonly complete: boolean;
+  readonly failed: boolean;
+};
 
 export function useKnownRecipients(): Recipients {
-  const { data: nodes } = useNodes();
-  const { data: devices } = useDevices();
-  const { data: device } = useThisDevice();
-  if (!device) return { targets: [], complete: false };
+  const { data: nodes, isError: noNodes } = useNodes();
+  const { data: devices, isError: noDevices } = useDevices();
+  const { data: device, isError: notMe } = useThisDevice();
+  const failed = noNodes || noDevices || notMe;
+  if (!device) return { targets: [], complete: false, failed };
   const computers = (nodes ?? [])
     .filter(({ capabilities }) => capabilities.includes('files'))
     .map(({ id, displayName, connected }) => ({ id, name: displayName, connected }));
@@ -26,7 +31,7 @@ export function useKnownRecipients(): Recipients {
       way: 'hub' as const,
     }));
   const targets = [...computers, ...phones].filter(({ id }) => id !== device.deviceId);
-  return { targets, complete: nodes !== undefined && devices !== undefined };
+  return { targets, complete: nodes !== undefined && devices !== undefined, failed };
 }
 
 export function useRecipients(): readonly FileTarget[] {

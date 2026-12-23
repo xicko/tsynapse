@@ -2,7 +2,7 @@ import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker
 import { File } from 'expo-file-system';
 
 import { placeForCopy } from './kept-copies';
-import type { ChosenFile } from './types';
+import type { ChooseFolder, ChosenFile } from './types';
 
 export {
   dropCopy as dropSource,
@@ -31,3 +31,5 @@ export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly
   const { assets } = await getDocumentAsync({ multiple, copyToCacheDirectory: true });
   return (assets ?? []).map(chosenFrom);
 }
+
+export const chooseFolder: ChooseFolder | undefined = undefined;

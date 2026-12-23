@@ -1,100 +1,63 @@
-import type { File as HubFile } from '@tsynapse/api';
-import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
+import { useEffect, useRef, useState } from 'react';
 
-import { failureMessage } from '@/hub/failure';
-import { showFailure } from '@/hub/show-failure';
-import { useSelection, type Selection } from '@/selection/use-selection';
+import { chooseFiles, chooseFolder } from './on-device/sources';
+import type { ChosenFile, ChosenFolder } from './on-device/types';
 
-import { useBrowserDownload, useDeleteFile } from './files-queries';
-import { downloadStore } from './on-device/downloads';
-import { useTransferEngine } from './transfers/use-transfers';
+export function useChosenFiles(first: readonly ChosenFile[]) {
+  const [files, setFiles] = useState(first);
+  const [opening, setOpening] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const unsent = useRef<ReadonlySet<ChosenFile>>(new Set(first));
+  const closed = useRef(false);
 
-const betweenDownloads = 400;
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      for (const file of unsent.current) file.discard();
+    };
+  }, []);
 
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, betweenDownloads));
-
-const countOf = (count: number) => (count === 1 ? '1 file' : `${count} files`);
-
-function question(files: readonly HubFile[]) {
-  const [first] = files;
-  return files.length === 1 && first
-    ? {
-        title: 'Delete this file?',
-        message: `"${first.name}" is deleted from the hub for every device.`,
-      }
-    : {
-        title: `Delete ${countOf(files.length)}?`,
-        message: 'They are deleted from the hub for every device.',
-      };
-}
-
-type Failed = { readonly name: string; readonly reason: unknown };
-
-function report(count: number, failed: readonly Failed[]): void {
-  const [first] = failed;
-  if (!first) {
-    showToast({ title: `${countOf(count)} deleted` });
-    return;
-  }
-  const others = failed.length === 1 ? '' : ` and ${failed.length - 1} more`;
-  showToast({
-    title: `${failed.length} of ${countOf(count)} not deleted`,
-    message: `${first.name}${others}: ${failureMessage(first.reason)}`,
-    tone: 'error',
-  });
-}
-
-export type ChosenFiles = {
-  readonly selection: Selection;
-  readonly actions: readonly MenuItem[];
-};
-
-export function useChosenFiles(
-  files: readonly HubFile[] | undefined = [],
-  shown: string | undefined,
-): ChosenFiles {
-  const engine = useTransferEngine();
-  const browser = useBrowserDownload();
-  const removal = useDeleteFile();
-  const selection = useSelection(
-    files.map(({ id }) => [id]),
-    shown,
-  );
-  const chosen = files.filter(({ id }) => selection.ids.includes(id));
-
-  const downloadWithBrowser = async () => {
-    for (const { id, name } of chosen) {
-      try {
-        await browser.mutateAsync(id);
-      } catch (error) {
-        showFailure(`${name} was not downloaded`, error);
-      }
-      await pause();
+  const add = (more: readonly ChosenFile[]) => {
+    if (closed.current) {
+      for (const file of more) file.discard();
+      return;
+    }
+    unsent.current = new Set([...unsent.current, ...more]);
+    setProblem(undefined);
+    setFiles((known) => [...known, ...more]);
+  };
+  const addFolder = ({ files: inside, problem: found }: ChosenFolder) => {
+    add(inside);
+    if (found) setProblem(found);
+  };
+  const open = async () => {
+    setOpening(true);
+    setProblem(undefined);
+    try {
+      add(await chooseFiles({ multiple: true }));
+    } catch {
+      setProblem('The files could not be opened.');
+    } finally {
+      setOpening(false);
     }
   };
-  const download = () => {
-    selection.clear();
-    if (!downloadStore) void downloadWithBrowser();
-    else for (const file of chosen) engine.download(file);
+  const pickFolder = chooseFolder;
+  const openFolder = pickFolder
+    ? () => {
+        pickFolder()
+          .then(addFolder)
+          .catch(() => setProblem('The folder could not be opened.'));
+      }
+    : undefined;
+  const remove = (gone: readonly ChosenFile[]) => {
+    const left = new Set(gone);
+    unsent.current = new Set([...unsent.current].filter((file) => !left.has(file)));
+    for (const file of gone) file.discard();
+    setFiles((known) => known.filter((file) => !left.has(file)));
   };
-  const remove = async () => {
-    const sure = await confirm({ ...question(chosen), confirmLabel: 'Delete', destroys: true });
-    if (!sure) return;
-    selection.clear();
-    const results = await Promise.allSettled(chosen.map(({ id }) => removal.mutateAsync(id)));
-    const failed = chosen.flatMap(({ name }, index) => {
-      const result = results[index];
-      return result?.status === 'rejected' ? [{ name, reason: result.reason as unknown }] : [];
-    });
-    report(chosen.length, failed);
+  const send = () => {
+    unsent.current = new Set();
   };
-
-  return {
-    selection,
-    actions: [
-      { name: 'download', label: 'Download', icon: Download, run: download },
-      { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: () => void remove() },
-    ],
-  };
+  return { files, opening, problem, setProblem, add, open, openFolder, remove, send };
 }

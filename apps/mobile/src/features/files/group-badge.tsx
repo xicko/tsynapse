@@ -1,0 +1,59 @@
+import type { FileGroup } from '@tsynapse/api';
+import { Folder } from '@tamagui/lucide-icons';
+import { useState } from 'react';
+import { View } from 'tamagui';
+
+import { useHub } from '@/hub/hub-session';
+
+import { badgeSize } from './file-badge';
+import { thumbnailAddress } from './view/addresses';
+import { Picture } from './view/picture';
+
+const shares = ['100%', '100%', '50%', '50%', '50%'] as const;
+
+type SmallPictureProps = {
+  readonly address: string;
+  readonly alone: boolean;
+  readonly onFailed: () => void;
+};
+
+function SmallPicture({ address, alone, onFailed }: SmallPictureProps) {
+  return (
+    <View width={alone ? '100%' : '50%'} height="100%" borderWidth={0.5} borderColor="$surface">
+      <Picture address={address} label="" fit="cover" onFailed={onFailed} />
+    </View>
+  );
+}
+
+export function GroupBadge({ previews }: Pick<FileGroup, 'previews'>) {
+  const { hubUrl } = useHub();
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const shown = previews.filter((fileId) => !failed.includes(fileId)).slice(0, 4);
+  const rows = [shown.slice(0, 2), shown.slice(2)].filter((row) => row.length > 0);
+  return (
+    <View
+      width={badgeSize}
+      height={badgeSize}
+      shrink={0}
+      bg="$infoSurface"
+      rounded="$3"
+      overflow="hidden"
+      items="center"
+      justify="center"
+    >
+      {rows.length === 0 ? <Folder size={20} color="$infoText" /> : null}
+      {rows.map((row) => (
+        <View key={row[0]} flexDirection="row" width="100%" height={shares[shown.length]}>
+          {row.map((fileId) => (
+            <SmallPicture
+              key={fileId}
+              address={thumbnailAddress(hubUrl, fileId)}
+              alone={row.length === 1}
+              onFailed={() => setFailed((before) => [...before, fileId])}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}

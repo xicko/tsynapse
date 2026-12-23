@@ -49,9 +49,9 @@ async function receive({ share, hubUrl, engine }: Receiver) {
   if (leftOut > 0) tellLeftOut(leftOut);
   for (const text of texts) addToDraft(hubUrl, 'note', text);
   for (const { files: sent, target } of aimed) {
-    rememberTarget(hubUrl, target.id);
     const recipient = recipientOf(target);
-    sendFiles(engine, sent.map(chosenFrom), { keepSeconds: usualKeepSeconds, recipient });
+    rememberTarget(hubUrl, recipient);
+    void sendFiles(engine, sent.map(chosenFrom), { keepSeconds: usualKeepSeconds, recipient });
   }
   const hasFiles = shared.some((content) => content.files.length > 0);
   if (!hasFiles && texts.length === 0) return;

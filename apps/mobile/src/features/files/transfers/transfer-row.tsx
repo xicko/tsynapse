@@ -1,13 +1,12 @@
-import { FolderOpen, Pause, Play, RotateCcw, Server, Signal, X } from '@tamagui/lucide-icons';
-import { Button, Card, confirm, showToast } from '@tsynapse/ui';
+import { Card, confirm } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
-import { chooseFiles } from '../on-device/sources';
 import { ProgressBar } from '../progress-bar';
 import { DownloadActions } from './download-actions';
 import type { TransferEngine } from './engine';
-import { isRunning, isSaved, isSent, mayTakeTheHub, type Remedy, type Transfer } from './transfer';
+import { isSaved, isSent, type Transfer } from './transfer';
+import { PauseButton, RemedyButtons, RemoveButton } from './transfer-buttons';
 import { describePace, describeTransfer, shownPercent } from './transfer-text';
 import { useTransferEngine } from './use-transfers';
 
@@ -39,157 +38,56 @@ async function remove(engine: TransferEngine, transfer: Transfer) {
   await engine.cancel(record.id);
 }
 
-async function chooseAgain(engine: TransferEngine, { record }: Transfer) {
-  try {
-    const [file] = await chooseFiles({ multiple: false });
-    if (file) await engine.choose(record.id, file);
-  } catch {
-    showToast({ title: 'This file could not be opened', message: record.name, tone: 'error' });
-  }
-}
+type ProgressProps = {
+  readonly name: string;
+  readonly percent: number;
+  readonly moving: boolean;
+  readonly pace: string | undefined;
+};
 
-function remedyOf({ phase }: Transfer): Remedy {
-  if (phase.name === 'needs-file') return 'choose';
-  return phase.name === 'stopped' ? phase.remedy : 'none';
-}
-
-function HubButton({ transfer }: { readonly transfer: Transfer }) {
-  const engine = useTransferEngine();
-  const { id, name } = transfer.record;
-  if (!mayTakeTheHub(transfer)) return null;
+export function Progress({ name, percent, moving, pace }: ProgressProps) {
   return (
-    <Button
-      icon={Server}
-      aria-label={`Send ${name} through the hub`}
-      onPress={() => engine.takeTheHub(id)}
-    >
-      Send through the hub instead
-    </Button>
-  );
-}
-
-function MobileDataButton({ transfer }: { readonly transfer: Transfer }) {
-  const { allowMobileData } = useTransferEngine();
-  const { id, name } = transfer.record;
-  if (transfer.phase.name !== 'waiting-for-wifi' || !allowMobileData) return null;
-  return (
-    <Button
-      icon={Signal}
-      aria-label={`Use mobile data for ${name}`}
-      onPress={() => allowMobileData(id)}
-    >
-      Use mobile data
-    </Button>
-  );
-}
-
-function RemedyButton({ transfer }: { readonly transfer: Transfer }) {
-  const engine = useTransferEngine();
-  const { id, name } = transfer.record;
-  switch (remedyOf(transfer)) {
-    case 'choose':
-      return (
-        <Button
-          icon={FolderOpen}
-          aria-label={`Choose ${name} again`}
-          onPress={() => void chooseAgain(engine, transfer)}
-        >
-          Choose file
-        </Button>
-      );
-    case 'restart':
-      return (
-        <Button
-          icon={RotateCcw}
-          aria-label={`Start ${name} again`}
-          onPress={() => engine.resume(id)}
-        >
-          Start again
-        </Button>
-      );
-    case 'continue':
-      return (
-        <Button icon={Play} aria-label={`Continue ${name}`} onPress={() => engine.resume(id)}>
-          Continue
-        </Button>
-      );
-    case 'none':
-      return null;
-  }
-}
-
-function PauseButton({ transfer }: { readonly transfer: Transfer }) {
-  const engine = useTransferEngine();
-  const { id, name } = transfer.record;
-  if (isRunning(transfer)) {
-    return (
-      <Button
-        look="ghost"
-        width={44}
-        p={0}
-        icon={Pause}
-        aria-label={`Pause ${name}`}
-        onPress={() => engine.pause(id)}
-      />
-    );
-  }
-  if (transfer.phase.name !== 'paused') return null;
-  return (
-    <Button
-      look="ghost"
-      width={44}
-      p={0}
-      icon={Play}
-      aria-label={`Continue ${name}`}
-      onPress={() => engine.resume(id)}
-    />
+    <YStack gap="$2">
+      <ProgressBar label={`Progress of ${name}`} percent={percent} quiet={!moving} />
+      {pace ? (
+        <Text fontSize="$2" color="$textMuted">
+          {pace}
+        </Text>
+      ) : null}
+    </YStack>
   );
 }
 
 export function TransferRow({ transfer, now }: TransferRowProps) {
   const engine = useTransferEngine();
   const { record, phase } = transfer;
-  const pace = describePace(transfer, now);
+  const { name } = record;
+  const buttons = { name, transfers: [transfer] };
   const showsProgress = phase.name !== 'finished' && phase.name !== 'stopped';
   return (
     <Card p="$3" gap="$3">
-      <FileRow
-        name={record.name}
-        mediaType={record.mediaType}
-        detail={describeTransfer(transfer, now)}
-      >
+      <FileRow name={name} mediaType={record.mediaType} detail={describeTransfer(transfer, now)}>
         <XStack>
-          <PauseButton transfer={transfer} />
-          <Button
-            look="ghost"
-            width={44}
-            p={0}
-            icon={X}
-            aria-label={`${isSent(transfer) || isSaved(transfer) ? 'Dismiss' : 'Remove'} ${record.name}`}
+          <PauseButton {...buttons} />
+          <RemoveButton
+            name={name}
+            settled={isSent(transfer) || isSaved(transfer)}
             onPress={() => void remove(engine, transfer)}
           />
         </XStack>
       </FileRow>
       {showsProgress ? (
-        <YStack gap="$2">
-          <ProgressBar
-            label={`Progress of ${record.name}`}
-            percent={shownPercent(transfer)}
-            quiet={phase.name !== 'moving'}
-          />
-          {pace ? (
-            <Text fontSize="$2" color="$textMuted">
-              {pace}
-            </Text>
-          ) : null}
-        </YStack>
+        <Progress
+          name={name}
+          percent={shownPercent(transfer)}
+          moving={phase.name === 'moving'}
+          pace={describePace(transfer, now)}
+        />
       ) : null}
       {phase.name === 'finished' && record.kind === 'download' ? (
         <DownloadActions transfer={transfer} />
       ) : null}
-      <HubButton transfer={transfer} />
-      <MobileDataButton transfer={transfer} />
-      <RemedyButton transfer={transfer} />
+      <RemedyButtons {...buttons} />
     </Card>
   );
 }

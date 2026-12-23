@@ -14,11 +14,19 @@ export type UploadSource = {
 export type ChosenFile = {
   readonly picked?: PickedDocument;
   readonly name: string;
+  readonly folder?: string | undefined;
   readonly mediaType: string | undefined;
   readonly sizeBytes: number;
   readonly keep: (transferId: string) => Promise<void>;
   readonly discard: () => void;
 };
+
+export type ChosenFolder = {
+  readonly files: readonly ChosenFile[];
+  readonly problem?: string | undefined;
+};
+
+export type ChooseFolder = () => Promise<ChosenFolder>;
 
 export type FolderCopy = 'saved' | 'cancelled' | 'exists';
 

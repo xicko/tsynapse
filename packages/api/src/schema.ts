@@ -1832,16 +1832,6 @@ export interface components {
       readonly forSession?: boolean;
       readonly reason?: string;
     };
-    readonly DeletionInputBody: {
-      /** @description One that does not exist any more is passed over */
-      readonly notificationIds: readonly string[];
-    };
-    readonly DeletionInputBody1: {
-      /** @description One that does not exist any more is passed over */
-      readonly fileIds?: readonly string[];
-      /** @description Groups to delete with all their files */
-      readonly groupIds?: readonly string[];
-    };
     readonly Device: {
       readonly addresses: readonly string[];
       readonly battery?: components['schemas']['Battery'];
@@ -2034,6 +2024,12 @@ export interface components {
        * @enum {string}
        */
       readonly way: 'direct' | 'hub';
+    };
+    readonly FileDeletionInputBody: {
+      /** @description One that does not exist any more is passed over */
+      readonly fileIds?: readonly string[];
+      /** @description Groups to delete with all their files */
+      readonly groupIds?: readonly string[];
     };
     readonly FileEntry: {
       readonly file?: components['schemas']['File'];
@@ -2504,6 +2500,10 @@ export interface components {
       /** Format: date-time */
       readonly postedAt: string;
       readonly title?: string;
+    };
+    readonly NotificationDeletionInputBody: {
+      /** @description One that does not exist any more is passed over */
+      readonly notificationIds: readonly string[];
     };
     readonly NotificationRemoval: {
       /**
@@ -2993,8 +2993,6 @@ export type CreateNotificationRuleInputBody =
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
-export type DeletionInputBody = components['schemas']['DeletionInputBody'];
-export type DeletionInputBody1 = components['schemas']['DeletionInputBody1'];
 export type Device = components['schemas']['Device'];
 export type DeviceApp = components['schemas']['DeviceApp'];
 export type DeviceAppList = components['schemas']['DeviceAppList'];
@@ -3006,6 +3004,7 @@ export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
 export type FileArrival = components['schemas']['FileArrival'];
+export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
 export type FileSpace = components['schemas']['FileSpace'];
@@ -3038,6 +3037,7 @@ export type NodeUpdate = components['schemas']['NodeUpdate'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
+export type NotificationDeletionInputBody = components['schemas']['NotificationDeletionInputBody'];
 export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
@@ -4589,7 +4589,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['DeletionInputBody1'];
+        readonly 'application/json': components['schemas']['FileDeletionInputBody'];
       };
     };
     readonly responses: {
@@ -5720,7 +5720,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['DeletionInputBody'];
+        readonly 'application/json': components['schemas']['NotificationDeletionInputBody'];
       };
     };
     readonly responses: {

@@ -28,6 +28,22 @@ const badges = {
   other: { icon: File, color: '$color', bg: '$field' },
 } as const;
 
+export function IconBadge({ icon: Icon }: { readonly icon: typeof File }) {
+  return (
+    <View
+      width={badgeSize}
+      height={badgeSize}
+      shrink={0}
+      bg="$infoSurface"
+      rounded="$3"
+      items="center"
+      justify="center"
+    >
+      <Icon size={20} color="$infoText" />
+    </View>
+  );
+}
+
 type FileBadgeProps = {
   readonly name: string;
   readonly mediaType?: string | undefined;

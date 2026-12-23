@@ -1019,49 +1019,6 @@
         ],
         "type": "object"
       },
-      "DeletionInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "notificationIds": {
-            "description": "One that does not exist any more is passed over",
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 500,
-            "minItems": 1,
-            "type": "array"
-          }
-        },
-        "required": [
-          "notificationIds"
-        ],
-        "type": "object"
-      },
-      "DeletionInputBody1": {
-        "additionalProperties": false,
-        "properties": {
-          "fileIds": {
-            "description": "One that does not exist any more is passed over",
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 500,
-            "type": "array"
-          },
-          "groupIds": {
-            "description": "Groups to delete with all their files",
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 500,
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
       "Device": {
         "additionalProperties": false,
         "properties": {
@@ -1541,6 +1498,30 @@
           "way",
           "arrivedAt"
         ],
+        "type": "object"
+      },
+      "FileDeletionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "fileIds": {
+            "description": "One that does not exist any more is passed over",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
+          "groupIds": {
+            "description": "Groups to delete with all their files",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "FileEntry": {
@@ -2732,6 +2713,25 @@
           "platform",
           "appId",
           "postedAt"
+        ],
+        "type": "object"
+      },
+      "NotificationDeletionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "notificationIds": {
+            "description": "One that does not exist any more is passed over",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "notificationIds"
         ],
         "type": "object"
       },
@@ -6186,7 +6186,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeletionInputBody1"
+                "$ref": "#/components/schemas/FileDeletionInputBody"
               }
             }
           },
@@ -7833,7 +7833,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DeletionInputBody"
+                "$ref": "#/components/schemas/NotificationDeletionInputBody"
               }
             }
           },

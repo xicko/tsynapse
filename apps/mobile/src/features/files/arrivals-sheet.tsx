@@ -1,5 +1,5 @@
 import type { FileArrival } from '@tsynapse/api';
-import { Trash2 } from '@tamagui/lucide-icons';
+import { Folder, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, confirm, EmptyState, Section, showToast } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
@@ -14,6 +14,7 @@ import { useNow } from '@/time/use-now';
 
 import { arrivalsByDay } from './arrivals-by-day';
 import { useArrivals, useClearArrivals } from './arrivals-queries';
+import { groupCount } from './entry-text';
 import { formatBytes } from './file-facts';
 import { FileRow } from './file-row';
 import { useDeviceName } from './files-queries';
@@ -29,12 +30,15 @@ declare module 'react-native-actions-sheet' {
 }
 
 function ArrivalRow({ arrival }: { readonly arrival: FileArrival }) {
-  const { name, senderId, recipientId, sizeBytes, way, arrivedAt } = arrival;
+  const { name, senderId, recipientId, sizeBytes, way, arrivedAt, group } = arrival;
   const from = useDeviceName(senderId) ?? 'another device';
   const to = useDeviceName(recipientId) ?? 'another device';
   const time = clockOf(new Date(arrivedAt));
-  const detail = `${time} · ${formatBytes(sizeBytes)} · ${from} → ${to}, ${ways[way]}`;
-  return <FileRow whole name={name} detail={detail} />;
+  const amount = group ? groupCount(group) : formatBytes(sizeBytes);
+  const detail = `${time} · ${amount} · ${from} → ${to}, ${ways[way]}`;
+  return (
+    <FileRow whole name={group?.name ?? name} icon={group ? Folder : undefined} detail={detail} />
+  );
 }
 
 function ClearButton() {

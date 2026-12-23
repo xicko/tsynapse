@@ -1,34 +1,119 @@
 import {
-  ApiError,
   apiUrl,
+  type Api,
   type DeviceList,
+  type FileGroup,
   type File as HubFile,
-  type PageFile,
 } from '@tsynapse/api';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { deviceKeys } from '@/features/devices/keys';
 import { useHub } from '@/hub/hub-session';
+import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
-import { pagedQueryOptions, withoutItem } from '@/queries/pages';
+import { pagedQueryOptions, type Page } from '@/queries/pages';
 
-import { fileKeys } from './keys';
+import { entryOfFile, groupIdOf, storedEntries, type StoredEntry } from './file-entries';
+import { fileKeys, type FileOrder } from './keys';
 import { downloadInBrowser } from './on-device/downloads';
 
-export function useFiles(search: string) {
+const mostInPage = 100;
+
+type Listed = {
+  readonly search: string;
+  readonly order: FileOrder;
+  readonly cursor: string | undefined;
+  readonly signal: AbortSignal;
+};
+
+async function fetchEntries(
+  api: Api,
+  { search, order, cursor, signal }: Listed,
+): Promise<Page<StoredEntry>> {
+  const query = { cursor, ...(search ? { search } : {}) };
+  try {
+    const page = await unwrap(
+      api.GET('/file-entries', { params: { query: { ...query, order } }, signal }),
+    );
+    return { ...page, items: page.items.flatMap(storedEntries) };
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+    const page = await unwrap(api.GET('/files', { params: { query }, signal }));
+    return { ...page, items: page.items.map(entryOfFile) };
+  }
+}
+
+export function useFiles(search: string, order: FileOrder = 'newest') {
   const { api } = useHub();
   return useInfiniteQuery(
-    pagedQueryOptions<HubFile>({
-      queryKey: fileKeys.list(search),
-      fetchPage: (cursor, signal) =>
-        unwrap(
-          api.GET('/files', {
-            params: { query: { cursor, ...(search ? { search } : {}) } },
-            signal,
-          }),
-        ),
+    pagedQueryOptions<StoredEntry>({
+      queryKey: fileKeys.list(search, order),
+      fetchPage: (cursor, signal) => fetchEntries(api, { search, order, cursor, signal }),
     }),
   );
+}
+
+function knownEntries(queryClient: QueryClient): readonly StoredEntry[] {
+  return queryClient
+    .getQueriesData<{ readonly pages: readonly Page<StoredEntry>[] }>({ queryKey: fileKeys.lists })
+    .flatMap(([, list]) => list?.pages ?? [])
+    .flatMap(({ items }) => items);
+}
+
+function knownFile(queryClient: QueryClient, fileId: string): HubFile | undefined {
+  const listed = knownEntries(queryClient).find(({ id }) => id === fileId);
+  if (listed && 'file' in listed) return listed.file;
+  return queryClient
+    .getQueriesData<readonly HubFile[]>({ queryKey: fileKeys.contents })
+    .flatMap(([, files]) => files ?? [])
+    .find(({ id }) => id === fileId);
+}
+
+export function useFileGroup(groupId: string) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: fileKeys.group(groupId),
+    queryFn: ({ signal }): Promise<FileGroup> =>
+      unwrap(api.GET('/file-groups/{groupId}', { params: { path: { groupId } }, signal })),
+    initialData: () => {
+      const listed = knownEntries(queryClient).find(({ id }) => groupIdOf(id) === groupId);
+      return listed && 'group' in listed ? listed.group : undefined;
+    },
+    initialDataUpdatedAt: 0,
+  });
+}
+
+export async function fetchGroupFiles(
+  api: Api,
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<readonly HubFile[]> {
+  const files: HubFile[] = [];
+  let cursor: string | undefined;
+  do {
+    const query = { groupId, cursor, limit: mostInPage };
+    const page = await unwrap(
+      api.GET('/files', { params: { query }, ...(signal ? { signal } : {}) }),
+    );
+    files.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return files;
+}
+
+export function useGroupFiles(groupId: string) {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: fileKeys.contentsOf(groupId),
+    queryFn: ({ signal }) => fetchGroupFiles(api, groupId, signal),
+  });
 }
 
 export function useFile(fileId: string) {
@@ -38,12 +123,7 @@ export function useFile(fileId: string) {
     queryKey: fileKeys.detail(fileId),
     queryFn: ({ signal }): Promise<HubFile> =>
       unwrap(api.GET('/files/{fileId}', { params: { path: { fileId } }, signal })),
-    initialData: () =>
-      queryClient
-        .getQueriesData<{ readonly pages: readonly PageFile[] }>({ queryKey: fileKeys.lists })
-        .flatMap(([, list]) => list?.pages ?? [])
-        .flatMap(({ items }) => items)
-        .find(({ id }) => id === fileId),
+    initialData: () => knownFile(queryClient, fileId),
     initialDataUpdatedAt: 0,
   });
 }
@@ -52,11 +132,21 @@ export function useBrowserDownload() {
   const { api, hubUrl } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (fileId: string) => {
-      await api.GET('/files/{fileId}', { params: { path: { fileId } } });
-      downloadInBrowser?.(`${apiUrl(hubUrl)}/files/${fileId}/content`);
+    mutationFn: async (entryId: string) => {
+      const groupId = groupIdOf(entryId);
+      if (groupId === undefined) {
+        await api.GET('/files/{fileId}', { params: { path: { fileId: entryId } } });
+        downloadInBrowser?.(`${apiUrl(hubUrl)}/files/${entryId}/content`);
+        return;
+      }
+      await api.GET('/file-groups/{groupId}', { params: { path: { groupId } } });
+      downloadInBrowser?.(`${apiUrl(hubUrl)}/file-groups/${groupId}/content`);
     },
-    onError: (_, fileId) => queryClient.invalidateQueries({ queryKey: fileKeys.detail(fileId) }),
+    onError: (_, entryId) => {
+      const groupId = groupIdOf(entryId);
+      const queryKey = groupId === undefined ? fileKeys.detail(entryId) : fileKeys.group(groupId);
+      return queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
 
@@ -76,28 +166,4 @@ export function useDeviceName(deviceId: string | undefined): string | undefined 
     enabled: deviceId !== undefined,
   });
   return data?.items.find(({ id }) => id === deviceId)?.displayName;
-}
-
-export function useDeleteFile() {
-  const { api } = useHub();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: fileKeys.removal,
-    mutationFn: async (fileId: string) => {
-      try {
-        await api.DELETE('/files/{fileId}', { params: { path: { fileId } } });
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.status !== 404) throw error;
-      }
-    },
-    onSuccess: (_, fileId) => {
-      queryClient.setQueriesData({ queryKey: fileKeys.lists }, withoutItem(fileId));
-      queryClient.removeQueries({ queryKey: fileKeys.detail(fileId) });
-    },
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: fileKeys.removal }) > 1) return;
-      void queryClient.invalidateQueries({ queryKey: fileKeys.lists });
-      void queryClient.invalidateQueries({ queryKey: fileKeys.space });
-    },
-  });
 }

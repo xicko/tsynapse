@@ -1,4 +1,4 @@
-import { carriesFiles, readDrop } from './dropped-files';
+import { carriesFiles, readDrop, readFolder, type NamedFile } from './dropped-files';
 
 type Tree = { readonly [name: string]: Tree | 'file' };
 
@@ -27,6 +27,8 @@ const dropped = (name: string, tree: Tree | 'file' = 'file') => ({
 });
 const text = { kind: 'string', getAsFile: () => null, webkitGetAsEntry: () => null };
 const namesIn = (files: readonly { readonly name: string }[]) => files.map(({ name }) => name);
+const placesIn = (files: readonly NamedFile[]) =>
+  files.map(({ name, folder }) => [folder, name].filter(Boolean).join('/'));
 const many = (count: number): Tree =>
   Object.fromEntries(Array.from({ length: count }, (_, place) => [`${place}.jpg`, 'file']));
 
@@ -47,10 +49,10 @@ test('takes the files, those in folders too, and leaves out dragged text', async
   expect(problem).toBeUndefined();
 });
 
-test('names files after their folders when two have the same name', async () => {
+test('keeps the folder of each file, also when two have the same name', async () => {
   const folder = dropped('app', { one: { 'index.ts': 'file' }, two: { 'index.ts': 'file' } });
   const { files } = await readDrop({ items: [folder, dropped('readme.md')] });
-  expect(namesIn(files)).toEqual(['readme.md', 'app - one - index.ts', 'app - two - index.ts']);
+  expect(placesIn(files)).toEqual(['readme.md', 'app/one/index.ts', 'app/two/index.ts']);
 });
 
 test('reads a folder that comes in parts, and refuses one that is too large', async () => {
@@ -65,4 +67,14 @@ test('says when there is nothing to send', async () => {
   const { files, problem } = await readDrop({ items: [dropped('empty', {})] });
   expect(files).toEqual([]);
   expect(problem).toBe('There is no file in this folder.');
+});
+
+test('reads a folder that was chosen', () => {
+  const at = (path: string) => ({ name: path.split('/').at(-1), webkitRelativePath: path }) as File;
+  const { files } = readFolder([at('trip/a.jpg'), at('trip/.DS_Store'), at('trip/day/b.jpg')]);
+  expect(placesIn(files)).toEqual(['trip/a.jpg', 'trip/day/b.jpg']);
+  expect(readFolder([at('trip/.DS_Store')]).problem).toBe('There is no file in this folder.');
+  const tooMany = readFolder(Array.from({ length: 501 }, (_, place) => at(`trip/${place}`)));
+  expect(tooMany.files).toEqual([]);
+  expect(tooMany.problem).toMatch(/^Up to 500 files/);
 });

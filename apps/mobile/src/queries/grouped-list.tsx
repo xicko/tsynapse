@@ -9,7 +9,7 @@ export type ItemGroup<Item> = {
   readonly items: readonly Item[];
 };
 
-type GroupedRow<Item> =
+export type GroupedRow<Item> =
   | { readonly key: string; readonly label: string; readonly top: boolean }
   | {
       readonly key: string;
@@ -27,7 +27,10 @@ type GroupedListProps<Item> = Pick<
   readonly groupsOf?: (items: readonly Item[]) => readonly ItemGroup<Item>[];
 };
 
-function rowsOf<Item>(groups: readonly ItemGroup<Item>[], keyOf: (item: Item) => string) {
+export function groupedRows<Item>(
+  groups: readonly ItemGroup<Item>[],
+  keyOf: (item: Item) => string,
+) {
   return groups
     .filter(({ items }) => items.length > 0)
     .flatMap(({ label, items }, place): GroupedRow<Item>[] => [
@@ -59,6 +62,20 @@ function GroupHeading({ top, children }: GroupHeadingProps) {
   );
 }
 
+type GroupedRowViewProps<Item> = {
+  readonly row: GroupedRow<Item>;
+  readonly renderItem: (item: Item) => ReactElement;
+};
+
+export function GroupedRowView<Item>({ row, renderItem }: GroupedRowViewProps<Item>) {
+  if ('label' in row) return <GroupHeading top={row.top}>{row.label}</GroupHeading>;
+  return (
+    <GroupPart first={row.first} last={row.last}>
+      {renderItem(row.item)}
+    </GroupPart>
+  );
+}
+
 export function GroupedList<Item>({
   query,
   keyOf,
@@ -66,21 +83,13 @@ export function GroupedList<Item>({
   groupsOf = (items) => [{ items }],
   ...rest
 }: GroupedListProps<Item>): ReactElement {
-  const rows = query.data && rowsOf(groupsOf(query.data), keyOf);
+  const rows = query.data && groupedRows(groupsOf(query.data), keyOf);
   return (
     <QueryList<GroupedRow<Item>>
       {...rest}
       query={{ ...query, data: rows }}
       keyOf={({ key }) => key}
-      renderItem={(row) =>
-        'label' in row ? (
-          <GroupHeading top={row.top}>{row.label}</GroupHeading>
-        ) : (
-          <GroupPart first={row.first} last={row.last}>
-            {renderItem(row.item)}
-          </GroupPart>
-        )
-      }
+      renderItem={(row) => <GroupedRowView row={row} renderItem={renderItem} />}
       minColumnWidth={Infinity}
       column="list"
       gap={0}

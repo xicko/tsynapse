@@ -28,7 +28,7 @@ export function DirectTargets({ share }: DirectTargetsProps) {
     const text = JSON.stringify(wanted);
     if (text === shown.current) return;
     shown.current = text;
-    share.setTargets(lastFirst(wanted, lastTarget(hubUrl))).catch(() => {
+    share.setTargets(lastFirst(wanted, lastTarget(hubUrl)?.recipient?.id)).catch(() => {
       shown.current = undefined;
     });
   }, [share, hubUrl, targets, complete]);

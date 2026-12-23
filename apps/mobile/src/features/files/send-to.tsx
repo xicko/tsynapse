@@ -2,9 +2,8 @@ import { ChoiceGroup } from '@tsynapse/ui';
 
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
+import { everyDevice } from './use-chosen-target';
 import type { FileTarget } from './use-recipients';
-
-const everyDevice = '';
 
 export function goesStraight(target: FileTarget | undefined): boolean {
   if (!target || target.way === 'hub') return false;
@@ -45,13 +44,14 @@ export function keepQuestion(target: FileTarget | undefined, { undeliveredSecond
 type SendToProps = {
   readonly targets: readonly FileTarget[];
   readonly selected: FileTarget | undefined;
+  readonly choice: string | undefined;
   readonly firstId: string | undefined;
   readonly waiting: Waiting;
-  readonly onSelect: (targetId: string | undefined) => void;
+  readonly onSelect: (targetId: string) => void;
 };
 
-export function SendTo({ targets, selected, firstId, waiting, onSelect }: SendToProps) {
-  if (targets.length === 0) return null;
+export function SendTo({ targets, selected, choice, firstId, waiting, onSelect }: SendToProps) {
+  if (targets.length === 0 && choice !== undefined) return null;
   const choices = [
     { value: everyDevice, label: 'Every device' },
     ...targets.map(({ id, name }) => ({ value: id, label: name })),
@@ -61,9 +61,9 @@ export function SendTo({ targets, selected, firstId, waiting, onSelect }: SendTo
     <ChoiceGroup
       label="Send to"
       choices={[...choices.filter(isFirst), ...choices.filter((choice) => !isFirst(choice))]}
-      selected={selected?.id ?? everyDevice}
-      onSelect={(value) => onSelect(value || undefined)}
-      hint={hintFor(selected, waiting)}
+      selected={choice}
+      onSelect={onSelect}
+      hint={choice === undefined ? 'Looking for your other devices…' : hintFor(selected, waiting)}
     />
   );
 }

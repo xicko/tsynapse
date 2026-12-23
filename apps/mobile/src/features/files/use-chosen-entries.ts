@@ -1,0 +1,79 @@
+import { Download, Trash2 } from '@tamagui/lucide-icons';
+import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
+
+import { showFailure } from '@/hub/show-failure';
+import { useSelection, type Selection } from '@/selection/use-selection';
+
+import { countOf, deletionQuestion, filesIn } from './entry-text';
+import { nameOf, type StoredEntry } from './file-entries';
+import { useDeleteFiles } from './file-removal';
+import { useBrowserDownload } from './files-queries';
+import { downloadStore } from './on-device/downloads';
+import { usePhoneDownload } from './transfers/use-phone-download';
+
+const betweenDownloads = 400;
+
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, betweenDownloads));
+
+export type ChosenEntries = {
+  readonly selection: Selection;
+  readonly actions: readonly MenuItem[];
+};
+
+export function useChosenEntries(
+  entries: readonly StoredEntry[] | undefined = [],
+  shown: string | undefined,
+): ChosenEntries {
+  const phone = usePhoneDownload();
+  const browser = useBrowserDownload();
+  const removal = useDeleteFiles();
+  const selection = useSelection(
+    entries.map(({ id }) => [id]),
+    shown,
+  );
+  const ids = new Set(selection.ids);
+  const chosen = entries.filter(({ id }) => ids.has(id));
+
+  const downloadWithBrowser = async () => {
+    for (const entry of chosen) {
+      try {
+        await browser.mutateAsync(entry.id);
+      } catch (error) {
+        showFailure(`${nameOf(entry)} was not downloaded`, error);
+      }
+      await pause();
+    }
+  };
+  const download = () => {
+    selection.clear();
+    if (!downloadStore) {
+      void downloadWithBrowser();
+      return;
+    }
+    phone.mutate(chosen, {
+      onError: (error) => showFailure('Not all files are downloaded', error),
+    });
+  };
+  const remove = async () => {
+    const sure = await confirm({
+      ...deletionQuestion(chosen),
+      confirmLabel: 'Delete',
+      destroys: true,
+    });
+    if (!sure) return;
+    selection.clear();
+    const count = countOf(filesIn(chosen));
+    removal.mutate(chosen, {
+      onSuccess: () => showToast({ title: `${count} deleted` }),
+      onError: (error) => showFailure(`${count} not deleted`, error),
+    });
+  };
+
+  return {
+    selection,
+    actions: [
+      { name: 'download', label: 'Download', icon: Download, run: download },
+      { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: () => void remove() },
+    ],
+  };
+}

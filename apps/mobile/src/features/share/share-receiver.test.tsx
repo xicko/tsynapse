@@ -156,7 +156,7 @@ function answerWithRecipients() {
 
 test('offers the other devices in the share sheet, the last one first', async () => {
   answerWithRecipients();
-  rememberTarget(hub.url, 'pixel');
+  rememberTarget(hub.url, { id: 'pixel', name: 'Pixel', way: 'hub' });
   useSavedHub();
   await startApp();
   await waitFor(() =>
@@ -178,7 +178,7 @@ test('offers nothing new while the hub cannot be reached', async () => {
 });
 
 test('files for a device in the share sheet are sent without another question', async () => {
-  const send = jest.spyOn(sending, 'sendFiles').mockReturnValue(undefined);
+  const send = jest.spyOn(sending, 'sendFiles').mockResolvedValue(undefined);
   useSavedHub();
   const app = await startApp();
   share({
@@ -191,5 +191,5 @@ test('files for a device in the share sheet are sent without another question', 
   expect(delivery?.recipient).toEqual({ id: 'pixel', name: 'Pixel', way: 'hub' });
   await waitFor(() => expect(app.getPathname()).toBe('/storage'));
   expect(screen.queryByText('Upload files')).toBeNull();
-  expect(lastTarget(hub.url)).toBe('pixel');
+  expect(lastTarget(hub.url)?.recipient?.id).toBe('pixel');
 });

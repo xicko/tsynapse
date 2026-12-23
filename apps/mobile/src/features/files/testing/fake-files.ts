@@ -1,14 +1,28 @@
-import type { CreateUploadInputBody, File as HubFile, FileArrival, Upload } from '@tsynapse/api';
+import type {
+  CreateUploadInputBody,
+  FileDeletionInputBody,
+  File as HubFile,
+  FileArrival,
+  FileGroup,
+  Upload,
+} from '@tsynapse/api';
 
 import { json, problem, type FakeHub, type ReceivedRequest } from '@/testing/fake-hub';
 
-import { hashOf, joined } from './content';
+import { contentOf, hashOf, joined } from './content';
 
 type StoredUpload = {
   readonly id: string;
   readonly wanted: CreateUploadInputBody;
   readonly key: string | null;
   content: Uint8Array<ArrayBuffer>;
+};
+
+type InGroup = {
+  readonly name: string;
+  readonly folder?: string;
+  readonly hasThumbnail?: boolean;
+  readonly content?: Uint8Array<ArrayBuffer>;
 };
 
 type Interrupt = (request: ReceivedRequest) => Promise<Response | undefined> | Response | undefined;
@@ -27,6 +41,8 @@ export class FakeFiles {
   readonly chunks: { readonly offset: number; readonly length: number }[] = [];
   readonly ranges: string[] = [];
   arrivals: FileArrival[] = [];
+  readonly groups = new Map<string, Pick<FileGroup, 'name' | 'count'> & Partial<FileGroup>>();
+  knowsGroups = true;
   arrivalsPerPage = 50;
   availableBytes = 10 * 1000 ** 3;
   unfinishedBytes: number | undefined;
@@ -40,6 +56,11 @@ export class FakeFiles {
 
   constructor(hub: FakeHub) {
     hub.respond('get', '/files', (request) => this.list(request));
+    hub.respond('get', '/file-entries', (request) => this.listEntries(request));
+    hub.respond('get', '/file-groups/{groupId}', ({ path }) => this.findGroup(lastPart(path)));
+    hub.respond('post', '/file-deletions', ({ body }) =>
+      this.removeAll(body as FileDeletionInputBody),
+    );
     hub.respond('get', '/files/{fileId}', ({ path }) => this.find(lastPart(path)));
     hub.respond('delete', '/files/{fileId}', ({ path }) => this.remove(lastPart(path)));
     hub.respond('get', '/files/{fileId}/content', (request) => this.read(request));
@@ -82,6 +103,68 @@ export class FakeFiles {
     return file;
   }
 
+  storeGroup(
+    name: string,
+    inside: readonly InGroup[],
+    details: Partial<FileGroup> = {},
+  ): FileGroup {
+    this.count += 1;
+    const id = `0198c1a2-0000-7000-8000-${String(this.count).padStart(12, '0')}`;
+    this.groups.set(id, { name, count: inside.length, ...details });
+    for (const { content = contentOf(1_000), ...file } of inside) {
+      this.store(file.name, content, { ...file, groupId: id });
+    }
+    return this.describeGroup(id);
+  }
+
+  private describeGroup(id: string): FileGroup {
+    const inside = [...this.files.values()].filter(({ groupId }) => groupId === id);
+    return {
+      id,
+      name: '',
+      count: 0,
+      deviceId: 'device-1',
+      arrived: inside.length,
+      delivered: 0,
+      sizeBytes: inside.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0),
+      createdAt,
+      arrivedAt: createdAt,
+      previews: inside.flatMap((file) => (file.hasThumbnail ? [file.id] : [])).slice(0, 4),
+      ...this.groups.get(id),
+    };
+  }
+
+  private findGroup(id: string): Response {
+    if (!this.groups.has(id)) return problem(404, { detail: 'there is no such group' });
+    return json(200, this.describeGroup(id));
+  }
+
+  private listEntries({ query }: ReceivedRequest): Response {
+    if (!this.knowsGroups) return problem(404);
+    const search = query.search ?? '';
+    const groups = [...this.groups.keys()]
+      .map((id) => this.describeGroup(id))
+      .filter(({ name }) => name.includes(search))
+      .map((group) => ({ group }));
+    const files = [...this.files.values()]
+      .filter(({ name, groupId }) => groupId === undefined && name.includes(search))
+      .reverse()
+      .map((file) => ({ file }));
+    const items: readonly { file?: HubFile; group?: FileGroup }[] = [...groups, ...files];
+    const sizeOf = ({ file, group }: (typeof items)[number]) => (file ?? group)?.sizeBytes ?? 0;
+    if (query.order !== 'size') return json(200, { items });
+    return json(200, { items: [...items].sort((one, other) => sizeOf(other) - sizeOf(one)) });
+  }
+
+  private removeAll({ fileIds = [], groupIds = [] }: FileDeletionInputBody): Response {
+    if (!this.knowsGroups) return problem(404);
+    for (const { id, groupId = '' } of [...this.files.values()]) {
+      if (fileIds.includes(id) || groupIds.includes(groupId)) this.files.delete(id);
+    }
+    for (const id of groupIds) this.groups.delete(id);
+    return json(204, undefined);
+  }
+
   arrive(name: string, details: Partial<FileArrival> = {}): void {
     this.count += 1;
     const arrival: FileArrival = {
@@ -109,7 +192,10 @@ export class FakeFiles {
   }
 
   private list({ query }: ReceivedRequest): Response {
-    const items = [...this.files.values()].filter(({ name }) => name.includes(query.search ?? ''));
+    const items = [...this.files.values()].filter(
+      ({ name, groupId }) =>
+        name.includes(query.search ?? '') && (!query.groupId || groupId === query.groupId),
+    );
     return json(200, { items: items.reverse() });
   }
 

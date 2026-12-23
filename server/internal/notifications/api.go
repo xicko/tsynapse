@@ -118,7 +118,7 @@ type PathInput struct {
 	NotificationID string `path:"notificationId" format:"uuid"`
 }
 
-type DeletionInput struct {
+type NotificationDeletionInput struct {
 	Body struct {
 		NotificationIDs []string `json:"notificationIds" minItems:"1" maxItems:"500" nullable:"false" format:"uuid" doc:"One that does not exist any more is passed over"`
 	}

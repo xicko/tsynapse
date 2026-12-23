@@ -1,66 +1,28 @@
 import type { File as HubFile } from '@tsynapse/api';
-import { Download, Trash2 } from '@tamagui/lucide-icons';
+import { Download, Folder } from '@tamagui/lucide-icons';
 import { Button, ErrorState, LoadingState } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
-import { failureMessage } from '@/hub/failure';
 import { useProblem } from '@/queries/use-problem';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
+import { groupCount } from './entry-text';
+import { Fact } from './fact';
+import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
-import { useDeviceName, useFile } from './files-queries';
+import { useDeviceName, useFile, useFileGroup } from './files-queries';
 import { downloadStore } from './on-device/downloads';
 import { DownloadActions } from './transfers/download-actions';
 import { isGone } from './transfers/problems';
 import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
-import { useDownloadWithBrowser, useFileRemoval } from './use-file-menu';
+import { openEntry } from './use-entry-menu';
 import { FileView } from './view/file-view';
 
-function Fact({ label, value }: { readonly label: string; readonly value: string | undefined }) {
-  if (!value) return null;
-  return (
-    <YStack gap="$1">
-      <Text fontSize="$2" color="$textMuted">
-        {label}
-      </Text>
-      <Text select="text" wordWrap="break-word">
-        {value}
-      </Text>
-    </YStack>
-  );
-}
-
-function Problem({ error }: { readonly error: unknown }) {
-  if (!error) return null;
-  return (
-    <Text role="alert" fontSize="$3" color="$dangerText">
-      {failureMessage(error)}
-    </Text>
-  );
-}
-
 type DownloadProps = { readonly file: HubFile; readonly onStarted: () => void };
-
-function BrowserDownload({ file, onStarted }: DownloadProps) {
-  const { download, isPending, error } = useDownloadWithBrowser(file);
-  return (
-    <>
-      <Button
-        justify="flex-start"
-        look="primary"
-        icon={Download}
-        busy={isPending}
-        onPress={() => download({ onSuccess: onStarted })}
-      >
-        Download
-      </Button>
-      <Problem error={error} />
-    </>
-  );
-}
 
 function PhoneDownload({ file, onStarted }: DownloadProps) {
   const engine = useTransferEngine();
@@ -68,7 +30,7 @@ function PhoneDownload({ file, onStarted }: DownloadProps) {
   if (transfer?.phase.name === 'finished') return <DownloadActions transfer={transfer} />;
   const running = transfer !== undefined && isRunning(transfer);
   const download = () => {
-    engine.download(file);
+    engine.download([file]);
     onStarted();
   };
   return (
@@ -84,31 +46,30 @@ function PhoneDownload({ file, onStarted }: DownloadProps) {
   );
 }
 
-type DeleteButtonProps = { readonly file: HubFile; readonly onDelete: () => () => void };
+type FileDetailsProps = DetailsActions & { readonly inRow?: boolean };
 
-function DeleteButton({ file, onDelete }: DeleteButtonProps) {
-  const { askAndRemove, isPending, error } = useFileRemoval(file);
+type SentInProps = {
+  readonly groupId: string;
+  readonly folder: string | undefined;
+  readonly inRow: boolean;
+};
+
+function SentIn({ groupId, folder, inRow }: SentInProps) {
+  const { data } = useFileGroup(groupId);
+  if (!data) return null;
+  const place = [data.name, folder].filter(Boolean).join('/');
+  if (!inRow) return <Fact label="Sent in" value={place} />;
   return (
-    <>
-      <Button
-        justify="flex-start"
-        look="dangerSoft"
-        icon={<Trash2 color="$dangerText" />}
-        busy={isPending}
-        onPress={() => void askAndRemove({ onSuccess: onDelete() })}
-      >
-        <Text color="$dangerText">{isPending ? 'Deleting…' : 'Delete'}</Text>
-      </Button>
-      <Problem error={error} />
-    </>
+    <Button
+      self="flex-start"
+      icon={Folder}
+      aria-label={`Open ${data.name}, ${groupCount(data)}`}
+      onPress={() => openEntry(groupEntryId(groupId))}
+    >
+      {place}
+    </Button>
   );
 }
-
-type FileDetailsProps = {
-  readonly inRow?: boolean;
-  readonly onStarted: () => void;
-  readonly onDelete: () => () => void;
-};
 
 type DetailsProps = FileDetailsProps & { readonly file: HubFile };
 
@@ -118,7 +79,8 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
   const deviceName = useDeviceName(file.deviceId);
   const delivery = deliveryDetails(file, useDeviceName(file.recipientId), now);
   const { name, mediaType, sizeBytes, sha256, createdAt } = file;
-  const { expiresAt } = file;
+  const { expiresAt, groupId, folder } = file;
+  const entry = entryOfFile(file);
   const expires = expiresAt && `${fullTime(expiresAt, now)} (${timeUntil(expiresAt, now)})`;
   return (
     <YStack gap="$4" pb="$2">
@@ -128,10 +90,11 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         {downloadStore ? (
           <PhoneDownload file={file} onStarted={onStarted} />
         ) : (
-          <BrowserDownload file={file} onStarted={onStarted} />
+          <BrowserDownload entry={entry} onStarted={onStarted} />
         )}
-        <DeleteButton file={file} onDelete={onDelete} />
+        <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
+      {groupId ? <SentIn groupId={groupId} folder={folder} inRow={inRow} /> : null}
       <Fact label="Type" value={mediaType} />
       <Fact label="From" value={deviceName} />
       <Fact label="Delivery" value={delivery} />

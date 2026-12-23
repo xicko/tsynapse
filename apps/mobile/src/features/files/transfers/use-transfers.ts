@@ -7,7 +7,8 @@ import { useHub } from '@/hub/hub-session';
 
 import { fileKeys } from '../keys';
 import { createEngine } from './create-engine';
-import { downloadIdOf, type EngineOptions, type TransferEngine } from './engine';
+import { downloadIdOf, type TransferEngine, type Uploaded } from './engine';
+import type { GroupSpeeds } from './group-speeds';
 import type { Transfer } from './transfer';
 
 type HubAccess = {
@@ -18,10 +19,8 @@ type HubAccess = {
 
 const engines = new WeakMap<Api, TransferEngine>();
 
-type Uploaded = Parameters<EngineOptions['onUploaded']>[0];
-
-function arrivalTitle({ recipientName, way }: Uploaded): string {
-  if (!recipientName) return 'File uploaded';
+function arrivalTitle({ recipientName, way, count }: Uploaded): string {
+  if (!recipientName) return count === undefined ? 'File uploaded' : 'Files uploaded';
   return way === 'direct' ? `Sent straight to ${recipientName}` : `Uploaded for ${recipientName}`;
 }
 
@@ -60,6 +59,11 @@ export function useTransferEngine(): TransferEngine {
 export function useTransfers(): readonly Transfer[] {
   const engine = useTransferEngine();
   return useStore(engine.store, ({ transfers }) => transfers);
+}
+
+export function useGroupSpeeds(): GroupSpeeds {
+  const engine = useTransferEngine();
+  return useStore(engine.store, ({ speeds }) => speeds);
 }
 
 export function useDownloadOf(fileId: string): Transfer | undefined {

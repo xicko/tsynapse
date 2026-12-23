@@ -15,16 +15,16 @@ function keptUntil(record: TransferRecord, now: number): string {
   return ` The hub keeps it for ${spanUntil(record.discardedAt, now)}.`;
 }
 
-function recipientOf(record: TransferRecord): string {
+export function recipientOf(record: TransferRecord): string {
   return (record.kind === 'upload' && record.recipientName) || 'the other device';
 }
 
-function awaitedBy(record: TransferRecord): string {
+export function awaitedBy(record: TransferRecord): string {
   const isDirect = record.kind === 'upload' && record.way === 'direct';
   return isDirect ? `the connection to ${recipientOf(record)}` : 'the hub';
 }
 
-function describeMovement(record: TransferRecord): string {
+export function describeMovement(record: TransferRecord): string {
   if (record.kind === 'download') return 'Downloading';
   if (record.way === 'direct') return `Sending straight to ${recipientOf(record)}`;
   return record.recipientId ? `Uploading to the hub for ${recipientOf(record)}` : 'Uploading';
@@ -73,12 +73,15 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
   }
 }
 
+export function paceOf(leftBytes: number, bytesPerSecond: number | undefined, now: number): string {
+  if (!bytesPerSecond) return 'Measuring the speed';
+  const ready = new Date(now + (leftBytes / bytesPerSecond) * 1_000).toISOString();
+  return `${formatSpeed(bytesPerSecond)}, ${spanUntil(ready, now)} left`;
+}
+
 export function describePace({ record, phase }: Transfer, now: number): string | undefined {
   if (phase.name !== 'moving') return undefined;
-  if (!phase.bytesPerSecond) return 'Measuring the speed';
-  const seconds = (record.sizeBytes - record.doneBytes) / phase.bytesPerSecond;
-  const ready = new Date(now + seconds * 1_000).toISOString();
-  return `${formatSpeed(phase.bytesPerSecond)}, ${spanUntil(ready, now)} left`;
+  return paceOf(record.sizeBytes - record.doneBytes, phase.bytesPerSecond, now);
 }
 
 export function shownPercent({ record, phase }: Transfer): number {

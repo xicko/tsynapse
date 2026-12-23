@@ -17,7 +17,7 @@ type GroupProps<Value> = {
 };
 
 type ChoiceGroupProps<Value> = GroupProps<Value> & {
-  readonly selected: Value;
+  readonly selected: Value | undefined;
   readonly onSelect: (value: Value) => void;
 };
 

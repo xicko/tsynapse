@@ -113,7 +113,7 @@ func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, er
 	return nil, err
 }
 
-func (s *Service) deleteTogether(ctx context.Context, input *DeletionInput) (*core.Empty, error) {
+func (s *Service) deleteTogether(ctx context.Context, input *NotificationDeletionInput) (*core.Empty, error) {
 	ids, err := core.ParseIDs("body.notificationIds", input.Body.NotificationIDs)
 	if err != nil {
 		return nil, err

@@ -9,6 +9,7 @@ import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { ArrivalsSheet } from '@/features/files/arrivals-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
+import { GroupSheet } from '@/features/files/group-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
 import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
@@ -41,6 +42,7 @@ export const sheets = {
   'device-control-sheet': DeviceControlSheet,
   'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
+  'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
   'mac-address-sheet': MacAddressSheet,

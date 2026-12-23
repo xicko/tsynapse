@@ -1,17 +1,18 @@
 import { getDocumentAsync } from 'expo-document-picker';
 
 import { digestOf, readPiece } from './digest.web';
-import type { NamedFile } from './dropped-files';
+import { readFolder, type NamedFile } from './dropped-files';
 import { thumbnailOf } from './thumbnail.web';
-import type { ChosenFile, UploadSource } from './types';
+import type { ChooseFolder, ChosenFile, ChosenFolder, UploadSource } from './types';
 
 type ChooseOptions = { readonly multiple: boolean };
 
 const chosen = new Map<string, File>();
 
-export function chosenFrom(file: File, name = file.name): ChosenFile {
+export function chosenFrom(file: File, name = file.name, folder?: string): ChosenFile {
   return {
     name,
+    folder,
     mediaType: file.type || undefined,
     sizeBytes: file.size,
     keep: (transferId) => {
@@ -22,7 +23,7 @@ export function chosenFrom(file: File, name = file.name): ChosenFile {
   };
 }
 
-export const chosenAs = ({ file, name }: NamedFile) => chosenFrom(file, name);
+export const chosenAs = ({ file, name, folder }: NamedFile) => chosenFrom(file, name, folder);
 
 export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly ChosenFile[]> {
   const { assets } = await getDocumentAsync({ multiple, base64: false });
@@ -31,6 +32,29 @@ export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly
     return file ? [chosenFrom(file)] : [];
   });
 }
+
+async function pickFolder(): Promise<ChosenFolder> {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.webkitdirectory = true;
+  input.hidden = true;
+  document.body.append(input);
+  const picked = new Promise<readonly File[]>((resolve) => {
+    input.addEventListener('change', () => resolve(Array.from(input.files ?? [])));
+    input.addEventListener('cancel', () => resolve([]));
+  });
+  input.click();
+  const found = await picked;
+  input.remove();
+  if (found.length === 0) return { files: [] };
+  const { files, problem } = readFolder(found);
+  return { files: files.map(chosenAs), problem };
+}
+
+const opensFolders =
+  'HTMLInputElement' in globalThis && 'webkitdirectory' in HTMLInputElement.prototype;
+
+export const chooseFolder: ChooseFolder | undefined = opensFolders ? pickFolder : undefined;
 
 export function findSource(transferId: string): UploadSource | undefined {
   const file = chosen.get(transferId);

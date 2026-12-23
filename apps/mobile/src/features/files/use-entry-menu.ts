@@ -1,0 +1,105 @@
+import type { File as HubFile } from '@tsynapse/api';
+import { Copy, Download, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
+import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
+import { SheetManager } from 'react-native-actions-sheet';
+
+import { copyText } from '@/components/copy-text';
+import { showFailure } from '@/hub/show-failure';
+import { leaveShown } from '@/navigation/details/leave-shown';
+import { hasDetails } from '@/navigation/layout-store';
+import { openOnTab } from '@/navigation/places';
+
+import { deletionQuestion } from './entry-text';
+import { groupIdOf, nameOf, type StoredEntry } from './file-entries';
+import { useDeleteFiles } from './file-removal';
+import { useBrowserDownload } from './files-queries';
+import { downloadStore } from './on-device/downloads';
+import { usePhoneDownload } from './transfers/use-phone-download';
+
+export function openEntry(entryId: string): void {
+  const groupId = groupIdOf(entryId);
+  if (hasDetails()) openOnTab({ pathname: '/storage', params: { show: entryId } });
+  else if (groupId === undefined) {
+    void SheetManager.show('file-sheet', { payload: { fileId: entryId } });
+  } else void SheetManager.show('group-sheet', { payload: { groupId } });
+}
+
+export const openFile = ({ id }: Pick<HubFile, 'id'>) => openEntry(id);
+
+type After = {
+  readonly onSuccess?: () => void;
+  readonly onError?: (error: unknown) => void;
+};
+
+export function useEntryRemoval(entry: StoredEntry) {
+  const { mutate, isPending, error } = useDeleteFiles();
+  const askAndRemove = async (after: After) => {
+    const sure = await confirm({
+      ...deletionQuestion([entry]),
+      confirmLabel: 'Delete',
+      destroys: true,
+    });
+    if (!sure) return;
+    mutate([entry], {
+      onSuccess: () => {
+        after.onSuccess?.();
+        const title = 'group' in entry ? 'Files deleted' : 'File deleted';
+        showToast({ title, message: nameOf(entry) });
+      },
+      onError: after.onError,
+    });
+  };
+  return { askAndRemove, isPending, error };
+}
+
+export function useDownloadWithBrowser(entry: StoredEntry) {
+  const { mutate, isPending, error } = useBrowserDownload();
+  const download = (after: After) =>
+    mutate(entry.id, {
+      onSuccess: () => {
+        after.onSuccess?.();
+        const what = 'group' in entry ? 'the files as a zip' : 'the file';
+        showToast({ title: `Your browser downloads ${what}`, message: nameOf(entry) });
+      },
+      onError: after.onError,
+    });
+  return { download, isPending, error };
+}
+
+export function useEntryMenu(
+  entry: StoredEntry,
+  onChoose: () => void,
+  shown = false,
+): readonly MenuItem[] {
+  const phone = usePhoneDownload();
+  const { download } = useDownloadWithBrowser(entry);
+  const { askAndRemove } = useEntryRemoval(entry);
+  const name = nameOf(entry);
+  const onError = (error: unknown) => showFailure(`${name} was not downloaded`, error);
+  const fetchFiles = () => {
+    if (downloadStore) phone.mutate([entry], { onError });
+    else download({ onError });
+  };
+  return [
+    { name: 'open', label: 'Details', icon: Info, run: () => openEntry(entry.id) },
+    { name: 'download', label: 'Download', icon: Download, run: fetchFiles },
+    {
+      name: 'copy-name',
+      label: 'Copy name',
+      icon: Copy,
+      run: () => void copyText(name, 'Name'),
+    },
+    { name: 'choose', label: 'Select', icon: ListChecks, run: onChoose },
+    {
+      name: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      danger: true,
+      run: () =>
+        void askAndRemove({
+          ...(shown ? { onSuccess: leaveShown() } : {}),
+          onError: (error) => showFailure(`${name} was not deleted`, error),
+        }),
+    },
+  ];
+}

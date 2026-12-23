@@ -1,13 +1,15 @@
-import { Bot, Clock, File, Pencil, SquareTerminal, Zap } from '@tamagui/lucide-icons';
+import { Bot, Clock, File, Folder, Pencil, SquareTerminal, Zap } from '@tamagui/lucide-icons';
 
 import { folderName, providerName } from '@/features/agents/names';
 import { openSession } from '@/features/agents/open-agent';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
+import { groupCount } from '@/features/files/entry-text';
+import { nameOf } from '@/features/files/file-entries';
 import { formatBytes } from '@/features/files/file-facts';
 import { useFiles } from '@/features/files/files-queries';
-import { openFile } from '@/features/files/use-file-menu';
+import { openEntry } from '@/features/files/use-entry-menu';
 import { kindLabel } from '@/features/jobs/job-text';
 import { useJobRunner, useJobs } from '@/features/jobs/jobs-queries';
 import { editJob, isRunning, openJob } from '@/features/jobs/use-job-menu';
@@ -89,15 +91,16 @@ export function useJobEntries(): Part {
 export function useFileEntries(search: string): Part {
   const { data = [], isPending, isError } = useFiles(search);
   const now = useNow();
-  const entries = data.map((file): Entry => {
-    const { id, name, sizeBytes, createdAt } = file;
+  const entries = data.map((stored): Entry => {
+    const { sizeBytes, createdAt } = 'group' in stored ? stored.group : stored.file;
+    const count = 'group' in stored ? groupCount(stored.group) : '';
     return {
-      id: `file ${id}`,
+      id: `file ${stored.id}`,
       kind: 'File',
-      label: name,
-      detail: inOneLine(formatBytes(sizeBytes), shortTime(createdAt, now)),
-      icon: File,
-      run: () => openFile(file),
+      label: nameOf(stored),
+      detail: inOneLine(count, formatBytes(sizeBytes), shortTime(createdAt, now)),
+      icon: 'group' in stored ? Folder : File,
+      run: () => openEntry(stored.id),
     };
   });
   return { entries, isPending, isError };

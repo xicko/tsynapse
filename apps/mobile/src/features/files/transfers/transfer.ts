@@ -5,6 +5,14 @@ export type Stop = {
   readonly remedy: Remedy;
 };
 
+export type SentGroup = {
+  readonly key: string;
+  readonly name: string;
+  readonly count: number;
+  readonly sizeBytes: number;
+  readonly fromFolder?: boolean | undefined;
+};
+
 type CommonRecord = {
   readonly id: string;
   readonly hubUrl: string;
@@ -14,6 +22,8 @@ type CommonRecord = {
   readonly startedAt: number;
   readonly paused: boolean;
   readonly stop?: Stop | undefined;
+  readonly group?: SentGroup | undefined;
+  readonly folder?: string | undefined;
 };
 
 export type Recipient = {
@@ -77,7 +87,7 @@ const runningPhases: ReadonlySet<Phase['name']> = new Set([
   'waiting-for-wifi',
 ]);
 
-export function newId(kind: 'upload' | 'request' | 'note'): string {
+export function newId(kind: 'upload' | 'request' | 'note' | 'group'): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `${kind}-${Date.now().toString(36)}-${random}`;
 }
@@ -105,4 +115,8 @@ export function mayTakeTheHub({ record, phase }: Transfer): boolean {
 
 export function isRunning({ phase }: Transfer): boolean {
   return runningPhases.has(phase.name);
+}
+
+export function hasProblem({ phase }: Transfer): boolean {
+  return phase.name === 'stopped' || phase.name === 'needs-file';
 }

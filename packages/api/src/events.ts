@@ -14,6 +14,8 @@ type EventPayloads = {
   'file.created': { readonly fileId: string };
   'file.updated': { readonly fileId: string };
   'file.deleted': { readonly fileId: string };
+  'file.group.updated': { readonly groupId: string };
+  'file.group.deleted': { readonly groupId: string };
   'file.arrived': { readonly deviceId: string };
   'file.arrivals.cleared': undefined;
   'agent.session.updated': { readonly sessionId: string };
@@ -51,6 +53,8 @@ const eventTypes: Record<HubEventType, true> = {
   'file.created': true,
   'file.updated': true,
   'file.deleted': true,
+  'file.group.updated': true,
+  'file.group.deleted': true,
   'file.arrived': true,
   'file.arrivals.cleared': true,
   'agent.session.updated': true,
