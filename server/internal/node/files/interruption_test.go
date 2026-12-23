@@ -119,7 +119,7 @@ func TestCancellingRemovesTheUnfinishedFile(t *testing.T) {
 	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
 }
 
-func TestStoppingRemovesTheUnfinishedFile(t *testing.T) {
+func TestStoppingPutsTheUnfinishedFileAside(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	content := pattern(1000, 1)
@@ -131,8 +131,7 @@ func TestStoppingRemovesTheUnfinishedFile(t *testing.T) {
 	eventually(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 	h.close()
 	stuck.wait()
-	h.wantSettled()
-	h.wantNames()
+	h.wantAside(1)
 	if _, err := h.expect(t.Context(), described("b.txt", content)); err == nil {
 		t.Fatal("a stopped computer still expects files")
 	}
@@ -198,7 +197,7 @@ func TestABrokenConnectionAfterTheLastByteChangesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	broken := iotest.ErrReader(errors.New("the connection broke"))
-	if err := expected.receive(h.folder, io.MultiReader(bytes.NewReader(content), broken)); err != nil {
+	if err := expected.receive(t.Context(), h.ledger, io.MultiReader(bytes.NewReader(content), broken)); err != nil {
 		t.Fatal(err)
 	}
 	if !expected.finished.Load() || expected.received.Load() != 100 {

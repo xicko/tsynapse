@@ -191,9 +191,7 @@ func TestLeftoversOfAStoppedNodeAreRemoved(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(directory, partPrefix+"folder"+partSuffix), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := openFolder(directory); err != nil {
-		t.Fatal(err)
-	}
+	startIn(t, directory, realDirectory(t))
 	entries, err := os.ReadDir(directory)
 	if err != nil || len(entries) != len(kept)+1 {
 		t.Fatalf("the folder holds %v, %v", entries, err)

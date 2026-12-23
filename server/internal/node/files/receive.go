@@ -124,7 +124,7 @@ func (r receiver) append(response http.ResponseWriter, request *http.Request, ex
 	defer release()
 	switch {
 	case offset != expected.received.Load():
-		refuseAt(response, expected, refusal{http.StatusConflict, "the file continues at another offset"})
+		refuseAt(response, expected, refusal{http.StatusConflict, errElsewhere.Error()})
 	case request.ContentLength > expected.remaining():
 		refuseAt(response, expected, refusal{http.StatusRequestEntityTooLarge, "the chunk is longer than the file"})
 	default:
@@ -153,7 +153,7 @@ func readChunkHeaders(request *http.Request) (int64, *refusal) {
 func (r receiver) store(turn context.Context, response http.ResponseWriter, request *http.Request, expected *arrival) {
 	if !expected.finished.Load() {
 		content, stop := guarded(turn, http.NewResponseController(response), request, r.reception.patience.silent)
-		err := r.reception.receive(expected, content)
+		err := r.reception.receive(turn, expected, content)
 		stop()
 		if err != nil {
 			r.report(response, expected, err)
@@ -170,6 +170,10 @@ func (r receiver) store(turn context.Context, response http.ResponseWriter, requ
 }
 
 func (r receiver) report(response http.ResponseWriter, expected *arrival, err error) {
+	if errors.Is(err, errElsewhere) {
+		refuseAt(response, expected, refusal{http.StatusConflict, err.Error()})
+		return
+	}
 	if !isRefused(err) {
 		refuseAt(response, expected, refusal{http.StatusBadRequest, "the chunk ended early"})
 		return

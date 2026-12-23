@@ -16,7 +16,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-var errNotExpected = errors.New("this computer does not expect this file")
+var (
+	errNotExpected = errors.New("this computer does not expect this file")
+	errElsewhere   = errors.New("the file continues at another offset")
+)
 
 type arrival struct {
 	id       string
@@ -29,6 +32,7 @@ type arrival struct {
 	receiverKey string
 	users       int
 	timer       *time.Timer
+	expectedAt  time.Time
 	movedAt     time.Time
 	endsAt      time.Time
 
@@ -48,9 +52,14 @@ func newArrival(key string, expected nodelink.FileExpect) (*arrival, error) {
 	return &arrival{id: id.String(), key: key, expected: expected, turn: make(chan struct{}, 1)}, nil
 }
 
-func (a *arrival) renewKeys() {
+func (a *arrival) transfer() transfer {
+	return transfer{key: a.key, storedAs: a.key, sum: a.expected.SHA256, sizeBytes: a.expected.SizeBytes, direct: true}
+}
+
+func (a *arrival) renew() {
 	a.senderKey = rand.Text()
 	a.receiverKey = rand.Text()
+	a.expectedAt = time.Now()
 }
 
 func (a *arrival) admits(senderID, senderKey string) bool {
@@ -103,46 +112,42 @@ func (a *arrival) close() {
 	}
 }
 
-func (a *arrival) discard() error {
+func (a *arrival) end(finish func(*part) error) error {
 	a.close()
 	a.turn <- struct{}{}
 	defer func() { <-a.turn }()
-	return a.drop()
-}
-
-func (a *arrival) drop() error {
 	if a.part == nil {
 		return nil
 	}
-	return a.part.drop()
+	return finish(a.part)
 }
 
-func (a *arrival) startOver() error {
-	err := a.drop()
-	a.part = nil
-	a.received.Store(0)
-	a.movedAt = time.Time{}
-	return err
+func (a *arrival) resume(kept *part) {
+	a.part = kept
+	a.received.Store(kept.received)
 }
 
 func (a *arrival) remaining() int64 {
 	return a.expected.SizeBytes - a.received.Load()
 }
 
-func (a *arrival) receive(folder *folder, content io.Reader) error {
+func (a *arrival) receive(ctx context.Context, stored *ledger, content io.Reader) error {
 	if a.part == nil {
-		begun, err := folder.begin(a.expected.SizeBytes)
+		begun, err := stored.take(ctx, a.transfer())
 		if err != nil {
 			return err
 		}
-		a.part = begun
+		a.resume(begun)
+		if begun.received > 0 {
+			return errElsewhere
+		}
 	}
 	err := a.part.copyFrom(content)
 	if isRefused(err) || a.part.received < a.expected.SizeBytes {
 		a.received.Store(a.part.received)
 		return err
 	}
-	if err := a.part.keep(a.expected.Name, a.expected.SHA256); err != nil {
+	if err := a.part.keep(a.expected.Name); err != nil {
 		return err
 	}
 	a.finished.Store(true)

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -34,7 +35,7 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 				t.Fatalf("asked %d times, want %d", hub.asked, asked)
 			}
 		}
-		want(1)
+		want(2)
 		look := executor.Handlers(hub)[nodelink.MethodFilesLook]
 		for range 3 {
 			if _, err := look(t.Context(), nil, nil); err != nil {
@@ -43,7 +44,7 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 		}
 		synctest.Wait()
 		asked := hub.asked
-		if asked < 2 || asked > 3 {
+		if asked < 4 || asked > 6 {
 			t.Fatalf("asked %d times after a nudge", asked)
 		}
 		hub.fail(errors.New("the hub is busy"))
@@ -51,7 +52,7 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 		synctest.Wait()
 		hub.fail(nil)
 		time.Sleep(lookInterval)
-		want(asked + 1)
+		want(asked + 2)
 		stop()
 		if err := <-finished; err != nil {
 			t.Fatalf("Run() = %v, which would drop the hub link", err)
@@ -66,6 +67,7 @@ func TestReceivingIsOffWithoutAFolder(t *testing.T) {
 	}
 	directory := realDirectory(t)
 	executor := New(config.Node{HubURL: "http://hub", ReceiveDir: directory}, slog.New(slog.DiscardHandler))
+	executor.archive = filepath.Join(realDirectory(t), "files")
 	if err := executor.Available(t.Context()); err != nil {
 		t.Fatal(err)
 	}

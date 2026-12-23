@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -43,6 +44,20 @@ var (
 	desk   = identity.Caller{Login: "me@example.com", DeviceID: "nDESK3CNTRL", DeviceName: "desk.example.ts.net"}
 	laptop = identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP4CNTRL", DeviceName: "laptop.example.ts.net"}
 )
+
+func TestMain(m *testing.M) {
+	home, err := os.MkdirTemp("", "tsyn-hub-test-")
+	if err == nil {
+		err = errors.Join(os.Setenv("HOME", home), os.Setenv("XDG_CONFIG_HOME", ""))
+	}
+	if err != nil {
+		slog.Error("give the nodes a home of their own", "error", err)
+		os.Exit(1)
+	}
+	result := m.Run()
+	_ = os.RemoveAll(home)
+	os.Exit(result)
+}
 
 type computer struct {
 	tailnet tailnet

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -40,55 +41,52 @@ type setback struct {
 
 type deliveries struct {
 	reception *reception
+	ledger    *ledger
 	content   contentSource
 	silent    time.Duration
-	setbacks  map[string]setback
 	logger    *slog.Logger
 
-	fileID string
-	part   *part
+	mutex    sync.Mutex
+	setbacks map[string]setback
 }
 
-func (d *deliveries) collect(ctx context.Context, hub node.Caller) {
-	offered := map[string]bool{}
-	for last, more := "", true; more; {
-		waiting, err := listWaiting(ctx, hub, last)
-		if err != nil {
-			if ctx.Err() == nil && !nodelink.HasCode(err, nodelink.CodeForbidden) {
-				d.logger.Warn("ask the hub for files", "error", err)
-			}
-			return
-		}
-		for _, file := range waiting.Items {
-			if ctx.Err() != nil {
-				return
-			}
-			d.deliver(ctx, hub, file)
-			last = file.FileID
-			offered[last] = true
-		}
-		more = waiting.More && len(waiting.Items) > 0
+func transferOf(file nodelink.WaitingFile) transfer {
+	stored := transferKey(hubSource, file.FileID)
+	wanted := transfer{key: stored, storedAs: stored, sum: file.SHA256, sizeBytes: file.SizeBytes}
+	if file.Key != "" {
+		wanted.key = transferKey(file.SenderID, file.Key)
 	}
-	d.forgetExcept(offered)
+	return wanted
 }
 
-func (d *deliveries) forgetExcept(offered map[string]bool) {
-	if !offered[d.fileID] {
-		d.drop()
+func (d *deliveries) forgetExcept(offered []nodelink.WaitingFile, askedAt time.Time) {
+	keys, files := map[string]bool{}, map[string]bool{}
+	for _, file := range offered {
+		keys[transferOf(file).key] = true
+		files[file.FileID] = true
 	}
-	maps.DeleteFunc(d.setbacks, func(fileID string, _ setback) bool { return !offered[fileID] })
+	d.ledger.sweep(askedAt)
+	d.ledger.discardExcept(keys, askedAt)
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	maps.DeleteFunc(d.setbacks, func(fileID string, _ setback) bool { return !files[fileID] })
 }
 
-func listWaiting(ctx context.Context, hub node.Caller, last string) (nodelink.WaitingFiles, error) {
-	ctx, cancel := context.WithTimeout(ctx, callTimeout)
-	defer cancel()
-	var waiting nodelink.WaitingFiles
-	err := hub.Call(ctx, nodelink.MethodFilesWaiting, nodelink.FilesAfter{FileID: last}, &waiting)
-	return waiting, err
+func (d *deliveries) mustWait(fileID string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return time.Now().Before(d.setbacks[fileID].until)
+}
+
+func (d *deliveries) setBack(fileID string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	delay := min(max(2*d.setbacks[fileID].delay, shortestSetback), longestSetback)
+	d.setbacks[fileID] = setback{delay: delay, until: time.Now().Add(delay)}
 }
 
 func (d *deliveries) deliver(ctx context.Context, hub node.Caller, file nodelink.WaitingFile) {
-	if time.Now().Before(d.setbacks[file.FileID].until) {
+	if d.mustWait(file.FileID) {
 		return
 	}
 	err := d.fetch(ctx, file)
@@ -111,53 +109,56 @@ func (d *deliveries) deliver(ctx context.Context, hub node.Caller, file nodelink
 }
 
 func (d *deliveries) fetch(ctx context.Context, file nodelink.WaitingFile) error {
-	direct := transferKey(file.SenderID, file.Key)
-	d.reception.abandon(direct)
-	stored := d.reception.stored
-	if stored.has(direct, file.SHA256) || stored.has(transferKey(hubSource, file.FileID), file.SHA256) {
+	wanted := transferOf(file)
+	d.reception.abandon(wanted.key)
+	if d.ledger.has(wanted.key, wanted.sum) || d.ledger.has(wanted.storedAs, wanted.sum) {
 		return nil
 	}
-	if err := d.download(ctx, file); err != nil {
-		if isRefused(err) || errors.Is(err, errGone) {
-			d.giveUpOn(file)
-		}
-		return err
+	resumed, err := d.take(ctx, file, wanted)
+	if resumed && errors.Is(err, errDamaged) {
+		d.logger.Warn("start a file again, because what was left of it is damaged", "file", file.FileID)
+		_, err = d.take(ctx, file, wanted)
 	}
-	if err := d.part.keep(file.Name, file.SHA256); err != nil {
-		d.giveUpOn(file)
-		return err
+	if err == nil {
+		d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
 	}
-	d.part = nil
-	stored.add(transferKey(hubSource, file.FileID), file.SHA256)
-	d.logger.Info("a file arrived", "way", "hub", "sender", file.SenderID, "bytes", file.SizeBytes)
-	return nil
+	return err
 }
 
-func (d *deliveries) giveUpOn(file nodelink.WaitingFile) {
-	if d.part != nil && d.part.received > 0 {
-		delay := min(max(2*d.setbacks[file.FileID].delay, shortestSetback), longestSetback)
-		d.setbacks[file.FileID] = setback{delay: delay, until: time.Now().Add(delay)}
+func (d *deliveries) take(ctx context.Context, file nodelink.WaitingFile, wanted transfer) (resumed bool, err error) {
+	taken, err := d.ledger.take(ctx, wanted)
+	if err != nil {
+		return false, err
 	}
-	d.drop()
+	resumed = taken.received > 0
+	if err = d.download(ctx, taken, file); err == nil {
+		err = taken.keep(file.Name)
+	}
+	if err == nil {
+		return resumed, nil
+	}
+	finish := taken.pause
+	if isRefused(err) || errors.Is(err, errGone) {
+		finish = func() error { return taken.giveUp(err) }
+		if taken.received > 0 && (!resumed || !errors.Is(err, errDamaged)) {
+			d.setBack(file.FileID)
+		}
+	}
+	if problem := finish(); problem != nil {
+		d.logger.Warn("put an unfinished file aside", "file", file.FileID, "error", problem)
+	}
+	return resumed, err
 }
 
-func (d *deliveries) download(ctx context.Context, file nodelink.WaitingFile) error {
-	if d.part == nil || d.fileID != file.FileID {
-		d.drop()
-		begun, err := d.reception.folder.begin(file.SizeBytes)
-		if err != nil {
-			return err
-		}
-		d.fileID, d.part = file.FileID, begun
-	}
+func (d *deliveries) download(ctx context.Context, taken *part, file nodelink.WaitingFile) error {
 	failures := 0
-	for d.part.received < file.SizeBytes {
-		before := d.part.received
-		err := d.fetchRest(ctx, file)
+	for taken.received < file.SizeBytes {
+		before := taken.received
+		err := d.fetchRest(ctx, taken, file)
 		if ctx.Err() != nil || isRefused(err) || errors.Is(err, errGone) {
 			return err
 		}
-		if d.part.received > before {
+		if taken.received > before {
 			failures = 0
 			continue
 		}
@@ -174,10 +175,10 @@ func (d *deliveries) download(ctx context.Context, file nodelink.WaitingFile) er
 	return nil
 }
 
-func (d *deliveries) fetchRest(ctx context.Context, file nodelink.WaitingFile) error {
+func (d *deliveries) fetchRest(ctx context.Context, taken *part, file nodelink.WaitingFile) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	offset := d.part.received
+	offset := taken.received
 	response, err := d.content.FileContent(ctx, file.FileID, offset)
 	if err != nil {
 		return err
@@ -196,21 +197,7 @@ func (d *deliveries) fetchRest(ctx context.Context, file nodelink.WaitingFile) e
 	silence := time.AfterFunc(d.silent, cancel)
 	defer silence.Stop()
 	rest := io.LimitReader(response.Body, file.SizeBytes-offset)
-	return d.part.copyFrom(noisyReader{body: rest, heard: func() { silence.Reset(d.silent) }})
-}
-
-func (d *deliveries) drop() {
-	if d.part == nil {
-		return
-	}
-	if err := d.part.drop(); err != nil {
-		d.logger.Error("discard an unfinished file", "error", err)
-	}
-	d.part = nil
-}
-
-func (d *deliveries) close() {
-	d.drop()
+	return taken.copyFrom(noisyReader{body: rest, heard: func() { silence.Reset(d.silent) }})
 }
 
 type noisyReader struct {

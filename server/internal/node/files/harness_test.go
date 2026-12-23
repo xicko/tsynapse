@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -74,6 +73,7 @@ func (b *syncBuffer) String() string {
 type harness struct {
 	t         *testing.T
 	directory string
+	state     string
 	tailnet   *fakeTailnet
 	logs      *syncBuffer
 	*reception
@@ -81,23 +81,49 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	directory := realDirectory(t)
+	return startIn(t, realDirectory(t), realDirectory(t))
+}
+
+func startIn(t *testing.T, directory, state string) *harness {
+	t.Helper()
 	received, err := openFolder(directory)
 	if err != nil {
 		t.Fatal(err)
 	}
 	received.measure = func(string) (diskspace.Space, error) { return diskspace.Space{Free: plentyOfRoom}, nil }
-	h := &harness{t: t, directory: directory, tailnet: &fakeTailnet{device: sender}, logs: &syncBuffer{}}
+	h := &harness{t: t, directory: directory, state: state, tailnet: &fakeTailnet{device: sender}, logs: &syncBuffer{}}
+	logger := slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	saved, err := openArchive(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, err := openLedger(received, saved, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	life, stop := context.WithCancel(context.Background())
 	h.reception = &reception{
+		life:     life,
+		stop:     stop,
 		folder:   received,
 		tailnet:  h.tailnet,
-		stored:   newLedger(),
+		ledger:   kept,
 		patience: usualPatience,
-		logger:   slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		logger:   logger,
 		arrivals: map[string]*arrival{},
 	}
-	t.Cleanup(h.close)
+	t.Cleanup(h.stop)
 	return h
+}
+
+func (h *harness) stop() {
+	h.close()
+	h.ledger.archive.close()
+}
+
+func (h *harness) startAgain() *harness {
+	h.t.Helper()
+	return startIn(h.t, h.directory, h.state)
 }
 
 func realDirectory(t *testing.T) string {
@@ -288,14 +314,42 @@ func (h *harness) wantContent(name string, want []byte) {
 
 func (h *harness) wantSettled() {
 	h.t.Helper()
+	h.wantAside(0)
+}
+
+func (h *harness) wantAside(count int) {
+	h.t.Helper()
 	eventually(h.t, "no promised space", func() bool {
 		h.folder.mutex.Lock()
 		defer h.folder.mutex.Unlock()
 		return h.folder.promised == 0
 	})
-	if parts := slices.DeleteFunc(h.names(), func(name string) bool { return !strings.HasPrefix(name, partPrefix) }); len(parts) > 0 {
-		h.t.Fatalf("unfinished files are left: %q", parts)
+	if parts := h.parts(); len(parts) != count {
+		h.t.Fatalf("unfinished files are %q, want %d", parts, count)
 	}
+	saved := slices.DeleteFunc(h.saved(), record.isStored)
+	if len(saved) != count {
+		h.t.Fatalf("the states of %d unfinished files are saved, want %d", len(saved), count)
+	}
+}
+
+func (h *harness) parts() []string {
+	h.t.Helper()
+	return slices.DeleteFunc(h.names(), func(name string) bool { return !isPart(name) })
+}
+
+func (h *harness) saved() []record {
+	h.t.Helper()
+	saved, err := openArchive(h.state)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer saved.close()
+	found, err := saved.load()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return found
 }
 
 func (h *harness) setPatience(change func(*patience)) {

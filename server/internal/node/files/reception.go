@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -14,7 +15,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const mostExpected = 32
+const (
+	mostExpected   = 32
+	leavingRetries = 20
+	leavingPause   = 100 * time.Millisecond
+)
 
 var errInvalidRequest = nodelink.Errorf(nodelink.CodeInvalid, "the request is not valid")
 
@@ -45,9 +50,12 @@ type reception struct {
 	folder   *folder
 	tailnet  tailnet
 	port     uint16
-	stored   *ledger
+	ledger   *ledger
 	patience patience
 	logger   *slog.Logger
+
+	life context.Context
+	stop context.CancelFunc
 
 	mutex    sync.Mutex
 	arrivals map[string]*arrival
@@ -60,6 +68,18 @@ func (r *reception) expect(ctx context.Context, wanted nodelink.FileExpect) (nod
 	if err := r.check(ctx, wanted); err != nil {
 		return nodelink.FileExpected{}, err
 	}
+	expected, err := r.introduce(ctx, wanted)
+	for tries := 1; errors.Is(err, errInUse) && tries < leavingRetries && ctx.Err() == nil; tries++ {
+		time.Sleep(leavingPause)
+		expected, err = r.introduce(ctx, wanted)
+	}
+	if isRefused(err) {
+		return nodelink.FileExpected{}, nodelink.Errorf(nodelink.CodeUnavailable, "the computer cannot take the file: %s", describe(err))
+	}
+	return expected, err
+}
+
+func (r *reception) introduce(ctx context.Context, wanted nodelink.FileExpect) (nodelink.FileExpected, error) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	if r.closed {
@@ -72,9 +92,12 @@ func (r *reception) expect(ctx context.Context, wanted nodelink.FileExpect) (nod
 	port, err := r.openDoor(ctx, wanted.Address)
 	if err != nil {
 		r.logger.Warn("listen for a file", "address", wanted.Address, "error", err)
+		if r.arrivals[expected.id] != expected {
+			r.pause(expected)
+		}
 		return nodelink.FileExpected{}, nodelink.Errorf(nodelink.CodeUnavailable, "the computer cannot listen on its Tailscale address")
 	}
-	expected.renewKeys()
+	expected.renew()
 	r.arrivals[expected.id] = expected
 	if expected.users == 0 {
 		r.wait(expected)
@@ -111,9 +134,6 @@ func (r *reception) arrivalFor(wanted nodelink.FileExpect) (*arrival, error) {
 		if known.expected.SHA256 != wanted.SHA256 || known.expected.SizeBytes != wanted.SizeBytes {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "this key belongs to another file")
 		}
-		if r.isEnding(known) {
-			return known, known.startOver()
-		}
 		return known, nil
 	}
 	if r.unfinishedFrom(wanted.SenderID) >= mostExpected {
@@ -123,15 +143,37 @@ func (r *reception) arrivalFor(wanted nodelink.FileExpect) (*arrival, error) {
 	if err != nil {
 		return nil, err
 	}
-	if r.stored.has(key, wanted.SHA256) {
+	if r.ledger.has(key, wanted.SHA256) {
 		created.received.Store(wanted.SizeBytes)
 		created.finished.Store(true)
 		return created, nil
 	}
-	if err := r.folder.hasRoomFor(wanted.SizeBytes); err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the computer cannot take the file: %s", describe(err))
+	if r.ledger.isInUse(key) {
+		return nil, errInUse
 	}
+	if r.ledger.reached(created.transfer()) == 0 {
+		return created, r.ledger.makeRoom(created.transfer(), wanted.SizeBytes)
+	}
+	if r.ledger.mustReread(created.transfer()) {
+		r.group.Go(func() { r.reread(created.transfer()) })
+		return nil, errInUse
+	}
+	kept, err := r.ledger.take(r.life, created.transfer())
+	if err != nil {
+		return nil, err
+	}
+	created.resume(kept)
 	return created, nil
+}
+
+func (r *reception) reread(left transfer) {
+	kept, err := r.ledger.take(r.life, left)
+	if err == nil {
+		err = kept.pause()
+	}
+	if r.life.Err() == nil && !errors.Is(err, errInUse) {
+		r.warnUnless(err)
+	}
 }
 
 func (r *reception) unfinishedFrom(senderID string) int {
@@ -174,15 +216,11 @@ func (r *reception) wait(expected *arrival) {
 	expected.timer = time.AfterFunc(limit, func() { r.expire(expected) })
 }
 
-func (r *reception) isEnding(known *arrival) bool {
-	return known.users == 0 && !known.finished.Load() && r.lasts(known) < r.patience.unused
-}
-
 func (r *reception) lasts(expected *arrival) time.Duration {
 	switch {
 	case expected.finished.Load():
 		return r.patience.answered
-	case expected.movedAt.IsZero():
+	case !expected.movedAt.After(expected.expectedAt):
 		return r.patience.unused
 	default:
 		return time.Until(expected.movedAt.Add(r.patience.idle))
@@ -206,7 +244,7 @@ func (r *reception) expire(expected *arrival) {
 	due := expected.users == 0 && !time.Now().Before(expected.endsAt) && r.remove(expected)
 	r.mutex.Unlock()
 	if due {
-		r.discard(expected)
+		r.pause(expected)
 	}
 }
 
@@ -220,7 +258,7 @@ func (r *reception) abandon(key string) {
 	}
 	r.mutex.Unlock()
 	for _, expected := range abandoned {
-		r.discard(expected)
+		r.pause(expected)
 	}
 }
 
@@ -230,21 +268,20 @@ func (r *reception) forget(expected *arrival) bool {
 	return r.remove(expected)
 }
 
-func (r *reception) receive(expected *arrival, content io.Reader) error {
+func (r *reception) receive(ctx context.Context, expected *arrival, content io.Reader) error {
 	before := expected.received.Load()
-	err := expected.receive(r.folder, content)
+	err := expected.receive(ctx, r.ledger, content)
 	if expected.received.Load() > before {
 		r.moved(expected)
 	}
 	if isRefused(err) {
 		expected.close()
 		r.forget(expected)
-		if err := expected.drop(); err != nil {
-			r.logger.Error("discard a file that was refused", "error", err)
+		if expected.part != nil {
+			r.warnUnless(expected.part.giveUp(err))
 		}
 	}
 	if err == nil && expected.finished.Load() {
-		r.stored.add(expected.key, expected.expected.SHA256)
 		r.logger.Info("a file arrived", "way", "direct", "sender", expected.expected.SenderID, "bytes", expected.expected.SizeBytes)
 	}
 	return err
@@ -252,7 +289,7 @@ func (r *reception) receive(expected *arrival, content io.Reader) error {
 
 func (r *reception) cancel(expected *arrival) bool {
 	if r.forget(expected) {
-		r.discard(expected)
+		r.warnUnless(expected.end((*part).drop))
 	}
 	return !expected.finished.Load()
 }
@@ -269,13 +306,18 @@ func (r *reception) remove(expected *arrival) bool {
 	return true
 }
 
-func (r *reception) discard(expected *arrival) {
-	if err := expected.discard(); err != nil {
-		r.logger.Error("discard an unfinished file", "error", err)
+func (r *reception) pause(expected *arrival) {
+	r.warnUnless(expected.end((*part).pause))
+}
+
+func (r *reception) warnUnless(err error) {
+	if err != nil {
+		r.logger.Warn("put an unfinished file aside", "error", err)
 	}
 }
 
 func (r *reception) close() {
+	r.stop()
 	r.mutex.Lock()
 	r.closed = true
 	left := r.arrivals
@@ -286,7 +328,7 @@ func (r *reception) close() {
 	r.closeDoor()
 	r.mutex.Unlock()
 	for _, expected := range left {
-		r.discard(expected)
+		r.pause(expected)
 	}
 	r.group.Wait()
 }

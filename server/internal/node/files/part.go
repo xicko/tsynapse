@@ -1,8 +1,11 @@
 package files
 
 import (
+	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -20,51 +23,133 @@ const (
 	mostCopies  = 100
 )
 
+type resumableHash interface {
+	hash.Hash
+	encoding.BinaryMarshaler
+	encoding.BinaryUnmarshaler
+}
+
 type part struct {
-	folder   *folder
+	transfer
+	ledger   *ledger
 	root     *os.Root
 	file     *os.File
 	name     string
-	digest   hash.Hash
+	digest   resumableHash
 	received int64
 	dirty    int64
 	owed     int64
 	ended    bool
 }
 
-func (f *folder) begin(size int64) (*part, error) {
-	if err := f.promise(size); err != nil {
-		return nil, err
+func newDigest(state []byte) (resumableHash, error) {
+	digest, resumable := sha256.New().(resumableHash)
+	if !resumable {
+		return nil, errors.New("this build cannot continue a hash")
 	}
-	begun, err := f.create()
-	if err != nil {
-		f.settle(size)
-		return nil, err
+	if len(state) == 0 {
+		return digest, nil
 	}
-	begun.owed = size
-	return begun, nil
+	if err := digest.UnmarshalBinary(state); err != nil {
+		return nil, fmt.Errorf("%w: %w", errUnusable, err)
+	}
+	return digest, nil
 }
 
-func (f *folder) create() (*part, error) {
-	root, err := os.OpenRoot(f.path)
+func (l *ledger) begin(wanted transfer) (*part, error) {
+	return l.start(wanted, record{Part: partPrefix + rand.Text() + partSuffix}, os.O_CREATE|os.O_EXCL)
+}
+
+func (l *ledger) resume(ctx context.Context, known record, wanted transfer) (*part, error) {
+	untouched, err := l.isUntouched(known)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", errAway, err)
+		return nil, err
 	}
-	name := partPrefix + rand.Text() + partSuffix
-	file, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, contentMode)
+	resumed, err := l.start(wanted, known, 0)
+	if err != nil || untouched {
+		return resumed, err
+	}
+	l.logger.Info("read an unfinished file again", "bytes", known.Offset)
+	if err := resumed.reread(ctx, known.HashState); err != nil {
+		_ = resumed.close()
+		resumed.letGo()
+		return nil, err
+	}
+	return resumed, nil
+}
+
+func (p *part) reread(ctx context.Context, state []byte) error {
+	digest, err := newDigest(nil)
 	if err != nil {
-		return nil, errors.Join(storageError(err), root.Close())
+		return err
 	}
-	return &part{folder: f, root: root, file: file, name: name, digest: sha256.New()}, nil
+	if _, err := p.file.Seek(0, io.SeekStart); err != nil {
+		return storageError(err)
+	}
+	content := patientReader{ctx: ctx, content: io.LimitReader(p.file, p.received)}
+	_, err = io.CopyBuffer(digest, content, make([]byte, bufferSize))
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	found, problem := digest.MarshalBinary()
+	if err := errors.Join(err, problem); err != nil {
+		return fmt.Errorf("%w: %w", errUnusable, err)
+	}
+	if !bytes.Equal(found, state) {
+		return errUnusable
+	}
+	return nil
+}
+
+type patientReader struct {
+	ctx     context.Context
+	content io.Reader
+}
+
+func (r patientReader) Read(target []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.content.Read(target)
+}
+
+func (l *ledger) start(wanted transfer, from record, how int) (*part, error) {
+	digest, err := newDigest(from.HashState)
+	if err != nil {
+		return nil, err
+	}
+	rest := wanted.sizeBytes - from.Offset
+	if err := l.makeRoom(wanted, rest); err != nil {
+		return nil, err
+	}
+	if err := l.folder.promise(rest); err != nil {
+		return nil, err
+	}
+	root, file, err := l.folder.open(from.Part, how, from.Offset)
+	if err != nil {
+		l.folder.settle(rest)
+		return nil, err
+	}
+	return &part{
+		transfer: wanted,
+		ledger:   l,
+		root:     root,
+		file:     file,
+		name:     from.Part,
+		digest:   digest,
+		received: from.Offset,
+		owed:     rest,
+	}, nil
 }
 
 func (p *part) Write(content []byte) (int, error) {
 	written, err := p.file.Write(content)
-	p.digest.Write(content[:written])
+	digest := hash.Hash(p.digest)
+	digest.Write(content[:written])
 	p.received += int64(written)
 	settled := min(int64(written), p.owed)
 	p.owed -= settled
-	p.folder.settle(settled)
+	p.ledger.folder.settle(settled)
 	if err != nil {
 		return written, storageError(err)
 	}
@@ -73,14 +158,42 @@ func (p *part) Write(content []byte) (int, error) {
 
 func (p *part) flushSometimes(written int64) error {
 	p.dirty += written
-	if p.dirty < flushEvery {
+	if p.dirty < p.ledger.folder.flushEvery {
 		return nil
 	}
-	p.dirty = 0
+	return p.flush()
+}
+
+func (p *part) flush() error {
 	if err := p.file.Sync(); err != nil {
 		return storageError(err)
 	}
+	p.dirty = 0
+	p.remember()
 	return nil
+}
+
+func (p *part) remember() {
+	state, err := p.digest.MarshalBinary()
+	if err != nil {
+		p.ledger.warnUnless(err)
+		return
+	}
+	found, err := p.root.Lstat(p.name)
+	if err != nil {
+		p.ledger.warnUnless(err)
+		return
+	}
+	p.ledger.remember(record{
+		Key:       p.key,
+		SHA256:    p.sum,
+		SizeBytes: p.sizeBytes,
+		Direct:    p.direct,
+		Part:      p.name,
+		Offset:    p.received,
+		HashState: state,
+		ChangedAt: found.ModTime().UTC(),
+	})
 }
 
 func storageError(err error) error {
@@ -103,21 +216,31 @@ func (p *part) copyFrom(content io.Reader) error {
 	return err
 }
 
-func (p *part) keep(name, sum string) error {
-	if hex.EncodeToString(p.digest.Sum(nil)) != sum {
+func (p *part) keep(name string) error {
+	if hex.EncodeToString(p.digest.Sum(nil)) != p.sum {
 		return errDamaged
 	}
 	if err := p.file.Sync(); err != nil {
 		return storageError(err)
 	}
-	if err := p.file.Close(); err != nil {
+	if err := p.close(); err != nil {
 		return storageError(err)
 	}
 	if err := p.place(name); err != nil {
 		return storageError(err)
 	}
+	p.ledger.finish(p.transfer)
 	p.end()
 	return nil
+}
+
+func (p *part) close() error {
+	if p.file == nil {
+		return nil
+	}
+	err := p.file.Close()
+	p.file = nil
+	return err
 }
 
 func (p *part) place(name string) error {
@@ -150,12 +273,42 @@ func (p *part) claim(free string) error {
 	return nil
 }
 
+func (p *part) giveUp(reason error) error {
+	if errors.Is(reason, errStorage) || errors.Is(reason, errAway) {
+		return p.pause()
+	}
+	return p.drop()
+}
+
+func (p *part) pause() error {
+	if p.ended {
+		return nil
+	}
+	if p.received == 0 {
+		return p.drop()
+	}
+	var err error
+	if p.file != nil {
+		err = errors.Join(p.file.Sync(), p.close())
+	}
+	if err == nil {
+		p.remember()
+	}
+	if !p.ledger.knowsPart(p.key, p.name) {
+		return errors.Join(err, p.drop())
+	}
+	p.end()
+	return err
+}
+
 func (p *part) drop() error {
 	if p.ended {
 		return nil
 	}
 	defer p.end()
-	_ = p.file.Close()
+	_ = p.close()
+	p.ledger.forget(p.key)
+	p.ledger.forgetSaved(p.key)
 	if err := p.root.Remove(p.name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("remove an unfinished file: %w", err)
 	}
@@ -163,8 +316,13 @@ func (p *part) drop() error {
 }
 
 func (p *part) end() {
+	p.letGo()
+	p.ledger.release(p.key)
+}
+
+func (p *part) letGo() {
 	p.ended = true
-	p.folder.settle(p.owed)
+	p.ledger.folder.settle(p.owed)
 	p.owed = 0
 	_ = p.root.Close()
 }

@@ -216,16 +216,22 @@ func TestTheListenerIsOpenOnlyWhileAFileIsExpected(t *testing.T) {
 	h.wantSettled()
 }
 
-func TestAStalledTransferIsForgotten(t *testing.T) {
+func TestAStalledTransferIsPutAside(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.patience.idle = 30 * time.Millisecond
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	sent.wantAppended(sent.append(0, content[:40]), 40, "incomplete")
-	eventually(t, "the transfer to be forgotten", func() bool { return !h.isOpen() })
+	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	h.wantAside(1)
+	sent = h.introduce(described("a.txt", content))
+	if got := sent.received(); got != 40 {
+		t.Fatalf("the transfer continues at %d, want 40", got)
+	}
+	sent.wantAppended(sent.append(40, content[40:]), 100, "complete")
+	h.wantContent("a.txt", content)
 	h.wantSettled()
-	h.wantNames()
 }
 
 func TestQuestionsDoNotKeepAStalledTransfer(t *testing.T) {
@@ -235,12 +241,11 @@ func TestQuestionsDoNotKeepAStalledTransfer(t *testing.T) {
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	sent.wantAppended(sent.append(0, content[:1]), 1, "incomplete")
-	eventually(t, "the transfer to be forgotten", sent.isGone)
-	h.wantSettled()
-	h.wantNames()
+	eventually(t, "the listener to close", sent.isGone)
+	h.wantAside(1)
 }
 
-func TestATransferThatIsAboutToEndStartsOver(t *testing.T) {
+func TestATransferThatIsAboutToEndGoesOn(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.patience.idle = h.patience.unused
@@ -249,12 +254,10 @@ func TestATransferThatIsAboutToEndStartsOver(t *testing.T) {
 	first.wantAppended(first.append(0, content[:40]), 40, "incomplete")
 	h.setPatience(func(patience *patience) { patience.idle = time.Millisecond })
 	again := h.introduce(described("a.txt", content))
-	if got := again.received(); got != 0 {
-		t.Fatalf("a transfer without time left continues at %d", got)
+	if got := again.received(); got != 40 {
+		t.Fatalf("a transfer without time left continues at %d, want 40", got)
 	}
-	h.wantNames()
-	h.wantSettled()
-	again.wantAppended(again.append(0, content), 100, "complete")
+	again.wantAppended(again.append(40, content[40:]), 100, "complete")
 	h.setPatience(func(patience *patience) { patience.answered = patience.unused / 2 })
 	finished := h.introduce(described("a.txt", content))
 	if got := finished.received(); got != 100 {

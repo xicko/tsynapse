@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -23,7 +24,8 @@ type Executor struct {
 	patience   patience
 	reception  *reception
 	deliveries *deliveries
-	look       chan struct{}
+	lanes      []*lane
+	archive    string
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -31,7 +33,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		settings: settings,
 		logger:   logger.With("capability", nodelink.CapabilityFiles),
 		patience: usualPatience,
-		look:     make(chan struct{}, 1),
+		lanes:    newLanes(smallFile),
 	}
 }
 
@@ -48,17 +50,27 @@ func (e *Executor) Available(context.Context) error {
 	if err != nil {
 		return err
 	}
+	saved := e.openArchive()
+	kept, err := openLedger(received, saved, e.logger)
+	if err != nil {
+		saved.close()
+		return err
+	}
+	life, stop := context.WithCancel(context.Background())
 	e.reception = &reception{
+		life:     life,
+		stop:     stop,
 		folder:   received,
 		tailnet:  node.NewTailnet(e.settings),
 		port:     e.settings.ReceivePort,
-		stored:   newLedger(),
+		ledger:   kept,
 		patience: e.patience,
 		logger:   e.logger,
 		arrivals: map[string]*arrival{},
 	}
 	e.deliveries = &deliveries{
 		reception: e.reception,
+		ledger:    kept,
 		content:   requests,
 		silent:    e.patience.silent,
 		setbacks:  map[string]setback{},
@@ -74,23 +86,47 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	}
 }
 
-func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
-	ticker := time.NewTicker(lookInterval)
-	defer ticker.Stop()
-	for {
-		e.deliveries.collect(ctx, hub)
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-e.look:
-		case <-ticker.C:
+func (e *Executor) openArchive() archive {
+	path, err := e.archivePath()
+	if err == nil {
+		var opened archive
+		if opened, err = openArchive(path); err == nil {
+			return opened
 		}
 	}
+	e.logger.Warn("unfinished files start again after a restart", "error", err)
+	return archive{}
+}
+
+func (e *Executor) archivePath() (string, error) {
+	if e.archive != "" {
+		return e.archive, nil
+	}
+	return usualArchive()
+}
+
+func (e *Executor) SwitchedOff() {
+	path, err := e.archivePath()
+	if err == nil {
+		err = discardUnfinished(path, e.logger)
+	}
+	if err != nil {
+		e.logger.Warn("remove the unfinished files", "error", err)
+	}
+}
+
+func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
+	var group sync.WaitGroup
+	for _, own := range e.lanes {
+		group.Go(func() { e.deliveries.work(ctx, hub, own) })
+	}
+	group.Wait()
+	return nil
 }
 
 func (e *Executor) Close() {
 	e.reception.close()
-	e.deliveries.close()
+	e.reception.ledger.archive.close()
 }
 
 func (e *Executor) expect(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -106,9 +142,8 @@ func (e *Executor) expect(ctx context.Context, body json.RawMessage, _ *nodelink
 }
 
 func (e *Executor) lookNow(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
-	select {
-	case e.look <- struct{}{}:
-	default:
+	for _, own := range e.lanes {
+		own.nudge()
 	}
 	return struct{}{}, nil
 }
