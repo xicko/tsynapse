@@ -10,7 +10,6 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
@@ -28,24 +27,6 @@ func nameRequests(next http.Handler) http.Handler {
 		ctx := context.WithValue(request.Context(), middleware.RequestIDKey, id)
 		next.ServeHTTP(response, request.WithContext(ctx))
 	})
-}
-
-func logRequests(logger *slog.Logger) handlerFunc {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-			started := time.Now()
-			wrapped := middleware.NewWrapResponseWriter(response, request.ProtoMajor)
-			next.ServeHTTP(wrapped, request)
-			logger.Info("request",
-				"id", middleware.GetReqID(request.Context()),
-				"method", request.Method,
-				"path", request.URL.Path,
-				"status", wrapped.Status(),
-				"bytes", wrapped.BytesWritten(),
-				"duration", time.Since(started),
-			)
-		})
-	}
 }
 
 func recoverPanics(logger *slog.Logger) handlerFunc {
@@ -122,6 +103,7 @@ func authenticate(resolver identity.Resolver, policy identity.Policy, logger *sl
 				httperror.Write(response, http.StatusServiceUnavailable, "the caller could not be identified")
 				return
 			}
+			rememberVisitor(request.Context(), caller)
 			if !policy.Allows(caller) {
 				httperror.Write(response, http.StatusForbidden, "this account may not use the hub")
 				return
