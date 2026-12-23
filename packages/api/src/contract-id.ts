@@ -1,1 +1,1 @@
-export const contractId = '5450d0eff65e1ca7';
+export const contractId = '21a235afb6dc04a2';
