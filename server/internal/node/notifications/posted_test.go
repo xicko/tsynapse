@@ -41,7 +41,8 @@ func TestWhatIsLeftOut(t *testing.T) {
 		"this app through Phone Link":           {posted{appID: "Microsoft.YourPhone_8wekyb3d8bbwe!App", title: "tsynapse"}, true},
 		"another app through a linked phone":    {posted{appID: "kdeconnect", appName: "KDE Connect", title: "Chat", body: "tsynapse"}, false},
 		"the start of a download in a browser":  {posted{appID: "chromium", title: "0% - film.mkv"}, true},
-		"a download that goes on":               {posted{appID: "loader", title: "film.mkv", body: "35 % of 2 GB", replaces: true}, true},
+		"a mail that starts like a download":    {posted{appID: "mail", title: "50% - only today"}, false},
+		"a page that starts like a download":    {posted{appID: "chromium", title: "50% - only today", site: "shop.example.com"}, false},
 		"a message with a percentage":           {chat("50% off today"), false},
 		"a title that starts with a percentage": {posted{appID: "mail", title: "50% off today"}, false},
 	} {
@@ -59,7 +60,7 @@ func TestWhatIsLeftOut(t *testing.T) {
 func TestContentFitsTheHub(t *testing.T) {
 	t.Parallel()
 	long := strings.Repeat("ө", 20_000)
-	content := posted{appID: long, appName: long, title: long, body: long, site: long, at: noon.In(time.FixedZone("", 8*3600))}.content("linux")
+	content := posted{appID: long, appName: long, title: long, body: long, site: long, at: noon.In(time.FixedZone("", 8*3600))}.trimmed().content("linux")
 	for name, test := range map[string]struct {
 		text  string
 		limit int
@@ -104,31 +105,31 @@ func TestMarkupBecomesPlainText(t *testing.T) {
 	}
 }
 
-func TestTheSiteOfABrowserNotification(t *testing.T) {
+func TestTheSiteBeforeTheTextOfABrowser(t *testing.T) {
 	t.Parallel()
 	for body, want := range map[string][2]string{
 		"chat.example.com\n\nHello":           {"chat.example.com", "Hello"},
 		"ntfy.example.com:8443\n\none\n\ntwo": {"ntfy.example.com:8443", "one\n\ntwo"},
 		"өдөр.example.com\n\nHello":           {"өдөр.example.com", "Hello"},
+		"100.64.0.5:8080\n\nHello":            {"100.64.0.5:8080", "Hello"},
+		"hub:8080\n\nHello":                   {"hub:8080", "Hello"},
 		"chat.example.com\nHello":             {"", "chat.example.com\nHello"},
 		"chat.example.com":                    {"", "chat.example.com"},
 		"Hello.\n\nHow are you?":              {"", "Hello.\n\nHow are you?"},
 		"see example.com\n\nnow":              {"", "see example.com\n\nnow"},
+		"12.50\n\nEUR":                        {"", "12.50\n\nEUR"},
+		"10:30\n\nStand up":                   {"", "10:30\n\nStand up"},
 	} {
-		if site, rest := splitLeadingSite(body); site != want[0] || rest != want[1] {
-			t.Errorf("splitLeadingSite(%q) = %q, %q, want %q", body, site, rest, want)
+		got := posted{appID: "browser", body: body}.withLeadingSite()
+		if got.site != want[0] || got.body != want[1] {
+			t.Errorf("%q has the site %q and the text %q, want %q", body, got.site, got.body, want)
+		}
+		if other := chat(body).withLeadingSite(); other != chat(body) {
+			t.Errorf("%q of another app became %+v", body, other)
 		}
 	}
-	for line, want := range map[string]string{
-		"chat.example.com":            "chat.example.com",
-		"via chat.example.com":        "chat.example.com",
-		"look at chat.example.com":    "",
-		"Hello":                       "",
-		"":                            "",
-		"See you at 6.30 tomorrow ok": "",
-	} {
-		if got := siteIn(line); got != want {
-			t.Errorf("siteIn(%q) = %q, want %q", line, got, want)
-		}
+	known := posted{appID: "browser", site: "chat.example.com", body: "file.example\n\nHello"}
+	if got := known.withLeadingSite(); got != known {
+		t.Errorf("a site that the desktop names was replaced: %+v", got)
 	}
 }

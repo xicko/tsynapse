@@ -36,6 +36,7 @@ struct Report<'a> {
     app_id: &'a str,
     app_name: &'a str,
     texts: &'a [String],
+    replaces: bool,
     posted_at: i64,
 }
 
@@ -44,30 +45,41 @@ pub fn follow(
     output: &mut impl Write,
     mut goes_on: impl FnMut() -> bool,
 ) -> Result<(), String> {
-    let mut known: HashSet<_> = source.read()?.iter().map(Shown::key).collect();
+    let mut before = source.read()?;
+    let mut known: HashSet<_> = before.iter().map(Shown::key).collect();
     say(output, &Ready { ready: true })?;
     while goes_on() {
         let mut shown = source.read()?;
         shown.sort_by_key(|notification| notification.created);
         for notification in &shown {
             if !known.contains(&notification.key()) {
-                say(output, &Report::from(notification))?;
+                let replaces = has_lost_one(&notification.app_id, &before, &shown);
+                say(output, &Report::new(notification, replaces))?;
             }
         }
         if known.len() > MOST_REMEMBERED {
             known.clear();
         }
         known.extend(shown.iter().map(Shown::key));
+        before = shown;
     }
     Ok(())
 }
 
-impl<'a> From<&'a Shown> for Report<'a> {
-    fn from(shown: &'a Shown) -> Self {
+fn has_lost_one(app_id: &str, before: &[Shown], now: &[Shown]) -> bool {
+    before
+        .iter()
+        .filter(|earlier| earlier.app_id == app_id)
+        .any(|earlier| now.iter().all(|shown| shown.key() != earlier.key()))
+}
+
+impl<'a> Report<'a> {
+    fn new(shown: &'a Shown, replaces: bool) -> Self {
         Self {
             app_id: &shown.app_id,
             app_name: &shown.app_name,
             texts: &shown.texts,
+            replaces,
             posted_at: shown.created / TICKS_PER_MILLISECOND - MILLISECONDS_BEFORE_1970,
         }
     }
@@ -159,6 +171,33 @@ mod tests {
     }
 
     #[test]
+    fn a_notification_that_took_the_place_of_another_says_so() {
+        let other_app = |id, title| Shown {
+            app_id: "Example.Loader_abc!App".into(),
+            ..shown(id, title)
+        };
+        let (_, lines) = follow_all(vec![
+            Ok(vec![shown(1, "one"), other_app(2, "10 %")]),
+            Ok(vec![shown(1, "one"), other_app(3, "20 %")]),
+            Ok(vec![shown(1, "one"), other_app(3, "20 %"), shown(4, "two")]),
+            Ok(vec![other_app(3, "20 %")]),
+            Ok(vec![other_app(3, "20 %"), shown(5, "three")]),
+        ]);
+        let replaced: Vec<_> = lines[1..]
+            .iter()
+            .map(|line| (line["texts"][0].as_str(), line["replaces"].as_bool()))
+            .collect();
+        assert_eq!(
+            replaced,
+            [
+                (Some("20 %"), Some(true)),
+                (Some("two"), Some(false)),
+                (Some("three"), Some(false)),
+            ]
+        );
+    }
+
+    #[test]
     fn a_notification_is_said_the_way_the_node_reads_it() {
         let (_, lines) = follow_all(vec![Ok(Vec::new()), Ok(vec![shown(5, "Ann")])]);
         assert_eq!(
@@ -167,6 +206,7 @@ mod tests {
                 "appId": "Example.Chat_abc!App",
                 "appName": "Chat",
                 "texts": ["Ann", "Hello"],
+                "replaces": false,
                 "postedAt": 1_655_526_400_005_i64,
             })
         );

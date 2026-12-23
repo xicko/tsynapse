@@ -14,14 +14,14 @@ const (
 	longestName = 255
 	longestLine = 1_000
 	longestBody = 10_000
+	longestText = 4 * longestBody
 )
 
 var (
 	ownNames   = []string{"tsynapse", "tsync", "ntfy"}
 	phoneLinks = []string{"kdeconnect", "gsconnect", "yourphone", "phonelink"}
 
-	percentage    = regexp.MustCompile(`\d\s?%`)
-	progressTitle = regexp.MustCompile(`^\d{1,3}% - `)
+	downloadTitle = regexp.MustCompile(`^\d{1,3}% - `)
 )
 
 type posted struct {
@@ -30,16 +30,17 @@ type posted struct {
 	title    string
 	body     string
 	site     string
+	id       string
 	replaces bool
 	at       time.Time
 }
 
 func (p posted) trimmed() posted {
-	p.appID = strings.TrimSpace(p.appID)
-	p.appName = strings.TrimSpace(p.appName)
-	p.title = strings.TrimSpace(p.title)
-	p.body = strings.TrimSpace(p.body)
-	p.site = strings.TrimSpace(p.site)
+	p.appID = trimmed(p.appID, longestName)
+	p.appName = trimmed(p.appName, longestName)
+	p.title = trimmed(p.title, longestLine)
+	p.body = trimmed(p.body, longestBody)
+	p.site = trimmed(p.site, longestLine)
 	return p
 }
 
@@ -62,18 +63,18 @@ func (p posted) isFromPhoneLink() bool {
 	return slices.ContainsFunc(phoneLinks, func(link string) bool { return strings.Contains(name, link) })
 }
 
-func (p posted) isProgress() bool {
-	return progressTitle.MatchString(p.title) || (p.replaces && percentage.MatchString(p.title+"\n"+p.body))
+func (p posted) isBrowserDownload() bool {
+	return p.site == "" && p.isFromBrowser() && downloadTitle.MatchString(p.title)
 }
 
 func (p posted) content(platform string) nodelink.MirroredNotification {
 	return nodelink.MirroredNotification{
 		Platform:     platform,
-		AppID:        shortened(p.appID, longestName),
-		AppName:      shortened(p.appName, longestName),
-		Title:        shortened(p.title, longestLine),
-		Body:         shortened(p.body, longestBody),
-		Conversation: shortened(p.site, longestLine),
+		AppID:        p.appID,
+		AppName:      p.appName,
+		Title:        p.title,
+		Body:         p.body,
+		Conversation: p.site,
 		PostedAt:     p.at.UTC(),
 	}
 }
@@ -88,10 +89,20 @@ func wordsOf(text string) []string {
 	})
 }
 
+func trimmed(text string, limit int) string {
+	return shortened(strings.TrimSpace(text), limit)
+}
+
 func shortened(text string, limit int) string {
-	characters := []rune(text)
-	if len(characters) <= limit {
-		return text
+	count, end := 0, 0
+	for index := range text {
+		count++
+		if count == limit {
+			end = index
+		}
+		if count > limit {
+			return text[:end] + "…"
+		}
 	}
-	return string(characters[:limit-1]) + "…"
+	return strings.Clone(text)
 }

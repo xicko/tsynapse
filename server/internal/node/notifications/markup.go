@@ -13,6 +13,7 @@ var (
 )
 
 func withoutMarkup(text string) string {
+	text = trimmed(text, longestText)
 	text = lineBreak.ReplaceAllString(text, "\n")
 	text = picture.ReplaceAllString(text, "$1")
 	text = markup.ReplaceAllString(text, "")

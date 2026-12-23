@@ -1,7 +1,6 @@
 package notifications
 
 import (
-	"strconv"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -67,7 +66,7 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 		},
 		"an installed app": {
 			notify(chatConnection, "chat", 3, "Ann", "Hello", hints{"desktop-entry": hint("org.example.Chat")}),
-			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "Hello", replaces: true},
+			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "Hello", id: "3", replaces: true},
 		},
 		"an entry written as a path": {
 			notify(chatConnection, "chat", 0, "Ann", "Hello", hints{"desktop-entry": hint("/usr/share/applications/org.example.Chat.desktop")}),
@@ -95,11 +94,15 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 		},
 		"a GNOME app": {
 			addNotification("org.example.Chat", "7", hints{"title": hint("Ann"), "body": hint("1 < 2 <b>"), "priority": hint("high")}),
-			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "1 < 2 <b>"},
+			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "1 < 2 <b>", id: "7"},
 		},
 		"a sandboxed app with markup": {
 			addNotification("net.example.Other", "7", hints{"title": hint("Ann"), "markup-body": hint("<b>Hello</b>")}),
-			posted{appID: "net.example.Other", title: "Ann", body: "Hello"},
+			posted{appID: "net.example.Other", title: "Ann", body: "Hello", id: "7"},
+		},
+		"a file name before the text": {
+			notify(chatConnection, "chat", 0, "Ann", "report.pdf\n\nHello", nil),
+			posted{appID: "chat", appName: "chat", title: "Ann", body: "report.pdf\n\nHello"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -110,31 +113,6 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 				t.Fatalf("read() = %+v, %v, want %+v", got, shown, test.want)
 			}
 		})
-	}
-}
-
-func TestAGNOMENotificationReplacesTheOneWithTheSameID(t *testing.T) {
-	t.Parallel()
-	reader := desktopReader()
-	for number, test := range []struct {
-		app, id  string
-		replaces bool
-	}{
-		{"org.example.Chat", "ann", false},
-		{"org.example.Chat", "bob", false},
-		{"org.example.Mail", "ann", false},
-		{"org.example.Chat", "ann", true},
-	} {
-		got, _ := reader.read(addNotification(test.app, test.id, hints{"title": hint("Ok")}))
-		if got.replaces != test.replaces {
-			t.Errorf("notification %d replaces another = %v, want %v", number, got.replaces, test.replaces)
-		}
-	}
-	for number := range 3 * mostRemembered {
-		reader.read(addNotification("org.example.Chat", strconv.Itoa(number), nil))
-	}
-	if len(reader.recent) != mostRemembered {
-		t.Fatalf("remembers %d notifications, want %d", len(reader.recent), mostRemembered)
 	}
 }
 

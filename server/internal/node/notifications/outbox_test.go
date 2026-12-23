@@ -93,38 +93,3 @@ func TestARefusedNotificationLetsTheOthersPass(t *testing.T) {
 		t.Fatalf("a removed notification came back: %v", kept)
 	}
 }
-
-func TestRepeatsAreOnlyTheSameNotificationShownAgain(t *testing.T) {
-	t.Parallel()
-	clock := &clock{value: noon}
-	seen := newRepeats(clock.now)
-	again := chat("Hello")
-	again.replaces = true
-	if seen.has(chat("Hello")) {
-		t.Fatal("the first one is a repeat")
-	}
-	for range 3 {
-		clock.value = clock.value.Add(repeatWindow - time.Second)
-		if !seen.has(again) {
-			t.Fatal("the same notification was shown again and is not a repeat")
-		}
-	}
-	if seen.has(chat("Hello")) {
-		t.Fatal("a second message with the same text is a repeat")
-	}
-	changed := again
-	changed.body = "Hello again"
-	if seen.has(changed) {
-		t.Fatal("a changed notification is a repeat")
-	}
-	clock.value = clock.value.Add(repeatWindow)
-	if seen.has(again) {
-		t.Fatal("a notification of long ago makes this one a repeat")
-	}
-	for number := range mostRemembered + 20 {
-		seen.has(chat(strconv.Itoa(number)))
-	}
-	if len(seen.shown) != mostRemembered {
-		t.Fatalf("remembers %d notifications, want %d", len(seen.shown), mostRemembered)
-	}
-}

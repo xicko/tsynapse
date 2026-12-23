@@ -27,7 +27,7 @@ type Executor struct {
 	missing  error
 	platform string
 	outbox   *outbox
-	repeats  *repeats
+	recent   *recent
 	logger   *slog.Logger
 }
 
@@ -42,7 +42,7 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		missing:  missing,
 		platform: platform,
 		outbox:   newOutbox(wallClock),
-		repeats:  newRepeats(wallClock),
+		recent:   newRecent(wallClock),
 		logger:   logger,
 	}
 }
@@ -94,7 +94,7 @@ func (e *Executor) expireOften(ctx context.Context) {
 
 func (e *Executor) accept(post posted) {
 	post = post.trimmed()
-	if post.isEmpty() || post.isOwn() || post.isProgress() || e.repeats.has(post) {
+	if post.isEmpty() || post.isOwn() || post.isBrowserDownload() || e.recent.saysNothingNew(post) {
 		return
 	}
 	e.outbox.add(post.content(e.platform))

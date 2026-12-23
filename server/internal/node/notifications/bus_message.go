@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,14 +21,8 @@ var (
 	progressHints = []string{"value", "synchronous", "x-canonical-private-synchronous"}
 )
 
-type gtkKey struct {
-	appID string
-	id    string
-}
-
 type busReader struct {
 	server string
-	recent []gtkKey
 	apps   appNames
 	now    func() time.Time
 }
@@ -68,18 +63,17 @@ func (r *busReader) readFreedesktop(body []any) (posted, bool) {
 		return posted{}, false
 	}
 	post := posted{
-		appID:    entryID(textOf(hints[desktopEntryHint])),
-		appName:  appName,
-		title:    title,
-		body:     withoutMarkup(text),
-		site:     textOf(hints[siteHint]),
-		replaces: replaced != 0,
-		at:       r.now(),
+		appID:   entryID(textOf(hints[desktopEntryHint])),
+		appName: appName,
+		title:   title,
+		body:    withoutMarkup(text),
+		site:    textOf(hints[siteHint]),
+		at:      r.now(),
 	}
-	if post.site == "" {
-		post.site, post.body = splitLeadingSite(post.body)
+	if replaced != 0 {
+		post.id, post.replaces = strconv.FormatUint(uint64(replaced), 10), true
 	}
-	return r.named(post), true
+	return r.named(post).withLeadingSite(), true
 }
 
 func (r *busReader) readGTK(body []any) (posted, bool) {
@@ -98,24 +92,13 @@ func (r *busReader) readGTK(body []any) (posted, bool) {
 		text = withoutMarkup(textOf(content["markup-body"]))
 	}
 	post := posted{
-		appID:    entryID(appID),
-		title:    textOf(content["title"]),
-		replaces: r.wasShown(gtkKey{appID: appID, id: id}),
-		at:       r.now(),
+		appID: entryID(appID),
+		id:    id,
+		title: textOf(content["title"]),
+		body:  text,
+		at:    r.now(),
 	}
-	post.site, post.body = splitLeadingSite(text)
-	return r.named(post), true
-}
-
-func (r *busReader) wasShown(key gtkKey) bool {
-	known := slices.Contains(r.recent, key)
-	if !known {
-		r.recent = append(r.recent, key)
-	}
-	if len(r.recent) > mostRemembered {
-		r.recent = slices.Delete(r.recent, 0, len(r.recent)-mostRemembered)
-	}
-	return known
+	return r.named(post).withLeadingSite(), true
 }
 
 func (r *busReader) named(post posted) posted {

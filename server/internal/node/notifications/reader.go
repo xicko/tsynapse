@@ -31,6 +31,7 @@ type report struct {
 	AppID    string   `json:"appId"`
 	AppName  string   `json:"appName"`
 	Texts    []string `json:"texts"`
+	Replaces bool     `json:"replaces"`
 	PostedAt int64    `json:"postedAt"`
 }
 
@@ -99,18 +100,8 @@ func forwardReports(output io.Reader, ready func(), post func(posted)) error {
 }
 
 func (r report) posted() posted {
-	post := posted{appID: r.AppID, appName: r.AppName, at: time.UnixMilli(r.PostedAt)}
-	texts := r.Texts
-	if last := len(texts) - 1; last >= 2 {
-		if post.site = siteIn(texts[last]); post.site != "" {
-			texts = texts[:last]
-		}
-	}
-	if len(texts) > 0 {
-		post.title = texts[0]
-		post.body = strings.Join(texts[1:], "\n")
-	}
-	return post
+	post := posted{appID: r.AppID, appName: r.AppName, replaces: r.Replaces, at: time.UnixMilli(r.PostedAt)}
+	return post.withTexts(r.Texts)
 }
 
 type lastLine struct {

@@ -126,18 +126,26 @@ func TestAMissingReaderIsAnError(t *testing.T) {
 func TestTheTextsOfAWindowsNotification(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {
+		app               string
 		texts             []string
 		title, body, site string
 	}{
-		"none":                       {nil, "", "", ""},
-		"a title":                    {[]string{"Ann"}, "Ann", "", ""},
-		"two lines":                  {[]string{"Ann", "Hello"}, "Ann", "Hello", ""},
-		"a page":                     {[]string{"Ann", "Hello", "chat.example.com"}, "Ann", "Hello", "chat.example.com"},
-		"a page with a word":         {[]string{"Ann", "Hello", "via chat.example.com"}, "Ann", "Hello", "chat.example.com"},
-		"a message that is only one": {[]string{"Ann", "chat.example.com"}, "Ann", "chat.example.com", ""},
+		"none":                          {"MSEdge", nil, "", "", ""},
+		"a title":                       {"MSEdge", []string{"Ann"}, "Ann", "", ""},
+		"two lines":                     {"MSEdge", []string{"Ann", "Hello"}, "Ann", "Hello", ""},
+		"a page":                        {"Chrome", []string{"Ann", "Hello", "chat.example.com"}, "Ann", "Hello", "chat.example.com"},
+		"a page with a word":            {"Firefox", []string{"Ann", "Hello", "via chat.example.com"}, "Ann", "Hello\nvia chat.example.com", "chat.example.com"},
+		"a page with more":              {"Chrome", []string{"Ann", "Hello", "look at chat.example.com"}, "Ann", "Hello\nlook at chat.example.com", ""},
+		"a page without a site":         {"Chrome", []string{"Ann", "Hello", "there"}, "Ann", "Hello\nthere", ""},
+		"a message that is only a link": {"Chrome", []string{"Ann", "chat.example.com"}, "Ann", "chat.example.com", ""},
+		"an amount":                     {"Bank", []string{"Bank", "Payment received", "12.50 EUR"}, "Bank", "Payment received\n12.50 EUR", ""},
+		"an amount in a browser":        {"Chrome", []string{"Bank", "Payment received", "12.50 EUR"}, "Bank", "Payment received\n12.50 EUR", ""},
+		"a file":                        {"Chat", []string{"Ann", "New file", "Invoice report.pdf"}, "Ann", "New file\nInvoice report.pdf", ""},
+		"a file with one word":          {"Chat", []string{"Ann", "New file", "report.pdf"}, "Ann", "New file\nreport.pdf", ""},
+		"a version":                     {"Store", []string{"Store", "Updated", "Version 2.5"}, "Store", "Updated\nVersion 2.5", ""},
 	} {
-		got := report{AppID: "app", Texts: test.texts}.posted()
-		if got.title != test.title || got.body != test.body || got.site != test.site {
+		got := report{AppID: test.app, Texts: test.texts, Replaces: true}.posted()
+		if got.title != test.title || got.body != test.body || got.site != test.site || !got.replaces {
 			t.Errorf("%s: posted() = %+v", name, got)
 		}
 	}
