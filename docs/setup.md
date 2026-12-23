@@ -100,6 +100,10 @@ This starts the version before the last update and keeps the data. If the update
 
 **What happened since the update is lost to the hub**, but it is saved in a backup of its own first.
 
+## Coming from tsync
+
+`~/tsynapse/hub.sh import-tsync` copies settings, jobs, files and recent notifications, and only reads from tsync. See [Import from tsync](import-tsync.md).
+
 ## Backups
 
 ```bash

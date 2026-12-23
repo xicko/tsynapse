@@ -54,6 +54,10 @@ async function runOnce(version, [action]) {
     if (state.failBackup) stop('the disk is full');
     return;
   }
+  if (action === 'import-tsync') {
+    if (words.includes('--apply')) state.data.notes.push('from tsync');
+    return;
+  }
   if (action !== 'restore') return stop(`unknown: ${action}`);
   const saved = await text(process.stdin);
   if (state.running) stop('the database is in use');

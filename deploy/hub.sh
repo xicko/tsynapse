@@ -15,6 +15,8 @@ usage='The tsynapse hub of this computer.
   hub.sh keep <number>         keep this many backups, 7 without a choice
   hub.sh restore <file>        put a backup in the place of what the hub holds,
                                and save that first. --without-backup loses it
+  hub.sh import-tsync [--apply]
+                               show what can be copied from tsync, or copy it
   hub.sh back [--restore]      go back to the version before the last update
   hub.sh remove [--with-data]  remove the hub'
 
@@ -336,6 +338,28 @@ restore() {
   rotate
 }
 
+import_tsync() {
+  [ -n "${TSYN_IMPORT_MONGO_URI:-}" ] || fail 'set TSYN_IMPORT_MONGO_URI first, as docs/import-tsync.md shows'
+  storage=/var/tsync/storage
+  before=''
+  for option in "$@"; do
+    [ "$before" != --storage ] || storage=$option
+    before=$option
+  done
+  [ -d "$storage" ] || fail "there is no folder $storage. Name the storage folder of tsync-server with --storage"
+  case " $* " in
+    *' --apply '*)
+      kept=$(save -before-import) || fail 'the present data was not saved, so nothing was imported'
+      say "the present data is saved in $home/backups/$kept"
+      ;;
+  esac
+  compose up --detach --wait database
+  compose run --rm -T --no-deps --volume "$storage:$storage:ro" \
+    --env TSYN_IMPORT_MONGO_URI --env TSYN_IMPORT_DB_NAME \
+    --env TSYN_IMPORT_SUPABASE_URL --env TSYN_IMPORT_SUPABASE_SECRET_KEY \
+    once import-tsync "$@" </dev/null
+}
+
 back() {
   previous=$(value_in "$settings" TSYNAPSE_PREVIOUS_VERSION)
   before=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
@@ -443,6 +467,10 @@ main() {
     restore)
       open_hub alone
       restore "$@"
+      ;;
+    import-tsync)
+      open_hub alone
+      import_tsync "$@"
       ;;
     back)
       open_hub alone
