@@ -47,6 +47,8 @@ Phones are not nodes. The mobile app talks to the hub like any other client.
 | `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
 | `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
 | `backups`                         | the feature that makes one every night and tells when that fails              |
+| `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
+| `deadline`                        | sends a file and gives up when the other side takes nothing for too long      |
 | `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
 | `gathering`                       | joins what arrives together, so that one message can tell it                  |
@@ -85,7 +87,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A node without a link tries again after 1, 2, 4 and up to 60 seconds, with up to a fifth more by chance, so not all nodes come back in the same moment. It tries within 5 seconds when the computer woke up, when Tailscale connects, or when it gets other addresses, and then starts with short pauses again. `tsyn news` does the same.
 - A terminal that somebody looks at must not lose output, so both sides of `terminal.open` and `terminal.join` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes).
+The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes). `backup` is the only one that a node offers without being told to, and the hub shows it as `offersCopies` instead of as withheld, so that it is a question and not a warning.
 
 **What a computer can do comes and goes by itself.**
 
@@ -112,7 +114,7 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 
 Agents get all these folders at the end of their `PATH`.
 
-**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file is coming in. A transfer that waits for its sender does not count.
+**A computer does not fall asleep while it works.** `node/awake` asks every 15 seconds whether an agent works or waits for an answer, whether an open terminal had input or output in the last 10 minutes, or whether the content of a file or a copy of a backup is coming in. A transfer that waits for its sender does not count.
 
 - It holds the system awake from the first yes until a minute after the last one: with `caffeinate -i` on macOS, a power request on Windows and `systemd-inhibit --what=idle` on Linux. All three end with the node, also after a crash. The screen may go dark, and a closed lid still means sleep.
 - On battery it does so only above 20 percent, and not at all when the battery cannot be read.
@@ -432,6 +434,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | files that no computer took in time    | `undelivered:<device id>` | 7 days |
   | a mirrored notification                | `notification:<id>`     | 4 hours |
   | no good backup for 36 hours            | `backups`               | 24 hours |
+  | no copy elsewhere for 7 days           | `backup-copies`         | 24 hours |
   | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
 
 - **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.
@@ -475,6 +478,18 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 - **Checks:** new contents are read again at once and all others once a week, a part each night. A damaged content is set aside, and the next backup saves it again if the hub still has it. A backup that is damaged no longer counts. Once a week the newest one is restored into the database `<name>_trial`, which is deleted again.
 - **Room:** a backup leaves at least 512 MiB of the disk free. Uploads leave 1 GiB, so a disk that uploads filled still has room for one. If it does not fit, the oldest ones go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
 - **An update** saves into the vault too, so the hub stands still only while the database is copied.
+
+**A second place.** `node/copies` runs on a computer that somebody [allowed](security.md#copies-of-the-backups) to keep copies. It pulls, so a computer that was off for days catches up by itself.
+
+- After each backup the hub calls `backup.look`. The node also looks once an hour. It asks for the newest backup with `backup.newest` and fetches it with `GET /backups/{name}/content`, then with `GET /backup-contents/{checksum}` each content that it lacks. It copies only the newest one, not those it missed.
+- **It has a vault like the one of the hub,** in `tsynapse/backups/<id of the hub>` in the settings folder. A restored hub keeps its id, so its copies go on in the same folder. Another hub gets another folder.
+- **Whatever stops it costs nothing.** Both routes take an `offset`, and a `.part` stays and is continued after a broken connection or a restart. Each content has to have the SHA-256 that is its name. The backup gets its name last, when all its contents are there, so a copy with a name is complete.
+- After a failure it tries again after 10 seconds, 30 seconds and so on up to 2 hours, and from the start of that line when bytes arrived in between.
+- **`backup.copied` tells the hub** which backup is complete, or what is wrong. It names contents that arrive damaged. The hub then reads exactly these again, sets them aside if they are broken, and makes a new backup at once.
+- The copies are read again like those of the hub, a part each day. The last 14 stay. A computer leaves 5 % of its disk free, at least 2 and at most 5 GB, and gives up older copies before that, but never the last two.
+- `tsyn copies --export` puts a backup and its contents together to the complete file that `hub.sh restore` takes.
+
+**A new server** gets that file. The database holds the id of the hub, what was allowed to which computer, and the push tokens, and Tailscale gives every device the same id as before. A node still refuses the new server until somebody runs the install command there, because `TSYN_HUB_DEVICE` names the old one. The way is in [setup.md](setup.md#a-new-server), and `internal/hub/move_test.go` goes it from the copy to the linked node.
 
 ## Settings
 

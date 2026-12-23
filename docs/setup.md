@@ -119,15 +119,63 @@ Each backup is checked after it was written, and one a week is restored into a d
 
 The first command lists the backups, the second one puts one back. It checks everything before it changes anything, and saves what the hub holds now. If that cannot be saved, it stops. Add `--without-backup` to go on and lose it. If the content of a file is damaged or gone, it names the file and stops. Add `--without-missing` to bring back everything else.
 
-**These backups are on the same disk as the hub,** so they do not help when that disk breaks. For one complete file that you can copy to another place:
+**These backups are on the same disk as the hub,** so they are lost when that disk breaks. Let one of your computers keep copies:
+
+1. The app on your phone asks once, under **Settings**, when a computer with `tsyn` is connected. Later you find the same choice under **Settings > Backup choices**.
+2. From then on that computer fetches each new backup by itself, only what it does not have yet, and keeps the last 14. A connection that breaks costs nothing, it goes on where it stopped.
+3. The app shows when the last copy was made. After 7 days without one you get a message.
+
+The computer needs room for all files of the hub, and it leaves a part of its disk free. `tsyn copies` shows the copies there and their folder. `tsyn uninstall` leaves them, so delete the folder yourself when you do not need them. To take a computer out of the choice for good, install its node with `--keep-backups false`.
+
+For one complete file that you can carry to another place yourself:
 
 ```bash
 ~/tsynapse/hub.sh backup
 ```
 
-This writes it to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number of these files, run `~/tsynapse/hub.sh keep 30` once. `hub.sh restore <file>` puts it back, also on a new computer after step 2.
+This writes it to `~/tsynapse/backups`, while the hub runs, and keeps the last 7. To keep another number of these files, run `~/tsynapse/hub.sh keep 30` once. `hub.sh restore <file>` puts it back, also on a [new server](#a-new-server).
 
-**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. It does not contain `hub.env` and `credentials/`, because they hold passwords and keys. Copy those two yourself, to a place that is safe for secrets. A restore names the settings that you have to set again.
+**A backup is private and not encrypted.** It contains your notes and files, the notifications of your phones, what you asked coding agents and what they answered, and the tokens for push messages. So does a copy on another computer: only your account there can read it, and an encrypted disk protects it when the computer is stolen.
+
+**`hub.env` and `credentials/` are in no backup and in no copy,** because they hold passwords and keys. Copy those two yourself, to a place that is safe for secrets, such as a password manager. A restore names the settings that you have to set again.
+
+## A new server
+
+This brings back all devices, also when the old server is gone. Nothing changes on the old one, so you can go back to it until you are content.
+
+1. **Get the data as one file.** If the old server still works, stop its hub first, so that nothing arrives there any more:
+
+   ```bash
+   ~/tsynapse/hub.sh stop
+   ~/tsynapse/hub.sh backup
+   ```
+
+   Copy the file that it names, and also `~/tsynapse/hub.env` and `~/tsynapse/credentials/`. If the old server is gone, take the last copy from the computer that keeps them. The program is in `~/.local/bin`, on Windows in `%LOCALAPPDATA%\Programs\tsynapse`. With only the desktop app it is inside the app, on macOS as `/Applications/tsynapse.app/Contents/MacOS/tsyn`:
+
+   ```bash
+   tsyn copies
+   tsyn copies --export newest > tsynapse.tar
+   ```
+
+   In PowerShell, start the second one with `cmd /c`, because PowerShell itself damages such a file: `cmd /c "tsyn copies --export newest > tsynapse.tar"`.
+
+2. **Give the new server the address of the old one.** In the admin console of Tailscale, remove the old server, or give it another IPv4 address if you still need it. Then give its IPv4 address and its name to the new server. Every phone, browser and computer then finds the hub where it was. If you skip this, enter the new address on every device.
+
+3. **Install the hub** as in [step 2](#2-the-hub), with the same version as before or a newer one.
+
+4. **Put the settings back.** Copy the lines that you had added from the old `hub.env` into the new `~/tsynapse/hub.env`, and the keys into `~/tsynapse/credentials/`. Without the old files, set them again as in [step 3](#3-a-computer) and [step 4](#4-the-phone).
+
+5. **Restore.** This also starts the hub with the settings from before:
+
+   ```bash
+   ~/tsynapse/hub.sh restore tsynapse.tar
+   ```
+
+6. **Tell each computer that this is right.** They refuse the new server on purpose, because a stranger could have taken the address: their log says `another computer answers at the address of the hub`. Run the command from [step 3](#3-a-computer) again on each of them, with the same `--capabilities` as before. In the desktop app, turn off what the hub may do there and turn it on again.
+
+What you allowed on your phone counts again as soon as a computer is back, because the device ids of Tailscale stay the same. Phones and browsers need nothing. The computer that keeps copies goes on in the same folder and fetches only what is new.
+
+**Check it** in the app: **Settings > Computers** shows every computer as connected, and **Settings** shows a new backup after some minutes and a new copy after that.
 
 ## When something does not work
 
@@ -136,7 +184,8 @@ This writes it to `~/tsynapse/backups`, while the hub runs, and keeps the last 7
 | The command from step 3 ends without a word | Tailscale is off on that computer, or signed in to another tailnet than the hub |
 | `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
-| `another computer answers at the address of the hub` | You moved the hub to another computer. Run the command from step 3 again |
+| `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server). Run the command from step 3 again. If you did not move it, somebody else uses its address |
+| `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there says why, for example that its disk is full |
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |

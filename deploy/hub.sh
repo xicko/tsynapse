@@ -11,7 +11,8 @@ usage='The tsynapse hub of this computer.
   hub.sh status                show what runs
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
-  hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer
+  hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer,
+                               or let that computer keep copies: backup:<device>
   hub.sh backup                save the database and the files in one file that
                                can go to another computer. The hub also saves
                                its data by itself, see Settings in the app

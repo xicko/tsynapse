@@ -45,7 +45,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent` only on nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
+- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets and receive files. The hub uses `adb`, `terminal` and `agent`, and gives [copies of its backups](#copies-of-the-backups), only to nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
 - A report of network cards and networks counts only for the device that the link belongs to, which the hub knows from Tailscale. A computer can lie only about itself, and then the wrong computer wakes when somebody wakes that one. It gets no access to anything. A node learns the MAC address of a computer when it shall wake it, but not in which network that computer is.
 - Only a node that is trusted with `adb`, `terminal` or `agent` is asked for the network card of another computer. The hub refuses an address that already belongs to another device, and it never replaces what a computer said about itself or what somebody typed.
 - Trust works in both directions. A node that is not trusted gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
@@ -82,6 +82,19 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - **The hub cannot check the lock of the phone.** Somebody who holds the unlocked phone, or who may run commands on it over ADB, can call the hub as that phone. They can also use everything that is already trusted, so they gain the computers that offer something and were not allowed yet.
 - **Tailscale takes the system of a device from the device.** A computer that somebody controls completely can claim to be a phone. It can then allow another computer that offers something, but never itself.
 - Whoever does not accept this names the devices in `TSYN_TRUST_FROM`, or sets it to `none` and works with `hub.sh trust` only.
+
+### Copies of the backups
+
+A computer that keeps copies has everything that is on the hub, so this is trust like the one for a terminal. The capability is `backup`.
+
+- **Every node offers it, and none has it.** The offer sends nothing and only makes the question in the app possible. The owner of a computer takes the offer back with `TSYN_NODE_KEEP_BACKUPS=false` or `tsyn install --keep-backups false`.
+- It is allowed like the others: on a phone with its lock, or with `backup:<device id>` in `TSYN_TRUSTED_NODES`. Development mode, which trusts its own node with everything else, does not include it.
+- Only a linked node that was allowed gets a backup or a content. The hub checks this for each request and answers 403 to everybody else, also to the phone that allowed it. Taking it back stops the next request. **What is already on the computer stays there**, and only its owner can delete it.
+- The hub never sends a path. The node takes only names of backups, hashes and an id, and checks each of them, so a hub cannot make it write outside its folder.
+- The folder has the mode 0700 and the files 0600. On Windows they are in the profile of the user, which other accounts cannot read. They are not encrypted: whoever can start that computer from another system can read them if its disk is not encrypted.
+- The logs on both sides have the names of backups and counts, never the name of a file or its content.
+- A node on the computer of the hub is not asked, because that is no second place.
+- The hub decides what the newest backup is. Somebody who controls the hub can fill the copies with useless ones, and the good ones are gone after 14 of them.
 
 ## Installing
 
@@ -237,9 +250,9 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - The Android services send nothing outside the tailnet once they know that the hub is on it, whatever address the hub's name leads to.
 - A push token is never logged and never returned by the API, also not in the error for a refused request.
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
-- A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents, push tokens, the audit log. It is not encrypted. The backups of the hub are in its data volume, and `hub.sh backup` writes a file that only its owner can read. An encrypted disk or `age` is the way to carry one elsewhere.
-- A file that was deleted stays in the backups that were made before, until the last of them is gone. That is 7 nights without another choice.
-- `hub.env` and `credentials/` are in no backup, because they hold the password of the database and keys for Google and ntfy. A backup only has the names of the settings, so that a restore can say which ones are missing.
+- A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents, push tokens, the audit log. It is not encrypted. The backups of the hub are in its data volume, and `hub.sh backup` writes a file that only its owner can read. An encrypted disk or `age` is the way to carry one elsewhere. A computer that [keeps copies](#copies-of-the-backups) has the same data.
+- A file that was deleted stays in the backups that were made before, until the last of them is gone. That is 7 nights without another choice, and 14 backups on a computer that keeps copies.
+- `hub.env` and `credentials/` are in no backup and never leave the server, because they hold the password of the database and keys for Google and ntfy. A backup only has the names of the settings, so that a restore can say which ones are missing.
 - Push messages pass through Google and the ntfy server, which can read them. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.

@@ -47,7 +47,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `agent.session.updated`  | `sessionId`                  | an agent session changes state                                                                        | refetches that session                                              |
 | `agent.event.created`    | `sessionId`, `sequence`      | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence                              |
 | `agent.approval.updated` | `approvalId`, `sessionId`    | an approval is requested or decided                                                                   | refetches approvals                                                 |
-| `backups.updated`        | none                         | a backup starts or ends, or when and how backups are made changes                                     | refetches the state of the backups                                  |
+| `backups.updated`        | none                         | a backup starts or ends, a computer copied one, or when and how backups are made changes              | refetches the state of the backups                                  |
 
 A run of a job that starts has no event. The app asks every 2 seconds while a run it knows is not finished.
 
