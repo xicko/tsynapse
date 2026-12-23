@@ -107,6 +107,8 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - On battery it does so only above 20 percent, and not at all when the battery cannot be read.
 - `TSYN_NODE_STAY_AWAKE=false`, `tsyn install --stay-awake false` or the switch in the desktop app turn it off.
 
+**A computer that left the tailnet** stays in `GET /nodes` with `leftTailnet`, because old agent sessions name it. The apps offer it nowhere, and the list of computers has a button to remove it, also for one that was not seen for a week. `DELETE /nodes/{nodeId}` takes back what was allowed in the app and hides the row until the node links again. The row itself stays, because a device that ever ran a node [may not allow others](security.md#trust-from-the-app). The first owner of a trusted name is kept too.
+
 ## Mirrored notifications
 
 A device collects its notifications in a queue and hands them over in batches of up to 100: a phone with `POST /devices/{deviceId}/notifications/batch`, a computer with `notifications.mirrorBatch` over the node link. The calls for a single notification stay for older apps and nodes.

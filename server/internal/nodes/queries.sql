@@ -1,5 +1,5 @@
 -- name: ListNodes :many
-SELECT * FROM nodes ORDER BY name;
+SELECT * FROM nodes WHERE removed_at IS NULL ORDER BY name;
 
 -- name: ConnectNode :exec
 INSERT INTO nodes (id, name, version, os, arch, capabilities, unavailable, connected_at)
@@ -12,13 +12,20 @@ SET name = excluded.name,
     capabilities = excluded.capabilities,
     unavailable = excluded.unavailable,
     connected_at = now(),
-    disconnected_at = NULL;
+    disconnected_at = NULL,
+    removed_at = NULL;
 
 -- name: StoreOffer :exec
 UPDATE nodes SET capabilities = @capabilities, unavailable = @unavailable WHERE id = @id;
 
 -- name: DisconnectNode :exec
 UPDATE nodes SET disconnected_at = now() WHERE id = $1;
+
+-- name: RemoveNode :exec
+UPDATE nodes SET removed_at = @removed_at::timestamptz WHERE id = @id;
+
+-- name: RemoveGrantsOfNode :exec
+DELETE FROM node_grants WHERE node_id = $1;
 
 -- name: ListOpenNodeIDs :many
 SELECT id FROM nodes WHERE disconnected_at IS NULL;
@@ -35,7 +42,7 @@ SELECT name, node_id FROM trusted_node_names;
 DELETE FROM trusted_node_names WHERE NOT name = ANY(@listed::text[]);
 
 -- name: FindNode :one
-SELECT * FROM nodes WHERE id = $1;
+SELECT * FROM nodes WHERE id = $1 AND removed_at IS NULL;
 
 -- name: HasLinked :one
 SELECT EXISTS (SELECT 1 FROM nodes WHERE id = $1);

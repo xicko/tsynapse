@@ -69,7 +69,8 @@ SET name = excluded.name,
     capabilities = excluded.capabilities,
     unavailable = excluded.unavailable,
     connected_at = now(),
-    disconnected_at = NULL
+    disconnected_at = NULL,
+    removed_at = NULL
 `
 
 type ConnectNodeParams struct {
@@ -116,7 +117,7 @@ func (q *Queries) FindClaimedName(ctx context.Context, name string) (string, err
 }
 
 const findNode = `-- name: FindNode :one
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable FROM nodes WHERE id = $1
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at FROM nodes WHERE id = $1 AND removed_at IS NULL
 `
 
 func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
@@ -132,6 +133,7 @@ func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
 		&i.ConnectedAt,
 		&i.DisconnectedAt,
 		&i.Unavailable,
+		&i.RemovedAt,
 	)
 	return i, err
 }
@@ -248,7 +250,7 @@ func (q *Queries) ListGrantsOfNode(ctx context.Context, nodeID string) ([]NodeGr
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable FROM nodes ORDER BY name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at FROM nodes WHERE removed_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -270,6 +272,7 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.ConnectedAt,
 			&i.DisconnectedAt,
 			&i.Unavailable,
+			&i.RemovedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -320,6 +323,29 @@ func (q *Queries) RemoveGrant(ctx context.Context, arg RemoveGrantParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const removeGrantsOfNode = `-- name: RemoveGrantsOfNode :exec
+DELETE FROM node_grants WHERE node_id = $1
+`
+
+func (q *Queries) RemoveGrantsOfNode(ctx context.Context, nodeID string) error {
+	_, err := q.db.Exec(ctx, removeGrantsOfNode, nodeID)
+	return err
+}
+
+const removeNode = `-- name: RemoveNode :exec
+UPDATE nodes SET removed_at = $1::timestamptz WHERE id = $2
+`
+
+type RemoveNodeParams struct {
+	RemovedAt time.Time
+	ID        string
+}
+
+func (q *Queries) RemoveNode(ctx context.Context, arg RemoveNodeParams) error {
+	_, err := q.db.Exec(ctx, removeNode, arg.RemovedAt, arg.ID)
+	return err
 }
 
 const storeOffer = `-- name: StoreOffer :exec

@@ -643,6 +643,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/nodes/{nodeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Take a computer that is not connected off the list, until it links again */
+    readonly delete: operations['remove-node'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/nodes/{nodeId}/trust/{capability}': {
     readonly parameters: {
       readonly query?: never;
@@ -1505,6 +1522,8 @@ export interface components {
       readonly displayName: string;
       /** @description The same as the device id */
       readonly id: string;
+      /** @description The device of this node is no longer on the tailnet. It comes back under the same id or not at all */
+      readonly leftTailnet?: boolean;
       readonly name: string;
       readonly os: string;
       /** @description What keeps this node from working well, for a person to read */
@@ -3306,6 +3325,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['NodeList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-node': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

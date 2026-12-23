@@ -32,6 +32,7 @@ type Node struct {
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
 	Trust          *NodeTrust              `json:"trust,omitempty" doc:"Who allowed what on this node, and whether the caller may change it"`
 	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
+	LeftTailnet    bool                    `json:"leftTailnet,omitempty" doc:"The device of this node is no longer on the tailnet. It comes back under the same id or not at all"`
 	Connected      bool                    `json:"connected"`
 	ConnectedAt    time.Time               `json:"connectedAt"`
 	DisconnectedAt *time.Time              `json:"disconnectedAt,omitempty"`
@@ -63,6 +64,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-nodes", http.MethodGet, "/nodes", tag, "List the computers running tsyn node", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("allow-node", http.MethodPut, "/nodes/{nodeId}/trust/{capability}", tag, "Let the hub use a capability that a computer offers", http.StatusNoContent), s.allow)
 	huma.Register(api, core.Operation("withdraw-node", http.MethodDelete, "/nodes/{nodeId}/trust/{capability}", tag, "Take back what was allowed in the app", http.StatusNoContent), s.withdraw)
+	huma.Register(api, core.Operation("remove-node", http.MethodDelete, "/nodes/{nodeId}", tag, "Take a computer that is not connected off the list, until it links again", http.StatusNoContent), s.remove)
 	sockets.Get("/nodes/link", s.accept)
 }
 
@@ -92,13 +94,9 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 	if err != nil {
 		return nil, fmt.Errorf("list nodes: %w", err)
 	}
-	devices, err := s.dependencies.Devices.List(ctx)
+	hasLeft, err := s.departed(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read the names of nodes: %w", err)
-	}
-	names := make(map[string]string, len(devices))
-	for _, device := range devices {
-		names[device.ID] = device.DisplayName()
+		return nil, err
 	}
 	linked := s.registry.NodeIDs()
 	items := make([]Node, 0, len(rows))
@@ -116,6 +114,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		}
 		node.Trust.MayAllow = node.Trust.Refusal == ""
 		node.Connected = slices.Contains(linked, row.ID)
+		node.LeftTailnet = !node.Connected && hasLeft(row.ID)
 		if s.rivals.fight(row.ID, time.Now()) {
 			node.Problem = rivalsProblem
 		}

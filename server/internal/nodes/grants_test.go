@@ -34,10 +34,10 @@ func newTrustHarness(t *testing.T) *harness {
 	return h
 }
 
-func (h *harness) change(caller identity.Caller, method, nodeID, capability string) (status int, detail string) {
+func (h *harness) ask(caller identity.Caller, method, path string) (status int, detail string) {
 	h.t.Helper()
 	h.callers.Store(caller.DeviceID, caller)
-	request, err := http.NewRequestWithContext(h.t.Context(), method, h.url+"/nodes/"+nodeID+"/trust/"+capability, nil)
+	request, err := http.NewRequestWithContext(h.t.Context(), method, h.url+"/nodes/"+path, nil)
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -60,9 +60,14 @@ func (h *harness) change(caller identity.Caller, method, nodeID, capability stri
 
 func (h *harness) wantChange(caller identity.Caller, method, nodeID, capability string, want int, words ...string) {
 	h.t.Helper()
-	status, detail := h.change(caller, method, nodeID, capability)
+	h.wantAnswer(caller, method, nodeID+"/trust/"+capability, want, words...)
+}
+
+func (h *harness) wantAnswer(caller identity.Caller, method, path string, want int, words ...string) {
+	h.t.Helper()
+	status, detail := h.ask(caller, method, path)
 	if status != want {
-		h.t.Fatalf("%s %s on %s by %s = %d %q, want %d", method, capability, nodeID, caller.DeviceName, status, detail, want)
+		h.t.Fatalf("%s %s by %s = %d %q, want %d", method, path, caller.DeviceName, status, detail, want)
 	}
 	for _, word := range words {
 		if !strings.Contains(detail, word) {

@@ -18,6 +18,7 @@ type Node struct {
 	ConnectedAt    time.Time
 	DisconnectedAt *time.Time
 	Unavailable    []byte
+	RemovedAt      *time.Time
 }
 
 type NodeGrant struct {

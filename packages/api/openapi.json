@@ -1593,6 +1593,10 @@
             "description": "The same as the device id",
             "type": "string"
           },
+          "leftTailnet": {
+            "description": "The device of this node is no longer on the tailnet. It comes back under the same id or not at all",
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -4612,6 +4616,41 @@
           }
         },
         "summary": "List the computers running tsyn node",
+        "tags": [
+          "nodes"
+        ]
+      }
+    },
+    "/nodes/{nodeId}": {
+      "delete": {
+        "operationId": "remove-node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a computer that is not connected off the list, until it links again",
         "tags": [
           "nodes"
         ]
