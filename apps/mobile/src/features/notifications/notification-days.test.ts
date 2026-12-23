@@ -83,3 +83,16 @@ test('no two rows have the same key', () => {
   const keys = notificationRows(list, new Set(), now).map(({ key }) => key);
   expect(new Set(keys).size).toBe(keys.length);
 });
+
+test('a day keeps its heading when its newest notification goes', () => {
+  const list = [mirrored('2', { title: 'Kim' }), mirrored('1')];
+  const [before] = notificationRows(list, new Set(), now);
+  const [after] = notificationRows(list.slice(1), new Set(), now);
+  expect(after?.key).toBe(before?.key);
+});
+
+test('a day that comes twice has a heading of its own each time', () => {
+  const list = [mirrored('3'), mirrored('2', { postedAt: at(10, 23) }), mirrored('1')];
+  const keys = notificationRows(list, new Set(), now).map(({ key }) => key);
+  expect(new Set(keys).size).toBe(keys.length);
+});

@@ -19,13 +19,13 @@ function styleOf({ props }: Host) {
     color: typeof color === 'string' ? toRgb(color) : undefined,
     opacity: typeof opacity === 'number' ? opacity : 1,
     covers: position === 'absolute',
-    takesNoRoom: height === 0,
+    unseen: height === 0 || opacity === 0,
   };
 }
 
 function readHost(host: Host, under: Rgb, show: Show): readonly PaintedText[] {
-  const { background, color, opacity, takesNoRoom } = styleOf(host);
-  if (takesNoRoom) return [];
+  const { background, color, opacity, unseen } = styleOf(host);
+  if (unseen) return [];
   const visible = background !== undefined && background !== 'transparent';
   const own = visible ? toRgb(background) : under;
   const showInside: Show = (inside) => show(mix(inside, under, opacity));

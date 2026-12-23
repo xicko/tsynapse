@@ -56,11 +56,14 @@ export function notificationRows(
   now: number,
 ): readonly NotificationListRow[] {
   const dayOf = ({ postedAt }: Notification) => dayName(postedAt, now);
-  return neighbours(notifications, dayOf).flatMap((ofDay): NotificationListRow[] => {
+  const days = neighbours(notifications, dayOf);
+  const names = days.map(([newest]) => dayOf(newest));
+  return days.flatMap((ofDay, place): NotificationListRow[] => {
     const entries = neighbours(ofDay, talkOf).flatMap((talk) => entriesOf(talk, opened));
-    const [newest] = ofDay;
+    const day = dayOf(ofDay[0]);
+    const earlier = names.slice(0, place).filter((name) => name === day).length;
     return [
-      { key: `day:${newest.id}`, day: dayOf(newest) },
+      { key: `day:${day}:${earlier}`, day },
       ...entries.map((entry, index) => ({
         ...entry,
         first: index === 0,

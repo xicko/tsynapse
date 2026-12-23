@@ -32,17 +32,12 @@ function Behind({ label }: { readonly label: string }) {
   return (
     <XStack
       theme="danger"
-      position="absolute"
-      t={0}
-      b={0}
-      l={0}
-      r={0}
+      flex={1}
       items="center"
       justify="flex-end"
       gap="$2"
       px="$4"
       bg="$background"
-      aria-hidden
     >
       <Trash2 size={20} color="$color" />
       <Text fontWeight="600" color="$color">
@@ -94,12 +89,15 @@ function SwipedRow({ label, onAway, children }: SwipeAwayProps) {
   const closing = useAnimatedStyle(() =>
     left.get() === 1 ? {} : { height: size.get().height * left.get() },
   );
+  const behind = useAnimatedStyle(() => ({ opacity: pulled.get() < 0 ? 1 : 0 }));
   const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: pulled.get() }] }));
 
   return (
     <GestureDetector gesture={pan} touchAction="pan-y">
       <Animated.View onLayout={measure} style={[styles.row, closing]}>
-        <Behind label={label} />
+        <Animated.View aria-hidden style={[StyleSheet.absoluteFill, behind]}>
+          <Behind label={label} />
+        </Animated.View>
         <Animated.View style={sliding}>{children}</Animated.View>
       </Animated.View>
     </GestureDetector>
