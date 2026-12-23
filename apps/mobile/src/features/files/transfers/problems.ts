@@ -67,7 +67,8 @@ export function uploadStop(error: unknown): Stop {
   }
   if (isGone(error)) {
     return {
-      problem: 'The hub no longer has this upload. It keeps an unfinished one for a day.',
+      problem:
+        'The hub no longer has this upload. It keeps an unfinished one for a week, or less when it needs the space.',
       remedy: 'restart',
     };
   }
