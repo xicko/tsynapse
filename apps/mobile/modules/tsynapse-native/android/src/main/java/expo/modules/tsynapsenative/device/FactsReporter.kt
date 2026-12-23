@@ -15,7 +15,7 @@ internal class FactsReporter(
   suspend fun report(): Boolean {
     val hubUrl = settings.hubUrl ?: return true
     val facts = read().toJson()
-    if (settings.hasSentFacts(facts, now() - atLeastEvery, now())) return true
+    if (settings.hasSentFacts(facts, now() - atLeastEvery..now())) return true
     val answer = hub.asDevice(hubUrl) { url, deviceId -> reportFacts(url, deviceId, facts) }
     if (answer == HubAnswer.Unreachable) return false
     if (answer is HubAnswer.Refused) logInfo("the hub refused what this device is: ${answer.status}")

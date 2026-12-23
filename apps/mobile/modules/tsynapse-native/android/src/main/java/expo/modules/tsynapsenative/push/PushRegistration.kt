@@ -12,11 +12,13 @@ import java.security.MessageDigest
 
 private const val DATA = "data"
 private const val NOT_UNDERSTOOD = 422
+private const val SAY_AGAIN_AFTER = 24 * 60 * 60 * 1000L
 
 internal class PushRegistration(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val tokens: PushTokens,
+  private val now: () -> Long = System::currentTimeMillis,
 ) {
   private val turn = Mutex()
 
@@ -46,11 +48,11 @@ internal class PushRegistration(
   private suspend fun send(hubUrl: String, token: String): Boolean {
     val fingerprint = fingerprint(token)
     val answer = hub.asDevice(hubUrl) { url, deviceId ->
-      if (settings.hasSentPushToken(url, deviceId, fingerprint)) {
+      if (settings.hasSentPushToken(url, deviceId, fingerprint, during = now() - SAY_AGAIN_AFTER..now())) {
         HubAnswer.Accepted(null, onTailnet = false)
       } else {
         val saved = savePushToken(url, deviceId, token, accepts = DATA)
-        if (saved is HubAnswer.Accepted) settings.rememberPushToken(url, deviceId, fingerprint)
+        if (saved is HubAnswer.Accepted) settings.rememberPushToken(url, deviceId, fingerprint, sentAt = now())
         if (saved is HubAnswer.Refused && saved.status == NOT_UNDERSTOOD) savePushToken(url, deviceId, token) else saved
       }
     }

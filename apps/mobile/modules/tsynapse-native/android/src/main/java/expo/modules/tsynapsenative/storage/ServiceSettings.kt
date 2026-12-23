@@ -110,16 +110,13 @@ internal class ServiceSettings(
       giveQueueTo(hubId, now())
     }
 
-  fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String): Boolean =
-    database.readableDatabase.readSetting(PUSH_SENT) == sentTo(hubUrl, deviceId, fingerprint)
+  fun hasSentPushToken(hubUrl: String, deviceId: String, fingerprint: String, during: LongRange): Boolean =
+    wasSent(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint), during)
 
-  fun rememberPushToken(hubUrl: String, deviceId: String, fingerprint: String) =
-    ifStillUsing(hubUrl) { saveSetting(PUSH_SENT, sentTo(hubUrl, deviceId, fingerprint)) }
+  fun rememberPushToken(hubUrl: String, deviceId: String, fingerprint: String, sentAt: Long) =
+    ifStillUsing(hubUrl) { saveSetting(PUSH_SENT, "$sentAt ${sentTo(hubUrl, deviceId, fingerprint)}") }
 
-  fun hasSentFacts(facts: String, notBefore: Long, notAfter: Long): Boolean {
-    val sent = database.readableDatabase.readSetting(FACTS_SENT) ?: return false
-    return sent.substringAfter(' ') == facts && (sent.substringBefore(' ').toLongOrNull() ?: 0) in notBefore..notAfter
-  }
+  fun hasSentFacts(facts: String, during: LongRange): Boolean = wasSent(FACTS_SENT, facts, during)
 
   fun rememberFacts(hubUrl: String, facts: String, sentAt: Long) =
     ifStillUsing(hubUrl) { saveSetting(FACTS_SENT, "$sentAt $facts") }
@@ -143,6 +140,11 @@ internal class ServiceSettings(
     val isNew = messageId !in opened
     if (isNew) saveSetting(OPENED_MESSAGES, (opened + messageId).takeLast(MOST_OPENED_MESSAGES).joinToString("\n"))
     isNew
+  }
+
+  private fun wasSent(name: String, what: String, during: LongRange): Boolean {
+    val sent = database.readableDatabase.readSetting(name) ?: return false
+    return sent.substringAfter(' ') == what && (sent.substringBefore(' ').toLongOrNull() ?: 0) in during
   }
 
   private fun sentTo(hubUrl: String, deviceId: String, fingerprint: String) = "$hubUrl $deviceId $fingerprint"

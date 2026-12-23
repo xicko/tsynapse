@@ -22,7 +22,8 @@ class PushRegistrationTest {
   private val hub = fixture.hub
   private val settings = fixture.settings
   private val tokens = FakePushTokens()
-  private val push = PushRegistration(settings, fixture.link, tokens)
+  private var now = 1_767_323_045_678L
+  private val push = PushRegistration(settings, fixture.link, tokens, now = { now })
 
   @After
   fun close() = fixture.close()
@@ -66,6 +67,21 @@ class PushRegistrationTest {
     settings.forgetSentPushToken()
     register()
     assertEquals(listOf("push-token-1", "push-token-2", "push-token-2"), hub.savedTokens())
+  }
+
+  @Test
+  fun `sends the token again once a day, for a hub that lost it`() {
+    val hour = 3_600_000L
+    register()
+    now += 23 * hour
+    register()
+    assertEquals(1, hub.savedTokens().size)
+    now += 2 * hour
+    repeat(2) { register() }
+    assertEquals(2, hub.savedTokens().size)
+    now -= 48 * hour
+    repeat(2) { register() }
+    assertEquals(3, hub.savedTokens().size)
   }
 
   @Test

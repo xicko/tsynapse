@@ -49,12 +49,12 @@ class ServiceSettingsTest {
   fun `what one hub said is forgotten with the hub`() {
     settings.useHub(HUB)
     settings.rememberDevice(HUB, "phone-1", onTailnet = true)
-    settings.rememberPushToken(HUB, "phone-1", "abc")
+    settings.rememberPushToken(HUB, "phone-1", "abc", sentAt = 5)
     settings.announcedConnection = Connection.LOST
     settings.useHub(OTHER)
     assertNull(settings.deviceId)
     assertFalse(settings.hubIsOnTailnet)
-    assertFalse(settings.hasSentPushToken(HUB, "phone-1", "abc"))
+    assertFalse(settings.hasSentPushToken(HUB, "phone-1", "abc", during = 0L..9L))
     assertEquals(Connection.OK, settings.announcedConnection)
   }
 
@@ -63,10 +63,10 @@ class ServiceSettingsTest {
     settings.useHub(HUB)
     settings.useHub(OTHER)
     settings.rememberDevice(HUB, "phone-1", onTailnet = true)
-    settings.rememberPushToken(HUB, "phone-1", "abc")
+    settings.rememberPushToken(HUB, "phone-1", "abc", sentAt = 5)
     assertNull(settings.deviceId)
     assertFalse(settings.hubIsOnTailnet)
-    assertFalse(settings.hasSentPushToken(HUB, "phone-1", "abc"))
+    assertFalse(settings.hasSentPushToken(HUB, "phone-1", "abc", during = 0L..9L))
   }
 
   @Test
