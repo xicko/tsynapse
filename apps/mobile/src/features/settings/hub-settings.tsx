@@ -30,6 +30,15 @@ export function HubSettings() {
           {...switchState(unsaved.wakeEnabled !== undefined, waits)}
           onChange={(wakeEnabled) => save({ wakeEnabled })}
         />
+        {settings && settings.quietWhileInUse === undefined ? null : (
+          <SwitchRow
+            label="Quiet while a computer is in use"
+            hint="What the computer shows reaches phones without a sound. Approvals always ring"
+            value={settings?.quietWhileInUse}
+            {...switchState(unsaved.quietWhileInUse !== undefined, waits)}
+            onChange={(quietWhileInUse) => save({ quietWhileInUse })}
+          />
+        )}
       </Group>
       {settings?.agentAnswerMinutes ? (
         <AnswerTime

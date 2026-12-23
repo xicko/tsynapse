@@ -11,11 +11,13 @@ import { useThemeStore } from '@/theme/theme-store';
 import { SettingsScreen } from './settings-screen';
 
 const hub = installFakeHub();
-let saved: Settings = {
+const settings: Settings = {
   alertsEnabled: true,
   wakeEnabled: true,
+  quietWhileInUse: true,
   updatedAt: '2026-01-02T03:04:05Z',
 };
+let saved = settings;
 
 const alerts = () => screen.getByRole('switch', { name: 'Device alerts' });
 const wake = () => screen.getByRole('switch', { name: 'Wake-on-LAN' });
@@ -28,7 +30,7 @@ function store({ body }: FakeRequest) {
 afterEach(() => jest.useRealTimers());
 
 beforeEach(() => {
-  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
+  saved = settings;
   hub.answer('get', '/settings', () => saved);
   hub.answer('patch', '/settings', store);
 });
@@ -42,7 +44,7 @@ test('switches cannot be used before the settings are known', async () => {
   hub.answer('get', '/settings', () => new Promise<never>(() => undefined));
   renderWithHub(hub, <SettingsScreen />);
   expect(alerts()).toBeDisabled();
-  expect(screen.getAllByText('No data')).toHaveLength(2);
+  expect(screen.getAllByText('No data')).toHaveLength(3);
   await act(() => Promise.resolve());
 });
 
@@ -125,6 +127,19 @@ test('the time that an agent waits is chosen here, and only when the hub knows i
   expect(hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body)).toEqual([
     { agentAnswerMinutes: 1_440 },
   ]);
+});
+
+test('phones ring again at a computer, and an older hub has no such switch', async () => {
+  const quiet = () => screen.queryByRole('switch', { name: 'Quiet while a computer is in use' });
+  await open();
+  await hub.connect();
+  expect(quiet()).toBeChecked();
+  fireEvent.press(screen.getByRole('switch', { name: 'Quiet while a computer is in use' }));
+  await waitFor(() => expect(saved.quietWhileInUse).toBe(false));
+  await waitFor(() => expect(quiet()).not.toBeChecked());
+  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: settings.updatedAt };
+  hub.publish({ type: 'settings.updated', data: undefined });
+  await waitFor(() => expect(quiet()).toBeNull());
 });
 
 test('a change made on another device arrives through its event', async () => {
