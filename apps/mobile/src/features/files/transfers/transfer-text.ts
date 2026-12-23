@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { formatBytes, percentOf, spanBetween } from '../file-facts';
+import { formatBytes, percentOf, spanAhead } from '../file-facts';
 import type { Transfer, TransferRecord, UploadRecord } from './transfer';
 
 function progressOf({ doneBytes, sizeBytes }: TransferRecord): string {
@@ -10,7 +10,7 @@ function progressOf({ doneBytes, sizeBytes }: TransferRecord): string {
 function keptUntil(record: TransferRecord, now: number): string {
   if (record.kind !== 'upload' || !record.discardedAt) return '';
   const time = Date.parse(record.discardedAt);
-  return time > now ? ` The hub keeps it for ${spanBetween(now, time)}.` : '';
+  return time > now ? ` The hub keeps it for ${spanAhead(now, time)}.` : '';
 }
 
 function recipientOf(record: TransferRecord): string {

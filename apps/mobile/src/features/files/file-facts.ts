@@ -38,9 +38,15 @@ export function timeAgo(at: string, now: number): string {
   return now - time < minute ? 'just now' : `${spanBetween(time, now)} ago`;
 }
 
+const nearlyWhole = 1.02;
+
+export function spanAhead(from: number, to: number): string {
+  return spanBetween(from, from + (to - from) * nearlyWhole);
+}
+
 export function timeUntil(at: string, now: number): string {
   const time = Date.parse(at);
-  return time <= now ? 'now' : `in ${spanBetween(now, time)}`;
+  return time <= now ? 'now' : `in ${spanAhead(now, time)}`;
 }
 
 export function expiryOf({ expiresAt }: Pick<HubFile, 'expiresAt'>, now: number) {

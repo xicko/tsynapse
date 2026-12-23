@@ -47,6 +47,8 @@ test('a time in the past, just now and slightly in the future', () => {
 test('when a file expires', () => {
   expect(expiryOf({}, now)).toBeUndefined();
   expect(expiryOf({ expiresAt: after(2 * day) }, now)).toBe('Expires in 2 days');
+  expect(expiryOf({ expiresAt: after(3 * day - 2_000) }, now)).toBe('Expires in 3 days');
+  expect(expiryOf({ expiresAt: after(3 * day - 3 * hour) }, now)).toBe('Expires in 2 days');
   expect(expiryOf({ expiresAt: after(1_000) }, now)).toBe('Expires in less than a minute');
   expect(expiryOf({ expiresAt: after(-1) }, now)).toBe('Expires now');
 });
