@@ -12,9 +12,12 @@ import (
 
 var (
 	errNoFile       = huma.Error404NotFound("there is no such file")
+	errNoGroup      = huma.Error404NotFound("there is no such group of files")
 	errNoUpload     = huma.Error404NotFound("there is no such upload")
 	errComplete     = huma.Error409Conflict("the upload is complete, delete the file instead")
 	errReused       = huma.Error409Conflict("this Idempotency-Key belongs to another upload")
+	errGroupReused  = huma.Error409Conflict("this key belongs to another group of files")
+	errGroupDeleted = huma.Error410Gone("this group of files was deleted")
 	errBusy         = huma.Error409Conflict("another chunk of this upload is still arriving")
 	errWrongOffset  = huma.Error409Conflict("the upload continues at another offset")
 	errTooLong      = huma.NewError(http.StatusRequestEntityTooLarge, "the chunk is longer than the upload or the chunk limit allows")

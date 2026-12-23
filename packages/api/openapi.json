@@ -429,6 +429,35 @@
         ],
         "type": "object"
       },
+      "ArrivedGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "arrived": {
+            "description": "How many of them this device received",
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "description": "How many files the group has",
+            "format": "int32",
+            "type": "integer"
+          },
+          "key": {
+            "description": "The same for all files of the sender in one group",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "count",
+          "arrived"
+        ],
+        "type": "object"
+      },
       "AuditEntry": {
         "additionalProperties": false,
         "properties": {
@@ -771,6 +800,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "group": {
+            "$ref": "#/components/schemas/GroupMembership",
+            "description": "The files that are sent together with this one"
+          },
           "keepSeconds": {
             "description": "How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt",
             "format": "int64",
@@ -847,6 +880,49 @@
         "required": [
           "decision"
         ],
+        "type": "object"
+      },
+      "DeletionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "notificationIds": {
+            "description": "One that does not exist any more is passed over",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "notificationIds"
+        ],
+        "type": "object"
+      },
+      "DeletionInputBody1": {
+        "additionalProperties": false,
+        "properties": {
+          "fileIds": {
+            "description": "One that does not exist any more is passed over",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
+          "groupIds": {
+            "description": "Groups to delete with all their files",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "Device": {
@@ -1193,6 +1269,15 @@
             "format": "date-time",
             "type": "string"
           },
+          "folder": {
+            "description": "The folder of the file inside its group, its parts split by a slash",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "The group that the file was sent in",
+            "format": "uuid",
+            "type": "string"
+          },
           "hasThumbnail": {
             "description": "Whether there is a small picture of it",
             "type": "boolean"
@@ -1242,6 +1327,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "group": {
+            "$ref": "#/components/schemas/ArrivedGroup",
+            "description": "The group that the file was sent in"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -1278,6 +1367,92 @@
           "sizeBytes",
           "way",
           "arrivedAt"
+        ],
+        "type": "object"
+      },
+      "FileEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/File"
+          },
+          "group": {
+            "$ref": "#/components/schemas/FileGroup"
+          }
+        },
+        "type": "object"
+      },
+      "FileGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "arrived": {
+            "description": "How many of them the hub has",
+            "format": "int64",
+            "type": "integer"
+          },
+          "arrivedAt": {
+            "description": "When the last of the files that the hub has arrived there",
+            "format": "date-time",
+            "type": "string"
+          },
+          "count": {
+            "description": "How many files it has, with those that are still on their way to the hub",
+            "format": "int64",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "delivered": {
+            "description": "How many of them the recipient has",
+            "format": "int64",
+            "type": "integer"
+          },
+          "deviceId": {
+            "description": "The device that sent it",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the first of its files is deleted",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previews": {
+            "description": "Up to four files of it that have a thumbnail",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recipientId": {
+            "description": "The computer or phone that the files are for. Absent when they are for every device",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "The size of the files that the hub has",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceId",
+          "count",
+          "arrived",
+          "delivered",
+          "sizeBytes",
+          "createdAt",
+          "arrivedAt",
+          "previews"
         ],
         "type": "object"
       },
@@ -1388,6 +1563,40 @@
         "required": [
           "capability",
           "source"
+        ],
+        "type": "object"
+      },
+      "GroupMembership": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How many files the group has when it is complete. The same for every file of the group",
+            "format": "int32",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "folder": {
+            "description": "Where the file is inside the group: names split by a slash. Absent at the top",
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "key": {
+            "description": "Made up by the client for one group. All files with the same key, sent by the same device, are in one group",
+            "pattern": "^[0-9A-Za-z_-]{8,64}$",
+            "type": "string"
+          },
+          "name": {
+            "description": "The same for every file of the group",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "count"
         ],
         "type": "object"
       },
@@ -1562,6 +1771,10 @@
       "IntroduceInputBody": {
         "additionalProperties": false,
         "properties": {
+          "group": {
+            "$ref": "#/components/schemas/GroupMembership",
+            "description": "The files that are sent together with this one. The computer puts them into one folder"
+          },
           "name": {
             "maxLength": 255,
             "minLength": 1,
@@ -2557,6 +2770,25 @@
         ],
         "type": "object"
       },
+      "PageFileEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageJob": {
         "additionalProperties": false,
         "properties": {
@@ -2639,6 +2871,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/NotificationRule"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageWaitingFile": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingFile"
             },
             "type": "array"
           },
@@ -3327,6 +3578,88 @@
           "receivedBytes",
           "maxChunkBytes",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "WaitingFile": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveredAt": {
+            "description": "When that device had it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryProblem": {
+            "description": "Why that device could not take it the last time. It tries again",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "folder": {
+            "description": "The folder of the file inside its group, its parts split by a slash",
+            "type": "string"
+          },
+          "groupCount": {
+            "description": "How many files the group has",
+            "format": "int32",
+            "type": "integer"
+          },
+          "groupId": {
+            "description": "The group that the file was sent in",
+            "format": "uuid",
+            "type": "string"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "hasThumbnail": {
+            "description": "Whether there is a small picture of it",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The computer or phone that the file is for. Absent when it is for every device",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Lowercase hex",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "viewType": {
+            "description": "The type with which the hub sends the file to look at it. Absent when it can only be downloaded",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "name",
+          "mediaType",
+          "sizeBytes",
+          "sha256",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -5338,6 +5671,244 @@
         ]
       }
     },
+    "/file-deletions": {
+      "post": {
+        "operationId": "delete-files",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionInputBody1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete several files and groups at once, all of them or none",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-entries": {
+      "get": {
+        "operationId": "list-file-entries",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Finds files by their name, and groups by their name and by the names of their files",
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "description": "Finds files by their name, and groups by their name and by the names of their files",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Newest or largest first. A cursor belongs to the order that it came from",
+            "explode": false,
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "default": "newest",
+              "description": "Newest or largest first. A cursor belongs to the order that it came from",
+              "enum": [
+                "newest",
+                "size"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageFileEntry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List files, and groups of files that were sent together as one entry each",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-groups/{groupId}": {
+      "delete": {
+        "operationId": "delete-file-group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a group with all its files. The hub refuses files that still come for it",
+        "tags": [
+          "files"
+        ]
+      },
+      "get": {
+        "operationId": "get-file-group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileGroup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the details of a group of files",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-groups/{groupId}/content": {
+      "get": {
+        "description": "The hub writes the zip while it sends it, without compression. A download that was interrupted cannot go on, it starts again. If a file disappears meanwhile, the answer ends before the announced length.",
+        "operationId": "get-file-group-content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The files in their folders"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Download a group of files as a zip",
+        "tags": [
+          "files"
+        ]
+      }
+    },
     "/file-space": {
       "get": {
         "operationId": "get-file-space",
@@ -5404,6 +5975,17 @@
             "name": "search",
             "schema": {
               "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the files of this group",
+            "explode": false,
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "description": "Only the files of this group",
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -6691,6 +7273,40 @@
         ]
       }
     },
+    "/notification-deletions": {
+      "post": {
+        "operationId": "delete-notifications",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete several mirrored notifications at once",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/notification-rules": {
       "get": {
         "operationId": "list-notification-rules",
@@ -7707,7 +8323,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PageFile"
+                  "$ref": "#/components/schemas/PageWaitingFile"
                 }
               }
             },

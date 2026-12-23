@@ -38,18 +38,6 @@ func (q *Queries) CreateNotificationRule(ctx context.Context, arg CreateNotifica
 	return i, err
 }
 
-const deleteNotification = `-- name: DeleteNotification :execrows
-DELETE FROM notifications WHERE id = $1
-`
-
-func (q *Queries) DeleteNotification(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteNotification, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteNotificationRule = `-- name: DeleteNotificationRule :execrows
 DELETE FROM notification_rules WHERE id = $1
 `
@@ -60,6 +48,30 @@ func (q *Queries) DeleteNotificationRule(ctx context.Context, id uuid.UUID) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteNotifications = `-- name: DeleteNotifications :many
+DELETE FROM notifications WHERE id = ANY($1::uuid[]) RETURNING id
+`
+
+func (q *Queries) DeleteNotifications(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, deleteNotifications, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const dismissNotifications = `-- name: DismissNotifications :many

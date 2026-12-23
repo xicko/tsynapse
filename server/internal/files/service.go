@@ -125,16 +125,11 @@ func (s *Service) findByText(ctx context.Context, text string) (store.File, erro
 }
 
 func (s *Service) remove(ctx context.Context, id uuid.UUID) error {
-	deleted, err := s.queries.DeleteFile(ctx, id)
-	if err != nil {
-		return fmt.Errorf("delete the file: %w", err)
-	}
-	if deleted == 0 {
+	removed, err := s.removeTogether(ctx, []uuid.UUID{id}, nil)
+	if err == nil && removed == 0 {
 		return errNoFile
 	}
-	s.removeContent(id)
-	s.publishDeleted(id)
-	return nil
+	return err
 }
 
 func (s *Service) removeContent(id uuid.UUID) {

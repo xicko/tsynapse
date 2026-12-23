@@ -182,8 +182,8 @@ WHERE notifications.id < sqlc.arg('before')
 ORDER BY notifications.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
--- name: DeleteNotification :execrows
-DELETE FROM notifications WHERE id = $1;
+-- name: DeleteNotifications :many
+DELETE FROM notifications WHERE id = ANY(sqlc.arg('ids')::uuid[]) RETURNING id;
 
 -- name: ExpireNotifications :execrows
 DELETE FROM notifications WHERE created_at < sqlc.arg('stored_before');

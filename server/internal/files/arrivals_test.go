@@ -63,6 +63,38 @@ func TestAFileThatWentStraightIsInTheHistory(t *testing.T) {
 	}
 }
 
+func TestTheHistoryCountsWhatCameOfAGroup(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	group := map[string]any{"key": "trip-0001", "name": "Trip", "count": 3}
+	upload := h.create(map[string]any{"name": "a", "sizeBytes": 0, "recipientId": computer, "group": group})
+	h.delivered(computer, upload.ID, "")
+	straight := contract(requestKey)
+	straight.SenderID, straight.Group = coretest.Caller.DeviceID, &nodelink.FileGroup{Key: "trip-0001", Name: "Trip", Count: 3}
+	if err := h.receivedDirectly(straight); err != nil {
+		t.Fatal(err)
+	}
+	foreign := contract("another-key")
+	foreign.Group = straight.Group
+	if err := h.receivedDirectly(foreign); err != nil {
+		t.Fatal(err)
+	}
+	listed := h.arrivals("").Items
+	if len(listed) != 3 {
+		t.Fatalf("the history has %+v", listed)
+	}
+	for index, arrived := range []int64{1, 2, 2} {
+		if got := listed[index].Group; got == nil || *got != (ArrivedGroup{Key: "trip-0001", Name: "Trip", Count: 3, Arrived: arrived}) {
+			t.Errorf("%s came in the group %+v, want %d of it", listed[index].Name, got, arrived)
+		}
+	}
+	unnamed := contract("third-one-key")
+	unnamed.Group = &nodelink.FileGroup{Key: "trip-0001"}
+	if err := h.receivedDirectly(unnamed); err == nil {
+		t.Error("a group without a name is taken")
+	}
+}
+
 func TestAFileThatWasDeliveredStaysInTheHistory(t *testing.T) {
 	t.Parallel()
 	h := newHarnessWithComputer(t)

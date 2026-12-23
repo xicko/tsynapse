@@ -340,6 +340,14 @@ type FileExpect struct {
 	SizeBytes  int64      `json:"sizeBytes"`
 	SHA256     string     `json:"sha256"`
 	Address    netip.Addr `json:"address"`
+	Group      *FileGroup `json:"group,omitempty"`
+	Folder     string     `json:"folder,omitempty"`
+}
+
+type FileGroup struct {
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Count int32  `json:"count"`
 }
 
 type FileExpected struct {
@@ -351,13 +359,15 @@ type FileExpected struct {
 }
 
 type WaitingFile struct {
-	FileID     string `json:"fileId"`
-	SenderID   string `json:"senderId"`
-	SenderName string `json:"senderName,omitempty"`
-	Key        string `json:"key,omitempty"`
-	Name       string `json:"name"`
-	SizeBytes  int64  `json:"sizeBytes"`
-	SHA256     string `json:"sha256"`
+	FileID     string     `json:"fileId"`
+	SenderID   string     `json:"senderId"`
+	SenderName string     `json:"senderName,omitempty"`
+	Key        string     `json:"key,omitempty"`
+	Name       string     `json:"name"`
+	SizeBytes  int64      `json:"sizeBytes"`
+	SHA256     string     `json:"sha256"`
+	Group      *FileGroup `json:"group,omitempty"`
+	Folder     string     `json:"folder,omitempty"`
 }
 
 type FilesAfter struct {
@@ -380,4 +390,6 @@ type FileReceived struct {
 	Name       string `json:"name"`
 	SizeBytes  int64  `json:"sizeBytes"`
 	SecondsAgo int64  `json:"secondsAgo,omitempty"`
+
+	Group *FileGroup `json:"group,omitempty"`
 }

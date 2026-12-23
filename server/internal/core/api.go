@@ -72,6 +72,22 @@ func DecodeCursor(cursor string) (uuid.UUID, error) {
 	return id, nil
 }
 
+func ParseIDs(location string, texts []string) ([]uuid.UUID, error) {
+	ids := make([]uuid.UUID, 0, len(texts))
+	for index, text := range texts {
+		id, err := uuid.Parse(text)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("validation failed", &huma.ErrorDetail{
+				Location: fmt.Sprintf("%s[%d]", location, index),
+				Message:  "must be an id",
+				Value:    text,
+			})
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
 func NewPage[Row, Item any](rows []Row, limit int, convert func(Row) Item, id func(Row) uuid.UUID) Page[Item] {
 	page := Page[Item]{Items: make([]Item, 0, min(len(rows), limit))}
 	for index, row := range rows {

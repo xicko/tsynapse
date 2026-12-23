@@ -184,6 +184,31 @@ func TestDeleteNotification(t *testing.T) {
 	coretest.WantStatus(t, api.Delete("/notifications/1").Code, http.StatusUnprocessableEntity)
 }
 
+func TestASelectionOfNotificationsIsDeletedAtOnce(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	kept := mirror(t, api, phone, map[string]any{"body": "kept"})
+	first := mirror(t, api, phone, map[string]any{"body": "first"})
+	second := mirror(t, api, phone, map[string]any{"body": "second"})
+
+	chosen := []string{first.NotificationID, second.NotificationID, uuid.NewString()}
+	coretest.WantStatus(t, api.Post("/notification-deletions", map[string]any{"notificationIds": append(chosen, "nothing")}).Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, api.Post("/notification-deletions", map[string]any{"notificationIds": []string{}}).Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, api.Post("/notification-deletions", map[string]any{"notificationIds": chosen}).Code, http.StatusNoContent)
+	if page := list(t, api, nil); len(page.Items) != 1 || page.Items[0].ID != kept.NotificationID {
+		t.Fatalf("listed %+v", page.Items)
+	}
+	taken := h.Push.Withdrawn()
+	slices.Sort(taken)
+	want := []string{pushKey(uuid.MustParse(first.NotificationID)), pushKey(uuid.MustParse(second.NotificationID))}
+	slices.Sort(want)
+	if !slices.Equal(taken, want) {
+		t.Fatalf("the phones forget %v, want %v", taken, want)
+	}
+	coretest.WantStatus(t, api.Post("/notification-deletions", map[string]any{"notificationIds": chosen}).Code, http.StatusNoContent)
+}
+
 func TestOldNotificationsAreDeleted(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

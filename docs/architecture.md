@@ -53,6 +53,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
 | `hubproof`                        | how a hub proves on a new server that it is the same hub                      |
 | `deadline`                        | sends a file and gives up when the other side takes nothing for too long      |
+| `filename`                        | makes a name or a folder that somebody else chose safe on every system         |
 | `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
 | `gathering`                       | joins what arrives together, so that one message can tell it                  |
@@ -338,6 +339,20 @@ File contents live on the hub's disk under `TSYN_FILES_DIR`; Postgres holds the 
 - **Space is taken back when it is needed.** When an upload does not fit, the hub discards uploads that stopped more than a day ago, the one that stopped first before the others, and only as many as it needs. If that would not be enough, it discards none. If it is still not enough, old backups make room, but never the last two good ones. `availableBytes` counts all this space as free, and `unfinishedBytes` says how much unfinished uploads hold.
 - **Cleanup** runs at start, then every minute for expired files and every hour for content without a row and rows without content. `TSYN_FILES_DIR/.tsynapse` names the database the directory belongs to. If it does not match, for example because a disk is not mounted, the hub logs an error, removes neither, and answers 503 to new uploads and chunks.
 - **After a disk change**, move `.tsynapse` together with the content. If the content is lost for good, delete the files in the app. The hub takes over an empty directory once no file or upload is left.
+
+### Files that are sent together
+
+A folder, and more than 3 files in one step, are one entry in every list: a **group**. It belongs to one sender and to one recipient or none. Its files have a `folder` inside it, and there are no groups in groups.
+
+- **The sender names a group, the hub makes it.** Every `POST /uploads` and `POST /upload-introductions` of the group carries the same `key`, `name` and `count`, and its own `folder`. The hub finds or creates the group by sender and key in the transaction that creates the upload, so there is no group without a file and no request that can be missing. The key of one sender never opens a group of another.
+- **`GET /file-entries`** lists files and groups together, newest first or largest first. A file of a group is only in its group there. `GET /files` still lists every file, for older apps, and only those of one group with `groupId`.
+- **`count` is what the group has and what still comes.** `arrived` is what the hub has now, and `delivered` what the recipient has. A file that was deleted counts in neither.
+- **A group ends with its last file.** The row stays for a week without being listed, so that a late file still finds it. Whoever deletes a group ends it: what is still on its way is refused with 410, so it does not come back piece by piece.
+- **`GET /file-groups/{groupId}/content`** is a zip without compression that is written while it is sent. The hub needs no room for it and holds 64 KiB of it at a time. The length is known before the first byte, because the hub writes the same zip without the contents first. So a browser shows how long it takes, and an answer that ends early, for example because a file was deleted, is an error for every client. It cannot go on where it stopped.
+- **Several things are deleted in one request** with `POST /file-deletions` and `POST /notification-deletions`, up to 500 at a time, in one transaction. What is already gone is passed over.
+- **One message for a group**, when its last file is there. If nothing came for 10 minutes and some are missing, the message says "38 of 40 files", and another one follows when the rest arrives. The hub counts in the row of the group, so a restart changes nothing.
+- **On a computer** the files land in a folder with the name of the group. The node writes down which folder that is, so all files of the group end there, also after a restart and when some came straight and some through the hub. A second group with the same name gets a number. A node from before groups puts all files into the one folder.
+- **`tsyn send`** sends a folder, or more than 3 files, as a group. The key of the group comes from its files, their sizes and times, so the same command goes on after an interruption, and a changed folder is sent as a new group.
 
 ### Transfers on Android
 

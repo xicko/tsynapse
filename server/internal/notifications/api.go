@@ -118,6 +118,12 @@ type PathInput struct {
 	NotificationID string `path:"notificationId" format:"uuid"`
 }
 
+type DeletionInput struct {
+	Body struct {
+		NotificationIDs []string `json:"notificationIds" minItems:"1" maxItems:"500" nullable:"false" format:"uuid" doc:"One that does not exist any more is passed over"`
+	}
+}
+
 type NotificationRule struct {
 	ID        string    `json:"id" format:"uuid"`
 	Kind      string    `json:"kind" enum:"app,text"`
@@ -145,6 +151,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-notification", http.MethodGet, "/notifications/{notificationId}", tag, "Read a mirrored notification", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)
+	huma.Register(api, core.Operation("delete-notifications", http.MethodPost, "/notification-deletions", tag, "Delete several mirrored notifications at once", http.StatusNoContent), s.deleteTogether)
 	huma.Register(api, core.Operation("list-notification-senders", http.MethodGet, "/notification-senders", tag, "List the devices that send their notifications, and whether they still can", http.StatusOK), s.listSenders)
 	huma.Register(api, core.Operation("list-notification-rules", http.MethodGet, "/notification-rules", tag, "List the block rules", http.StatusOK), s.listRules)
 	huma.Register(api, core.Operation("create-notification-rule", http.MethodPost, "/notification-rules", tag, "Block an app or a text", http.StatusCreated), s.createRule)

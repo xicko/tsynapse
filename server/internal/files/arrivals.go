@@ -33,20 +33,25 @@ func (s *Service) listArrivals(ctx context.Context, input *core.PageInput) (*cor
 	if err != nil {
 		return nil, fmt.Errorf("list the files that arrived: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, arrivalFrom, func(row store.FileArrival) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, arrivalFrom, func(row store.ListArrivalsRow) uuid.UUID { return row.FileArrival.ID })
 	return &core.Output[core.Page[FileArrival]]{Body: page}, nil
 }
 
-func arrivalFrom(row store.FileArrival) FileArrival {
-	return FileArrival{
-		ID:          row.ID.String(),
-		SenderID:    row.SenderID,
-		RecipientID: row.RecipientID,
-		Name:        row.Name,
-		SizeBytes:   row.SizeBytes,
-		Way:         row.Way,
-		ArrivedAt:   row.ArrivedAt,
+func arrivalFrom(row store.ListArrivalsRow) FileArrival {
+	stored := row.FileArrival
+	arrival := FileArrival{
+		ID:          stored.ID.String(),
+		SenderID:    stored.SenderID,
+		RecipientID: stored.RecipientID,
+		Name:        stored.Name,
+		SizeBytes:   stored.SizeBytes,
+		Way:         stored.Way,
+		ArrivedAt:   stored.ArrivedAt,
 	}
+	if stored.GroupKey != nil && stored.GroupName != nil && stored.GroupCount != nil {
+		arrival.Group = &ArrivedGroup{Key: *stored.GroupKey, Name: *stored.GroupName, Count: *stored.GroupCount, Arrived: row.ArrivedInGroup}
+	}
+	return arrival
 }
 
 func (s *Service) clearArrivals(ctx context.Context, _ *struct{}) (*core.Empty, error) {
@@ -73,7 +78,7 @@ func (s *Service) recordReceived(ctx context.Context, recipientID string, body j
 		return nodelink.Errorf(nodelink.CodeInvalid, "the report is not valid")
 	}
 	ago := min(max(time.Duration(received.SecondsAgo), 0), arrivalLifetime/time.Second) * time.Second
-	recorded, err := recordArrival(ctx, s.queries, store.RecordArrivalParams{
+	arrival := store.RecordArrivalParams{
 		RecipientID: recipientID,
 		SenderID:    received.SenderID,
 		TransferKey: received.Key,
@@ -81,7 +86,11 @@ func (s *Service) recordReceived(ctx context.Context, recipientID string, body j
 		SizeBytes:   received.SizeBytes,
 		Way:         wayDirect,
 		ArrivedAt:   s.dependencies.Now().Add(-ago),
-	})
+	}
+	if group := received.Group; group != nil {
+		arrival.GroupKey, arrival.GroupName, arrival.GroupCount = &group.Key, &group.Name, &group.Count
+	}
+	recorded, err := recordArrival(ctx, s.queries, arrival)
 	if err != nil {
 		return err
 	}
@@ -92,7 +101,11 @@ func (s *Service) recordReceived(ctx context.Context, recipientID string, body j
 }
 
 func isReceived(received nodelink.FileReceived) bool {
-	for text, longest := range map[string]int{received.SenderID: longestID, received.Key: longestID, received.Name: longestName} {
+	texts := map[string]int{received.SenderID: longestID, received.Key: longestID, received.Name: longestName}
+	if received.Group != nil {
+		texts[received.Group.Key], texts[received.Group.Name] = longestID, longestName
+	}
+	for text, longest := range texts {
 		if text == "" || len([]rune(text)) > longest || !storable(text) {
 			return false
 		}
@@ -125,7 +138,7 @@ func (s *Service) storeDelivery(ctx context.Context, report store.ReportDelivery
 			if file.DeliveredAt == nil {
 				continue
 			}
-			arrived, err = recordArrival(ctx, queries, store.RecordArrivalParams{
+			arrival := store.RecordArrivalParams{
 				RecipientID: report.RecipientID,
 				SenderID:    file.DeviceID,
 				TransferKey: transferKeyOf(file),
@@ -133,8 +146,15 @@ func (s *Service) storeDelivery(ctx context.Context, report store.ReportDelivery
 				SizeBytes:   file.SizeBytes,
 				Way:         wayHub,
 				ArrivedAt:   report.Now,
-			})
+			}
+			groups, err := groupNames(ctx, queries, []store.File{file})
 			if err != nil {
+				return err
+			}
+			for _, group := range groups {
+				arrival.GroupKey, arrival.GroupName, arrival.GroupCount = &group.Key, &group.Name, &group.ExpectedCount
+			}
+			if arrived, err = recordArrival(ctx, queries, arrival); err != nil {
 				return err
 			}
 		}

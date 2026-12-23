@@ -67,6 +67,10 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.
 	if err != nil {
 		return nodelink.WaitingFiles{}, err
 	}
+	groups, err := groupNames(ctx, s.queries, rows)
+	if err != nil {
+		return nodelink.WaitingFiles{}, err
+	}
 	names := s.senderNames(ctx, rows)
 	waiting := nodelink.WaitingFiles{Items: make([]nodelink.WaitingFile, 0, len(rows)), More: len(rows) == waitingLimit}
 	for _, row := range rows {
@@ -80,6 +84,11 @@ func (s *Service) waitingFor(ctx context.Context, recipientID string, body json.
 		}
 		if row.IdempotencyKey != nil {
 			file.Key = *row.IdempotencyKey
+		}
+		if row.GroupID != nil {
+			group := groups[*row.GroupID]
+			file.Group = &nodelink.FileGroup{Key: group.Key, Name: group.Name, Count: group.ExpectedCount}
+			file.Folder = row.Folder
 		}
 		waiting.Items = append(waiting.Items, file)
 	}

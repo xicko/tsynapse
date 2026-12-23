@@ -48,8 +48,8 @@ func (c *clock) advance(duration time.Duration) {
 }
 
 type publication struct {
-	kind   events.Type
-	fileID string
+	kind events.Type
+	id   string
 }
 
 type recorder struct {
@@ -60,16 +60,22 @@ type recorder struct {
 func (r *recorder) Publish(kind events.Type, data any) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
-	file, _ := data.(events.FileData)
-	r.seen = append(r.seen, publication{kind: kind, fileID: file.FileID})
+	id := ""
+	switch about := data.(type) {
+	case events.FileData:
+		id = about.FileID
+	case events.FileGroupData:
+		id = about.GroupID
+	}
+	r.seen = append(r.seen, publication{kind: kind, id: id})
 }
 
-func (r *recorder) count(kind events.Type, fileID string) int {
+func (r *recorder) count(kind events.Type, id string) int {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 	total := 0
 	for _, publication := range r.seen {
-		if publication.kind == kind && publication.fileID == fileID {
+		if publication.kind == kind && publication.id == id {
 			total++
 		}
 	}
@@ -175,6 +181,15 @@ func (h *harness) get(path string) answer {
 func (h *harness) remove(path string) answer {
 	h.t.Helper()
 	return h.call(http.MethodDelete, path, nil, nil)
+}
+
+func (h *harness) post(path string, fields map[string]any) answer {
+	h.t.Helper()
+	encoded, err := json.Marshal(fields)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return h.call(http.MethodPost, path, map[string]string{"Content-Type": "application/json"}, bytes.NewReader(encoded))
 }
 
 func (h *harness) propose(fields map[string]any) answer {

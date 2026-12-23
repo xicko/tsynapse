@@ -25,6 +25,7 @@ type description struct {
 	keepSeconds    *int64
 	idempotencyKey *string
 	recipientID    *string
+	group          *GroupMembership
 }
 
 func (s *Service) begin(ctx context.Context, caller identity.Caller, described description) (store.File, error) {
@@ -55,7 +56,7 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 		parameters.CompletedAt = &now
 		parameters.ExpiresAt = keptUntil(now, described.keepSeconds, described.recipientID, described.expiresAt)
 	}
-	upload, err := s.admitOnce(ctx, parameters)
+	upload, err := s.admitOnce(ctx, parameters, described.group)
 	if err != nil {
 		return store.File{}, err
 	}
@@ -65,11 +66,11 @@ func (s *Service) begin(ctx context.Context, caller identity.Caller, described d
 	return upload, nil
 }
 
-func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
+func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadParams, group *GroupMembership) (store.File, error) {
 	s.admission.Lock()
 	defer s.admission.Unlock()
 	if parameters.IdempotencyKey == nil {
-		return s.admit(ctx, parameters)
+		return s.admit(ctx, parameters, group)
 	}
 	upload, err := s.queries.GetRepeatedUpload(ctx, store.GetRepeatedUploadParams{
 		DeviceID:       parameters.DeviceID,
@@ -78,7 +79,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 		Now:            parameters.Now,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return s.admit(ctx, parameters)
+		return s.admit(ctx, parameters, group)
 	}
 	if err != nil {
 		return store.File{}, fmt.Errorf("look for an upload with the same idempotency key: %w", err)
@@ -90,7 +91,7 @@ func (s *Service) admitOnce(ctx context.Context, parameters store.CreateUploadPa
 	return upload, nil
 }
 
-func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams) (store.File, error) {
+func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams, group *GroupMembership) (store.File, error) {
 	unfinished, err := s.unfinished(ctx)
 	if err != nil {
 		return store.File{}, err
@@ -113,9 +114,12 @@ func (s *Service) admit(ctx context.Context, parameters store.CreateUploadParams
 	if err := createContent(root, parameters.ID); err != nil {
 		return store.File{}, err
 	}
-	upload, err := s.queries.CreateUpload(ctx, parameters)
+	upload, err := s.createInGroup(ctx, parameters, group)
 	if err != nil {
-		return store.File{}, errors.Join(fmt.Errorf("store the upload: %w", err), removeContent(root, parameters.ID))
+		if problem := removeContent(root, parameters.ID); problem != nil {
+			s.dependencies.Logger.Error("leave content for the next cleanup", "file", parameters.ID, "error", problem)
+		}
+		return store.File{}, err
 	}
 	return upload, nil
 }
@@ -160,6 +164,10 @@ func (s *Service) announce(ctx context.Context, sender identity.Caller, file sto
 	s.dependencies.Events.Publish(events.FileCreated, events.FileData{FileID: file.ID.String()})
 	if file.RecipientID != nil {
 		s.nudge(ctx, *file.RecipientID)
+		return
+	}
+	if file.GroupID != nil {
+		s.tellIfComplete(ctx, *file.GroupID)
 		return
 	}
 	s.tellAbout(ctx, sender, file)

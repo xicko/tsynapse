@@ -30,8 +30,39 @@ type File struct {
 	DeliveredAt     *time.Time `json:"deliveredAt,omitempty" doc:"When that device had it"`
 	DeliveryProblem *string    `json:"deliveryProblem,omitempty" doc:"Why that device could not take it the last time. It tries again"`
 
+	GroupID *string `json:"groupId,omitempty" format:"uuid" doc:"The group that the file was sent in"`
+	Folder  string  `json:"folder,omitempty" doc:"The folder of the file inside its group, its parts split by a slash"`
+
 	ViewType     string `json:"viewType,omitempty" doc:"The type with which the hub sends the file to look at it. Absent when it can only be downloaded"`
 	HasThumbnail bool   `json:"hasThumbnail,omitempty" doc:"Whether there is a small picture of it"`
+}
+
+type WaitingFile struct {
+	File
+	GroupName  string `json:"groupName,omitempty"`
+	GroupCount int32  `json:"groupCount,omitempty" doc:"How many files the group has"`
+}
+
+type FileGroup struct {
+	ID          string     `json:"id" format:"uuid"`
+	Name        string     `json:"name"`
+	DeviceID    string     `json:"deviceId" doc:"The device that sent it"`
+	RecipientID *string    `json:"recipientId,omitempty" doc:"The computer or phone that the files are for. Absent when they are for every device"`
+	Count       int64      `json:"count" doc:"How many files it has, with those that are still on their way to the hub"`
+	Arrived     int64      `json:"arrived" doc:"How many of them the hub has"`
+	Delivered   int64      `json:"delivered" doc:"How many of them the recipient has"`
+	SizeBytes   int64      `json:"sizeBytes" doc:"The size of the files that the hub has"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	ArrivedAt   time.Time  `json:"arrivedAt" doc:"When the last of the files that the hub has arrived there"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the first of its files is deleted"`
+	Previews    []string   `json:"previews" nullable:"false" doc:"Up to four files of it that have a thumbnail"`
+}
+
+type GroupMembership struct {
+	Key    string `json:"key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one group. All files with the same key, sent by the same device, are in one group"`
+	Name   string `json:"name" minLength:"1" maxLength:"255" doc:"The same for every file of the group"`
+	Count  int32  `json:"count" minimum:"1" maximum:"500" doc:"How many files the group has when it is complete. The same for every file of the group"`
+	Folder string `json:"folder,omitempty" maxLength:"1024" doc:"Where the file is inside the group: names split by a slash. Absent at the top"`
 }
 
 type Upload struct {
@@ -60,11 +91,21 @@ type FileArrival struct {
 	SizeBytes   int64     `json:"sizeBytes"`
 	Way         string    `json:"way" enum:"direct,hub" doc:"Whether the file went straight to the computer or through the hub"`
 	ArrivedAt   time.Time `json:"arrivedAt"`
+
+	Group *ArrivedGroup `json:"group,omitempty" doc:"The group that the file was sent in"`
+}
+
+type ArrivedGroup struct {
+	Key     string `json:"key" doc:"The same for all files of the sender in one group"`
+	Name    string `json:"name"`
+	Count   int32  `json:"count" doc:"How many files the group has"`
+	Arrived int64  `json:"arrived" doc:"How many of them this device received"`
 }
 
 type ListInput struct {
 	core.PageInput
-	Search string `query:"search" maxLength:"200"`
+	Search  string `query:"search" maxLength:"200"`
+	GroupID string `query:"groupId" format:"uuid" doc:"Only the files of this group"`
 }
 
 type PathInput struct {
@@ -88,6 +129,8 @@ type CreateUploadInput struct {
 		ExpiresAt   *time.Time `json:"expiresAt,omitempty" doc:"When the file is deleted, finished or not"`
 		RecipientID string     `json:"recipientId,omitempty" maxLength:"255" doc:"The device that takes the file from the hub as soon as it can: a computer with the capability files, or a phone whose facts say receivesFiles"`
 		KeepSeconds int64      `json:"keepSeconds,omitempty" minimum:"1" maximum:"315360000" doc:"How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt"`
+
+		Group *GroupMembership `json:"group,omitempty" doc:"The files that are sent together with this one"`
 	}
 }
 
@@ -102,6 +145,8 @@ type IntroduceInput struct {
 		Name        string `json:"name" minLength:"1" maxLength:"255"`
 		SizeBytes   int64  `json:"sizeBytes" minimum:"1" maximum:"68719476736"`
 		SHA256      string `json:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
+
+		Group *GroupMembership `json:"group,omitempty" doc:"The files that are sent together with this one. The computer puts them into one folder"`
 	}
 }
 
@@ -161,6 +206,11 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, viewOperation(), s.getFileView)
 	huma.Register(api, thumbnailOperation(), s.getThumbnail)
 	huma.Register(api, newThumbnailOperation(), s.putThumbnail)
+	huma.Register(api, core.Operation("list-file-entries", http.MethodGet, "/file-entries", tag, "List files, and groups of files that were sent together as one entry each", http.StatusOK), s.listFileEntries)
+	huma.Register(api, core.Operation("get-file-group", http.MethodGet, "/file-groups/{groupId}", tag, "Read the details of a group of files", http.StatusOK), s.getFileGroup)
+	huma.Register(api, core.Operation("delete-file-group", http.MethodDelete, "/file-groups/{groupId}", tag, "Delete a group with all its files. The hub refuses files that still come for it", http.StatusNoContent), s.deleteFileGroup)
+	huma.Register(api, zipOperation(), s.getFileGroupContent)
+	huma.Register(api, core.Operation("delete-files", http.MethodPost, "/file-deletions", tag, "Delete several files and groups at once, all of them or none", http.StatusNoContent), s.deleteTogether)
 	huma.Register(api, core.Operation("get-file-space", http.MethodGet, "/file-space", tag, "Read how much space is left", http.StatusOK), s.getFileSpace)
 	huma.Register(api, core.Operation("list-waiting-files", http.MethodGet, "/waiting-files", tag, "List the files that wait for the calling device, oldest first", http.StatusOK), s.listWaitingFiles)
 	huma.Register(api, core.Operation("report-delivery", http.MethodPut, "/files/{fileId}/delivery", tag, "Report that the calling device has a file that is for it, or why it could not take it", http.StatusNoContent), s.putDelivery)
@@ -178,6 +228,15 @@ func contentOperation() huma.Operation {
 	operation.Responses = map[string]*huma.Response{
 		"200": binaryResponse("The whole file"),
 		"206": binaryResponse("The requested range"),
+	}
+	return operation
+}
+
+func zipOperation() huma.Operation {
+	operation := core.Operation("get-file-group-content", http.MethodGet, "/file-groups/{groupId}/content", tag, "Download a group of files as a zip", http.StatusOK)
+	operation.Description = "The hub writes the zip while it sends it, without compression. A download that was interrupted cannot go on, it starts again. If a file disappears meanwhile, the answer ends before the announced length."
+	operation.Responses = map[string]*huma.Response{
+		"200": {Description: "The files in their folders", Content: binaryContent(zipType)},
 	}
 	return operation
 }

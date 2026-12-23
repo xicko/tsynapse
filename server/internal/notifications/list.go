@@ -106,16 +106,37 @@ func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, er
 	if err != nil {
 		return nil, huma.Error404NotFound("the notification does not exist")
 	}
-	deleted, err := s.queries.DeleteNotification(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("delete a notification: %w", err)
-	}
-	if deleted == 0 {
+	deleted, err := s.deleteAll(ctx, []uuid.UUID{id})
+	if err == nil && deleted == 0 {
 		return nil, huma.Error404NotFound("the notification does not exist")
 	}
-	s.events.Publish(events.NotificationDeleted, events.NotificationData{NotificationID: id.String()})
-	s.push.Withdraw(pushKey(id))
-	return nil, nil
+	return nil, err
+}
+
+func (s *Service) deleteTogether(ctx context.Context, input *DeletionInput) (*core.Empty, error) {
+	ids, err := core.ParseIDs("body.notificationIds", input.Body.NotificationIDs)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.deleteAll(ctx, ids)
+	return nil, err
+}
+
+func (s *Service) deleteAll(ctx context.Context, ids []uuid.UUID) (int, error) {
+	deleted, err := s.queries.DeleteNotifications(ctx, ids)
+	if err != nil {
+		return 0, fmt.Errorf("delete notifications: %w", err)
+	}
+	if len(deleted) == 0 {
+		return 0, nil
+	}
+	keys := make([]string, 0, len(deleted))
+	for _, id := range deleted {
+		s.events.Publish(events.NotificationDeleted, events.NotificationData{NotificationID: id.String()})
+		keys = append(keys, pushKey(id))
+	}
+	s.push.Withdraw(keys...)
+	return len(deleted), nil
 }
 
 func optionalTime(value time.Time) *time.Time {

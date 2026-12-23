@@ -131,7 +131,11 @@ func (p keptPlace) damage(t *testing.T, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content[len(content)/2] ^= 0x20
+	place := len(content) / 2
+	for content[place] == 0 {
+		place++
+	}
+	content[place] ^= 0x20
 	if err := os.WriteFile(path, content, entryMode); err != nil {
 		t.Fatal(err)
 	}

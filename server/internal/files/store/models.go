@@ -31,6 +31,8 @@ type File struct {
 	WarnedAt        *time.Time
 	ViewType        *string
 	HasThumbnail    *bool
+	GroupID         *uuid.UUID
+	Folder          string
 }
 
 type FileArrival struct {
@@ -42,4 +44,21 @@ type FileArrival struct {
 	SizeBytes   int64
 	Way         string
 	ArrivedAt   time.Time
+	GroupKey    *string
+	GroupName   *string
+	GroupCount  *int32
+}
+
+type FileGroup struct {
+	ID            uuid.UUID
+	DeviceID      string
+	RecipientID   *string
+	Key           string
+	Name          string
+	ExpectedCount int32
+	ArrivedCount  int32
+	ToldCount     int32
+	ArrivedAt     *time.Time
+	CreatedAt     time.Time
+	DeletedAt     *time.Time
 }

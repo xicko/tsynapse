@@ -18,6 +18,8 @@ const (
 	FileCreated           Type = "file.created"
 	FileUpdated           Type = "file.updated"
 	FileDeleted           Type = "file.deleted"
+	FileGroupUpdated      Type = "file.group.updated"
+	FileGroupDeleted      Type = "file.group.deleted"
 	FileArrived           Type = "file.arrived"
 	FileArrivalsCleared   Type = "file.arrivals.cleared"
 	AgentSessionUpdated   Type = "agent.session.updated"
@@ -47,6 +49,10 @@ type NoteData struct {
 
 type JobData struct {
 	JobID string `json:"jobId"`
+}
+
+type FileGroupData struct {
+	GroupID string `json:"groupId"`
 }
 
 type FileData struct {

@@ -11,21 +11,35 @@ import (
 
 const pieceSize = 64 << 10
 
-func Send(ctx context.Context, response huma.Context, source io.Reader, length int64, idle time.Duration) error {
-	writer := response.BodyWriter()
-	limit := func(time.Time) error { return nil }
-	if connection, isConnection := writer.(http.ResponseWriter); isConnection {
-		limit = http.NewResponseController(connection).SetWriteDeadline
+type patientWriter struct {
+	ctx    context.Context
+	target io.Writer
+	limit  func(time.Time) error
+	idle   time.Duration
+}
+
+func NewWriter(ctx context.Context, response huma.Context, idle time.Duration) (writer io.Writer, release func() bool) {
+	made := &patientWriter{ctx: ctx, target: response.BodyWriter(), limit: func(time.Time) error { return nil }, idle: idle}
+	if connection, isConnection := made.target.(http.ResponseWriter); isConnection {
+		made.limit = http.NewResponseController(connection).SetWriteDeadline
 	}
-	release := WhenDone(ctx, func() { _ = limit(Past) })
+	return made, WhenDone(ctx, func() { _ = made.limit(Past) })
+}
+
+func (w *patientWriter) Write(piece []byte) (int, error) {
+	_ = w.limit(time.Now().Add(w.idle))
+	if w.ctx.Err() != nil {
+		return 0, context.Cause(w.ctx)
+	}
+	return w.target.Write(piece)
+}
+
+func Send(ctx context.Context, response huma.Context, source io.Reader, length int64, idle time.Duration) error {
+	writer, release := NewWriter(ctx, response, idle)
 	defer release()
 	buffer := make([]byte, min(length, pieceSize))
 	for remaining := length; remaining > 0; {
 		count, ended := io.ReadFull(source, buffer[:min(remaining, pieceSize)])
-		_ = limit(time.Now().Add(idle))
-		if ctx.Err() != nil {
-			return context.Cause(ctx)
-		}
 		if _, err := writer.Write(buffer[:count]); err != nil {
 			return err
 		}

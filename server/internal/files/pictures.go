@@ -11,6 +11,8 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"maps"
+	"slices"
 
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
@@ -37,6 +39,8 @@ var pictureFormats = map[string]pictureFormat{
 	"image/png":  {measure: png.DecodeConfig, decode: png.Decode},
 	"image/webp": {measure: webp.DecodeConfig, decode: webp.Decode},
 }
+
+var drawnTypes = slices.Collect(maps.Keys(pictureFormats))
 
 func shrink(content io.ReaderAt, size int64, format pictureFormat) ([]byte, error) {
 	whole := func() io.Reader { return io.NewSectionReader(content, 0, size) }

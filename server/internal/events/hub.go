@@ -20,7 +20,7 @@ type Publisher interface {
 	Publish(eventType Type, data any)
 }
 
-const subscriberBuffer = 64
+const subscriberBuffer = 1024
 
 type Subscription struct {
 	messages chan []byte

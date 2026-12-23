@@ -4,6 +4,7 @@ WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
   AND id < sqlc.arg('before')
   AND strpos(lower(name), lower(sqlc.arg('search')::text)) > 0
+  AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -29,11 +30,11 @@ ORDER BY id DESC
 LIMIT 1;
 
 -- name: CreateUpload :one
-INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, group_id, folder, completed_at, created_at, updated_at)
 VALUES (
     sqlc.arg('id'), sqlc.arg('device_id'), sqlc.narg('recipient_id'), sqlc.arg('name'), sqlc.arg('media_type'), sqlc.arg('size_bytes'),
     sqlc.arg('sha256'), sqlc.narg('expires_at'), sqlc.narg('keep_seconds'), sqlc.narg('idempotency_key'),
-    sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
+    sqlc.narg('group_id'), sqlc.arg('folder'), sqlc.narg('completed_at'), sqlc.arg('now'), sqlc.arg('now')
 )
 RETURNING *;
 
@@ -114,17 +115,24 @@ WHERE id = sqlc.arg('id')
 RETURNING *;
 
 -- name: RecordArrival :execrows
-INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at)
+INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at, group_key, group_name, group_count)
 VALUES (
     sqlc.arg('id'), sqlc.arg('recipient_id'), sqlc.arg('sender_id'), sqlc.arg('transfer_key'),
-    sqlc.arg('name'), sqlc.arg('size_bytes'), sqlc.arg('way'), sqlc.arg('arrived_at')
+    sqlc.arg('name'), sqlc.arg('size_bytes'), sqlc.arg('way'), sqlc.arg('arrived_at'),
+    sqlc.narg('group_key'), sqlc.narg('group_name'), sqlc.narg('group_count')
 )
 ON CONFLICT (recipient_id, sender_id, transfer_key) DO NOTHING;
 
 -- name: ListArrivals :many
-SELECT * FROM file_arrivals
-WHERE id < sqlc.arg('before')
-ORDER BY id DESC
+SELECT sqlc.embed(file_arrivals), (
+    SELECT count(*) FROM file_arrivals AS others
+    WHERE others.recipient_id = file_arrivals.recipient_id
+      AND others.sender_id = file_arrivals.sender_id
+      AND others.group_key = file_arrivals.group_key
+)::bigint AS arrived_in_group
+FROM file_arrivals
+WHERE file_arrivals.id < sqlc.arg('before')
+ORDER BY file_arrivals.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: DeleteArrivals :execrows
@@ -133,8 +141,14 @@ DELETE FROM file_arrivals WHERE arrived_at <= sqlc.arg('arrived_before')::timest
 -- name: DiscardUpload :execrows
 DELETE FROM files WHERE id = $1 AND completed_at IS NULL;
 
--- name: DeleteFile :execrows
-DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL;
+-- name: DeleteFiles :many
+DELETE FROM files
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+  AND completed_at IS NOT NULL
+RETURNING *;
+
+-- name: DeleteFilesOfGroups :many
+DELETE FROM files WHERE group_id = ANY(sqlc.arg('group_ids')::uuid[]) RETURNING *;
 
 -- name: ExtendWaiting :execrows
 UPDATE files
@@ -221,3 +235,135 @@ SELECT id FROM file_store;
 
 -- name: SetFileStoreID :exec
 UPDATE file_store SET id = $1;
+
+-- name: JoinGroup :one
+INSERT INTO file_groups (id, device_id, recipient_id, key, name, expected_count, created_at)
+VALUES (
+    sqlc.arg('id'), sqlc.arg('device_id'), sqlc.narg('recipient_id'), sqlc.arg('key'),
+    sqlc.arg('name'), sqlc.arg('expected_count'), sqlc.arg('created_at')
+)
+ON CONFLICT (device_id, key) DO UPDATE SET key = excluded.key
+RETURNING *;
+
+-- name: ArriveInGroup :exec
+UPDATE file_groups
+SET arrived_count = arrived_count + 1,
+    arrived_at = sqlc.arg('now')::timestamptz
+WHERE id = sqlc.arg('id');
+
+-- name: TellCompleteGroup :many
+UPDATE file_groups SET told_count = arrived_count
+WHERE id = sqlc.arg('id')
+  AND arrived_count >= expected_count
+  AND told_count < expected_count
+RETURNING *;
+
+-- name: TellSettledGroups :many
+UPDATE file_groups SET told_count = arrived_count
+WHERE told_count = 0
+  AND recipient_id IS NULL
+  AND deleted_at IS NULL
+  AND arrived_at <= sqlc.arg('settled_before')::timestamptz
+RETURNING *;
+
+-- name: CloseGroups :many
+UPDATE file_groups SET deleted_at = sqlc.arg('now')::timestamptz
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+  AND deleted_at IS NULL
+RETURNING id;
+
+-- name: ForgetEmptyGroups :exec
+DELETE FROM file_groups
+WHERE file_groups.created_at < sqlc.arg('created_before')
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.group_id = file_groups.id);
+
+-- name: ListGroupFiles :many
+SELECT * FROM files
+WHERE group_id = sqlc.arg('group_id')::uuid
+  AND completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > sqlc.arg('now')::timestamptz)
+ORDER BY folder, name, id;
+
+-- name: SummarizeGroups :many
+SELECT file_groups.id, file_groups.device_id, file_groups.recipient_id, file_groups.name, file_groups.created_at,
+    greatest(file_groups.expected_count - file_groups.arrived_count, 0)::bigint AS missing,
+    count(*)::bigint AS arrived,
+    count(files.delivered_at)::bigint AS delivered,
+    sum(files.size_bytes)::bigint AS size_bytes,
+    max(files.completed_at)::timestamptz AS last_arrived_at,
+    (
+        SELECT expiring.expires_at FROM files AS expiring
+        WHERE expiring.group_id = file_groups.id
+          AND expiring.completed_at IS NOT NULL
+          AND expiring.expires_at > sqlc.arg('now')::timestamptz
+        ORDER BY expiring.expires_at
+        LIMIT 1
+    ) AS expires_at,
+    ((array_agg(files.id ORDER BY files.id) FILTER (
+        WHERE coalesce(files.has_thumbnail, files.view_type = ANY(sqlc.arg('drawn_types')::text[]))
+    ))[1:4])::uuid[] AS previews
+FROM file_groups
+JOIN files ON files.group_id = file_groups.id
+WHERE file_groups.id = ANY(sqlc.arg('ids')::uuid[])
+  AND files.completed_at IS NOT NULL
+  AND (files.expires_at IS NULL OR files.expires_at > sqlc.arg('now')::timestamptz)
+GROUP BY file_groups.id;
+
+-- name: ListNewestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, strpos(lower(files.name), lower(sqlc.arg('search')::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > sqlc.arg('now')::timestamptz)
+), entries AS (
+    (
+        SELECT present.id, false AS is_group FROM present
+        WHERE present.group_id IS NULL
+          AND present.id < sqlc.arg('before')::uuid
+          AND present.is_found
+        ORDER BY present.id DESC
+        LIMIT sqlc.arg('row_limit')::bigint
+    )
+    UNION ALL
+    (
+        SELECT file_groups.id, true AS is_group FROM file_groups
+        WHERE file_groups.id < sqlc.arg('before')::uuid
+          AND EXISTS (
+              SELECT 1 FROM present
+              WHERE present.group_id = file_groups.id
+                AND (present.is_found OR strpos(lower(file_groups.name), lower(sqlc.arg('search')::text)) > 0)
+          )
+        ORDER BY file_groups.id DESC
+        LIMIT sqlc.arg('row_limit')::bigint
+    )
+)
+SELECT entries.id, entries.is_group::boolean AS is_group FROM entries
+ORDER BY entries.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListLargestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, files.size_bytes, strpos(lower(files.name), lower(sqlc.arg('search')::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > sqlc.arg('now')::timestamptz)
+), entries AS (
+    SELECT present.id, false AS is_group, present.size_bytes FROM present
+    WHERE present.group_id IS NULL AND present.is_found
+    UNION ALL
+    SELECT file_groups.id, true AS is_group, sum(present.size_bytes)::bigint AS size_bytes FROM file_groups
+    JOIN present ON present.group_id = file_groups.id
+    GROUP BY file_groups.id
+    HAVING bool_or(present.is_found) OR strpos(lower(file_groups.name), lower(sqlc.arg('search')::text)) > 0
+)
+SELECT entries.id, entries.is_group::boolean AS is_group, entries.size_bytes::bigint AS size_bytes FROM entries
+WHERE entries.size_bytes < sqlc.arg('smaller_than')::bigint
+   OR (entries.size_bytes = sqlc.arg('smaller_than')::bigint AND entries.id < sqlc.arg('before')::uuid)
+ORDER BY entries.size_bytes DESC, entries.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListFilesByID :many
+SELECT * FROM files WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListGroupNames :many
+SELECT id, key, name, expected_count FROM file_groups WHERE id = ANY(sqlc.arg('ids')::uuid[]);

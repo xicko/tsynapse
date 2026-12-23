@@ -640,6 +640,78 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/file-deletions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Delete several files and groups at once, all of them or none */
+    readonly post: operations['delete-files'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/file-entries': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List files, and groups of files that were sent together as one entry each */
+    readonly get: operations['list-file-entries'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/file-groups/{groupId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the details of a group of files */
+    readonly get: operations['get-file-group'];
+    readonly put?: never;
+    readonly post?: never;
+    /** Delete a group with all its files. The hub refuses files that still come for it */
+    readonly delete: operations['delete-file-group'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/file-groups/{groupId}/content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Download a group of files as a zip
+     * @description The hub writes the zip while it sends it, without compression. A download that was interrupted cannot go on, it starts again. If a file disappears meanwhile, the answer ends before the announced length.
+     */
+    readonly get: operations['get-file-group-content'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-space': {
     readonly parameters: {
       readonly query?: never;
@@ -1006,6 +1078,23 @@ export interface paths {
     readonly post?: never;
     /** Delete a note */
     readonly delete: operations['delete-note'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/notification-deletions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Delete several mirrored notifications at once */
+    readonly post: operations['delete-notifications'];
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -1423,6 +1512,21 @@ export interface components {
       readonly nodeId: string;
       readonly provider: string;
     };
+    readonly ArrivedGroup: {
+      /**
+       * Format: int64
+       * @description How many of them this device received
+       */
+      readonly arrived: number;
+      /**
+       * Format: int32
+       * @description How many files the group has
+       */
+      readonly count: number;
+      /** @description The same for all files of the sender in one group */
+      readonly key: string;
+      readonly name: string;
+    };
     readonly AuditEntry: {
       readonly action: string;
       readonly actorLogin: string;
@@ -1544,6 +1648,8 @@ export interface components {
        * @description When the file is deleted, finished or not
        */
       readonly expiresAt?: string;
+      /** @description The files that are sent together with this one */
+      readonly group?: components['schemas']['GroupMembership'];
       /**
        * Format: int64
        * @description How long the finished file is kept, counted from its last byte. With a recipient the time starts when that device has the file, and until then the file is kept for at least undeliveredSeconds. Not together with expiresAt
@@ -1571,6 +1677,16 @@ export interface components {
       /** @enum {string} */
       readonly decision: 'allow' | 'deny';
       readonly reason?: string;
+    };
+    readonly DeletionInputBody: {
+      /** @description One that does not exist any more is passed over */
+      readonly notificationIds: readonly string[];
+    };
+    readonly DeletionInputBody1: {
+      /** @description One that does not exist any more is passed over */
+      readonly fileIds?: readonly string[];
+      /** @description Groups to delete with all their files */
+      readonly groupIds?: readonly string[];
     };
     readonly Device: {
       readonly addresses: readonly string[];
@@ -1712,6 +1828,13 @@ export interface components {
       readonly deviceId: string;
       /** Format: date-time */
       readonly expiresAt?: string;
+      /** @description The folder of the file inside its group, its parts split by a slash */
+      readonly folder?: string;
+      /**
+       * Format: uuid
+       * @description The group that the file was sent in
+       */
+      readonly groupId?: string;
       /** @description Whether there is a small picture of it */
       readonly hasThumbnail?: boolean;
       /** Format: uuid */
@@ -1730,6 +1853,8 @@ export interface components {
     readonly FileArrival: {
       /** Format: date-time */
       readonly arrivedAt: string;
+      /** @description The group that the file was sent in */
+      readonly group?: components['schemas']['ArrivedGroup'];
       /** Format: uuid */
       readonly id: string;
       /** @description The name that the sender gave the file */
@@ -1744,6 +1869,53 @@ export interface components {
        * @enum {string}
        */
       readonly way: 'direct' | 'hub';
+    };
+    readonly FileEntry: {
+      readonly file?: components['schemas']['File'];
+      readonly group?: components['schemas']['FileGroup'];
+    };
+    readonly FileGroup: {
+      /**
+       * Format: int64
+       * @description How many of them the hub has
+       */
+      readonly arrived: number;
+      /**
+       * Format: date-time
+       * @description When the last of the files that the hub has arrived there
+       */
+      readonly arrivedAt: string;
+      /**
+       * Format: int64
+       * @description How many files it has, with those that are still on their way to the hub
+       */
+      readonly count: number;
+      /** Format: date-time */
+      readonly createdAt: string;
+      /**
+       * Format: int64
+       * @description How many of them the recipient has
+       */
+      readonly delivered: number;
+      /** @description The device that sent it */
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When the first of its files is deleted
+       */
+      readonly expiresAt?: string;
+      /** Format: uuid */
+      readonly id: string;
+      readonly name: string;
+      /** @description Up to four files of it that have a thumbnail */
+      readonly previews: readonly string[];
+      /** @description The computer or phone that the files are for. Absent when they are for every device */
+      readonly recipientId?: string;
+      /**
+       * Format: int64
+       * @description The size of the files that the hub has
+       */
+      readonly sizeBytes: number;
     };
     readonly FileSpace: {
       /**
@@ -1799,6 +1971,19 @@ export interface components {
        * @enum {string}
        */
       readonly source: 'setting' | 'app';
+    };
+    readonly GroupMembership: {
+      /**
+       * Format: int32
+       * @description How many files the group has when it is complete. The same for every file of the group
+       */
+      readonly count: number;
+      /** @description Where the file is inside the group: names split by a slash. Absent at the top */
+      readonly folder?: string;
+      /** @description Made up by the client for one group. All files with the same key, sent by the same device, are in one group */
+      readonly key: string;
+      /** @description The same for every file of the group */
+      readonly name: string;
     };
     readonly HubComputer: {
       readonly deviceId: string;
@@ -1863,6 +2048,8 @@ export interface components {
       readonly version: string;
     };
     readonly IntroduceInputBody: {
+      /** @description The files that are sent together with this one. The computer puts them into one folder */
+      readonly group?: components['schemas']['GroupMembership'];
       readonly name: string;
       /** @description The computer that shall receive the file */
       readonly recipientId: string;
@@ -2226,6 +2413,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageFileEntry: {
+      readonly items: readonly components['schemas']['FileEntry'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageJob: {
       readonly items: readonly components['schemas']['Job'][];
       /** @description Absent on the last page */
@@ -2248,6 +2440,11 @@ export interface components {
     };
     readonly PageNotificationRule: {
       readonly items: readonly components['schemas']['NotificationRule'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
+    readonly PageWaitingFile: {
+      readonly items: readonly components['schemas']['WaitingFile'][];
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
@@ -2475,6 +2672,47 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly WaitingFile: {
+      /** Format: date-time */
+      readonly createdAt: string;
+      /**
+       * Format: date-time
+       * @description When that device had it
+       */
+      readonly deliveredAt?: string;
+      /** @description Why that device could not take it the last time. It tries again */
+      readonly deliveryProblem?: string;
+      readonly deviceId: string;
+      /** Format: date-time */
+      readonly expiresAt?: string;
+      /** @description The folder of the file inside its group, its parts split by a slash */
+      readonly folder?: string;
+      /**
+       * Format: int32
+       * @description How many files the group has
+       */
+      readonly groupCount?: number;
+      /**
+       * Format: uuid
+       * @description The group that the file was sent in
+       */
+      readonly groupId?: string;
+      readonly groupName?: string;
+      /** @description Whether there is a small picture of it */
+      readonly hasThumbnail?: boolean;
+      /** Format: uuid */
+      readonly id: string;
+      readonly mediaType: string;
+      readonly name: string;
+      /** @description The computer or phone that the file is for. Absent when it is for every device */
+      readonly recipientId?: string;
+      /** @description Lowercase hex */
+      readonly sha256: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      /** @description The type with which the hub sends the file to look at it. Absent when it can only be downloaded */
+      readonly viewType?: string;
+    };
     readonly WaitingMessage: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -2525,6 +2763,7 @@ export type AgentProviderProblem = components['schemas']['AgentProviderProblem']
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
+export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
 export type BackupKeeper = components['schemas']['BackupKeeper'];
@@ -2540,6 +2779,8 @@ export type CreateNotificationRuleInputBody =
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
+export type DeletionInputBody = components['schemas']['DeletionInputBody'];
+export type DeletionInputBody1 = components['schemas']['DeletionInputBody1'];
 export type Device = components['schemas']['Device'];
 export type DeviceConfig = components['schemas']['DeviceConfig'];
 export type DeviceFacts = components['schemas']['DeviceFacts'];
@@ -2549,9 +2790,12 @@ export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
 export type FileArrival = components['schemas']['FileArrival'];
+export type FileEntry = components['schemas']['FileEntry'];
+export type FileGroup = components['schemas']['FileGroup'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type GivenTrust = components['schemas']['GivenTrust'];
+export type GroupMembership = components['schemas']['GroupMembership'];
 export type HubComputer = components['schemas']['HubComputer'];
 export type HubDatabase = components['schemas']['HubDatabase'];
 export type HubDevice = components['schemas']['HubDevice'];
@@ -2586,11 +2830,13 @@ export type PageAgentSession = components['schemas']['PageAgentSession'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
 export type PageFile = components['schemas']['PageFile'];
 export type PageFileArrival = components['schemas']['PageFileArrival'];
+export type PageFileEntry = components['schemas']['PageFileEntry'];
 export type PageJob = components['schemas']['PageJob'];
 export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
+export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type Problem = components['schemas']['Problem'];
 export type ProblemKind = components['schemas']['ProblemKind'];
 export type ProblemList = components['schemas']['ProblemList'];
@@ -2618,6 +2864,7 @@ export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
+export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
 export type WaitingMessageList = components['schemas']['WaitingMessageList'];
 export type Wake = components['schemas']['Wake'];
@@ -3954,6 +4201,166 @@ export interface operations {
       };
     };
   };
+  readonly 'delete-files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['DeletionInputBody1'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-file-entries': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+        /** @description Finds files by their name, and groups by their name and by the names of their files */
+        readonly search?: string;
+        /** @description Newest or largest first. A cursor belongs to the order that it came from */
+        readonly order?: 'newest' | 'size';
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageFileEntry'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-file-group': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly groupId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FileGroup'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-file-group': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly groupId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-file-group-content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly groupId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The files in their folders */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/zip': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'get-file-space': {
     readonly parameters: {
       readonly query?: never;
@@ -3991,6 +4398,8 @@ export interface operations {
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
         readonly search?: string;
+        /** @description Only the files of this group */
+        readonly groupId?: string;
       };
       readonly header?: never;
       readonly path?: never;
@@ -4890,6 +5299,37 @@ export interface operations {
       };
     };
   };
+  readonly 'delete-notifications': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['DeletionInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-notification-rules': {
     readonly parameters: {
       readonly query?: {
@@ -5587,7 +6027,7 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['PageFile'];
+          readonly 'application/json': components['schemas']['PageWaitingFile'];
         };
       };
       /** @description Error */

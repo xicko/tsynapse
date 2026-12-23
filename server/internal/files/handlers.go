@@ -29,7 +29,16 @@ func (s *Service) listFiles(ctx context.Context, input *ListInput) (*core.Output
 	if !storable(input.Search) {
 		return nil, invalid("query.search", "must be plain text", nil)
 	}
+	var groupID *uuid.UUID
+	if input.GroupID != "" {
+		id, err := uuid.Parse(input.GroupID)
+		if err != nil {
+			return nil, invalid("query.groupId", "must be the id of a group", input.GroupID)
+		}
+		groupID = &id
+	}
 	rows, err := s.queries.ListFiles(ctx, store.ListFilesParams{
+		GroupID:  groupID,
 		Now:      s.dependencies.Now(),
 		Before:   before,
 		Search:   input.Search,
@@ -103,7 +112,10 @@ func (s *Service) describe(input *CreateUploadInput) (description, error) {
 	if body.ExpiresAt != nil && !body.ExpiresAt.After(s.dependencies.Now()) {
 		return description{}, invalid("body.expiresAt", "must be in the future", body.ExpiresAt)
 	}
-	described := description{name: body.Name, mediaType: mediaType, size: body.SizeBytes, expiresAt: body.ExpiresAt}
+	if err := body.Group.check(); err != nil {
+		return description{}, err
+	}
+	described := description{name: body.Name, mediaType: mediaType, size: body.SizeBytes, expiresAt: body.ExpiresAt, group: body.Group}
 	if body.KeepSeconds > 0 {
 		if body.ExpiresAt != nil {
 			return description{}, invalid("body.keepSeconds", "cannot be combined with expiresAt", body.KeepSeconds)
@@ -166,7 +178,7 @@ func (s *Service) cancelUpload(ctx context.Context, input *UploadPathInput) (*co
 }
 
 func fileFrom(row store.File) File {
-	return File{
+	file := File{
 		ID:        row.ID.String(),
 		DeviceID:  row.DeviceID,
 		Name:      row.Name,
@@ -180,9 +192,16 @@ func fileFrom(row store.File) File {
 		DeliveredAt:     row.DeliveredAt,
 		DeliveryProblem: row.DeliveryProblem,
 
+		Folder: row.Folder,
+
 		ViewType:     viewTypeOf(row),
 		HasThumbnail: hasThumbnail(row),
 	}
+	if row.GroupID != nil {
+		groupID := row.GroupID.String()
+		file.GroupID = &groupID
+	}
+	return file
 }
 
 func uploadFrom(row store.File) Upload {

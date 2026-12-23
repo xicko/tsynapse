@@ -25,6 +25,9 @@ func (s *Service) introduceUpload(ctx context.Context, input *IntroduceInput) (*
 	if !storable(input.Body.Name) {
 		return nil, invalid("body.name", "must be plain text", nil)
 	}
+	if err := input.Body.Group.check(); err != nil {
+		return nil, err
+	}
 	recipient, err := s.findRecipient(ctx, caller, input.Body.RecipientID)
 	if err != nil {
 		return nil, err
@@ -60,6 +63,7 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 	}
 	ctx, cancel := context.WithTimeout(ctx, introduceTimeout)
 	defer cancel()
+	group, folder := input.Body.Group.forNode()
 	var expected nodelink.FileExpected
 	err := s.dependencies.Nodes.Call(ctx, recipient.ID, nodelink.MethodFilesExpect, nodelink.FileExpect{
 		SenderID:   sender.DeviceID,
@@ -69,6 +73,8 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 		SizeBytes:  input.Body.SizeBytes,
 		SHA256:     input.Body.SHA256,
 		Address:    recipient.Address,
+		Group:      group,
+		Folder:     folder,
 	}, &expected)
 	if err != nil {
 		return Introduction{}, core.NodeError(err)

@@ -10,7 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-func (s *Service) listWaitingFiles(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[File]], error) {
+func (s *Service) listWaitingFiles(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[WaitingFile]], error) {
 	caller, found := identity.FromContext(ctx)
 	if !found {
 		return nil, errUnknown
@@ -26,8 +26,20 @@ func (s *Service) listWaitingFiles(ctx context.Context, input *core.PageInput) (
 	if err != nil {
 		return nil, err
 	}
-	page := core.NewPage(rows, input.Limit, fileFrom, func(row store.File) uuid.UUID { return row.ID })
-	return &core.Output[core.Page[File]]{Body: page}, nil
+	groups, err := groupNames(ctx, s.queries, rows)
+	if err != nil {
+		return nil, err
+	}
+	describe := func(row store.File) WaitingFile {
+		waiting := WaitingFile{File: fileFrom(row)}
+		if row.GroupID != nil {
+			group := groups[*row.GroupID]
+			waiting.GroupName, waiting.GroupCount = group.Name, group.ExpectedCount
+		}
+		return waiting
+	}
+	page := core.NewPage(rows, input.Limit, describe, func(row store.File) uuid.UUID { return row.ID })
+	return &core.Output[core.Page[WaitingFile]]{Body: page}, nil
 }
 
 func (s *Service) putDelivery(ctx context.Context, input *ReportDeliveryInput) (*core.Empty, error) {

@@ -205,19 +205,16 @@ func (s *Service) complete(ctx context.Context, sender identity.Caller, root *os
 		return progress{}, errMismatch
 	}
 	now := s.dependencies.Now()
-	completed, err := s.queries.CompleteUpload(ctx, store.CompleteUploadParams{
+	completed := store.CompleteUploadParams{
 		ID:            upload.ID,
 		PreviousBytes: upload.ReceivedBytes,
 		Sha256:        sum,
 		ViewType:      s.viewTypeOfArrived(root, upload),
 		ExpiresAt:     keptUntil(now, upload.KeepSeconds, upload.RecipientID, upload.ExpiresAt),
 		Now:           now,
-	})
-	if err != nil {
-		return progress{}, fmt.Errorf("complete the upload: %w", err)
 	}
-	if completed == 0 {
-		return progress{}, errNoUpload
+	if err := s.completeInGroup(ctx, completed, upload.GroupID); err != nil {
+		return progress{}, err
 	}
 	s.announce(ctx, sender, upload)
 	return progress{received: upload.SizeBytes, complete: true}, nil

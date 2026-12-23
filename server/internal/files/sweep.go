@@ -42,6 +42,12 @@ func (s *Service) expire(ctx context.Context) error {
 		}
 	}
 	s.tellUndelivered(ctx, s.expired, expired)
+	if err := s.tellSettled(ctx, now); err != nil {
+		return err
+	}
+	if err := s.forgetGroups(ctx, now); err != nil {
+		return err
+	}
 	return s.forgetArrivals(ctx, now)
 }
 

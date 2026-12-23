@@ -44,6 +44,55 @@ func (q *Queries) AdvanceUpload(ctx context.Context, arg AdvanceUploadParams) (i
 	return result.RowsAffected(), nil
 }
 
+const arriveInGroup = `-- name: ArriveInGroup :exec
+UPDATE file_groups
+SET arrived_count = arrived_count + 1,
+    arrived_at = $1::timestamptz
+WHERE id = $2
+`
+
+type ArriveInGroupParams struct {
+	Now time.Time
+	ID  uuid.UUID
+}
+
+func (q *Queries) ArriveInGroup(ctx context.Context, arg ArriveInGroupParams) error {
+	_, err := q.db.Exec(ctx, arriveInGroup, arg.Now, arg.ID)
+	return err
+}
+
+const closeGroups = `-- name: CloseGroups :many
+UPDATE file_groups SET deleted_at = $1::timestamptz
+WHERE id = ANY($2::uuid[])
+  AND deleted_at IS NULL
+RETURNING id
+`
+
+type CloseGroupsParams struct {
+	Now time.Time
+	Ids []uuid.UUID
+}
+
+func (q *Queries) CloseGroups(ctx context.Context, arg CloseGroupsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, closeGroups, arg.Now, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const completeUpload = `-- name: CompleteUpload :execrows
 UPDATE files
 SET received_bytes = size_bytes,
@@ -100,13 +149,13 @@ func (q *Queries) ContinueUpload(ctx context.Context, arg ContinueUploadParams) 
 }
 
 const createUpload = `-- name: CreateUpload :one
-INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, completed_at, created_at, updated_at)
+INSERT INTO files (id, device_id, recipient_id, name, media_type, size_bytes, sha256, expires_at, keep_seconds, idempotency_key, group_id, folder, completed_at, created_at, updated_at)
 VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10,
-    $11, $12, $12
+    $11, $12, $13, $14, $14
 )
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
 `
 
 type CreateUploadParams struct {
@@ -120,6 +169,8 @@ type CreateUploadParams struct {
 	ExpiresAt      *time.Time
 	KeepSeconds    *int64
 	IdempotencyKey *string
+	GroupID        *uuid.UUID
+	Folder         string
 	CompletedAt    *time.Time
 	Now            time.Time
 }
@@ -136,6 +187,8 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		arg.ExpiresAt,
 		arg.KeepSeconds,
 		arg.IdempotencyKey,
+		arg.GroupID,
+		arg.Folder,
 		arg.CompletedAt,
 		arg.Now,
 	)
@@ -161,6 +214,8 @@ func (q *Queries) CreateUpload(ctx context.Context, arg CreateUploadParams) (Fil
 		&i.WarnedAt,
 		&i.ViewType,
 		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
 	)
 	return i, err
 }
@@ -181,7 +236,7 @@ const deleteExpired = `-- name: DeleteExpired :many
 DELETE FROM files
 WHERE expires_at <= $1::timestamptz
    OR (completed_at IS NULL AND updated_at <= $2::timestamptz AND id <> ALL($3::uuid[]))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
 `
 
 type DeleteExpiredParams struct {
@@ -220,6 +275,8 @@ func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([
 			&i.WarnedAt,
 			&i.ViewType,
 			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
 		); err != nil {
 			return nil, err
 		}
@@ -231,16 +288,101 @@ func (q *Queries) DeleteExpired(ctx context.Context, arg DeleteExpiredParams) ([
 	return items, nil
 }
 
-const deleteFile = `-- name: DeleteFile :execrows
-DELETE FROM files WHERE id = $1 AND completed_at IS NOT NULL
+const deleteFiles = `-- name: DeleteFiles :many
+DELETE FROM files
+WHERE id = ANY($1::uuid[])
+  AND completed_at IS NOT NULL
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
 `
 
-func (q *Queries) DeleteFile(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteFile, id)
+func (q *Queries) DeleteFiles(ctx context.Context, ids []uuid.UUID) ([]File, error) {
+	rows, err := q.db.Query(ctx, deleteFiles, ids)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const deleteFilesOfGroups = `-- name: DeleteFilesOfGroups :many
+DELETE FROM files WHERE group_id = ANY($1::uuid[]) RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
+`
+
+func (q *Queries) DeleteFilesOfGroups(ctx context.Context, groupIds []uuid.UUID) ([]File, error) {
+	rows, err := q.db.Query(ctx, deleteFilesOfGroups, groupIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteLostFile = `-- name: DeleteLostFile :many
@@ -329,8 +471,19 @@ func (q *Queries) FindFileIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID
 	return items, nil
 }
 
+const forgetEmptyGroups = `-- name: ForgetEmptyGroups :exec
+DELETE FROM file_groups
+WHERE file_groups.created_at < $1
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.group_id = file_groups.id)
+`
+
+func (q *Queries) ForgetEmptyGroups(ctx context.Context, createdBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetEmptyGroups, createdBefore)
+	return err
+}
+
 const getFile = `-- name: GetFile :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
 WHERE id = $1
   AND completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $2::timestamptz)
@@ -365,6 +518,8 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (File, error) 
 		&i.WarnedAt,
 		&i.ViewType,
 		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
 	)
 	return i, err
 }
@@ -381,7 +536,7 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 }
 
 const getRepeatedUpload = `-- name: GetRepeatedUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
 WHERE device_id = $1
   AND idempotency_key = $2::text
   AND (completed_at IS NOT NULL OR updated_at > $3::timestamptz)
@@ -426,6 +581,8 @@ func (q *Queries) GetRepeatedUpload(ctx context.Context, arg GetRepeatedUploadPa
 		&i.WarnedAt,
 		&i.ViewType,
 		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
 	)
 	return i, err
 }
@@ -442,7 +599,7 @@ func (q *Queries) GetThumbnail(ctx context.Context, fileID uuid.UUID) ([]byte, e
 }
 
 const getUpload = `-- name: GetUpload :one
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
 WHERE id = $1
   AND (completed_at IS NOT NULL OR updated_at > $2::timestamptz)
   AND (expires_at IS NULL OR expires_at > $3::timestamptz)
@@ -478,6 +635,8 @@ func (q *Queries) GetUpload(ctx context.Context, arg GetUploadParams) (File, err
 		&i.WarnedAt,
 		&i.ViewType,
 		&i.HasThumbnail,
+		&i.GroupID,
+		&i.Folder,
 	)
 	return i, err
 }
@@ -502,10 +661,63 @@ func (q *Queries) HaveNoThumbnail(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const joinGroup = `-- name: JoinGroup :one
+INSERT INTO file_groups (id, device_id, recipient_id, key, name, expected_count, created_at)
+VALUES (
+    $1, $2, $3, $4,
+    $5, $6, $7
+)
+ON CONFLICT (device_id, key) DO UPDATE SET key = excluded.key
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+`
+
+type JoinGroupParams struct {
+	ID            uuid.UUID
+	DeviceID      string
+	RecipientID   *string
+	Key           string
+	Name          string
+	ExpectedCount int32
+	CreatedAt     time.Time
+}
+
+func (q *Queries) JoinGroup(ctx context.Context, arg JoinGroupParams) (FileGroup, error) {
+	row := q.db.QueryRow(ctx, joinGroup,
+		arg.ID,
+		arg.DeviceID,
+		arg.RecipientID,
+		arg.Key,
+		arg.Name,
+		arg.ExpectedCount,
+		arg.CreatedAt,
+	)
+	var i FileGroup
+	err := row.Scan(
+		&i.ID,
+		&i.DeviceID,
+		&i.RecipientID,
+		&i.Key,
+		&i.Name,
+		&i.ExpectedCount,
+		&i.ArrivedCount,
+		&i.ToldCount,
+		&i.ArrivedAt,
+		&i.CreatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listArrivals = `-- name: ListArrivals :many
-SELECT id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at FROM file_arrivals
-WHERE id < $1
-ORDER BY id DESC
+SELECT file_arrivals.id, file_arrivals.recipient_id, file_arrivals.sender_id, file_arrivals.transfer_key, file_arrivals.name, file_arrivals.size_bytes, file_arrivals.way, file_arrivals.arrived_at, file_arrivals.group_key, file_arrivals.group_name, file_arrivals.group_count, (
+    SELECT count(*) FROM file_arrivals AS others
+    WHERE others.recipient_id = file_arrivals.recipient_id
+      AND others.sender_id = file_arrivals.sender_id
+      AND others.group_key = file_arrivals.group_key
+)::bigint AS arrived_in_group
+FROM file_arrivals
+WHERE file_arrivals.id < $1
+ORDER BY file_arrivals.id DESC
 LIMIT $2::bigint
 `
 
@@ -514,24 +726,33 @@ type ListArrivalsParams struct {
 	RowLimit int64
 }
 
-func (q *Queries) ListArrivals(ctx context.Context, arg ListArrivalsParams) ([]FileArrival, error) {
+type ListArrivalsRow struct {
+	FileArrival    FileArrival
+	ArrivedInGroup int64
+}
+
+func (q *Queries) ListArrivals(ctx context.Context, arg ListArrivalsParams) ([]ListArrivalsRow, error) {
 	rows, err := q.db.Query(ctx, listArrivals, arg.Before, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []FileArrival{}
+	items := []ListArrivalsRow{}
 	for rows.Next() {
-		var i FileArrival
+		var i ListArrivalsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.RecipientID,
-			&i.SenderID,
-			&i.TransferKey,
-			&i.Name,
-			&i.SizeBytes,
-			&i.Way,
-			&i.ArrivedAt,
+			&i.FileArrival.ID,
+			&i.FileArrival.RecipientID,
+			&i.FileArrival.SenderID,
+			&i.FileArrival.TransferKey,
+			&i.FileArrival.Name,
+			&i.FileArrival.SizeBytes,
+			&i.FileArrival.Way,
+			&i.FileArrival.ArrivedAt,
+			&i.FileArrival.GroupKey,
+			&i.FileArrival.GroupName,
+			&i.FileArrival.GroupCount,
+			&i.ArrivedInGroup,
 		); err != nil {
 			return nil, err
 		}
@@ -573,19 +794,21 @@ func (q *Queries) ListFileIDs(ctx context.Context, arg ListFileIDsParams) ([]uui
 }
 
 const listFiles = `-- name: ListFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
 WHERE completed_at IS NOT NULL
   AND (expires_at IS NULL OR expires_at > $1::timestamptz)
   AND id < $2
   AND strpos(lower(name), lower($3::text)) > 0
+  AND ($4::uuid IS NULL OR group_id = $4::uuid)
 ORDER BY id DESC
-LIMIT $4::bigint
+LIMIT $5::bigint
 `
 
 type ListFilesParams struct {
 	Now      time.Time
 	Before   uuid.UUID
 	Search   string
+	GroupID  *uuid.UUID
 	RowLimit int64
 }
 
@@ -594,6 +817,7 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 		arg.Now,
 		arg.Before,
 		arg.Search,
+		arg.GroupID,
 		arg.RowLimit,
 	)
 	if err != nil {
@@ -624,6 +848,55 @@ func (q *Queries) ListFiles(ctx context.Context, arg ListFilesParams) ([]File, e
 			&i.WarnedAt,
 			&i.ViewType,
 			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFilesByID = `-- name: ListFilesByID :many
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListFilesByID(ctx context.Context, ids []uuid.UUID) ([]File, error) {
+	rows, err := q.db.Query(ctx, listFilesByID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
 		); err != nil {
 			return nil, err
 		}
@@ -669,8 +942,232 @@ func (q *Queries) ListFilesWithoutViewType(ctx context.Context, rowLimit int64) 
 	return items, nil
 }
 
+const listGroupFiles = `-- name: ListGroupFiles :many
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
+WHERE group_id = $1::uuid
+  AND completed_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > $2::timestamptz)
+ORDER BY folder, name, id
+`
+
+type ListGroupFilesParams struct {
+	GroupID uuid.UUID
+	Now     time.Time
+}
+
+func (q *Queries) ListGroupFiles(ctx context.Context, arg ListGroupFilesParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, listGroupFiles, arg.GroupID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.CompletedAt,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.HashState,
+			&i.KeepSeconds,
+			&i.IdempotencyKey,
+			&i.RecipientID,
+			&i.DeliveredAt,
+			&i.DeliveryProblem,
+			&i.WarnedAt,
+			&i.ViewType,
+			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroupNames = `-- name: ListGroupNames :many
+SELECT id, key, name, expected_count FROM file_groups WHERE id = ANY($1::uuid[])
+`
+
+type ListGroupNamesRow struct {
+	ID            uuid.UUID
+	Key           string
+	Name          string
+	ExpectedCount int32
+}
+
+func (q *Queries) ListGroupNames(ctx context.Context, ids []uuid.UUID) ([]ListGroupNamesRow, error) {
+	rows, err := q.db.Query(ctx, listGroupNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGroupNamesRow{}
+	for rows.Next() {
+		var i ListGroupNamesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Key,
+			&i.Name,
+			&i.ExpectedCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLargestEntries = `-- name: ListLargestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, files.size_bytes, strpos(lower(files.name), lower($4::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > $5::timestamptz)
+), entries AS (
+    SELECT present.id, false AS is_group, present.size_bytes FROM present
+    WHERE present.group_id IS NULL AND present.is_found
+    UNION ALL
+    SELECT file_groups.id, true AS is_group, sum(present.size_bytes)::bigint AS size_bytes FROM file_groups
+    JOIN present ON present.group_id = file_groups.id
+    GROUP BY file_groups.id
+    HAVING bool_or(present.is_found) OR strpos(lower(file_groups.name), lower($4::text)) > 0
+)
+SELECT entries.id, entries.is_group::boolean AS is_group, entries.size_bytes::bigint AS size_bytes FROM entries
+WHERE entries.size_bytes < $1::bigint
+   OR (entries.size_bytes = $1::bigint AND entries.id < $2::uuid)
+ORDER BY entries.size_bytes DESC, entries.id DESC
+LIMIT $3::bigint
+`
+
+type ListLargestEntriesParams struct {
+	SmallerThan int64
+	Before      uuid.UUID
+	RowLimit    int64
+	Search      string
+	Now         time.Time
+}
+
+type ListLargestEntriesRow struct {
+	ID        uuid.UUID
+	IsGroup   bool
+	SizeBytes int64
+}
+
+func (q *Queries) ListLargestEntries(ctx context.Context, arg ListLargestEntriesParams) ([]ListLargestEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listLargestEntries,
+		arg.SmallerThan,
+		arg.Before,
+		arg.RowLimit,
+		arg.Search,
+		arg.Now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLargestEntriesRow{}
+	for rows.Next() {
+		var i ListLargestEntriesRow
+		if err := rows.Scan(&i.ID, &i.IsGroup, &i.SizeBytes); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNewestEntries = `-- name: ListNewestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, strpos(lower(files.name), lower($2::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > $3::timestamptz)
+), entries AS (
+    (
+        SELECT present.id, false AS is_group FROM present
+        WHERE present.group_id IS NULL
+          AND present.id < $4::uuid
+          AND present.is_found
+        ORDER BY present.id DESC
+        LIMIT $1::bigint
+    )
+    UNION ALL
+    (
+        SELECT file_groups.id, true AS is_group FROM file_groups
+        WHERE file_groups.id < $4::uuid
+          AND EXISTS (
+              SELECT 1 FROM present
+              WHERE present.group_id = file_groups.id
+                AND (present.is_found OR strpos(lower(file_groups.name), lower($2::text)) > 0)
+          )
+        ORDER BY file_groups.id DESC
+        LIMIT $1::bigint
+    )
+)
+SELECT entries.id, entries.is_group::boolean AS is_group FROM entries
+ORDER BY entries.id DESC
+LIMIT $1::bigint
+`
+
+type ListNewestEntriesParams struct {
+	RowLimit int64
+	Search   string
+	Now      time.Time
+	Before   uuid.UUID
+}
+
+type ListNewestEntriesRow struct {
+	ID      uuid.UUID
+	IsGroup bool
+}
+
+func (q *Queries) ListNewestEntries(ctx context.Context, arg ListNewestEntriesParams) ([]ListNewestEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listNewestEntries,
+		arg.RowLimit,
+		arg.Search,
+		arg.Now,
+		arg.Before,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNewestEntriesRow{}
+	for rows.Next() {
+		var i ListNewestEntriesRow
+		if err := rows.Scan(&i.ID, &i.IsGroup); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWaitingFiles = `-- name: ListWaitingFiles :many
-SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail FROM files
+SELECT id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder FROM files
 WHERE recipient_id = $1::text
   AND id > $2
   AND delivered_at IS NULL
@@ -722,6 +1219,8 @@ func (q *Queries) ListWaitingFiles(ctx context.Context, arg ListWaitingFilesPara
 			&i.WarnedAt,
 			&i.ViewType,
 			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
 		); err != nil {
 			return nil, err
 		}
@@ -780,10 +1279,11 @@ func (q *Queries) ReclaimUploads(ctx context.Context, arg ReclaimUploadsParams) 
 }
 
 const recordArrival = `-- name: RecordArrival :execrows
-INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at)
+INSERT INTO file_arrivals (id, recipient_id, sender_id, transfer_key, name, size_bytes, way, arrived_at, group_key, group_name, group_count)
 VALUES (
     $1, $2, $3, $4,
-    $5, $6, $7, $8
+    $5, $6, $7, $8,
+    $9, $10, $11
 )
 ON CONFLICT (recipient_id, sender_id, transfer_key) DO NOTHING
 `
@@ -797,6 +1297,9 @@ type RecordArrivalParams struct {
 	SizeBytes   int64
 	Way         string
 	ArrivedAt   time.Time
+	GroupKey    *string
+	GroupName   *string
+	GroupCount  *int32
 }
 
 func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (int64, error) {
@@ -809,6 +1312,9 @@ func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (i
 		arg.SizeBytes,
 		arg.Way,
 		arg.ArrivedAt,
+		arg.GroupKey,
+		arg.GroupName,
+		arg.GroupCount,
 	)
 	if err != nil {
 		return 0, err
@@ -830,7 +1336,7 @@ WHERE id = $3
   AND completed_at IS NOT NULL
   AND delivered_at IS NULL
   AND ($1::text IS NULL OR delivery_problem IS DISTINCT FROM $1::text)
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
 `
 
 type ReportDeliveryParams struct {
@@ -875,6 +1381,8 @@ func (q *Queries) ReportDelivery(ctx context.Context, arg ReportDeliveryParams) 
 			&i.WarnedAt,
 			&i.ViewType,
 			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
 		); err != nil {
 			return nil, err
 		}
@@ -974,6 +1482,167 @@ func (q *Queries) SumUnfinishedBytes(ctx context.Context, arg SumUnfinishedBytes
 	return i, err
 }
 
+const summarizeGroups = `-- name: SummarizeGroups :many
+SELECT file_groups.id, file_groups.device_id, file_groups.recipient_id, file_groups.name, file_groups.created_at,
+    greatest(file_groups.expected_count - file_groups.arrived_count, 0)::bigint AS missing,
+    count(*)::bigint AS arrived,
+    count(files.delivered_at)::bigint AS delivered,
+    sum(files.size_bytes)::bigint AS size_bytes,
+    max(files.completed_at)::timestamptz AS last_arrived_at,
+    (
+        SELECT expiring.expires_at FROM files AS expiring
+        WHERE expiring.group_id = file_groups.id
+          AND expiring.completed_at IS NOT NULL
+          AND expiring.expires_at > $1::timestamptz
+        ORDER BY expiring.expires_at
+        LIMIT 1
+    ) AS expires_at,
+    ((array_agg(files.id ORDER BY files.id) FILTER (
+        WHERE coalesce(files.has_thumbnail, files.view_type = ANY($2::text[]))
+    ))[1:4])::uuid[] AS previews
+FROM file_groups
+JOIN files ON files.group_id = file_groups.id
+WHERE file_groups.id = ANY($3::uuid[])
+  AND files.completed_at IS NOT NULL
+  AND (files.expires_at IS NULL OR files.expires_at > $1::timestamptz)
+GROUP BY file_groups.id
+`
+
+type SummarizeGroupsParams struct {
+	Now        time.Time
+	DrawnTypes []string
+	Ids        []uuid.UUID
+}
+
+type SummarizeGroupsRow struct {
+	ID            uuid.UUID
+	DeviceID      string
+	RecipientID   *string
+	Name          string
+	CreatedAt     time.Time
+	Missing       int64
+	Arrived       int64
+	Delivered     int64
+	SizeBytes     int64
+	LastArrivedAt time.Time
+	ExpiresAt     *time.Time
+	Previews      []uuid.UUID
+}
+
+func (q *Queries) SummarizeGroups(ctx context.Context, arg SummarizeGroupsParams) ([]SummarizeGroupsRow, error) {
+	rows, err := q.db.Query(ctx, summarizeGroups, arg.Now, arg.DrawnTypes, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SummarizeGroupsRow{}
+	for rows.Next() {
+		var i SummarizeGroupsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.RecipientID,
+			&i.Name,
+			&i.CreatedAt,
+			&i.Missing,
+			&i.Arrived,
+			&i.Delivered,
+			&i.SizeBytes,
+			&i.LastArrivedAt,
+			&i.ExpiresAt,
+			&i.Previews,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tellCompleteGroup = `-- name: TellCompleteGroup :many
+UPDATE file_groups SET told_count = arrived_count
+WHERE id = $1
+  AND arrived_count >= expected_count
+  AND told_count < expected_count
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+`
+
+func (q *Queries) TellCompleteGroup(ctx context.Context, id uuid.UUID) ([]FileGroup, error) {
+	rows, err := q.db.Query(ctx, tellCompleteGroup, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileGroup{}
+	for rows.Next() {
+		var i FileGroup
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.RecipientID,
+			&i.Key,
+			&i.Name,
+			&i.ExpectedCount,
+			&i.ArrivedCount,
+			&i.ToldCount,
+			&i.ArrivedAt,
+			&i.CreatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tellSettledGroups = `-- name: TellSettledGroups :many
+UPDATE file_groups SET told_count = arrived_count
+WHERE told_count = 0
+  AND recipient_id IS NULL
+  AND deleted_at IS NULL
+  AND arrived_at <= $1::timestamptz
+RETURNING id, device_id, recipient_id, key, name, expected_count, arrived_count, told_count, arrived_at, created_at, deleted_at
+`
+
+func (q *Queries) TellSettledGroups(ctx context.Context, settledBefore time.Time) ([]FileGroup, error) {
+	rows, err := q.db.Query(ctx, tellSettledGroups, settledBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FileGroup{}
+	for rows.Next() {
+		var i FileGroup
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeviceID,
+			&i.RecipientID,
+			&i.Key,
+			&i.Name,
+			&i.ExpectedCount,
+			&i.ArrivedCount,
+			&i.ToldCount,
+			&i.ArrivedAt,
+			&i.CreatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const warnUndelivered = `-- name: WarnUndelivered :many
 UPDATE files
 SET warned_at = $1::timestamptz,
@@ -990,7 +1659,7 @@ WHERE recipient_id IS NOT NULL
       expires_at > $1::timestamptz
       AND expires_at - completed_at > $2::timestamptz - $1::timestamptz
   ))
-RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail
+RETURNING id, device_id, name, media_type, size_bytes, received_bytes, sha256, completed_at, expires_at, created_at, updated_at, hash_state, keep_seconds, idempotency_key, recipient_id, delivered_at, delivery_problem, warned_at, view_type, has_thumbnail, group_id, folder
 `
 
 type WarnUndeliveredParams struct {
@@ -1028,6 +1697,8 @@ func (q *Queries) WarnUndelivered(ctx context.Context, arg WarnUndeliveredParams
 			&i.WarnedAt,
 			&i.ViewType,
 			&i.HasThumbnail,
+			&i.GroupID,
+			&i.Folder,
 		); err != nil {
 			return nil, err
 		}
