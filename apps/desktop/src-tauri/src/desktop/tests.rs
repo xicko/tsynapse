@@ -169,6 +169,30 @@ fn the_node_starts_again_with_the_app() {
 }
 
 #[test]
+fn only_a_folder_for_files_that_is_there_can_be_opened() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let receive_into = |path: Option<&Path>| {
+        let chosen = path.map(|path| path.to_string_lossy().into_owned());
+        desktop
+            .change(|settings| {
+                settings.receive_folder = chosen;
+                Ok(())
+            })
+            .unwrap();
+        desktop.receive_folder().ok()
+    };
+    let file = folder.path().join("file");
+    fs::write(&file, "").unwrap();
+    assert_eq!(receive_into(None), None);
+    assert_eq!(receive_into(Some(&folder.path().join("gone"))), None);
+    assert_eq!(receive_into(Some(&file)), None);
+    let there = folder.path().to_string_lossy().into_owned();
+    assert_eq!(receive_into(Some(folder.path())), Some(there));
+    block_on(desktop.end_programs());
+}
+
+#[test]
 fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
@@ -194,8 +218,12 @@ cat
 "#;
 
     fn install(folder: &Path) {
+        install_with_messages_of(folder, "news");
+    }
+
+    fn install_with_messages_of(folder: &Path, command: &str) {
         let program = folder.join("tsyn");
-        fs::write(&program, TSYN).unwrap();
+        fs::write(&program, TSYN.replace("news", command)).unwrap();
         fs::set_permissions(program, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
@@ -214,6 +242,22 @@ cat
                 Ok(())
             })
             .unwrap();
+    }
+
+    #[test]
+    fn what_the_node_tells_is_shown_like_the_news() {
+        let folder = tempfile::tempdir().unwrap();
+        install_with_messages_of(folder.path(), "node");
+        let (sender, shown) = channel();
+        let desktop = start_with(folder.path(), move |message| {
+            let _ = sender.send(message.title);
+        });
+        choose(&desktop, |settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+        });
+        let soon = Duration::from_secs(10);
+        assert_eq!(shown.recv_timeout(soon).as_deref(), Ok("phone"));
+        block_on(desktop.end_programs());
     }
 
     #[test]

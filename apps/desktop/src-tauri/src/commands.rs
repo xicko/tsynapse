@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, State, WebviewWindow, ipc::Channel};
 use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::{
     address::hub_address,
@@ -182,6 +183,13 @@ pub async fn set_receive(
         return Ok(());
     }
     desktop.change(|settings| receive_into(settings, None))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn open_receive_folder(app: AppHandle, desktop: App<'_>) -> Result<()> {
+    let folder = desktop.receive_folder()?;
+    app.opener().open_path(folder, None::<&str>)?;
     Ok(())
 }
 

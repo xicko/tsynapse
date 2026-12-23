@@ -26,6 +26,10 @@ pub enum Error {
     NoAgentFolder,
     #[error("the name of the folder contains a character that the node cannot read")]
     FolderName,
+    #[error("the folder for files is not there")]
+    NoReceiveFolder,
+    #[error("the folder could not be opened: {0}")]
+    Open(#[from] tauri_plugin_opener::Error),
     #[error("{0}")]
     Mirror(&'static str),
     #[error("the search for a hub failed: {0}")]

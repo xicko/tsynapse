@@ -16,6 +16,7 @@
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
     "allow-set-receive",
+    "allow-open-receive-folder",
     "allow-set-start-at-login",
     "allow-set-stay-awake",
     "allow-set-tray",

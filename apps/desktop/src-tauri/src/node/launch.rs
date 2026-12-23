@@ -13,6 +13,7 @@ pub struct Launch {
     hub: String,
     device: Option<String>,
     rights: Option<Rights>,
+    receive_folder: Option<String>,
     #[cfg(test)]
     home: Option<String>,
 }
@@ -27,7 +28,15 @@ impl Launch {
 
     pub fn news(settings: &Settings) -> Option<Self> {
         let hub = settings.hub.clone().filter(|_| settings.notifications)?;
-        Some(Self::new("news", hub, agreed_device(settings), None))
+        let device = agreed_device(settings);
+        let receive_folder = settings
+            .receive_folder
+            .clone()
+            .filter(|_| settings.node && device.is_some());
+        Some(Self {
+            receive_folder,
+            ..Self::new("news", hub, device, None)
+        })
     }
 
     fn new(
@@ -41,6 +50,7 @@ impl Launch {
             hub,
             device,
             rights,
+            receive_folder: None,
             #[cfg(test)]
             home: None,
         }
@@ -77,6 +87,9 @@ impl Launch {
         environment.insert(path_name(&environment), path);
         for (name, value) in &self.variables {
             environment.insert(name.into(), value.into());
+        }
+        if let Some(folder) = &self.receive_folder {
+            set("TSYN_RECEIVE_DIR", folder.into());
         }
         for (name, value) in self.rights.iter().flat_map(|rights| rights.variables(app)) {
             set(name, value);
@@ -178,6 +191,37 @@ mod tests {
                 "TSYN_NODE_STOP_WITH_INPUT"
             ]
         );
+    }
+
+    #[test]
+    fn the_news_leave_files_to_a_node_that_receives_them() {
+        let receives = |settings: &Settings| {
+            let environment = Launch::news(settings).unwrap().environment([], None);
+            environment.contains_key(OsStr::new("TSYN_RECEIVE_DIR"))
+        };
+        let on = Settings {
+            node: true,
+            hub_device: Some("nHUB1CNTRL".into()),
+            receive_folder: Some("/work/received".into()),
+            ..settings()
+        };
+        assert!(receives(&on));
+        for off in [
+            Settings {
+                node: false,
+                ..on.clone()
+            },
+            Settings {
+                hub_device: None,
+                ..on.clone()
+            },
+            Settings {
+                receive_folder: None,
+                ..on.clone()
+            },
+        ] {
+            assert!(!receives(&off));
+        }
     }
 
     #[test]

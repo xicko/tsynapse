@@ -1,6 +1,5 @@
 use std::{
-    env,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
 };
 
@@ -35,6 +34,7 @@ pub struct Desktop {
     file: SettingsFile,
     tsyn: PathBuf,
     state: Mutex<State>,
+    show_message: Box<dyn Fn(Message) + Send + Sync>,
     node: Supervisor,
     news: Supervisor,
 }
@@ -75,24 +75,15 @@ impl Desktop {
                     },
                     watcher: None,
                 }),
+                show_message: setup.show_message,
                 node: Supervisor::new(setup.tsyn.clone(), move |event| {
-                    if let (Some(desktop), Event::Report(report)) = (node_owner.upgrade(), event) {
-                        desktop.show(|view| view.node_report = report);
+                    if let Some(desktop) = node_owner.upgrade() {
+                        desktop.follow(event, |view, report| view.node_report = report);
                     }
                 }),
                 news: Supervisor::new(setup.tsyn, move |event| {
-                    let Some(desktop) = news_owner.upgrade() else {
-                        return;
-                    };
-                    match event {
-                        Event::Report(report) => {
-                            desktop.show(|view| view.news_status = report.status);
-                        }
-                        Event::Message(message) => {
-                            if desktop.settings().notifications {
-                                (setup.show_message)(message);
-                            }
-                        }
+                    if let Some(desktop) = news_owner.upgrade() {
+                        desktop.follow(event, |view, report| view.news_status = report.status);
                     }
                 }),
             }
@@ -118,6 +109,13 @@ impl Desktop {
             }),
             _ => Err(Error::NotLinked),
         }
+    }
+
+    pub fn receive_folder(&self) -> Result<String> {
+        self.settings()
+            .receive_folder
+            .filter(|folder| Path::new(folder).is_dir())
+            .ok_or(Error::NoReceiveFolder)
     }
 
     pub fn watch(&self, watcher: Channel<View>) {
@@ -161,6 +159,17 @@ impl Desktop {
     fn run_programs(&self, settings: &Settings) {
         self.node.want(Launch::node(settings));
         self.news.want(Launch::news(settings));
+    }
+
+    fn follow(&self, event: Event, note: impl FnOnce(&mut View, Report)) {
+        match event {
+            Event::Report(report) => self.show(|view| note(view, report)),
+            Event::Message(message) => {
+                if self.settings().notifications {
+                    (self.show_message)(message);
+                }
+            }
+        }
     }
 
     fn show(&self, edit: impl FnOnce(&mut View)) {
