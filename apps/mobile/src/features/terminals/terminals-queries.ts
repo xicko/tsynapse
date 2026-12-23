@@ -32,6 +32,11 @@ export function useTerminals(watched: boolean) {
   });
 }
 
+export function useRefreshTerminals(): () => void {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: terminalKeys.list });
+}
+
 export function useTerminalExists(terminalId: string): () => Promise<boolean> {
   const { queryClient } = useHub();
   const options = useListOptions();

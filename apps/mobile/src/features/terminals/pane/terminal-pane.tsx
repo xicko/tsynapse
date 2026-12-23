@@ -1,14 +1,13 @@
-import { socketUrl, type Terminal } from '@tsynapse/api';
+import type { Terminal } from '@tsynapse/api';
 import { palette, showToast } from '@tsynapse/ui';
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
-import { useHub } from '@/hub/hub-session';
 import { useThemeStore } from '@/theme/theme-store';
 
-import { useLifecycle } from '../connection/use-lifecycle';
+import { useStream, useStreamUrl } from '../connection/use-stream';
 import { emulatorTheme } from '../emulator/emulator-theme';
 import EmulatorView from '../emulator/emulator-view';
 import { KeyBar } from '../key-bar/key-bar';
@@ -21,10 +20,9 @@ import { hideKeyboard, KeyboardFrame, useKeyboardShown } from './keyboard-frame'
 import { askToOpen } from './open-link';
 import { PaneNotice } from './pane-notice';
 import { approvePaste } from './paste';
-import { createTerminalSession, type TerminalSession } from './terminal-session';
+import { createTerminalSession } from './terminal-session';
 import { useScreenReader } from './use-screen-reader';
 
-const outputWindow = 256 * 1024;
 const longestTitle = 80;
 const largestScale = 2;
 
@@ -57,20 +55,6 @@ function useTextSize(): number {
   return Platform.OS === 'ios' ? textSize * Math.min(fontScale, largestScale) : textSize;
 }
 
-function useSession(terminalId: string): TerminalSession {
-  const { hubUrl } = useHub();
-  const stillExists = useTerminalExists(terminalId);
-  const [session] = useState(() =>
-    createTerminalSession({
-      url: socketUrl(hubUrl, `/terminals/${terminalId}/stream?window=${outputWindow}`),
-      stillExists,
-    }),
-  );
-  useLifecycle(session.connection);
-  useEffect(() => session.connection.stop, [session]);
-  return session;
-}
-
 export function TerminalPane({
   terminal,
   computer,
@@ -82,9 +66,11 @@ export function TerminalPane({
   onLeave,
   onFocusOut,
 }: TerminalPaneProps) {
-  const session = useSession(terminal.id);
+  const url = useStreamUrl(terminal.id);
+  const stillExists = useTerminalExists(terminal.id);
+  const [session] = useState(() => createTerminalSession({ url, stillExists }));
   const { connection, holds, view, run } = session;
-  const state = useSyncExternalStore(connection.subscribe, connection.getState);
+  const state = useStream(connection, onEnd);
   const themeName = useThemeStore(({ theme }) => theme);
   const screenReader = useScreenReader();
   const fontSize = useTextSize();
@@ -94,11 +80,6 @@ export function TerminalPane({
   const [touch] = useState(usesTouch);
   const hasEnded = state.kind === 'gone' || state.kind === 'exited';
   const isOpen = state.kind === 'open';
-  const reportEnd = useEffectEvent(onEnd);
-
-  useEffect(() => {
-    if (hasEnded) reportEnd();
-  }, [hasEnded]);
 
   useEffect(() => {
     if (shown && isOpen && !touch) run({ do: 'focus' });

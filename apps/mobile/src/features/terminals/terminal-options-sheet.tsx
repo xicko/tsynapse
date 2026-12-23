@@ -75,15 +75,19 @@ function ScreenReader() {
   );
 }
 
-const shortcuts = [
-  ['Copy the selection', 'Ctrl+Shift+C'],
-  ['Leave the terminal with the keyboard', 'Ctrl+Shift+L'],
-] as const;
+function shortcutsHere() {
+  const isMac = navigator.userAgent.includes('Mac OS');
+  return [
+    ['Copy the selection', isMac ? '⌘C' : 'Ctrl+Shift+C'],
+    ['Paste', isMac ? '⌘V' : 'Ctrl+Shift+V'],
+    ['Leave the terminal with the keyboard', 'Ctrl+Shift+L'],
+  ] as const;
+}
 
 function Shortcuts() {
   return (
     <Section label="Keyboard">
-      {shortcuts.map(([action, keys]) => (
+      {shortcutsHere().map(([action, keys]) => (
         <XStack key={keys} justify="space-between" gap="$3">
           <Text shrink={1}>{action}</Text>
           <Text color="$color10">{keys}</Text>

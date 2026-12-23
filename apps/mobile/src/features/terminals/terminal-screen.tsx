@@ -11,13 +11,14 @@ import { showFailure } from '@/hub/show-failure';
 import { QueryView } from '@/queries/query-view';
 
 import { TerminalPane } from './pane/terminal-pane';
-import { changePane, dropPane, showPane, type Pane } from './panes';
+import { arrangePanes, changePane, dropPane, showPane, type Pane } from './panes';
 import { TerminalChoices } from './terminal-choices';
 import { askForFolder } from './terminal-folder-sheet';
+import { TerminalKeeper } from './terminal-keeper';
 import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
 import { chooseTerminal } from './terminals-sheet';
-import { useOpenTerminal, useTerminals } from './terminals-queries';
+import { useOpenTerminal, useRefreshTerminals, useTerminals } from './terminals-queries';
 
 const widestList = 640;
 
@@ -66,17 +67,24 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const window = useWindowDimensions();
   const computers = useComputers();
   const open = useOpenTerminal();
+  const refresh = useRefreshTerminals();
   const openingOn = open.isPending ? open.variables?.nodeId : undefined;
 
   const wanted = terminals.find(({ id }) => id === activeId);
   const next = wanted ? showPane(panes, wanted) : panes;
   if (next !== panes) setPanes(next);
   const active = next.find(({ terminal }) => terminal.id === activeId);
+  const { viewed, kept } = arrangePanes(next);
   const titles = Object.fromEntries(next.map(({ terminal, title }) => [terminal.id, title]));
 
   const leave = (terminalId: string) => {
     setPanes((current) => dropPane(current, terminalId));
     if (terminalId === activeId) showTerminal(undefined);
+  };
+
+  const markEnded = (terminalId: string) => {
+    setPanes((current) => changePane(current, terminalId, { ended: true }));
+    refresh();
   };
 
   const openOn = (nodeId: string) =>
@@ -149,25 +157,26 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
           </View>
         </ScrollView>
       )}
-      {[...next]
-        .sort((a, b) => a.terminal.id.localeCompare(b.terminal.id))
-        .map((pane) => {
-          const { id, nodeId } = pane.terminal;
-          return (
-            <TerminalPane
-              key={id}
-              terminal={pane.terminal}
-              computer={computers.nameOf(nodeId)}
-              shown={pane === active}
-              returns={returns}
-              onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
-              onEnd={() => setPanes((current) => changePane(current, id, { ended: true }))}
-              onReplace={() => openOn(nodeId)}
-              onLeave={() => leave(id)}
-              onFocusOut={() => selector.current?.focus()}
-            />
-          );
-        })}
+      {kept.map(({ terminal: { id } }) => (
+        <TerminalKeeper key={id} terminalId={id} onEnd={() => markEnded(id)} />
+      ))}
+      {viewed.map((pane) => {
+        const { id, nodeId } = pane.terminal;
+        return (
+          <TerminalPane
+            key={id}
+            terminal={pane.terminal}
+            computer={computers.nameOf(nodeId)}
+            shown={pane === active}
+            returns={returns}
+            onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
+            onEnd={() => markEnded(id)}
+            onReplace={() => openOn(nodeId)}
+            onLeave={() => leave(id)}
+            onFocusOut={() => selector.current?.focus()}
+          />
+        );
+      })}
     </>
   );
 }

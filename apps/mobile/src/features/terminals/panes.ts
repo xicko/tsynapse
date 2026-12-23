@@ -1,7 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { Platform } from 'react-native';
 
-const mostPanes = Platform.OS === 'web' ? 8 : 3;
+export const mostViews = Platform.OS === 'web' ? 8 : 3;
 
 export type Pane = {
   readonly terminal: Terminal;
@@ -13,7 +13,16 @@ export function showPane(panes: readonly Pane[], terminal: Terminal): readonly P
   const known = panes.find((pane) => pane.terminal.id === terminal.id);
   if (known && panes.at(-1) === known) return panes;
   const others = panes.filter((pane) => pane !== known && !pane.ended);
-  return [...others, known ?? { terminal, title: '', ended: false }].slice(-mostPanes);
+  return [...others, known ?? { terminal, title: '', ended: false }];
+}
+
+export function arrangePanes(panes: readonly Pane[]) {
+  const inStableOrder = (some: readonly Pane[]) =>
+    [...some].sort((a, b) => a.terminal.id.localeCompare(b.terminal.id));
+  return {
+    viewed: inStableOrder(panes.slice(-mostViews)),
+    kept: inStableOrder(panes.slice(0, -mostViews)),
+  };
 }
 
 export function changePane(
