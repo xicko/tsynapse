@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
@@ -14,9 +16,23 @@ func TestMe(t *testing.T) {
 	bench := newBench(t)
 	response := bench.api.Get("/me")
 	coretest.WantStatus(t, response.Code, http.StatusOK)
-	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop.example.ts.net"}
-	if got := coretest.Decode[Me](t, response.Body.Bytes()); got != want {
+	got := coretest.Decode[Me](t, response.Body.Bytes())
+	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop.example.ts.net", HubID: got.HubID}
+	if got != want || uuid.Validate(got.HubID) != nil {
 		t.Fatalf("me = %+v, want %+v", got, want)
+	}
+}
+
+func TestTheHubKeepsItsIDAcrossRestarts(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	before, err := bench.service.hubID(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := New(bench.service.dependencies).hubID(t.Context())
+	if err != nil || after != before {
+		t.Fatalf("the hub was %s and is %s, %v", before, after, err)
 	}
 }
 

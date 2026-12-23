@@ -1299,6 +1299,11 @@ export interface components {
       readonly deviceId: string;
       readonly deviceName: string;
       readonly displayName: string;
+      /**
+       * Format: uuid
+       * @description Stays the same when the hub gets another address or moves with its database
+       */
+      readonly hubId: string;
       readonly login: string;
     };
     readonly MirrorBatch: {

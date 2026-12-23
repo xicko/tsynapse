@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,12 +20,7 @@ type Service struct {
 	queries      *store.Queries
 	presence     presence
 	interval     time.Duration
-	wakeInterval time.Duration
-	wakeStarted  chan struct{}
-	networks     nodeNetworks
-
-	answers        func(ctx context.Context, address netip.AddrPort) bool
-	portsCheckedAt time.Time
+	knownHubID   atomic.Pointer[string]
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -56,6 +52,19 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 		devices = append(devices, toCoreDevice(store.GetDeviceRow(row)))
 	}
 	return devices, nil
+}
+
+func (s *Service) hubID(ctx context.Context) (string, error) {
+	if known := s.knownHubID.Load(); known != nil {
+		return *known, nil
+	}
+	id, err := s.queries.GetHubID(ctx)
+	if err != nil {
+		return "", fmt.Errorf("read the id of the hub: %w", err)
+	}
+	text := id.String()
+	s.knownHubID.Store(&text)
+	return text, nil
 }
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {

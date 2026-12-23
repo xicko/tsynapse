@@ -36,6 +36,7 @@ beforeEach(() => {
     displayName: 'Someone',
     deviceId: 'desk',
     deviceName: 'desk',
+    hubId: '0198c1a2-0000-7000-8000-0000000000a1',
   });
 });
 

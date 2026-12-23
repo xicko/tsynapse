@@ -94,6 +94,7 @@ type Me struct {
 	DisplayName string `json:"displayName"`
 	DeviceID    string `json:"deviceId"`
 	DeviceName  string `json:"deviceName"`
+	HubID       string `json:"hubId" format:"uuid" doc:"Stays the same when the hub gets another address or moves with its database"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
@@ -111,11 +112,16 @@ func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], e
 	if !found {
 		return nil, huma.Error401Unauthorized("the caller is unknown")
 	}
+	hubID, err := s.hubID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &core.Output[Me]{Body: Me{
 		Login:       caller.Login,
 		DisplayName: caller.DisplayName,
 		DeviceID:    caller.DeviceID,
 		DeviceName:  caller.DeviceName,
+		HubID:       hubID,
 	}}, nil
 }
 

@@ -45,6 +45,7 @@ beforeEach(() => {
     displayName: 'Someone',
     deviceId: 'phone',
     deviceName: 'phone.example.test',
+    hubId: '0198c1a2-0000-7000-8000-0000000000a1',
   });
   hub.answer('get', '/devices', { items: [createDevice({ id: 'desk' })] });
   hub.answer('get', '/nodes', {

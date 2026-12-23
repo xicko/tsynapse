@@ -1231,6 +1231,11 @@
           "displayName": {
             "type": "string"
           },
+          "hubId": {
+            "description": "Stays the same when the hub gets another address or moves with its database",
+            "format": "uuid",
+            "type": "string"
+          },
           "login": {
             "type": "string"
           }
@@ -1239,7 +1244,8 @@
           "login",
           "displayName",
           "deviceId",
-          "deviceName"
+          "deviceName",
+          "hubId"
         ],
         "type": "object"
       },

@@ -10,6 +10,8 @@ import (
 	"net"
 	"net/netip"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const claimWake = `-- name: ClaimWake :execrows
@@ -206,40 +208,15 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 	return i, err
 }
 
-const listCards = `-- name: ListCards :many
-SELECT device_id, mac_address, source, name, medium, network, address, router_mac_address, last_seen_at FROM device_cards
-WHERE $1::text = '' OR device_id = $1::text
-ORDER BY device_id, source = 'computer' DESC, medium = 'wired' DESC, router_mac_address IS NOT NULL DESC, last_seen_at DESC, mac_address
+const getHubID = `-- name: GetHubID :one
+SELECT id FROM hub_identity
 `
 
-func (q *Queries) ListCards(ctx context.Context, deviceID string) ([]DeviceCard, error) {
-	rows, err := q.db.Query(ctx, listCards, deviceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []DeviceCard{}
-	for rows.Next() {
-		var i DeviceCard
-		if err := rows.Scan(
-			&i.DeviceID,
-			&i.MacAddress,
-			&i.Source,
-			&i.Name,
-			&i.Medium,
-			&i.Network,
-			&i.Address,
-			&i.RouterMacAddress,
-			&i.LastSeenAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getHubID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const listDevices = `-- name: ListDevices :many
