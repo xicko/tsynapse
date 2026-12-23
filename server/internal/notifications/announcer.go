@@ -1,0 +1,158 @@
+package notifications
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/time/rate"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/gathering"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	pushCategory  = "notification"
+	pushTextLimit = 500
+
+	lateAfter       = 10 * time.Minute
+	mostAlone       = 3
+	mostLiveAtOnce  = 5
+	betweenLive     = 3 * time.Second
+	copyUsefulFor   = 4 * time.Hour
+	settleAfterLast = 5 * time.Second
+	settleBetween   = 30 * time.Second
+	announceTimeout = 10 * time.Second
+)
+
+var catchUpPace = gathering.Pace{Longest: time.Minute, Keep: 10 * time.Minute}
+
+type arrival struct {
+	id        uuid.UUID
+	content   NotificationContent
+	dismissed bool
+}
+
+type arrivals struct {
+	sender    identity.Caller
+	sentAt    time.Time
+	remaining int
+	items     []arrival
+}
+
+type announcer struct {
+	push    core.Push
+	aliases appAliases
+	echoes  *echoes
+	logger  *slog.Logger
+	now     func() time.Time
+	missed  *gathering.Gatherer[catchUp]
+
+	mutex sync.Mutex
+	live  map[string]*rate.Limiter
+}
+
+func newAnnouncer(push core.Push, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
+	made := &announcer{push: push, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
+	made.missed = gathering.New(catchUpPace, made.catchUp)
+	return made
+}
+
+func (a *announcer) announce(ctx context.Context, arrived arrivals) {
+	sentAt := arrived.sentAt
+	if sentAt.IsZero() {
+		sentAt = a.now()
+	}
+	var missed []arrival
+	for _, item := range arrived.items {
+		if item.dismissed {
+			continue
+		}
+		if sentAt.Sub(item.content.PostedAt) <= lateAfter && a.hasTurn(arrived.sender.DeviceID) {
+			alone := a.aloneMessage(arrived.sender, item)
+			alone.Urgent = true
+			a.send(ctx, alone)
+			continue
+		}
+		missed = append(missed, item)
+	}
+	if len(missed) == 0 {
+		return
+	}
+	settle := settleAfterLast
+	if arrived.remaining > 0 {
+		settle = settleBetween
+	}
+	a.missed.Add(arrived.sender.DeviceID, settle, func(tally *catchUp) {
+		tally.sender = arrived.sender
+		for _, item := range missed {
+			tally.add(item, a.aliases.appOf(item.content.Platform, item.content.AppID), sentAt)
+		}
+	})
+}
+
+func (a *announcer) hasTurn(deviceID string) bool {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	if a.live[deviceID] == nil {
+		a.live[deviceID] = rate.NewLimiter(rate.Every(betweenLive), mostLiveAtOnce)
+	}
+	return a.live[deviceID].AllowN(a.now(), 1)
+}
+
+func (a *announcer) catchUp(deviceID string, tally *catchUp) {
+	ctx, cancel := context.WithTimeout(context.Background(), announceTimeout)
+	defer cancel()
+	if tally.fitsAlone() {
+		for _, item := range tally.takeAlone() {
+			alone := a.aloneMessage(tally.sender, item)
+			alone.Quiet = true
+			a.send(ctx, alone)
+		}
+		return
+	}
+	a.send(ctx, core.Message{
+		Title:           tally.title(),
+		Body:            tally.text(),
+		Category:        pushCategory,
+		Key:             "catch-up:" + deviceID,
+		Quiet:           true,
+		GivesWay:        true,
+		HappenedAt:      tally.last,
+		Data:            map[string]string{"deviceId": deviceID},
+		ExcludeDeviceID: deviceID,
+	})
+}
+
+func (a *announcer) aloneMessage(sender identity.Caller, item arrival) core.Message {
+	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
+	return core.Message{
+		Title:           core.ShortName(sender.DeviceName) + ": " + app,
+		Body:            shortened(strings.TrimSpace(item.content.Title+"\n"+item.content.Body), pushTextLimit),
+		Category:        pushCategory,
+		Key:             "notification:" + item.id.String(),
+		GivesWay:        true,
+		HappenedAt:      item.content.PostedAt,
+		ExpiresAt:       a.now().Add(copyUsefulFor),
+		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},
+		ExcludeDeviceID: sender.DeviceID,
+	}
+}
+
+func (a *announcer) send(ctx context.Context, message core.Message) {
+	a.echoes.remember(message)
+	if err := a.push.Send(ctx, message); err != nil {
+		a.logger.Error("a mirrored notification was not pushed", "key", message.Key, "error", err)
+	}
+}
+
+func appLabel(content NotificationContent, appID string) string {
+	if content.AppName != "" {
+		return content.AppName
+	}
+	return appID
+}

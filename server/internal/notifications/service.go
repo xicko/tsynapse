@@ -27,13 +27,12 @@ type Service struct {
 	queries   *store.Queries
 	searches  *store.Queries
 	events    events.Publisher
-	push      core.Push
 	devices   core.Devices
 	apps      *appDirectory
 	aliases   appAliases
 	echoes    *echoes
-	singles   *turns
-	batched   *turns
+	announcer *announcer
+	turns     turns
 	retention time.Duration
 	logger    *slog.Logger
 	now       func() time.Time
@@ -41,18 +40,18 @@ type Service struct {
 
 func New(dependencies core.Dependencies) *Service {
 	queries := store.New(dependencies.Database)
+	aliases := newAppAliases(dependencies.Config.AppAliases)
+	echoes := newEchoes(dependencies.Config.NtfyURL, dependencies.Now)
 	return &Service{
 		database:  dependencies.Database,
 		queries:   queries,
 		searches:  store.New(plannedPerQuery{dependencies.Database}),
 		events:    dependencies.Events,
-		push:      dependencies.Push,
 		devices:   dependencies.Devices,
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
-		aliases:   newAppAliases(dependencies.Config.AppAliases),
-		echoes:    newEchoes(dependencies.Config.NtfyURL, dependencies.Now),
-		singles:   newTurns(betweenTurns, mostAtOnce),
-		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
+		aliases:   aliases,
+		echoes:    echoes,
+		announcer: newAnnouncer(dependencies.Push, aliases, echoes, dependencies.Logger, dependencies.Now),
 		retention: dependencies.Config.NotificationRetention,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
@@ -63,6 +62,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if s.retention <= 0 {
 		return errors.New("TSYN_NOTIFICATION_RETENTION must be longer than zero")
 	}
+	defer s.announcer.missed.End()
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		s.apps.run(ctx)

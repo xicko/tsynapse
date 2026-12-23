@@ -41,7 +41,10 @@ func TestMirrorStoresPublishesAndPushes(t *testing.T) {
 	}
 	sent := h.Push.Sent()
 	wantMessage := core.Message{
-		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true,
+		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true, GivesWay: true,
+		Key:             "notification:" + result.NotificationID,
+		HappenedAt:      want.PostedAt,
+		ExpiresAt:       h.clock.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": result.NotificationID, "deviceId": phone.DeviceID},
 		ExcludeDeviceID: phone.DeviceID,
 	}
@@ -91,6 +94,7 @@ func TestMirrorStoresEqualNotificationsThatArriveTogether(t *testing.T) {
 	for _, postedAt := range []string{"2030-05-01T08:00:00Z", "2030-05-01T11:00:00Z", "2030-05-01T09:30:00Z"} {
 		wantOutcome(t, mirror(t, api, phone, map[string]any{"postedAt": postedAt}), outcomeStored)
 	}
+	h.service.announcer.missed.End()
 	if h.count(t) != 3 || len(h.Events.Published()) != 3 || len(h.Push.Sent()) != 3 {
 		t.Fatal("a notification that waited on the phone was lost")
 	}
@@ -165,6 +169,7 @@ func TestMirrorStoresOneOfRacingRepeats(t *testing.T) {
 
 	const rounds, racers = 12, 8
 	for round := range rounds {
+		h.clock.advance(betweenLive)
 		outcomes := make(chan string, racers)
 		start := make(chan struct{})
 		var racing sync.WaitGroup

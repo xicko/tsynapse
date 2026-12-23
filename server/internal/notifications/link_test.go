@@ -215,8 +215,10 @@ func TestAComputerCannotFloodTheOtherDevices(t *testing.T) {
 	if first, second := flood(), flood(); first != nil || second == nil {
 		t.Fatalf("after %v: %v and %v, want room for one", betweenTurns, first, second)
 	}
-	if stored := h.count(t); stored != mostAtOnce+2 || len(h.Push.Sent()) != stored {
-		t.Fatalf("stored %d and pushed %d", stored, len(h.Push.Sent()))
+	h.service.announcer.missed.End()
+	const oneOfTheOther, oneForTheRest = 1, 1
+	if stored, pushed := h.count(t), len(h.Push.Sent()); stored != mostAtOnce+2 || pushed != mostLiveAtOnce+oneOfTheOther+oneForTheRest {
+		t.Fatalf("stored %d and pushed %d", stored, pushed)
 	}
 }
 
