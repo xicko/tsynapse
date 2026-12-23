@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/importer/store"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 )
@@ -63,7 +64,7 @@ func (r *run) takeRule(ctx context.Context, item tsync.BlockRule) (verdict, erro
 	if r.queries == nil {
 		return verdict{outcome: outcome}, nil
 	}
-	wanted.ID = idAt(wanted.CreatedAt)
+	wanted.ID = core.IDAt(wanted.CreatedAt)
 	outcome, err := r.queries.ImportRule(ctx, wanted)
 	return verdict{outcome: outcome}, err
 }

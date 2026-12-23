@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/importer/store"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 )
@@ -150,7 +151,7 @@ func (r *run) publish(ctx context.Context, item tsync.File, draft string, receiv
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 	defer cancel()
 	created := notAfter(item.CreatedAt, r.Now())
-	id := idAt(created)
+	id := core.IDAt(created)
 	if err := r.shelf.link(draft, id); err != nil {
 		return errors.Join(err, r.shelf.drop(id.String()), r.shelf.drop(draft))
 	}

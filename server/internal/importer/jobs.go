@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/importer/store"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 )
@@ -87,7 +88,7 @@ func (r *run) takeJob(ctx context.Context, item tsync.Job) (verdict, error) {
 		Kind: kindJobs, SourceID: item.ID, JobKind: kind, Schedule: converted.text, TimeZone: r.Options.Zone.String(),
 		Parameters: encoded, CreatedAt: notAfter(item.CreatedAt, r.Now()),
 	}
-	wanted.ID = idAt(wanted.CreatedAt)
+	wanted.ID = core.IDAt(wanted.CreatedAt)
 	for {
 		wanted.Name = wantedName
 		r.jobs[wantedName] = shape

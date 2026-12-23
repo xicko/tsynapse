@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/importer/store"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 )
@@ -122,7 +123,7 @@ func (r *run) takeNotification(ctx context.Context, queries *store.Queries, item
 	if item.PostedAt != nil {
 		wanted.PostedAt = *item.PostedAt
 	}
-	wanted.ID = idAt(wanted.CreatedAt)
+	wanted.ID = core.IDAt(wanted.CreatedAt)
 	key := keyOf(wanted.DeviceID, wanted.AppID, wanted.PostedAt, wanted.Title, wanted.Body)
 	outcome := outcomeImported
 	if r.notifications[key] {

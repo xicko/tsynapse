@@ -8,6 +8,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/importer/tsync"
 	"github.com/xicko/tsynapse/server/internal/notifications"
@@ -17,7 +18,7 @@ func TestImportedNotificationsAreListedWhereTheyBelong(t *testing.T) {
 	w := newWorld(t)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	w.execute(`INSERT INTO notifications (id, device_id, platform, app_id, title, posted_at, created_at) VALUES ($1, $2, 'android', 'org.example.mail', 'between', $3, $3)`,
-		idAt(now.Add(-90*time.Minute)), phoneID, now.Add(-90*time.Minute))
+		core.IDAt(now.Add(-90*time.Minute)), phoneID, now.Add(-90*time.Minute))
 	full := notification(now.Add(-2*time.Hour), " ", "short")
 	full["android"].(bson.M)["titleBig"], full["android"].(bson.M)["bigText"], full["android"].(bson.M)["conversationTitle"] = "older", "the whole text", "family"
 	w.insert(tsync.Notifications, notification(now.Add(-time.Hour), "newer", "text"), full)
