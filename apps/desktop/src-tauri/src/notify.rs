@@ -1,7 +1,13 @@
 use tauri::{AppHandle, Wry, async_runtime::spawn_blocking};
 use tauri_plugin_notification::{NotificationBuilder, NotificationExt};
 
-use crate::{click, error::Result, node::Message, text::shorten, window};
+use crate::{
+    click,
+    error::Result,
+    node::{About, Message},
+    text::shorten,
+    window,
+};
 
 const LONGEST_TITLE: usize = 100;
 const LONGEST_BODY: usize = 400;
@@ -12,13 +18,40 @@ pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
     move |message| {
         let app = app.clone();
         spawn_blocking(move || {
-            if window::is_in_front(&app) {
+            if window::path_in_front(&app).is_some_and(|path| is_on_screen(&path, &message)) {
                 return;
             }
             if let Err(error) = show_message(&app, message) {
                 log::error!("a message could not be shown: {error}");
             }
         });
+    }
+}
+
+fn is_on_screen(path: &str, message: &Message) -> bool {
+    let Some(about) = &message.about else {
+        return false;
+    };
+    has_a_line_on_every_page(about)
+        || page_of(about).is_some_and(|page| {
+            path.strip_prefix(page)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+}
+
+fn has_a_line_on_every_page(about: &About) -> bool {
+    about.names("approvalId")
+}
+
+fn page_of(about: &About) -> Option<&'static str> {
+    match about.category.as_str() {
+        "agents" => Some("/agents"),
+        "devices" => Some("/devices"),
+        "files" => Some("/storage"),
+        "jobs" => Some("/crons"),
+        "note" => Some("/message"),
+        "notification" => Some("/notifications"),
+        _ => None,
     }
 }
 
@@ -69,6 +102,26 @@ mod tests {
         let long = one_line(&"ө".repeat(1000), LONGEST_BODY);
         assert_eq!(long.chars().count(), LONGEST_BODY);
         assert!(long.ends_with('…'));
+    }
+
+    #[test]
+    fn a_message_is_left_out_only_when_the_page_in_front_shows_it() {
+        let about = |json: &str| Message {
+            title: "A".into(),
+            body: "b".into(),
+            about: serde_json::from_str(json).unwrap(),
+        };
+        let note = about(r#"{"category":"note","noteId":"n1"}"#);
+        assert!(is_on_screen("/message", &note));
+        assert!(!is_on_screen("/messages", &note));
+        assert!(!is_on_screen("/notifications", &note));
+        let session = about(r#"{"category":"agents","sessionId":"s1"}"#);
+        assert!(is_on_screen("/agents/s1", &session));
+        assert!(!is_on_screen("/", &session));
+        let request = about(r#"{"category":"agents","approvalId":"q1"}"#);
+        assert!(is_on_screen("/message", &request));
+        assert!(!is_on_screen("/", &about(r#"{"category":"received"}"#)));
+        assert!(!is_on_screen("/message", &about("null")));
     }
 
     #[test]

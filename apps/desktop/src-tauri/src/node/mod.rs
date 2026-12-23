@@ -59,6 +59,12 @@ pub struct About {
     ids: BTreeMap<String, String>,
 }
 
+impl About {
+    pub fn names(&self, id: &str) -> bool {
+        self.ids.contains_key(id)
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct Message {
     pub title: String,

@@ -91,10 +91,12 @@ pub fn load_again(page: &tauri::Webview) {
     }
 }
 
-pub fn is_in_front(app: &AppHandle) -> bool {
-    app.get_webview_window(LABEL).is_some_and(|window| {
-        window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default()
-    })
+pub fn path_in_front(app: &AppHandle) -> Option<String> {
+    let window = app.get_webview_window(LABEL)?;
+    let in_front =
+        window.is_visible().unwrap_or_default() && window.is_focused().unwrap_or_default();
+    let address = window.url().ok().filter(|_| in_front)?;
+    Some(address.path().to_owned())
 }
 
 pub fn starts_hidden(arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {
