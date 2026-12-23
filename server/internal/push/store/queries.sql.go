@@ -7,6 +7,9 @@ package store
 
 import (
 	"context"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 const deletePushToken = `-- name: DeletePushToken :exec
@@ -38,6 +41,31 @@ func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const keepPushMessage = `-- name: KeepPushMessage :exec
+INSERT INTO push_kept (id, provider, device_id, content, expires_at)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT DO NOTHING
+`
+
+type KeepPushMessageParams struct {
+	ID        uuid.UUID
+	Provider  string
+	DeviceID  string
+	Content   []byte
+	ExpiresAt time.Time
+}
+
+func (q *Queries) KeepPushMessage(ctx context.Context, arg KeepPushMessageParams) error {
+	_, err := q.db.Exec(ctx, keepPushMessage,
+		arg.ID,
+		arg.Provider,
+		arg.DeviceID,
+		arg.Content,
+		arg.ExpiresAt,
+	)
+	return err
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
@@ -133,4 +161,46 @@ func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) er
 		arg.Accepts,
 	)
 	return err
+}
+
+const takeKeptPushMessages = `-- name: TakeKeptPushMessages :many
+WITH taken AS (
+    DELETE FROM push_kept RETURNING id, provider, device_id, content, expires_at
+)
+SELECT id, provider, device_id, content, expires_at FROM taken
+ORDER BY id, provider, device_id
+`
+
+type TakeKeptPushMessagesRow struct {
+	ID        uuid.UUID
+	Provider  string
+	DeviceID  string
+	Content   []byte
+	ExpiresAt time.Time
+}
+
+func (q *Queries) TakeKeptPushMessages(ctx context.Context) ([]TakeKeptPushMessagesRow, error) {
+	rows, err := q.db.Query(ctx, takeKeptPushMessages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TakeKeptPushMessagesRow{}
+	for rows.Next() {
+		var i TakeKeptPushMessagesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Provider,
+			&i.DeviceID,
+			&i.Content,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

@@ -113,6 +113,7 @@ func (s *Service) Run(ctx context.Context) error {
 	})
 	defer stopWatching()
 
+	s.goOn(work, courier)
 	waitsForStore := false
 	for accepting.Err() == nil {
 		next, found := s.next()
@@ -143,6 +144,7 @@ func (s *Service) Run(ctx context.Context) error {
 		}
 	}
 	courier.lanes.wait()
+	s.keep(ctx, courier.left)
 	return nil
 }
 
@@ -190,6 +192,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 			return nil, err
 		}
 		made.ntfy = sender
+		made.mirrored = mirroredShare(settings.NtfyMirrored)
 	}
 	return made, nil
 }

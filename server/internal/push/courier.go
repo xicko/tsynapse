@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
+
+	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
@@ -30,10 +33,14 @@ type courier struct {
 	stopping <-chan struct{}
 	lanes    *lanes
 	shelf    *shelf
+	mirrored *rate.Limiter
+
+	mutex sync.Mutex
+	left  []leftMessage
 }
 
 func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf()}
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare("")}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -49,7 +56,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 			return err
 		}
 	}
-	if c.ntfy != nil {
+	if c.ntfy != nil && (!outgoing.GivesWay || c.mirrored.AllowN(c.now(), 1)) {
 		c.enqueue(target{provider: providerNtfy}, outgoing)
 	}
 	for _, row := range registered {
@@ -84,6 +91,10 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 			failures = 0
 			continue
 		}
+		if ctx.Err() != nil {
+			c.leave(key, next, err)
+			continue
+		}
 		delay, again := c.pace.next(failures+1, err, c.now())
 		if !again {
 			logDropped(c.logger, key, next, err)
@@ -91,11 +102,21 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		}
 		failures++
 		if !c.pause(ctx, delay, interruptedBy(alarm, err)) {
-			logDropped(c.logger, key, next, err)
+			c.leave(key, next, err)
 			continue
 		}
 		c.lanes.putBack(key, next, c.pace.stepsAside(next, err))
 	}
+}
+
+func (c *courier) leave(key target, outgoing message, err error) {
+	if outgoing.GivesWay {
+		logDropped(c.logger, key, outgoing, err)
+		return
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.left = append(c.left, leftMessage{target: key, message: outgoing, reason: err})
 }
 
 func interruptedBy(alarm <-chan struct{}, err error) <-chan struct{} {
@@ -198,7 +219,11 @@ func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
 }
 
 func logDropped(logger *slog.Logger, key target, outgoing message, err error) {
-	logger.Warn("dropped a push message",
+	logMessage(logger, "dropped a push message", key, outgoing, err)
+}
+
+func logMessage(logger *slog.Logger, text string, key target, outgoing message, err error) {
+	logger.Warn(text,
 		"provider", key.provider,
 		"device", key.deviceID,
 		"message", outgoing.id,

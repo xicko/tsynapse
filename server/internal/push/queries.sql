@@ -29,3 +29,15 @@ DELETE FROM push_tokens WHERE device_id = @device_id AND provider = @provider;
 
 -- name: ForgetPushToken :execrows
 DELETE FROM push_tokens WHERE provider = @provider AND token = @token;
+
+-- name: KeepPushMessage :exec
+INSERT INTO push_kept (id, provider, device_id, content, expires_at)
+VALUES (@id, @provider, @device_id, @content, @expires_at)
+ON CONFLICT DO NOTHING;
+
+-- name: TakeKeptPushMessages :many
+WITH taken AS (
+    DELETE FROM push_kept RETURNING *
+)
+SELECT id, provider, device_id, content, expires_at FROM taken
+ORDER BY id, provider, device_id;

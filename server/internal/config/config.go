@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/caarlos0/env/v11"
@@ -37,6 +38,7 @@ type Hub struct {
 	NtfyURL               string        `env:"NTFY_URL"`
 	NtfyTopic             string        `env:"NTFY_TOPIC"`
 	NtfyToken             string        `env:"NTFY_TOKEN,unset"`
+	NtfyMirrored          string        `env:"NTFY_MIRRORED" envDefault:"some"`
 	FCMCredentialsFile    string        `env:"FCM_CREDENTIALS_FILE"`
 }
 
@@ -60,6 +62,10 @@ type Node struct {
 
 const (
 	prefix = "TSYN_"
+
+	NtfySomeMirrored = "some"
+	NtfyAllMirrored  = "all"
+	NtfyNoMirrored   = "none"
 
 	OwnTailnetAddress = "tailscale"
 )
@@ -100,6 +106,9 @@ func (h Hub) validate() error {
 	}
 	if h.Environment == Production && len(h.AllowedLogins) == 0 && len(h.AllowedTags) == 0 {
 		return errors.New("set TSYN_ALLOWED_LOGINS or TSYN_ALLOWED_TAGS")
+	}
+	if !slices.Contains([]string{NtfySomeMirrored, NtfyAllMirrored, NtfyNoMirrored}, h.NtfyMirrored) {
+		return fmt.Errorf("TSYN_NTFY_MIRRORED must be %q, %q or %q", NtfySomeMirrored, NtfyAllMirrored, NtfyNoMirrored)
 	}
 	return nil
 }

@@ -221,9 +221,8 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 func TestAMessageThatCannotArriveIsDropped(t *testing.T) {
 	t.Parallel()
 	for name, answer := range map[string]reply{
-		"never accepted":    refusal(http.StatusBadRequest, "INVALID_ARGUMENT"),
-		"wrong sender":      refusal(http.StatusForbidden, "SENDER_ID_MISMATCH"),
-		"longer than a hub": {status: http.StatusServiceUnavailable, retryAfter: "86400"},
+		"never accepted": refusal(http.StatusBadRequest, "INVALID_ARGUMENT"),
+		"wrong sender":   refusal(http.StatusForbidden, "SENDER_ID_MISMATCH"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

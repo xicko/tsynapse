@@ -1,0 +1,73 @@
+package push
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/push/store"
+)
+
+type leftMessage struct {
+	target
+	message
+	reason error
+}
+
+func (s *Service) keep(ctx context.Context, left []leftMessage) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	defer cancel()
+	for _, one := range left {
+		if err := s.keepOne(ctx, one); err != nil {
+			logDropped(s.dependencies.Logger, one.target, one.message, err)
+			continue
+		}
+		logMessage(s.dependencies.Logger, "kept a push message for the next start", one.target, one.message, one.reason)
+	}
+}
+
+func (s *Service) keepOne(ctx context.Context, one leftMessage) error {
+	id, err := uuid.Parse(one.id)
+	if err != nil {
+		return fmt.Errorf("name a push message: %w", err)
+	}
+	content, err := json.Marshal(one.Message)
+	if err != nil {
+		return fmt.Errorf("write a push message: %w", err)
+	}
+	kept := store.KeepPushMessageParams{ID: id, Provider: one.provider, DeviceID: one.deviceID, Content: content, ExpiresAt: one.ExpiresAt}
+	if err := s.queries.KeepPushMessage(ctx, kept); err != nil {
+		return fmt.Errorf("keep a push message: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) goOn(ctx context.Context, courier *courier) {
+	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	defer cancel()
+	kept, err := s.queries.TakeKeptPushMessages(ctx)
+	if err != nil {
+		s.dependencies.Logger.Error("read the push messages from before the restart", "error", err)
+		return
+	}
+	for _, row := range kept {
+		to := target{provider: row.Provider, deviceID: row.DeviceID}
+		waiting := message{id: row.ID.String()}
+		var content core.Message
+		if err := json.Unmarshal(row.Content, &content); err != nil {
+			s.dependencies.Logger.Error("read a push message from before the restart", "message", row.ID, "error", err)
+			continue
+		}
+		waiting.Message = content
+		if courier.serves(to.provider) {
+			courier.enqueue(to, waiting)
+		}
+	}
+}
+
+func (c *courier) serves(provider string) bool {
+	return (provider == providerFCM && c.fcm != nil) || (provider == providerNtfy && c.ntfy != nil)
+}

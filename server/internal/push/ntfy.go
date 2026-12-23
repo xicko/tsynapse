@@ -5,6 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"time"
+
+	"golang.org/x/time/rate"
+
+	"github.com/xicko/tsynapse/server/internal/config"
 )
 
 const (
@@ -13,6 +18,9 @@ const (
 	ntfyNormalPriority = 3
 	ntfyUrgentPriority = 5
 	ntfyUrgentTag      = "loudspeaker"
+
+	mirroredAtOnce  = 20
+	betweenMirrored = 10 * time.Minute
 )
 
 type ntfySender struct {
@@ -65,4 +73,15 @@ func (n *ntfySender) send(ctx context.Context, outgoing message) error {
 		return nil
 	}
 	return &failure{provider: providerNtfy, status: received.status, retryAfter: received.retryAfter}
+}
+
+func mirroredShare(setting string) *rate.Limiter {
+	switch setting {
+	case config.NtfyAllMirrored:
+		return rate.NewLimiter(rate.Inf, 0)
+	case config.NtfyNoMirrored:
+		return rate.NewLimiter(0, 0)
+	default:
+		return rate.NewLimiter(rate.Every(betweenMirrored), mirroredAtOnce)
+	}
 }

@@ -97,7 +97,7 @@ func (f *flakyDatabase) Query(ctx context.Context, query string, arguments ...an
 
 func TestAMessageSurvivesAShortDatabaseFailure(t *testing.T) {
 	t.Parallel()
-	for name, failing := range map[string]int{"while the devices are listed": 1, "before the first attempt": 2} {
+	for name, failing := range map[string]int{"while the devices are listed": 2, "before the first attempt": 3} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			running := newHarness(t)
@@ -109,7 +109,7 @@ func TestAMessageSurvivesAShortDatabaseFailure(t *testing.T) {
 			running.finish(t)
 
 			wantTokens(t, running.fcm.tokens(), "phone")
-			if database.queries != 3 {
+			if database.queries != 4 {
 				t.Fatalf("the database was read %d times", database.queries)
 			}
 		})
