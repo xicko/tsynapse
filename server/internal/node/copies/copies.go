@@ -85,6 +85,10 @@ func (e *Executor) Busy() string {
 	return ""
 }
 
+func (e *Executor) Holds() string {
+	return e.Busy()
+}
+
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		backuplink.MethodLook: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {

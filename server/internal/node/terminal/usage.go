@@ -34,3 +34,9 @@ func (u *usage) isWithin(limit time.Duration) bool {
 	defer u.mutex.Unlock()
 	return u.count > 0 && time.Since(u.last) < limit
 }
+
+func (u *usage) isOpen() bool {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	return u.count > 0
+}

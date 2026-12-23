@@ -50,6 +50,10 @@ type busy interface {
 	Busy() string
 }
 
+type holding interface {
+	Holds() string
+}
+
 type finalError struct{ error }
 
 func (e finalError) Unwrap() error {

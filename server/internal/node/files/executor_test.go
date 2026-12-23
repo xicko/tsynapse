@@ -103,10 +103,13 @@ func TestAComputerIsBusyWhileAFileArrives(t *testing.T) {
 		defer close(left)
 		executor.deliveries.collectAll(ctx, hub)
 	}()
-	eventually(t, "the computer to be busy", func() bool { return executor.Busy() != "" })
+	eventually(t, "the computer to be busy", func() bool { return executor.Busy() != "" && executor.Holds() != "" })
 	lose()
 	<-left
 	if reason := executor.Busy(); reason != "" {
 		t.Fatalf("still busy without a file: %s", reason)
+	}
+	if reason := executor.Holds(); reason != "" {
+		t.Fatalf("an update waits without a file: %s", reason)
 	}
 }

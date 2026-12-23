@@ -16,7 +16,11 @@ func (c Computer) program() string {
 	return c.Place().Program()
 }
 
-func (c Computer) updateRecord() string {
+func (c Computer) RunsInstalled() bool {
+	return installed.IsSame(c.executable, c.program())
+}
+
+func (c Computer) UpdateRecord() string {
 	return filepath.Join(c.folder(), installed.RecordName)
 }
 
@@ -35,7 +39,7 @@ func (c Computer) placeProgram() error {
 	if err := c.Place().Put(c.executable); err != nil {
 		return err
 	}
-	return installed.Remove(c.updateRecord())
+	return installed.Remove(c.UpdateRecord())
 }
 
 func (c Computer) discard(program string) error {

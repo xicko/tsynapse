@@ -21,6 +21,8 @@ const (
 	MethodHello         = "node.hello"
 	MethodOffer         = "node.offer"
 	MethodTrust         = "node.trust"
+	MethodRelease       = "node.release"
+	MethodUpdate        = "node.update"
 	MethodBatteryReport = "battery.report"
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"
@@ -65,6 +67,33 @@ type Hello struct {
 
 	Unavailable []Unavailable `json:"unavailable,omitempty"`
 	Machine     *Machine      `json:"machine,omitempty"`
+	Update      *Update       `json:"update,omitempty"`
+}
+
+type HubRelease struct {
+	Version string `json:"version,omitempty"`
+	Hold    bool   `json:"hold,omitempty"`
+	Retry   bool   `json:"retry,omitempty"`
+}
+
+type Welcome struct {
+	Release *HubRelease `json:"release,omitempty"`
+}
+
+type UpdateState string
+
+const (
+	UpdateNone       UpdateState = "none"
+	UpdateWaiting    UpdateState = "waiting"
+	UpdateRunning    UpdateState = "updating"
+	UpdateFailed     UpdateState = "failed"
+	UpdateImpossible UpdateState = "impossible"
+	UpdateOff        UpdateState = "off"
+)
+
+type Update struct {
+	State  UpdateState `json:"state"`
+	Reason string      `json:"reason,omitempty"`
 }
 
 type TrustChanged struct {

@@ -30,6 +30,9 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 		if executor.Busy() != "" {
 			t.Fatal("a forgotten terminal is in use")
 		}
+		if executor.Holds() == "" {
+			t.Fatal("an update would end a forgotten terminal")
+		}
 		executor.usage.mark()
 		closeFirst()
 		if executor.Busy() == "" {
@@ -38,6 +41,9 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 		closeSecond()
 		if executor.Busy() != "" {
 			t.Fatal("a closed terminal is in use")
+		}
+		if executor.Holds() != "" {
+			t.Fatal("a closed terminal holds an update")
 		}
 	})
 }

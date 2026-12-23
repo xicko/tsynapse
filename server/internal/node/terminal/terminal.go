@@ -53,6 +53,13 @@ func (e *Executor) Busy() string {
 	return ""
 }
 
+func (e *Executor) Holds() string {
+	if e.usage.isOpen() {
+		return "a terminal is open"
+	}
+	return ""
+}
+
 func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		e.kind.open: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {

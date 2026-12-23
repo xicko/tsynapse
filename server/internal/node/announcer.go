@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 const (
@@ -24,6 +23,7 @@ type announcer struct {
 	node    *Node
 	hub     Caller
 	run     func(offer *offer)
+	reports *updateReports
 	started []*offer
 }
 
@@ -70,7 +70,7 @@ func (a *announcer) keep(ctx context.Context) error {
 			a.start(now.working)
 			continue
 		}
-		err := a.call(ctx, nodelink.MethodOffer, now.offered)
+		err := a.call(ctx, nodelink.MethodOffer, now.offered, nil)
 		switch {
 		case err == nil:
 			announced = now
@@ -91,29 +91,32 @@ func (a *announcer) greet(ctx context.Context) (standing, error) {
 	now := a.node.standing()
 	about := a.node.about()
 	hello := nodelink.Hello{
-		Version:      version.Current(),
+		Version:      a.node.release,
 		OS:           runtime.GOOS,
 		Arch:         runtime.GOARCH,
 		Capabilities: now.offered.Capabilities,
 		Unavailable:  now.offered.Unavailable,
 		Machine:      &about,
+		Update:       a.reports.first(),
 	}
 	if encoded, err := json.Marshal(hello); err != nil || len(encoded) > largestOldHello {
 		hello.Unavailable, now.offered.Unavailable = nil, nil
 		a.node.tell()
 	}
-	if err := a.call(ctx, nodelink.MethodHello, hello); err != nil {
+	var welcome nodelink.Welcome
+	if err := a.call(ctx, nodelink.MethodHello, hello, &welcome); err != nil {
 		return standing{}, fmt.Errorf("greet the hub: %w", err)
 	}
 	ReportLinked(a.node.logger, HubOf(a.hub), hello.Capabilities)
+	a.reports.begin(welcome)
 	a.start(now.working)
 	return now, nil
 }
 
-func (a *announcer) call(ctx context.Context, method string, parameters any) error {
+func (a *announcer) call(ctx context.Context, method string, parameters, result any) error {
 	ctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	defer cancel()
-	return a.hub.Call(ctx, method, parameters, nil)
+	return a.hub.Call(ctx, method, parameters, result)
 }
 
 func (a *announcer) start(working []*offer) {

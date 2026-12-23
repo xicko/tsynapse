@@ -59,6 +59,29 @@ func TestTheNextProgramTakesThePlaceAndTheOldOneStays(t *testing.T) {
 	})
 }
 
+func TestTheProgramBeforeComesBackAndCanGoAgain(t *testing.T) {
+	t.Parallel()
+	onEverySystem(t, func(t *testing.T, place Place) {
+		write(t, place.Program(), "two")
+		write(t, place.Previous(), "one")
+		for _, want := range []string{"one", "two", "one"} {
+			other := contents(t, place.Folder())["tsyn"]
+			if err := place.BringBack(); err != nil {
+				t.Fatal(err)
+			}
+			if found := contents(t, place.Folder()); found["tsyn.next"] != want || found["tsyn.previous"] != want || found["tsyn"] != other {
+				t.Fatalf("found %q before %s took its place", found, want)
+			}
+			if err := place.Swap(); err != nil {
+				t.Fatal(err)
+			}
+			if found := contents(t, place.Folder()); len(found) != 2 || found["tsyn"] != want || found["tsyn.previous"] != other {
+				t.Fatalf("found %q", found)
+			}
+		}
+	})
+}
+
 func TestASwapThatFailsLeavesTheProgram(t *testing.T) {
 	t.Parallel()
 	onEverySystem(t, func(t *testing.T, place Place) {

@@ -18,6 +18,7 @@ import (
 const keptConnection = 10 * time.Second
 
 type HubRequests struct {
+	root    *url.URL
 	address *url.URL
 	client  *http.Client
 }
@@ -28,7 +29,7 @@ func NewHubRequests(settings config.Node) (*HubRequests, error) {
 		return nil, fmt.Errorf("TSYN_HUB_URL: %w", err)
 	}
 	hub := newDialer(settings, "", NewTailnet(settings))
-	return &HubRequests{address: address.JoinPath("/api/v1"), client: hub.client(keptConnection, func(string) {})}, nil
+	return &HubRequests{root: address, address: address.JoinPath("/api/v1"), client: hub.client(keptConnection, func(string) {})}, nil
 }
 
 func NewTailnet(settings config.Node) identity.Tailscale {
@@ -52,28 +53,31 @@ func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*htt
 	return h.get(ctx, address, http.Header{})
 }
 
-type Call struct {
-	Method string
-	Path   string
-	Header http.Header
-	Body   io.Reader
-	Length int64
+func (h *HubRequests) Programs(ctx context.Context) (*http.Response, error) {
+	return h.get(ctx, *h.address.JoinPath("/programs"), http.Header{})
 }
 
-func (h *HubRequests) Do(ctx context.Context, call Call) (*http.Response, error) {
-	address := *h.address
-	address.Path += call.Path
-	request, err := http.NewRequestWithContext(ctx, call.Method, address.String(), call.Body)
+func (h *HubRequests) Program(ctx context.Context, name, checksum string, offset int64) (*http.Response, error) {
+	header := http.Header{}
+	if offset > 0 {
+		header.Set("Range", fmt.Sprintf("bytes=%d-", offset))
+		header.Set("If-Range", strconv.Quote(checksum))
+	}
+	return h.get(ctx, *h.address.JoinPath("/programs", name), header)
+}
+
+func (h *HubRequests) Ready(ctx context.Context) error {
+	response, err := h.get(ctx, *h.root.JoinPath("/readyz"), http.Header{})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if call.Header != nil {
-		request.Header = call.Header
+	if err := response.Body.Close(); err != nil {
+		return fmt.Errorf("read the answer of the hub: %w", err)
 	}
-	if call.Body != nil {
-		request.ContentLength = call.Length
+	if response.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("the hub is not ready: %s", response.Status)
 	}
-	return h.client.Do(request)
+	return nil
 }
 
 func (h *HubRequests) get(ctx context.Context, address url.URL, header http.Header) (*http.Response, error) {

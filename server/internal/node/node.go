@@ -1,6 +1,7 @@
 package node
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 type Caller interface {
@@ -35,6 +37,7 @@ type Node struct {
 	about   func() nodelink.Machine
 	logger  *slog.Logger
 	address string
+	release string
 
 	adapting sync.Mutex
 	begun    bool
@@ -47,6 +50,8 @@ type Node struct {
 	linkedTo string
 	unlink   context.CancelCauseFunc
 	methods  map[string]nodelink.Capability
+	upkeep   Upkeep
+	door     door
 }
 
 func New(ctx context.Context, settings config.Node, executors []Executor, logger *slog.Logger) (*Node, error) {
@@ -62,6 +67,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		logger:   logger,
 		address:  settings.HubURL,
+		release:  cmp.Or(settings.Release, version.Current()),
 		settings: settings,
 		hub:      newDialer(settings, sockets.JoinPath("/nodes/link").String(), tailnet),
 		methods:  map[string]nodelink.Capability{},
@@ -177,7 +183,9 @@ func (n *Node) connect(ctx context.Context) error {
 	runs := &runs{ctx: ctx, group: group, hub: reached, logger: n.logger, restarts: map[nodelink.Capability]context.CancelFunc{}}
 	handlers := n.handlers(reached)
 	handlers[nodelink.MethodTrust] = runs.trustChanged
+	handlers[nodelink.MethodRelease] = n.releaseChanged
 	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
+	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
@@ -185,9 +193,11 @@ func (n *Node) connect(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: reached, run: runs.start}
+		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports}
 		return announced.keep(ctx)
 	})
+	group.Go(func() error { return reports.keep(ctx) })
+	defer reports.end()
 	return group.Wait()
 }
 
@@ -215,6 +225,10 @@ func (n *Node) handlers(hub Caller) map[string]nodelink.Handler {
 			if offer == nil || !n.isAgreed(HubOf(hub)) {
 				return nil, turnedOff(capability)
 			}
+			if !n.door.enter() {
+				return nil, errResting
+			}
+			defer n.door.leave()
 			return offer.serve(ctx, hub, method, body, stream)
 		}
 	}

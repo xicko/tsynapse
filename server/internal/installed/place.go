@@ -95,17 +95,31 @@ func (p Place) Swap() error {
 }
 
 func (p Place) keepPrevious() error {
+	if err := p.double(p.Program(), p.Previous()); err != nil {
+		return fmt.Errorf("keep the present program: %w", err)
+	}
+	return nil
+}
+
+func (p Place) BringBack() error {
+	if err := p.double(p.Previous(), p.Next()); err != nil {
+		return fmt.Errorf("bring back the program before this one: %w", err)
+	}
+	return nil
+}
+
+func (p Place) double(from, to string) error {
 	unfinished := p.Unfinished()
 	if err := Remove(unfinished); err != nil {
 		return err
 	}
-	if err := os.Link(p.Program(), unfinished); err != nil {
-		if err := Copy(p.Program(), unfinished); err != nil {
-			return errors.Join(fmt.Errorf("keep the present program: %w", err), Remove(unfinished))
+	if err := os.Link(from, unfinished); err != nil {
+		if err := Copy(from, unfinished); err != nil {
+			return errors.Join(err, Remove(unfinished))
 		}
 	}
-	if err := os.Rename(unfinished, p.Previous()); err != nil {
-		return errors.Join(fmt.Errorf("keep the present program: %w", err), Remove(unfinished))
+	if err := os.Rename(unfinished, to); err != nil {
+		return errors.Join(err, Remove(unfinished))
 	}
 	return nil
 }

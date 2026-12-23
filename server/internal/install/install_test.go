@@ -103,7 +103,7 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)
-	kept := []string{laptop.Place().Previous(), laptop.updateRecord()}
+	kept := []string{laptop.Place().Previous(), laptop.UpdateRecord()}
 	for _, path := range kept {
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatal(err)
@@ -314,7 +314,7 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			laptop.download(t, "the second version")
 			laptop.mustInstall(t, ourHub)
 			place := laptop.Place()
-			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.updateRecord()} {
+			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.UpdateRecord()} {
 				if err := os.WriteFile(path, nil, 0o600); err != nil {
 					t.Fatal(err)
 				}

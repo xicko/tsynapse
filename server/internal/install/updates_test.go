@@ -14,7 +14,7 @@ func TestInstallingByHandEndsAnUpdate(t *testing.T) {
 			laptop := newMachine(t, system)
 			laptop.mustInstall(t, ourHub)
 			place := laptop.Place()
-			of := []string{place.Next(), place.Previous(), place.Part("0123"), laptop.updateRecord()}
+			of := []string{place.Next(), place.Previous(), place.Part("0123"), laptop.UpdateRecord()}
 			for _, path := range of {
 				if err := os.WriteFile(path, nil, 0o600); err != nil {
 					t.Fatal(err)

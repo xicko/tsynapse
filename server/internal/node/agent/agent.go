@@ -110,6 +110,13 @@ func (e *Executor) Busy() string {
 	return ""
 }
 
+func (e *Executor) Holds() string {
+	if len(e.running()) > 0 {
+		return "an agent is open"
+	}
+	return ""
+}
+
 func (e *Executor) isBusy() bool {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()

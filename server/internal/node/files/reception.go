@@ -178,6 +178,17 @@ func (r *reception) reread(left transfer) {
 	}
 }
 
+func (r *reception) isExpecting() bool {
+	r.mutex.Lock()
+	defer r.mutex.Unlock()
+	for _, known := range r.arrivals {
+		if !known.finished.Load() {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *reception) unfinishedFrom(senderID string) int {
 	count := 0
 	for _, known := range r.arrivals {

@@ -101,6 +101,13 @@ func (e *Executor) Busy() string {
 	return ""
 }
 
+func (e *Executor) Holds() string {
+	if e.reception != nil && e.reception.isExpecting() {
+		return "a file is on its way"
+	}
+	return e.Busy()
+}
+
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodFilesExpect: e.expect,
