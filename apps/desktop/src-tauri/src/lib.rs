@@ -41,6 +41,7 @@ use crate::{
     permission::Questions,
     settings::SettingsFile,
     stage::MainWindow,
+    tray::Requests,
 };
 
 const LARGEST_LOG: u128 = 1_000_000;
@@ -132,6 +133,7 @@ fn set_up(app: &App) -> error::Result<()> {
     let app = app.handle();
     let folder = app.path().app_config_dir()?;
     let comeback = Comeback::new(&folder);
+    app.manage(Requests::default());
     let desktop = Desktop::start(Setup {
         file: SettingsFile::new(&folder),
         tsyn: tsyn()?,
@@ -140,6 +142,7 @@ fn set_up(app: &App) -> error::Result<()> {
         system: env::consts::OS,
         version: app.package_info().version.to_string(),
         show_message: Box::new(notify::about(app.clone())),
+        show_requests: Box::new(tray::about_requests(app.clone())),
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();

@@ -130,11 +130,16 @@ func watch(t *testing.T, settings config.Node) *running {
 	go func() {
 		defer close(r.messages)
 		for lines := bufio.NewScanner(reading); lines.Scan(); {
-			var message Message
-			if err := json.Unmarshal(lines.Bytes(), &message); err != nil {
+			var line struct {
+				Message
+				Waiting *int `json:"waiting"`
+			}
+			if err := json.Unmarshal(lines.Bytes(), &line); err != nil {
 				t.Errorf("a line is not a message: %v", err)
 			}
-			r.messages <- message
+			if line.Waiting == nil {
+				r.messages <- line.Message
+			}
 		}
 	}()
 	return r
@@ -223,6 +228,7 @@ func TestTheWatcherEndsWhenNobodyReadsIt(t *testing.T) {
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- watcher.Run(t.Context()) }()
+	go func() { _, _ = io.Copy(io.Discard, reading) }()
 	hub.waitUntilRead()
 	gone := errors.New("the desktop app is gone")
 	if err := reading.CloseWithError(gone); err != nil {

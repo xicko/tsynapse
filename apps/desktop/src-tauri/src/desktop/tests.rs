@@ -13,12 +13,13 @@ use super::*;
 const PAGE_STATE: &str = include_str!("../../../../mobile/src/testing/desktop-state.json");
 
 fn start(folder: &Path) -> Arc<Desktop> {
-    start_with(folder, |_| {})
+    start_with(folder, |_| {}, |_| {})
 }
 
 fn start_with(
     folder: &Path,
     show_message: impl Fn(Message) + Send + Sync + 'static,
+    show_requests: impl Fn(usize) + Send + Sync + 'static,
 ) -> Arc<Desktop> {
     Desktop::start(Setup {
         file: SettingsFile::new(&folder.join("config")),
@@ -28,6 +29,7 @@ fn start_with(
         system: "linux",
         version: "1.2.3".into(),
         show_message: Box::new(show_message),
+        show_requests: Box::new(show_requests),
     })
 }
 
@@ -206,14 +208,14 @@ fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
 
 #[cfg(unix)]
 mod with_programs {
-    use std::os::unix::fs::PermissionsExt;
+    use std::{os::unix::fs::PermissionsExt, sync::mpsc::RecvTimeoutError};
 
     use super::*;
 
     const TSYN: &str = r#"#!/bin/sh
 echo "$1" >> "$0.starts"
 echo '{"level":"INFO","msg":"linked to the hub","device":"nHUB1CNTRL"}' >&2
-[ "$1" = news ] && echo '{"title":"phone","body":"Buy milk"}'
+[ "$1" = news ] && echo '{"waiting":2}' && echo '{"title":"phone","body":"Buy milk"}'
 cat
 "#;
 
@@ -265,9 +267,8 @@ cat
         let folder = tempfile::tempdir().unwrap();
         install(folder.path());
         let (sender, shown) = channel();
-        let desktop = start_with(folder.path(), move |message| {
-            let _ = sender.send(message.body);
-        });
+        let show = move |message: Message| drop(sender.send(message.body));
+        let desktop = start_with(folder.path(), show, |_| {});
         choose(&desktop, |settings| {
             settings.use_hub(Some("http://hub.test".into()));
         });
@@ -291,5 +292,26 @@ cat
         block_on(desktop.end_programs());
         assert_eq!(starts(folder.path(), "news"), 2);
         assert_eq!(starts(folder.path(), "node"), 1, "it lost its terminals");
+    }
+
+    #[test]
+    fn requests_wait_only_as_long_as_the_hub_can_say_so() {
+        let folder = tempfile::tempdir().unwrap();
+        install(folder.path());
+        let (sender, counts) = channel();
+        let desktop = start_with(folder.path(), |_| {}, move |count| drop(sender.send(count)));
+        let until = |wanted: usize| {
+            while counts.recv_timeout(Duration::from_secs(10)).unwrap() != wanted {}
+        };
+        choose(&desktop, |settings| {
+            settings.use_hub(Some("http://hub.test".into()));
+        });
+        until(2);
+        choose(&desktop, |settings| settings.notifications = false);
+        until(0);
+        block_on(desktop.end_programs());
+        let after = counts.recv_timeout(Duration::from_millis(100));
+        assert_ne!(after, Ok(2));
+        assert!(matches!(after, Ok(0) | Err(RecvTimeoutError::Timeout)));
     }
 }

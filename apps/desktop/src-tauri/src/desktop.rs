@@ -8,7 +8,9 @@ use tauri::ipc::Channel;
 
 use crate::{
     error::{Error, Result},
-    node::{Event, FoundHub, Launch, Message, Report, Status, Supervisor, find_hubs, inherited},
+    node::{
+        Event, FoundHub, Launch, Message, News, Report, Status, Supervisor, find_hubs, inherited,
+    },
     settings::{Settings, SettingsFile},
 };
 
@@ -53,6 +55,7 @@ pub struct Setup {
     pub system: &'static str,
     pub version: String,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
+    pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
 }
 
 impl Desktop {
@@ -82,8 +85,22 @@ impl Desktop {
                     }
                 }),
                 news: Supervisor::new(setup.tsyn, move |event| {
-                    if let Some(desktop) = news_owner.upgrade() {
-                        desktop.follow(event, |view, report| view.news_status = report.status);
+                    let Some(desktop) = news_owner.upgrade() else {
+                        return;
+                    };
+                    match event {
+                        Event::Report(report) => {
+                            if !matches!(report.status, Status::Linked { .. }) {
+                                (setup.show_requests)(0);
+                            }
+                            desktop.show(|view| view.news_status = report.status);
+                        }
+                        Event::News(News::Requests { waiting }) => (setup.show_requests)(waiting),
+                        Event::News(News::Message(message)) => {
+                            if desktop.settings().notifications {
+                                (setup.show_message)(message);
+                            }
+                        }
                     }
                 }),
             }

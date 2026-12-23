@@ -30,6 +30,10 @@ type Message struct {
 	Body  string `json:"body"`
 }
 
+type Waiting struct {
+	Requests int `json:"waiting"`
+}
+
 type Watcher struct {
 	hub     *node.HubClient
 	tailnet node.Network
@@ -45,20 +49,24 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	encoder := json.NewEncoder(output)
 	encoder.SetEscapeHTML(false)
 	show := func(message Message) error { return encoder.Encode(message) }
-	reader := newReader(hub, logger)
-	reader.nodeTellsFiles = nodeTellsFiles
+	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), logger: logger}
+	reader := newReader(hub, logger, func(requests int) {
+		if err := encoder.Encode(Waiting{Requests: requests}); err != nil {
+			watcher.desk.broken = fmt.Errorf("pass on how many requests wait: %w", err)
+		}
+	})
 	shownBefore, err := openMemory(memoryFile)
 	if err != nil {
 		logger.Warn("start without knowing what was shown before", "error", err)
 	}
 	reader.goOnAfter(shownBefore.saved, time.Now())
-	desk := newDesk(reader.read, show)
-	desk.remember = func() {
+	watcher.desk = newDesk(reader.read, show)
+	watcher.desk.remember = func() {
 		if err := shownBefore.save(reader.shown()); err != nil {
 			logger.Warn("what was shown may be shown again after a restart", "error", err)
 		}
 	}
-	return &Watcher{hub: hub, tailnet: node.NewTailnet(settings), desk: desk, logger: logger}, nil
+	return watcher, nil
 }
 
 func (w *Watcher) Run(ctx context.Context) error {

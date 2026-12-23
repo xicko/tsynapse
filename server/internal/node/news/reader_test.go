@@ -44,6 +44,7 @@ type desktop struct {
 	hub    *fakeHub
 	logs   bytes.Buffer
 	reader *reader
+	counts []int
 }
 
 func newDesktop(t *testing.T) *desktop {
@@ -59,7 +60,8 @@ func newDesktop(t *testing.T) *desktop {
 		"/agent-approvals": empty,
 		"/agent-sessions":  empty,
 	}}}
-	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)))
+	count := func(requests int) { d.counts = append(d.counts, requests) }
+	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)), count)
 	return d
 }
 
@@ -370,5 +372,21 @@ func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
 	pieces, _ := d.reader.read(t.Context(), topics)
 	if got := digest(pieces); !slices.Equal(got, []Message{{"My phone", "12 new files"}}) {
 		t.Fatalf("shown %v", got)
+	}
+}
+
+func TestHowManyRequestsWaitIsToldAlsoWhenTheyAreNotNew(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"2","tool":"Edit"},{"id":"1","tool":"Bash"}]}`
+	d.reader.read(t.Context(), []topic{approvals})
+	d.hub.answers["/agent-approvals"] = `{"items":[{"id":"2","tool":"Edit"}]}`
+	d.reader.read(t.Context(), []topic{approvals})
+	delete(d.hub.answers, "/agent-approvals")
+	d.reader.read(t.Context(), []topic{approvals})
+	d.hub.answers["/agent-approvals"] = empty
+	d.reader.read(t.Context(), []topic{approvals, notes})
+	if want := []int{2, 1, 0}; !slices.Equal(d.counts, want) {
+		t.Fatalf("told %v, want %v", d.counts, want)
 	}
 }

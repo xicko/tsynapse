@@ -31,7 +31,8 @@ impl Bench {
         let (message, messages) = channel();
         let supervisor = Supervisor::with_pace(binary, pace, move |event| match event {
             Event::Report(new) => drop(report.send(new)),
-            Event::Message(new) => drop(message.send(new)),
+            Event::News(News::Message(new)) => drop(message.send(new)),
+            Event::News(News::Requests { .. }) => {}
         });
         Self {
             supervisor,

@@ -13,7 +13,7 @@ use tokio::{
 };
 
 use super::{
-    Event, Launch, Message, Report, Status,
+    Event, Launch, News, Report, Status,
     child::{Output, Process},
     log::Reader,
 };
@@ -214,8 +214,8 @@ impl Keeper {
                             (self.tell)(Event::Report(reader.report.clone()));
                         }
                     }
-                    Output::News(line) => match serde_json::from_str::<Message>(&line) {
-                        Ok(message) => (self.tell)(Event::Message(message)),
+                    Output::News(line) => match serde_json::from_str::<News>(&line) {
+                        Ok(news) => (self.tell)(Event::News(news)),
                         Err(_) => log::warn!("{} sent something unreadable", launch.command()),
                     },
                     Output::Ended(status) => {

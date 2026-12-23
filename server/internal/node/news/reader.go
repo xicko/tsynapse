@@ -60,12 +60,11 @@ type reader struct {
 	logger  *slog.Logger
 	sources map[topic]source
 	ownID   string
-
-	nodeTellsFiles func() bool
+	waiting func(requests int)
 }
 
-func newReader(hub hub, logger *slog.Logger) *reader {
-	r := &reader{hub: hub, logger: logger, nodeTellsFiles: func() bool { return false }}
+func newReader(hub hub, logger *slog.Logger, waiting func(requests int)) *reader {
+	r := &reader{hub: hub, logger: logger, waiting: waiting}
 	r.sources = map[topic]source{
 		notifications: r.notifications(),
 		notes:         r.notes(),

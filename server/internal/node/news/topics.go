@@ -289,8 +289,15 @@ func messageOf(finished job) string {
 func (r *reader) approvals() source {
 	query := newestItems()
 	query.Set("status", "pending")
+	pending := list[approval](r.hub, "/agent-approvals", query)
 	return &feed[approval]{
-		list: list[approval](r.hub, "/agent-approvals", query),
+		list: func(ctx context.Context) (page[approval], error) {
+			listed, err := pending(ctx)
+			if err == nil {
+				r.waiting(len(listed.Items))
+			}
+			return listed, err
+		},
 		idOf: func(item approval) string { return item.ID },
 		describe: func(_ context.Context, items []approval) ([]piece, error) {
 			return each(items, func(item approval) piece {

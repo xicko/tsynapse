@@ -55,7 +55,14 @@ pub struct Message {
     pub body: String,
 }
 
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum News {
+    Message(Message),
+    Requests { waiting: usize },
+}
+
 pub enum Event {
     Report(Report),
-    Message(Message),
+    News(News),
 }

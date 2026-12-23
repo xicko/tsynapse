@@ -104,6 +104,9 @@ func (d *desk) run(ctx context.Context) error {
 			continue
 		}
 		pieces, failed := d.read(ctx, asked)
+		if d.broken != nil {
+			return d.broken
+		}
 		if err := d.tell(digest(pieces)); err != nil {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken

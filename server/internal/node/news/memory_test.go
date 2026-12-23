@@ -27,7 +27,7 @@ func (d *desktop) restart(path string) {
 	if err != nil {
 		d.t.Fatal(err)
 	}
-	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)))
+	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)), func(int) {})
 	d.reader.goOnAfter(after.saved, time.Now())
 }
 
