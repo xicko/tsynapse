@@ -1,19 +1,10 @@
 use std::{
     collections::BTreeMap,
-    env,
     ffi::{OsStr, OsString},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 use crate::settings::Settings;
-
-const TOOLS: [&str; 2] = ["/opt/homebrew/bin", "/usr/local/bin"];
-const TOOLS_AT_HOME: [&str; 4] = [
-    ".local/bin",
-    "Library/Android/sdk/platform-tools",
-    "Android/Sdk/platform-tools",
-    "AppData/Local/Android/Sdk/platform-tools",
-];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Launch {
@@ -91,15 +82,12 @@ impl Launch {
     pub fn environment(
         &self,
         inherited: impl IntoIterator<Item = (OsString, OsString)>,
-        home: Option<&Path>,
         app: Option<&Path>,
     ) -> BTreeMap<OsString, OsString> {
         let mut environment: BTreeMap<_, _> = inherited
             .into_iter()
             .filter(|(name, _)| !belongs_to_tsyn(name))
             .collect();
-        let path = search_path(&environment, home);
-        environment.insert(path_name(&environment), path);
         for (name, value) in &self.variables {
             environment.insert(name.into(), value.into());
         }
@@ -124,44 +112,8 @@ fn belongs_to_tsyn(name: &OsStr) -> bool {
         .starts_with("TSYN_")
 }
 
-fn path_name(environment: &BTreeMap<OsString, OsString>) -> OsString {
-    environment
-        .keys()
-        .find(|name| name.eq_ignore_ascii_case("PATH"))
-        .cloned()
-        .unwrap_or_else(|| "PATH".into())
-}
-
-fn search_path(environment: &BTreeMap<OsString, OsString>, home: Option<&Path>) -> OsString {
-    let inherited = environment.get(&path_name(environment));
-    let mut folders: Vec<PathBuf> = inherited
-        .map(|path| env::split_paths(path).collect())
-        .unwrap_or_default();
-    let mut add = |folder: PathBuf| {
-        if folder.is_absolute() && folder.is_dir() && !folders.contains(&folder) {
-            folders.push(folder);
-        }
-    };
-    for variable in ["ANDROID_HOME", "ANDROID_SDK_ROOT"] {
-        if let Some(sdk) = environment.get(OsStr::new(variable)) {
-            add(Path::new(sdk).join("platform-tools"));
-        }
-    }
-    if let Some(home) = home {
-        for folder in TOOLS_AT_HOME {
-            add(home.join(folder));
-        }
-    }
-    for folder in TOOLS {
-        add(folder.into());
-    }
-    env::join_paths(folders).unwrap_or_else(|_| inherited.cloned().unwrap_or_default())
-}
-
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use super::*;
 
     fn settings() -> Settings {
@@ -211,7 +163,6 @@ mod tests {
         let names: Vec<_> = launch
             .environment(
                 [("TSYN_HUB_DEVICE".into(), "nOTHER9CNTRL".into())],
-                None,
                 Some(Path::new("/apps/tsynapse")),
             )
             .into_keys()
@@ -243,7 +194,7 @@ mod tests {
     #[test]
     fn a_shell_and_agents_are_only_asked_for_when_they_are_on() {
         let capabilities = |settings: Settings| {
-            let environment = Launch::node(&settings).unwrap().environment([], None, None);
+            let environment = Launch::node(&settings).unwrap().environment([], None);
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_AGENT_ROOTS"),
@@ -303,7 +254,7 @@ mod tests {
                 ..settings()
             });
             value(
-                &launch.unwrap().environment([], None, None),
+                &launch.unwrap().environment([], None),
                 "TSYN_NODE_STAY_AWAKE",
             )
         };
@@ -314,7 +265,7 @@ mod tests {
     #[test]
     fn files_are_only_received_into_a_chosen_folder() {
         let folder = |settings: Settings| {
-            let environment = Launch::node(&settings).unwrap().environment([], None, None);
+            let environment = Launch::node(&settings).unwrap().environment([], None);
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_RECEIVE_DIR"),
@@ -345,7 +296,7 @@ mod tests {
     #[test]
     fn a_right_is_only_for_the_hub_that_was_agreed_to() {
         let device = |launch: Option<Launch>| {
-            let environment = launch.unwrap().environment([], None, None);
+            let environment = launch.unwrap().environment([], None);
             value(&environment, "TSYN_HUB_DEVICE")
         };
         let off = settings();
@@ -379,9 +330,7 @@ mod tests {
     fn notifications_are_only_read_when_that_is_on() {
         let app = Path::new("/apps/tsynapse");
         let read = |settings: Settings| {
-            let environment = Launch::node(&settings)
-                .unwrap()
-                .environment([], None, Some(app));
+            let environment = Launch::node(&settings).unwrap().environment([], Some(app));
             (
                 value(&environment, "TSYN_NODE_CAPABILITIES").unwrap(),
                 value(&environment, "TSYN_NOTIFICATION_READER"),
@@ -419,11 +368,12 @@ mod tests {
             ("TSYN_HUB_DEVICE", "nOTHER9CNTRL"),
             ("tsyn_node_shell", "/tmp/other"),
             ("HOME", "/home/someone"),
+            ("PATH", "/usr/bin:/bin"),
         ]
         .map(|(name, value)| (name.into(), value.into()));
         let environment = Launch::node(&settings())
             .unwrap()
-            .environment(inherited, None, None);
+            .environment(inherited, None);
         assert_eq!(
             value(&environment, "TSYN_NODE_CAPABILITIES").as_deref(),
             Some("battery,wake,adb")
@@ -438,37 +388,12 @@ mod tests {
             Some("/home/someone")
         );
         assert_eq!(
+            value(&environment, "PATH").as_deref(),
+            Some("/usr/bin:/bin")
+        );
+        assert_eq!(
             value(&environment, "TSYN_NODE_STOP_WITH_INPUT").as_deref(),
             Some("true")
         );
-    }
-
-    #[test]
-    fn tools_outside_the_path_of_a_desktop_app_are_found() {
-        let home = tempfile::tempdir().unwrap();
-        let tools = home.path().join("Library/Android/sdk/platform-tools");
-        fs::create_dir_all(&tools).unwrap();
-        let sdk = home.path().join("sdk");
-        fs::create_dir_all(sdk.join("platform-tools")).unwrap();
-        let system = env::temp_dir();
-        for name in ["PATH", "Path"] {
-            let inherited = [(name, &system), ("ANDROID_HOME", &sdk)]
-                .map(|(name, value)| (name.into(), value.into()));
-            let environment =
-                Launch::node(&settings())
-                    .unwrap()
-                    .environment(inherited, Some(home.path()), None);
-            let paths: Vec<_> = environment
-                .iter()
-                .filter(|(name, _)| name.eq_ignore_ascii_case("PATH"))
-                .collect();
-            assert_eq!(paths.len(), 1);
-            assert_eq!(paths[0].0, name);
-            let folders: Vec<_> = env::split_paths(paths[0].1).collect();
-            assert_eq!(folders[0], system);
-            assert!(folders.contains(&sdk.join("platform-tools")));
-            assert!(folders.contains(&tools));
-            assert!(!folders.contains(&home.path().join("Android/Sdk/platform-tools")));
-        }
     }
 }

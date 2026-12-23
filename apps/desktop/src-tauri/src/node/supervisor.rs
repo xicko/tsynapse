@@ -74,24 +74,18 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
-    pub fn new(
-        binary: PathBuf,
-        home: Option<PathBuf>,
-        tell: impl Fn(Event) + Send + Sync + 'static,
-    ) -> Self {
-        Self::with_pace(binary, home, PACE, tell)
+    pub fn new(binary: PathBuf, tell: impl Fn(Event) + Send + Sync + 'static) -> Self {
+        Self::with_pace(binary, PACE, tell)
     }
 
     fn with_pace(
         binary: PathBuf,
-        home: Option<PathBuf>,
         pace: Pace,
         tell: impl Fn(Event) + Send + Sync + 'static,
     ) -> Self {
         let (order, orders) = watch::channel(Order::Rest);
         let keeper = Arc::new(Keeper {
             binary,
-            home,
             pace,
             tell: Box::new(tell),
         });
@@ -140,7 +134,6 @@ impl Supervisor {
 
 struct Keeper {
     binary: PathBuf,
-    home: Option<PathBuf>,
     pace: Pace,
     tell: Box<dyn Fn(Event) + Send + Sync>,
 }
@@ -207,7 +200,7 @@ impl Keeper {
     ) -> ControlFlow<(), String> {
         self.report(Status::Starting);
         let app = mirror::program();
-        let environment = launch.environment(env::vars_os(), self.home.as_deref(), app.as_deref());
+        let environment = launch.environment(env::vars_os(), app.as_deref());
         let mut process = match Process::start(&self.binary, launch.command(), environment) {
             Ok(process) => process,
             Err(error) => return ControlFlow::Continue(error.to_string()),

@@ -129,7 +129,6 @@ fn set_up(app: &App) -> error::Result<()> {
     let desktop = Desktop::start(Setup {
         file: SettingsFile::new(&folder),
         tsyn: tsyn()?,
-        home: app.path().home_dir().ok(),
         start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
         updates: update::is_configured(app.config()),
         system: env::consts::OS,

@@ -46,7 +46,6 @@ pub struct LinkedHub {
 pub struct Setup {
     pub file: SettingsFile,
     pub tsyn: PathBuf,
-    pub home: Option<PathBuf>,
     pub start_at_login: bool,
     pub updates: bool,
     pub system: &'static str,
@@ -73,12 +72,12 @@ impl Desktop {
                     },
                     watcher: None,
                 }),
-                node: Supervisor::new(setup.tsyn.clone(), setup.home.clone(), move |event| {
+                node: Supervisor::new(setup.tsyn.clone(), move |event| {
                     if let (Some(desktop), Event::Report(report)) = (node_owner.upgrade(), event) {
                         desktop.show(|view| view.node_report = report);
                     }
                 }),
-                news: Supervisor::new(setup.tsyn, setup.home, move |event| {
+                news: Supervisor::new(setup.tsyn, move |event| {
                     let Some(desktop) = news_owner.upgrade() else {
                         return;
                     };

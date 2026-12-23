@@ -29,7 +29,7 @@ impl Bench {
     fn new(binary: PathBuf, pace: Pace) -> Self {
         let (report, reports) = channel();
         let (message, messages) = channel();
-        let supervisor = Supervisor::with_pace(binary, None, pace, move |event| match event {
+        let supervisor = Supervisor::with_pace(binary, pace, move |event| match event {
             Event::Report(new) => drop(report.send(new)),
             Event::Message(new) => drop(message.send(new)),
         });

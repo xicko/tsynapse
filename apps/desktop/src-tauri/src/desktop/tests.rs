@@ -23,7 +23,6 @@ fn start_with(
     Desktop::start(Setup {
         file: SettingsFile::new(&folder.join("config")),
         tsyn: folder.join("tsyn"),
-        home: None,
         start_at_login: false,
         updates: false,
         system: "linux",
