@@ -37,7 +37,10 @@ function Prompt({ id, event, now }: EventProps) {
 
 function StateChange({ event, now }: EventProps) {
   const { text = '', tool, detail, at } = event;
-  const change = [tool, detail || (stateTexts[text] ?? text)].filter(Boolean).join(': ');
+  const said = detail || (stateTexts[text] ?? text);
+  const change = tool
+    ? [tool, said].filter(Boolean).join(': ')
+    : said.charAt(0).toUpperCase() + said.slice(1);
   return (
     <XStack justify="center" py="$1">
       <PlainText fontSize="$1" color="$textMuted" text="center">

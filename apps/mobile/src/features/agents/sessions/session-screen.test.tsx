@@ -118,6 +118,13 @@ describe('following a session', () => {
     expect(timeline().props).toMatchObject({ removeClippedSubviews: false });
   });
 
+  test('a turn that was stopped says so in a sentence', async () => {
+    const session = agents.session();
+    agents.write(session, { kind: 'state', text: 'idle', detail: 'the turn was stopped' });
+    await openSession(session.id);
+    expect(await screen.findByText(/^The turn was stopped · /)).toBeOnTheScreen();
+  });
+
   test('new events appear as they happen and are asked for from the last known one', async () => {
     const session = agents.session();
     agents.writeMany(session, 6);
