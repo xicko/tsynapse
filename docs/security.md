@@ -55,6 +55,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 - The hub never turns off its own computer by mistake. It knows its own device from Tailscale, and refuses sleep, shutdown and restart for it until the request says `includingHub`. The app sends that only after a warning of its own.
 - The audit log has every request as `device.power.<action>`, with `.forced` at the end when programs were closed without asking them.
 - Only a node that is trusted with `adb`, `terminal` or `agent` is asked for the network card of another computer. The hub refuses an address that already belongs to another device, and it never replaces what a computer said about itself or what somebody typed.
+- An Android phone with a login may look for network cards, too, but only for itself, with `GET` and `PUT /devices/{id}/neighbours`. The hub names the computers whose card nobody knows, and where each one told Tailscale it is. It takes a card only for one of these computers and at one of these addresses, with the same two limits as for a node. Such a phone could type a MAC address into the config anyway, so this gives it nothing new. A tagged phone is refused.
 - Trust works in both directions. A node that is not trusted gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
 - **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
 - The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
@@ -140,7 +141,7 @@ The same rule holds for the app on a phone and on a desktop: the hub hands out f
 - **Three keys**, one for each kind, are made on the computer that builds the first release and stay in `~/.tsynapse-release`, readable only by their owner. `pnpm release` never prints them or the password of the Android key.
 - **The Android app** takes a file only when the hub names a higher `versionCode`. Before the install it checks the size, the SHA-256, the name of the package and that the certificate is its own. Android then checks the certificate again and refuses an older version.
 - **A test build follows nobody.** It is signed with the debug key of Android, which is public, so everybody could sign an app for it. A release refuses to contain such an app.
-- **The app may install apps** only after the owner allowed it in the settings of Android. It uses that for its own package alone, and names it in the request.
+- **The app may install apps** only after the owner allowed it in the settings of Android, or [with root](#root-on-android). It uses that for its own package alone, and names it in the request.
 - **The desktop app** checks the signature with the key that was built into it. The signature also holds the version, so a hub cannot offer an old app under a new number. The file always comes from the address of the hub, whatever the answer names.
 - **Plain http** is used only when the address of the hub leads to the tailnet or to the same computer. Any other hub needs https.
 - **The version before** is a copy of the app that ran, in the settings folder of the app. Whoever can write there can also change the app itself.
@@ -161,9 +162,16 @@ The same rule holds for the app on a phone and on a desktop: the hub hands out f
 On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk. It uses root to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps.
 
 - **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value that comes from outside, such as a port or an address, is checked first and quoted for the shell.
-- **The hub can only name an action from a list,** such as restarting the phone. It has no call that takes a command.
+- **The hub can only name an action from a list,** such as restarting the phone. It has no call that takes a command. At present there is no such action.
 - **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. It never changes other apps, other Magisk modules, partitions or SELinux.
-- **One switch turns it off again.** The app then uses the ways that every phone has.
+- **One switch turns it off again.** The app then uses the ways that every phone has. It closes the port of ADB if it opened it and takes its module away. The permissions stay, and Android shows them in its settings.
+- **What it does without another question:** access to notifications and one-time codes, permission to show notifications, work and data in the background, installing its own updates, and keeping its permissions while it is unused. It looks at the start, after an update and every 15 minutes. This look needs no root, and root is only used when something is missing.
+- **What the owner takes away stays away.** When something was there at the last look and is gone, although neither the app nor Android was updated, somebody took it away in the settings of Android. The app then leaves it alone and says so in **Settings > Background Services**, where a press sets it up again. After more than 7 days without a look the app cannot know that, and repairs it.
+- **An update is checked twice.** The app checks the size, the SHA-256, the package, the certificate and that the version is higher. Root then checks the SHA-256 of the same file again and hands exactly those bytes to Android, which checks the certificate and the version itself. Root is never told to allow an older version.
+- **A no is not asked again.** When Magisk refuses, the app stops using root, works the way without it, and says so once. The same holds when root disappears.
+- **All features share one root shell.** It opens when something is to do and closes after a minute without work. It gets nothing from the environment of the app except the search path. Each command has a limit of time, and one that was cut off is not repeated.
+- **The app lists what it did with root,** the last 30 entries, with the time. The list stays on the phone.
+- **Before the first unlock after a restart** only the module for ADB works. The data of the app is encrypted until then, and the app does not move it to storage that is open earlier.
 - Whoever takes over this app on a rooted phone has root there. That is the price of the yes, and the app says so before it asks.
 
 ## Wireless ADB on a rooted phone
@@ -181,17 +189,18 @@ ADB gives full control of a phone. The Android app can open it for the hub under
 
 ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for the port is dropped unless it comes in through a VPN interface or one that Tailscale made itself, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone.
 
-- **Only a press opens it.** The app first says what it opens and for whom, and then asks for root. Reading the state needs no root. No event, push message or notification leads to a root command, and the hub has no call for one.
+- **Only a press opens it.** The app first says what it opens and for whom. Reading the state needs no root. No event, push message or notification opens it, and the hub has no call for it.
+- **It stays open until a press closes it.** Every 15 minutes the app looks whether the port is still open, limited and at the right address. If not, for example after a restart, it runs the same script again, with the same checks. It tries at most once an hour, and not while USB debugging is off.
 - **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the port, the address of the phone, and for the module paths and the SHA-256. Each is quoted for the shell, and the script checks the port and the address again.
 - **The limit comes first.** If a rule cannot be set, the port stays closed. When the port is open, the app tries to reach it from the phone itself, which the firewall must refuse, and closes the port if that works. If it cannot be closed either, the app says so. The rules are only removed once ADB has stopped listening.
 - **The limit survives a restart of Android without a restart of the phone.** Android then clears the `INPUT` rules while ADB goes on listening. The limit is therefore in `PREROUTING` of the `mangle` table, which Android does not touch.
 - **The app also looks every 15 minutes** whether the port it limited can be reached from the phone itself. If so, it shows a notification once. Android can delay this while the phone sleeps.
 - **Only ADB may answer on the port.** ADB proves the computer to the phone, but not the phone to the computer, and the hub types PINs through it. Another app could take the port while USB debugging is off. The firewall drops every answer from that port that is not from ADB, and the script checks who listens.
 - **A phone whose ADB asks nobody is refused.** On some systems `ro.adb.secure` is off, and then every computer gets in without a key.
-- **After a restart the port is closed.** To open it again, the owner can install a Magisk module that is part of the app. It opens the port after every start, also before the phone is unlocked. The app checks the SHA-256 of the module, copies it to a folder that only root can write to, and checks it there again before Magisk gets it.
+- **After a restart a Magisk module opens it,** also before the phone is unlocked. The module is part of the app and is installed together with the first opening. The app checks its SHA-256, copies it to a folder that only root can write to, and checks it there again before Magisk gets it. Without Magisk, or next to another module, the app opens the port itself once the phone is unlocked.
 - **Closing the port also takes the module away.** The module needs a file in the folder of the app. Without the app or its data that file is gone. The module then opens nothing, and removes itself at the next start.
-- An update of the app does not change an installed module. The app then says that it is outdated.
-- **What happens after a restart is only known to root.** The app says so until the owner presses **Check with root**, and forgets the answer when it is closed. The check changes nothing.
+- When an update of the app brings another version of the module, the app installs it once. A module that the owner removed in Magisk is not installed again until then.
+- **What happens after a restart is only known to root.** The app says nothing about it until it knows, and forgets the answer when it is closed. **Check with root** looks again and changes nothing.
 - Every device on the tailnet can reach the port, as far as the access rules of the tailnet allow. The key of ADB decides who gets in. Old keys can be removed in the developer options with **Revoke USB debugging authorizations**.
 
 ### A port that is already open
@@ -200,7 +209,7 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 
 - The app tries the port over IPv4 and IPv6. A limit that covers only one of them counts as open to every network.
 - An open port that is not limited is shown as a warning. The hub can use it as it is: root checks that ADB is what answers there, and nothing on the phone changes.
-- The app can also limit or close the port until the next restart. It never moves ADB to another port.
+- The app can also limit the port, and does so again when the limit is lost, or close it until the next restart. It never moves ADB to another port.
 - It does not install its module next to another one that opens ADB, and does not change the other one. It finds a module or start script by the name of the setting, `adb.tcp.port`, in its files.
 
 ### What the limit does not do
@@ -325,7 +334,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for up to 14 days in a database that only the app can read and that no backup contains. Deleted text is overwritten. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps. To tell what is new, the phone also keeps fingerprints of the last notifications and messages, not their text.
 - The home screen widgets keep the last list they showed in the same database: name, state, last contact and battery of the devices, and tool and end time of requests of agents. Never the command, the folder or the reason. The list is deleted when the phone uses another hub. Widgets are offered for the home screen only, not for the lock screen, and nothing can be approved from them.
-- Android 15 and newer hides messages with a one-time code from the app. The owner can allow them with a press, by root or with a command over ADB. From then on those codes reach the hub like any other text. The app never does it by itself.
+- Android 15 and newer hides messages with a one-time code from the app. The owner can allow them with a command over ADB. On a rooted phone they are part of the yes to root, which names them, and have their own switch. From then on those codes reach the hub like any other text.
 - A computer keeps unsent notifications for up to 14 days in the memory of the node, and in a file only when the hub is away for more than 5 seconds or the node stops. On Linux only the user can read the file, like the messages that mail and chat programs keep there; root and somebody with an unencrypted disk can as well. On Windows each line is encrypted for the user with DPAPI. The file is in the cache folder, which backups usually leave out, and it is deleted once the hub has everything. Their text is never logged, also not when the hub refuses one.
 - On Linux the node sees every notification that a program sends to the user's desktop, also one that the desktop hides, because the session bus lets every program of the user do that. It asks the bus for nothing else, and passes over a call that goes to another program. The name of the app is what the program says, like on the desktop.
 - One program or one computer cannot flood the others: an app keeps its place in the queue only for 200 notifications at once and one more every 2 seconds, a computer sends 5,000 at once and then 5 every second, and the hub refuses more than 10,000 at once.

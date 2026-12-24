@@ -286,6 +286,7 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **A packet into a virtual network does not count.** A node sends only through a real card, or through an interface that has a router behind it, like the one of a container.
 - **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
 - **A computer without a node is found by a neighbour.** The hub asks each trusted node once an hour about computers that are online and have no address yet. The node pings the computer through Tailscale and reads the address from its table of neighbours. It answers only when Tailscale reached the computer directly on the same network, at an address that the computer itself told Tailscale, and when that card answers for no other address. So a virtual machine never gets the address of its host. What a computer reports about itself replaces it.
+- **A rooted phone finds neighbours, too.** At most once an hour it asks `GET /devices/{id}/neighbours` which computers have no address, pings each one that is on the same Wi-Fi through Tailscale, and reads the table of neighbours with root. Tailscale does not tell other programs on Android which way it takes. So the phone looks into the connections of the kernel for one between itself and the port of Tailscale on that computer, and believes a card only then. `PUT` on the same path brings the result. An older hub does not know the path, and the phone asks again an hour later.
 - **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
 
 ## Turning computers off
@@ -572,7 +573,17 @@ A terminal is drawn by xterm.js in an Expo DOM component: part of the page on th
 
 On Android, `apps/mobile/modules/tsynapse-native` works while the app is closed: it reports the battery, mirrors notifications, moves files and fetches those for the phone, looks for a lost hub and registers the FCM token. It uses the same REST API and has no socket.
 
-On a rooted phone the same module can open ADB for the tailnet, or use a port that is already open. The app reports the port to the hub. See [security.md](security.md#wireless-adb-on-a-rooted-phone).
+On a rooted phone the same module works with root after one yes. `root/` has the shell, the list of its commands and the setup that repairs itself. `upkeep/` looks every 15 minutes whether something is missing: a permission, the notification listener or the port of ADB. Each has a way without root, and the rest of the app does not know which one was taken.
+
+| | With root | Without |
+| --- | --- | --- |
+| Permissions | Set at the yes, and again after an update that lost them | The owner allows each one in Android |
+| Update of the app | `pm install` in the root shell, no dialog | A session of Android, which may ask |
+| A listener that Android does not bind any more | Its access is taken and given again | The app asks Android to bind it |
+| ADB for the tailnet | Opened, limited and kept open | Not offered |
+| Network cards of computers nearby | Read from the table of neighbours | Not looked for |
+
+See [security.md](security.md#root-on-android) for the limits.
 
 ## Whether a device still sends
 
