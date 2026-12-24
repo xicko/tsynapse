@@ -3,7 +3,6 @@
 package agenttest
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -54,64 +53,6 @@ type claudeReplied struct {
 	Response claudeVerdict `json:"response"`
 }
 
-func (c *fakeClaude) consult(tool string, input json.RawMessage) claudeVerdict {
-	ctx, cancel := context.WithCancel(c.turning.over)
-	defer cancel()
-	verdicts, deciders := make(chan claudeVerdict, 2), 0
-	if groups := c.settings.Hooks["PermissionRequest"]; len(groups) > 0 && len(groups[0].Hooks) > 0 {
-		deciders++
-		go func() { verdicts <- c.askHook(ctx, groups[0].Hooks[0], tool, input) }()
-	}
-	if c.hosted {
-		deciders++
-		go func() { verdicts <- c.askHost(ctx, tool, input) }()
-	}
-	for range deciders {
-		if verdict := <-verdicts; verdict.Behavior != "" {
-			if verdict.Interrupt {
-				c.turning.stop("aborted_tools")
-			}
-			return verdict
-		}
-	}
-	return claudeVerdict{Behavior: "deny", Message: "nobody can answer"}
-}
-
-func (c *fakeClaude) askHost(ctx context.Context, tool string, input json.RawMessage) claudeVerdict {
-	answer := make(chan claudeReplied, 1)
-	c.mutex.Lock()
-	c.used++
-	id := "req_" + strconv.Itoa(c.used)
-	c.replies[id] = answer
-	c.mutex.Unlock()
-	c.emit(map[string]any{"type": "control_request", "request_id": id, "request": map[string]any{
-		"subtype": "can_use_tool", "tool_name": tool, "input": input, "permission_suggestions": []any{}, "blocked_path": nil,
-	}})
-	select {
-	case replied := <-answer:
-		if replied.Subtype != "success" || replied.Response.Behavior == "" {
-			must(errors.New("the host gave no verdict"))
-		}
-		return replied.Response
-	case <-ctx.Done():
-		c.emit(map[string]any{"type": "control_cancel_request", "request_id": id})
-		return claudeVerdict{}
-	}
-}
-
-func (c *fakeClaude) hears(line []byte) {
-	var control struct {
-		Response claudeReplied `json:"response"`
-	}
-	must(json.Unmarshal(line, &control))
-	c.mutex.Lock()
-	defer c.mutex.Unlock()
-	if waiting := c.replies[control.Response.ID]; waiting != nil {
-		delete(c.replies, control.Response.ID)
-		waiting <- control.Response
-	}
-}
-
 func (c *fakeClaude) interact(tool string, input map[string]any) (verdict claudeVerdict, isOffered bool) {
 	if !c.hosted || !c.offers(tool) {
 		c.say(tool + " does not exist")
@@ -124,10 +65,7 @@ func (c *fakeClaude) interact(tool string, input map[string]any) (verdict claude
 	id := fmt.Sprintf("toolu_%d", c.used)
 	c.mutex.Unlock()
 	c.assistant(map[string]any{"type": "tool_use", "id": id, "name": tool, "input": input})
-	verdict = c.consult(tool, encoded)
-	if verdict.Behavior == "allow" && len(verdict.Input) == 0 {
-		must(fmt.Errorf("%s was allowed without its input", tool))
-	}
+	verdict = c.consult(claudeAsked{tool: tool, useID: id, input: encoded})
 	c.emit(map[string]any{"type": "user", "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []any{
 		map[string]any{"type": "tool_result", "tool_use_id": id, "content": tool + " finished", "is_error": verdict.Behavior != "allow"},
 	}}})

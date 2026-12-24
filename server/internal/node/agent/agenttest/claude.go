@@ -40,6 +40,7 @@ type fakeClaude struct {
 	ended    bool
 
 	hosted  bool
+	ways    []string
 	replies map[string]chan claudeReplied
 }
 
@@ -278,7 +279,7 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 	id := fmt.Sprintf("toolu_%d", c.used)
 	c.mutex.Unlock()
 	c.assistant(map[string]any{"type": "tool_use", "id": id, "name": tool, "input": input})
-	allowed, reason := c.permitted(tool, input)
+	allowed, reason := c.permitted(claudeAsked{tool: tool, useID: id, input: input})
 	result := map[string]any{"type": "tool_result", "tool_use_id": id, "content": tool + " finished"}
 	if allowed {
 		recordUse(tool)
@@ -293,20 +294,19 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 	c.emit(message)
 }
 
-func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {
-	mode := c.dial().Mode
-	switch {
-	case mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
-		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
+func (c *fakeClaude) permitted(asked claudeAsked) (bool, string) {
+	switch tool, input := asked.tool, asked.input; {
+	case c.mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
+		c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
 	case c.mode == "plan" && !c.hosted:
 		return false, "plan mode does not allow " + tool
 	}
-	verdict := c.consult(tool, input)
+	verdict := c.consult(asked)
 	return verdict.Behavior == "allow", verdict.Message
 }
 
-func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, tool string, input json.RawMessage) claudeVerdict {
+func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, asked claudeAsked) claudeVerdict {
 	failed := claudeVerdict{Behavior: "deny", Message: "the hook failed"}
 	folder, err := os.Getwd()
 	must(err)
@@ -315,8 +315,8 @@ func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, tool string, 
 		"cwd":             folder,
 		"permission_mode": "default",
 		"hook_event_name": "PermissionRequest",
-		"tool_name":       tool,
-		"tool_input":      input,
+		"tool_name":       asked.tool,
+		"tool_input":      asked.input,
 	})
 	must(err)
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, hook.URL, bytes.NewReader(body))

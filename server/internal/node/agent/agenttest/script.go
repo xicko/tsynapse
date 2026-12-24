@@ -54,6 +54,8 @@ func perform(actor actor, script string) {
 		case "use":
 			tool, input, _ := strings.Cut(rest, " ")
 			actor.use(tool, json.RawMessage(input))
+		case "requests":
+			requestThrough(actor, rest)
 		case "together":
 			together(actor, rest)
 		case "await":
