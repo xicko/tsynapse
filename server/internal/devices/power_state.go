@@ -87,7 +87,7 @@ func (p *powerChanges) isOpen() bool {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	for _, change := range p.byDevice {
-		if !change.wentOffline {
+		if !change.wentOffline || change.isRestart() {
 			return true
 		}
 	}
@@ -162,11 +162,13 @@ func (c *powerChange) advance(now time.Time, linked bool) (isOver bool) {
 			return true
 		}
 	case powerGone:
-		if c.wentOffline || now.Sub(c.leftAt) < powerTail {
+		switch {
+		case now.Sub(c.leftAt) < powerTail:
 			return false
-		}
-		if c.isRestart() {
+		case c.isRestart():
 			return true
+		case c.wentOffline:
+			return false
 		}
 		c.state, c.hasStayed = powerStayed, true
 	case powerFailed:

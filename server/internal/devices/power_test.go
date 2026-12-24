@@ -171,6 +171,34 @@ func TestTailscaleSaysThatAComputerIsBack(t *testing.T) {
 	}
 }
 
+func TestARestartThatNeverComesBackEnds(t *testing.T) {
+	t.Parallel()
+	for action, ends := range map[string]bool{"restart": true, "sleep": false, "shut-down": false} {
+		t.Run(action, func(t *testing.T) {
+			t.Parallel()
+			bench := newPowerBench(t)
+			bench.leaves(action)
+			bench.sync(phone(), offline(server()))
+			bench.polls(1, powerTail-syncInterval-time.Second)
+			bench.wantState(powerGone)
+			bench.events.take()
+			if bench.service.power.isOpen() != ends {
+				t.Fatalf("the hub goes on looking: %t", !ends)
+			}
+			bench.polls(1, time.Second)
+			if !ends {
+				bench.wantState(powerGone)
+				return
+			}
+			bench.wantNoState()
+			bench.wantEvents(updated(serverID))
+			if bench.service.power.isOpen() || bench.device(serverID).Online {
+				t.Fatal("the restart is not over")
+			}
+		})
+	}
+}
+
 func TestAComputerThatStaysOnIsSaidToBeOn(t *testing.T) {
 	t.Parallel()
 	bench := newPowerBench(t)
