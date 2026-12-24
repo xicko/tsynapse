@@ -19,6 +19,7 @@ type codexItem struct {
 	Status    string          `json:"status"`
 	Output    string          `json:"aggregatedOutput"`
 	ExitCode  *int            `json:"exitCode"`
+	Actions   []codexAction   `json:"commandActions"`
 	Changes   []codexFile     `json:"changes"`
 	Server    string          `json:"server"`
 	Tool      string          `json:"tool"`
@@ -26,6 +27,7 @@ type codexItem struct {
 	Result    json.RawMessage `json:"result"`
 	Error     *codexError     `json:"error"`
 	Query     string          `json:"query"`
+	Action    json.RawMessage `json:"action"`
 }
 
 type codexFile struct {
@@ -43,17 +45,17 @@ func (c *codexConversation) itemStarted(encoded json.RawMessage) {
 	switch item.Type {
 	case "commandExecution":
 		c.follows(item.ID, true)
-		report.tool(codexCommand, clipped(render(filled(field{"command", item.Command}, field{"folder", item.Folder})), outputLimit))
+		report.tool(c.run.codexCommandStep(item), clipped(render(filled(field{"command", item.Command}, field{"folder", item.Folder})), outputLimit))
 	case "fileChange":
 		changes := codexChanges(item.Changes)
 		c.mutex.Lock()
 		c.changes[item.ID] = changes
 		c.mutex.Unlock()
-		report.tool(codexChange, clipped(changes, outputLimit))
+		report.tool(c.run.codexChangeStep(item), clipped(changes, outputLimit))
 	case "mcpToolCall", "dynamicToolCall":
-		report.tool(codexTool(item), clipped(render(fieldsOf(item.Arguments)), outputLimit))
+		report.tool(c.run.codexToolStep(item), clipped(render(fieldsOf(item.Arguments)), outputLimit))
 	case "webSearch":
-		report.tool(codexSearch, clipped(render(filled(field{"query", item.Query})), outputLimit))
+		report.tool(codexSearchStep(item), clipped(render(filled(field{"query", item.Query})), outputLimit))
 	}
 }
 
@@ -73,18 +75,24 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
 		if item.ExitCode != nil && *item.ExitCode != 0 {
 			output = strings.TrimRight(output, "\n") + fmt.Sprintf("\nexit code %d", *item.ExitCode)
 		}
-		report.result(codexCommand, orStatus(output, item.Status), failed)
+		report.result(c.run.codexCommandStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
 	case "fileChange":
 		c.mutex.Lock()
 		delete(c.changes, item.ID)
 		c.mutex.Unlock()
-		report.result(codexChange, item.Status, failed)
+		done := stepResult{output: item.Status, failed: failed}
+		if !failed {
+			done.changes = c.run.codexFileChanges(item.Changes)
+		}
+		report.result(c.run.codexChangeStep(item), done)
 	case "mcpToolCall", "dynamicToolCall":
 		output := string(item.Result)
 		if item.Error != nil {
 			output = item.Error.Message
 		}
-		report.result(codexTool(item), orStatus(output, item.Status), failed)
+		report.result(c.run.codexToolStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
+	case "webSearch":
+		report.result(codexSearchStep(item), stepResult{})
 	}
 }
 

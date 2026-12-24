@@ -107,33 +107,24 @@ func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 }
 
 type notedReport struct {
-	noted []string
-	live  []string
-}
-
-func (n *notedReport) opens(kind, tool string) string {
-	id := kind + strconv.Itoa(len(n.live))
-	n.live = append(n.live, strings.TrimSpace("opens "+id+" "+tool))
-	return id
-}
-func (n *notedReport) writes(block, text string) { n.live = append(n.live, block+" += "+text) }
-func (n *notedReport) drops(block string)        { n.live = append(n.live, "drops "+block) }
-func (n *notedReport) lands(block string, report func()) {
-	before := len(n.noted)
-	report()
-	n.live = append(n.live, "lands "+block+" as "+strings.Join(n.noted[before:], ","))
+	noted   []string
+	steps   []step
+	changes []nodelink.AgentChange
 }
 
 func (n *notedReport) message(text string) { n.noted = append(n.noted, "message "+text) }
-func (n *notedReport) tool(name, arguments string) {
-	n.noted = append(n.noted, "tool "+name+" "+arguments)
+func (n *notedReport) tool(used step, arguments string) {
+	n.noted = append(n.noted, "tool "+used.tool+" "+arguments)
+	n.steps = append(n.steps, used)
 }
-func (n *notedReport) result(tool, output string, failed bool) {
-	line := "result " + tool + " " + output
-	if failed {
+func (n *notedReport) result(used step, done stepResult) {
+	line := "result " + used.tool + " " + done.output
+	if done.failed {
 		line += " failed"
 	}
 	n.noted = append(n.noted, line)
+	n.steps = append(n.steps, used)
+	n.changes = append(n.changes, done.changes...)
 }
 func (n *notedReport) problem(text string)     { n.noted = append(n.noted, "problem "+text) }
 func (n *notedReport) resumeWith(token string) { n.noted = append(n.noted, "resume "+token) }

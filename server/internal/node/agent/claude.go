@@ -88,17 +88,14 @@ func (claude) launch(run run) (launch, error) {
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {
-	return &claudeConversation{
-		run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]string{}, drafts: claudeDrafts{live: run.live},
-	}
+	return &claudeConversation{run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]claudeStep{}}
 }
 
 type claudeConversation struct {
 	run    run
-	drafts claudeDrafts
 	report reporter
 	write  func(message any) error
-	tools  map[string]string
+	tools  map[string]claudeStep
 	spoke  bool
 	goOn   bool
 	resets int64
@@ -143,6 +140,7 @@ type claudeEvent struct {
 	State     string          `json:"state"`
 	Parent    *string         `json:"parent_tool_use_id"`
 	Message   json.RawMessage `json:"message"`
+	Told      json.RawMessage `json:"tool_use_result"`
 }
 
 type claudeResult struct {
@@ -225,18 +223,18 @@ func (c *claudeConversation) content(event claudeEvent) {
 	if json.Unmarshal(event.Message, &message) != nil || json.Unmarshal(message.Content, &blocks) != nil {
 		return
 	}
+	if len(blocks) != 1 {
+		event.Told = nil
+	}
 	for _, block := range blocks {
 		switch {
 		case block.Type == "text" && event.Type == "assistant" && event.Parent == nil:
 			c.spoke = true
 			c.run.lands(c.drafts.take(message.ID), func() { c.report.message(block.Text) })
 		case block.Type == "tool_use":
-			c.tools[block.ID] = block.Name
-			c.report.tool(block.Name, clipped(render(fieldsOf(block.Input)), outputLimit))
+			c.starts(block)
 		case block.Type == "tool_result":
-			name := c.tools[block.ToolUseID]
-			delete(c.tools, block.ToolUseID)
-			c.report.result(name, claudeOutput(block.Content), block.IsError)
+			c.ends(block, event.Told)
 		}
 	}
 }

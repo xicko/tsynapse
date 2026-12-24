@@ -307,14 +307,17 @@ func (s *session) message(text string) {
 	}
 }
 
-func (s *session) tool(name, arguments string) {
+func (s *session) tool(used step, arguments string) {
 	s.goesOn()
-	s.add(nodelink.AgentEvent{Kind: "tool", Tool: cut(name, nameLimit), Detail: arguments}, false)
+	event := used.event("tool")
+	event.Detail = arguments
+	s.add(event, false)
 }
 
-func (s *session) result(tool, output string, failed bool) {
-	event := nodelink.AgentEvent{Kind: "result", Tool: cut(tool, nameLimit), Text: clipped(output, outputLimit)}
-	if failed {
+func (s *session) result(used step, done stepResult) {
+	event := used.event("result")
+	event.Text, event.Changes = clipped(done.output, outputLimit), done.changes
+	if done.failed {
 		event.Detail = "failed"
 	}
 	s.landed(s.add(event, false))

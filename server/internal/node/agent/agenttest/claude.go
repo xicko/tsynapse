@@ -268,7 +268,11 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 		result["content"] = []any{map[string]any{"type": "text", "text": reason}}
 		result["is_error"] = true
 	}
-	c.emit(map[string]any{"type": "user", "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []any{result}}})
+	message := map[string]any{"type": "user", "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []any{result}}}
+	if told := patchOf(tool, input); allowed && told != nil {
+		message["tool_use_result"] = told
+	}
+	c.emit(message)
 }
 
 func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {

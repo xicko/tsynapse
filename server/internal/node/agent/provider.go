@@ -49,8 +49,8 @@ type run struct {
 
 type reporter interface {
 	message(text string)
-	tool(name, arguments string)
-	result(tool, output string, failed bool)
+	tool(used step, arguments string)
+	result(used step, done stepResult)
 	problem(text string)
 	resumeWith(token string)
 	working()

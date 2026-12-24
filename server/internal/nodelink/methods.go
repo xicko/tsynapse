@@ -372,6 +372,11 @@ type AgentEvent struct {
 	WaitsUntil  *time.Time `json:"waitsUntil,omitempty"`
 	Background  *int64     `json:"background,omitempty"`
 	At          time.Time  `json:"at"`
+
+	Call    string        `json:"call,omitempty"`
+	Action  string        `json:"action,omitempty"`
+	About   string        `json:"about,omitempty"`
+	Changes []AgentChange `json:"changes,omitempty"`
 }
 
 type AgentEvents struct {

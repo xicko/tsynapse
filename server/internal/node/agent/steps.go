@@ -1,0 +1,105 @@
+package agent
+
+import (
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	actionRun    = "run"
+	actionRead   = "read"
+	actionEdit   = "edit"
+	actionSearch = "search"
+	actionFetch  = "fetch"
+	actionTask   = "task"
+	actionOther  = "other"
+
+	aboutLimit = 300
+)
+
+var (
+	pathFields  = []string{"file_path", "notebook_path", "path"}
+	aboutFields = map[string][]string{
+		actionRun:    {"command"},
+		actionRead:   pathFields,
+		actionEdit:   pathFields,
+		actionSearch: {"pattern", "query", "path"},
+		actionFetch:  {"url", "query"},
+		actionTask:   {"description", "prompt"},
+		actionOther:  {"command", "file_path", "notebook_path", "path", "url", "query", "pattern", "name", "skill", "title", "subject", "description"},
+	}
+)
+
+type step struct {
+	call   string
+	tool   string
+	action string
+	about  string
+}
+
+type stepResult struct {
+	output  string
+	failed  bool
+	changes []nodelink.AgentChange
+}
+
+func (r run) describe(call, tool, action string, fields []field) step {
+	described := step{call: call, tool: tool, action: action}
+	for _, name := range aboutFields[action] {
+		index := slices.IndexFunc(fields, func(field field) bool { return field.name == name && strings.TrimSpace(field.value) != "" })
+		if index < 0 {
+			continue
+		}
+		value := fields[index].value
+		if slices.Contains(pathFields, name) {
+			value = r.relative(value)
+		}
+		described.about = firstLine(value)
+		break
+	}
+	return described
+}
+
+func (r run) relative(path string) string {
+	if !filepath.IsAbs(path) || !contains(r.directory, path) {
+		return path
+	}
+	relative, err := filepath.Rel(r.directory, path)
+	if err != nil {
+		return path
+	}
+	return relative
+}
+
+func firstLine(text string) string {
+	first, rest, _ := strings.Cut(strings.TrimSpace(text), "\n")
+	first = strings.TrimSpace(first)
+	shown := cut(first, aboutLimit)
+	if len(shown) < len(first) || strings.TrimSpace(rest) != "" {
+		shown += " …"
+	}
+	return shown
+}
+
+func andMore(names []string) string {
+	switch len(names) {
+	case 0:
+		return ""
+	case 1:
+		return firstLine(names[0])
+	default:
+		return fmt.Sprintf("%s and %d more", firstLine(names[0]), len(names)-1)
+	}
+}
+
+func (s step) event(kind string) nodelink.AgentEvent {
+	call := s.call
+	if len(call) > nameLimit {
+		call = ""
+	}
+	return nodelink.AgentEvent{Kind: kind, Tool: cut(s.tool, nameLimit), Call: call, Action: s.action, About: s.about}
+}
