@@ -33,6 +33,9 @@ impl Rights {
             receive_folder: None,
             stay_awake: settings.stay_awake,
         };
+        if settings.power {
+            rights.capabilities.push("power");
+        }
         if !is_agreed {
             return rights;
         }

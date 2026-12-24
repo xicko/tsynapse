@@ -33,6 +33,7 @@ export type DesktopState = {
   readonly hubDevice: string | null;
   readonly theme: ThemeChoice;
   readonly node: boolean;
+  readonly power?: boolean;
   readonly terminal: boolean;
   readonly agent: boolean;
   readonly agentFolders: readonly string[];
@@ -64,6 +65,7 @@ export type DesktopShell = {
   readonly setHub: (address: string | null) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;
+  readonly setPower: (on: boolean) => Promise<void>;
   readonly setTerminal: (on: boolean) => Promise<void>;
   readonly setAgent: (on: boolean) => Promise<void>;
   readonly setMirror: (on: boolean) => Promise<void>;

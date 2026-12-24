@@ -22,6 +22,17 @@ pub struct Question {
     text: String,
 }
 
+pub fn about_power(hub: &str) -> Question {
+    Question {
+        title: "Let your devices turn this computer off?",
+        text: format!(
+            "Everyone who can use the hub at {hub} will be able to put this computer to sleep, \
+             shut it down, restart it or lock it from any of their devices, also while you work \
+             here."
+        ),
+    }
+}
+
 pub fn about_terminal(hub: &str) -> Question {
     Question {
         title: "Allow a shell on this computer?",

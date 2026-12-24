@@ -3,6 +3,7 @@
   "hubDevice": null,
   "theme": "system",
   "node": true,
+  "power": true,
   "terminal": false,
   "agent": false,
   "agentFolders": [],

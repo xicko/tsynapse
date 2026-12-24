@@ -20,6 +20,7 @@ const shell: DesktopShell = {
   setHub: (address) => call('set_hub', { address }),
   setTheme: (theme) => call('set_theme', { theme }),
   setNode: (on) => call('set_node', { on }),
+  setPower: (on) => call('set_power', { on }),
   setTerminal: (on) => call('set_terminal', { on }),
   setAgent: (on) => call('set_agent', { on }),
   setMirror: (on) => call('set_mirror', { on }),

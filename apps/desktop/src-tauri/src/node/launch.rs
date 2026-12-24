@@ -295,6 +295,25 @@ mod tests {
     }
 
     #[test]
+    fn a_computer_is_only_turned_off_from_elsewhere_when_that_is_on() {
+        let capabilities = |power| {
+            let launch = Launch::node(&Settings {
+                power,
+                ..settings()
+            });
+            value(
+                &launch.unwrap().environment([], None),
+                "TSYN_NODE_CAPABILITIES",
+            )
+        };
+        assert_eq!(capabilities(false).as_deref(), Some("battery,wake,adb"));
+        assert_eq!(
+            capabilities(true).as_deref(),
+            Some("battery,wake,adb,power")
+        );
+    }
+
+    #[test]
     fn the_node_is_told_when_the_computer_may_sleep() {
         let told = |stay_awake| {
             let launch = Launch::node(&Settings {

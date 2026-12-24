@@ -26,6 +26,9 @@ const receiveNote =
 const stayAwakeNote =
   'Keeps this computer from falling asleep while an agent works, a terminal is in use or a file arrives. On battery it does so only above 20%. With a closed lid it sleeps anyway.';
 
+const powerNote =
+  'Your other devices can put this computer to sleep, shut it down, restart it or lock it, also while somebody works here.';
+
 function RemoteAccess({ shell, state }: DesktopProps) {
   return (
     <>
@@ -37,6 +40,14 @@ function RemoteAccess({ shell, state }: DesktopProps) {
       >
         {state.receiveFolder ? <ReceiveFolder shell={shell} folder={state.receiveFolder} /> : null}
       </DesktopSwitch>
+      {state.power === undefined ? null : (
+        <DesktopSwitch
+          label="Sleep and shut down from other devices"
+          note={powerNote}
+          value={state.power}
+          change={shell.setPower}
+        />
+      )}
       <DesktopSwitch
         label="Shell on this computer"
         note={terminalNote}

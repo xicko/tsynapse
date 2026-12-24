@@ -66,6 +66,25 @@ pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
 }
 
 #[tauri::command]
+pub async fn set_power(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.power = on;
+        Ok(())
+    };
+    if on {
+        let question = permission::about_power;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn set_terminal(
     desktop: App<'_>,
     questions: State<'_, Questions>,

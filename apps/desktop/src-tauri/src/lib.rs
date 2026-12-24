@@ -117,6 +117,7 @@ fn run() -> tauri::Result<()> {
             commands::set_hub,
             commands::set_theme,
             commands::set_node,
+            commands::set_power,
             commands::set_terminal,
             commands::set_agent,
             commands::set_mirror,

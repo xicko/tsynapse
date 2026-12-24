@@ -22,6 +22,7 @@ pub struct Settings {
     pub hub_device: Option<String>,
     pub theme: Theme,
     pub node: bool,
+    pub power: bool,
     pub terminal: bool,
     pub agent: bool,
     pub agent_folders: Vec<String>,
@@ -40,6 +41,7 @@ impl Default for Settings {
             hub_device: None,
             theme: Theme::default(),
             node: true,
+            power: false,
             terminal: false,
             agent: false,
             agent_folders: Vec::new(),
@@ -54,6 +56,13 @@ impl Default for Settings {
 }
 
 impl Settings {
+    fn of_a_new_computer() -> Self {
+        Self {
+            power: true,
+            ..Self::default()
+        }
+    }
+
     pub fn use_hub(&mut self, hub: Option<String>) {
         if self.hub != hub {
             self.terminal = false;
@@ -93,7 +102,9 @@ impl SettingsFile {
     pub fn load(&self) -> Settings {
         let text = match fs::read(&self.path) {
             Ok(text) => text,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Settings::default(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Settings::of_a_new_computer();
+            }
             Err(error) => {
                 log::error!("the settings could not be read, using the defaults: {error}");
                 return Settings::default();
@@ -141,7 +152,7 @@ mod tests {
     fn a_new_computer_gives_nobody_a_shell_or_its_notifications() {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
-        assert_eq!(settings, Settings::default());
+        assert_eq!(settings, Settings::of_a_new_computer());
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
         assert_eq!(settings.receive_folder, None);
     }
@@ -178,6 +189,10 @@ mod tests {
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
         assert!(settings.node && settings.tray && settings.stay_awake && !settings.mirror);
         assert!(settings.update_by_itself);
+        assert!(
+            !settings.power,
+            "an update let others turn this computer off"
+        );
     }
 
     #[test]

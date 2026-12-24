@@ -11,6 +11,7 @@
     "allow-set-hub",
     "allow-set-theme",
     "allow-set-node",
+    "allow-set-power",
     "allow-set-terminal",
     "allow-set-agent",
     "allow-set-mirror",

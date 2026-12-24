@@ -201,6 +201,23 @@ test('receiving stays off when no folder is chosen', async () => {
   expect(button('Receive files on this computer')).not.toBeChecked();
 });
 
+const turnsOff = 'Sleep and shut down from other devices';
+
+test('other devices may turn this computer off until its owner says no', async () => {
+  await open();
+  expect(button(turnsOff)).toBeChecked();
+  fireEvent.press(button(turnsOff));
+  await waitFor(() => expect(shell.calls.setPower).toHaveBeenCalledWith(false));
+  await shell.show({ power: false });
+  expect(button(turnsOff)).not.toBeChecked();
+});
+
+test('a desktop app that is older than the hub has no switch for turning it off', async () => {
+  await open({ power: undefined });
+  expect(screen.queryByRole('switch', { name: turnsOff })).toBeNull();
+  expect(button('Shell on this computer')).toBeOnTheScreen();
+});
+
 test('a computer stays awake while it works, until its owner says no', async () => {
   await open();
   const stayAwake = button('Stay awake while working');
