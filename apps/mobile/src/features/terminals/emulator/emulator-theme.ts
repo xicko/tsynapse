@@ -40,7 +40,8 @@ const dark: ITheme = {
 };
 
 export function emulatorTheme(name: ThemeName): ITheme {
-  const { background, color, borderStrong, control, accentBorder } = tamaguiConfig.themes[name];
+  const { background, color, borderStrong, control, accentBorder, textFaint } =
+    tamaguiConfig.themes[name];
   return {
     ...(name === 'dark' ? dark : light),
     foreground: color.val,
@@ -48,9 +49,9 @@ export function emulatorTheme(name: ThemeName): ITheme {
     cursorAccent: background.val,
     selectionBackground: accentBorder.val,
     selectionInactiveBackground: control.val,
-    scrollbarSliderBackground: `${borderStrong.val}66`,
-    scrollbarSliderHoverBackground: `${borderStrong.val}99`,
-    scrollbarSliderActiveBackground: borderStrong.val,
+    scrollbarSliderBackground: borderStrong.val,
+    scrollbarSliderHoverBackground: textFaint.val,
+    scrollbarSliderActiveBackground: textFaint.val,
     background: background.val,
     overviewRulerBorder: background.val,
   };
