@@ -93,3 +93,30 @@ func TestAConnectionStaysOpenWhileItIsShownLive(t *testing.T) {
 		t.Fatal("the connection stayed open after the live view")
 	}
 }
+
+type otherViews struct {
+	LiveViews
+	busy, holds string
+	closed      bool
+}
+
+func (o *otherViews) Busy() string  { return o.busy }
+func (o *otherViews) Holds() string { return o.holds }
+func (o *otherViews) Close()        { o.closed = true }
+
+func TestEveryKindOfViewHoldsBackAnUpdate(t *testing.T) {
+	t.Parallel()
+	executor := newExecutor(adbtest.New(t).Path)
+	if executor.Busy() != "" || executor.Holds() != "" {
+		t.Fatal("a node without views is busy")
+	}
+	quiet, screens := &otherViews{}, &otherViews{busy: "a screen is shown", holds: "a view is open"}
+	executor.ShowLiveIn(quiet, screens)
+	if executor.Busy() != screens.busy || executor.Holds() != screens.holds {
+		t.Fatalf("busy = %q, holds = %q", executor.Busy(), executor.Holds())
+	}
+	executor.Close()
+	if !quiet.closed || !screens.closed {
+		t.Fatal("a view stayed open")
+	}
+}

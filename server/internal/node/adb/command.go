@@ -17,7 +17,7 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 	limited, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	program, err := e.program(limited)
+	program, err := e.Program(limited)
 	if err != nil {
 		return nodelink.ADBResult{}, err
 	}

@@ -23,33 +23,36 @@ type LiveViews interface {
 	Close()
 }
 
-func (e *Executor) ShowLiveIn(views LiveViews) {
-	e.live = views
+func (e *Executor) ShowLiveIn(views ...LiveViews) {
+	e.live = append(e.live, views...)
 }
 
 func (e *Executor) Busy() string {
-	if e.live == nil {
-		return ""
-	}
-	return e.live.Busy()
+	return firstReason(e.live, LiveViews.Busy)
 }
 
 func (e *Executor) Holds() string {
-	if e.live == nil {
-		return ""
+	return firstReason(e.live, LiveViews.Holds)
+}
+
+func firstReason(live []LiveViews, reasonOf func(LiveViews) string) string {
+	for _, views := range live {
+		if reason := reasonOf(views); reason != "" {
+			return reason
+		}
 	}
-	return e.live.Holds()
+	return ""
 }
 
 func (e *Executor) TurnOff() {
-	if e.live != nil {
-		e.live.TurnOff()
+	for _, views := range e.live {
+		views.TurnOff()
 	}
 }
 
 func (e *Executor) Close() {
-	if e.live != nil {
-		e.live.Close()
+	for _, views := range e.live {
+		views.Close()
 	}
 }
 
@@ -67,7 +70,7 @@ func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) 
 	if !found || device.State != stateReady {
 		return node.LiveView{}, nodelink.Errorf(nodelink.CodeUnavailable, "the device is not connected to this computer")
 	}
-	path, err := e.program(ctx)
+	path, err := e.Program(ctx)
 	if err != nil {
 		return node.LiveView{}, err
 	}

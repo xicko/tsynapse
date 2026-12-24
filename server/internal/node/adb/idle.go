@@ -70,8 +70,8 @@ func (o *openConnections) takeIdle() []string {
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	var running sync.WaitGroup
 	defer running.Wait()
-	if e.live != nil {
-		running.Go(func() { _ = e.live.Run(ctx, hub) })
+	for _, views := range e.live {
+		running.Go(func() { _ = views.Run(ctx, hub) })
 	}
 	ticker := time.NewTicker(idleInterval)
 	defer ticker.Stop()

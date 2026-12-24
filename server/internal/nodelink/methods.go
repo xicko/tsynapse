@@ -52,6 +52,7 @@ const (
 	MethodADBOpen       = "adb.open"
 	MethodADBJoin       = "adb.join"
 	MethodADBClose      = "adb.close"
+	MethodADBScreen     = "adb.screen"
 	MethodTerminalOpen  = "terminal.open"
 	MethodTerminalJoin  = "terminal.join"
 	MethodTerminalClose = "terminal.close"

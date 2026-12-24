@@ -28,7 +28,7 @@ type Executor struct {
 	controls slots
 
 	connections openConnections
-	live        LiveViews
+	live        []LiveViews
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -45,11 +45,11 @@ func (e *Executor) Capability() nodelink.Capability {
 }
 
 func (e *Executor) Available(ctx context.Context) error {
-	_, err := e.program(ctx)
+	_, err := e.Program(ctx)
 	return err
 }
 
-func (e *Executor) program(ctx context.Context) (string, error) {
+func (e *Executor) Program(ctx context.Context) (string, error) {
 	path, err := tools.Find(ctx, e.settings.ADBPath)
 	if err != nil {
 		return "", fmt.Errorf("%w. Install the Android platform tools, or set TSYN_ADB_PATH", err)
@@ -67,8 +67,8 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodADBConnect: e.connect,
 		nodelink.MethodADBRun:     e.run,
 	}
-	if e.live != nil {
-		maps.Copy(handlers, e.live.Handlers(hub))
+	for _, views := range e.live {
+		maps.Copy(handlers, views.Handlers(hub))
 	}
 	return handlers
 }

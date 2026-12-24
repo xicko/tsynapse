@@ -21,6 +21,8 @@ func limitsOf(method string) limits {
 	switch method {
 	case MethodTerminalOpen, MethodTerminalJoin, MethodADBOpen, MethodADBJoin:
 		return limits{requests: 256, bytes: 8 << 20, backlog: 1 << 20}
+	case MethodADBScreen:
+		return limits{requests: 16, bytes: 8 << 20, backlog: 8 << 20}
 	case MethodAgentWatch:
 		return limits{requests: 256, bytes: 8 << 20, backlog: 8 << 20}
 	case MethodAgentApproval:

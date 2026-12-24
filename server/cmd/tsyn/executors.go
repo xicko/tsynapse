@@ -13,13 +13,17 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/node/power"
+	"github.com/xicko/tsynapse/server/internal/node/screen"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
 
 func executors(settings config.Node, output io.Writer, logger *slog.Logger) []node.Executor {
 	phones := adb.New(settings, logger)
-	phones.ShowLiveIn(terminal.ForPhones(logger, phones.LiveView))
+	phones.ShowLiveIn(
+		terminal.ForPhones(logger, phones.LiveView),
+		screen.New(settings.StateDir, phones.Program, logger),
+	)
 	return []node.Executor{
 		battery.New(settings, logger),
 		wake.New(settings, logger),
