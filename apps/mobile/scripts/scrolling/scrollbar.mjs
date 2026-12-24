@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 
 const viewport = { width: 1440, height: 700 };
 const patience = 5_000;
-const quiet = 500;
+const exactly = 2;
+const whileHeightsAreEstimated = 8;
 const list = '[data-testid="feed-list"]';
 const bar = '[data-scrollbar="y"]:not([data-leaves])';
 
-async function settlesAt(thumb, place, message) {
+async function settlesAt(thumb, place, message, tolerated = exactly) {
   const deadline = Date.now() + patience;
   let distance;
   do {
     distance = Math.abs((await thumb()).y - place);
-    if (distance < 2) return;
+    if (distance < tolerated) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   } while (Date.now() < deadline);
   assert.fail(`${message}, but it is ${Math.round(distance)} px away`);
@@ -99,18 +100,18 @@ async function followsThePointer(browser, origin) {
   await page.locator(bar).waitFor({ state: 'detached' });
 }
 
-async function followsAMirroredList(browser, origin) {
+async function followsAListThatOpensAtItsEnd(browser, origin) {
   const opened = await openList(browser, origin, '/message');
   const { page, middle, edge, position, thumb } = opened;
   await page.mouse.move(edge, middle);
   await page.locator(bar).waitFor();
-  assert.equal(await position(), 0);
+  const end = await position();
   const newest = (await thumb()).y;
   assert.ok(newest > middle, 'the newest note is at the bottom');
   const { drag } = await takeThumb(opened);
   await drag(-100);
-  assert.ok((await position()) > 0, 'a drag up shows older notes');
-  await settlesAt(thumb, newest - 100, 'the thumb follows the pointer');
+  assert.ok((await position()) < end, 'a drag up shows older notes');
+  await settlesAt(thumb, newest - 100, 'the thumb follows the pointer', whileHeightsAreEstimated);
 }
 
 async function leavesPhonesAlone(browser, origin) {
@@ -137,7 +138,7 @@ async function appearsAtOnceWhenCalm(browser, origin) {
 
 export async function checkScrollbar(browser, origin) {
   await followsThePointer(browser, origin);
-  await followsAMirroredList(browser, origin);
+  await followsAListThatOpensAtItsEnd(browser, origin);
   await appearsAtOnceWhenCalm(browser, origin);
   await leavesPhonesAlone(browser, origin);
 }

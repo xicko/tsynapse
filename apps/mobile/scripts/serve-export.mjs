@@ -7,10 +7,11 @@ const nothing = { items: [], kinds: [], alertsEnabled: true, wakeEnabled: true }
 
 export async function serveExport(root, answers = {}) {
   const server = createServer(({ url }, response) => {
-    const { pathname } = new URL(url, 'http://hub.test');
+    const { pathname, searchParams } = new URL(url, 'http://hub.test');
     if (pathname.startsWith('/api/')) {
+      const answer = answers[pathname.replace('/api/v1', '')] ?? nothing;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify(answers[pathname.replace('/api/v1', '')] ?? nothing));
+      response.end(JSON.stringify(typeof answer === 'function' ? answer(searchParams) : answer));
       return;
     }
     const asked = join(root, pathname);
