@@ -1,5 +1,5 @@
 import { Button } from '@tsynapse/ui';
-import type { AgentEvent, AgentSession } from '@tsynapse/api';
+import type { AgentSession } from '@tsynapse/api';
 import { ArrowDown } from '@tamagui/lucide-icons';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -14,17 +14,18 @@ import { LiveMessage } from '../live/live-message';
 import { withLiveRows, type LiveRow } from '../live/live-rows';
 import { useLive } from '../live/use-live';
 import { useSeenStore } from '../overview/seen-store';
+import { AnswerPartText } from '../text/answer-text';
 
 import { EventRow } from './event-row';
+import { StepsRowView } from './steps/steps-row';
 import { useTimeline, type EarlierEvents, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
-import { gap } from './timeline-list-props';
+import { timelineRows, type TimelineRow } from './timeline-rows';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 
 const dayChangeCheck = 10 * 60_000;
-
-type TimelineRow = AgentEvent | 'news' | LiveRow;
+const goingOn: readonly AgentSession['state'][] = ['working', 'waiting'];
 
 type SessionTimelineProps = { readonly session: AgentSession; readonly standsStill: boolean };
 
@@ -33,10 +34,7 @@ type OutputProps = SessionTimelineProps & {
   readonly end: ReturnType<typeof useFollowEnd>;
 };
 
-function keyOf(row: TimelineRow): string {
-  if (row === 'news') return row;
-  return 'live' in row ? `live:${row.live}` : String(row.sequence);
-}
+const keyOf = ({ key }: TimelineRow) => key;
 
 function EarlierHeader({ available, removed, loading, failed, load }: EarlierEvents) {
   if (loading) return <Spinner p="$3" color="$color" />;
@@ -73,10 +71,28 @@ function NewsLine() {
   );
 }
 
-function withNewsLine(events: readonly AgentEvent[], after: number | undefined) {
-  const index = after === undefined ? -1 : events.findIndex(({ sequence }) => sequence > after);
-  if (index <= 0) return events;
-  return [...events.slice(0, index), 'news' as const, ...events.slice(index)];
+type RowViewProps = SessionTimelineProps & { readonly row: TimelineRow; readonly now: number };
+
+function RowView({ session, row, now }: RowViewProps) {
+  switch (row.kind) {
+    case 'news':
+      return <NewsLine />;
+    case 'answer':
+      return <AnswerPartText part={row.part} />;
+    case 'steps':
+      return (
+        <StepsRowView
+          sessionId={session.id}
+          row={row}
+          isGoingOn={goingOn.includes(session.state)}
+          now={now}
+        />
+      );
+    case 'event': {
+      const [event] = row.events;
+      return <EventRow id={`${session.id}:${event.sequence.toString()}`} event={event} now={now} />;
+    }
+  }
 }
 
 function useNewsLine(sessionId: string, newest: number, caughtUp: boolean) {
@@ -101,10 +117,9 @@ function latestLabel(unseen: number, full: boolean): string {
   return full ? `${unseen}+ new` : `${unseen} new`;
 }
 
-function Output({ session, standsStill, timeline, end }: OutputProps) {
-  const { events, earlier, caughtUp, full } = timeline;
-  const live = useLive(session, events);
-  const { list, following, moved, held, resized, jumpToEnd } = end;
+function Output({ session, timeline, end }: OutputProps) {
+  const { events, pageStarts, earlier, caughtUp, full } = timeline;
+  const { list, following, moved, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);
   const newsAfter = useNewsLine(session.id, newest, caughtUp);
@@ -140,9 +155,9 @@ function Output({ session, standsStill, timeline, end }: OutputProps) {
     <View flex={1}>
       <TimelineList<TimelineRow>
         ref={list}
-        rows={withLiveRows(withNewsLine(events, newsAfter), live)}
+        rows={timelineRows(events, { newsAfter, pageStarts })}
         keyOf={keyOf}
-        renderRow={renderRow}
+        renderRow={(row) => <RowView session={session} row={row} now={now} />}
         header={<EarlierHeader {...earlier} />}
         footer={<Activity state={session.state} standsStill={standsStill} live={live} />}
         onMoved={onMoved}

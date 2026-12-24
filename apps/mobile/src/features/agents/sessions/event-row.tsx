@@ -1,5 +1,5 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { memo, type ReactElement } from 'react';
+import { memo } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
@@ -31,50 +31,6 @@ function Prompt({ id, event, now }: EventProps) {
   );
 }
 
-function Message({ id, event }: EventProps) {
-  return (
-    <FoldableText id={id} kind="prose">
-      {event.text ?? ''}
-    </FoldableText>
-  );
-}
-
-function ToolCall({ id, event }: EventProps) {
-  return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$infoBorder" gap="$1">
-      <PlainText fontSize="$2" fontWeight="600">
-        {event.tool || 'Tool'}
-      </PlainText>
-      {event.detail ? (
-        <FoldableText id={id} kind="code" fontSize="$1" color="$textMuted">
-          {event.detail}
-        </FoldableText>
-      ) : null}
-    </YStack>
-  );
-}
-
-function ToolResult({ id, event }: EventProps) {
-  const failed = event.detail === 'failed';
-  return (
-    <YStack
-      pl="$3"
-      borderLeftWidth={2}
-      borderColor={failed ? '$dangerBorder' : '$borderStrong'}
-      gap="$1"
-    >
-      <PlainText fontSize="$1" color={failed ? '$dangerText' : '$textMuted'}>
-        {`${event.tool || 'Tool'} ${failed ? 'failed' : 'answered'}`}
-      </PlainText>
-      {event.text ? (
-        <FoldableText id={id} kind="code" fontSize="$1" color="$textMuted">
-          {event.text}
-        </FoldableText>
-      ) : null}
-    </YStack>
-  );
-}
-
 function StateChange({ event, now }: EventProps) {
   const { text = '', tool, detail, at } = event;
   const change = [tool, detail || (stateTexts[text] ?? text)].filter(Boolean).join(': ');
@@ -97,16 +53,8 @@ function Problem({ id, event }: EventProps) {
   );
 }
 
-const views = {
-  prompt: Prompt,
-  message: Message,
-  tool: ToolCall,
-  result: ToolResult,
-  state: StateChange,
-  error: Problem,
-} as const satisfies Record<AgentEvent['kind'], (props: EventProps) => ReactElement>;
-
-export const EventRow = memo(function EventRow({ id, event, now }: EventProps) {
-  const View = views[event.kind];
-  return <View id={id} event={event} now={now} />;
+export const EventRow = memo(function EventRow(props: EventProps) {
+  const { kind } = props.event;
+  if (kind === 'prompt') return <Prompt {...props} />;
+  return kind === 'error' ? <Problem {...props} /> : <StateChange {...props} />;
 });

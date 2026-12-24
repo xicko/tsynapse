@@ -129,6 +129,7 @@ export function useTimeline(sessionId: string, isFollowing: () => boolean) {
     caughtUp: newest.isFetchedAfterMount && newest.error === null,
     full: newest.data !== undefined && isFull(newest.data),
     events: [...pages.flatMap((page) => page.events), ...(newest.data?.events ?? [])],
+    pageStarts: [...pages.map((page) => page.before + 1), before + 1],
     earlier: {
       available: earlier.data ? earlier.hasNextPage : before > removed,
       removed: removed > 0,

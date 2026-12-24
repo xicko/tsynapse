@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentSession } from '@tsynapse/api';
+import type { AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -11,6 +11,7 @@ import { useSeenStore } from '../overview/seen-store';
 import { installFakeAgents } from '../testing/fake-agents';
 
 import { catchUpSize, earlierSize, keptEvents, mostEvents, openingSize } from './timeline';
+import type { TimelineRow } from './timeline-rows';
 
 const agents = installFakeAgents();
 const appState = installFakeAppState();
@@ -21,8 +22,10 @@ const openSession = (id: string) => agents.open(`/agents/${id}`);
 const timeline = () => screen.getByTestId('timeline');
 
 function sequences(): readonly (number | 'news')[] {
-  const { data } = timeline().props as { data: readonly (AgentEvent | 'news')[] };
-  return data.map((row) => (row === 'news' ? row : row.sequence));
+  const { data } = timeline().props as { data: readonly TimelineRow[] };
+  return data.flatMap<number | 'news'>((row) =>
+    row.kind === 'news' ? [row.kind] : row.events.map(({ sequence }) => sequence),
+  );
 }
 
 function range(first: number, last: number): readonly number[] {
@@ -351,35 +354,38 @@ describe('what the owner has seen', () => {
   });
 });
 
-describe('what programs wrote', () => {
+describe('what programs and people wrote', () => {
   test('is plain text with hidden characters made visible and long output folded', async () => {
     const session = agents.session();
     const output = range(1, 200)
       .map((line) => `line ${line}`)
       .join('\n');
+    const written = '**bold** [link](https://example.com) pay\u200Bpal \u202Egnp.sh';
+    const shown = '**bold** [link](https://example.com) pay\\u{200B}pal \\u{202E}gnp.sh';
     agents.write(
       session,
-      { kind: 'prompt', text: 'look at this' },
-      {
-        kind: 'message',
-        text: '<b>bold</b> [link](https://example.com) pay\u200Bpal \u202Egnp.sh',
-      },
-      { kind: 'tool', tool: 'Bash', detail: 'command: ls' },
+      { kind: 'prompt', text: written },
+      { kind: 'error', text: written },
+      { kind: 'tool', tool: 'Bash', detail: `command: ${written}` },
       { kind: 'result', tool: 'Bash', text: output, detail: 'failed' },
     );
     await openSession(session.id);
-    expect(
-      await screen.findByText(
-        '<b>bold</b> [link](https://example.com) pay\\u{200B}pal \\u{202E}gnp.sh',
-      ),
-    ).toBeOnTheScreen();
+    expect(await screen.findAllByText(shown)).toHaveLength(3);
+    fireEvent.press(screen.getByRole('button', { name: /^Tried to run/ }));
     expect(screen.queryByRole('link')).toBeNull();
-    expect(screen.getByText('Bash failed')).toBeOnTheScreen();
     expect(screen.queryByText(/line 200/)).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Show 194 more lines' }));
     expect(screen.getByText(/line 200$/)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Show less' }));
     expect(screen.queryByText(/line 200/)).toBeNull();
+  });
+
+  test('is Markdown only in the answer of the agent', async () => {
+    const session = agents.session();
+    agents.write(session, { kind: 'message', text: '**bold** [link](https://example.com)' });
+    await openSession(session.id);
+    expect(await screen.findByText('bold link')).toBeOnTheScreen();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });
 
