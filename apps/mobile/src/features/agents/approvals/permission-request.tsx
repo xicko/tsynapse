@@ -4,6 +4,7 @@ import { Fact, Facts } from '../facts';
 import { providerName } from '../names';
 import { PlainText } from '../text/plain-text-view';
 import { useOpenFor } from '../use-open-for';
+import { WorktreeFacts } from '../worktrees/worktree-details';
 
 import { useDecide } from './approval-queries';
 import { AskerNotices } from './asker-notices';
@@ -77,6 +78,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
         <Fact label="Folder" code>
           {session.directory}
         </Fact>
+        <WorktreeFacts session={session} />
         <Fact label="Agent">{providerName(session.provider)}</Fact>
         <Fact label="Session">{session.title}</Fact>
         <Fact label="Tool">{approval.tool}</Fact>

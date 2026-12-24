@@ -72,6 +72,17 @@ describe('what is asked', () => {
     );
   });
 
+  test('shows in which worktree the agent works', async () => {
+    const { session, approval } = ask();
+    const directory = '/home/me/.worktrees/fix-1a2b3c4d';
+    agents.change(session, {
+      worktree: { from: 'main', directory, branch: 'agent-fix-1a2b3c4d' },
+    });
+    await openApproval(approval);
+    expect(screen.getByText(directory)).toBeOnTheScreen();
+    expect(screen.getByText('agent-fix-1a2b3c4d from main')).toBeOnTheScreen();
+  });
+
   test('a request without arguments says so', async () => {
     await openApproval(ask({ summary: '' }).approval);
     expect(screen.getByText('The request has no arguments.')).toBeOnTheScreen();
