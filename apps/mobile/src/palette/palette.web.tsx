@@ -1,5 +1,5 @@
 import { Search } from '@tamagui/lucide-icons';
-import { SmoothHeight } from '@tsynapse/ui';
+import { ScrollingBody } from '@tsynapse/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { Input, Text, View, XStack, YStack } from 'tamagui';
@@ -133,51 +133,46 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
             style={{ outlineStyle: 'none' as never }}
           />
         </XStack>
-        <YStack
+        <ScrollingBody
           id={listId}
           role={'listbox' as never}
           aria-label="Entries"
-          shrink={1}
-          minH={0}
           borderTopWidth={1}
           borderColor="$borderColor"
-          style={{ overflow: 'auto' as never }}
         >
-          <SmoothHeight>
-            <YStack px="$2" pb="$2">
-              {groups.map(({ title, entries }) => (
-                <YStack key={title ?? 'found'} role="group" aria-label={title ?? 'Found'} pt="$2">
-                  {title ? (
-                    <Text
-                      aria-hidden
-                      px="$3"
-                      py="$1.5"
-                      fontSize="$2"
-                      fontWeight="600"
-                      color="$textMuted"
-                    >
-                      {title}
-                    </Text>
-                  ) : null}
-                  {entries.map((entry) => {
-                    const own = shown.indexOf(entry);
-                    return (
-                      <EntryRow
-                        key={entry.id}
-                        entry={entry}
-                        optionId={optionIdOf(own)}
-                        chosen={own === chosen}
-                        saysKind={!title}
-                        onPoint={() => setPlace(own)}
-                        onChoose={() => void choose(entry)}
-                      />
-                    );
-                  })}
-                </YStack>
-              ))}
-            </YStack>
-          </SmoothHeight>
-        </YStack>
+          <YStack px="$2" pb="$2">
+            {groups.map(({ title, entries }) => (
+              <YStack key={title ?? 'found'} role="group" aria-label={title ?? 'Found'} pt="$2">
+                {title ? (
+                  <Text
+                    aria-hidden
+                    px="$3"
+                    py="$1.5"
+                    fontSize="$2"
+                    fontWeight="600"
+                    color="$textMuted"
+                  >
+                    {title}
+                  </Text>
+                ) : null}
+                {entries.map((entry) => {
+                  const own = shown.indexOf(entry);
+                  return (
+                    <EntryRow
+                      key={entry.id}
+                      entry={entry}
+                      optionId={optionIdOf(own)}
+                      chosen={own === chosen}
+                      saysKind={!title}
+                      onPoint={() => setPlace(own)}
+                      onChoose={() => void choose(entry)}
+                    />
+                  );
+                })}
+              </YStack>
+            ))}
+          </YStack>
+        </ScrollingBody>
         {message ? (
           <Text role="status" px="$4" py="$3" fontSize="$3" color="$textMuted">
             {message}

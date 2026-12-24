@@ -151,7 +151,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
         borderWidth={1}
         borderColor="$borderColor"
         boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
-        style={{ overflow: 'auto' as never }}
+        style={{ overflowX: 'hidden', overflowY: 'auto' } as object}
         onPress={(event) => event.stopPropagation()}
         {...keys}
       >

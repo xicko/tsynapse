@@ -14,6 +14,7 @@ export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
 export { PlatformIcon } from './components/platform-icon';
 export { Reveal, SmoothHeight } from './components/reveal';
+export { ScrollingBody } from './components/scrolling-body';
 export { SearchField } from './components/search-field';
 export { Section } from './components/section';
 export {

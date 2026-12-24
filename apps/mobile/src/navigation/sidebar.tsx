@@ -86,7 +86,7 @@ export function Sidebar() {
         borderRightWidth={1}
         borderColor="$borderColor"
       >
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2, overflow: 'hidden' }}>
           {hasPalette ? (
             <SidebarRow
               role="button"
