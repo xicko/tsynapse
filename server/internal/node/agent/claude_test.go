@@ -19,7 +19,7 @@ func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 	t.Parallel()
 	forbidden := []string{"bypassPermissions", "dontAsk", "dangerously", "auto\"", "danger-full-access", "auto_review", "acceptForSession"}
 	for _, policy := range []string{policyAsk, policyEdit, policyReadOnly} {
-		launched, err := claude{}.launch(run{sessionID: "id", program: "/bin/claude", policy: policy})
+		launched, err := claude{}.launch(run{sessionID: "id", program: "/bin/claude", policy: policy, requests: newClaudeRequests(forEver, nil)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +45,7 @@ func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 	}
 	for _, provider := range providers() {
 		for _, policy := range []string{"", "bypassPermissions", "never"} {
-			if launched, err := provider.launch(run{policy: policy, program: "/bin/agent"}); err == nil {
+			if launched, err := provider.launch(run{policy: policy, program: "/bin/agent", requests: newClaudeRequests(forEver, nil)}); err == nil {
 				launched.close()
 				t.Errorf("%s started with the policy %q", provider.name(), policy)
 			}
@@ -56,10 +56,10 @@ func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 	t.Parallel()
 	asked := 0
-	opened, err := openDesk(run{decide: func(context.Context, asking) nodelink.AgentDecision {
+	opened, err := openDesk(run{requests: newClaudeRequests(forEver, func(context.Context, asking) nodelink.AgentDecision {
 		asked++
 		return nodelink.AgentDecision{Allowed: true}
-	}})
+	})})
 	if err != nil {
 		t.Fatal(err)
 	}

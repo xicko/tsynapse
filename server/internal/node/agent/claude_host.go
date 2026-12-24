@@ -25,6 +25,7 @@ type claudeCall struct {
 		Subtype string          `json:"subtype"`
 		Tool    string          `json:"tool_name"`
 		Input   json.RawMessage `json:"input"`
+		UseID   string          `json:"tool_use_id"`
 	} `json:"request"`
 }
 
@@ -92,19 +93,35 @@ func (r run) claudeOptions() []string {
 
 func (c *claudeConversation) hosts(line []byte) {
 	var call claudeCall
-	if !c.run.asks || json.Unmarshal(line, &call) != nil || call.ID == "" {
+	err := json.Unmarshal(line, &call)
+	if call.ID == "" {
 		return
 	}
-	switch {
+	switch tool := call.Request.Tool; {
 	case call.Request.Subtype != claudeMayUse:
 		c.reply(claudeReplied{Subtype: "error", ID: call.ID, Error: "this client does not support the request"})
-	case call.Request.Tool == claudeQuestion:
+	case err != nil, tool == "", !c.run.asks && slices.Contains(claudeTalks, tool):
+		c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial(unreadable)})
+	case tool == claudeQuestion:
 		c.inquires(call)
-	case call.Request.Tool == claudePlan:
+	case tool == claudePlan:
 		c.presents(call)
-	case call.Request.Tool == claudeNetwork, c.run.policy == policyReadOnly:
-		c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial("")})
+	case c.run.policy == policyReadOnly:
+		c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial(onlyReads)})
+	default:
+		c.permits(call)
 	}
+}
+
+func (c *claudeConversation) permits(call claudeCall) {
+	request := permissionRequest{Tool: call.Request.Tool, Input: call.Request.Input, UseID: call.Request.UseID}
+	c.run.requests.calls(request, call.ID, func(decision nodelink.AgentDecision) {
+		if !decision.Allowed {
+			c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial(decision.Reason), Interrupt: decision.Expired})
+			return
+		}
+		c.rules(call.ID, claudeVerdict{Behavior: "allow", Input: call.Request.Input})
+	})
 }
 
 func (c *claudeConversation) withdraws(line []byte) {
@@ -118,7 +135,9 @@ func (c *claudeConversation) withdraws(line []byte) {
 	c.mutex.Unlock()
 	if withdraw != nil {
 		withdraw()
+		return
 	}
+	c.run.requests.withdraws(call.ID)
 }
 
 func (c *claudeConversation) reply(replied claudeReplied) {

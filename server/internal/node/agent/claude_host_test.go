@@ -32,27 +32,32 @@ func (b *hostBench) lines() []string {
 	return b.written
 }
 
-func TestTheHostOfClaudeAnswersOnlyWhatNobodyElseCan(t *testing.T) {
+func TestTheHostOfClaudeLeavesNothingOpen(t *testing.T) {
 	t.Parallel()
 	call := func(subtype, tool string) string {
 		return `{"type":"control_request","request_id":"r1","request":{"subtype":"` + subtype + `","tool_name":"` + tool + `","input":{"command":"ls"}}}`
 	}
-	denied := `{"type":"control_response","response":{"subtype":"success","request_id":"r1","response":{"behavior":"deny","message":"The user denied this request."}}}`
+	denied := func(reason string) string {
+		return `{"type":"control_response","response":{"subtype":"success","request_id":"r1","response":{"behavior":"deny","message":"` + denial(reason) + `"}}}`
+	}
 	for name, test := range map[string]struct {
 		line   string
 		policy string
 		asks   bool
 		want   string
 	}{
-		"the hook answers a command":     {call("can_use_tool", "Bash"), policyAsk, true, ""},
-		"no hook runs for the network":   {call("can_use_tool", "SandboxNetworkAccess"), policyEdit, true, denied},
-		"a session that may only read":   {call("can_use_tool", "WebFetch"), policyReadOnly, true, denied},
+		"the hook has its time":          {call("can_use_tool", "Bash"), policyAsk, true, ""},
+		"a session that may only read":   {call("can_use_tool", "WebFetch"), policyReadOnly, true, denied(onlyReads)},
+		"a tool without a name":          {call("can_use_tool", ""), policyAsk, true, denied(unreadable)},
+		"a name that is no text":         {strings.Replace(call("can_use_tool", "Bash"), `"Bash"`, "7", 1), policyAsk, true, denied(unreadable)},
+		"a request without its details":  {`{"type":"control_request","request_id":"r1"}`, policyAsk, true, "does not support the request"},
+		"nothing that can be answered":   {`{"type":"control_request","request":{"subtype":"can_use_tool"}}`, policyAsk, true, ""},
 		"something new":                  {call("mcp_message", ""), policyAsk, true, `{"type":"control_response","response":{"subtype":"error","request_id":"r1","error":"this client does not support the request"}}`},
-		"a hub that knows no questions":  {call("can_use_tool", "WebFetch"), policyReadOnly, false, ""},
+		"a hub that knows no questions":  {call("can_use_tool", "AskUserQuestion"), policyAsk, false, denied(unreadable)},
 		"a question that is not a whole": {call("can_use_tool", "AskUserQuestion"), policyAsk, true, "was not answered: " + errUnclearQuestion.Error()},
 	} {
 		written := &hostBench{}
-		talk := claude{}.converse(run{report: &notedReport{}, policy: test.policy, asks: test.asks}, written.write)
+		talk := claude{}.converse(run{report: &notedReport{}, policy: test.policy, asks: test.asks, requests: newClaudeRequests(forEver, nil)}, written.write)
 		talk.receive([]byte(test.line))
 		got := strings.Join(written.lines(), "\n")
 		if (test.want == "") != (got == "") || !strings.Contains(got, test.want) {

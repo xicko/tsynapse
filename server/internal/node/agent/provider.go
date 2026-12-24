@@ -54,10 +54,18 @@ type run struct {
 	live        liveText
 	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
+	requests    *claudeRequests
 }
 
 func (r run) isPlanning() bool {
 	return r.planning != nil && r.planning.Load()
+}
+
+func (r run) consents(ctx context.Context, asked asking) nodelink.AgentDecision {
+	if r.isPlanning() {
+		return nodelink.AgentDecision{Reason: unplanned}
+	}
+	return r.decide(ctx, asked)
 }
 
 func (r run) mayChange() {

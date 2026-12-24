@@ -92,6 +92,7 @@ type timing struct {
 	idle   time.Duration
 	work   time.Duration
 	halt   time.Duration
+	hook   time.Duration
 }
 
 func (t timing) with(answerSeconds int64) timing {
@@ -144,6 +145,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		limits:      s.limits,
 		decide:      s.decide,
 	}
+	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	launched, err := provider.launch(settings)
 	if err != nil {
 		s.cancel()

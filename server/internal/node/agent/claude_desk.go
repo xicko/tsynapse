@@ -48,6 +48,7 @@ func openDesk(run run) (*desk, error) {
 
 func (d *desk) close() {
 	_ = d.server.Close()
+	d.run.requests.close()
 }
 
 func (d *desk) variable() string {
@@ -70,6 +71,7 @@ type permissionRequest struct {
 	Tool   string          `json:"tool_name"`
 	Input  json.RawMessage `json:"tool_input"`
 	Folder string          `json:"cwd"`
+	UseID  string          `json:"tool_use_id"`
 }
 
 type permissionAnswer struct {
@@ -114,9 +116,9 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 	if slices.Contains(claudeTalks, request.Tool) {
 		return
 	}
-	decision := nodelink.AgentDecision{Reason: unplanned}
-	if !d.run.isPlanning() {
-		decision = d.run.decide(received.Context(), claudeAsking(request))
+	decision, isDecided := d.run.requests.hooks(received.Context(), request)
+	if !isDecided {
+		return
 	}
 	response.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(response).Encode(answerFor(decision))

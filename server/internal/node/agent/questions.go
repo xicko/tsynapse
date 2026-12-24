@@ -19,6 +19,8 @@ const (
 
 	unplanned    = "the plan is not approved yet, so nothing may be changed or run. Finish the plan and present it"
 	planApproved = "The user approved the plan. Carry it out."
+	onlyReads    = "this session may only read"
+	unreadable   = "the request cannot be read"
 	superseded   = "The user did not approve the plan and wrote a message instead, which follows."
 )
 

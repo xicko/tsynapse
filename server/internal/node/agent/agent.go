@@ -73,7 +73,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		logger:       logger,
 		instance:     uuid.NewString(),
 		providers:    providers(),
-		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, work: defaultWorkLimit, halt: defaultHaltLimit},
+		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, work: defaultWorkLimit, halt: defaultHaltLimit, hook: defaultHookPatience},
 		hub:          newHubLink(),
 		live:         newLiveBoards(),
 		versions:     newVersions(),
