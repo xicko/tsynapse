@@ -10,7 +10,8 @@ import { openScreen, openShell } from '@/features/remote/open-shell';
 
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
-import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress } from './device-facts';
+import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
+import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
@@ -54,7 +55,9 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
 }
 
 function PowerWithoutProgram({ device }: ControlsProps) {
-  if (device.online) return <NeedsProgram device={device} />;
+  const thisOne = useDevices().data?.find(({ current }) => current);
+  const isOurs = thisOne === undefined || ownerOf(thisOne) === ownerOf(device);
+  if (device.online) return isOurs ? <NeedsProgram device={device} /> : null;
   return macAddressOf(device) ? <WakeButton device={device} /> : null;
 }
 

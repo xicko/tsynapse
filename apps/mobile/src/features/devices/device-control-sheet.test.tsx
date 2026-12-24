@@ -92,6 +92,14 @@ describe('wake', () => {
     expect(screen.getByRole('radio', { name: chosen })).toBeChecked();
   });
 
+  test('a computer of somebody else is left alone', async () => {
+    const own = createDevice({ id: 'own', current: true, ownerLogin: 'one@example.com' });
+    hub.answer('get', '/devices', () => ({ items: [own, device] }));
+    await openControls({ ...desk, online: true, ownerLogin: 'two@example.com' });
+    expect(screen.queryByText('Wake on LAN')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Shut down, restart, sleep or lock')).not.toBeOnTheScreen();
+  });
+
   test.each([{ current: true }, { hostsHub: true }])(
     'neither this computer nor the one of the hub is asked for it: %j',
     async (place) => {
