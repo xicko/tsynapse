@@ -32,6 +32,8 @@ type standInHub struct {
 	asked     []nodelink.AgentApproval
 	reports   []nodelink.AgentSync
 	unwanted  []nodelink.AgentRun
+	unneeded  []string
+	contents  contentServer
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	failing   error
 	forgetful bool
@@ -73,7 +75,7 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 		h.mutex.Lock()
 		defer h.mutex.Unlock()
 		h.reports = append(h.reports, request)
-		return convert(nodelink.AgentSyncResult{Stop: h.unwanted}, result)
+		return convert(nodelink.AgentSyncResult{Stop: h.unwanted, Forget: h.unneeded}, result)
 	}
 	return nodelink.Errorf(nodelink.CodeUnknownMethod, "%s is not supported here", method)
 }
@@ -167,13 +169,15 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 		return filepath.Join(computer.Programs, name), nil
 	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
+	hub := newStandInHub()
+	executor.fetch = hub.contents.fetch
 	if change != nil {
 		change(executor)
 	}
 	if err := executor.Available(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	b := &bench{t: t, computer: computer, executor: executor, hub: newStandInHub(), log: log, unlink: func() {}}
+	b := &bench{t: t, computer: computer, executor: executor, hub: hub, log: log, unlink: func() {}}
 	t.Cleanup(func() {
 		b.unlink()
 		executor.Close()

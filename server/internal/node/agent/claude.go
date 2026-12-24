@@ -40,7 +40,7 @@ func (claude) launch(run run) (launch, error) {
 	settings := map[string]any{
 		"disableAutoMode":       "disable",
 		"useAutoModeDuringPlan": false,
-		"permissions":           map[string]any{"disableBypassPermissionsMode": "disable"},
+		"permissions":           claudePermissions(run.attachments),
 	}
 	disallowed := claudeAlwaysOff
 	release := func() {}
@@ -116,17 +116,21 @@ type claudeInput struct {
 
 type claudeMessage struct {
 	Role    string `json:"role"`
-	Content string `json:"content"`
+	Content any    `json:"content"`
 }
 
-func (c *claudeConversation) send(text string) error {
+func (c *claudeConversation) send(said prompt) error {
+	content, err := claudeContent(said)
+	if err != nil {
+		return err
+	}
 	id := uuid.NewString()
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.unanswered[id] = true
 	c.sawResult, c.sawIdleness = false, false
 	c.report.working()
-	err := c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: text}})
+	err = c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: content}})
 	if err != nil {
 		delete(c.unanswered, id)
 	}

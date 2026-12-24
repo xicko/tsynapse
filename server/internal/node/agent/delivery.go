@@ -151,7 +151,8 @@ func (e *Executor) abandon(box *outbox) {
 }
 
 func (e *Executor) sync(ctx context.Context, hub node.Caller) error {
-	report := nodelink.AgentSync{Instance: e.instance, Running: []nodelink.AgentRun{}, KnowsMessages: true}
+	report := nodelink.AgentSync{Instance: e.instance, Running: []nodelink.AgentRun{}, KnowsMessages: true, Kept: e.attachments.kept()}
+	compared := time.Now()
 	e.mutex.Lock()
 	for _, session := range e.sessions {
 		report.Running = append(report.Running, nodelink.AgentRun{SessionID: session.id, Run: session.run})
@@ -167,7 +168,19 @@ func (e *Executor) sync(ctx context.Context, hub node.Caller) error {
 			go running.end(stateStopped, "")
 		}
 	}
+	e.forgetFolders(result.Forget, compared)
 	return nil
+}
+
+func (e *Executor) forgetFolders(sessions []string, compared time.Time) {
+	for _, sessionID := range sessions {
+		if e.find(sessionID) != nil {
+			continue
+		}
+		if err := e.attachments.forget(sessionID, compared); err != nil {
+			e.logger.Warn("attachments that the hub no longer has stay on this computer", "session", sessionID, "error", err)
+		}
+	}
 }
 
 func (e *Executor) compare(ctx context.Context, hub node.Caller, report nodelink.AgentSync) (nodelink.AgentSyncResult, error) {

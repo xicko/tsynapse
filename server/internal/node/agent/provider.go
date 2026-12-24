@@ -22,8 +22,7 @@ type provider interface {
 }
 
 type conversation interface {
-	send(text string) error
-	interrupt() error
+	send(said prompt) error
 	receive(line []byte)
 }
 
@@ -42,6 +41,7 @@ type run struct {
 	resumeToken string
 	patience    time.Duration
 	goOn        bool
+	attachments string
 	report      reporter
 	live        liveText
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision

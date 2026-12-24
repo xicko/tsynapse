@@ -58,6 +58,8 @@ func perform(actor actor, script string) {
 			together(actor, rest)
 		case "await":
 			perform(actor, actor.await())
+		case "open":
+			openListed(actor, script)
 		case "fail":
 			actor.fail(rest)
 			return

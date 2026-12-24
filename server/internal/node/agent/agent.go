@@ -43,7 +43,9 @@ type Executor struct {
 	locate         func(ctx context.Context, name string) (string, error)
 	timing         timing
 	hub            *hubLink
-	live           *liveBoards
+	settings       config.Node
+	fetch          fetcher
+	attachments    *attachments
 	versions       versions
 	logins         *answers[string]
 	models         *answers[[]nodelink.AgentModel]
@@ -63,6 +65,7 @@ type Executor struct {
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	executor := &Executor{
 		wanted:       settings.AgentRoots,
+		settings:     settings,
 		logger:       logger,
 		instance:     uuid.NewString(),
 		providers:    providers(),
@@ -157,6 +160,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return fmt.Errorf("open the folder for agent events: %w", err)
 	}
+	kept, err := e.openAttachments(state)
+	if err != nil {
+		return errors.Join(err, state.Close())
+	}
 	boxes, err := e.openLeft(state)
 	if err != nil {
 		for _, box := range boxes {
@@ -164,8 +171,20 @@ func (e *Executor) recover() error {
 		}
 		return errors.Join(err, state.Close())
 	}
-	e.state, e.boxes = state, boxes
+	e.state, e.boxes, e.attachments = state, boxes, kept
 	return nil
+}
+
+func (e *Executor) openAttachments(state *os.Root) (*attachments, error) {
+	fetch := e.fetch
+	if fetch == nil {
+		requests, err := node.NewHubRequests(e.settings)
+		if err != nil {
+			return nil, err
+		}
+		fetch = requests.AgentAttachment
+	}
+	return openAttachments(state, e.stateDirectory, fetch, e.logger)
 }
 
 func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
@@ -200,13 +219,15 @@ func (e *Executor) tell() {
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodAgentList:      e.list,
-		nodelink.MethodAgentFolders:   e.folders,
-		nodelink.MethodAgentStart:     e.start,
-		nodelink.MethodAgentSend:      e.send,
-		nodelink.MethodAgentStop:      e.stop,
-		nodelink.MethodAgentWatch:     e.watch,
-		nodelink.MethodAgentInterrupt: e.interrupt,
+		nodelink.MethodAgentList:    e.list,
+		nodelink.MethodAgentFolders: e.folders,
+		nodelink.MethodAgentStart:   e.start,
+		nodelink.MethodAgentSend:    e.send,
+		nodelink.MethodAgentStop:    e.stop,
+
+		nodelink.MethodAgentStartAttached: e.start,
+		nodelink.MethodAgentSendAttached:  e.send,
+		nodelink.MethodAgentForget:        e.forget,
 	}
 }
 
@@ -271,12 +292,17 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
+	attached, err := e.attachments.collect(ctx, request.SessionID, request.Attachments)
+	if err != nil {
+		return nil, err
+	}
 	opened, err := e.reserve(ctx, request, directory)
 	if err != nil {
 		return nil, err
 	}
 	if opened != nil {
-		if err := opened.open(e.providers[index], program, request, directory); err != nil {
+		opened.attachments = e.attachments
+		if err := opened.open(e.providers[index], program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
 			e.release(opened)
 			return nil, nodelink.Errorf(nodelink.CodeInternal, "the agent did not start")
@@ -294,7 +320,7 @@ func checkStart(request nodelink.AgentStart) error {
 	switch {
 	case uuid.Validate(request.SessionID) != nil || request.Run < 1 || request.LastEvent < 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
-	case strings.TrimSpace(request.Prompt) == "":
+	case strings.TrimSpace(request.Prompt) == "" && len(request.Attachments) == 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
 	case request.Model != "" && !modelPattern.MatchString(request.Model):
 		return nodelink.Errorf(nodelink.CodeInvalid, "the model name is not valid")
@@ -386,20 +412,27 @@ func (e *Executor) find(sessionID string) *session {
 	return e.sessions[sessionID]
 }
 
-func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentSend
-	if err := json.Unmarshal(body, &request); err != nil || strings.TrimSpace(request.Text) == "" {
+	if err := json.Unmarshal(body, &request); err != nil || (strings.TrimSpace(request.Text) == "" && len(request.Attachments) == 0) {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the message is not valid")
 	}
 	running := e.find(request.SessionID)
 	if running == nil || running.run != request.Run {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
-	err := running.take(request.MessageID, request.Text)
-	if err != nil && !errors.Is(err, errHalting) && !errors.Is(err, errStopping) {
-		running.problem("the agent did not take the last message")
+	return nil, running.take(ctx, request)
+}
+
+func (e *Executor) forget(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentForget
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	}
-	return nil, err
+	if e.find(request.SessionID) != nil {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the agent still runs")
+	}
+	return nil, e.attachments.forget(request.SessionID, time.Now())
 }
 
 func (e *Executor) stop(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {

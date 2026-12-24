@@ -42,7 +42,8 @@ type fakeClaude struct {
 type claudeSettings struct {
 	DisableAutoMode string `json:"disableAutoMode"`
 	Permissions     struct {
-		DisableBypass string `json:"disableBypassPermissionsMode"`
+		DisableBypass string   `json:"disableBypassPermissionsMode"`
+		Allow         []string `json:"allow"`
 	} `json:"permissions"`
 	Hooks map[string][]struct {
 		Hooks []claudeHook `json:"hooks"`
@@ -62,8 +63,8 @@ type claudeUserMessage struct {
 	Type    string `json:"type"`
 	UUID    string `json:"uuid"`
 	Message struct {
-		Role    string `json:"role"`
-		Content string `json:"content"`
+		Role    string        `json:"role"`
+		Content claudeContent `json:"content"`
 	} `json:"message"`
 }
 
@@ -195,9 +196,9 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.turning.begin()
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
-	perform(c, message.Message.Content)
-	if c.isInterrupted() && !c.ended {
-		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
+	perform(c, string(message.Message.Content))
+	if c.interrupted {
+		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}})
 	}
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
@@ -239,7 +240,7 @@ func (c *fakeClaude) await() string {
 		os.Exit(0)
 	}
 	c.answered = append(c.answered, message.UUID)
-	return message.Message.Content
+	return string(message.Message.Content)
 }
 
 func (c *fakeClaude) fail(reason string) {
@@ -277,7 +278,8 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 
 func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {
 	switch {
-	case c.mode == "bypassPermissions", tool == "Read", slices.Contains(c.allowed, tool), c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write"):
+	case c.mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
+		c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
 	case c.mode == "plan":
 		return false, "plan mode does not allow " + tool

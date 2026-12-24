@@ -50,6 +50,8 @@ type system struct {
 	phone   *httptest.Server
 	window  time.Duration
 	trusted []string
+	folder  string
+	adapt   func(executor node.Executor) node.Executor
 }
 
 type runningHub struct {
@@ -69,6 +71,8 @@ func newSystem(t *testing.T) *system {
 		logger:  slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug})),
 		window:  time.Minute,
 		trusted: []string{"workshop", "attic"},
+		folder:  t.TempDir(),
+		adapt:   func(executor node.Executor) node.Executor { return executor },
 	}
 	s.phone = s.serve(identity.Caller{Login: owner, DeviceID: "phone", DeviceName: "phone.example.ts.net"})
 	s.startHub()
@@ -107,6 +111,8 @@ func (s *system) startHub() {
 	fixture.Dependencies.Config.TrustedNodes = config.TrustedNodes{nodelink.CapabilityAgent: {IDs: s.trusted}}
 	fixture.Dependencies.Nodes = registry
 	fixture.Dependencies.Logger = s.logger
+	fixture.Contents.Directory = s.folder
+	fixture.Dependencies.Config.AllowedLogins = []string{owner}
 	service := agents.New(fixture.Dependencies)
 	agents.AnswerWithin(service, s.window)
 	modules := []core.Module{nodes.New(fixture.Dependencies, registry, []core.LinkModule{service}), service}
@@ -135,7 +141,7 @@ func (s *system) startNode(name string, computer *agenttest.Computer) func() {
 		HubURL: server.URL, Capabilities: []string{"agent"}, AgentRoots: []string{computer.Root},
 		ClaudePath: computer.Program("claude"), CodexPath: computer.Program("codex"),
 	}
-	linked, err := node.New(s.t.Context(), settings, []node.Executor{agent.New(settings, s.logger)}, s.logger)
+	linked, err := node.New(s.t.Context(), settings, []node.Executor{s.adapt(agent.New(settings, s.logger))}, s.logger)
 	if err != nil {
 		s.t.Fatal(err)
 	}

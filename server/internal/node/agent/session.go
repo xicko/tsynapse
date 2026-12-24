@@ -37,7 +37,10 @@ const (
 	missingReason    = "the last output before the stop is missing, because the computer already held as much as it may keep for the hub"
 )
 
-var errHalting = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is stopping, because nobody answered it, try again in a moment")
+var (
+	errHalting    = nodelink.Errorf(nodelink.CodeUnavailable, "the agent is stopping, because nobody answered it, try again in a moment")
+	errNotRunning = nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+)
 
 type session struct {
 	id  string
@@ -45,6 +48,7 @@ type session struct {
 
 	directory     string
 	answerSeconds int64
+	attachments   *attachments
 
 	box     *outbox
 	hub     *hubLink
@@ -117,10 +121,11 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 	}
 }
 
-func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string) error {
+func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string, attached []attached) error {
 	s.remember(request.MessageID)
 	settings := run{
 		sessionID:   s.id,
+		attachments: s.attachments.folderOf(s.id),
 		program:     program,
 		directory:   directory,
 		model:       request.Model,
@@ -159,7 +164,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	s.mutex.Lock()
 	s.process, s.conversation = process, talk
 	s.mutex.Unlock()
-	err = s.send(request.Prompt)
+	err = s.send(prompt{text: request.Prompt, attached: attached})
 	relay.connect(talk)
 	go s.follow(process, launched.close)
 	if err != nil {
@@ -234,20 +239,35 @@ func exitStatus(err error) string {
 	return ""
 }
 
-func (s *session) take(messageID, text string) error {
+func (s *session) take(ctx context.Context, request nodelink.AgentSend) error {
 	s.taking.Lock()
 	defer s.taking.Unlock()
-	if messageID != "" && slices.Contains(s.taken, messageID) {
+	if request.MessageID != "" && slices.Contains(s.taken, request.MessageID) {
 		return nil
 	}
-	if err := s.awaitRest(); err != nil {
+	attached, err := s.collect(ctx, request.Attachments)
+	if err != nil {
 		return err
 	}
-	if err := s.send(text); err != nil {
+	if err := s.send(prompt{text: request.Text, attached: attached}); err != nil {
+		if !errors.Is(err, errHalting) {
+			s.problem("the agent did not take the last message")
+		}
 		return err
 	}
-	s.remember(messageID)
+	s.remember(request.MessageID)
 	return nil
+}
+
+func (s *session) collect(ctx context.Context, wanted []nodelink.AgentAttachment) ([]attached, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(s.context, cancel)()
+	found, err := s.attachments.collect(ctx, s.id, wanted)
+	if err != nil && s.context.Err() != nil {
+		return nil, errNotRunning
+	}
+	return found, err
 }
 
 func (s *session) remember(messageID string) {
@@ -256,11 +276,11 @@ func (s *session) remember(messageID string) {
 	}
 }
 
-func (s *session) send(text string) error {
+func (s *session) send(said prompt) error {
 	s.mutex.Lock()
 	if s.ending != "" || s.conversation == nil {
 		s.mutex.Unlock()
-		return nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+		return errNotRunning
 	}
 	if s.halted != "" {
 		s.mutex.Unlock()
@@ -271,10 +291,10 @@ func (s *session) send(text string) error {
 		return errStopping
 	}
 	talk := s.conversation
-	s.add(nodelink.AgentEvent{Kind: "prompt", Text: text}, true)
+	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids()}, true)
 	s.enter(stateWorking)
 	s.mutex.Unlock()
-	return talk.send(text)
+	return talk.send(said)
 }
 
 func (s *session) end(state, reason string) {

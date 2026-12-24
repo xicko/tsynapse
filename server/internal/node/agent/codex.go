@@ -135,7 +135,7 @@ type codexConversation struct {
 	running  string
 	open     map[string]bool
 	behind   openWork
-	queue    []string
+	queue    []prompt
 }
 
 type codexMessage struct {
@@ -215,13 +215,13 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 	c.advance()
 }
 
-func (c *codexConversation) send(text string) error {
+func (c *codexConversation) send(said prompt) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if len(c.queue) >= codexQueueLength {
 		return nodelink.Errorf(nodelink.CodeUnavailable, "%d messages already wait for the agent", codexQueueLength)
 	}
-	c.queue = append(c.queue, text)
+	c.queue = append(c.queue, said)
 	c.run.report.working()
 	c.advance()
 	return nil
@@ -231,17 +231,16 @@ func (c *codexConversation) advance() {
 	if c.threadID == "" || c.busy || len(c.queue) == 0 || (c.turnID != "" && !c.steering) {
 		return
 	}
-	text := c.queue[0]
+	said := c.queue[0]
 	c.queue = c.queue[1:]
 	c.busy = true
-	params := map[string]any{"threadId": c.threadID, "input": []any{map[string]string{"type": "text", "text": text}}}
+	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said)}
 	if c.turnID == "" {
 		c.call("turn/start", params, c.started)
 		return
 	}
 	params["expectedTurnId"] = c.turnID
-	stops := c.stops
-	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(text, stops, failure) })
+	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(said, failure) })
 }
 
 func (c *codexConversation) started(result json.RawMessage, failure error) {
@@ -259,10 +258,10 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 	c.follow(answer.Turn.ID)
 }
 
-func (c *codexConversation) steered(text string, stops int, failure error) {
+func (c *codexConversation) steered(said prompt, failure error) {
 	c.busy = false
 	if failure != nil {
-		c.putBack(text, stops)
+		c.queue = append([]prompt{said}, c.queue...)
 		c.steering = false
 	}
 	c.advance()
@@ -415,7 +414,7 @@ func (c *codexConversation) steerAfter(decision nodelink.AgentDecision) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if c.turnID != "" && len(c.queue) < codexQueueLength {
-		c.queue = append(c.queue, denial(decision.Reason))
+		c.queue = append(c.queue, prompt{text: denial(decision.Reason)})
 		c.advance()
 	}
 }

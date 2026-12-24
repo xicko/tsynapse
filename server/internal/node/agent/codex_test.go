@@ -98,12 +98,12 @@ func (b *codexBench) open() {
 func TestCodexStartsATurnAndSteersIt(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
-	if err := b.talk.send("one"); err != nil {
+	if err := b.talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	b.open()
 	b.want(`"method":"turn/start"`, `"text":"one"`, `"threadId":"thr"`)
-	if err := b.talk.send("two"); err != nil {
+	if err := b.talk.send(prompt{text: "two"}); err != nil {
 		t.Fatal(err)
 	}
 	b.wantSilence()
@@ -218,16 +218,16 @@ func TestCodexTakesALimitedNumberOfMessages(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
 	for range codexQueueLength {
-		if err := b.talk.send("wait"); err != nil {
+		if err := b.talk.send(prompt{text: "wait"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := b.talk.send("one more"); !isUnavailable(err) {
+	if err := b.talk.send(prompt{text: "one more"}); !isUnavailable(err) {
 		t.Fatalf("message %d = %v", codexQueueLength+1, err)
 	}
 	b.open()
 	b.want(`"method":"turn/start"`, `"text":"wait"`)
-	if err := b.talk.send("room again"); err != nil {
+	if err := b.talk.send(prompt{text: "room again"}); err != nil {
 		t.Fatal(err)
 	}
 }

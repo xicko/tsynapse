@@ -184,11 +184,11 @@ func TestClaudeOutputBecomesEvents(t *testing.T) {
 func TestClaudeIsIdleOnlyWhenEveryMessageIsAnswered(t *testing.T) {
 	t.Parallel()
 	report, talk, sent := converseWithClaude(t)
-	if err := talk.send("one"); err != nil {
+	if err := talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	first := sent()
-	if err := talk.send("two"); err != nil {
+	if err := talk.send(prompt{text: "two"}); err != nil {
 		t.Fatal(err)
 	}
 	second := sent()
@@ -200,7 +200,7 @@ func TestClaudeIsIdleOnlyWhenEveryMessageIsAnswered(t *testing.T) {
 	talk.receive([]byte(`{"type":"result","subtype":"success","user_message_uuids":["` + first + `","` + second + `"]}`))
 	wantNoted(t, report, "message ", "idle")
 
-	if err := talk.send("blocked by a hook"); err != nil {
+	if err := talk.send(prompt{text: "blocked by a hook"}); err != nil {
 		t.Fatal(err)
 	}
 	talk.receive([]byte(`{"type":"system","subtype":"session_state_changed","state":"idle"}`))
@@ -234,11 +234,11 @@ func TestClaudeDoesNotWaitForAMessageItNeverGot(t *testing.T) {
 		}
 		return nil
 	})
-	if err := talk.send("one"); err != nil {
+	if err := talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	full = true
-	if err := talk.send("two"); err == nil {
+	if err := talk.send(prompt{text: "two"}); err == nil {
 		t.Fatal("a lost message was accepted")
 	}
 	conversation, _ := talk.(*claudeConversation)

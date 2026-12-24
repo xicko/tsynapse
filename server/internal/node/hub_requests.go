@@ -46,6 +46,16 @@ func (h *HubRequests) FileContent(ctx context.Context, fileID string, offset int
 	return h.get(ctx, address, http.Header{"Range": {fmt.Sprintf("bytes=%d-", offset)}})
 }
 
+func (h *HubRequests) AgentAttachment(ctx context.Context, attachmentID string) (*http.Response, error) {
+	id, err := uuid.Parse(attachmentID)
+	if err != nil {
+		return nil, fmt.Errorf("read the id of an attachment: %w", err)
+	}
+	address := *h.address
+	address.Path += "/agent-attachments/" + id.String() + "/content"
+	return h.get(ctx, address, http.Header{})
+}
+
 func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*http.Response, error) {
 	address := *h.address
 	address.Path += path
