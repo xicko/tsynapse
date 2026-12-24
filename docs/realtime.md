@@ -9,6 +9,7 @@ One WebSocket at `GET /api/v1/events` pushes changes to clients. It is a layer o
 3. **Published after the write commits.** Never before.
 4. **Signals for anything sensitive.** Notification bodies, note text, shell output and agent output are not in event payloads. The event carries ids and the client fetches.
 5. **Every event is in the catalogue.** No undocumented events.
+6. **A stream is not an event.** The output of a terminal and the text that an agent is still writing have sockets of their own, `/terminals/{terminalId}/stream` and `/agent-sessions/{sessionId}/live`. Only who has the page open gets them.
 
 ## Envelope
 
