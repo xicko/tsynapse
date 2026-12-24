@@ -259,6 +259,28 @@ The facts are only shown. Nothing decides by them who may do what, because a dev
 
 The owner can give each device a name of its own in the app. It is `name` in the config of the device, and `displayName` follows it in every list, push message and notice of a computer. The name on the tailnet, which is also the address, stays as it is.
 
+What Tailscale says about a device, and what the hub does with each field, is in [tailscale-fields.md](tailscale-fields.md).
+
+The app marks the computer that the hub runs on with **Hub** in the list, and says it in the details.
+
+## Places
+
+Two devices are at the same place when they are on the same real network, like the Wi-Fi and the cables of one home. The hub finds that out by itself, once a minute, from the endpoints that Tailscale knows of each device. Nobody types anything. `place` of a device has the id of the place, the address there and the time when it was last there. Wake on LAN picks its helper by it, ADB its computer, and the details show which other devices are there.
+
+**What proves it.** Almost every home has the same private addresses, so they alone prove nothing. Two devices are together when one is in the private network of the other, and one of these is also true:
+
+1. Both have the same router, by its hardware address. A node reports that with its network cards. Different routers are proof against it, whatever else fits.
+2. Both have a public IPv6 address in the same /64.
+3. Both have the same public IPv4 address.
+
+- **Strangers can share a public IPv4 address** when the provider puts many homes behind one. When the hub sees two routers, or two separate IPv6 networks, behind the same public address and with the same private one, it stops believing the public address there.
+- **Addresses of virtual networks make no place.** With the network cards of a computer the hub knows which address is real. Without them it leaves out the usual networks of Docker, Podman, VirtualBox, Parallels, libvirt and macOS, and every address that ends in `.1`, because that is the host of such a network. An address that two devices at one public address both have is left out as well. Tailscale itself never tells its own addresses here.
+- **A phone in a network of its provider** often has an address in `10.0.0.0/8`. Such an address counts only when a computer is in the same network.
+- **A new public address changes nothing.** Providers change it often. A device that keeps its private address keeps its place, and the others that are there follow. Two groups that claim the same place for 5 minutes, both online, are two places with the same numbers, and the larger one keeps the id.
+- **A device that is off keeps its last place**, for 90 days. Its endpoints can be older than what the hub saw itself, so they never replace that. A device that is on and at no known place has none, like a phone on mobile data or a server in a data centre.
+
+**What it cannot tell apart:** two homes of the same owner behind one shared public address, with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place after 5 minutes, because its public address is then the one of the VPN. A device that is itself the router has an address that ends in `.1` and is not found without a node.
+
 ## Batteries
 
 `charging` means the same on every system: the device has power from outside, also when it is full or held at a limit.
@@ -282,7 +304,8 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **An address that somebody chose is refused**, by the node and by the hub. Private Wi-Fi addresses and those of virtual machines are chosen by software and change.
 - **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
 - **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
-- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
+- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. A node that reports no network that fits still counts when it is at the same [place](#places), unless its router is another one. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
+- **The app says before the press who will send the packets**, or why nobody can. `wakeHelp` of a computer has the chance and the ids of the helpers, from the same rules as the wake itself. It changes when a node connects, leaves or moves to another network.
 - **A packet into a virtual network does not count.** A node sends only through a real card, or through an interface that has a router behind it, like the one of a container.
 - **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
 - **A computer without a node is found by a neighbour.** The hub asks each trusted node once an hour about computers that are online and have no address yet. The node pings the computer through Tailscale and reads the address from its table of neighbours. It answers only when Tailscale reached the computer directly on the same network, at an address that the computer itself told Tailscale, and when that card answers for no other address. So a virtual machine never gets the address of its host. What a computer reports about itself replaces it.
@@ -307,7 +330,7 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 - **The hub keeps the state in memory** as `powerChange` of the device: `leaving` until the link of the node is gone, `gone` until the computer is back, `stayed` when it is still there after a minute, `failed` with the reason of the node. Each change is a `device.updated` event. The same request twice asks the node once.
 - **A computer that is gone counts as offline at once**, although Tailscale needs some minutes to notice. It is back when its node links again, or when Tailscale saw it offline and then online. When Tailscale still sees it after 10 minutes, the hub believes Tailscale. A wake that starts in between does not take the late answer of Tailscale for a success.
 - **A departure that somebody asked for is not an alert.** The first time that Tailscale sees the computer offline, the hub notes whether a request is behind it, so a later departure is news again. `stayed`, `failed` and a restart of more than 10 minutes bring the alert back.
-- **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks they share.
+- **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks and places they share. It is the same word as `wakeHelp.chance`.
 
 ## ADB ports
 
@@ -321,7 +344,17 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 **Connections open when they are needed.** A command or a PIN connects, and the node closes a connection that it opened itself after 10 minutes without use, because an open one keeps the phone awake. It leaves connections alone that somebody else opened.
 
-**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the first trusted one asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only a press on **Try again** does. Phone control connects by itself when it opens, once for each visit, and not while a computer is asking.
+**Which computer is used.** Of those that the phone has allowed, the hub takes
+
+1. its own computer, when that one offers `adb`, because it is on whenever the hub is,
+2. a computer at the same [place](#places) as the phone,
+3. any other.
+
+- Another one takes over while the first is off or fails. The better one is used again for the next command after it is back. A running command or live view stays where it is, because no connection is closed for this.
+- The hub waits at most a second for the answer of a better computer while another one is ready, and at most 4 seconds until a better one has connected. One that failed is left alone for 10 minutes.
+- A better computer that the phone has not allowed is not tried while another one works. So the phone shows no question for it.
+
+**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the best trusted one in this order asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only a press on **Try again** does. Phone control connects by itself when it opens, once for each visit, and not while a computer is asking.
 
 **A command has 30 seconds.** The node ends it then and returns what it printed with `timedOut`. The hub waits 5 seconds longer, so the answer still comes. Of a long output the node keeps the first 64 KiB and the end, whole lines only, up to 1 MiB in all. A line in between says how much is missing. A node from before this returns nothing after 30 seconds, and the hub says so.
 
