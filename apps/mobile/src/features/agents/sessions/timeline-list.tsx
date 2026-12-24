@@ -35,6 +35,7 @@ export function TimelineList<Row>({
       initialNumToRender={openingSize}
       windowSize={11}
       maintainVisibleContentPosition={keepWhatIsRead}
+      removeClippedSubviews={false}
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
       onScroll={(event) => onMoved(placeOf(event))}

@@ -110,6 +110,14 @@ describe('a long session', () => {
 });
 
 describe('following a session', () => {
+  test('every row stays attached, or Android holds the wrong one still while an answer grows', async () => {
+    const session = agents.session();
+    agents.writeMany(session, 6);
+    await openSession(session.id);
+    await screen.findByText('event 6');
+    expect(timeline().props).toMatchObject({ removeClippedSubviews: false });
+  });
+
   test('new events appear as they happen and are asked for from the last known one', async () => {
     const session = agents.session();
     agents.writeMany(session, 6);
