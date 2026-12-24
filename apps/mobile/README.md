@@ -114,6 +114,14 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
 - When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
 
+## Scrollbars
+
+Computers show the scrollbar of `packages/ui/src/scrollbar`. `ScrollbarHost` in `_layout.tsx` finds everything that scrolls by itself, so a new screen needs nothing. The browser still does the scrolling. Phones and tablets keep the scrollbar of their system.
+
+- **To show none,** as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`.
+- **A dialog that scrolls** puts its content in `ScrollingBody`. `Reveal` and `SmoothHeight` are 4 px wider than their place on both sides, for the focus rings, and would make it scroll sideways.
+- **`pnpm check:scrolling`** opens the export in the installed Chrome at 360, 768 and 1440 px. It fails when a page or a dialog scrolls sideways without a reason, when a scrollbar takes room, and when the scrollbar does not follow the pointer. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
+
 ## Android background services
 
 `modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.

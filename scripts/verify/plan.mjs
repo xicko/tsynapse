@@ -53,6 +53,7 @@ export function plan({ base, platform }) {
         commands: ['make -C server monterey'],
         needs: ['make', 'go', 'postgres'],
       },
+      { name: 'scrolling', commands: ['pnpm --filter @tsynapse/mobile check:scrolling'] },
     ],
     [
       {

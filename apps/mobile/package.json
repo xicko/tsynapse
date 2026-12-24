@@ -6,6 +6,7 @@
   "scripts": {
     "android": "expo run:android",
     "build": "expo export --platform web --output-dir dist && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs",
+    "check:scrolling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "ios": "expo run:ios",
     "lint": "eslint .",
     "start": "expo start",
@@ -75,6 +76,7 @@
     "jest": "catalog:",
     "jest-expo": "catalog:",
     "jsdom": "^26.1.0",
+    "playwright-core": "1.65.2",
     "react-test-renderer": "19.3.0",
     "typescript": "catalog:"
   }

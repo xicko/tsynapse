@@ -1,16 +1,15 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { TextDecoder, TextEncoder } from 'node:util';
 
 import { JSDOM, VirtualConsole } from 'jsdom';
 
+import { serveExport } from './serve-export.mjs';
+
 const root = resolve(process.argv[2] ?? 'dist');
 const patience = Number(process.argv[3] ?? 20_000);
 const longestText = 600;
 const mostErrors = 3;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const pages = [
   ['/devices', 'No devices yet'],
   ['/notifications', 'No notifications yet'],
@@ -18,19 +17,6 @@ const pages = [
   ['/storage', 'No files yet'],
 ];
 const broken = 'This screen stopped working';
-
-function answer({ url }, response) {
-  const { pathname } = new URL(url, 'http://hub.test');
-  if (pathname.startsWith('/api/')) {
-    response.setHeader('Content-Type', 'application/json');
-    response.end(JSON.stringify({ items: [], kinds: [], alertsEnabled: true, wakeEnabled: true }));
-    return;
-  }
-  const asked = join(root, pathname);
-  const file = existsSync(asked) && statSync(asked).isFile() ? asked : join(root, 'index.html');
-  response.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
-  createReadStream(file).pipe(response);
-}
 
 class Observer {
   observe() {}
@@ -91,9 +77,7 @@ async function open(address, wanted) {
   return { seen, errors };
 }
 
-const server = createServer(answer);
-await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const { origin } = await serveExport(root);
 
 async function check([path, wanted]) {
   const { seen, errors } = await open(`${origin}${path}`, wanted);
