@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/copies"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
+	"github.com/xicko/tsynapse/server/internal/node/power"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
@@ -22,6 +23,7 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 	return []node.Executor{
 		battery.New(settings, logger),
 		wake.New(settings, logger),
+		power.New(logger),
 		phones,
 		terminal.New(settings, logger),
 		agent.New(settings, logger),

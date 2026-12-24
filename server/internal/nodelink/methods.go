@@ -10,6 +10,7 @@ type Capability string
 const (
 	CapabilityBattery       Capability = "battery"
 	CapabilityWake          Capability = "wake"
+	CapabilityPower         Capability = "power"
 	CapabilityADB           Capability = "adb"
 	CapabilityTerminal      Capability = "terminal"
 	CapabilityAgent         Capability = "agent"
@@ -38,6 +39,10 @@ const (
 	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
 
 	MethodWakeCards = "wake.cards"
+
+	MethodPowerOffer  = "power.offer"
+	MethodPowerFailed = "power.failed"
+	MethodPowerChange = "power.change"
 
 	MethodWakeSend      = "wake.send"
 	MethodWakeNeighbour = "wake.neighbour"

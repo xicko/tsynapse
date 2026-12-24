@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityNotifications, nodelink.CapabilityFiles}
+	open        = []nodelink.Capability{nodelink.CapabilityBattery, nodelink.CapabilityWake, nodelink.CapabilityPower, nodelink.CapabilityNotifications, nodelink.CapabilityFiles}
 	restricted  = []nodelink.Capability{nodelink.CapabilityADB, nodelink.CapabilityTerminal, nodelink.CapabilityAgent}
 	trustable   = append(slices.Clone(restricted), backuplink.Capability)
 	deviceID    = regexp.MustCompile(`^(n[0-9A-Za-z]+[A-Z]|[0-9]+)$`)
