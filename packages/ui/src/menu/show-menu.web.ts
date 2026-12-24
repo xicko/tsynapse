@@ -1,16 +1,14 @@
+import type { GestureResponderEvent } from 'react-native';
+
+import { placeOf } from './menu-trigger.web';
 import { openMenu, type MenuItem } from './open-menu';
 
-const distance = 4;
-
-export function showMenu(_title: string, items: readonly MenuItem[], pressed: object): void {
-  const button = (pressed as { readonly currentTarget: HTMLElement }).currentTarget;
-  const { left, top, bottom } = button.getBoundingClientRect();
-  const above = top > window.innerHeight / 2;
-  openMenu({
-    items,
-    x: left,
-    y: above ? top - distance : bottom + distance,
-    above,
-    leave: () => button.focus({ preventScroll: true }),
-  });
+export function showMenu(
+  _title: string,
+  items: readonly MenuItem[],
+  event: GestureResponderEvent,
+): void {
+  const click = event as unknown as MouseEvent;
+  const row = click.currentTarget as HTMLElement;
+  openMenu({ items, ...placeOf(click, row), leave: () => row.focus({ preventScroll: true }) });
 }
