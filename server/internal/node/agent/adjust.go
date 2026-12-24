@@ -1,0 +1,243 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"regexp"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	controlPatience = 5 * time.Second
+	changedReason   = "its settings were changed"
+)
+
+var (
+	errNeedsRestart = errors.New("the agent takes this change only when it starts")
+	errOnlyAtRest   = nodelink.Errorf(nodelink.CodeUnavailable, "the agent takes this change only while it rests")
+	errNoAnswer     = errors.New("the agent did not answer a request to change")
+
+	effortPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,39}$`)
+	policies      = []string{policyReadOnly, policyAsk, policyEdit}
+)
+
+var abilities = []string{nodelink.AgentOffersSettings, nodelink.AgentOffersRoom, nodelink.AgentOffersCommands, nodelink.AgentOffersFiles}
+
+type choices struct {
+	model  string
+	effort string
+	policy string
+}
+
+func (c choices) check() error {
+	switch {
+	case c.model != "" && !modelPattern.MatchString(c.model):
+		return nodelink.Errorf(nodelink.CodeInvalid, "the model name is not valid")
+	case c.effort != "" && !effortPattern.MatchString(c.effort):
+		return nodelink.Errorf(nodelink.CodeInvalid, "the effort is not valid")
+	case !slices.Contains(policies, c.policy):
+		return nodelink.Errorf(nodelink.CodeInvalid, "the approval policy is not known")
+	}
+	return nil
+}
+
+func (e *Executor) adjust(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentAdjust
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the change is not valid")
+	}
+	wanted := choices{model: request.Model, effort: request.Effort, policy: request.ApprovalPolicy}
+	if err := wanted.check(); err != nil {
+		return nil, err
+	}
+	running := e.find(request.SessionID)
+	if running == nil || running.run != request.Run {
+		return nil, errNotRunning
+	}
+	return nil, running.adjust(ctx, wanted)
+}
+
+func (s *session) adjust(ctx context.Context, wanted choices) error {
+	s.taking.Lock()
+	defer s.taking.Unlock()
+	s.mutex.Lock()
+	talk := s.conversation
+	isOver := s.ending != "" || talk == nil
+	s.mutex.Unlock()
+	if isOver {
+		return errNotRunning
+	}
+	whileRunning, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(s.context, cancel)()
+	err := talk.adjust(whileRunning, wanted)
+	if errors.Is(err, errNeedsRestart) {
+		return s.leaveForChange(ctx)
+	}
+	return err
+}
+
+func (s *session) leaveForChange(ctx context.Context) error {
+	s.mutex.Lock()
+	isOver := s.ending != ""
+	isResting := !isOver && s.state == stateIdle && len(s.asking) == 0 && s.background == 0
+	if isResting {
+		s.ending, s.reason = stateIdle, changedReason
+	}
+	process := s.process
+	s.mutex.Unlock()
+	if isOver {
+		return errNotRunning
+	}
+	if !isResting {
+		return errOnlyAtRest
+	}
+	process.leave()
+	go s.end(stateIdle, "")
+	select {
+	case <-s.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+type claudeReply func(answer json.RawMessage, failure error)
+
+func (c *claudeConversation) ask(request map[string]any, reply claudeReply) error {
+	id := uuid.NewString()
+	c.mutex.Lock()
+	c.replies[id] = reply
+	c.mutex.Unlock()
+	err := c.write(claudeControl{Type: "control_request", ID: id, Request: request})
+	if err != nil {
+		c.mutex.Lock()
+		delete(c.replies, id)
+		c.mutex.Unlock()
+	}
+	return err
+}
+
+func (c *claudeConversation) replied(line []byte) bool {
+	var told struct {
+		Response struct {
+			Subtype string          `json:"subtype"`
+			ID      string          `json:"request_id"`
+			Answer  json.RawMessage `json:"response"`
+			Error   string          `json:"error"`
+		} `json:"response"`
+	}
+	if json.Unmarshal(line, &told) != nil {
+		return false
+	}
+	c.mutex.Lock()
+	reply, isAsked := c.replies[told.Response.ID]
+	delete(c.replies, told.Response.ID)
+	c.mutex.Unlock()
+	if !isAsked {
+		return false
+	}
+	if told.Response.Subtype != "success" {
+		reply(nil, errors.New(told.Response.Error))
+		return true
+	}
+	reply(told.Response.Answer, nil)
+	return true
+}
+
+func (c *claudeConversation) demand(ctx context.Context, request map[string]any) error {
+	answered := make(chan error, 1)
+	if err := c.ask(request, func(_ json.RawMessage, failure error) { answered <- failure }); err != nil {
+		return err
+	}
+	enough := time.NewTimer(controlPatience)
+	defer enough.Stop()
+	select {
+	case failure := <-answered:
+		return failure
+	case <-ctx.Done():
+		return errNoAnswer
+	case <-enough.C:
+		return errNoAnswer
+	}
+}
+
+func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
+	now := c.chosen
+	isPolicyChange := wanted.policy != now.policy
+	switch {
+	case isPolicyChange && (wanted.policy == policyReadOnly || now.policy == policyReadOnly):
+		return errNeedsRestart
+	case wanted.model == "" && now.model != "", wanted.effort == "" && now.effort != "":
+		return errNeedsRestart
+	}
+	if wanted.model != now.model {
+		if c.demand(ctx, map[string]any{"subtype": "set_model", "model": wanted.model}) != nil {
+			return errNeedsRestart
+		}
+		c.chosen.model = wanted.model
+	}
+	if wanted.effort != now.effort {
+		settings := map[string]any{"effortLevel": wanted.effort}
+		if c.demand(ctx, map[string]any{"subtype": "apply_flag_settings", "settings": settings}) != nil {
+			return errNeedsRestart
+		}
+		c.chosen.effort = wanted.effort
+	}
+	if isPolicyChange {
+		if c.demand(ctx, claudeModeRequest(wanted.policy)) != nil {
+			_ = c.ask(claudeModeRequest(now.policy), func(json.RawMessage, error) {})
+			return errNeedsRestart
+		}
+		c.chosen.policy = wanted.policy
+	}
+	return nil
+}
+
+func claudeModeRequest(policy string) map[string]any {
+	return map[string]any{"subtype": "set_permission_mode", "mode": claudeModes[policy]}
+}
+
+var codexSandboxes = map[string]string{"read-only": "readOnly", "workspace-write": "workspaceWrite"}
+
+func (c *codexConversation) adjust(_ context.Context, wanted choices) error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if wanted.model == "" && c.chosen.model != "" || wanted.effort == "" && c.chosen.effort != "" {
+		return errNeedsRestart
+	}
+	isStricter := slices.Index(policies, wanted.policy) < slices.Index(policies, c.chosen.policy)
+	if isStricter && (c.busy || c.turnID != "") {
+		return errOnlyAtRest
+	}
+	c.hasNewPolicy = c.hasNewPolicy || wanted.policy != c.chosen.policy
+	c.chosen = wanted
+	return nil
+}
+
+func (c *codexConversation) choose(params map[string]any) {
+	if c.chosen.model != c.run.model {
+		params["model"] = c.chosen.model
+	}
+	if c.chosen.effort != "" {
+		params["effort"] = c.chosen.effort
+	}
+	if c.hasNewPolicy {
+		limits := codexPolicies[c.chosen.policy]
+		params["approvalPolicy"] = limits.Approval
+		params["approvalsReviewer"] = codexReviewer
+		params["sandboxPolicy"] = map[string]any{"type": codexSandboxes[limits.Sandbox]}
+	}
+}
+
+func (c *codexConversation) isReadOnly() bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.chosen.policy == policyReadOnly
+}

@@ -20,7 +20,7 @@ import (
 )
 
 type fakeClaude struct {
-	mode       string
+	dials      claudeDials
 	disallowed []string
 	tools      []string
 	allowed    []string
@@ -73,6 +73,10 @@ func runClaude(arguments []string) int {
 		fmt.Println(ClaudeVersion + " (Claude Code)")
 		return 0
 	}
+	if len(arguments) == 1 && arguments[0] == "--help" {
+		fmt.Print(claudeHelp)
+		return 0
+	}
 	if slices.Equal(arguments, []string{"auth", "status"}) {
 		if isLoggedOut() {
 			fmt.Println(`{"loggedIn": false, "authMethod": "none", "loginExpiresAt": null}`)
@@ -93,7 +97,10 @@ func runClaude(arguments []string) int {
 	tools := flags.String("tools", "default", "")
 	partial := flags.Bool("include-partial-messages", false, "")
 	flags.String("append-system-prompt", "", "")
-	flags.String("model", "", "")
+	flags.Bool("strict-mcp-config", false, "")
+	model := flags.String("model", "", "")
+	effort := flags.String("effort", "", "")
+	unsaved := flags.Bool("no-session-persistence", false, "")
 	fresh := flags.String("session-id", "", "")
 	resumed := flags.String("resume", "", "")
 	if err := flags.Parse(arguments); err != nil || flags.NArg() > 0 {
@@ -104,13 +111,13 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
-	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
+	agent := &fakeClaude{dials: claudeDials{Mode: *mode, Model: *model, Effort: *effort}, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
 	}
 	agent.allowed = userRules()
 	must(json.Unmarshal([]byte(*settings), &agent.settings))
-	if !agent.remember(*fresh, *resumed) {
+	if !*unsaved && !agent.remember(*fresh, *resumed) {
 		fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+*resumed)
 		return 1
 	}
@@ -195,7 +202,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.ended = false
 	c.turning.begin()
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
-	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
+	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode})
 	perform(c, string(message.Message.Content))
 	if c.isInterrupted() && !c.ended {
 		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
@@ -213,6 +220,7 @@ func (c *fakeClaude) result(details map[string]any) {
 	details["type"] = "result"
 	details["user_message_uuid"] = c.answered[len(c.answered)-1]
 	details["user_message_uuids"] = c.answered
+	details["modelUsage"] = modelUse(c.dial().spent)
 	c.emit(details)
 }
 
@@ -225,7 +233,10 @@ func (c *fakeClaude) tell(text string) {
 }
 
 func (c *fakeClaude) assistant(block map[string]any) {
-	message := map[string]any{"role": "assistant", "content": []any{block}, "id": c.messageID()}
+	message := map[string]any{"role": "assistant", "content": []any{block}, "id": c.messageID(), "model": claudeModel}
+	if usage := c.usage(); usage != nil {
+		message["usage"] = usage
+	}
 	c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": message})
 }
 
@@ -277,11 +288,12 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 }
 
 func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string) {
+	mode := c.dial().Mode
 	switch {
-	case c.mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
-		c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
+	case mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
+		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
-	case c.mode == "plan":
+	case mode == "plan":
 		return false, "plan mode does not allow " + tool
 	}
 	groups := c.settings.Hooks["PermissionRequest"]

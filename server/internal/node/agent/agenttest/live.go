@@ -127,22 +127,27 @@ func (c *fakeClaude) messageID() string {
 
 func (c *fakeClaude) obeys(line []byte) bool {
 	var control struct {
-		Type    string `json:"type"`
-		ID      string `json:"request_id"`
-		Request struct {
-			Subtype      string `json:"subtype"`
-			CancelQueued bool   `json:"cancel_queued"`
-		} `json:"request"`
+		Type    string          `json:"type"`
+		ID      string          `json:"request_id"`
+		Request json.RawMessage `json:"request"`
+	}
+	var interruption struct {
+		CancelQueued bool `json:"cancel_queued"`
 	}
 	must(json.Unmarshal(line, &control))
 	if control.Type != "control_request" {
 		return false
 	}
-	if control.ID == "" || control.Request.Subtype != "interrupt" {
+	if control.ID == "" {
 		must(errors.New("unexpected control request"))
 	}
+	if order := orderIn(control.Request); order.Subtype != "interrupt" {
+		c.carryOut(control.ID, order)
+		return true
+	}
+	must(json.Unmarshal(control.Request, &interruption))
 	cancelled := []string{}
-	for control.Request.CancelQueued && len(c.input) > 0 {
+	for interruption.CancelQueued && len(c.input) > 0 {
 		cancelled = append(cancelled, (<-c.input).UUID)
 	}
 	c.emit(map[string]any{"type": "control_response", "response": map[string]any{

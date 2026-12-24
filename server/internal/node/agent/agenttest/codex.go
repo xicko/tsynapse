@@ -33,6 +33,8 @@ type codexParams struct {
 	TurnID       string `json:"turnId"`
 
 	Input []codexInput `json:"input"`
+
+	codexDials
 }
 
 type fakeCodex struct {
@@ -47,6 +49,7 @@ type fakeCodex struct {
 	resets   int64
 	turning  turning
 	trust    map[string]string
+	stiff    bool
 }
 
 func runCodex(arguments []string) int {
@@ -120,19 +123,20 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.emit(map[string]any{"id": frame.ID, "result": c.rateLimits()})
 	case "model/list":
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"nextCursor": nil, "data": []map[string]any{
-			{"id": "gpt-fake", "model": "gpt-fake", "displayName": "GPT Fake", "hidden": false, "isDefault": true},
+			{"id": "gpt-fake", "model": "gpt-fake", "displayName": "GPT Fake", "hidden": false, "isDefault": true, "supportedReasoningEfforts": codexEfforts("low", "high", "Not one")},
 			{"id": "gpt-secret", "model": "gpt-secret", "displayName": "GPT Secret", "hidden": true},
 			{"id": "bad", "model": "not a model", "displayName": "Bad", "hidden": false},
 		}}})
+	case "skills/list":
+		c.emit(map[string]any{"id": frame.ID, "result": c.skills(params)})
+	case "thread/compact/start":
+		c.startCompaction(frame, params)
 	case "thread/start", "thread/resume":
 		c.open(frame, params)
 	case "turn/start":
-		c.count++
-		c.turnID = fmt.Sprintf("turn_%d", c.count)
-		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
-		c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
-		c.turning.begin()
-		go c.turn(c.turnID, scriptIn(params.Input))
+		c.turnTo(params)
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.nextTurn(), "status": "inProgress"}}})
+		c.beginTurn(scriptIn(params.Input))
 	case "turn/interrupt":
 		c.obey(frame, params)
 	case "turn/steer":
@@ -145,6 +149,18 @@ func (c *fakeCodex) take(frame codexFrame) {
 	default:
 		c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32601, "message": "unknown method"}})
 	}
+}
+
+func (c *fakeCodex) nextTurn() string {
+	return fmt.Sprintf("turn_%d", c.count+1)
+}
+
+func (c *fakeCodex) beginTurn(script string) {
+	c.turnID = c.nextTurn()
+	c.count++
+	c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+	c.turning.begin()
+	go c.turn(c.turnID, script)
 }
 
 func (c *fakeCodex) open(frame codexFrame, params codexParams) {

@@ -103,6 +103,7 @@ func (codex) converse(run run, write func(message any) error) conversation {
 		open:     map[string]bool{},
 		steering: true,
 		drafts:   codexDrafts{live: run.live},
+		chosen:   run.choices(),
 	}
 	talk.mutex.Lock()
 	defer talk.mutex.Unlock()
@@ -136,6 +137,10 @@ type codexConversation struct {
 	open     map[string]bool
 	behind   openWork
 	queue    []prompt
+	chosen   choices
+
+	hasNewPolicy bool
+	compacting   bool
 }
 
 type codexMessage struct {
@@ -232,10 +237,18 @@ func (c *codexConversation) advance() {
 		return
 	}
 	said := c.queue[0]
+	if said.isCompaction() && c.turnID != "" {
+		return
+	}
 	c.queue = c.queue[1:]
+	if said.isCompaction() {
+		c.compact()
+		return
+	}
 	c.busy = true
 	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said)}
 	if c.turnID == "" {
+		c.choose(params)
 		c.call("turn/start", params, c.started)
 		return
 	}
@@ -383,16 +396,26 @@ func (c *codexConversation) notice(message codexMessage) {
 		}
 		return
 	}
+	if message.Method == "account/rateLimits/updated" {
+		c.allows(message.Params)
+		return
+	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	own := params.ThreadID == "" || params.ThreadID == c.threadID
 	switch {
 	case message.Method == "turn/started" && own:
 		c.running = params.Turn.ID
+		c.compacted()
 		c.follow(params.Turn.ID)
 		c.stopTurn()
 	case message.Method == "turn/completed" && own:
 		c.complete(params.Turn)
+	case message.Method == "thread/compacted" && own:
+		c.compacted()
+		c.rest()
+	case message.Method == "thread/tokenUsage/updated" && own:
+		c.spends(message.Params)
 	case message.Method == "serverRequest/resolved":
 		if withdraw := c.asked[string(params.RequestID)]; withdraw != nil {
 			withdraw()

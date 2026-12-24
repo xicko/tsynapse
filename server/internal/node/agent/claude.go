@@ -79,6 +79,9 @@ func (claude) launch(run run) (launch, error) {
 	if run.model != "" {
 		arguments = append(arguments, "--model", run.model)
 	}
+	if run.effort != "" {
+		arguments = append(arguments, "--effort", run.effort)
+	}
 	if run.resumeToken == "" {
 		arguments = append(arguments, "--session-id", run.sessionID)
 	} else {
@@ -90,6 +93,7 @@ func (claude) launch(run run) (launch, error) {
 func (claude) converse(run run, write func(message any) error) conversation {
 	return &claudeConversation{
 		run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]claudeStep{}, drafts: claudeDrafts{live: run.live},
+		chosen: run.choices(), replies: map[string]claudeReply{},
 	}
 }
 
@@ -103,8 +107,11 @@ type claudeConversation struct {
 	goOn   bool
 	resets int64
 	tasks  claudeTasks
+	room   claudeRoom
+	chosen choices
 
 	mutex       sync.Mutex
+	replies     map[string]claudeReply
 	unanswered  map[string]bool
 	sawResult   bool
 	sawIdleness bool
@@ -159,7 +166,10 @@ type claudeResult struct {
 	Terminal  string   `json:"terminal_reason"`
 	Answered  string   `json:"user_message_uuid"`
 	AnswerIDs []string `json:"user_message_uuids"`
-	Origin    struct {
+
+	Models map[string]claudeModelUse `json:"modelUsage"`
+
+	Origin struct {
 		Kind string `json:"kind"`
 	} `json:"origin"`
 }
@@ -186,9 +196,14 @@ func (c *claudeConversation) receive(line []byte) {
 	case "control_response":
 		c.controlled(line)
 	case "system":
-		if event.Subtype == "api_retry" {
+		switch event.Subtype {
+		case "api_retry":
 			c.retries(line)
 			return
+		case "compact_boundary":
+			c.compacted(line)
+		case "status":
+			c.tellsStatus(line)
 		}
 		c.tasks.follow(event.Subtype, line, c.report)
 		c.system(event)
@@ -199,7 +214,10 @@ func (c *claudeConversation) receive(line []byte) {
 	case "result":
 		var result claudeResult
 		if json.Unmarshal(line, &result) == nil {
+			c.room.measure(result.Models)
+			c.room.tell(c.report)
 			c.finish(result)
+			c.askUsage()
 		}
 	}
 }
@@ -224,6 +242,8 @@ func (c *claudeConversation) system(event claudeEvent) {
 func (c *claudeConversation) content(event claudeEvent) {
 	var message struct {
 		claudeWriting
+		Model   string          `json:"model"`
+		Usage   *claudeUsage    `json:"usage"`
 		Content json.RawMessage `json:"content"`
 	}
 	var blocks []claudeBlock
@@ -232,6 +252,10 @@ func (c *claudeConversation) content(event claudeEvent) {
 	}
 	if len(blocks) != 1 {
 		event.Told = nil
+	}
+	if event.Type == "assistant" && event.Parent == nil {
+		c.room.spend(message.Model, message.Usage)
+		c.room.tell(c.report)
 	}
 	for _, block := range blocks {
 		switch {

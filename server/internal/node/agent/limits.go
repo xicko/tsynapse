@@ -73,6 +73,9 @@ type claudeLimit struct {
 		Status    string `json:"status"`
 		ResetsAt  int64  `json:"resetsAt"`
 		ErrorCode string `json:"errorCode"`
+
+		Type string   `json:"rateLimitType"`
+		Used *float64 `json:"utilization"`
 	} `json:"rate_limit_info"`
 }
 
@@ -87,6 +90,9 @@ func (c *claudeConversation) limited(line []byte) {
 	var told claudeLimit
 	if json.Unmarshal(line, &told) != nil {
 		return
+	}
+	if limit, isKnown := told.window(); isKnown && c.run.limits != nil {
+		c.run.limits.tell(claudeName, []nodelink.AgentLimit{limit})
 	}
 	c.resets = 0
 	if told.Info.Status == "rejected" && told.Info.ErrorCode == "" {
@@ -124,9 +130,11 @@ func (c *claudeConversation) restsAfter(result claudeResult) bool {
 type codexWindow struct {
 	Used     float64 `json:"usedPercent"`
 	ResetsAt int64   `json:"resetsAt"`
+	Minutes  int64   `json:"windowDurationMins"`
 }
 
 type codexLimit struct {
+	Name      string       `json:"limitName"`
 	Primary   *codexWindow `json:"primary"`
 	Secondary *codexWindow `json:"secondary"`
 }
@@ -157,6 +165,9 @@ func (c *codexConversation) restUntilReset(reason string) {
 		}
 		if failure == nil {
 			failure = json.Unmarshal(result, &answer)
+		}
+		if failure == nil && c.run.limits != nil {
+			c.run.limits.tell(codexName, answer.Limit.windows())
 		}
 		until, known := answer.Limit.reset()
 		for _, limit := range answer.Limits {

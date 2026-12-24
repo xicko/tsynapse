@@ -15,7 +15,8 @@ const (
 
 type provider interface {
 	name() string
-	models(ctx context.Context, program, version string) ([]nodelink.AgentModel, error)
+	models(ctx context.Context, program, version string) (offered, error)
+	commands(ctx context.Context, program, directory string) ([]nodelink.AgentCommand, error)
 	loginProblem(ctx context.Context, program, version string) (string, error)
 	launch(run run) (launch, error)
 	converse(run run, write func(message any) error) conversation
@@ -24,6 +25,7 @@ type provider interface {
 type conversation interface {
 	send(said prompt) error
 	interrupt() error
+	adjust(ctx context.Context, wanted choices) error
 	receive(line []byte)
 	leave()
 }
@@ -39,6 +41,7 @@ type run struct {
 	program     string
 	directory   string
 	model       string
+	effort      string
 	policy      string
 	resumeToken string
 	patience    time.Duration
@@ -46,6 +49,7 @@ type run struct {
 	attachments string
 	report      reporter
 	live        liveText
+	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
 }
 
@@ -61,6 +65,12 @@ type reporter interface {
 	holds(until time.Time)
 	rests(until time.Time)
 	fail(reason string)
+	room(used, size int64)
+	shortened()
+}
+
+func (r run) choices() choices {
+	return choices{model: r.model, effort: r.effort, policy: r.policy}
 }
 
 func providers() []provider {

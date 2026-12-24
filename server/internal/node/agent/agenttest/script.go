@@ -96,6 +96,8 @@ func perform(actor actor, script string) {
 			for defiant.Load() || !actor.isInterrupted() {
 				time.Sleep(pause)
 			}
+		case "settings", "spend", "stiff", compactPrompt:
+			steer(actor, verb, rest)
 		case "think", "write", "print", "clock", "abandon":
 			dictate(actor, verb, rest)
 		case "flood":

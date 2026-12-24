@@ -117,6 +117,9 @@ func (c *claudeConversation) interrupt() error {
 }
 
 func (c *claudeConversation) controlled(line []byte) {
+	if c.replied(line) {
+		return
+	}
 	var told struct {
 		Response struct {
 			Response map[string]json.RawMessage `json:"response"`

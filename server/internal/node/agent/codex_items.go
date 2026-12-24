@@ -93,6 +93,8 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
 		report.result(c.run.codexToolStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
 	case "webSearch":
 		report.result(codexSearchStep(item), stepResult{})
+	case "contextCompaction":
+		report.shortened()
 	}
 }
 
@@ -208,7 +210,7 @@ func codexExtras(params json.RawMessage) []field {
 }
 
 func (c *codexConversation) consult(id json.RawMessage, asked asking) {
-	if c.run.policy == policyReadOnly {
+	if c.isReadOnly() {
 		c.respond(id, codexAnswer(nodelink.AgentDecision{}))
 		return
 	}

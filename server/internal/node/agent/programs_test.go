@@ -28,19 +28,17 @@ func placeProgram(t *testing.T, path, version string) string {
 	return path
 }
 
-type renamed struct{ as string }
+type renamed struct {
+	provider
+
+	as string
+}
 
 func (r renamed) name() string { return r.as }
 
 func (renamed) loginProblem(context.Context, string, string) (string, error) { return "", nil }
 
-func (renamed) models(context.Context, string, string) ([]nodelink.AgentModel, error) {
-	return nil, nil
-}
-
-func (renamed) launch(run) (launch, error) { return launch{}, errors.New("not in this test") }
-
-func (renamed) converse(run, func(any) error) conversation { return nil }
+func (renamed) models(context.Context, string, string) (offered, error) { return offered{}, nil }
 
 func searching(t *testing.T, settings config.Node) (executor *Executor, home string) {
 	t.Helper()
@@ -141,7 +139,7 @@ func TestAWrongPathNamesItselfInTheList(t *testing.T) {
 func TestAProgramThatIsInstalledLaterIsFound(t *testing.T) {
 	executor, home := searching(t, config.Node{AgentRoots: []string{t.TempDir()}})
 	executor.stateDirectory = filepath.Join(home, "state")
-	executor.providers = []provider{renamed{"tsynapse-test-later"}}
+	executor.providers = []provider{renamed{as: "tsynapse-test-later"}}
 	if err := executor.Available(t.Context()); !errors.Is(err, errNoAgent) {
 		t.Fatalf("without a program = %v", err)
 	}

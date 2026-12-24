@@ -48,6 +48,7 @@ type session struct {
 	directory     string
 	answerSeconds int64
 	attachments   *attachments
+	limits        *limitBoard
 
 	box     *outbox
 	hub     *hubLink
@@ -77,6 +78,7 @@ type session struct {
 	idleTimer    *time.Timer
 	idleSince    time.Time
 	background   int64
+	told         nodelink.AgentRoom
 	repeats      map[string]bool
 	halted       string
 	haltTimer    *time.Timer
@@ -128,12 +130,14 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		program:     program,
 		directory:   directory,
 		model:       request.Model,
+		effort:      request.Effort,
 		policy:      request.ApprovalPolicy,
 		resumeToken: request.ResumeToken,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		report:      s,
 		live:        s,
+		limits:      s.limits,
 		decide:      s.decide,
 	}
 	launched, err := provider.launch(settings)

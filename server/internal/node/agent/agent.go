@@ -49,7 +49,10 @@ type Executor struct {
 	attachments    *attachments
 	versions       versions
 	logins         *answers[string]
-	models         *answers[[]nodelink.AgentModel]
+	models         *answers[offered]
+	offered        *answers[[]nodelink.AgentCommand]
+	listed         *fileLists
+	limits         *limitBoard
 	repositories   *answers[nodelink.AgentFolders]
 	chosen         map[string]string
 	news           chan struct{}
@@ -76,6 +79,9 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		versions:     newVersions(),
 		logins:       newLogins(),
 		models:       newModels(),
+		offered:      newCommands(),
+		listed:       newFileLists(listFiles),
+		limits:       newLimitBoard(),
 		repositories: newRepositories(),
 		chosen:       map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
 		news:         make(chan struct{}, 1),
@@ -227,6 +233,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentStop:      e.stop,
 		nodelink.MethodAgentWatch:     e.watch,
 		nodelink.MethodAgentInterrupt: e.interrupt,
+		nodelink.MethodAgentAdjust:    e.adjust,
+		nodelink.MethodAgentCommands:  e.commands,
+		nodelink.MethodAgentFiles:     e.files,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
@@ -253,10 +262,13 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 				return
 			}
-			answer := &nodelink.AgentProvider{Name: provider.name(), Version: version}
+			answer := &nodelink.AgentProvider{Name: provider.name(), Version: version, Offers: abilities, Limits: e.limits.of(provider.name())}
 			var details sync.WaitGroup
 			details.Go(func() { answer.Problem = e.loginProblem(ctx, provider, program, version) })
-			details.Go(func() { answer.Models = e.modelsOf(ctx, provider, program, version) })
+			details.Go(func() {
+				known := e.modelsOf(ctx, provider, program, version)
+				answer.Models, answer.Efforts = known.models, known.efforts
+			})
 			details.Wait()
 			found[index] = answer
 		})
@@ -279,19 +291,11 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err := checkStart(request); err != nil {
 		return nil, err
 	}
-	index := slices.IndexFunc(e.providers, func(provider provider) bool { return provider.name() == request.Provider })
-	if index < 0 {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", request.Provider)
-	}
-	program, err := e.locate(ctx, request.Provider)
-	if errors.Is(err, errNotInstalled) {
-		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", request.Provider)
-	}
+	provider, program, err := e.providerFor(ctx, request.Provider)
 	if err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeNotFound, "%s", err)
+		return nil, err
 	}
-	_, _ = e.openFolders()
-	directory, err := allowedDirectory(e.allowed(), request.Directory)
+	directory, err := e.openDirectory(request.Directory)
 	if err != nil {
 		return nil, err
 	}
@@ -304,8 +308,8 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 		return nil, err
 	}
 	if opened != nil {
-		opened.attachments = e.attachments
-		if err := opened.open(e.providers[index], program, request, directory, attached); err != nil {
+		opened.attachments, opened.limits = e.attachments, e.limits
+		if err := opened.open(provider, program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
 			e.release(opened)
 			return nil, nodelink.Errorf(nodelink.CodeInternal, "the agent did not start")
@@ -319,18 +323,34 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	return nodelink.AgentStarted{Instance: e.instance}, nil
 }
 
+func (e *Executor) providerFor(ctx context.Context, name string) (provider, string, error) {
+	index := slices.IndexFunc(e.providers, func(provider provider) bool { return provider.name() == name })
+	if index < 0 {
+		return nil, "", nodelink.Errorf(nodelink.CodeInvalid, "the agent %q is not known", name)
+	}
+	program, err := e.locate(ctx, name)
+	if errors.Is(err, errNotInstalled) {
+		return nil, "", nodelink.Errorf(nodelink.CodeNotFound, "%s is not installed on this computer", name)
+	}
+	if err != nil {
+		return nil, "", nodelink.Errorf(nodelink.CodeNotFound, "%s", err)
+	}
+	return e.providers[index], program, nil
+}
+
+func (e *Executor) openDirectory(wanted string) (string, error) {
+	_, _ = e.openFolders()
+	return allowedDirectory(e.allowed(), wanted)
+}
+
 func checkStart(request nodelink.AgentStart) error {
 	switch {
 	case uuid.Validate(request.SessionID) != nil || request.Run < 1 || request.LastEvent < 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	case strings.TrimSpace(request.Prompt) == "" && len(request.Attachments) == 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
-	case request.Model != "" && !modelPattern.MatchString(request.Model):
-		return nodelink.Errorf(nodelink.CodeInvalid, "the model name is not valid")
-	case !slices.Contains([]string{policyAsk, policyReadOnly, policyEdit}, request.ApprovalPolicy):
-		return nodelink.Errorf(nodelink.CodeInvalid, "the approval policy is not known")
 	}
-	return nil
+	return choices{model: request.Model, effort: request.Effort, policy: request.ApprovalPolicy}.check()
 }
 
 func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart, directory string) (*session, error) {

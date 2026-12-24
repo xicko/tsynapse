@@ -294,11 +294,15 @@ type AgentProvider struct {
 	Version string       `json:"version"`
 	Problem string       `json:"problem,omitempty"`
 	Models  []AgentModel `json:"models,omitempty"`
+	Efforts []string     `json:"efforts,omitempty"`
+	Offers  []string     `json:"offers,omitempty"`
+	Limits  []AgentLimit `json:"limits,omitempty"`
 }
 
 type AgentModel struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Efforts []string `json:"efforts,omitempty"`
 }
 
 type AgentFolder struct {
@@ -334,6 +338,7 @@ type AgentStart struct {
 	Directory      string `json:"directory"`
 	Prompt         string `json:"prompt"`
 	Model          string `json:"model,omitempty"`
+	Effort         string `json:"effort,omitempty"`
 	ApprovalPolicy string `json:"approvalPolicy"`
 	ResumeToken    string `json:"resumeToken,omitempty"`
 	LastEvent      int64  `json:"lastEvent"`
@@ -403,6 +408,7 @@ type AgentEvent struct {
 	Action  string        `json:"action,omitempty"`
 	About   string        `json:"about,omitempty"`
 	Changes []AgentChange `json:"changes,omitempty"`
+	Room    *AgentRoom    `json:"room,omitempty"`
 }
 
 type AgentEvents struct {

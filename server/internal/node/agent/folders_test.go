@@ -42,17 +42,22 @@ func TestTheModelsOfEachAgentAreListed(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentList, struct{}{}, &answer); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string][]nodelink.AgentModel{
-		claudeName: {{ID: "fable", Name: "Fable"}, {ID: "opus", Name: "Opus"}, {ID: "sonnet", Name: "Sonnet"}, {ID: "haiku", Name: "Haiku"}},
-		codexName:  {{ID: "gpt-fake", Name: "GPT Fake"}},
-	}
+	efforts := map[string][]string{claudeName: {"low", "medium", "high", "xhigh", "max"}, codexName: {"low", "high"}}
+	names := map[string][]string{claudeName: {"fable Fable", "opus Opus", "sonnet Sonnet", "haiku Haiku"}, codexName: {"gpt-fake GPT Fake"}}
 	for _, provider := range answer.Providers {
-		if !slices.Equal(provider.Models, want[provider.Name]) {
-			t.Errorf("%s offers %+v", provider.Name, provider.Models)
+		var offers []string
+		for _, model := range provider.Models {
+			offers = append(offers, model.ID+" "+model.Name)
+			if !slices.Equal(model.Efforts, efforts[provider.Name]) {
+				t.Errorf("%s offers the efforts %q for %s", provider.Name, model.Efforts, model.ID)
+			}
+		}
+		if !slices.Equal(offers, names[provider.Name]) || !slices.Equal(provider.Efforts, efforts[provider.Name]) || !slices.Equal(provider.Offers, abilities) {
+			t.Errorf("%s offers %+v", provider.Name, provider)
 		}
 	}
-	older, err := (claude{}).models(t.Context(), "", "2.1.169")
-	if err != nil || slices.ContainsFunc(older, func(model nodelink.AgentModel) bool { return model.ID == "fable" }) {
+	older, err := (claude{}).models(t.Context(), "/bin/echo", "2.1.169")
+	if err != nil || older.efforts != nil || slices.ContainsFunc(older.models, func(model nodelink.AgentModel) bool { return model.ID == "fable" }) {
 		t.Fatalf("an older Claude Code offers %+v, %v", older, err)
 	}
 }

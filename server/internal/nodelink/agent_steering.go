@@ -1,0 +1,68 @@
+package nodelink
+
+import "time"
+
+const (
+	MethodAgentAdjust   = "agent.adjust"
+	MethodAgentCommands = "agent.commands"
+	MethodAgentFiles    = "agent.files"
+)
+
+const (
+	AgentOffersSettings = "settings"
+	AgentOffersRoom     = "room"
+	AgentOffersCommands = "commands"
+	AgentOffersFiles    = "files"
+)
+
+type AgentAdjust struct {
+	SessionID      string `json:"sessionId"`
+	Run            int64  `json:"run"`
+	Model          string `json:"model,omitempty"`
+	Effort         string `json:"effort,omitempty"`
+	ApprovalPolicy string `json:"approvalPolicy"`
+}
+
+type AgentRoom struct {
+	Used int64 `json:"used"`
+	Size int64 `json:"size"`
+}
+
+type AgentLimit struct {
+	Name     string     `json:"name"`
+	Used     float64    `json:"used"`
+	ResetsAt *time.Time `json:"resetsAt,omitempty"`
+}
+
+type AgentCommandsWanted struct {
+	Provider  string `json:"provider"`
+	Directory string `json:"directory"`
+}
+
+type AgentCommand struct {
+	Name   string `json:"name"`
+	About  string `json:"about,omitempty"`
+	Hint   string `json:"hint,omitempty"`
+	Insert string `json:"insert"`
+}
+
+type AgentCommands struct {
+	Commands []AgentCommand `json:"commands"`
+}
+
+type AgentFilesWanted struct {
+	Provider  string `json:"provider"`
+	Directory string `json:"directory"`
+	Query     string `json:"query,omitempty"`
+	Limit     int    `json:"limit"`
+}
+
+type AgentFile struct {
+	Path   string `json:"path"`
+	Insert string `json:"insert"`
+}
+
+type AgentFiles struct {
+	Files    []AgentFile `json:"files"`
+	Complete bool        `json:"complete"`
+}
