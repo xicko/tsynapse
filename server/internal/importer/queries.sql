@@ -46,9 +46,11 @@ SELECT kind, lower(pattern)::text AS pattern, device_id FROM notification_rules;
 SELECT name, kind, schedule, parameters FROM jobs;
 
 -- name: ListNotificationsSince :many
-SELECT device_id, lower(app_id)::text AS app_id, posted_at, left(title, 200)::text AS title, left(body, 200)::text AS body
+SELECT notification_sources.device_id, lower(notification_sources.app_id)::text AS app_id, notifications.posted_at,
+    left(notifications.title, 200)::text AS title, left(notifications.body, 200)::text AS body
 FROM notifications
-WHERE created_at >= @since;
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.created_at >= @since;
 
 -- name: GetFileStoreID :one
 SELECT id FROM file_store;
@@ -133,18 +135,24 @@ SELECT @kind, @source_id, id::text, 'imported' FROM stored;
 SELECT id FROM files WHERE id = ANY(@ids::uuid[]);
 
 -- name: ImportNotification :one
-WITH stored AS (
-    INSERT INTO notifications (id, device_id, platform, app_id, title, body, conversation, posted_at, created_at)
-    SELECT @id::uuid, @device_id::text, 'android', @app_id::text, @title::text, @body::text, @conversation::text,
-        @posted_at::timestamptz, @created_at::timestamptz
-    WHERE NOT EXISTS (
-        SELECT 1 FROM notifications
-        WHERE posted_at = @posted_at::timestamptz
-          AND device_id = @device_id::text
-          AND lower(app_id) = lower(@app_id::text)
-          AND left(title, 200) = left(@title::text, 200)
-          AND left(body, 200) = left(@body::text, 200)
-    )
+WITH present AS (
+    SELECT 1 FROM notifications
+    JOIN notification_sources ON notification_sources.id = notifications.source_id
+    WHERE notifications.posted_at = @posted_at::timestamptz
+      AND notification_sources.device_id = @device_id::text
+      AND lower(notification_sources.app_id) = lower(@app_id::text)
+      AND left(notifications.title, 200) = left(@title::text, 200)
+      AND left(notifications.body, 200) = left(@body::text, 200)
+), source AS (
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    SELECT notification_source_id(@device_id::text, 'android', @app_id::text, ''), @device_id::text, 'android', @app_id::text, ''
+    WHERE NOT EXISTS (SELECT 1 FROM present)
+    ON CONFLICT (id) DO NOTHING
+), stored AS (
+    INSERT INTO notifications (id, source_id, title, body, conversation, posted_at, created_at)
+    SELECT @id::uuid, notification_source_id(@device_id::text, 'android', @app_id::text, ''), @title::text, @body::text,
+        @conversation::text, @posted_at::timestamptz, @created_at::timestamptz
+    WHERE NOT EXISTS (SELECT 1 FROM present)
     RETURNING id
 )
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome)

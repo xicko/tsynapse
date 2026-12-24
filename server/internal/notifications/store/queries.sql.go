@@ -79,8 +79,9 @@ WITH removed AS (
     SELECT unnest($1::text[]) AS shown_as, unnest($2::timestamptz[]) AS removed_at
 ), dismissed AS (
     UPDATE notifications SET dismissed_at = removed.removed_at
-    FROM removed
-    WHERE notifications.device_id = $3
+    FROM removed, notification_sources
+    WHERE notification_sources.id = notifications.source_id
+      AND notification_sources.device_id = $3
       AND notifications.shown_as = removed.shown_as
       AND notifications.shown_as <> ''
       AND notifications.dismissed_at IS NULL
@@ -159,6 +160,15 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 	return items, nil
 }
 
+const forgetImportedNotifications = `-- name: ForgetImportedNotifications :exec
+DELETE FROM tsync_imports WHERE kind = 'notifications' AND imported_at < $1
+`
+
+func (q *Queries) ForgetImportedNotifications(ctx context.Context, importedBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetImportedNotifications, importedBefore)
+	return err
+}
+
 const forgetMirrorQueues = `-- name: ForgetMirrorQueues :exec
 DELETE FROM mirror_queues WHERE last_received_at < $1
 `
@@ -186,13 +196,23 @@ func (q *Queries) ForgetRecentNotifications(ctx context.Context, storedBefore ti
 	return err
 }
 
+const forgetUnusedSources = `-- name: ForgetUnusedSources :exec
+DELETE FROM notification_sources
+WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = notification_sources.id)
+`
+
+func (q *Queries) ForgetUnusedSources(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetUnusedSources)
+	return err
+}
+
 const getNotification = `-- name: GetNotification :one
 SELECT
     notifications.id,
-    notifications.device_id,
-    notifications.platform,
-    notifications.app_id,
-    notifications.app_name,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notification_sources.app_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -202,9 +222,10 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
-    ON notifications.platform = 'android'
-    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notifications.app_id), notifications.app_id)
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
 WHERE notifications.id = $2
 `
 
@@ -345,10 +366,10 @@ func (q *Queries) ListNotificationSenders(ctx context.Context) ([]NotificationSe
 const listNotifications = `-- name: ListNotifications :many
 SELECT
     notifications.id,
-    notifications.device_id,
-    notifications.platform,
-    notifications.app_id,
-    notifications.app_name,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notification_sources.app_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -358,27 +379,34 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
-    ON notifications.platform = 'android'
-    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notifications.app_id), notifications.app_id)
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
 WHERE notifications.id < $2
-  AND (cardinality($3::text[]) = 0 OR notifications.device_id = ANY($3::text[]))
-  AND ($4::text = '' OR notifications.platform = $4::text)
+  AND (cardinality($3::text[]) = 0 OR notification_sources.device_id = ANY($3::text[]))
+  AND ($4::text = '' OR notification_sources.platform = $4::text)
   AND (
     $5::text = ''
-    OR lower(notifications.app_id) = lower($5::text)
-    OR (notifications.platform = 'android' AND lower(notifications.app_id) = ANY($6::text[]))
+    OR lower(notification_sources.app_id) = lower($5::text)
+    OR (notification_sources.platform = 'android' AND lower(notification_sources.app_id) = ANY($6::text[]))
   )
   AND ($7::timestamptz IS NULL OR notifications.posted_at >= $7::timestamptz)
   AND ($8::timestamptz IS NULL OR notifications.posted_at <= $8::timestamptz)
   AND (NOT $9::boolean OR notifications.dismissed_at IS NULL)
   AND (
     $10::text = ''
-    OR notifications.search_text LIKE '%' || lower(normalize($10::text, NFC)) || '%'
-    OR (
-      notifications.platform = 'android'
-      AND notifications.app_name = ''
-      AND lower(notifications.app_id) = ANY($11::text[])
+    OR lower((notifications.title || E'\n' || notifications.body || E'\n' || notifications.conversation) COLLATE "pg_c_utf8")
+        LIKE '%' || lower(normalize($10::text, NFC) COLLATE "pg_c_utf8") || '%'
+    OR notifications.source_id IN (
+      SELECT named.id FROM notification_sources AS named
+      WHERE lower(normalize(named.app_id || E'\n' || named.app_name, NFC) COLLATE "pg_c_utf8")
+          LIKE '%' || lower(normalize($10::text, NFC) COLLATE "pg_c_utf8") || '%'
+        OR (
+          named.platform = 'android'
+          AND named.app_name = ''
+          AND lower(named.app_id) = ANY($11::text[])
+        )
     )
   )
 ORDER BY notifications.id DESC
@@ -559,6 +587,15 @@ func (q *Queries) LockNotificationSender(ctx context.Context, deviceID string) (
 	return i, err
 }
 
+const lockNotificationSources = `-- name: LockNotificationSources :exec
+LOCK TABLE notification_sources IN SHARE ROW EXCLUSIVE MODE
+`
+
+func (q *Queries) LockNotificationSources(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockNotificationSources)
+	return err
+}
+
 const markSenderTold = `-- name: MarkSenderTold :exec
 UPDATE notification_senders SET told_at = $1::timestamptz WHERE device_id = $2
 `
@@ -577,12 +614,15 @@ const nameApps = `-- name: NameApps :many
 SELECT asked.app_id::text AS app_id, coalesce(seen.app_name, app_icons.app_name, '')::text AS app_name
 FROM unnest($1::text[]) AS asked (app_id)
 LEFT JOIN app_icons ON app_icons.app_id = asked.app_id
-LEFT JOIN LATERAL (
-    SELECT notifications.app_name FROM notifications
-    WHERE lower(notifications.app_id) = lower(asked.app_id) AND notifications.app_name <> ''
-    ORDER BY notifications.id DESC
-    LIMIT 1
-) AS seen ON true
+LEFT JOIN (
+    SELECT DISTINCT ON (lower(notification_sources.app_id)) lower(notification_sources.app_id) AS app_id, notification_sources.app_name
+    FROM notification_sources
+    JOIN (
+        SELECT notifications.source_id, max(notifications.posted_at) AS posted_at FROM notifications GROUP BY notifications.source_id
+    ) AS newest ON newest.source_id = notification_sources.id
+    WHERE notification_sources.app_name <> ''
+    ORDER BY lower(notification_sources.app_id), newest.posted_at DESC
+) AS seen ON seen.app_id = lower(asked.app_id)
 `
 
 type NameAppsRow struct {

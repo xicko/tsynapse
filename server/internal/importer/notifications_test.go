@@ -14,11 +14,22 @@ import (
 	"github.com/xicko/tsynapse/server/internal/notifications"
 )
 
+func (w *world) executeWithSource(deviceID, appID, statement string, arguments ...any) {
+	w.t.Helper()
+	var sourceID int64
+	err := w.fixture.Dependencies.Database.QueryRow(w.t.Context(), `INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+		VALUES (notification_source_id($1, 'android', $2, ''), $1, 'android', $2, '') RETURNING id`, deviceID, appID).Scan(&sourceID)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.execute(statement, append([]any{sourceID}, arguments...)...)
+}
+
 func TestImportedNotificationsAreListedWhereTheyBelong(t *testing.T) {
 	w := newWorld(t)
 	now := time.Now().UTC().Truncate(time.Millisecond)
-	w.execute(`INSERT INTO notifications (id, device_id, platform, app_id, title, posted_at, created_at) VALUES ($1, $2, 'android', 'org.example.mail', 'between', $3, $3)`,
-		core.IDAt(now.Add(-90*time.Minute)), phoneID, now.Add(-90*time.Minute))
+	w.executeWithSource(phoneID, "org.example.mail", `INSERT INTO notifications (source_id, id, title, posted_at, created_at) VALUES ($1, $2, 'between', $3, $3)`,
+		core.IDAt(now.Add(-90*time.Minute)), now.Add(-90*time.Minute))
 	full := notification(now.Add(-2*time.Hour), " ", "short")
 	full["android"].(bson.M)["titleBig"], full["android"].(bson.M)["bigText"], full["android"].(bson.M)["conversationTitle"] = "older", "the whole text", "family"
 	w.insert(tsync.Notifications, notification(now.Add(-time.Hour), "newer", "text"), full)
@@ -47,7 +58,7 @@ func TestANotificationThatBothSystemsHaveIsNotDoubled(t *testing.T) {
 	w := newWorld(t)
 	posted := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
 	long := strings.Repeat("é", 300)
-	w.execute(`INSERT INTO notifications (device_id, platform, app_id, title, body, posted_at) VALUES ($1, 'android', 'Org.Example.Chat', 'both', $2, $3)`, phoneID, long, posted)
+	w.executeWithSource(phoneID, "Org.Example.Chat", `INSERT INTO notifications (source_id, title, body, posted_at) VALUES ($1, 'both', $2, $3)`, long, posted)
 	w.insert(tsync.Notifications,
 		notification(posted, "both", long),
 		notification(posted, "only tsync", long),
@@ -118,16 +129,17 @@ func TestUntidyNotifications(t *testing.T) {
 	} {
 		w.wantSkipped(report, kindNotifications, id, reason)
 	}
-	target := " AND id::text = (SELECT target_id FROM tsync_imports WHERE source_id = $1)"
+	stored := "SELECT count(*) FROM notifications JOIN notification_sources AS source ON source.id = notifications.source_id WHERE "
+	target := " AND notifications.id::text = (SELECT target_id FROM tsync_imports WHERE source_id = $1)"
 	for query, id := range map[string]string{
-		"SELECT count(*) FROM notifications WHERE title = 'ab' AND char_length(body) = 10000":                          "bytes",
-		"SELECT count(*) FROM notifications WHERE title = '' AND body = '' AND posted_at > now() - interval '2 hours'": "only text",
-		"SELECT count(*) FROM notifications WHERE created_at <= now()":                                                 "future",
-		"SELECT count(*) FROM notifications WHERE device_id = '" + stranger + "'":                                      "text time",
-		"SELECT count(*) FROM notifications WHERE device_id = 'unknown'":                                               "nobody",
-		"SELECT count(*) FROM notifications WHERE char_length(app_id) = 255":                                           "long app",
+		"title = 'ab' AND char_length(body) = 10000":                          "bytes",
+		"title = '' AND body = '' AND posted_at > now() - interval '2 hours'": "only text",
+		"created_at <= now()":            "future",
+		"device_id = '" + stranger + "'": "text time",
+		"device_id = 'unknown'":          "nobody",
+		"char_length(app_id) = 255":      "long app",
 	} {
-		if w.count(query+target, id) != 1 {
+		if w.count(stored+query+target, id) != 1 {
 			t.Errorf("%s was not imported as expected", id)
 		}
 	}

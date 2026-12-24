@@ -113,33 +113,42 @@ func TestSearchTakesWildcardsLiterally(t *testing.T) {
 	}
 }
 
-func TestSearchKeepsUsingItsIndex(t *testing.T) {
+func TestSearchReadsAMonthInAMoment(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	api := h.serve(t, phone)
-	_, err := h.database.Exec(t.Context(), `INSERT INTO notifications (device_id, platform, app_id, title, body, posted_at)
-		SELECT 'phone1', 'android', 'com.example.app' || number % 40, 'Number ' || number, md5(number::text), now()
-		FROM generate_series(1, 20000) AS number`)
+	mirror(t, api, phone, map[string]any{"appId": "com.example.app", "body": "the only one with a needle"})
+	_, err := h.database.Exec(t.Context(), `INSERT INTO notifications (source_id, title, body, posted_at)
+		SELECT id, 'Number ' || number, repeat(md5(number::text), 5), now() FROM notification_sources, generate_series(1, 9000) AS number`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.database.Exec(t.Context(), "VACUUM ANALYZE notifications"); err != nil {
 		t.Fatal(err)
 	}
+	started := time.Now()
+	if got := bodies(list(t, api, url.Values{"search": {"Needle"}})); got != "the only one with a needle" {
+		t.Fatalf("found %q", got)
+	}
+	if took := time.Since(started); took > 2*time.Second {
+		t.Fatalf("the search took %s", took)
+	}
+}
 
-	const searches = 12
-	for range searches {
-		if page := list(t, api, url.Values{"search": {"number 1234"}}); len(page.Items) == 0 || page.Items[0].Title != "Number 12349" {
-			t.Fatalf("found %+v", page.Items)
+func TestSearchFindsAnAppByItsNameAndItsPackage(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	api := h.serve(t, phone)
+	mirror(t, api, phone, map[string]any{"body": "named", "appId": "com.example.parcels", "appName": "Cafe\u0301 Post"})
+	mirror(t, api, phone, map[string]any{"body": "other", "appId": "com.example.mail", "appName": "Mail"})
+	for search, want := range map[string]string{"CAF\u00c9 p": "named", "e.parc": "named", "com.example": "other,named", "mail": "other"} {
+		if got := bodies(list(t, api, url.Values{"search": {search}})); got != want {
+			t.Errorf("searching %q found %q, want %q", search, got, want)
 		}
 	}
-	h.database.Reset()
-	var scans int
-	eventually(t, "every search reads the index", func() bool {
-		err := h.database.QueryRow(t.Context(),
-			"SELECT idx_scan FROM pg_stat_user_indexes WHERE indexrelname = 'notifications_search_idx'").Scan(&scans)
-		return err == nil && scans >= searches
-	})
+	if got := list(t, api, url.Values{"search": {"parcels"}}).Items[0].AppName; got != "Cafe\u0301 Post" {
+		t.Errorf("the app is called %q", got)
+	}
 }
 
 func TestGetNotification(t *testing.T) {

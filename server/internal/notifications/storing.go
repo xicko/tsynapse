@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/notifications/store"
@@ -64,9 +65,9 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			Platform:      item.content.Platform,
 			AppID:         item.content.AppID,
 			AppName:       item.content.AppName,
-			Title:         item.content.Title,
-			Body:          item.content.Body,
-			Conversation:  item.content.Conversation,
+			Title:         norm.NFC.String(item.content.Title),
+			Body:          norm.NFC.String(item.content.Body),
+			Conversation:  norm.NFC.String(item.content.Conversation),
 			ShownAt:       item.content.PostedAt,
 			CreatedAt:     now,
 			Fingerprint:   item.fingerprint(deviceID, s.aliases.appOf(item.content.Platform, item.content.AppID)),

@@ -107,8 +107,9 @@ func (p hubPlace) fill(t *testing.T) {
 		"INSERT INTO device_configs (device_id, mac_address, adb_port) VALUES ('nPHONE1CNTRL', '02:00:5e:10:00:01', 5555)",
 		"INSERT INTO device_batteries VALUES ('nPHONE1CNTRL', 81, true, now())",
 		"INSERT INTO push_tokens (device_id, provider, token) VALUES ('nPHONE1CNTRL', 'fcm', 'invented-token')",
-		`INSERT INTO notifications (device_id, platform, app_id, title, body, posted_at) VALUES
-			('nPHONE1CNTRL', 'android', 'com.example.chat', 'Ünïcode ☕ 日本', E'two\nlines\r\n\\.\n', now())`,
+		"INSERT INTO notification_sources (id, device_id, platform, app_id, app_name) VALUES (7, 'nPHONE1CNTRL', 'android', 'com.example.chat', '')",
+		`INSERT INTO notifications (source_id, title, body, posted_at) VALUES
+			(7, 'Ünïcode ☕ 日本', E'two\nlines\r\n\\.\n', now())`,
 		`INSERT INTO recent_notifications (fingerprint, stored_at, posted_at) VALUES ('\x00ff0a5c', now(), now())`,
 		"INSERT INTO notification_rules (kind, pattern) VALUES ('text', 'a%b')",
 		`INSERT INTO agent_sessions (id, node_id, provider, directory, title, prompt, approval_policy, state, created_by) VALUES

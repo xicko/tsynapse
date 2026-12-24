@@ -236,18 +236,24 @@ func (q *Queries) ImportJob(ctx context.Context, arg ImportJobParams) (int64, er
 }
 
 const importNotification = `-- name: ImportNotification :one
-WITH stored AS (
-    INSERT INTO notifications (id, device_id, platform, app_id, title, body, conversation, posted_at, created_at)
-    SELECT $3::uuid, $4::text, 'android', $5::text, $6::text, $7::text, $8::text,
-        $9::timestamptz, $10::timestamptz
-    WHERE NOT EXISTS (
-        SELECT 1 FROM notifications
-        WHERE posted_at = $9::timestamptz
-          AND device_id = $4::text
-          AND lower(app_id) = lower($5::text)
-          AND left(title, 200) = left($6::text, 200)
-          AND left(body, 200) = left($7::text, 200)
-    )
+WITH present AS (
+    SELECT 1 FROM notifications
+    JOIN notification_sources ON notification_sources.id = notifications.source_id
+    WHERE notifications.posted_at = $3::timestamptz
+      AND notification_sources.device_id = $4::text
+      AND lower(notification_sources.app_id) = lower($5::text)
+      AND left(notifications.title, 200) = left($6::text, 200)
+      AND left(notifications.body, 200) = left($7::text, 200)
+), source AS (
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    SELECT notification_source_id($4::text, 'android', $5::text, ''), $4::text, 'android', $5::text, ''
+    WHERE NOT EXISTS (SELECT 1 FROM present)
+    ON CONFLICT (id) DO NOTHING
+), stored AS (
+    INSERT INTO notifications (id, source_id, title, body, conversation, posted_at, created_at)
+    SELECT $8::uuid, notification_source_id($4::text, 'android', $5::text, ''), $6::text, $7::text,
+        $9::text, $3::timestamptz, $10::timestamptz
+    WHERE NOT EXISTS (SELECT 1 FROM present)
     RETURNING id
 )
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome)
@@ -259,13 +265,13 @@ RETURNING outcome
 type ImportNotificationParams struct {
 	Kind         string
 	SourceID     string
-	ID           uuid.UUID
+	PostedAt     time.Time
 	DeviceID     string
 	AppID        string
 	Title        string
 	Body         string
+	ID           uuid.UUID
 	Conversation string
-	PostedAt     time.Time
 	CreatedAt    time.Time
 }
 
@@ -273,13 +279,13 @@ func (q *Queries) ImportNotification(ctx context.Context, arg ImportNotification
 	row := q.db.QueryRow(ctx, importNotification,
 		arg.Kind,
 		arg.SourceID,
-		arg.ID,
+		arg.PostedAt,
 		arg.DeviceID,
 		arg.AppID,
 		arg.Title,
 		arg.Body,
+		arg.ID,
 		arg.Conversation,
-		arg.PostedAt,
 		arg.CreatedAt,
 	)
 	var outcome string
@@ -469,9 +475,11 @@ func (q *Queries) ListJobs(ctx context.Context) ([]ListJobsRow, error) {
 }
 
 const listNotificationsSince = `-- name: ListNotificationsSince :many
-SELECT device_id, lower(app_id)::text AS app_id, posted_at, left(title, 200)::text AS title, left(body, 200)::text AS body
+SELECT notification_sources.device_id, lower(notification_sources.app_id)::text AS app_id, notifications.posted_at,
+    left(notifications.title, 200)::text AS title, left(notifications.body, 200)::text AS body
 FROM notifications
-WHERE created_at >= $1
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.created_at >= $1
 `
 
 type ListNotificationsSinceRow struct {

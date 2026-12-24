@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/importer/store"
@@ -114,9 +115,9 @@ func (r *run) takeNotification(ctx context.Context, queries *store.Queries, item
 		SourceID:     item.ID,
 		DeviceID:     r.devices.nameOf(item.DeviceID),
 		AppID:        app,
-		Title:        firstText(longestTitle, item.Title, item.BigTitle),
-		Body:         firstText(longestBody, item.BigText, item.Text),
-		Conversation: firstText(longestConversation, item.Conversation),
+		Title:        norm.NFC.String(firstText(longestTitle, item.Title, item.BigTitle)),
+		Body:         norm.NFC.String(firstText(longestBody, item.BigText, item.Text)),
+		Conversation: norm.NFC.String(firstText(longestConversation, item.Conversation)),
 		CreatedAt:    notAfter(created, r.Now()),
 	}
 	wanted.PostedAt = wanted.CreatedAt

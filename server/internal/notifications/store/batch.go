@@ -27,17 +27,32 @@ WITH claimed AS (
     WHERE recent_notifications.posted_at <= $4::timestamptz
        OR recent_notifications.posted_at >= $5::timestamptz
     RETURNING fingerprint
+), source AS (
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    SELECT
+        notification_source_id(
+            $6::text, $7::text, $8::text, $9::text
+        ),
+        $6::text,
+        $7::text,
+        $8::text,
+        $9::text
+    FROM claimed
+    ON CONFLICT (id) DO NOTHING
 ), changed AS (
     UPDATE notifications
-    SET app_name = $6::text,
-        title = $7::text,
-        body = $8::text,
-        dismissed_at = $9::timestamptz
+    SET source_id = notification_source_id(
+            $6::text, $7::text, $8::text, $9::text
+        ),
+        title = $10::text,
+        body = $11::text,
+        dismissed_at = $12::timestamptz
     FROM claimed
-    WHERE $10::boolean AND notifications.id = (
+    WHERE $13::boolean AND notifications.id = (
         SELECT shown.id FROM notifications AS shown
-        WHERE shown.device_id = $11::text
-          AND shown.shown_as = $12::text
+        JOIN notification_sources AS shown_source ON shown_source.id = shown.source_id
+        WHERE shown_source.device_id = $6::text
+          AND shown.shown_as = $14::text
           AND shown.shown_as <> ''
           AND shown.dismissed_at IS NULL
         ORDER BY shown.id DESC
@@ -46,23 +61,21 @@ WITH claimed AS (
     RETURNING notifications.id
 ), added AS (
 INSERT INTO notifications (
-    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at,
-    shown_as, silent, dismissed_at
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at
 )
 SELECT
-    coalesce($13::uuid, uuidv7()),
+    coalesce($15::uuid, uuidv7()),
+    notification_source_id(
+        $6::text, $7::text, $8::text, $9::text
+    ),
+    $10::text,
     $11::text,
-    $14::text,
-    $15::text,
-    $6::text,
-    $7::text,
-    $8::text,
     $16::text,
     $17::timestamptz,
     $3::timestamptz,
-    $12::text,
+    $14::text,
     $18::boolean,
-    $9::timestamptz
+    $12::timestamptz
 FROM claimed
 WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
@@ -82,16 +95,16 @@ type InsertNotificationsParams struct {
 	CreatedAt     time.Time
 	RepeatsAfter  time.Time
 	RepeatsBefore time.Time
+	DeviceID      string
+	Platform      string
+	AppID         string
 	AppName       string
 	Title         string
 	Body          string
 	DismissedAt   *time.Time
 	IsUpdate      bool
-	DeviceID      string
 	ShownAs       string
 	ID            *uuid.UUID
-	Platform      string
-	AppID         string
 	Conversation  string
 	ShownAt       time.Time
 	Silent        bool
@@ -106,16 +119,16 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificat
 			a.CreatedAt,
 			a.RepeatsAfter,
 			a.RepeatsBefore,
+			a.DeviceID,
+			a.Platform,
+			a.AppID,
 			a.AppName,
 			a.Title,
 			a.Body,
 			a.DismissedAt,
 			a.IsUpdate,
-			a.DeviceID,
 			a.ShownAs,
 			a.ID,
-			a.Platform,
-			a.AppID,
 			a.Conversation,
 			a.ShownAt,
 			a.Silent,

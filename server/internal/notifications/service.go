@@ -112,6 +112,12 @@ func (s *Service) expire(ctx context.Context) error {
 	if deleted > 0 {
 		s.logger.Info("deleted old notifications", "count", deleted)
 	}
+	if err := s.forgetUnusedSources(ctx); err != nil {
+		return err
+	}
+	if err := s.queries.ForgetImportedNotifications(ctx, now.Add(-s.retention)); err != nil {
+		return fmt.Errorf("forget which notifications were imported: %w", err)
+	}
 	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-resendWindow)); err != nil {
 		return fmt.Errorf("forget notifications that may be sent again: %w", err)
 	}
@@ -120,6 +126,20 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ForgetNotificationSenders(ctx, now.Add(-rememberQueuesFor)); err != nil {
 		return fmt.Errorf("forget the state of devices that are gone: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) forgetUnusedSources(ctx context.Context) error {
+	err := pgx.BeginFunc(ctx, s.database, func(transaction pgx.Tx) error {
+		queries := s.queries.WithTx(transaction)
+		if err := queries.LockNotificationSources(ctx); err != nil {
+			return err
+		}
+		return queries.ForgetUnusedSources(ctx)
+	})
+	if err != nil {
+		return fmt.Errorf("forget the apps of deleted notifications: %w", err)
 	}
 	return nil
 }

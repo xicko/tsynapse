@@ -7,16 +7,31 @@ WITH claimed AS (
     WHERE recent_notifications.posted_at <= sqlc.arg('repeats_after')::timestamptz
        OR recent_notifications.posted_at >= sqlc.arg('repeats_before')::timestamptz
     RETURNING fingerprint
+), source AS (
+    INSERT INTO notification_sources (id, device_id, platform, app_id, app_name)
+    SELECT
+        notification_source_id(
+            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+        ),
+        sqlc.arg('device_id')::text,
+        sqlc.arg('platform')::text,
+        sqlc.arg('app_id')::text,
+        sqlc.arg('app_name')::text
+    FROM claimed
+    ON CONFLICT (id) DO NOTHING
 ), changed AS (
     UPDATE notifications
-    SET app_name = sqlc.arg('app_name')::text,
+    SET source_id = notification_source_id(
+            sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+        ),
         title = sqlc.arg('title')::text,
         body = sqlc.arg('body')::text,
         dismissed_at = sqlc.narg('dismissed_at')::timestamptz
     FROM claimed
     WHERE sqlc.arg('is_update')::boolean AND notifications.id = (
         SELECT shown.id FROM notifications AS shown
-        WHERE shown.device_id = sqlc.arg('device_id')::text
+        JOIN notification_sources AS shown_source ON shown_source.id = shown.source_id
+        WHERE shown_source.device_id = sqlc.arg('device_id')::text
           AND shown.shown_as = sqlc.arg('shown_as')::text
           AND shown.shown_as <> ''
           AND shown.dismissed_at IS NULL
@@ -26,15 +41,13 @@ WITH claimed AS (
     RETURNING notifications.id
 ), added AS (
 INSERT INTO notifications (
-    id, device_id, platform, app_id, app_name, title, body, conversation, posted_at, created_at,
-    shown_as, silent, dismissed_at
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at
 )
 SELECT
     coalesce(sqlc.narg('id')::uuid, uuidv7()),
-    sqlc.arg('device_id')::text,
-    sqlc.arg('platform')::text,
-    sqlc.arg('app_id')::text,
-    sqlc.arg('app_name')::text,
+    notification_source_id(
+        sqlc.arg('device_id')::text, sqlc.arg('platform')::text, sqlc.arg('app_id')::text, sqlc.arg('app_name')::text
+    ),
     sqlc.arg('title')::text,
     sqlc.arg('body')::text,
     sqlc.arg('conversation')::text,
@@ -54,8 +67,9 @@ WITH removed AS (
     SELECT unnest(sqlc.arg('shown_as')::text[]) AS shown_as, unnest(sqlc.arg('removed_at')::timestamptz[]) AS removed_at
 ), dismissed AS (
     UPDATE notifications SET dismissed_at = removed.removed_at
-    FROM removed
-    WHERE notifications.device_id = sqlc.arg('device_id')
+    FROM removed, notification_sources
+    WHERE notification_sources.id = notifications.source_id
+      AND notification_sources.device_id = sqlc.arg('device_id')
       AND notifications.shown_as = removed.shown_as
       AND notifications.shown_as <> ''
       AND notifications.dismissed_at IS NULL
@@ -122,10 +136,10 @@ DELETE FROM notification_senders WHERE last_heard_at < @heard_before;
 -- name: GetNotification :one
 SELECT
     notifications.id,
-    notifications.device_id,
-    notifications.platform,
-    notifications.app_id,
-    notifications.app_name,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notification_sources.app_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -135,18 +149,19 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
-    ON notifications.platform = 'android'
-    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notifications.app_id), notifications.app_id)
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
 WHERE notifications.id = sqlc.arg('id');
 
 -- name: ListNotifications :many
 SELECT
     notifications.id,
-    notifications.device_id,
-    notifications.platform,
-    notifications.app_id,
-    notifications.app_name,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notification_sources.app_name,
     notifications.title,
     notifications.body,
     notifications.conversation,
@@ -156,27 +171,34 @@ SELECT
     app_icons.icon_url,
     app_icons.recheck_at
 FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
-    ON notifications.platform = 'android'
-    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notifications.app_id), notifications.app_id)
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
 WHERE notifications.id < sqlc.arg('before')
-  AND (cardinality(sqlc.arg('device_ids')::text[]) = 0 OR notifications.device_id = ANY(sqlc.arg('device_ids')::text[]))
-  AND (sqlc.arg('platform')::text = '' OR notifications.platform = sqlc.arg('platform')::text)
+  AND (cardinality(sqlc.arg('device_ids')::text[]) = 0 OR notification_sources.device_id = ANY(sqlc.arg('device_ids')::text[]))
+  AND (sqlc.arg('platform')::text = '' OR notification_sources.platform = sqlc.arg('platform')::text)
   AND (
     sqlc.arg('app_id')::text = ''
-    OR lower(notifications.app_id) = lower(sqlc.arg('app_id')::text)
-    OR (notifications.platform = 'android' AND lower(notifications.app_id) = ANY(sqlc.arg('packages')::text[]))
+    OR lower(notification_sources.app_id) = lower(sqlc.arg('app_id')::text)
+    OR (notification_sources.platform = 'android' AND lower(notification_sources.app_id) = ANY(sqlc.arg('packages')::text[]))
   )
   AND (sqlc.narg('since')::timestamptz IS NULL OR notifications.posted_at >= sqlc.narg('since')::timestamptz)
   AND (sqlc.narg('until')::timestamptz IS NULL OR notifications.posted_at <= sqlc.narg('until')::timestamptz)
   AND (NOT sqlc.arg('only_open')::boolean OR notifications.dismissed_at IS NULL)
   AND (
     sqlc.arg('search')::text = ''
-    OR notifications.search_text LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC)) || '%'
-    OR (
-      notifications.platform = 'android'
-      AND notifications.app_name = ''
-      AND lower(notifications.app_id) = ANY(sqlc.arg('named_packages')::text[])
+    OR lower((notifications.title || E'\n' || notifications.body || E'\n' || notifications.conversation) COLLATE "pg_c_utf8")
+        LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC) COLLATE "pg_c_utf8") || '%'
+    OR notifications.source_id IN (
+      SELECT named.id FROM notification_sources AS named
+      WHERE lower(normalize(named.app_id || E'\n' || named.app_name, NFC) COLLATE "pg_c_utf8")
+          LIKE '%' || lower(normalize(sqlc.arg('search')::text, NFC) COLLATE "pg_c_utf8") || '%'
+        OR (
+          named.platform = 'android'
+          AND named.app_name = ''
+          AND lower(named.app_id) = ANY(sqlc.arg('named_packages')::text[])
+        )
     )
   )
 ORDER BY notifications.id DESC
@@ -187,6 +209,16 @@ DELETE FROM notifications WHERE id = ANY(sqlc.arg('ids')::uuid[]) RETURNING id;
 
 -- name: ExpireNotifications :execrows
 DELETE FROM notifications WHERE created_at < sqlc.arg('stored_before');
+
+-- name: LockNotificationSources :exec
+LOCK TABLE notification_sources IN SHARE ROW EXCLUSIVE MODE;
+
+-- name: ForgetUnusedSources :exec
+DELETE FROM notification_sources
+WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = notification_sources.id);
+
+-- name: ForgetImportedNotifications :exec
+DELETE FROM tsync_imports WHERE kind = 'notifications' AND imported_at < sqlc.arg('imported_before');
 
 -- name: ForgetRecentNotifications :exec
 DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('stored_before');
@@ -231,9 +263,12 @@ SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
 SELECT asked.app_id::text AS app_id, coalesce(seen.app_name, app_icons.app_name, '')::text AS app_name
 FROM unnest(sqlc.arg('app_ids')::text[]) AS asked (app_id)
 LEFT JOIN app_icons ON app_icons.app_id = asked.app_id
-LEFT JOIN LATERAL (
-    SELECT notifications.app_name FROM notifications
-    WHERE lower(notifications.app_id) = lower(asked.app_id) AND notifications.app_name <> ''
-    ORDER BY notifications.id DESC
-    LIMIT 1
-) AS seen ON true;
+LEFT JOIN (
+    SELECT DISTINCT ON (lower(notification_sources.app_id)) lower(notification_sources.app_id) AS app_id, notification_sources.app_name
+    FROM notification_sources
+    JOIN (
+        SELECT notifications.source_id, max(notifications.posted_at) AS posted_at FROM notifications GROUP BY notifications.source_id
+    ) AS newest ON newest.source_id = notification_sources.id
+    WHERE notification_sources.app_name <> ''
+    ORDER BY lower(notification_sources.app_id), newest.posted_at DESC
+) AS seen ON seen.app_id = lower(asked.app_id);

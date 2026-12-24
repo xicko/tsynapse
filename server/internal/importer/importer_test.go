@@ -29,19 +29,19 @@ var filled = map[string]counts{
 func (w *world) wantRows() {
 	w.t.Helper()
 	for query, want := range map[string]int{
-		"SELECT count(*) FROM settings WHERE NOT alerts_enabled AND wake_enabled":                                    1,
-		"SELECT count(*) FROM device_configs":                                                                        2,
-		"SELECT count(*) FROM device_configs WHERE NOT battery_sync_enabled AND mac_address = '00:00:5e:00:53:01'":   1,
-		"SELECT count(*) FROM device_configs WHERE battery_sync_enabled AND NOT alerts_enabled AND adb_port = 5555":  1,
-		"SELECT count(*) FROM notification_rules":                                                                    2,
-		"SELECT count(*) FROM jobs WHERE NOT enabled AND time_zone = 'UTC'":                                          3,
-		"SELECT count(*) FROM jobs":                                                                                  3,
-		"SELECT count(*) FROM files WHERE completed_at IS NOT NULL AND received_bytes = size_bytes":                  2,
-		"SELECT count(*) FROM files":                                                                                 2,
-		"SELECT count(*) FROM notifications WHERE device_id = 'nPhoneCNTRL' AND platform = 'android'":                2,
-		"SELECT count(*) FROM notifications":                                                                         2,
+		"SELECT count(*) FROM settings WHERE NOT alerts_enabled AND wake_enabled":                                   1,
+		"SELECT count(*) FROM device_configs":                                                                       2,
+		"SELECT count(*) FROM device_configs WHERE NOT battery_sync_enabled AND mac_address = '00:00:5e:00:53:01'":  1,
+		"SELECT count(*) FROM device_configs WHERE battery_sync_enabled AND NOT alerts_enabled AND adb_port = 5555": 1,
+		"SELECT count(*) FROM notification_rules":                                                                   2,
+		"SELECT count(*) FROM jobs WHERE NOT enabled AND time_zone = 'UTC'":                                         3,
+		"SELECT count(*) FROM jobs":                                                                                 3,
+		"SELECT count(*) FROM files WHERE completed_at IS NOT NULL AND received_bytes = size_bytes":                 2,
+		"SELECT count(*) FROM files":                                                                                2,
+		"SELECT count(*) FROM notifications JOIN notification_sources AS source ON source.id = notifications.source_id WHERE device_id = 'nPhoneCNTRL' AND platform = 'android'": 2,
+		"SELECT count(*) FROM notifications": 2,
 		"SELECT count(*) FROM notifications WHERE posted_at > now() - interval '3 hours' AND created_at = posted_at": 2,
-		"SELECT count(*) FROM tsync_imports":                                                                         14,
+		"SELECT count(*) FROM tsync_imports": 14,
 	} {
 		if got := w.count(query); got != want {
 			w.t.Errorf("%s = %d, want %d", query, got, want)
