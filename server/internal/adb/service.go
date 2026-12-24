@@ -46,6 +46,7 @@ type target struct {
 	guessed  bool
 	pairs    bool
 	online   bool
+	near     bool
 }
 
 func (t target) mayNeedPairing() bool {

@@ -128,6 +128,10 @@ func (p *Phones) ReadyForLive(_ context.Context, _ string, arguments []string) (
 	return ready, p.Err
 }
 
+func (p *Phones) ReadyForScreen(context.Context, string) (core.LivePhone, error) {
+	return p.Ready, p.Err
+}
+
 type Places struct {
 	Hub  string
 	Near map[string][]string

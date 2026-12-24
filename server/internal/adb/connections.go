@@ -134,6 +134,7 @@ type standing struct {
 
 func (s *Service) look(ctx context.Context, device target) (report, standing) {
 	order := s.orderFor(ctx, device.deviceID)
+	order.near = device.near
 	found := standing{order: order, obstacle: obstacle{weight: nobodyTried, err: errNoNode()}}
 	awaited := s.linkedNodes()
 	reports := s.survey(ctx)

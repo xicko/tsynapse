@@ -51,3 +51,14 @@ func TestALiveViewIsRefused(t *testing.T) {
 		})
 	}
 }
+
+func TestAScreenIsNotShownOverAPortThatWasOnlyTried(t *testing.T) {
+	t.Parallel()
+	guessed := phone
+	guessed.ADBGuessed = true
+	service, fixture, _ := newService(map[string]*fakeNode{"a": listing(inState(stateReady))}, guessed)
+	if _, err := service.ReadyForScreen(t.Context(), phone.ID); !core.HasProblem(err, unconfirmed) {
+		t.Fatalf("error = %v, want %s", err, unconfirmed)
+	}
+	wantAudit(t, fixture, core.ScreenAction, core.Refused)
+}

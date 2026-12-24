@@ -20,7 +20,8 @@ const (
 type rank int
 
 const (
-	onHub rank = iota
+	nearest rank = iota
+	onHub
 	besidePhone
 	elsewhere
 )
@@ -29,6 +30,7 @@ type nodeOrder struct {
 	hub     string
 	beside  []string
 	granted []string
+	near    bool
 }
 
 func (s *Service) orderFor(ctx context.Context, deviceID string) nodeOrder {
@@ -47,6 +49,8 @@ func (s *Service) orderFor(ctx context.Context, deviceID string) nodeOrder {
 
 func (o nodeOrder) rankOf(nodeID string) rank {
 	switch {
+	case o.near && slices.Contains(o.beside, nodeID):
+		return nearest
 	case nodeID == o.hub:
 		return onHub
 	case slices.Contains(o.beside, nodeID):

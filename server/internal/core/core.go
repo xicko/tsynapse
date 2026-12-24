@@ -111,6 +111,8 @@ type Places interface {
 	Beside(ctx context.Context, deviceID string) ([]string, error)
 }
 
+const ScreenAction = "adb.screen"
+
 type LivePhone struct {
 	NodeID  string
 	Serial  string
@@ -119,6 +121,7 @@ type LivePhone struct {
 
 type Phones interface {
 	ReadyForLive(ctx context.Context, deviceID string, arguments []string) (LivePhone, error)
+	ReadyForScreen(ctx context.Context, deviceID string) (LivePhone, error)
 }
 
 type AppNames interface {

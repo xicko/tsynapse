@@ -3802,6 +3802,29 @@
         ],
         "type": "object"
       },
+      "OpenScreenInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "description": "Keep the display of the phone itself dark",
+            "type": "boolean"
+          },
+          "deviceId": {
+            "description": "The Android phone whose screen to show over ADB. The hub picks the computer",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/ScreenQuality"
+          }
+        },
+        "required": [
+          "deviceId",
+          "quality"
+        ],
+        "type": "object"
+      },
       "OpenTerminalInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4656,6 +4679,64 @@
         },
         "required": [
           "arguments"
+        ],
+        "type": "object"
+      },
+      "Screen": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The computer that reaches the phone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "nodeId",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "ScreenQuality": {
+        "additionalProperties": false,
+        "properties": {
+          "bitRate": {
+            "description": "Bits per second",
+            "format": "int64",
+            "maximum": 40000000,
+            "minimum": 100000,
+            "type": "integer"
+          },
+          "framesPerSecond": {
+            "format": "int64",
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "longestSide": {
+            "description": "Pixels",
+            "format": "int64",
+            "maximum": 4096,
+            "minimum": 160,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "longestSide",
+          "bitRate",
+          "framesPerSecond"
         ],
         "type": "object"
       },
@@ -10382,6 +10463,89 @@
         "summary": "Download a program or an app",
         "tags": [
           "programs"
+        ]
+      }
+    },
+    "/screens": {
+      "post": {
+        "operationId": "open-screen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenScreenInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Screen"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the screen of an Android phone",
+        "tags": [
+          "screens"
+        ]
+      }
+    },
+    "/screens/{screenId}": {
+      "delete": {
+        "operationId": "close-screen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "screenId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop to show a screen",
+        "tags": [
+          "screens"
         ]
       }
     },

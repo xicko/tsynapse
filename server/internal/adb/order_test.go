@@ -232,3 +232,17 @@ func TestTheOrderSurvivesAnUnknownPlace(t *testing.T) {
 		t.Fatalf("ready = %s, %v", nodeID, err)
 	}
 }
+
+func TestAScreenComesThroughTheComputerBesideThePhone(t *testing.T) {
+	t.Parallel()
+	withOrder(t, everyone, map[string]*fakeNode{hubNode: ready(), nearNode: ready(), farNode: ready()}, func(bench orderBench) {
+		for _, want := range []string{nearNode, hubNode} {
+			shown, err := bench.service.ReadyForScreen(bench.Context(), phone.ID)
+			if err != nil || shown.NodeID != want || shown.Serial != phoneSerial {
+				bench.Fatalf("screen = %+v, %v, want it on %s", shown, err, want)
+			}
+			bench.nodes.unlink(nearNode)
+		}
+		bench.command(hubNode)
+	})
+}

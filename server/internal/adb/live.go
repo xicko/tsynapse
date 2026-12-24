@@ -25,18 +25,33 @@ func (s *Service) ReadyForLive(ctx context.Context, deviceID string, arguments [
 	if name != "" {
 		action += "." + name
 	}
-	switch {
-	case refusal != nil:
+	if refusal != nil {
 		s.record(ctx, action, device.deviceID, core.Refused)
 		return core.LivePhone{}, huma.Error422UnprocessableEntity(refusal.Error())
-	case device.guessed:
+	}
+	nodeID, err := s.readyFor(ctx, action, device)
+	return core.LivePhone{NodeID: nodeID, Serial: device.serial, Command: name}, err
+}
+
+func (s *Service) ReadyForScreen(ctx context.Context, deviceID string) (core.LivePhone, error) {
+	device, err := s.find(ctx, deviceID)
+	if err != nil {
+		return core.LivePhone{}, err
+	}
+	device.near = true
+	nodeID, err := s.readyFor(ctx, core.ScreenAction, device)
+	return core.LivePhone{NodeID: nodeID, Serial: device.serial}, err
+}
+
+func (s *Service) readyFor(ctx context.Context, action string, device target) (string, error) {
+	if device.guessed {
 		s.record(ctx, action, device.deviceID, core.Refused)
-		return core.LivePhone{}, core.Problem(http.StatusConflict, unconfirmed, guessedPort)
+		return "", core.Problem(http.StatusConflict, unconfirmed, guessedPort)
 	}
 	nodeID, err := s.ready(ctx, device)
 	if err != nil {
 		s.record(ctx, action, device.deviceID, core.Failed)
-		return core.LivePhone{}, err
+		return "", err
 	}
-	return core.LivePhone{NodeID: nodeID, Serial: device.serial, Command: name}, nil
+	return nodeID, nil
 }

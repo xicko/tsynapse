@@ -36,6 +36,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/notifications"
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
+	"github.com/xicko/tsynapse/server/internal/screens"
 	"github.com/xicko/tsynapse/server/internal/settings"
 	"github.com/xicko/tsynapse/server/internal/status"
 	"github.com/xicko/tsynapse/server/internal/terminals"
@@ -119,6 +120,7 @@ func (h *Hub) buildModules() []core.Module {
 		jobs.New(dependencies),
 		filesService,
 		terminalsService,
+		screens.New(dependencies),
 		agentsService,
 		programsService,
 		backupsService,

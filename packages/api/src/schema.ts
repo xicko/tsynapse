@@ -1553,6 +1553,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/screens': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Show the screen of an Android phone */
+    readonly post: operations['open-screen'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/screens/{screenId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Stop to show a screen */
+    readonly delete: operations['close-screen'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/settings': {
     readonly parameters: {
       readonly query?: never;
@@ -3168,6 +3202,13 @@ export interface components {
     readonly NotificationSenderList: {
       readonly items: readonly components['schemas']['NotificationSender'][];
     };
+    readonly OpenScreenInputBody: {
+      /** @description Keep the display of the phone itself dark */
+      readonly dark?: boolean;
+      /** @description The Android phone whose screen to show over ADB. The hub picks the computer */
+      readonly deviceId: string;
+      readonly quality: components['schemas']['ScreenQuality'];
+    };
     readonly OpenTerminalInputBody: {
       /** @description What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone */
       readonly arguments?: readonly string[] | null;
@@ -3446,6 +3487,29 @@ export interface components {
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
+    };
+    readonly Screen: {
+      /** Format: date-time */
+      readonly createdAt: string;
+      readonly deviceId: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description The computer that reaches the phone */
+      readonly nodeId: string;
+    };
+    readonly ScreenQuality: {
+      /**
+       * Format: int64
+       * @description Bits per second
+       */
+      readonly bitRate: number;
+      /** Format: int64 */
+      readonly framesPerSecond: number;
+      /**
+       * Format: int64
+       * @description Pixels
+       */
+      readonly longestSide: number;
     };
     readonly SentMessage: {
       /** @description The message waits in the hub until the computer is back */
@@ -3798,6 +3862,7 @@ export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
+export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
@@ -3831,6 +3896,8 @@ export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBo
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
+export type Screen = components['schemas']['Screen'];
+export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
@@ -7309,6 +7376,69 @@ export interface operations {
         content: {
           readonly 'application/octet-stream': string;
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'open-screen': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OpenScreenInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Screen'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'close-screen': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly screenId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {
