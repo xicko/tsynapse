@@ -14,7 +14,7 @@ const hasPowerShell = folders.some((folder) => existsSync(join(folder, 'pwsh')))
 const systems = {
   Unix: {
     path: '/api/v1/install.sh',
-    line: /^ {2}(tailscale .*\| sh)$/m,
+    line: /^ {2}(PATH=.*\| sh)$/m,
     script: 'echo "the hub, $# options:" "$@"',
     evil: 'echo the proxy',
     shell: ['/bin/sh', '-c'],

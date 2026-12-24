@@ -92,7 +92,7 @@
   <string name="tsynapse_update_now">Update now</string>
   <string name="tsynapse_update_later">Later</string>
   <string name="tsynapse_update_runs_title">tsynapse is being updated</string>
-  <string name="tsynapse_update_runs_text">Android checks and installs version %1$s. This can take a minute or two.</string>
+  <string name="tsynapse_update_runs_text">Version %1$s. Google Play Protect may check it for a minute or two.</string>
   <string name="tsynapse_update_failed_title">tsynapse was not updated</string>
   <string name="tsynapse_update_failed_text">Press here to see why.</string>
   <string name="tsynapse_update_ready_title">A new version of tsynapse is ready</string>

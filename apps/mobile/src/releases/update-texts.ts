@@ -17,7 +17,7 @@ export function lastTime(tookMillis: number | null | undefined): string {
 }
 
 export const whileAndroidInstalls = (tookMillis: number | null | undefined) =>
-  `Android checks and installs it, which can take a minute or two. You can go on using the app until it closes.${lastTime(tookMillis)}`;
+  `Android checks and installs it. Google Play Protect may need a minute or two, because it has never seen this version. You can go on using the app until it closes.${lastTime(tookMillis)}`;
 
 export type UpdateText = {
   readonly text: string;
