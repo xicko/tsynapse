@@ -70,6 +70,7 @@ func (s *session) describe() Terminal {
 	described := s.terminal
 	described.Running = s.program
 	described.Away = s.isAway()
+	described.Ended = s.ending != nil
 	return described
 }
 

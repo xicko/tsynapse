@@ -28,6 +28,7 @@ const (
 	AgentApprovalUpdated  Type = "agent.approval.updated"
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
+	TerminalsUpdated      Type = "terminals.updated"
 )
 
 type ReadyData struct {

@@ -189,7 +189,9 @@ func (s *Service) reconnect(opened *session) (*line, error) {
 		if err == nil || !isInterruption(err) {
 			return next, err
 		}
-		opened.markAway(s.dependencies.Now())
+		if opened.markAway(s.dependencies.Now()) {
+			s.tellChange()
+		}
 		select {
 		case <-opened.running.Done():
 		case <-opened.woken:
@@ -219,6 +221,7 @@ func (s *Service) takeUp(opened *session) (*line, error) {
 		return nil, errProtocol
 	}
 	opened.tellWhetherWatched()
+	s.tellChange()
 	return next, nil
 }
 

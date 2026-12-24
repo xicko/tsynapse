@@ -86,6 +86,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [settingsKeys.backups];
     case 'problem.updated':
       return [problemKeys.list];
+    case 'terminals.updated':
+      return [terminalKeys.list];
   }
 }
 

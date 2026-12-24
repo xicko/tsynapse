@@ -4914,6 +4914,10 @@
           "directory": {
             "type": "string"
           },
+          "ended": {
+            "description": "The shell is over. Its last output stays for a while",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"

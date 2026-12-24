@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
@@ -125,7 +126,12 @@ func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal
 	}
 	s.record(ctx, wanted.action, target, core.Succeeded)
 	close(opened.announced)
+	s.tellChange()
 	return opened.describe(), nil
+}
+
+func (s *Service) tellChange() {
+	s.dependencies.Events.Publish(events.TerminalsUpdated, nil)
 }
 
 func (s *Service) start(ctx context.Context, owner string, wanted wish) (*session, error) {
@@ -231,7 +237,9 @@ func (s *Service) follow(opened *session, current *line) {
 			outcome = core.Failed
 			s.dependencies.Logger.Warn("a terminal was lost", "node", opened.terminal.NodeID, "error", err)
 		}
-		if hasViewer := opened.conclude(exit, err); err != nil && !hasViewer {
+		hasViewer := opened.conclude(exit, err)
+		s.tellChange()
+		if err != nil && !hasViewer {
 			s.forget(opened)
 		}
 	}
@@ -302,6 +310,9 @@ func (s *Service) forget(ended *session) {
 		s.letGo(ended.owner)
 	}
 	s.mutex.Unlock()
+	if isListed {
+		s.tellChange()
+	}
 	if isListed && ended.isKept {
 		s.closeLater(ended.terminal.place(), ended.terminal.ID)
 	}

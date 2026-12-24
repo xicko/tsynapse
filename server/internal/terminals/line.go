@@ -161,13 +161,15 @@ func (s *session) letInputGo() {
 	}
 }
 
-func (s *session) markAway(now time.Time) {
+func (s *session) markAway(now time.Time) (isNews bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if !s.isAway() {
-		s.awaySince = now
-		s.tell()
+	if s.isAway() {
+		return false
 	}
+	s.awaySince = now
+	s.tell()
+	return true
 }
 
 func (s *session) isUpToDate() bool {

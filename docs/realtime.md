@@ -45,12 +45,13 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `file.deleted`           | `fileId`                     | a file is deleted or expires                                                                          | removes it from the cache                                           |
 | `file.arrived`           | `deviceId`                   | a computer has a file in its folder, also one that went straight to it; `deviceId` is that computer   | refetches the list of files that were sent to computers             |
 | `file.arrivals.cleared`  | none                         | somebody clears that list                                                                             | refetches it                                                        |
-| `agent.session.updated`  | `sessionId`                  | an agent session changes state                                                                        | refetches that session                                              |
+| `agent.session.updated`  | `sessionId`                  | an agent session changes state, its settings or the model that it runs                                | refetches that session                                              |
 | `agent.session.deleted`  | `sessionId`                  | an agent session is deleted, by hand or because of its age                                            | removes it from the lists                                           |
 | `agent.event.created`    | `sessionId`, `sequence`      | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence                              |
 | `agent.approval.updated` | `approvalId`, `sessionId`    | an approval is requested or decided                                                                   | refetches approvals                                                 |
 | `backups.updated`        | none                         | a backup starts or ends, a computer copied one, or when and how backups are made changes              | refetches the state of the backups                                  |
 | `problem.updated`        | none                         | the hub finds a problem, one changes or is over, or a kind is muted                                   | refetches the problems                                              |
+| `terminals.updated`      | none                         | a terminal opens, ends or is closed, or its computer goes away or comes back. It says nothing more, because a terminal belongs to one person | refetches the list of the own terminals                             |
 
 A run of a job that starts has no event. The app asks every 2 seconds while a run it knows is not finished.
 

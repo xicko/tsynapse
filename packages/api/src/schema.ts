@@ -3578,6 +3578,8 @@ export interface components {
       /** @description The phone that is shown live over ADB. nodeId is the computer that reaches it */
       readonly deviceId?: string;
       readonly directory?: string;
+      /** @description The shell is over. Its last output stays for a while */
+      readonly ended?: boolean;
       /** Format: uuid */
       readonly id: string;
       readonly nodeId: string;

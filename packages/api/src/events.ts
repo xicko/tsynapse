@@ -24,6 +24,7 @@ type EventPayloads = {
   'agent.approval.updated': { readonly approvalId: string; readonly sessionId: string };
   'backups.updated': undefined;
   'problem.updated': undefined;
+  'terminals.updated': undefined;
 };
 
 export type HubEventType = keyof EventPayloads;
@@ -63,6 +64,7 @@ const eventTypes: Record<HubEventType, true> = {
   'agent.approval.updated': true,
   'backups.updated': true,
   'problem.updated': true,
+  'terminals.updated': true,
 };
 
 export const hubEventTypes = Object.keys(eventTypes) as readonly HubEventType[];
