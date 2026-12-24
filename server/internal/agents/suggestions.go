@@ -59,7 +59,7 @@ func (s *Service) listCommands(ctx context.Context, input *PathInput) (*core.Out
 		return nil, problem(err)
 	}
 	var answer nodelink.AgentCommands
-	wanted := nodelink.AgentCommandsWanted{Provider: session.Provider, Directory: session.Directory}
+	wanted := nodelink.AgentCommandsWanted{Provider: session.Provider, Directory: workFolder(session)}
 	if err := s.call(ctx, listTimeout, session.NodeID, nodelink.MethodAgentCommands, wanted, &answer); err != nil {
 		return nil, core.NodeError(err)
 	}
@@ -84,7 +84,7 @@ func (s *Service) findFiles(ctx context.Context, input *FindAgentFilesInput) (*c
 		return nil, problem(err)
 	}
 	var answer nodelink.AgentFiles
-	wanted := nodelink.AgentFilesWanted{Provider: session.Provider, Directory: session.Directory, Query: storable(input.Query), Limit: input.Limit}
+	wanted := nodelink.AgentFilesWanted{Provider: session.Provider, Directory: workFolder(session), Query: storable(input.Query), Limit: input.Limit}
 	if err := s.call(ctx, listTimeout, session.NodeID, nodelink.MethodAgentFiles, wanted, &answer); err != nil {
 		return nil, core.NodeError(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
@@ -49,5 +50,29 @@ func TestTwoSessionsOfOneRepositoryWorkSideBySide(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(sessions[1].Worktree.Directory, "main.go")); err != nil {
 		t.Fatalf("the other worktree: %v", err)
+	}
+}
+
+func TestCommandsAndFilesComeFromTheWorktree(t *testing.T) {
+	s := newSystem(t)
+	workshop := agenttest.Install(t)
+	s.startNode("workshop", workshop)
+	folder := workshop.Repository("app", map[string]string{"main.go": "package main\n"})
+	for _, provider := range []string{"claude", "codex"} {
+		wanted := target("workshop", provider, folder)
+		wanted.WorktreeFrom = "main"
+		session := s.start("run touch plan-of-the-branch.md", wanted)[0]
+		s.waitForState(session.ID, "idle")
+		var files agents.AgentFileList
+		coretest.WantStatus(t, s.get("/agent-sessions/"+session.ID+"/files?query=plan-of", &files), http.StatusOK)
+		if len(files.Items) != 1 || files.Items[0].Path != "plan-of-the-branch.md" {
+			t.Fatalf("%s: the files are %+v", provider, files.Items)
+		}
+		var commands agents.AgentCommandList
+		coretest.WantStatus(t, s.get("/agent-sessions/"+session.ID+"/commands", &commands), http.StatusOK)
+		own := "only-" + filepath.Base(session.Worktree.Directory)
+		if !slices.ContainsFunc(commands.Items, func(command agents.AgentCommand) bool { return command.Name == own }) {
+			t.Fatalf("%s: the commands are %+v", provider, commands.Items)
+		}
 	}
 }

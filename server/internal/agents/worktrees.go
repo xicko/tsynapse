@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -88,6 +89,10 @@ func toWorktree(row store.AgentSession) *AgentWorktree {
 		return nil
 	}
 	return &AgentWorktree{From: row.WorktreeFrom, Directory: row.WorktreeDirectory, Branch: row.WorktreeBranch, Removed: row.WorktreeRemoved}
+}
+
+func workFolder(session store.AgentSession) string {
+	return cmp.Or(session.WorktreeDirectory, session.Directory)
 }
 
 func (s *Service) listBranches(ctx context.Context, input *AgentBranchesInput) (*PrivateOutput[AgentBranchList], error) {
