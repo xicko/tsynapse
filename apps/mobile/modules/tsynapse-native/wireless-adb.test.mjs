@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
@@ -26,8 +25,8 @@ beforeEach(async () => {
 afterEach(() => phone.stop());
 
 function start(...words) {
-  const run = spawn('sh', ['-s', '--', ...words], { env: phone.environment() });
-  run.stdin.end(readFileSync(phone.path('module/wireless-adb.sh')));
+  const run = spawn('sh', phone.asTheAppRunsIt(...words), { env: phone.environment() });
+  run.stdin.end();
   return { stdout: run.stdout.resume(), ended: once(run, 'close') };
 }
 

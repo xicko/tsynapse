@@ -124,9 +124,14 @@ export class FakeRootedPhone {
     return { PHONE: this.root, PATH: `${this.path('bin')}:/usr/bin:/bin` };
   }
 
+  asTheAppRunsIt(...words) {
+    const script = readFileSync(this.path('module/wireless-adb.sh'), 'utf8');
+    return ['-c', script, 'sh', ...words.map(String)];
+  }
+
   ask(...words) {
-    const { stdout } = spawnSync('sh', ['-s', '--', ...words.map(String)], {
-      input: readFileSync(this.path('module/wireless-adb.sh')),
+    const { stdout } = spawnSync('sh', this.asTheAppRunsIt(...words), {
+      input: '',
       env: this.environment(),
       encoding: 'utf8',
     });
