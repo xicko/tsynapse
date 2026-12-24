@@ -53,7 +53,7 @@ The hub prints one command for each system. They are also in the app, under **Se
 
 The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
 
-**Choose what the hub may do there.** Without a choice it is `battery,wake,adb`. `terminal`, `agent`, `notifications` and `files` are off until you name them. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
+**Choose what the hub may do there.** Without a choice it is `battery,wake,adb,power` on a new computer. `terminal`, `agent`, `notifications` and `files` are off until you name them. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
 
 ```bash
 … | sh -s -- --capabilities battery,wake,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
@@ -74,6 +74,22 @@ You can also do it on the computer of the hub. This always counts, and the app c
 ```
 
 It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file says who may allow something in the app: `phones`, `any`, `none` or a list of device ids. See [security.md](security.md#trust-from-the-app).
+
+**Turn a computer off from the app.** `power` lets your devices put it to sleep, shut it down, restart it or lock it. A computer that was installed before this existed does not have it. Name it once together with what the computer already has. The app shows the whole command on the page of the computer:
+
+```bash
+~/.local/bin/tsyn install --capabilities battery,wake,adb,terminal,power
+```
+
+macOS only offers sleep and lock. Linux lets the user at the screen do all of it. For a server where nobody sits, allow it in `/etc/polkit-1/rules.d/50-tsynapse.rules`, with your own user name:
+
+```js
+polkit.addRule(function (action, subject) {
+  var allowed = ['suspend', 'power-off', 'power-off-multiple-sessions', 'reboot', 'reboot-multiple-sessions'];
+  var name = action.id.replace('org.freedesktop.login1.', '');
+  if (subject.user === 'me' && allowed.indexOf(name) >= 0) return polkit.Result.YES;
+});
+```
 
 **A computer stays awake** while an agent works, a terminal is in use or a file arrives, on battery only above 20 percent. To let it sleep anyway, add `--stay-awake false`.
 

@@ -15,7 +15,7 @@ flowchart LR
 There is one server program, `tsyn`, with two main modes.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, drive ADB, open a terminal, run a coding agent or receive files. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
+- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, turn the computer off, drive ADB, open a terminal, run a coding agent or receive files. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
 
 A third mode, `tsyn news`, belongs to the desktop app. See [Apps](#apps).
 
@@ -95,7 +95,7 @@ One WebSocket carries every call in both directions, as JSON frames with an id.
 - A node without a link tries again after 1, 2, 4 and up to 60 seconds, with up to a fifth more by chance, so not all nodes come back in the same moment. It tries within 5 seconds when the computer woke up, when Tailscale connects, or when it gets other addresses, and then starts with short pauses again. `tsyn news` does the same.
 - A terminal that somebody looks at must not lose output, so both sides of `terminal.open` and `terminal.join` send at most 64 frames before the other side acknowledges some. A frame of output carries at most 8 KiB, and a node that breaks either limit loses the terminal.
 
-The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications` and `wake` are open to every node, the others need [trust](security.md#nodes). `backup` is the only one that a node offers without being told to, and the hub shows it as `offersCopies` instead of as withheld, so that it is a question and not a warning.
+The methods and their types are in `nodelink/methods.go`, and their limits in `nodelink/limits.go`. A node announces what it can do in `node.hello`, and with `node.offer` when that changes. The part of a method name before the dot is its capability, and the hub only calls and answers methods of capabilities it uses that node for. `battery`, `files`, `notifications`, `power` and `wake` are open to every node, the others need [trust](security.md#nodes). `backup` is the only one that a node offers without being told to, and the hub shows it as `offersCopies` instead of as withheld, so that it is a question and not a warning.
 
 **What a computer can do comes and goes by itself.**
 
@@ -287,6 +287,25 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
 - **A computer without a node is found by a neighbour.** The hub asks each trusted node once an hour about computers that are online and have no address yet. The node pings the computer through Tailscale and reads the address from its table of neighbours. It answers only when Tailscale reached the computer directly on the same network, at an address that the computer itself told Tailscale, and when that card answers for no other address. So a virtual machine never gets the address of its host. What a computer reports about itself replaces it.
 - **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
+
+## Turning computers off
+
+A node with `power` tells the hub with `power.offer` what its computer can do of `sleep`, `shut-down`, `restart` and `lock`, and the reason for each one that is missing. It looks once a minute and tells only changes. An old hub does not know the method, and the node then asks no more until the next link.
+
+`POST /devices/{deviceId}/power` asks the node with `power.change`. The node answers first and acts a second later, so the answer arrives before the computer is gone. A lock is different: it is answered when the screen is locked. When something goes wrong after the answer, the node says so with `power.failed`.
+
+| System  | Sleep | Shut down and restart | Lock |
+| ------- | ----- | --------------------- | ---- |
+| Windows | `SetSuspendState`, not hibernation. Missing when the computer has only Modern Standby, because Windows gives programs no way to start it | `InitiateShutdown` without force, and as a full shutdown without fast start, so that wake-on-LAN has a chance | `LockWorkStation`. A node that was installed with the command runs outside the desktop, so it starts a task once in the session of its user, waits for the lock and deletes the task |
+| macOS   | `pmset sleepnow` | Missing. macOS asks on the screen of the Mac before a program may do it | The function of the login window behind Control-Command-Q, called through `osascript` |
+| Linux   | `Suspend` of systemd-logind | `PowerOff` and `Reboot` of systemd-logind, only when polkit allows them to this user without a password | `Lock` of the user's desktop sessions, until they say that they are locked |
+
+- **Nobody is logged in.** Sleep, shutdown and restart work all the same on Windows and Linux. A lock is missing then, because there is nothing to lock.
+- **A program with unsaved work may stop it.** Windows asks on its own screen and waits. On Linux, programs that hold a block at systemd-logind and those that tell a GNOME, Cinnamon or MATE session about unsaved work are asked before anything ends. Other Linux programs are not asked.
+- **Force is always a second request.** The app offers it only after the first one was stopped. On Windows a shutdown that already waits takes no second one, so the node then ends the programs in the session of its user, and the waiting shutdown goes on.
+- **The hub keeps the state in memory** as `powerChange` of the device: `leaving` until the link of the node is gone, `gone` until the computer is back, `stayed` when it is still there after a minute, `failed` with the reason of the node. Each change is a `device.updated` event. The same request twice asks the node once.
+- **A computer that is gone counts as offline at once**, although Tailscale needs some minutes to notice. It is back when its node links again, or when Tailscale saw it offline and then online. When Tailscale still sees it after 10 minutes, the hub believes Tailscale. A wake that starts in between does not take the late answer of Tailscale for a success.
+- **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks they share.
 
 ## ADB ports
 
