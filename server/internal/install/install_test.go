@@ -32,7 +32,7 @@ func TestANewComputerBecomesANode(t *testing.T) {
 			wantMode(t, laptop.program(), 0o755)
 			wantMode(t, laptop.settingsFile(), 0o600)
 			wantMode(t, laptop.folder(), 0o700)
-			want := map[string]string{hubSetting: hubAddress, deviceSetting: hubDevice, logSetting: laptop.logFile(), pathSetting: laptop.searchPath}
+			want := map[string]string{hubSetting: hubAddress, deviceSetting: hubDevice, capabilitiesSetting: firstCapabilities, logSetting: laptop.logFile(), pathSetting: laptop.searchPath}
 			if system == "windows" {
 				delete(want, pathSetting)
 			}
@@ -119,6 +119,28 @@ func TestInstallingFromTheInstalledProgramOnlyRestarts(t *testing.T) {
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("the way back to the version before is lost: %v", err)
 		}
+	}
+}
+
+func TestOnlyANewInstallationMayTurnTheComputerOff(t *testing.T) {
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			laptop.mustInstall(t, ourHub)
+			laptop.mustInstall(t, ourHub)
+			if capabilities := laptop.values(t)[capabilitiesSetting]; capabilities != "battery,wake,adb,power" {
+				t.Fatalf("a new installation may use %q", capabilities)
+			}
+			older := laptop.values(t)
+			delete(older, capabilitiesSetting)
+			if err := config.WriteFile(laptop.settingsFile(), older); err != nil {
+				t.Fatal(err)
+			}
+			laptop.mustInstall(t, ourHub)
+			if capabilities, isSet := laptop.values(t)[capabilitiesSetting]; isSet {
+				t.Fatalf("an update turned on %q", capabilities)
+			}
+		})
 	}
 }
 

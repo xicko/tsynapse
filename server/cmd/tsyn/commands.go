@@ -60,7 +60,7 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 	options := newOptions("install", output)
 	options.StringVar(&chosen.Hub, "hub", "", "the `address` of the hub, such as http://hub.example.ts.net:7420")
 	options.StringVar(&chosen.HubDevice, "hub-device", "", "refuse every other device than the one with this `id`")
-	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, terminal, agent, notifications and files (default battery,wake,adb)")
+	options.StringVar(&chosen.Capabilities, "capabilities", "", "what the hub may use here, a `list` of battery, wake, adb, power, terminal, agent, notifications and files (default battery,wake,adb,power for a new installation)")
 	options.StringVar(&chosen.AgentRoots, "agent-roots", "", "the `folders` where coding agents may work, separated by commas")
 	options.StringVar(&chosen.ReceiveDir, "receive-dir", "", "the `folder` for files that are sent to this computer")
 	options.StringVar(&chosen.KeepBackups, "keep-backups", "", "`true` or false: let a phone that belongs to you choose this computer to keep copies of the backups of the hub (default true)")

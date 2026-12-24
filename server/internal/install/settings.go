@@ -28,6 +28,8 @@ const (
 
 	agentCapability = "agent"
 	filesCapability = "files"
+
+	firstCapabilities = "battery,wake,adb,power"
 )
 
 var personal = []string{"terminal", agentCapability, "notifications", filesCapability}
@@ -35,7 +37,7 @@ var personal = []string{"terminal", agentCapability, "notifications", filesCapab
 func (c Computer) settings(options Options) (map[string]string, []string, error) {
 	values, err := config.ReadFile(c.settingsFile())
 	if errors.Is(err, fs.ErrNotExist) {
-		values, err = map[string]string{}, nil
+		values, err = map[string]string{capabilitiesSetting: firstCapabilities}, nil
 	}
 	if err != nil {
 		return nil, nil, err
