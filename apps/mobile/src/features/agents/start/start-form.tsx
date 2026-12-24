@@ -19,7 +19,6 @@ import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
-import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
 import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
@@ -30,11 +29,11 @@ import {
   targetLimit,
   targetsOf,
   withoutChoice,
-  type Choices,
   type ComputerChoice,
 } from './choices';
 import { ComputerCard } from './computer-card';
-import { useLastStartStore } from './last-start-store';
+import { useLastStartStore, type LastStart } from './last-start-store';
+import { canPlanFirst, PlanChoice } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
 import { recentFolders } from './recent-folders';
 import type { StartOption } from './start-options';
@@ -43,17 +42,12 @@ import { StartResults } from './start-results';
 
 const promptLimit = 100_000;
 
-type StartSettings = {
-  readonly policy: ApprovalPolicy;
-  readonly choices: Choices;
-};
-
 type StartFormProps = {
   readonly options: readonly StartOption[];
   readonly draftName: string;
   readonly prompt: string;
   readonly attached: readonly Attached[];
-  readonly initial: StartSettings;
+  readonly initial: LastStart;
 };
 
 function targetProblem(count: number): string | undefined {
@@ -98,6 +92,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const [settings, setSettings] = useState(initial);
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const { planFirst: wantsPlan = false } = settings;
   const choices = stillPossible(settings.choices, options);
   const targets = targetsOf(choices);
   const blank = text.trim() === '' && attachments.isEmpty;
@@ -116,16 +111,20 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     setTried(true);
     if (promptError || targetError || !attachments.isUploaded || start.isPending) return;
     const { policy } = settings;
+    const planFirst = wantsPlan && canPlanFirst(policy, options);
     const { ids } = attachments;
-    const attaching = ids.length > 0 ? { attachments: ids } : {};
+    const more = {
+      ...(ids.length > 0 ? { attachments: ids } : {}),
+      ...(planFirst ? { planFirst } : {}),
+    };
     start.mutate(
       {
-        start: { prompt: text, approvalPolicy: policy, targets, ...attaching },
-        key: keyFor(text, JSON.stringify([policy, targets, ...ids])),
+        start: { prompt: text, approvalPolicy: policy, targets, ...more },
+        key: keyFor(text, JSON.stringify([policy, planFirst, targets, ...ids])),
       },
       {
         onSuccess: ({ items }) => {
-          if (!retrying) remember(hubUrl, { policy, choices });
+          if (!retrying) remember(hubUrl, { policy, planFirst: wantsPlan, choices });
           const [only] = items;
           if (items.length === 1 && only && only.state !== 'failed') {
             router.replace(sessionHref(only.id));
@@ -208,6 +207,13 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
             <PolicyChoice
               policy={settings.policy}
               onChange={(policy) => setSettings((before) => ({ ...before, policy }))}
+            />
+            <PlanChoice
+              policy={settings.policy}
+              options={options}
+              choices={choices}
+              planFirst={wantsPlan}
+              onChange={(planFirst) => setSettings((before) => ({ ...before, planFirst }))}
             />
           </YStack>
         </ScrollView>

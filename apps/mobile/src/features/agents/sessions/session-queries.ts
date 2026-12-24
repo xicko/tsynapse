@@ -88,6 +88,12 @@ export function useSendMessage(sessionId: string, onSent: (sent: Outgoing) => vo
 }
 
 function askAgain(tool: string): string {
+  if (tool === 'question') {
+    return 'Nobody answered your question in time, so you were stopped. If you still need the answer, ask again and go on from there.';
+  }
+  if (tool === 'plan') {
+    return 'Nobody read your plan in time, so you were stopped. Present the plan again.';
+  }
   return `Nobody answered your request to use ${tool} in time, so you were stopped. If you still need it, make the request again and go on from there.`;
 }
 

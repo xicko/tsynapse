@@ -1,0 +1,59 @@
+import { AnswerText } from '../text/answer-text';
+import { useOpenFor } from '../use-open-for';
+
+import { useDecide } from './approval-queries';
+import { AskerNotices } from './asker-notices';
+import { PlanBar } from './plan-bar';
+import { doubleTap, isCut } from './request';
+import { RequestPage, type RequestProps } from './request-page';
+import { RequestPlace } from './request-place';
+import { useAsker, whyItCannotHear } from './use-asker';
+import { useReadToEnd } from './use-read-to-end';
+
+const shorterPlan = 'This plan is too long for me to read. Make it shorter.';
+
+const afterwards = {
+  ask: 'After that it works on, and asks before it changes anything.',
+  edit: 'After that it changes files in its folder on its own.',
+  read_only: 'After that it works on.',
+} as const;
+
+export function PlanRequest({ approval, session }: RequestProps) {
+  const asker = useAsker(session);
+  const { reachedEnd, scroller, endMarker } = useReadToEnd();
+  const ready = useOpenFor(doubleTap);
+  const decide = useDecide(approval.id);
+  const cut = isCut(approval.summary);
+
+  const blocked = () => {
+    if (cut) return 'It is too long to show here in full, so it cannot be approved.';
+    const deaf = whyItCannotHear(asker);
+    if (deaf) return deaf;
+    return reachedEnd && ready ? undefined : 'Read the plan to its end to approve it.';
+  };
+
+  return (
+    <RequestPage
+      approval={approval}
+      session={session}
+      title="Plan"
+      decide={decide}
+      scroller={scroller}
+      endMarker={endMarker}
+      bar={
+        <PlanBar
+          approval={approval}
+          decide={decide}
+          ready={ready}
+          blocked={blocked()}
+          afterwards={afterwards[session.approvalPolicy]}
+          suggestedChange={cut ? shorterPlan : ''}
+        />
+      }
+    >
+      <RequestPlace session={session} computer={asker.name} />
+      {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
+      <AnswerText whole>{approval.summary}</AnswerText>
+    </RequestPage>
+  );
+}

@@ -37,6 +37,9 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
           {session.directory}
         </Fact>
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
+        {session.planning ? (
+          <Fact label="Plan">Changes nothing before you approve its plan</Fact>
+        ) : null}
         <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
       </Facts>
       <EndAgent session={session} computer={computer} />

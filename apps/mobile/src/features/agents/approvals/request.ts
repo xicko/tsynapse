@@ -1,6 +1,9 @@
 const cutNotice = /^\d+ characters at the end of this request are not shown\.(?:\n|$)/;
 const linesPerPart = 40;
 
+export const doubleTap = 1_000;
+export const reasonLimit = 1_000;
+
 export function isCut(summary: string): boolean {
   return cutNotice.test(summary);
 }

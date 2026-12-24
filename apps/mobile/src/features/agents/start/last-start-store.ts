@@ -6,7 +6,11 @@ import { policies, type ApprovalPolicy } from '../names';
 
 import type { Choices, ComputerChoice } from './choices';
 
-export type LastStart = { readonly policy: ApprovalPolicy; readonly choices: Choices };
+export type LastStart = {
+  readonly policy: ApprovalPolicy;
+  readonly planFirst?: boolean;
+  readonly choices: Choices;
+};
 
 type StartsByHub = Readonly<Record<string, LastStart>>;
 
@@ -33,6 +37,7 @@ function isStart(value: unknown): value is LastStart {
   return (
     isRecord(value) &&
     policies.some((policy) => policy.value === value['policy']) &&
+    ['undefined', 'boolean'].includes(typeof value['planFirst']) &&
     isRecord(value['choices']) &&
     Object.values(value['choices']).every(isChoice)
   );

@@ -1,0 +1,42 @@
+import type { AgentAsked } from '@tsynapse/api';
+import { Text, YStack } from 'tamagui';
+
+import { clockTime } from '@/time/format-time';
+
+import { PlainText } from '../text/plain-text-view';
+
+import { AskedAnswers } from './asked-answers';
+
+type Outcomes = Readonly<Record<AgentAsked['outcome'], string>>;
+
+const outcomes: Readonly<Record<AgentAsked['kind'], Outcomes>> = {
+  question: {
+    allowed: 'You answered',
+    denied: 'Left to the agent',
+    expired: 'Nobody answered in time',
+    withdrawn: 'Closed without an answer',
+  },
+  plan: {
+    allowed: 'Plan approved',
+    denied: 'Plan rejected',
+    expired: 'Nobody answered the plan in time',
+    withdrawn: 'Plan closed without an answer',
+  },
+};
+
+type AskedRowProps = { readonly asked: AgentAsked; readonly at: string; readonly now: number };
+
+export function AskedRow({ asked, at, now }: AskedRowProps) {
+  const { kind, outcome, reason, questions = [], answers } = asked;
+  const isChange = kind === 'plan' && outcome === 'denied' && Boolean(reason);
+  const label = isChange ? 'You asked for a change of the plan' : outcomes[kind][outcome];
+  return (
+    <YStack pl="$3" gap="$2" borderLeftWidth={2} borderColor="$borderStrong">
+      <AskedAnswers questions={questions} answers={answers} />
+      {reason ? <PlainText>{reason}</PlainText> : null}
+      <Text fontSize="$1" color="$textMuted">
+        {`${label} · ${clockTime(at, now)}`}
+      </Text>
+    </YStack>
+  );
+}

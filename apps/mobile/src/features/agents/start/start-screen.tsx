@@ -52,7 +52,8 @@ function Start({ draftName, prompt = '', attached = nothingAttached, settings }:
 }
 
 function settingsOf(session: AgentSession): LastStart {
-  return { policy: session.approvalPolicy, choices: choicesOf([session]) };
+  const { approvalPolicy: policy, planning: planFirst = false } = session;
+  return { policy, planFirst, choices: choicesOf([session]) };
 }
 
 function StartAgain({ sessionId }: { readonly sessionId: string }) {

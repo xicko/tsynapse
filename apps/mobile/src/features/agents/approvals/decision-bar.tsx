@@ -4,16 +4,14 @@ import { Check, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { failureMessage } from '@/hub/failure';
-
 import { MultilineField } from '../multiline-field';
-import { Notice } from '../notice';
 
-import { wasAnsweredBefore, type useDecide } from './approval-queries';
+import type { useDecide } from './approval-queries';
+import { FailedAnswer } from './failed-answer';
+import { reasonLimit } from './request';
 import { TimeLeft } from './time-left';
 
 const buttonWidth = 116;
-const reasonLimit = 1_000;
 
 type DecisionBarProps = {
   readonly approval: AgentApproval;
@@ -22,18 +20,6 @@ type DecisionBarProps = {
   readonly blocked: string | undefined;
   readonly suggestedReason: string;
 };
-
-function FailedAnswer({ error }: { readonly error: unknown }) {
-  return (
-    <Notice
-      tone="error"
-      title={
-        wasAnsweredBefore(error) ? 'Your answer did not count' : 'Your answer was not confirmed'
-      }
-      message={failureMessage(error)}
-    />
-  );
-}
 
 export function DecisionBar({
   approval,
@@ -63,7 +49,7 @@ export function DecisionBar({
 
   return (
     <YStack gap="$2">
-      {error ? <FailedAnswer error={error} /> : null}
+      <FailedAnswer error={error} />
       {explaining ? (
         <MultilineField
           label="Reason for a no"

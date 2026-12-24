@@ -27,6 +27,16 @@ test('a request is seen on every page and leads to its own', async () => {
   expect(screen.queryByRole('button', one)).not.toBeOnTheScreen();
 });
 
+test.each([
+  ['question', 'An agent asks you something'],
+  ['plan', 'An agent has a plan for you to read'],
+] as const)('a %s says what it is, and not what it is about', async (kind, text) => {
+  const questions = [{ text: 'Which secret?', choices: [], multiple: false }];
+  agents.approval(agents.session(), { kind, tool: kind, summary: 'secret', questions });
+  await agents.open('/notifications');
+  expect(await screen.findByRole('button', review(text))).toBeOnTheScreen();
+});
+
 test('several requests lead to their list, and what was listed there is known', async () => {
   const session = agents.session();
   agents.approval(session);

@@ -7,6 +7,7 @@ import { Text, View, XStack } from 'tamagui';
 
 import { openApproval } from '../open-agent';
 
+import { kindOf } from './asked-kind';
 import { useLookedAtStore } from './looked-at-store';
 import { useNewRequests } from './new-requests';
 
@@ -28,9 +29,20 @@ const pressable = {
   },
 } as const;
 
+function textOf(request: AgentApproval): string {
+  switch (kindOf(request)) {
+    case 'question':
+      return 'An agent asks you something';
+    case 'plan':
+      return 'An agent has a plan for you to read';
+    case 'permission':
+      return `An agent waits for your answer: ${request.tool}`;
+  }
+}
+
 function textFor(requests: readonly AgentApproval[]): string {
   const [first] = requests;
-  if (first && requests.length === 1) return `An agent waits for your answer: ${first.tool}`;
+  if (first && requests.length === 1) return textOf(first);
   return `${requests.length} agents wait for your answer`;
 }
 

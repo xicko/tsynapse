@@ -48,6 +48,18 @@ test('a session that nobody answered says so and asks again with a message, neve
   expect(decisions()).toEqual([]);
 });
 
+test.each([
+  ['question', 'It asked you a question and did nothing else after that.', 'ask again'],
+  ['plan', 'It showed you a plan and changed nothing.', 'Present the plan again'],
+])('an unanswered %s is asked again in its own words', async (tool, says, message) => {
+  const { session } = stoppedSession(tool);
+  hub.answer('post', messagesPath, { queued: false });
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByText(says)).toBeOnTheScreen();
+  fireEvent.press(askAgain());
+  await waitFor(() => expect(JSON.stringify(sent())).toContain(message));
+});
+
 test('the request that ran out leads back to the session after asking again', async () => {
   const { session, approval } = stoppedSession();
   hub.answer('post', messagesPath, { queued: false });

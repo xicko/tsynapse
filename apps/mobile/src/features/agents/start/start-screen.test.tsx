@@ -332,6 +332,61 @@ describe('what is missing or wrong', () => {
   });
 });
 
+describe('a plan first', () => {
+  const planSwitch = () => screen.getByRole('switch', { name: 'Plan first' });
+  const letPlan = (...names: readonly string[]) => {
+    const { providers } = agents.known;
+    agents.known.providers = {
+      ...providers,
+      items: providers.items.map((item) => ({ ...item, plans: names.includes(item.nodeId) })),
+    };
+  };
+
+  test('goes along with the start, and is remembered', async () => {
+    answerStarts();
+    letPlan('desk', 'laptop');
+    const app = await openStart();
+    fireEvent.changeText(field(), prompt);
+    pick(/^desk/);
+    expect(planSwitch()).not.toBeChecked();
+    fireEvent.press(planSwitch());
+    expect(planSwitch()).toBeChecked();
+    press('Start');
+    await waitFor(() => expect(started()[0]?.planFirst).toBe(true));
+    await waitFor(() => expect(app.getPathname()).not.toBe('/agents/start'));
+    expect(savedStarts()[hub.url]?.planFirst).toBe(true);
+  });
+
+  test('is not there for an agent that may only read, or without a computer that can', async () => {
+    answerStarts();
+    letPlan('desk');
+    const app = await openStart();
+    fireEvent.press(planSwitch());
+    fireEvent.press(choice('radio', /^Only read/));
+    await agents.wait(1_000);
+    expect(screen.queryByRole('switch', { name: 'Plan first' })).toBeNull();
+    fireEvent.changeText(field(), prompt);
+    pick(/^desk/);
+    press('Start');
+    await waitFor(() => expect(started()).toHaveLength(1));
+    expect(started()[0]).not.toHaveProperty('planFirst');
+    app.unmount();
+    letPlan();
+    await openStart();
+    expect(screen.queryByRole('switch', { name: 'Plan first' })).toBeNull();
+  });
+
+  test('says which chosen computer is too old for it', async () => {
+    letPlan('desk');
+    await openStart();
+    fireEvent.press(planSwitch());
+    pick(/^desk/);
+    expect(screen.queryByText(/Not possible yet/)).toBeNull();
+    pick(/^laptop/);
+    expect(screen.getByText(/^Not possible yet with .* on laptop\. /)).toBeOnTheScreen();
+  });
+});
+
 describe('the last choices', () => {
   test('come back the next time, without what was written', async () => {
     answerStarts();

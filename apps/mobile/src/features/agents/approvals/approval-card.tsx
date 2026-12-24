@@ -9,9 +9,11 @@ import { fold } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
+import { kindOf, previewOf, whatWaits } from './asked-kind';
 import { TimeLeft } from './time-left';
 
 const preview = { lines: 2, characters: 200 };
+const actions = { permission: 'Review', question: 'Answer', plan: 'Read' } as const;
 
 type ApprovalCardProps = {
   readonly approval: AgentApproval;
@@ -26,28 +28,29 @@ export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
         ' · ',
       )
     : 'Loading where it asks…';
+  const kind = kindOf(approval);
+  const title = whatWaits(approval);
+  const label =
+    kind === 'permission'
+      ? `Review the request for ${title}, ${place}`
+      : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
   return (
-    <CardButton
-      urgent
-      label={`Review the request for ${approval.tool}, ${place}`}
-      shown={shown}
-      onPress={() => openApproval(approval.id)}
-    >
+    <CardButton urgent label={label} shown={shown} onPress={() => openApproval(approval.id)}>
       <XStack justify="space-between" items="center" gap="$3">
         <PlainText fontWeight="600" shrink={1} numberOfLines={1} select="none">
-          {approval.tool}
+          {title}
         </PlainText>
         <TimeLeft until={approval.expiresAt} />
       </XStack>
-      <PlainText code fontSize="$2" numberOfLines={2} select="none">
-        {fold(approval.summary, preview).shown}
+      <PlainText code={kind === 'permission'} fontSize="$2" numberOfLines={2} select="none">
+        {fold(previewOf(approval), preview).shown}
       </PlainText>
       <XStack justify="space-between" items="center" gap="$3">
         <Text fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1}>
           {place}
         </Text>
         <Text fontSize="$2" fontWeight="600" color="$warningText">
-          Review
+          {actions[kind]}
         </Text>
       </XStack>
     </CardButton>

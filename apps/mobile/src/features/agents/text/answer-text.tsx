@@ -30,13 +30,17 @@ function useBlocks(text: string, live: boolean) {
   return whole ?? growing?.blocks ?? [];
 }
 
-type AnswerTextProps = { readonly children: string; readonly live?: boolean };
+type AnswerTextProps = {
+  readonly children: string;
+  readonly live?: boolean;
+  readonly whole?: boolean;
+};
 
-export function AnswerText({ children, live = false }: AnswerTextProps) {
+export function AnswerText({ children, live = false, whole = false }: AnswerTextProps) {
   const blocks = useBlocks(children, live);
   const [wasLive] = useState(live);
   const copies = deservesCopying(blocks) ? children : undefined;
-  const parts = wasLive ? Infinity : partsOfAnAnswer;
+  const parts = wasLive || whole ? Infinity : partsOfAnAnswer;
   return <AnswerFrame blocks={blocks} copies={copies} parts={parts} live={live} />;
 }
 

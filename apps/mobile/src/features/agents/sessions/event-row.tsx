@@ -4,6 +4,7 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 
+import { AskedRow } from '../approvals/asked-row';
 import { AttachmentsShown } from '../attachments/attachments-shown';
 import { FoldableText } from '../text/foldable-text';
 import { PlainText } from '../text/plain-text-view';
@@ -63,6 +64,8 @@ function Problem({ id, event }: EventProps) {
 
 export const EventRow = memo(function EventRow(props: EventProps) {
   const { kind } = props.event;
+  const { asked } = props.event;
+  if (asked) return <AskedRow asked={asked} at={props.event.at} now={props.now} />;
   if (kind === 'prompt') return <Prompt {...props} />;
   return kind === 'error' ? <Problem {...props} /> : <StateChange {...props} />;
 });

@@ -1,0 +1,79 @@
+import { Button, Swap } from '@tsynapse/ui';
+import type { AgentApproval, AgentSession } from '@tsynapse/api';
+import type { ComponentProps, ReactNode } from 'react';
+import { Platform, ScrollView } from 'react-native';
+import { View, YStack } from 'tamagui';
+
+import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import { failureMessage } from '@/hub/failure';
+import { KeyboardFrame } from '@/keyboard/keyboard-frame';
+import { PageTitle } from '@/navigation/details/page-title';
+
+import { BottomBar } from '../bottom-bar';
+import { returnToSession } from '../open-agent';
+
+import { wasAnsweredBefore, type useDecide } from './approval-queries';
+import { OutcomeBar } from './outcome-bar';
+
+export type RequestProps = { readonly approval: AgentApproval; readonly session: AgentSession };
+
+type RequestPageProps = RequestProps & {
+  readonly title: string;
+  readonly decide: ReturnType<typeof useDecide>;
+  readonly bar: ReactNode;
+  readonly scroller?: ComponentProps<typeof ScrollView>;
+  readonly endMarker?: ComponentProps<typeof View>;
+  readonly children: ReactNode;
+};
+
+const focusable = Platform.OS === 'web' ? { tabIndex: 0 as const } : {};
+
+export function RequestPage({
+  approval,
+  session,
+  title,
+  decide,
+  bar,
+  scroller,
+  endMarker,
+  children,
+}: RequestPageProps) {
+  const pending = approval.status === 'pending';
+  return (
+    <KeyboardFrame>
+      <PageTitle>{title}</PageTitle>
+      <ScrollView
+        {...scroller}
+        {...focusable}
+        testID="approval-request"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          ...columnStyle('text'),
+          paddingTop: pageEdge,
+          paddingBottom: spaceBelow,
+        }}
+      >
+        <YStack gap="$4" pb="$4">
+          {children}
+        </YStack>
+        <View {...endMarker} />
+        <Button self="flex-start" onPress={() => returnToSession(session.id)}>
+          Open the session
+        </Button>
+      </ScrollView>
+      <BottomBar>
+        <Swap at={pending ? 'question' : 'outcome'}>
+          {pending ? (
+            bar
+          ) : (
+            <OutcomeBar
+              approval={approval}
+              session={session}
+              tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
+            />
+          )}
+        </Swap>
+      </BottomBar>
+    </KeyboardFrame>
+  );
+}

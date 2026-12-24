@@ -24,7 +24,7 @@ export const policies = [
     value: 'read_only',
     title: 'Only read',
     short: 'only reads',
-    explanation: 'Reads and answers. It changes nothing and never asks.',
+    explanation: 'Reads and answers. It changes nothing and never asks for permission.',
   },
 ] as const satisfies readonly {
   readonly value: ApprovalPolicy;

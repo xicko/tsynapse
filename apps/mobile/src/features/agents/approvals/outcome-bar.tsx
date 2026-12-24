@@ -12,12 +12,33 @@ import { PlainText } from '../text/plain-text-view';
 import { useDeviceName } from '../use-computers';
 
 import { useWaitingApprovals } from './approval-queries';
+import { kindOf } from './asked-kind';
 
-function outcomeOf({ status, decidedBy, forSession }: AgentApproval, device: string): string {
-  if (status === 'expired') return 'Nobody answered in time, which is a no';
-  if (!decidedBy) return 'Closed without an answer';
-  if (status !== 'allowed') return `Denied from ${device}`;
-  return `Allowed ${forSession ? 'for this session ' : ''}from ${device}`;
+const expiredTexts = {
+  permission: 'Nobody answered in time, which is a no',
+  question: 'Nobody answered in time',
+  plan: 'Nobody answered in time, so nothing was changed',
+} as const;
+
+function decisionOf(approval: AgentApproval): string {
+  const { status, reason, forSession } = approval;
+  const isYes = status === 'allowed';
+  switch (kindOf(approval)) {
+    case 'question':
+      return isYes ? 'Answered' : 'Left to the agent';
+    case 'plan':
+      if (isYes) return 'Approved';
+      return reason ? 'A change was asked for' : 'Rejected';
+    case 'permission':
+      if (!isYes) return 'Denied';
+      return forSession ? 'Allowed for this session' : 'Allowed';
+  }
+}
+
+function outcomeOf(approval: AgentApproval, device: string): string {
+  if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
+  if (!approval.decidedBy) return 'Closed without an answer';
+  return `${decisionOf(approval)} from ${device}`;
 }
 
 type OutcomeBarProps = {

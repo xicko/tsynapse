@@ -17,16 +17,19 @@ export function stoppedUnanswered({ state, unanswered }: AgentSession): string |
   return state === 'idle' ? unanswered : undefined;
 }
 
+function whatHappened(tool: string): string {
+  if (tool === 'question') return 'It asked you a question and did nothing else after that.';
+  if (tool === 'plan') return 'It showed you a plan and changed nothing.';
+  return `It asked to use ${revealHidden(tool)} and did nothing else after that.`;
+}
+
 export function AskAgain({ session, onAsked }: AskAgainProps) {
   const { mutate, isPending, error } = useAskAgain(session, onAsked);
   const tool = stoppedUnanswered(session);
   if (!tool) return null;
   return (
     <>
-      <Notice
-        title="Stopped, because nobody answered"
-        message={`It asked to use ${revealHidden(tool)} and did nothing else after that.`}
-      />
+      <Notice title="Stopped, because nobody answered" message={whatHappened(tool)} />
       <Failure what="Asking again" error={error} />
       <Button
         self="flex-start"

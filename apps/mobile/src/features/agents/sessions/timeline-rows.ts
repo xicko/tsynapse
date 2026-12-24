@@ -1,5 +1,6 @@
 import type { AgentEvent } from '@tsynapse/api';
 
+import { isAskedTool } from '../approvals/asked-kind';
 import type { LiveState, ShownBlock } from '../live/live-blocks';
 import { waitingMessages, type StoredPlaces } from '../live/stored-places';
 import { answerParts, type AnswerPart } from '../text/answer-parts';
@@ -65,8 +66,12 @@ const news = { kind: 'news', key: 'news', events: [] } as const;
 const busyStates = ['waiting', 'working'];
 const toolWithoutResult = 'web search';
 
-function isNote({ kind, tool, text = '' }: AgentEvent): boolean {
-  return kind === 'state' && Boolean(tool) && busyStates.includes(text);
+function isNote({ kind, tool, asked, text = '' }: AgentEvent): boolean {
+  return kind === 'state' && !asked && Boolean(tool) && busyStates.includes(text);
+}
+
+function announcesAsking({ kind, tool, text }: AgentEvent): boolean {
+  return kind === 'state' && text === 'waiting' && isAskedTool(tool);
 }
 
 function endsTurn({ kind, tool, text = '' }: AgentEvent): boolean {
@@ -98,6 +103,7 @@ class RowBuilder {
   }
 
   add(event: AgentEvent) {
+    if (announcesAsking(event)) return;
     this.passBorders(event.sequence);
     if (event.kind === 'tool') this.addStep(event);
     else if (event.kind === 'result') this.end(event);

@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AgentProviderList,
   AgentSession,
+  DecideApprovalInputBody,
   Node,
 } from '@tsynapse/api';
 import { act } from '@testing-library/react-native';
@@ -207,11 +208,7 @@ export function installFakeAgents() {
     );
     hub.answer('get', '/agent-approvals/{approvalId}', approvalIn);
     hub.answer('post', '/agent-approvals/{approvalId}/decision', (request) => {
-      const { decision, reason, forSession } = request.body as {
-        decision: string;
-        reason?: string;
-        forSession?: boolean;
-      };
+      const { decision, reason, forSession, answers } = request.body as DecideApprovalInputBody;
       const approval = approvalIn(request);
       agents.settle(approval, {
         status: decision === 'allow' ? 'allowed' : 'denied',
@@ -219,6 +216,7 @@ export function installFakeAgents() {
         decidedAt: new Date().toISOString(),
         ...(reason ? { reason } : {}),
         ...(forSession ? { forSession } : {}),
+        ...(answers ? { answers } : {}),
       });
       return approvalIn(request);
     });

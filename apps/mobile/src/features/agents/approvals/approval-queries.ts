@@ -1,4 +1,4 @@
-import { ApiError, type AgentApproval } from '@tsynapse/api';
+import { ApiError, type AgentAnswer, type AgentApproval } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
@@ -19,6 +19,7 @@ export type Decision = {
   readonly decision: 'allow' | 'deny';
   readonly reason?: string;
   readonly forSession?: true;
+  readonly answers?: readonly AgentAnswer[];
 };
 
 function firstToExpire(left: AgentApproval, right: AgentApproval): number {
