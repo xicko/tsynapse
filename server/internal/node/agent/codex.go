@@ -102,6 +102,7 @@ func (codex) converse(run run, write func(message any) error) conversation {
 		changes:  map[string]string{},
 		open:     map[string]bool{},
 		steering: true,
+		drafts:   codexDrafts{live: run.live},
 	}
 	talk.mutex.Lock()
 	defer talk.mutex.Unlock()
@@ -114,8 +115,9 @@ func (codex) converse(run run, write func(message any) error) conversation {
 type codexReply func(result json.RawMessage, failure error)
 
 type codexConversation struct {
-	run   run
-	write func(message any) error
+	run    run
+	write  func(message any) error
+	drafts codexDrafts
 
 	mutex    sync.Mutex
 	last     int
@@ -128,6 +130,9 @@ type codexConversation struct {
 	busy     bool
 	steering bool
 	halting  bool
+	stopping bool
+	stops    int
+	running  string
 	open     map[string]bool
 	behind   openWork
 	queue    []string
@@ -235,7 +240,8 @@ func (c *codexConversation) advance() {
 		return
 	}
 	params["expectedTurnId"] = c.turnID
-	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(text, failure) })
+	stops := c.stops
+	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(text, stops, failure) })
 }
 
 func (c *codexConversation) started(result json.RawMessage, failure error) {
@@ -253,10 +259,10 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 	c.follow(answer.Turn.ID)
 }
 
-func (c *codexConversation) steered(text string, failure error) {
+func (c *codexConversation) steered(text string, stops int, failure error) {
 	c.busy = false
 	if failure != nil {
-		c.queue = append([]string{text}, c.queue...)
+		c.putBack(text, stops)
 		c.steering = false
 	}
 	c.advance()
@@ -279,8 +285,9 @@ func (c *codexConversation) complete(turn codexTurn) {
 	c.finished = turn.ID
 	c.turnID = ""
 	c.steering = true
-	halted := c.halting
-	c.halting = false
+	halted := c.halting || c.stopping
+	c.halting, c.stopping = false, false
+	c.leaveDrafts(turn.Status == "interrupted")
 	if turn.Status == "failed" {
 		reason := "codex ended the turn with an error"
 		if turn.Error != nil && turn.Error.Message != "" {
@@ -305,6 +312,7 @@ func (c *codexConversation) complete(turn codexTurn) {
 
 func (c *codexConversation) rest() {
 	if c.turnID == "" && !c.busy && len(c.queue) == 0 {
+		c.stopping = false
 		c.behind.tell(len(c.open), c.run.report)
 		c.run.report.idle()
 	}
@@ -345,6 +353,9 @@ func (c *codexConversation) answered(message codexMessage) {
 }
 
 func (c *codexConversation) notice(message codexMessage) {
+	if c.streams(message) {
+		return
+	}
 	var params struct {
 		ThreadID  string          `json:"threadId"`
 		Turn      codexTurn       `json:"turn"`
@@ -359,9 +370,12 @@ func (c *codexConversation) notice(message codexMessage) {
 	switch message.Method {
 	case "item/started":
 		c.itemStarted(params.Item)
+		if c.isOwnTurn(params.ThreadID) {
+			c.drafts.begin(params.Item)
+		}
 		return
 	case "item/completed":
-		c.itemCompleted(params.Item)
+		c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item) })
 		return
 	case "error":
 		if !params.WillRetry && params.Error.Message != "" {
@@ -374,7 +388,9 @@ func (c *codexConversation) notice(message codexMessage) {
 	own := params.ThreadID == "" || params.ThreadID == c.threadID
 	switch {
 	case message.Method == "turn/started" && own:
+		c.running = params.Turn.ID
 		c.follow(params.Turn.ID)
+		c.stopTurn()
 	case message.Method == "turn/completed" && own:
 		c.complete(params.Turn)
 	case message.Method == "serverRequest/resolved":

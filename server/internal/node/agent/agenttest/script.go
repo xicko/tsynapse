@@ -24,6 +24,7 @@ import (
 
 type actor interface {
 	say(text string)
+	tell(text string)
 	use(tool string, input json.RawMessage)
 	await() string
 	fail(reason string)
@@ -90,14 +91,16 @@ func perform(actor actor, script string) {
 		case "defy":
 			defiant.Store(true)
 		case "hang":
-			for {
-				time.Sleep(time.Hour)
+			for defiant.Load() || !actor.isInterrupted() {
+				time.Sleep(pause)
 			}
+		case "think", "write", "print", "clock", "abandon":
+			dictate(actor, verb, rest)
 		case "flood":
 			count, err := strconv.Atoi(rest)
 			must(err)
 			for number := range count {
-				actor.say("message " + strconv.Itoa(number+1))
+				actor.tell("message " + strconv.Itoa(number+1))
 			}
 		case "variables":
 			actor.say(strings.Join(variableNames(), " "))

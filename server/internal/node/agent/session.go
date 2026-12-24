@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/livetext"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -55,6 +56,10 @@ type session struct {
 	done    chan struct{}
 	missing atomic.Bool
 
+	live    *livetext.Board
+	blocks  int64
+	landing string
+
 	taking sync.Mutex
 	taken  []string
 
@@ -72,6 +77,9 @@ type session struct {
 	repeats      map[string]bool
 	halted       string
 	haltTimer    *time.Timer
+	stopping     chan struct{}
+	turn         context.Context
+	withdraw     context.CancelFunc
 }
 
 type timing struct {
@@ -91,17 +99,21 @@ func (t timing) with(answerSeconds int64) timing {
 
 func newSession(id string, number int64, box *outbox, hub *hubLink, timing timing, logger *slog.Logger) *session {
 	ctx, cancel := context.WithCancel(context.Background())
+	turn, withdraw := context.WithCancel(ctx)
 	return &session{
-		id:      id,
-		run:     number,
-		box:     box,
-		hub:     hub,
-		logger:  logger,
-		timing:  timing,
-		context: ctx,
-		cancel:  cancel,
-		asking:  make(chan struct{}, askingLimit),
-		done:    make(chan struct{}),
+		id:       id,
+		run:      number,
+		box:      box,
+		hub:      hub,
+		logger:   logger,
+		timing:   timing,
+		context:  ctx,
+		cancel:   cancel,
+		asking:   make(chan struct{}, askingLimit),
+		done:     make(chan struct{}),
+		live:     livetext.NewBoard(),
+		turn:     turn,
+		withdraw: withdraw,
 	}
 }
 
@@ -117,6 +129,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		report:      s,
+		live:        s,
 		decide:      s.decide,
 	}
 	launched, err := provider.launch(settings)
@@ -183,7 +196,8 @@ func (s *session) follow(process *process, release func()) {
 func (s *session) conclude(process *process) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.halted != "" && s.ending == "" {
+	defer s.live.Clear()
+	if s.isHalting() && s.ending == "" {
 		s.enter(stateIdle)
 	}
 	if s.idleTimer != nil {
@@ -226,6 +240,9 @@ func (s *session) take(messageID, text string) error {
 	if messageID != "" && slices.Contains(s.taken, messageID) {
 		return nil
 	}
+	if err := s.awaitRest(); err != nil {
+		return err
+	}
 	if err := s.send(text); err != nil {
 		return err
 	}
@@ -249,6 +266,10 @@ func (s *session) send(text string) error {
 		s.mutex.Unlock()
 		return errHalting
 	}
+	if s.stopping != nil {
+		s.mutex.Unlock()
+		return errStopping
+	}
 	talk := s.conversation
 	s.add(nodelink.AgentEvent{Kind: "prompt", Text: text}, true)
 	s.enter(stateWorking)
@@ -269,18 +290,20 @@ func (s *session) end(state, reason string) {
 	}
 }
 
-func (s *session) add(event nodelink.AgentEvent, always bool) {
+func (s *session) add(event nodelink.AgentEvent, always bool) (number int64) {
 	event.Run = s.run
 	event.At = time.Now().UTC()
-	if !s.box.add(s.context, event, always) {
+	number = s.box.add(s.context, event, always)
+	if number == 0 {
 		s.missing.Store(true)
 	}
+	return number
 }
 
 func (s *session) message(text string) {
 	if strings.TrimSpace(text) != "" {
 		s.goesOn()
-		s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false)
+		s.landed(s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false))
 	}
 }
 
@@ -294,7 +317,7 @@ func (s *session) result(tool, output string, failed bool) {
 	if failed {
 		event.Detail = "failed"
 	}
-	s.add(event, false)
+	s.landed(s.add(event, false))
 }
 
 func (s *session) problem(text string) {
@@ -329,15 +352,14 @@ func (s *session) enter(state string) {
 	}
 	s.state = state
 	event := nodelink.AgentEvent{Kind: "state", State: state}
-	if state == stateIdle && s.halted == "" && !s.limited.IsZero() {
+	if state == stateIdle && !s.isHalting() && !s.limited.IsZero() {
 		until := s.limited
 		event.Detail, event.WaitsUntil = limitDetail, &until
 	}
 	s.limited = time.Time{}
-	if state == stateIdle && s.halted != "" {
-		event.Tool, event.Detail = s.halted, unansweredDetail
-		s.halted = ""
-		s.haltTimer.Stop()
+	if state == stateIdle {
+		s.rest(&event)
+		s.live.Clear()
 	}
 	s.add(event, true)
 	if s.idleTimer != nil {
@@ -358,7 +380,7 @@ func (s *session) isBusy() bool {
 func (s *session) halt(tool string) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.ending == "" && s.halted == "" && s.state == stateWorking {
+	if s.ending == "" && !s.isHalting() && s.state == stateWorking {
 		s.halted = tool
 		s.haltTimer = time.AfterFunc(s.timing.halt, s.closeHalted)
 	}
@@ -366,11 +388,15 @@ func (s *session) halt(tool string) {
 
 func (s *session) closeHalted() {
 	s.mutex.Lock()
-	isStuck := s.ending == "" && s.halted != ""
+	isStuck := s.ending == "" && s.isHalting()
 	if isStuck {
-		s.logger.Warn("an agent went on although nobody answered it, so its program ends", "session", s.id, "run", s.run)
+		reason := "nobody answered"
+		if s.stopping != nil {
+			reason = stoppedTurn
+		}
+		s.logger.Warn("an agent did not end its turn, so its program ends", "session", s.id, "run", s.run, "reason", reason)
 		s.enter(stateIdle)
-		s.ending, s.reason = stateIdle, "nobody answered"
+		s.ending, s.reason = stateIdle, reason
 	}
 	s.mutex.Unlock()
 	if isStuck {
@@ -380,7 +406,7 @@ func (s *session) closeHalted() {
 
 func (s *session) fail(reason string) {
 	s.mutex.Lock()
-	if s.halted != "" {
+	if s.isHalting() {
 		s.enter(stateIdle)
 		s.mutex.Unlock()
 		return
@@ -411,6 +437,10 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	if len(tool) > nameLimit {
 		return nodelink.AgentDecision{Reason: "the name of the tool is too long to show"}
 	}
+	turn, isStopping := s.currentTurn()
+	if isStopping {
+		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
+	}
 	if s.mayRepeat(asked) {
 		return nodelink.AgentDecision{Allowed: true}
 	}
@@ -422,7 +452,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.timing.answer)
 	defer cancel()
-	defer context.AfterFunc(s.context, cancel)()
+	defer context.AfterFunc(turn, cancel)()
 	approvalID, err := newApprovalID()
 	if err != nil {
 		return nodelink.AgentDecision{Reason: "the request could not be sent"}
@@ -442,6 +472,9 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	isSilence := errors.Is(ctx.Err(), context.DeadlineExceeded)
 	if isSilence {
 		s.halt(tool)
+	}
+	if turn.Err() != nil && s.context.Err() == nil {
+		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
 	return nodelink.AgentDecision{Reason: "no answer reached this computer", Expired: isSilence}
 }

@@ -64,7 +64,7 @@ func codexAsking(tool string, request codexRequest, fields, extras []field) aski
 func (s *session) mayRepeat(asked asking) bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if asked.repeat == "" || !s.repeats[asked.repeat] || s.ending != "" || s.halted != "" {
+	if asked.repeat == "" || !s.repeats[asked.repeat] || s.ending != "" || s.isHalting() {
 		return false
 	}
 	s.add(nodelink.AgentEvent{Kind: "state", Tool: cut(visible(asked.tool), nameLimit), Detail: repeatDetail}, true)

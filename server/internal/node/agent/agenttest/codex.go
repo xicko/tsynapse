@@ -30,6 +30,7 @@ type codexParams struct {
 	Reviewer     string `json:"approvalsReviewer"`
 	Sandbox      string `json:"sandbox"`
 	ExpectedTurn string `json:"expectedTurnId"`
+	TurnID       string `json:"turnId"`
 	Input        []struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
@@ -46,7 +47,7 @@ type fakeCodex struct {
 	answers  map[string]chan json.RawMessage
 	failure  string
 	resets   int64
-	stopped  bool
+	turning  turning
 	trust    map[string]string
 }
 
@@ -132,7 +133,10 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.turnID = fmt.Sprintf("turn_%d", c.count)
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
 		c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		c.turning.begin()
 		go c.turn(c.turnID, params.Input[0].Text)
+	case "turn/interrupt":
+		c.obey(frame, params)
 	case "turn/steer":
 		if c.turnID == "" || params.ExpectedTurn != c.turnID {
 			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": "no active turn to steer"}})
@@ -172,13 +176,11 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 }
 
 func (c *fakeCodex) turn(turnID, script string) {
-	c.mutex.Lock()
-	c.failure, c.stopped = "", false
-	c.mutex.Unlock()
+	c.failure = ""
 	perform(c, script)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	for len(c.steered) > 0 && c.failure == "" && !c.stopped {
+	for len(c.steered) > 0 && c.failure == "" && !c.isInterrupted() {
 		steered := <-c.steered
 		c.mutex.Unlock()
 		perform(c, steered)
@@ -189,7 +191,7 @@ func (c *fakeCodex) turn(turnID, script string) {
 		turn["status"] = "failed"
 		turn["error"] = map[string]any{"message": c.failure, "codexErrorInfo": c.reason()}
 	}
-	if c.stopped {
+	if c.isInterrupted() {
 		turn["status"] = "interrupted"
 	}
 	c.turnID = ""
@@ -201,21 +203,24 @@ func (c *fakeCodex) item(method string, item map[string]any) {
 }
 
 func (c *fakeCodex) say(text string) {
+	c.write(words(text))
+}
+
+func (c *fakeCodex) tell(text string) {
 	c.item("item/completed", map[string]any{"type": "agentMessage", "id": "msg", "text": text})
 }
 
 func (c *fakeCodex) await() string {
-	return <-c.steered
+	select {
+	case steered := <-c.steered:
+		return steered
+	case <-c.turning.over.Done():
+		return ""
+	}
 }
 
 func (c *fakeCodex) hasFailed() bool {
 	return c.failure != ""
-}
-
-func (c *fakeCodex) isInterrupted() bool {
-	c.mutex.Lock()
-	defer c.mutex.Unlock()
-	return c.stopped
 }
 
 func (c *fakeCodex) fail(reason string) {
@@ -234,7 +239,7 @@ func (c *fakeCodex) interrupt(command string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.emit(map[string]any{"method": "serverRequest/resolved", "params": map[string]any{"threadId": c.threadID, "requestId": id}})
-	c.stopped = true
+	c.turning.stop("")
 }
 
 func (c *fakeCodex) use(tool string, input json.RawMessage) {
@@ -283,10 +288,8 @@ func (c *fakeCodex) permitted(tool, itemID string, edits bool, command string) b
 		Decision string `json:"decision"`
 	}
 	must(json.Unmarshal(c.ask(method, params), &answer))
-	if answer.Decision == "cancel" && !defiant.Load() {
-		c.mutex.Lock()
-		c.stopped = true
-		c.mutex.Unlock()
+	if answer.Decision == "cancel" {
+		c.turning.stop("")
 	}
 	return strings.HasPrefix(answer.Decision, "accept")
 }

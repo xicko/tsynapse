@@ -27,7 +27,7 @@ type codexBench struct {
 func converseWithCodex(t *testing.T, settings run) *codexBench {
 	t.Helper()
 	b := &codexBench{t: t, report: &notedReport{}, asked: make(chan string, 10), answer: make(chan nodelink.AgentDecision, 10)}
-	settings.report = b.report
+	settings.report, settings.live = b.report, b.report
 	settings.decide = func(ctx context.Context, asked asking) nodelink.AgentDecision {
 		b.asked <- asked.tool + "|" + asked.summary
 		select {

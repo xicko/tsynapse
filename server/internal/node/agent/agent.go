@@ -43,6 +43,7 @@ type Executor struct {
 	locate         func(ctx context.Context, name string) (string, error)
 	timing         timing
 	hub            *hubLink
+	live           *liveBoards
 	versions       versions
 	logins         *answers[string]
 	models         *answers[[]nodelink.AgentModel]
@@ -67,6 +68,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		providers:    providers(),
 		timing:       timing{answer: defaultAnswerTimeout, idle: defaultIdleLimit, work: defaultWorkLimit, halt: defaultHaltLimit},
 		hub:          newHubLink(),
+		live:         newLiveBoards(),
 		versions:     newVersions(),
 		logins:       newLogins(),
 		models:       newModels(),
@@ -198,11 +200,13 @@ func (e *Executor) tell() {
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodAgentList:    e.list,
-		nodelink.MethodAgentFolders: e.folders,
-		nodelink.MethodAgentStart:   e.start,
-		nodelink.MethodAgentSend:    e.send,
-		nodelink.MethodAgentStop:    e.stop,
+		nodelink.MethodAgentList:      e.list,
+		nodelink.MethodAgentFolders:   e.folders,
+		nodelink.MethodAgentStart:     e.start,
+		nodelink.MethodAgentSend:      e.send,
+		nodelink.MethodAgentStop:      e.stop,
+		nodelink.MethodAgentWatch:     e.watch,
+		nodelink.MethodAgentInterrupt: e.interrupt,
 	}
 }
 
@@ -349,6 +353,12 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing.with(request.AnswerSeconds), e.logger)
 	opened.directory = directory
 	opened.answerSeconds = request.AnswerSeconds
+	board, leave := e.live.join(request.SessionID)
+	opened.live = board
+	go func() {
+		<-opened.done
+		leave()
+	}()
 	e.sessions[request.SessionID] = opened
 	return opened, nil
 }
@@ -386,7 +396,7 @@ func (e *Executor) send(_ context.Context, body json.RawMessage, _ *nodelink.Str
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
 	}
 	err := running.take(request.MessageID, request.Text)
-	if err != nil && !errors.Is(err, errHalting) {
+	if err != nil && !errors.Is(err, errHalting) && !errors.Is(err, errStopping) {
 		running.problem("the agent did not take the last message")
 	}
 	return nil, err

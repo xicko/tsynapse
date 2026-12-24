@@ -34,7 +34,7 @@ func resetAt(seconds int64) (time.Time, bool) {
 
 func (s *session) holds(until time.Time) {
 	s.mutex.Lock()
-	if s.ending != "" || s.halted != "" || s.state != stateWorking || until.Sub(s.limited).Abs() < sameReset {
+	if s.ending != "" || s.isHalting() || s.state != stateWorking || until.Sub(s.limited).Abs() < sameReset {
 		s.mutex.Unlock()
 		return
 	}

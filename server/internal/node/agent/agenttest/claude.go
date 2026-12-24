@@ -5,7 +5,6 @@ package agenttest
 import (
 	"bufio"
 	"bytes"
-	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -32,9 +31,12 @@ type fakeClaude struct {
 	mutex sync.Mutex
 	used  int
 
-	answered    []string
-	ended       bool
-	interrupted bool
+	partial bool
+	spoken  int
+	turning turning
+
+	answered []string
+	ended    bool
 }
 
 type claudeSettings struct {
@@ -88,6 +90,7 @@ func runClaude(arguments []string) int {
 	mode := flags.String("permission-mode", "default", "")
 	disallowed := flags.String("disallowedTools", "", "")
 	tools := flags.String("tools", "default", "")
+	partial := flags.Bool("include-partial-messages", false, "")
 	flags.String("append-system-prompt", "", "")
 	flags.String("model", "", "")
 	fresh := flags.String("session-id", "", "")
@@ -100,7 +103,7 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
-	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100)}
+	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
 	}
@@ -164,6 +167,9 @@ func (c *fakeClaude) listen() {
 		if err != nil {
 			return
 		}
+		if c.obeys(line) {
+			continue
+		}
 		var message claudeUserMessage
 		must(json.Unmarshal(line, &message))
 		if message.Type != "user" || message.Message.Role != "user" || message.UUID == "" {
@@ -185,12 +191,13 @@ func (c *fakeClaude) emit(message map[string]any) {
 
 func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.answered = []string{message.UUID}
-	c.ended, c.interrupted = false, false
+	c.ended = false
+	c.turning.begin()
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
 	perform(c, message.Message.Content)
-	if c.interrupted {
-		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}})
+	if c.isInterrupted() && !c.ended {
+		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
 	}
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})
@@ -209,15 +216,25 @@ func (c *fakeClaude) result(details map[string]any) {
 }
 
 func (c *fakeClaude) say(text string) {
+	c.write(words(text))
+}
+
+func (c *fakeClaude) tell(text string) {
 	c.assistant(map[string]any{"type": "text", "text": text})
 }
 
 func (c *fakeClaude) assistant(block map[string]any) {
-	c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": map[string]any{"role": "assistant", "content": []any{block}}})
+	message := map[string]any{"role": "assistant", "content": []any{block}, "id": c.messageID()}
+	c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": message})
 }
 
 func (c *fakeClaude) await() string {
-	message, open := <-c.input
+	message, open := claudeUserMessage{}, true
+	select {
+	case message, open = <-c.input:
+	case <-c.turning.over.Done():
+		return ""
+	}
 	if !open {
 		os.Exit(0)
 	}
@@ -231,12 +248,6 @@ func (c *fakeClaude) fail(reason string) {
 
 func (c *fakeClaude) hasFailed() bool {
 	return c.ended
-}
-
-func (c *fakeClaude) isInterrupted() bool {
-	c.mutex.Lock()
-	defer c.mutex.Unlock()
-	return c.interrupted
 }
 
 func (c *fakeClaude) use(tool string, input json.RawMessage) {
@@ -271,11 +282,9 @@ func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string
 	if len(groups) == 0 || len(groups[0].Hooks) == 0 {
 		return false, "nobody can answer"
 	}
-	decision, reason := askHook(groups[0].Hooks[0], c.sessionID, tool, input)
-	if decision.Interrupt && !defiant.Load() {
-		c.mutex.Lock()
-		c.interrupted = true
-		c.mutex.Unlock()
+	decision, reason := c.askHook(groups[0].Hooks[0], tool, input)
+	if decision.Interrupt {
+		c.turning.stop("aborted_tools")
 	}
 	return decision.Behavior == "allow", reason
 }
@@ -286,11 +295,11 @@ type hookDecision struct {
 	Interrupt bool   `json:"interrupt"`
 }
 
-func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (hookDecision, string) {
+func (c *fakeClaude) askHook(hook claudeHook, tool string, input json.RawMessage) (hookDecision, string) {
 	folder, err := os.Getwd()
 	must(err)
 	body, err := json.Marshal(map[string]any{
-		"session_id":      sessionID,
+		"session_id":      c.sessionID,
 		"cwd":             folder,
 		"permission_mode": "default",
 		"hook_event_name": "PermissionRequest",
@@ -298,7 +307,7 @@ func askHook(hook claudeHook, sessionID, tool string, input json.RawMessage) (ho
 		"tool_input":      input,
 	})
 	must(err)
-	request, err := http.NewRequestWithContext(context.Background(), http.MethodPost, hook.URL, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(c.turning.over, http.MethodPost, hook.URL, bytes.NewReader(body))
 	must(err)
 	request.Header.Set("Content-Type", "application/json")
 	for name, value := range hook.Headers {

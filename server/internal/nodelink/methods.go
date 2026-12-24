@@ -56,6 +56,9 @@ const (
 	MethodAgentList     = "agent.providers"
 	MethodAgentFolders  = "agent.folders"
 
+	MethodAgentWatch     = "agent.watch"
+	MethodAgentInterrupt = "agent.interrupt"
+
 	MethodTerminalFolders = "terminal.folders"
 
 	MethodFilesExpect = "files.expect"
@@ -342,6 +345,15 @@ type AgentSend struct {
 }
 
 type AgentStop struct {
+	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
+}
+
+type AgentWatch struct {
+	SessionID string `json:"sessionId"`
+}
+
+type AgentInterrupt struct {
 	SessionID string `json:"sessionId"`
 	Run       int64  `json:"run"`
 }
