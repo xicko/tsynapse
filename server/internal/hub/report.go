@@ -39,11 +39,11 @@ func ReadStatus(ctx context.Context, settings config.Hub) (string, error) {
 }
 
 func askHub(ctx context.Context, settings config.Hub, path string) (*http.Response, error) {
-	address, err := listenAddress(ctx, settings, tailnetClient(settings))
+	addresses, err := listenAddresses(ctx, settings, tailnetClient(settings))
 	if err != nil {
 		return nil, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+address+path, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addresses[0]+path, nil)
 	if err != nil {
 		return nil, err
 	}

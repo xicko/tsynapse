@@ -4,7 +4,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Who may call
 
-- The hub listens on its Tailscale address, or on loopback in development. Never on `0.0.0.0`. `TSYN_LISTEN=tailscale:<port>` finds the address by itself.
+- The hub listens on its Tailscale addresses, IPv4 and IPv6, or on loopback in development. Never on `0.0.0.0`. `TSYN_LISTEN=tailscale:<port>` finds the addresses by itself.
 - Every request and socket is resolved with Tailscale `WhoIs` on the peer address. Forwarding headers are ignored.
 - The caller's login must be in `TSYN_ALLOWED_LOGINS`. Tagged machines must be listed in `TSYN_ALLOWED_TAGS`.
 - Routes that report a device's own state (battery, notifications, push tokens) accept only that device.

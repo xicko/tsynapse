@@ -137,7 +137,7 @@ func withServer(t *testing.T, resolver identity.Resolver, use func(t *testing.T,
 			Modules:      []core.Module{bodies{}},
 		})
 		listener := pipes{accepted: make(chan net.Conn), closed: make(chan struct{})}
-		server := NewServer("", handler)
+		server := NewServer(handler)
 		finished := make(chan error, 1)
 		go func() { finished <- server.Serve(listener) }()
 		defer func() {

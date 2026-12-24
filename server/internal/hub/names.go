@@ -47,18 +47,22 @@ func isOnOwnAddress(settings config.Hub) bool {
 	return strings.HasPrefix(settings.Listen, config.OwnTailnetAddress+":")
 }
 
-func listenAddress(ctx context.Context, settings config.Hub, tailnet *local.Client) (string, error) {
+func listenAddresses(ctx context.Context, settings config.Hub, tailnet *local.Client) ([]string, error) {
 	if !isOnOwnAddress(settings) {
-		return settings.Listen, nil
+		return []string{settings.Listen}, nil
 	}
 	_, port, err := net.SplitHostPort(settings.Listen)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	self, err := thisDevice(ctx, tailnet)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	own := self.TailscaleIPs[max(0, slices.IndexFunc(self.TailscaleIPs, netip.Addr.Is4))]
-	return net.JoinHostPort(own.String(), port), nil
+	own := slices.SortedStableFunc(slices.Values(self.TailscaleIPs), func(a, b netip.Addr) int { return a.BitLen() - b.BitLen() })
+	addresses := make([]string, len(own))
+	for index, address := range own {
+		addresses[index] = net.JoinHostPort(address.String(), port)
+	}
+	return addresses, nil
 }

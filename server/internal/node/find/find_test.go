@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -30,10 +31,14 @@ type fakeTailnet struct {
 
 func (f fakeTailnet) Status(context.Context) (*ipnstate.Status, error) { return f.status, f.err }
 
+func overIPv6(address string) string {
+	return "fd7a:115c:a1e0::" + address[strings.LastIndex(address, ".")+1:]
+}
+
 func device(name, address string) *ipnstate.PeerStatus {
 	return &ipnstate.PeerStatus{
-		DNSName: name + ".example.ts.net.", UserID: owner, Online: true,
-		TailscaleIPs: []netip.Addr{netip.MustParseAddr("fd7a:115c:a1e0::9"), netip.MustParseAddr(address)},
+		ID: tailcfg.StableNodeID(name), DNSName: name + ".example.ts.net.", UserID: owner, Online: true,
+		TailscaleIPs: []netip.Addr{netip.MustParseAddr(overIPv6(address)), netip.MustParseAddr(address)},
 	}
 }
 
@@ -106,6 +111,28 @@ func TestFindsTheHubsAmongTheOwnersDevices(t *testing.T) {
 	})
 	found, err := finder.Hubs(t.Context())
 	want := []Hub{{Name: "desk", Address: "http://100.64.0.1:7420"}, {Name: "server", Address: "http://100.64.0.6:7420"}}
+	if err != nil || !reflect.DeepEqual(found, want) {
+		t.Fatalf("found %+v, %v, want %+v", found, err, want)
+	}
+}
+
+func TestAHubIsNamedOnceWithAnAddressThatAnswers(t *testing.T) {
+	tailnet := tailnetOf(device("desk", "100.64.0.1"), device("server", "100.64.0.6"), device("server", "100.64.0.7"))
+	for _, peer := range tailnet.status.Peer {
+		peer.ID += tailcfg.StableNodeID(peer.TailscaleIPs[1].String())
+	}
+	finder := finderFor(t, tailnet, map[string]http.HandlerFunc{
+		"100.64.0.1":           hub,
+		overIPv6("100.64.0.1"): hub,
+		overIPv6("100.64.0.6"): hub,
+		"100.64.0.7":           hub,
+	})
+	found, err := finder.Hubs(t.Context())
+	want := []Hub{
+		{Name: "desk", Address: "http://100.64.0.1:7420"},
+		{Name: "server", Address: "http://[fd7a:115c:a1e0::6]:7420"},
+		{Name: "server", Address: "http://100.64.0.7:7420"},
+	}
 	if err != nil || !reflect.DeepEqual(found, want) {
 		t.Fatalf("found %+v, %v, want %+v", found, err, want)
 	}

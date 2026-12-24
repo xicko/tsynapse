@@ -162,7 +162,7 @@ func (h *Hub) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	address, err := listenAddress(ctx, h.config, h.tailnet)
+	addresses, err := listenAddresses(ctx, h.config, h.tailnet)
 	if err != nil {
 		return err
 	}
@@ -170,31 +170,41 @@ func (h *Hub) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	problem := h.serve(ctx, address, handler)
+	problem := h.serve(ctx, addresses, handler)
 	start.End(ctx, problem)
 	return problem
 }
 
-func (h *Hub) serve(ctx context.Context, address string, handler http.Handler) error {
+func (h *Hub) serve(ctx context.Context, addresses []string, handler http.Handler) error {
+	var names []string
+	if isOnOwnAddress(h.config) {
+		own, err := h.ownNames(ctx)
+		if err != nil {
+			return err
+		}
+		names = own
+	}
+	listeners, err := listen(ctx, addresses, h.logger)
+	if err != nil {
+		return err
+	}
 	group, ctx := errgroup.WithContext(ctx)
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })
 	}
-	if isOnOwnAddress(h.config) {
-		names, err := h.ownNames(ctx)
-		if err != nil {
-			return err
-		}
+	if len(names) > 0 {
 		group.Go(func() error { return watchNames(ctx, names, h.ownNames, namesInterval, namesPatience) })
 	}
-	server := httpx.NewServer(address, handler)
-	group.Go(func() error {
-		h.logger.Info("listening", "address", address, "version", version.Current())
-		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("serve: %w", err)
-		}
-		return nil
-	})
+	server := httpx.NewServer(handler)
+	for _, listener := range listeners {
+		group.Go(func() error {
+			h.logger.Info("listening", "address", listener.Addr().String(), "version", version.Current())
+			if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+				return fmt.Errorf("serve: %w", err)
+			}
+			return nil
+		})
+	}
 	group.Go(func() error {
 		<-ctx.Done()
 		stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)

@@ -244,6 +244,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 | The command from step 3 ends without a word | Tailscale is off on that computer, or signed in to another tailnet than the hub |
 | `403` while downloading the script | The computer is signed in to Tailscale with a login that the hub does not know. See step 2 |
 | `is not reached through Tailscale` | Connect Tailscale on that computer. The node tries again by itself |
+| The app or a browser finds no hub while another VPN is on | That VPN takes the IPv4 addresses of Tailscale. Use the IPv6 address of the hub, `http://[<address>]:7420`. `tailscale ip -6 <hub>` names it. `tsyn` gets past such a VPN by itself |
 | `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server) without its data, or with a backup from an older version. Run the command from step 3 again. If you did not move it, somebody else uses its address |
 | `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there says why, for example that its disk is full |
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |

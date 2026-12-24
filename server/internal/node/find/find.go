@@ -21,7 +21,7 @@ import (
 const (
 	usualPort   = "7420"
 	answerLimit = 2 * time.Second
-	atOnce      = 16
+	atOnce      = 32
 	longest     = 64 << 10
 )
 
@@ -71,40 +71,40 @@ func (f Finder) Hubs(ctx context.Context) ([]Hub, error) {
 	}
 	asked.Wait()
 	hubs := []Hub{}
+	known := map[string]bool{}
 	for index, candidate := range candidates {
-		if answered[index] {
-			hubs = append(hubs, candidate)
+		if answered[index] && !known[candidate.device] {
+			known[candidate.device] = true
+			hubs = append(hubs, candidate.Hub)
 		}
 	}
 	return hubs, ctx.Err()
 }
 
-func (f Finder) candidates(status *ipnstate.Status) []Hub {
+type candidate struct {
+	Hub
+	device string
+	at     netip.Addr
+}
+
+func (f Finder) candidates(status *ipnstate.Status) []candidate {
 	devices := []*ipnstate.PeerStatus{status.Self}
 	for _, device := range status.Peer {
 		if device.Online && !device.ShareeNode && (device.UserID == status.Self.UserID || device.IsTagged()) {
 			devices = append(devices, device)
 		}
 	}
-	var candidates []Hub
+	var candidates []candidate
 	for _, device := range devices {
-		if address, found := reachableAt(device); found {
-			candidates = append(candidates, Hub{Name: nameOf(device), Address: "http://" + net.JoinHostPort(address.String(), f.port)})
+		for _, address := range device.TailscaleIPs {
+			found := Hub{Name: nameOf(device), Address: "http://" + net.JoinHostPort(address.String(), f.port)}
+			candidates = append(candidates, candidate{Hub: found, device: string(device.ID), at: address})
 		}
 	}
-	slices.SortFunc(candidates, func(a, b Hub) int {
-		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Address, b.Address))
+	slices.SortFunc(candidates, func(a, b candidate) int {
+		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.device, b.device), a.at.Compare(b.at))
 	})
 	return candidates
-}
-
-func reachableAt(device *ipnstate.PeerStatus) (netip.Addr, bool) {
-	addresses := slices.Clone(device.TailscaleIPs)
-	slices.SortStableFunc(addresses, func(a, b netip.Addr) int { return cmp.Compare(a.BitLen(), b.BitLen()) })
-	if len(addresses) == 0 {
-		return netip.Addr{}, false
-	}
-	return addresses[0], true
 }
 
 func nameOf(device *ipnstate.PeerStatus) string {

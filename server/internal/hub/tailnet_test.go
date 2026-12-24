@@ -1,10 +1,13 @@
 package hub
 
 import (
+	"bytes"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -42,18 +45,20 @@ func TestTheConfiguredTailscaleSocketIsTheOneAsked(t *testing.T) {
 
 func TestTheHubListensOnItsOwnTailnetAddress(t *testing.T) {
 	for name, test := range map[string]struct {
-		status, want, problem string
+		status  string
+		want    []string
+		problem string
 	}{
-		"both kinds":    {`{"Self":{"TailscaleIPs":["fd7a:115c:a1e0::1","100.64.0.1"]}}`, "100.64.0.1:7420", ""},
-		"only IPv6":     {`{"Self":{"TailscaleIPs":["fd7a:115c:a1e0::1"]}}`, "[fd7a:115c:a1e0::1]:7420", ""},
-		"not connected": {`{"Self":{}}`, "", "is it connected?"},
-		"not signed in": {`{}`, "", "not signed in"},
+		"both kinds":    {`{"Self":{"TailscaleIPs":["fd7a:115c:a1e0::1","100.64.0.1"]}}`, []string{"100.64.0.1:7420", "[fd7a:115c:a1e0::1]:7420"}, ""},
+		"only IPv6":     {`{"Self":{"TailscaleIPs":["fd7a:115c:a1e0::1"]}}`, []string{"[fd7a:115c:a1e0::1]:7420"}, ""},
+		"not connected": {`{"Self":{}}`, nil, "is it connected?"},
+		"not signed in": {`{}`, nil, "not signed in"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			settings := answerAsTailscale(t, test.status)
-			address, err := listenAddress(t.Context(), settings, tailnetClient(settings))
-			if address != test.want {
-				t.Fatalf("listenAddress() = %q, %v, want %q", address, err, test.want)
+			addresses, err := listenAddresses(t.Context(), settings, tailnetClient(settings))
+			if !slices.Equal(addresses, test.want) {
+				t.Fatalf("listenAddresses() = %q, %v, want %q", addresses, err, test.want)
 			}
 			if test.problem != "" && (err == nil || !strings.Contains(err.Error(), test.problem)) {
 				t.Fatalf("error = %v, want %q", err, test.problem)
@@ -65,8 +70,27 @@ func TestTheHubListensOnItsOwnTailnetAddress(t *testing.T) {
 func TestAConfiguredAddressNeedsNoTailscale(t *testing.T) {
 	t.Chdir(t.TempDir())
 	settings := config.Hub{TailscaleSocket: "nobody.sock", Listen: "127.0.0.1:7420"}
-	if address, err := listenAddress(t.Context(), settings, tailnetClient(settings)); err != nil || address != settings.Listen {
-		t.Fatalf("listenAddress() = %q, %v", address, err)
+	if addresses, err := listenAddresses(t.Context(), settings, tailnetClient(settings)); err != nil || !slices.Equal(addresses, []string{settings.Listen}) {
+		t.Fatalf("listenAddresses() = %q, %v", addresses, err)
+	}
+}
+
+func TestTheHubAnswersAtEachOfItsAddresses(t *testing.T) {
+	const nobodys = "192.0.2.1:0"
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	listeners, err := listen(t.Context(), []string{"127.0.0.1:0", "[::1]:0", nobodys}, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, listener := range listeners {
+		defer func() { _ = listener.Close() }()
+	}
+	if len(listeners) != 2 || !strings.Contains(log.String(), nobodys) {
+		t.Fatalf("listens at %d addresses and says %q, want the two of this computer and a word about the third", len(listeners), log.String())
+	}
+	if _, err := listen(t.Context(), []string{nobodys, "127.0.0.1:0"}, logger); err == nil {
+		t.Fatal("the hub runs without the address that everybody knows")
 	}
 }
 

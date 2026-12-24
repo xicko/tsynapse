@@ -81,9 +81,8 @@ func methodNotAllowed(response http.ResponseWriter, request *http.Request) {
 	httperror.Write(response, http.StatusMethodNotAllowed, request.Method+" is not allowed here")
 }
 
-func NewServer(address string, handler http.Handler) *http.Server {
+func NewServer(handler http.Handler) *http.Server {
 	return &http.Server{
-		Addr:              address,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
