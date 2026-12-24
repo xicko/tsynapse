@@ -44,7 +44,7 @@ type SessionChange<Input> = {
   readonly onDone?: (input: Input) => void;
 };
 
-function useSessionChange<Input>({
+export function useSessionChange<Input>({
   sessionId,
   mutationKey,
   mutationFn,

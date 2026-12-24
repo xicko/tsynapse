@@ -7,12 +7,14 @@ type ModelChoiceProps = {
   readonly models: NonNullable<AgentProvider['models']>;
   readonly model: string;
   readonly onChange: (model: string) => void;
+  readonly canBeDefault?: boolean;
 };
 
 const standard = { value: '', label: 'Default' };
 
-export function ModelChoice({ models, model, onChange }: ModelChoiceProps) {
-  const known = [standard, ...models.map(({ id, name }) => ({ value: id, label: name }))];
+export function ModelChoice({ models, model, onChange, canBeDefault = true }: ModelChoiceProps) {
+  const named = models.map(({ id, name }) => ({ value: id, label: name }));
+  const known = canBeDefault ? [standard, ...named] : named;
   const [typed, setTyped] = useState(known.some(({ value }) => value === model) ? '' : model);
   const hasChoices = models.length > 0;
   const choose = (chosen: string) => {

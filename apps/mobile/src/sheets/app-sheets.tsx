@@ -21,6 +21,8 @@ import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
+import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
+import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
@@ -53,6 +55,8 @@ export const sheets = {
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'remote-device-sheet': RemoteDeviceSheet,
+  'session-room-sheet': SessionRoomSheet,
+  'session-settings-sheet': SessionSettingsSheet,
   'shortcuts-sheet': ShortcutsSheet,
   'tab-order-sheet': TabOrderSheet,
   'terminal-folder-sheet': TerminalFolderSheet,

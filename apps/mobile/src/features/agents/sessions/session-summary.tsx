@@ -11,6 +11,7 @@ import { useNow } from '@/time/use-now';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
 import { SessionState, stateLabel } from '../session-state';
+import { effortName } from '../steering/settings';
 import { useDeviceName } from '../use-computers';
 
 import { EndAgent } from './end-agent';
@@ -26,7 +27,8 @@ type SessionSummaryProps = {
 function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
   const device = useDeviceName(session.createdBy);
   const now = useNow();
-  const agent = [providerName(session.provider), session.model].filter(Boolean).join(', ');
+  const effort = session.effort && `${effortName(session.effort)} effort`;
+  const agent = [providerName(session.provider), session.model, effort].filter(Boolean).join(', ');
   return (
     <YStack px="$4" pb="$3">
       <Facts>
