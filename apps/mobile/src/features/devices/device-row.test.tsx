@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 
 import { useThemeStore } from '@/theme/theme-store';
@@ -40,4 +41,17 @@ describe.each(['light', 'dark'] as const)('on the %s theme', (theme) => {
     );
     expect(texts.filter(({ contrast }) => contrast < readable)).toEqual([]);
   });
+});
+
+test.each([
+  ['sleep', 'leaving', 'Going to sleep…'],
+  ['shut-down', 'leaving', 'Shutting down…'],
+  ['restart', 'gone', 'Restarting…'],
+  ['sleep', 'gone', /^Asleep since \d/],
+  ['shut-down', 'gone', /^Off since \d/],
+] as const)('a computer after %s that is %s says so', (action, state, text) => {
+  const powerChange = { action, state, forced: false, startedAt: measuredAt };
+  const device = createDevice({ os: 'windows', online: state === 'leaving', powerChange });
+  renderWithHub(hub, <DeviceRow device={device} usualOwner={undefined} now={now} />);
+  expect(screen.getByText(text)).toBeOnTheScreen();
 });

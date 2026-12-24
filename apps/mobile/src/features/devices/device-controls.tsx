@@ -5,12 +5,14 @@ import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { openShell } from '@/features/remote/open-shell';
 
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { PowerSection } from './power/power-section';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { WakeButton } from './wake-button';
 
@@ -43,12 +45,14 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
   );
 }
 
-function ComputerControls({ device, leave = stay }: ControlsProps) {
+type ComputerProps = ControlsProps & { readonly hasPower: boolean };
+
+function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
   const macAddress = macAddressOf(device);
   const remoteDesktop = remoteDesktopOf(device);
   return (
     <>
-      {macAddress && !device.current ? <WakeButton device={device} /> : null}
+      {macAddress && !device.current && !hasPower ? <WakeButton device={device} /> : null}
       {remoteDesktop ? (
         <Row
           title="Open Remote Desktop"
@@ -69,8 +73,11 @@ function ComputerControls({ device, leave = stay }: ControlsProps) {
 
 export function DeviceControls({ device, leave }: ControlsProps) {
   const address = mainAddress(device);
+  const node = useNodes().data?.find(({ id }) => id === device.id);
+  const hasPower = isComputer(device) && (node !== undefined || device.power !== undefined);
   return (
     <YStack gap="$3">
+      {hasPower ? <PowerSection device={device} node={node} /> : null}
       <Group>
         {leave ? (
           <Row
@@ -95,7 +102,9 @@ export function DeviceControls({ device, leave }: ControlsProps) {
           }
         />
         {isAndroid(device) ? <AndroidControls device={device} leave={leave} /> : null}
-        {isComputer(device) ? <ComputerControls device={device} leave={leave} /> : null}
+        {isComputer(device) ? (
+          <ComputerControls device={device} leave={leave} hasPower={hasPower} />
+        ) : null}
       </Group>
       <ConfigSwitches device={device} />
     </YStack>

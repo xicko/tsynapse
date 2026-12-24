@@ -4,6 +4,7 @@ import { SquareTerminal } from '@tamagui/lucide-icons';
 import { kindOf, mainAddress, systemOf } from '@/features/devices/device-facts';
 import { pictures } from '@/features/devices/device-mark';
 import { useDevices } from '@/features/devices/devices-queries';
+import { useChangePower } from '@/features/devices/power/use-power';
 import { deviceMenu, openDevice } from '@/features/devices/use-device-menu';
 import { useWaker } from '@/features/devices/use-wake';
 import { useRecipients } from '@/features/files/use-recipients';
@@ -23,9 +24,15 @@ const sentences: Readonly<Record<string, string>> = {
   shell: 'Phone control of',
   screen: 'Open the screen of',
   wake: 'Wake',
+  sleep: 'Sleep',
+  'shut-down': 'Shut down',
+  restart: 'Restart',
+  lock: 'Lock',
   'copy-ip': 'Copy the IP of',
   rename: 'Rename',
 };
+
+const staysHere = new Set(['wake', 'sleep', 'shut-down', 'restart', 'lock', 'copy-ip']);
 
 function deviceEntry(device: Device): Entry {
   return {
@@ -42,12 +49,14 @@ function deviceEntry(device: Device): Entry {
 export function useDeviceEntries(): Part {
   const { data = [], isPending, isError } = useDevices();
   const { wake, isWaking } = useWaker();
+  const changePower = useChangePower();
   const targets = useRecipients();
   const actionsOf = (device: Device) =>
     deviceMenu(device, {
       wake: () => wake(device),
       waking: isWaking(device),
       takesFiles: targets.some(({ id }) => id === device.id),
+      changePower,
     }).flatMap(({ name, icon, blocked, run }): readonly Entry[] => {
       const sentence = sentences[name];
       if (!sentence || !icon) return [];
@@ -59,7 +68,7 @@ export function useDeviceEntries(): Part {
           words: name,
           icon,
           blocked,
-          staysHere: name === 'wake' || name === 'copy-ip',
+          staysHere: staysHere.has(name),
           run,
         },
       ];

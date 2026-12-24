@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 export type InstallCommands = components['schemas']['Commands'];
 export type ComputerSystem = 'unix' | 'windows';
 
-const withShell = '--capabilities battery,wake,adb,terminal';
+const withShell = '--capabilities battery,wake,adb,power,terminal';
 
 export function systemOfThisBrowser(): ComputerSystem {
   const isWindows = Platform.OS === 'web' && navigator.userAgent.includes('Windows');

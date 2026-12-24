@@ -22,6 +22,9 @@ import { openOnTab } from '@/navigation/places';
 
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { possiblePower } from './power/power-menu';
+import { isRestarting } from './power/power-view';
+import { useChangePower, type ChangePower } from './power/use-power';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { useWake } from './use-wake';
 
@@ -34,8 +37,9 @@ export function showControls({ id }: Pick<Device, 'id'>): void {
   void SheetManager.show('device-control-sheet', { payload: { deviceId: id } });
 }
 
-function whyNotWaked({ current, online }: Device, waking: boolean): string | undefined {
-  if (current || online) return 'It is on';
+function whyNotWaked(device: Device, waking: boolean): string | undefined {
+  if (device.current || device.online) return 'It is on';
+  if (isRestarting(device)) return 'It restarts now';
   return waking ? 'It is waking' : undefined;
 }
 
@@ -43,11 +47,12 @@ type Abilities = {
   readonly wake: () => void;
   readonly waking: boolean;
   readonly takesFiles: boolean;
+  readonly changePower: ChangePower;
 };
 
 export function deviceMenu(
   device: Device,
-  { wake, waking, takesFiles }: Abilities,
+  { wake, waking, takesFiles, changePower }: Abilities,
 ): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
@@ -68,7 +73,9 @@ export function deviceMenu(
     const run = () => void openRemoteDesktop(remoteDesktop);
     items.push({ name: 'screen', label: 'Open screen', icon: ScreenShare, blocked: offline, run });
   }
-  if (isComputer(device) && macAddressOf(device)) {
+  if (online && device.power) {
+    items.push(...possiblePower(device, changePower));
+  } else if (isComputer(device) && macAddressOf(device)) {
     const blocked = whyNotWaked(device, waking);
     items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
   }
@@ -93,5 +100,5 @@ export function deviceMenu(
 
 export function useDeviceMenu(device: Device): readonly MenuItem[] {
   const takesFiles = useRecipients().some(({ id }) => id === device.id);
-  return deviceMenu(device, { ...useWake(device), takesFiles });
+  return deviceMenu(device, { ...useWake(device), takesFiles, changePower: useChangePower() });
 }

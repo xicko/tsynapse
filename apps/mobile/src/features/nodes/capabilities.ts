@@ -3,6 +3,7 @@ import type { Node, WithheldCapability } from '@tsynapse/api';
 const capabilityNames: Readonly<Record<string, string>> = {
   battery: 'battery level',
   wake: 'waking devices',
+  power: 'sleep and shutdown',
   adb: 'phone control over adb',
   terminal: 'shell',
   agent: 'agents',

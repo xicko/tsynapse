@@ -7,6 +7,7 @@ import { openShell } from '@/features/remote/open-shell';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { isRestarting } from './power/power-view';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { showControls } from './use-device-menu';
 import { useWake } from './use-wake';
@@ -23,8 +24,9 @@ function IconButton({ label, ...rest }: IconButtonProps) {
 
 function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
-  const label = `${waking ? 'Waking' : 'Wake'} ${device.displayName}`;
-  return <IconButton label={label} icon={Power} busy={waking} onPress={wake} />;
+  const restarting = isRestarting(device);
+  const label = `${restarting ? 'Restarting' : waking ? 'Waking' : 'Wake'} ${device.displayName}`;
+  return <IconButton label={label} icon={Power} busy={waking || restarting} onPress={wake} />;
 }
 
 export function UsualAction({ device }: DeviceProps) {

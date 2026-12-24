@@ -46,3 +46,31 @@ test('a computer that sleeps can be waked, and one that is on says so', () => {
   expect(menuOf(computer)).toMatchObject({ Wake: 'It is on', 'Open screen': 'possible' });
   expect(menuOf({ os: 'windows' })).not.toHaveProperty('Wake');
 });
+
+test('a computer that is on and offers it can sleep instead of being waked', () => {
+  const power = {
+    actions: ['sleep', 'lock'],
+    missing: [],
+    forces: false,
+    wakeUp: 'likely',
+  } as const;
+  const computer = { os: 'windows', config: withMac, power };
+  const menu = menuOf(computer);
+  expect(menu).toMatchObject({ Sleep: 'possible', Lock: 'possible' });
+  expect(menu).not.toHaveProperty('Wake');
+  expect(menu).not.toHaveProperty('Shut down');
+  const powerChange = {
+    action: 'restart',
+    forced: false,
+    startedAt: '2026-01-02T03:04:05Z',
+  } as const;
+  expect(
+    menuOf({ ...computer, powerChange: { ...powerChange, state: 'leaving' } }),
+  ).not.toHaveProperty('Sleep');
+  const gone = {
+    ...computer,
+    online: false,
+    powerChange: { ...powerChange, state: 'gone' },
+  } as const;
+  expect(menuOf(gone)).toMatchObject({ Wake: 'It restarts now' });
+});

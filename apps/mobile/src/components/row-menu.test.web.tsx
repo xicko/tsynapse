@@ -1,4 +1,4 @@
-import { MenuHost, Row, type MenuItem } from '@tsynapse/ui';
+import { MenuHost, Row, showMenu, type MenuItem } from '@tsynapse/ui';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
@@ -40,6 +40,7 @@ beforeEach(async () => {
     <>
       <Row title="laptop" actions={actions} onPress={() => calls.push('press')} />
       <Row title="plain" onPress={() => undefined} />
+      <Row title="opens" onPress={(event) => showMenu('opens', actions, event)} />
       <input aria-label="field" />
       <MenuHost />
     </>,
@@ -123,4 +124,13 @@ test.each(['Delete', 'Backspace'])('%s on a row does what its menu calls Delete'
   document.querySelector<HTMLElement>('input')?.focus();
   await press(key);
   expect(calls).toEqual(['delete']);
+});
+
+test('a row can open its menu with a click, and gets the focus back', async () => {
+  const opener = document.querySelector<HTMLElement>('button[aria-label="opens"]');
+  await doing(() => opener?.click());
+  expect(entries().map(({ textContent }) => textContent)).toContain('Copy IP');
+  await press('Escape');
+  expect(menu()).toBeNull();
+  expect(document.activeElement).toBe(opener);
 });

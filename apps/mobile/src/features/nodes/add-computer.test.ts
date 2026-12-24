@@ -9,9 +9,9 @@ test('the usual command is the one of the hub', () => {
 
 test('offering the shell names all capabilities where the script reads them', () => {
   expect(commandFor(commands, 'unix', true)).toBe(
-    'check && fetch | sh -s -- --capabilities battery,wake,adb,terminal',
+    'check && fetch | sh -s -- --capabilities battery,wake,adb,power,terminal',
   );
   expect(commandFor(commands, 'windows', true)).toBe(
-    "check { run ('address'))) --capabilities battery,wake,adb,terminal }",
+    "check { run ('address'))) --capabilities battery,wake,adb,power,terminal }",
   );
 });

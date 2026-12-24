@@ -32,7 +32,7 @@ test('adds the shell to the command only when it is chosen', async () => {
   hub.answer('get', '/install-commands', commands);
   await open();
   fireEvent.press(await screen.findByRole('switch', { name: /Offer its shell/ }));
-  expect(screen.getByText(/--capabilities battery,wake,adb,terminal$/)).toBeOnTheScreen();
+  expect(screen.getByText(/--capabilities battery,wake,adb,power,terminal$/)).toBeOnTheScreen();
 });
 
 test('says why the hub has no command', async () => {

@@ -10,6 +10,7 @@ import { UsualAction } from './device-actions';
 import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
+import { powerStateOf } from './power/power-view';
 import { openDevice, showControls, useDeviceMenu } from './use-device-menu';
 
 type DeviceRowProps = {
@@ -25,7 +26,8 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
   const about = said?.model
     ? [said.model, systemOf(device)]
     : [systemOf(device), mainAddress(device)];
-  const facts = online ? about : [seen];
+  const powerState = powerStateOf(device);
+  const facts = powerState ? [powerState] : online ? about : [seen];
   if (usualOwner !== undefined && ownerOf(device) !== usualOwner) facts.push(ownerOf(device));
   const hasNoBattery = said?.kind === 'desktop' || said?.kind === 'server';
   if (!config.batterySyncEnabled && !hasNoBattery) facts.push('Battery sync off');

@@ -64,6 +64,26 @@ test.each([
   expect(await labelsFor(typed)).toEqual(expect.arrayContaining(labels));
 });
 
+test('a computer that is on can be put to sleep from anywhere', async () => {
+  const power = {
+    actions: ['sleep', 'lock'],
+    missing: [],
+    forces: false,
+    wakeUp: 'likely',
+  } as const;
+  hub.answer('get', '/devices', () => ({ items: [{ ...sleeping, online: true, power }] }));
+  hub.respond('post', '/devices/{deviceId}/power', () => new Response(null, { status: 202 }));
+  const { groups } = await entriesFor('office');
+  const entries = groups.flatMap((group) => group.entries);
+  expect(entries.map(({ label }) => label)).toEqual(
+    expect.arrayContaining(['Sleep office-pc', 'Lock office-pc']),
+  );
+  const sleep = entries.find(({ label }) => label === 'Sleep office-pc');
+  expect(sleep?.staysHere).toBe(true);
+  act(() => sleep?.run());
+  await waitFor(() => expect(hub.countOf('post', '/devices/{deviceId}/power')).toBe(1));
+});
+
 test('wakes and runs from anywhere, and says why a terminal cannot open', async () => {
   hub.answer('post', '/devices/{deviceId}/wake', () => undefined as never);
   hub.answer('post', '/jobs/{jobId}/runs', () => undefined as never);
