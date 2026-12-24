@@ -146,7 +146,7 @@ The same rule holds for the app on a phone and on a desktop: the hub hands out f
 
 - **Three keys**, one for each kind, are made on the computer that builds the first release and stay in `~/.tsynapse-release`, readable only by their owner. `pnpm release` never prints them or the password of the Android key.
 - **The Android app** takes a file only when the hub names a higher `versionCode`. Before the install it checks the size, the SHA-256, the name of the package and that the certificate is its own. Android then checks the certificate again and refuses an older version.
-- **The buttons in the notification about an update** go to a receiver that no other app can reach. They carry no address and no version: the app installs what it has checked, or waits a day.
+- **The buttons in the notification about an update** go to a receiver that no other app can reach. They name only the version that the question was about, never an address or a file: the app looks at the hub again and checks the file as always, or waits a day.
 - **A test build follows nobody.** It is signed with the debug key of Android, which is public, so everybody could sign an app for it. A release refuses to contain such an app.
 - **The app may install apps** only after the owner allowed it in the settings of Android, or [with root](#root-on-android). It uses that for its own package alone, and names it in the request.
 - **The desktop app** checks the signature with the key that was built into it. The signature also holds the version, so a hub cannot offer an old app under a new number. The file always comes from the address of the hub, whatever the answer names.
