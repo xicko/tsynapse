@@ -25,8 +25,11 @@ type fakeTailnet struct {
 	err     error
 }
 
-func (f fakeTailnet) HasAddress(_ context.Context, address netip.Addr) (bool, error) {
-	return address.String() == f.own, f.err
+func (f fakeTailnet) Addresses(context.Context) ([]netip.Addr, error) {
+	if f.own == "" {
+		return nil, f.err
+	}
+	return []netip.Addr{netip.MustParseAddr(f.own)}, f.err
 }
 
 func (f fakeTailnet) Resolve(_ context.Context, remoteAddress string) (identity.Caller, error) {

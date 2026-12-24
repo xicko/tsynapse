@@ -72,12 +72,17 @@ func (t Tailscale) Resolve(ctx context.Context, remoteAddress string) (Caller, e
 	return caller, nil
 }
 
-func (t Tailscale) HasAddress(ctx context.Context, address netip.Addr) (bool, error) {
+func (t Tailscale) Addresses(ctx context.Context) ([]netip.Addr, error) {
 	status, err := t.client.StatusWithoutPeers(ctx)
 	if err != nil {
-		return false, fmt.Errorf("ask tailscale for the addresses of this computer: %w", err)
+		return nil, fmt.Errorf("ask tailscale for the addresses of this computer: %w", err)
 	}
-	return slices.Contains(status.TailscaleIPs, address), nil
+	return status.TailscaleIPs, nil
+}
+
+func (t Tailscale) HasAddress(ctx context.Context, address netip.Addr) (bool, error) {
+	own, err := t.Addresses(ctx)
+	return slices.Contains(own, address), err
 }
 
 func (t Tailscale) Standing(ctx context.Context) (string, error) {

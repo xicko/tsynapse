@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/coder/websocket"
@@ -24,7 +25,7 @@ const (
 
 type tailnet interface {
 	Resolve(ctx context.Context, remoteAddress string) (identity.Caller, error)
-	HasAddress(ctx context.Context, address netip.Addr) (bool, error)
+	Addresses(ctx context.Context) ([]netip.Addr, error)
 }
 
 var errAnotherDevice = errors.New("another computer answers at the address of the hub")
@@ -45,7 +46,7 @@ func newDialer(settings config.Node, address string, tailnet tailnet) dialer {
 		device:  settings.HubDevice,
 		folder:  settings.StateDir,
 		tailnet: tailnet,
-		open:    (&net.Dialer{Timeout: dialTimeout}).DialContext,
+		open:    besideOtherVPNs(tailnet),
 	}
 }
 
@@ -120,11 +121,11 @@ func (d dialer) deviceAt(ctx context.Context, here, there net.Addr) (string, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, dialTimeout)
 	defer cancel()
-	through, err := d.tailnet.HasAddress(ctx, near.Addr().Unmap())
+	own, err := d.tailnet.Addresses(ctx)
 	if err != nil {
 		return "", err
 	}
-	if !through {
+	if !slices.Contains(own, near.Addr().Unmap()) {
 		return "", fmt.Errorf("%s is not reached through Tailscale, is it connected?", far.Addr())
 	}
 	hub, err := d.tailnet.Resolve(ctx, there.String())
