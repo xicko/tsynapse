@@ -35,6 +35,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'node.updated':
       return [
         nodeKeys.list,
+        deviceKeys.list,
+        deviceKeys.details,
         remoteKeys.connections,
         agentKeys.providers,
         terminalKeys.list,
