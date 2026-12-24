@@ -1,11 +1,9 @@
 package terminals
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/coder/websocket"
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/httperror"
@@ -14,12 +12,12 @@ import (
 func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 	joined, err := s.join(request)
 	if err != nil {
-		writeProblem(response, err)
+		httperror.Report(response, err)
 		return
 	}
 	arriving, err := arrivalOf(request)
 	if err != nil {
-		writeProblem(response, err)
+		httperror.Report(response, err)
 		return
 	}
 	if !s.arrive() {
@@ -60,12 +58,4 @@ func (s *Service) show(request *http.Request, joined *session, arriving *viewer)
 	}
 	joined.detach(arriving, s.dependencies.Now())
 	joined.tellWhetherWatched()
-}
-
-func writeProblem(response http.ResponseWriter, err error) {
-	var problem huma.StatusError
-	if !errors.As(err, &problem) {
-		problem = huma.Error500InternalServerError("something went wrong")
-	}
-	httperror.Write(response, problem.GetStatus(), problem.Error())
 }
