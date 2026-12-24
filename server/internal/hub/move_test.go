@@ -23,6 +23,7 @@ func TestANewServerGoesOnFromTheCopyOnAnotherComputer(t *testing.T) {
 	coretest.WantStatus(t, old.send(t, owner, http.MethodPut, "/nodes/"+desk.DeviceID+"/trust/"+string(backuplink.Capability), ""), http.StatusNoContent)
 	content := movie()
 	id := old.keepFile(t, content)
+	shot, picture := old.keepPicture(t)
 	coretest.WantStatus(t, old.send(t, owner, http.MethodPost, "/notes", `{"body":"remember the milk"}`), http.StatusCreated)
 	if _, err := old.pool.Exec(t.Context(), "UPDATE hub_identity SET signing_seed = sha256('a key')"); err != nil {
 		t.Fatal(err)
@@ -60,6 +61,9 @@ func TestANewServerGoesOnFromTheCopyOnAnotherComputer(t *testing.T) {
 	phone := computer{tailnet: moved.tailnet, caller: owner}
 	if stored := phone.ask(t, http.MethodGet, "/files/"+id+"/content", "", nil); !bytes.Equal(stored.body, content) {
 		t.Fatalf("the file has %d bytes, %d", len(stored.body), stored.status)
+	}
+	if shown := phone.ask(t, http.MethodGet, "/agent-attachments/"+shot+"/content", "", nil); !bytes.Equal(shown.body, picture) {
+		t.Fatalf("the picture has %d bytes, %d", len(shown.body), shown.status)
 	}
 	if listed := phone.ask(t, http.MethodGet, "/notes", "", nil); !bytes.Contains(listed.body, []byte("remember the milk")) {
 		t.Fatalf("the notes are %s", listed.body)

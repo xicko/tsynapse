@@ -109,9 +109,9 @@ func (l *loader) finish(ctx context.Context, queries *store.Queries) error {
 		return nil
 	}
 	if len(l.summary.Lost) > 0 && !l.options.WithoutMissing {
-		names, err := queries.ListNames(ctx, l.summary.Lost)
+		names, err := listNames(ctx, queries, l.described.Tables, l.summary.Lost)
 		if err != nil {
-			return fmt.Errorf("name the missing files: %w", err)
+			return err
 		}
 		return &MissingError{Names: names, Count: len(l.summary.Lost)}
 	}

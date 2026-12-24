@@ -152,10 +152,13 @@ func (s *snapshot) describe(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read the file store id: %w", err)
 	}
-	if s.contents, err = queries.ListContents(ctx); err != nil {
-		return fmt.Errorf("list the files: %w", err)
-	}
 	tables, err := tablesInOrder(ctx, queries)
+	if err != nil {
+		return err
+	}
+	if s.contents, err = listContents(ctx, queries, tables); err != nil {
+		return err
+	}
 	s.described = manifest{
 		Format:      formatVersion,
 		Version:     s.summary.Version,
@@ -165,7 +168,7 @@ func (s *snapshot) describe(ctx context.Context) error {
 		Tables:      tables,
 		Unsaved:     s.summary.Unsaved,
 	}
-	return err
+	return nil
 }
 
 func saveTable(ctx context.Context, from pgx.Tx, archive *archiveWriter, saved table) (int64, error) {

@@ -37,6 +37,66 @@ func (q *Queries) GetFileStoreID(ctx context.Context) (uuid.UUID, error) {
 	return id, err
 }
 
+const listAttachmentNames = `-- name: ListAttachmentNames :many
+SELECT name FROM agent_attachments WHERE id = ANY($1::uuid[]) ORDER BY name
+`
+
+func (q *Queries) ListAttachmentNames(ctx context.Context, ids []uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAttachmentNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAttachments = `-- name: ListAttachments :many
+SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed FROM agent_attachments ORDER BY id
+`
+
+type ListAttachmentsRow struct {
+	ID            uuid.UUID
+	ReceivedBytes int64
+	Sha256        []byte
+	Completed     bool
+}
+
+func (q *Queries) ListAttachments(ctx context.Context) ([]ListAttachmentsRow, error) {
+	rows, err := q.db.Query(ctx, listAttachments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAttachmentsRow{}
+	for rows.Next() {
+		var i ListAttachmentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.Completed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listColumns = `-- name: ListColumns :many
 SELECT class.relname::text AS table_name, attribute.attname::text AS column_name
 FROM pg_catalog.pg_class class

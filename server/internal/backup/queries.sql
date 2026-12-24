@@ -29,11 +29,17 @@ WHERE activity.datname = current_database()
 -- name: ListContents :many
 SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed FROM files ORDER BY id;
 
+-- name: ListAttachments :many
+SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed FROM agent_attachments ORDER BY id;
+
 -- name: ListUnfinished :many
 SELECT id FROM files WHERE completed_at IS NULL ORDER BY id;
 
 -- name: ListNames :many
 SELECT name FROM files WHERE id = ANY(sqlc.arg('ids')::uuid[]) ORDER BY name;
+
+-- name: ListAttachmentNames :many
+SELECT name FROM agent_attachments WHERE id = ANY(sqlc.arg('ids')::uuid[]) ORDER BY name;
 
 -- name: MeasureDatabase :one
 SELECT pg_database_size(current_database())::bigint;
