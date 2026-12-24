@@ -27,7 +27,7 @@ func TestTheCommandsAreThoseOfTheHubScript(t *testing.T) {
 	if err := json.Unmarshal(answer.Body.Bytes(), &commands); err != nil || answer.Code != http.StatusOK {
 		t.Fatalf("%d %s, %v", answer.Code, answer.Body, err)
 	}
-	if want := inScript(`(?m)^  (tailscale .*\| sh)$`); commands.Unix != want {
+	if want := inScript(`(?m)^  (PATH=.*\| sh)$`); commands.Unix != want {
 		t.Errorf("the hub says\n%s\nand hub.sh\n%s", commands.Unix, want)
 	}
 	if want := inScript(`(?m)^  (tailscale .*\})$`); commands.Windows != want {
