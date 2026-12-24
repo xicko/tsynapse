@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 const viewport = { width: 1440, height: 700 };
 const patience = 5_000;
+const quiet = 500;
 const list = '[data-testid="feed-list"]';
 const bar = '[data-scrollbar="y"]:not([data-leaves])';
 
@@ -16,14 +17,27 @@ async function settlesAt(thumb, place, message) {
   assert.fail(`${message}, but it is ${Math.round(distance)} px away`);
 }
 
+async function hasFullHeight(page) {
+  await page.waitForFunction(
+    ([wanted, wait]) => {
+      const node = document.querySelector(wanted);
+      const { fullHeight, since } = node.dataset;
+      if (fullHeight !== String(node.scrollHeight)) {
+        node.dataset.fullHeight = node.scrollHeight;
+        node.dataset.since = performance.now();
+        return false;
+      }
+      return node.scrollHeight > 2 * node.clientHeight && performance.now() - since > wait;
+    },
+    [list, quiet],
+  );
+}
+
 async function openList(browser, origin, path, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
   await page.goto(`${origin}${path}`);
   await page.locator(list).waitFor();
-  await page.waitForFunction((wanted) => {
-    const node = document.querySelector(wanted);
-    return node.scrollHeight > 2 * node.clientHeight;
-  }, list);
+  await hasFullHeight(page);
   const { x, y, width, height } = await page.locator(list).boundingBox();
   return {
     page,
