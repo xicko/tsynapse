@@ -17,9 +17,9 @@ const (
 )
 
 var (
-	errNoTurn    = errors.New("the agent has no turn that could be stopped")
-	errStopping  = errors.New("the hub is stopping")
-	errOlderNode = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which can only end the whole agent. Update it.")
+	errNoTurn          = errors.New("the agent has no turn that could be stopped")
+	errStopping        = errors.New("the hub is stopping")
+	errCannotInterrupt = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which can only end the whole agent. Update it.")
 )
 
 func (s *Service) interruptSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
@@ -52,7 +52,7 @@ func (s *Service) interrupt(ctx context.Context, sessionID uuid.UUID) error {
 	err = s.call(context.WithoutCancel(ctx), sendTimeout, session.NodeID, nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: sessionID.String(), Run: session.Run}, nil)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return errOlderNode
+		return errCannotInterrupt
 	case nodelink.HasCode(err, nodelink.CodeNotFound):
 		return errNoTurn
 	default:

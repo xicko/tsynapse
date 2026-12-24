@@ -1,5 +1,7 @@
 import type { AgentEvent } from '@tsynapse/api';
 
+import type { LiveState, ShownBlock } from '../live/live-blocks';
+import { waitingMessages, type StoredPlaces } from '../live/stored-places';
 import { answerParts, type AnswerPart } from '../text/answer-parts';
 
 import type { Entry } from './steps/step';
@@ -12,7 +14,16 @@ export type StepsRow = {
   readonly isLast: boolean;
 };
 
-export type TimelineRow =
+type LiveRow = {
+  readonly kind: 'live';
+  readonly key: string;
+  readonly id: string;
+  readonly events: readonly AgentEvent[];
+  readonly event?: AgentEvent;
+  readonly block?: ShownBlock;
+};
+
+export type StoredRow =
   | { readonly kind: 'news'; readonly key: 'news'; readonly events: readonly [] }
   | { readonly kind: 'event'; readonly key: string; readonly events: readonly [AgentEvent] }
   | {
@@ -22,6 +33,10 @@ export type TimelineRow =
       readonly part: AnswerPart;
     }
   | StepsRow;
+
+export type TimelineRow = StoredRow | LiveRow;
+
+type Written = { readonly state: LiveState; readonly places: StoredPlaces };
 
 type OpenStep = {
   started: AgentEvent | undefined;
@@ -43,6 +58,7 @@ type BuiltRow = Exclude<TimelineRow, StepsRow> | OpenRow;
 export type TimelineOptions = {
   readonly newsAfter?: number | undefined;
   readonly pageStarts?: readonly number[];
+  readonly live?: Written;
 };
 
 const news = { kind: 'news', key: 'news', events: [] } as const;
@@ -61,6 +77,10 @@ function bySequence(first: AgentEvent, second: AgentEvent): number {
   return first.sequence - second.sequence;
 }
 
+function liveRow(id: string) {
+  return { kind: 'live', key: `live:${id}`, id, events: [] } as const;
+}
+
 class RowBuilder {
   private readonly rows: BuiltRow[] = [];
   private readonly starts: number[];
@@ -69,9 +89,11 @@ class RowBuilder {
   private readonly answers = new Map<string, number>();
   private pageStart: number | undefined;
   private newsAfter: number | undefined;
+  private readonly live: Written | undefined;
 
-  constructor({ newsAfter, pageStarts = [] }: TimelineOptions) {
+  constructor({ newsAfter, pageStarts = [], live }: TimelineOptions) {
     this.newsAfter = newsAfter;
+    this.live = live;
     this.starts = [...pageStarts].sort((first, second) => second - first);
   }
 
@@ -83,6 +105,9 @@ class RowBuilder {
   }
 
   finish(): readonly TimelineRow[] {
+    for (const block of this.live ? waitingMessages(this.live) : []) {
+      this.rows.push({ ...liveRow(block.id), block });
+    }
     const last = this.rows.length - 1;
     return this.rows.map((row, index) =>
       row.kind === 'steps'
@@ -190,6 +215,11 @@ class RowBuilder {
     if (event.kind !== 'message') {
       this.rows.push({ kind: 'event', key, events: [event] });
       if (endsTurn(event)) this.endTurn();
+      return;
+    }
+    const id = this.live?.places.get(event.sequence);
+    if (id !== undefined) {
+      this.rows.push({ ...liveRow(id), events: [event], event });
       return;
     }
     for (const [index, part] of answerParts(event).entries()) {

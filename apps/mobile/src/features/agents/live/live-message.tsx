@@ -4,9 +4,9 @@ import { memo, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { gap } from '../sessions/timeline-list-props';
+import { AnswerText } from '../text/answer-text';
 
 import { isLeaving, type LiveBlocks, type ShownBlock } from './live-blocks';
-import { LiveText } from './live-text';
 import { useLiveText } from './use-live-text';
 import { useRevealed } from './use-revealed';
 
@@ -28,8 +28,8 @@ export const LiveMessage = memo(function LiveMessage({ live, id, block, event }:
 
   return (
     <Reveal open={!leaves} appears={appears} follows>
-      <View style={{ paddingTop: gap }}>
-        <LiveText live={!event || isBehind}>{shown.trimEnd()}</LiveText>
+      <View style={{ paddingTop: gap }} aria-busy={!event || isBehind}>
+        <AnswerText live={!event || isBehind}>{shown.trimEnd()}</AnswerText>
       </View>
     </Reveal>
   );

@@ -43,6 +43,7 @@ type Executor struct {
 	locate         func(ctx context.Context, name string) (string, error)
 	timing         timing
 	hub            *hubLink
+	live           *liveBoards
 	settings       config.Node
 	fetch          fetcher
 	attachments    *attachments
@@ -219,11 +220,13 @@ func (e *Executor) tell() {
 
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodAgentList:    e.list,
-		nodelink.MethodAgentFolders: e.folders,
-		nodelink.MethodAgentStart:   e.start,
-		nodelink.MethodAgentSend:    e.send,
-		nodelink.MethodAgentStop:    e.stop,
+		nodelink.MethodAgentList:      e.list,
+		nodelink.MethodAgentFolders:   e.folders,
+		nodelink.MethodAgentStart:     e.start,
+		nodelink.MethodAgentSend:      e.send,
+		nodelink.MethodAgentStop:      e.stop,
+		nodelink.MethodAgentWatch:     e.watch,
+		nodelink.MethodAgentInterrupt: e.interrupt,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,

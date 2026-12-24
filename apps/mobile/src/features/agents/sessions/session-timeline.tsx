@@ -11,7 +11,6 @@ import { useNow } from '@/time/use-now';
 
 import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
-import { withLiveRows, type LiveRow } from '../live/live-rows';
 import { useLive } from '../live/use-live';
 import { useSeenStore } from '../overview/seen-store';
 import { AnswerPartText } from '../text/answer-text';
@@ -20,7 +19,8 @@ import { EventRow } from './event-row';
 import { StepsRowView } from './steps/steps-row';
 import { useTimeline, type EarlierEvents, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
-import { timelineRows, type TimelineRow } from './timeline-rows';
+import { gap } from './timeline-list-props';
+import { timelineRows, type StoredRow, type TimelineRow } from './timeline-rows';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 
@@ -71,7 +71,11 @@ function NewsLine() {
   );
 }
 
-type RowViewProps = SessionTimelineProps & { readonly row: TimelineRow; readonly now: number };
+type RowViewProps = {
+  readonly session: AgentSession;
+  readonly row: StoredRow;
+  readonly now: number;
+};
 
 function RowView({ session, row, now }: RowViewProps) {
   switch (row.kind) {
@@ -117,9 +121,10 @@ function latestLabel(unseen: number, full: boolean): string {
   return full ? `${unseen}+ new` : `${unseen} new`;
 }
 
-function Output({ session, timeline, end }: OutputProps) {
+function Output({ session, standsStill, timeline, end }: OutputProps) {
   const { events, pageStarts, earlier, caughtUp, full } = timeline;
-  const { list, following, moved, resized, jumpToEnd } = end;
+  const live = useLive(session, events);
+  const { list, following, moved, held, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);
   const newsAfter = useNewsLine(session.id, newest, caughtUp);
@@ -128,21 +133,14 @@ function Output({ session, timeline, end }: OutputProps) {
   const looked = useLooking(session.id, newest, visible && focused && following);
   const unseen = Math.max(0, newest - looked);
 
-  const renderRow = (row: TimelineRow) => {
-    if (row !== 'news' && 'live' in row) {
-      const { live: id, block, event } = row;
-      return <LiveMessage live={live.blocks} id={id} block={block} event={event} />;
-    }
-    return (
+  const renderRow = (row: TimelineRow) =>
+    row.kind === 'live' ? (
+      <LiveMessage live={live.blocks} id={row.id} block={row.block} event={row.event} />
+    ) : (
       <View pt={gap}>
-        {row === 'news' ? (
-          <NewsLine />
-        ) : (
-          <EventRow id={`${session.id}:${row.sequence}`} event={row} now={now} />
-        )}
+        <RowView session={session} row={row} now={now} />
       </View>
     );
-  };
 
   const onMoved = (place: ScrollPlace) => {
     const movedUp = moved(place);
@@ -155,9 +153,9 @@ function Output({ session, timeline, end }: OutputProps) {
     <View flex={1}>
       <TimelineList<TimelineRow>
         ref={list}
-        rows={timelineRows(events, { newsAfter, pageStarts })}
+        rows={timelineRows(events, { newsAfter, pageStarts, live })}
         keyOf={keyOf}
-        renderRow={(row) => <RowView session={session} row={row} now={now} />}
+        renderRow={renderRow}
         header={<EarlierHeader {...earlier} />}
         footer={<Activity state={session.state} standsStill={standsStill} live={live} />}
         onMoved={onMoved}

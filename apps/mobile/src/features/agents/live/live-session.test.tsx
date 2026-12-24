@@ -6,14 +6,13 @@ import { AppState } from 'react-native';
 import { installFakeAppState } from '@/testing/fake-app-state';
 
 import { sessionHref } from '../agent-routes';
+import * as timelineRows from '../sessions/timeline-rows';
 import { installFakeAgents } from '../testing/fake-agents';
 import { liveSocket, liveSockets, sendLive } from '../testing/fake-live';
 
-import * as liveRows from './live-rows';
-
 const agents = installFakeAgents();
 const appState = installFakeAppState();
-let drawnRows: jest.SpiedFunction<typeof liveRows.withLiveRows>;
+let drawnRows: jest.SpiedFunction<typeof timelineRows.timelineRows>;
 
 const answer = 'The checkout test fails because the cart is empty.';
 
@@ -49,17 +48,16 @@ const isShown = (text: string) => shown(text).length === 1;
 
 function rowsWith(text: string): readonly number[] {
   return drawnRows.mock.results.map(({ value }) => {
-    const rows = value as ReturnType<typeof liveRows.withLiveRows>;
+    const rows = value as ReturnType<typeof timelineRows.timelineRows>;
     return rows.filter((row) => {
-      if (typeof row === 'string') return false;
-      if (!('live' in row)) return row.text === text;
-      return row.live === '1-1' || row.event?.text === text;
+      if (row.kind !== 'live') return row.events.some((event) => event.text === text);
+      return row.id === '1-1' || row.event?.text === text;
     }).length;
   });
 }
 
 beforeEach(() => {
-  drawnRows = jest.spyOn(liveRows, 'withLiveRows');
+  drawnRows = jest.spyOn(timelineRows, 'timelineRows');
 });
 
 describe('the answer appears while it is written', () => {
@@ -139,9 +137,9 @@ describe('the stored message takes over', () => {
     await settled();
     const { data } = screen.getByTestId('timeline').props as { data: readonly object[] };
     expect(data).toMatchObject([
-      { sequence: 1 },
-      { live: '1-1', event: { sequence: 2 } },
-      { sequence: 3 },
+      { kind: 'event', key: '1' },
+      { kind: 'live', id: '1-1', event: { sequence: 2 } },
+      { kind: 'steps', key: '3' },
     ]);
     expect(isShown(answer)).toBe(true);
     expect(isShown('Working')).toBe(true);

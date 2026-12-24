@@ -122,6 +122,10 @@ type CreateAgentEventsParams struct {
 	Tool        string
 	Detail      string
 	At          time.Time
+	Call        string
+	Action      string
+	About       string
+	Changes     []byte
 	Attachments []uuid.UUID
 }
 
@@ -717,7 +721,7 @@ func (q *Queries) ListAgentAttachmentIDs(ctx context.Context, arg ListAgentAttac
 }
 
 const listAgentEvents = `-- name: ListAgentEvents :many
-SELECT session_id, sequence, kind, body, tool, detail, at, attachments FROM agent_events
+SELECT session_id, sequence, kind, body, tool, detail, at, attachments, call, action, about, changes FROM agent_events
 WHERE session_id = $1 AND sequence > $2
 ORDER BY sequence
 LIMIT $3::bigint
@@ -747,6 +751,10 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 			&i.Detail,
 			&i.At,
 			&i.Attachments,
+			&i.Call,
+			&i.Action,
+			&i.About,
+			&i.Changes,
 		); err != nil {
 			return nil, err
 		}

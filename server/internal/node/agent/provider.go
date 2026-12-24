@@ -23,6 +23,7 @@ type provider interface {
 
 type conversation interface {
 	send(said prompt) error
+	interrupt() error
 	receive(line []byte)
 	leave()
 }

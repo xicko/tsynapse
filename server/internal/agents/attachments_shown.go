@@ -46,8 +46,10 @@ func (d described) message(row store.AgentMessage) WaitingMessage {
 	return WaitingMessage{ID: row.ID.String(), Text: row.Body, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Attachments: d.of(row.Attachments)}
 }
 
-func (d described) event(row store.AgentEvent) AgentEvent {
-	return AgentEvent{Sequence: row.Sequence, Kind: row.Kind, Text: row.Body, Tool: row.Tool, Detail: row.Detail, At: row.At, Attachments: d.of(row.Attachments)}
+func (d described) event(row store.AgentEvent) (AgentEvent, error) {
+	event, err := toEvent(row)
+	event.Attachments = d.of(row.Attachments)
+	return event, err
 }
 
 func toAttachment(row store.AgentAttachment) AgentAttachment {

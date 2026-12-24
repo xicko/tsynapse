@@ -2,6 +2,7 @@ import { isShown, largestFile, largestPicture, longestSide } from './attachment'
 import type { Content, Drawn, Picked } from './on-device/types';
 
 const fromPhones = /\.(heic|heif|avif)$/i;
+const mayKnowThePlace = 'image/jpeg';
 const alsoReadable = /^image\/(heic|heif|avif)/;
 
 export class NotAttachedError extends Error {
@@ -15,7 +16,10 @@ const isPicture = ({ name, content: { mediaType = '' } }: Picked) =>
   isShown(mediaType) || alsoReadable.test(mediaType) || fromPhones.test(name);
 
 const fits = ({ mediaType, sizeBytes }: Content, { width, height }: Drawn) =>
-  isShown(mediaType) && sizeBytes <= largestPicture && Math.max(width, height) < longestSide;
+  isShown(mediaType) &&
+  mediaType !== mayKnowThePlace &&
+  sizeBytes <= largestPicture &&
+  Math.max(width, height) < longestSide;
 
 const renamed = (name: string, { mediaType }: Content) =>
   `${name.replace(/\.[^.]*$/, '')}.${mediaType === 'image/png' ? 'png' : 'jpg'}`;

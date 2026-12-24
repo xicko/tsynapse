@@ -4,7 +4,6 @@ import { View, XStack } from 'tamagui';
 
 import { useDraft } from '@/drafts/use-draft';
 
-import { startHref } from '../agent-routes';
 import { AttachButton } from '../attachments/attach-button';
 import { AttachedStrip } from '../attachments/attached-strip';
 import { isAttachmentGone } from '../attachments/gone';
@@ -31,9 +30,9 @@ export function Composer({ session, computer }: ComposerProps) {
     forgetIfStill(sent.text);
     attachments.forgetSent(sent.attachments);
   });
-  const stop = useStopSession(session.id);
+  const ending = useEndingAgent(session, computer);
+  const turn = useStoppedTurn(session, ending);
   const ended = hasEnded(session);
-  const waits = session.continues !== undefined;
   const blank = text.trim() === '' && attachments.isEmpty;
   const isReady = !blank && attachments.isUploaded;
 
@@ -49,28 +48,15 @@ export function Composer({ session, computer }: ComposerProps) {
   return (
     <>
       <Failure what="Message" error={message.error} />
-      <Failure what="Stop" error={stop.error} />
+      <Failure what="Stop" error={turn.error} />
+      <Failure what="End the agent" error={ending.error} />
       <AttachedStrip
         shown={attachments.shown}
         onRemove={attachments.remove}
         onTryAgain={attachments.tryAgain}
       />
       <XStack gap="$2" items="flex-end">
-        {ended ? (
-          <SquareButton
-            label="Start again with the same settings"
-            icon={RotateCcw}
-            busy={false}
-            onPress={() => router.push(startHref(session.id))}
-          />
-        ) : (
-          <SquareButton
-            label={waits ? 'Do not wait' : 'Stop the agent'}
-            icon={Square}
-            busy={stop.isPending}
-            onPress={() => void askAndStop()}
-          />
-        )}
+        <StopButton session={session} turn={turn} ending={ending} />
         <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
         <View flex={1} minW={0}>
           <MultilineField

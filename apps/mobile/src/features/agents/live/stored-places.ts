@@ -8,11 +8,18 @@ export const nothingPlaced: StoredPlaces = new Map();
 
 const tellingLength = 24;
 
+type Written = { readonly state: LiveState; readonly places: StoredPlaces };
+
 type Search = {
   readonly live: LiveState;
   readonly textOf: (id: string) => string;
   readonly events: readonly AgentEvent[];
 };
+
+export function waitingMessages({ state, places }: Written): readonly ShownBlock[] {
+  const placed = new Set(places.values());
+  return state.blocks.filter(({ id, kind }) => kind === 'message' && !placed.has(id));
+}
 
 function messagesAfter(events: readonly AgentEvent[], floor: number): readonly AgentEvent[] {
   const found: AgentEvent[] = [];
@@ -32,9 +39,9 @@ function isSameText(stored: string, written: string, mayBeShort: boolean): boole
 }
 
 export function placeStored(places: StoredPlaces, { live, textOf, events }: Search): StoredPlaces {
-  const placed = new Set(places.values());
-  const waiting = live.blocks.filter(({ id, kind }) => kind === 'message' && !placed.has(id));
+  const waiting = waitingMessages({ state: live, places });
   if (waiting.length === 0) return places;
+  const placed = new Set<string>();
   const next = new Map(places);
   const floor = Math.min(...waiting.map((block) => block.floor));
   const messages = messagesAfter(events, floor);

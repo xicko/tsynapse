@@ -30,6 +30,7 @@ type codexParams struct {
 	Reviewer     string `json:"approvalsReviewer"`
 	Sandbox      string `json:"sandbox"`
 	ExpectedTurn string `json:"expectedTurnId"`
+	TurnID       string `json:"turnId"`
 
 	Input []codexInput `json:"input"`
 }
@@ -130,7 +131,10 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.turnID = fmt.Sprintf("turn_%d", c.count)
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
 		c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		c.turning.begin()
 		go c.turn(c.turnID, scriptIn(params.Input))
+	case "turn/interrupt":
+		c.obey(frame, params)
 	case "turn/steer":
 		if c.turnID == "" || params.ExpectedTurn != c.turnID {
 			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": "no active turn to steer"}})

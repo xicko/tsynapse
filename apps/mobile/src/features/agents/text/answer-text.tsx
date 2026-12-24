@@ -34,8 +34,10 @@ type AnswerTextProps = { readonly children: string; readonly live?: boolean };
 
 export function AnswerText({ children, live = false }: AnswerTextProps) {
   const blocks = useBlocks(children, live);
+  const [wasLive] = useState(live);
   const copies = deservesCopying(blocks) ? children : undefined;
-  return <AnswerFrame blocks={blocks} copies={copies} parts={partsOfAnAnswer} live={live} />;
+  const parts = wasLive ? Infinity : partsOfAnAnswer;
+  return <AnswerFrame blocks={blocks} copies={copies} parts={parts} live={live} />;
 }
 
 export const AnswerPartText = memo(function AnswerPartText({

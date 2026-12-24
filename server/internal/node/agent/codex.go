@@ -240,7 +240,8 @@ func (c *codexConversation) advance() {
 		return
 	}
 	params["expectedTurnId"] = c.turnID
-	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(said, failure) })
+	stops := c.stops
+	c.call("turn/steer", params, func(_ json.RawMessage, failure error) { c.steered(said, stops, failure) })
 }
 
 func (c *codexConversation) started(result json.RawMessage, failure error) {
@@ -258,10 +259,10 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 	c.follow(answer.Turn.ID)
 }
 
-func (c *codexConversation) steered(said prompt, failure error) {
+func (c *codexConversation) steered(said prompt, stops int, failure error) {
 	c.busy = false
 	if failure != nil {
-		c.queue = append([]prompt{said}, c.queue...)
+		c.putBack(said, stops)
 		c.steering = false
 	}
 	c.advance()

@@ -186,8 +186,8 @@ func (c *codexConversation) stopTurn() {
 	c.call("turn/interrupt", map[string]any{"threadId": c.threadID, "turnId": c.turnID}, func(json.RawMessage, error) {})
 }
 
-func (c *codexConversation) putBack(text string, stops int) {
+func (c *codexConversation) putBack(said prompt, stops int) {
 	if stops == c.stops {
-		c.queue = slices.Insert(c.queue, 0, text)
+		c.queue = slices.Insert(c.queue, 0, said)
 	}
 }

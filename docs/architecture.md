@@ -521,6 +521,8 @@ The app uploads a picture as soon as it is attached (`features/agents/attachment
 
 The app opens a session at its end: it reads `lastSequence` and asks for the 50 events before it, then only for what comes after the last event it has. Every event, a new socket and the return from the background lead to the same request, so nothing is missing and nothing comes twice. What is older loads when the owner scrolls up. While the socket is away the app asks every few seconds.
 
+While an agent works and its page is in front, the app also has the live socket open. A message that is being written is the last row of the page. When its stored event arrives, the event takes that row, with the same key and in the same drawing, whether `done` came before or after it. If the connection was lost, the event is found by its text. Text that arrives in bursts is shown over about a quarter of a second, word by word. What the agent thinks is one line that can be opened, and the last six lines of a command show below it.
+
 Steps that follow each other are one row (`sessions/timeline-rows.ts`). A row has the number of its first event as its key, or the number where its page starts. A page that loads on the way up therefore never becomes a part of the rows below it, and the reader stays in place. Each page and the line "Since you looked" begin a new row for the same reason. A long answer is several rows, so a phone draws only what is near.
 
 The text of an answer goes through `AnswerText` in `features/agents/text`. With `live` it takes text that grows. It draws only the last block again, and waits with what it cannot know yet: a line that is only a mark, the head of a table until the line below it, a row of a table and a link until they are complete.

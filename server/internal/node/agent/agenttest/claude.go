@@ -197,8 +197,8 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.mode})
 	perform(c, string(message.Message.Content))
-	if c.interrupted {
-		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}})
+	if c.isInterrupted() && !c.ended {
+		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
 	}
 	if !c.ended {
 		c.result(map[string]any{"subtype": "success", "is_error": false, "result": "done"})

@@ -232,7 +232,11 @@ func (s *Service) listEvents(ctx context.Context, input *EventsInput) (*core.Out
 	}
 	list := AgentEventList{Items: make([]AgentEvent, 0, len(rows))}
 	for _, row := range rows {
-		list.Items = append(list.Items, known.event(row))
+		event, err := known.event(row)
+		if err != nil {
+			return nil, err
+		}
+		list.Items = append(list.Items, event)
 	}
 	return &core.Output[AgentEventList]{Body: list}, nil
 }
@@ -324,7 +328,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errOlderNode):
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())

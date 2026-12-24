@@ -36,6 +36,10 @@ func (r iteratorForCreateAgentEvents) Values() ([]interface{}, error) {
 		r.rows[0].Tool,
 		r.rows[0].Detail,
 		r.rows[0].At,
+		r.rows[0].Call,
+		r.rows[0].Action,
+		r.rows[0].About,
+		r.rows[0].Changes,
 		r.rows[0].Attachments,
 	}, nil
 }
@@ -45,5 +49,5 @@ func (r iteratorForCreateAgentEvents) Err() error {
 }
 
 func (q *Queries) CreateAgentEvents(ctx context.Context, arg []CreateAgentEventsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "attachments"}, &iteratorForCreateAgentEvents{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "attachments"}, &iteratorForCreateAgentEvents{rows: arg})
 }

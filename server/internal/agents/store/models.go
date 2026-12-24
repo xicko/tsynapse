@@ -45,6 +45,10 @@ type AgentEvent struct {
 	Detail      string
 	At          time.Time
 	Attachments []uuid.UUID
+	Call        string
+	Action      string
+	About       string
+	Changes     []byte
 }
 
 type AgentMessage struct {

@@ -88,11 +88,14 @@ func (claude) launch(run run) (launch, error) {
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {
-	return &claudeConversation{run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]claudeStep{}}
+	return &claudeConversation{
+		run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]claudeStep{}, drafts: claudeDrafts{live: run.live},
+	}
 }
 
 type claudeConversation struct {
 	run    run
+	drafts claudeDrafts
 	report reporter
 	write  func(message any) error
 	tools  map[string]claudeStep

@@ -108,8 +108,22 @@ func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 
 type notedReport struct {
 	noted   []string
+	live    []string
 	steps   []step
 	changes []nodelink.AgentChange
+}
+
+func (n *notedReport) opens(kind, tool string) string {
+	id := kind + strconv.Itoa(len(n.live))
+	n.live = append(n.live, strings.TrimSpace("opens "+id+" "+tool))
+	return id
+}
+func (n *notedReport) writes(block, text string) { n.live = append(n.live, block+" += "+text) }
+func (n *notedReport) drops(block string)        { n.live = append(n.live, "drops "+block) }
+func (n *notedReport) lands(block string, report func()) {
+	before := len(n.noted)
+	report()
+	n.live = append(n.live, "lands "+block+" as "+strings.Join(n.noted[before:], ","))
 }
 
 func (n *notedReport) message(text string) { n.noted = append(n.noted, "message "+text) }

@@ -72,7 +72,7 @@ func TestAHalfWrittenAnswerIsKeptWhenTheTurnIsStopped(t *testing.T) {
 		`{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["interrupted"],"terminal_reason":"aborted_streaming"}`,
 	} {
 		report, talk, _ := converseWithClaude(t)
-		if err := talk.send("write"); err != nil {
+		if err := talk.send(prompt{text: "write"}); err != nil {
 			t.Fatal(err)
 		}
 		for _, line := range []string{claudeBegin, claudeText, claudeHello, result} {
@@ -91,7 +91,7 @@ func TestAHalfWrittenAnswerIsKeptWhenTheTurnIsStopped(t *testing.T) {
 func workingCodex(t *testing.T) *codexBench {
 	t.Helper()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
-	if err := b.talk.send("one"); err != nil {
+	if err := b.talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	b.open()
@@ -138,7 +138,7 @@ func TestStoppingATurnLeavesOutWhatWaits(t *testing.T) {
 	t.Parallel()
 	b := workingCodex(t)
 	for _, text := range []string{"steered", "waits"} {
-		if err := b.talk.send(text); err != nil {
+		if err := b.talk.send(prompt{text: text}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -154,7 +154,7 @@ func TestStoppingATurnLeavesOutWhatWaits(t *testing.T) {
 	)
 	b.wantSilence()
 	wantNoted(t, b.report, "working", "working", "problem "+leftOut(1), "idle", "idle")
-	if err := b.talk.send("next"); err != nil {
+	if err := b.talk.send(prompt{text: "next"}); err != nil {
 		t.Fatal(err)
 	}
 	b.want(`"method":"turn/start"`, `"text":"next"`)
@@ -162,7 +162,7 @@ func TestStoppingATurnLeavesOutWhatWaits(t *testing.T) {
 	report, talk, sent := converseWithClaude(t)
 	var second string
 	for _, text := range []string{"one", "two"} {
-		if err := talk.send(text); err != nil {
+		if err := talk.send(prompt{text: text}); err != nil {
 			t.Fatal(err)
 		}
 		second = sent()
@@ -178,7 +178,7 @@ func TestStoppingATurnLeavesOutWhatWaits(t *testing.T) {
 func TestATurnThatHasNotStartedIsStoppedAsSoonAsItDoes(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
-	if err := b.talk.send("one"); err != nil {
+	if err := b.talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	b.open()
@@ -192,7 +192,7 @@ func TestATurnThatHasNotStartedIsStoppedAsSoonAsItDoes(t *testing.T) {
 	b.want(`"method":"turn/interrupt"`, `"turnId":"t1"`)
 
 	early := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
-	if err := early.talk.send("one"); err != nil {
+	if err := early.talk.send(prompt{text: "one"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := early.talk.interrupt(); err != nil {

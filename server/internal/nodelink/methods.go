@@ -365,6 +365,15 @@ type AgentStop struct {
 	Run       int64  `json:"run"`
 }
 
+type AgentWatch struct {
+	SessionID string `json:"sessionId"`
+}
+
+type AgentInterrupt struct {
+	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
+}
+
 type AgentForget struct {
 	SessionID string `json:"sessionId"`
 }
