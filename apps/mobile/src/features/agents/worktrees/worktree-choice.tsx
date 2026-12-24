@@ -21,6 +21,9 @@ function BranchChoice({ folder, branches, chosen, onChange }: BranchChoiceProps)
   const isThere = branches.some(({ name }) => name === chosen);
   return (
     <YStack pl="$4" gap="$2">
+      <Text px="$2" pt="$2" fontSize="$2" color="$textMuted" aria-hidden>
+        The new branch begins from
+      </Text>
       <YStack role="radiogroup" aria-label={`Branch that the worktree of ${folder} begins from`}>
         {findBranches(branches, typed, chosen).map((name) => (
           <ChoiceRow
@@ -68,7 +71,7 @@ export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeCho
     <Reveal open={data !== undefined || branch !== undefined}>
       <YStack pl="$4">
         {data?.obstacle ? (
-          <Text p="$2" fontSize="$2" color="$textMuted">
+          <Text pl={24} pr="$2" pb="$2" fontSize="$2" color="$textMuted">
             {whyNoWorktree(data.obstacle)}
           </Text>
         ) : null}
