@@ -4,11 +4,15 @@ type Pasted = Pick<DataTransfer, 'types' | 'files'>;
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-function pictureName({ type }: File, now: Date): string {
+export function momentOf(now: Date): string {
   const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(twoDigits).join('-');
   const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(twoDigits).join('.');
+  return `${day} ${time}`;
+}
+
+function pictureName({ type }: File, now: Date): string {
   const ending = type.replace(/^image\//, '').replace(/^jpeg$/, 'jpg');
-  return `Screenshot ${day} ${time}.${ending}`;
+  return `Screenshot ${momentOf(now)}.${ending}`;
 }
 
 function nameOf(file: File, now: Date): string {

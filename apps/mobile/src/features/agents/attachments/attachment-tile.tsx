@@ -1,0 +1,85 @@
+import { File, FileImage } from '@tamagui/lucide-icons';
+import { useState, type ReactNode } from 'react';
+import { Text, View, XStack, YStack } from 'tamagui';
+
+import { reachable } from '@/components/reachable';
+import { formatBytes } from '@/features/files/file-facts';
+import { kindOf } from '@/features/files/file-kind';
+import { Picture } from '@/features/files/view/picture';
+import { PictureViewer } from '@/features/files/view/picture-viewer';
+
+import { PlainText } from '../text/plain-text-view';
+
+import { isShown, type Attached } from './attachment';
+
+type AttachmentTileProps = {
+  readonly attachment: Omit<Attached, 'key' | 'id'>;
+  readonly address: string | undefined;
+  readonly side: number;
+  readonly bad?: boolean;
+  readonly children?: ReactNode;
+};
+
+function FileFace({ name, sizeBytes }: Pick<Attached, 'name' | 'sizeBytes'>) {
+  return (
+    <XStack flex={1} items="center" gap="$2" px="$3">
+      <File size={20} color="$textMuted" />
+      <YStack flex={1} minW={0}>
+        <PlainText fontSize="$2" numberOfLines={2}>
+          {name}
+        </PlainText>
+        <Text fontSize="$1" color="$textMuted">
+          {formatBytes(sizeBytes)}
+        </Text>
+      </YStack>
+    </XStack>
+  );
+}
+
+export function AttachmentTile({
+  attachment: { name, mediaType, sizeBytes },
+  address,
+  side,
+  bad = false,
+  children,
+}: AttachmentTileProps) {
+  const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState<string>();
+  const isPicture = kindOf(name, mediaType) === 'image';
+  const shown = isShown(mediaType) && address !== broken ? address : undefined;
+  const pressing = shown
+    ? {
+        ...reachable,
+        role: 'button' as const,
+        'aria-label': `Look at ${name}`,
+        cursor: 'pointer' as const,
+        onPress: () => setOpen(true),
+      }
+    : { ...reachable, 'aria-label': name };
+  return (
+    <View
+      height={side}
+      width={isPicture ? side : side * 2.25}
+      rounded="$4"
+      borderWidth={1}
+      borderColor={bad ? '$dangerBorder' : '$borderColor'}
+      bg="$field"
+      overflow="hidden"
+    >
+      <View flex={1} items="center" justify="center" {...pressing}>
+        {isPicture ? (
+          <FileImage size={24} color="$textMuted" />
+        ) : (
+          <FileFace name={name} sizeBytes={sizeBytes} />
+        )}
+        {shown ? (
+          <Picture address={shown} label="" fit="cover" onFailed={() => setBroken(shown)} />
+        ) : null}
+      </View>
+      {children}
+      {open && shown ? (
+        <PictureViewer address={shown} name={name} onClose={() => setOpen(false)} />
+      ) : null}
+    </View>
+  );
+}

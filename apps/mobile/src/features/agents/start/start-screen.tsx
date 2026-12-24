@@ -6,6 +6,7 @@ import { View } from 'tamagui';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
+import { attachedFrom, type Attached } from '../attachments/attachment';
 import { useSession } from '../sessions/session-queries';
 
 import { choicesOf } from './choices';
@@ -16,12 +17,14 @@ import { useStartOptions } from './start-queries';
 type StartProps = {
   readonly draftName: string;
   readonly prompt?: string;
+  readonly attached?: readonly Attached[];
   readonly settings: LastStart;
 };
 
 const nothingChosen: LastStart = { policy: 'ask', choices: {} };
+const nothingAttached: readonly Attached[] = [];
 
-function Start({ draftName, prompt = '', settings }: StartProps) {
+function Start({ draftName, prompt = '', attached = nothingAttached, settings }: StartProps) {
   return (
     <QueryView
       query={useStartOptions()}
@@ -35,7 +38,13 @@ function Start({ draftName, prompt = '', settings }: StartProps) {
             message="Run tsyn node on a computer and it appears here."
           />
         ) : (
-          <StartForm options={options} draftName={draftName} prompt={prompt} initial={settings} />
+          <StartForm
+            options={options}
+            draftName={draftName}
+            prompt={prompt}
+            attached={attached}
+            initial={settings}
+          />
         )
       }
     </QueryView>
@@ -57,6 +66,7 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
         <Start
           draftName={`agent-start/${sessionId}`}
           prompt={session.prompt}
+          attached={attachedFrom(session.attachments ?? [])}
           settings={settingsOf(session)}
         />
       )}

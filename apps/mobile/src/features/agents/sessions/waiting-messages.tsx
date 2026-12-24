@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { describeAttachments } from '../attachments/attachment';
 import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
 
@@ -19,13 +20,24 @@ type WaitingRowProps = {
 };
 
 function WaitingRow({ message, busy, onTakeBack }: WaitingRowProps) {
+  const { text, attachments = [] } = message;
+  const attached = describeAttachments(attachments);
   return (
     <XStack items="center" gap="$2">
-      <PlainText flex={1} fontSize="$2" color="$color" numberOfLines={2}>
-        {message.text}
-      </PlainText>
+      <YStack flex={1} minW={0}>
+        {text ? (
+          <PlainText fontSize="$2" color="$color" numberOfLines={2}>
+            {text}
+          </PlainText>
+        ) : null}
+        {attached ? (
+          <Text fontSize="$2" color="$textMuted">
+            {text ? `With ${attached}` : attached}
+          </Text>
+        ) : null}
+      </YStack>
       <Button
-        aria-label={`Take back: ${revealHidden(message.text.slice(0, 80))}`}
+        aria-label={`Take back: ${revealHidden(text.slice(0, 80)) || attached}`}
         busy={busy}
         disabled={busy}
         onPress={onTakeBack}

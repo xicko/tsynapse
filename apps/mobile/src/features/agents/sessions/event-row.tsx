@@ -4,6 +4,7 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 
+import { AttachmentsShown } from '../attachments/attachments-shown';
 import { FoldableText } from '../text/foldable-text';
 import { PlainText } from '../text/plain-text-view';
 
@@ -24,9 +25,12 @@ function Prompt({ id, event, now }: EventProps) {
       <Text fontSize="$1" color="$textMuted">
         {`${event.detail === 'automatic' ? 'Sent by the hub' : 'You'}, ${clockTime(event.at, now)}`}
       </Text>
-      <FoldableText id={id} kind="prose">
-        {event.text ?? ''}
-      </FoldableText>
+      <AttachmentsShown attachments={event.attachments} />
+      {event.text ? (
+        <FoldableText id={id} kind="prose">
+          {event.text}
+        </FoldableText>
+      ) : null}
     </YStack>
   );
 }
@@ -45,10 +49,11 @@ function StateChange({ event, now }: EventProps) {
 
 function Problem({ id, event }: EventProps) {
   return (
-    <YStack pl="$3" borderLeftWidth={2} borderColor="$dangerBorder">
+    <YStack pl="$3" borderLeftWidth={2} borderColor="$dangerBorder" gap="$2">
       <FoldableText id={id} kind="prose" color="$dangerText">
         {event.text ?? ''}
       </FoldableText>
+      <AttachmentsShown attachments={event.attachments} />
     </YStack>
   );
 }

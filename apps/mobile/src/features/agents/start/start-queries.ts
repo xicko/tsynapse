@@ -26,7 +26,7 @@ export function useStartOptions() {
 
 type Order = { readonly start: StartAgentsInputBody; readonly key: string };
 
-export function useStart(onStarted: (prompt: string) => void) {
+export function useStart(onStarted: (started: StartAgentsInputBody) => void) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useSingleMutation({
@@ -38,7 +38,7 @@ export function useStart(onStarted: (prompt: string) => void) {
           body: start,
         }),
       ),
-    onSuccess: (_, { start }) => onStarted(start.prompt),
+    onSuccess: (_, { start }) => onStarted(start),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: agentKeys.sessions }),
   });
 }

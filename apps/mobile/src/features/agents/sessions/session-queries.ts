@@ -67,19 +67,23 @@ function useSessionChange<Input>({
   });
 }
 
-type Outgoing = { readonly text: string; readonly key: string };
+export type Outgoing = {
+  readonly text: string;
+  readonly attachments: readonly string[];
+  readonly key: string;
+};
 
-export function useSendMessage(sessionId: string, onSent: (text: string) => void) {
+export function useSendMessage(sessionId: string, onSent: (sent: Outgoing) => void) {
   const { api } = useHub();
   return useSessionChange({
     sessionId,
     mutationKey: agentKeys.send(sessionId),
-    mutationFn: ({ text, key }: Outgoing) =>
+    mutationFn: ({ text, attachments, key }: Outgoing) =>
       api.POST('/agent-sessions/{sessionId}/messages', {
         params: { path: { sessionId }, header: { 'Idempotency-Key': key } },
-        body: { text },
+        body: { text, ...(attachments.length > 0 ? { attachments: [...attachments] } : {}) },
       }),
-    onDone: ({ text }) => onSent(text),
+    onDone: onSent,
   });
 }
 

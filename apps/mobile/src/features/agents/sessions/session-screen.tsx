@@ -11,6 +11,7 @@ import { useNow } from '@/time/use-now';
 
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
+import { AttachArea } from '../attachments/attach-area';
 import { BottomBar } from '../bottom-bar';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
@@ -19,7 +20,7 @@ import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 
 import { AskAgain } from './ask-again';
-import { Composer } from './composer';
+import { Composer, draftOf } from './composer';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
@@ -39,28 +40,30 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   const now = useNow();
   const standstill = standstillOf(session, computer, now);
   return (
-    <KeyboardFrame>
-      <PageTitle>{revealHidden(session.title)}</PageTitle>
-      <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
-      <View flex={1}>
-        <SessionTimeline session={session} standsStill={standstill !== undefined} />
-      </View>
-      <BottomBar>
-        {away ? (
-          <>
-            <Notice
-              title={`${name} is not connected`}
-              message="The agent may still work there. What it does shows up when the computer is back."
-            />
-            <WakeOffer computer={computer} inGap="$2" />
-          </>
-        ) : null}
-        <WaitingApproval sessionId={session.id} />
-        <AskAgain session={session} />
-        <WaitingMessages session={session} computer={name} />
-        <Composer session={session} computer={name} />
-      </BottomBar>
-    </KeyboardFrame>
+    <AttachArea draftName={draftOf(session.id)}>
+      <KeyboardFrame>
+        <PageTitle>{revealHidden(session.title)}</PageTitle>
+        <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
+        <View flex={1}>
+          <SessionTimeline session={session} />
+        </View>
+        <BottomBar>
+          {away ? (
+            <>
+              <Notice
+                title={`${name} is not connected`}
+                message="The agent may still work there. What it does shows up when the computer is back."
+              />
+              <WakeOffer computer={computer} inGap="$2" />
+            </>
+          ) : null}
+          <WaitingApproval sessionId={session.id} />
+          <AskAgain session={session} />
+          <WaitingMessages session={session} computer={name} />
+          <Composer session={session} computer={name} />
+        </BottomBar>
+      </KeyboardFrame>
+    </AttachArea>
   );
 }
 
