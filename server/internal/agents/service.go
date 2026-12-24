@@ -66,7 +66,7 @@ type Service struct {
 	absences      *absences
 	deliveries    chan struct{}
 	careful       sync.Map
-	live          *liveViews
+	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
 }
 
@@ -80,6 +80,7 @@ func New(dependencies core.Dependencies) *Service {
 		push:          dependencies.Push,
 		settings:      dependencies.Settings,
 		audit:         dependencies.Audit,
+		contents:      dependencies.Contents,
 		logger:        dependencies.Logger,
 		now:           dependencies.Now,
 		locks:         newLocks(),

@@ -90,8 +90,10 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Backups = backupsService
 	programsService := programs.New(dependencies)
 	dependencies.Releases = programsService
-	agentsService := agents.New(dependencies)
 	filesService := files.New(dependencies)
+	dependencies.Contents = filesService
+	agentsService := agents.New(dependencies)
+	filesService.UseOwner(agentsService)
 	notificationsService := notifications.New(dependencies)
 	dependencies.AppNames = notificationsService
 	adbService := adb.New(dependencies)

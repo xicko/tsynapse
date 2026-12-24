@@ -46,7 +46,7 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 	}
 	defer release()
 	ctx = context.WithoutCancel(ctx)
-	removed, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
+	removed, attached, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
 		if !isResting(session.State) {
 			return errStillRuns
 		}
@@ -58,24 +58,33 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 	if removed.State == stateIdle && s.isLinked(removed.NodeID) {
 		s.stopRun(ctx, removed)
 	}
+	if attached {
+		s.forgetFolder(ctx, removed.NodeID, sessionID)
+	}
 	return nil
 }
 
-func (s *Service) removeIf(ctx context.Context, sessionID uuid.UUID, check func(session store.AgentSession) error) (store.AgentSession, error) {
-	var removed store.AgentSession
-	err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
+func (s *Service) removeIf(ctx context.Context, sessionID uuid.UUID, check func(session store.AgentSession) error) (removed store.AgentSession, attached bool, err error) {
+	var attachments []uuid.UUID
+	err = s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
 		if err := check(session); err != nil {
 			return err
 		}
 		removed = session
+		linked, err := queries.ListLinkedAgentAttachments(ctx, sessionID)
+		if err != nil {
+			return fmt.Errorf("list the attachments of an agent session: %w", err)
+		}
+		attachments = linked
 		return queries.DeleteAgentSession(ctx, sessionID)
 	})
 	if err != nil {
-		return store.AgentSession{}, err
+		return store.AgentSession{}, false, err
 	}
+	s.discardLoose(ctx, attachments)
 	s.push.Withdraw(sessionKey(removed))
 	s.events.Publish(events.AgentSessionDeleted, events.AgentSessionData{SessionID: sessionID.String()})
-	return removed, nil
+	return removed, len(attachments) > 0, nil
 }
 
 func (s *Service) forgetOld(ctx context.Context) {
@@ -84,6 +93,9 @@ func (s *Service) forgetOld(ctx context.Context) {
 	for {
 		if err := s.forget(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Error("remove what old agent sessions did", "error", err)
+		}
+		if err := s.forgetUnused(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("remove attachments that belong to no prompt", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -114,7 +126,7 @@ func (s *Service) forgetSessions(ctx context.Context, before time.Time) error {
 		return fmt.Errorf("list old agent sessions: %w", err)
 	}
 	for _, sessionID := range old {
-		_, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
+		removed, attached, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
 			if !isOld(session, before) {
 				return errChanged
 			}
@@ -122,6 +134,9 @@ func (s *Service) forgetSessions(ctx context.Context, before time.Time) error {
 		})
 		if err != nil && !isOvertaken(err) {
 			return fmt.Errorf("remove old session %s: %w", sessionID, err)
+		}
+		if attached {
+			s.forgetFolder(ctx, removed.NodeID, sessionID)
 		}
 	}
 	return nil
@@ -141,6 +156,8 @@ func (s *Service) forgetOutput(ctx context.Context, before time.Time) error {
 }
 
 func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before time.Time) error {
+	var nodeID string
+	var attachments []uuid.UUID
 	for goesOn := true; goesOn; {
 		err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
 			if !isOld(session, before) {
@@ -154,6 +171,11 @@ func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before 
 			if err := queries.RemoveAgentApprovals(ctx, sessionID); err != nil {
 				return fmt.Errorf("remove agent approvals: %w", err)
 			}
+			unlinked, err := queries.UnlinkAgentAttachments(ctx, sessionID)
+			if err != nil {
+				return fmt.Errorf("let go of the attachments of an agent session: %w", err)
+			}
+			nodeID, attachments = session.NodeID, append(attachments, unlinked...)
 			return queries.NoteRemovedAgentEvents(ctx, store.NoteRemovedAgentEventsParams{
 				ID:             sessionID,
 				RemovedThrough: max(session.RemovedThrough, result.Last),
@@ -162,6 +184,10 @@ func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before 
 		if err != nil {
 			return err
 		}
+	}
+	if len(attachments) > 0 {
+		s.discardLoose(ctx, attachments)
+		s.forgetFolder(ctx, nodeID, sessionID)
 	}
 	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
 	return nil

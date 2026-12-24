@@ -64,12 +64,30 @@ type scriptedNode struct {
 	started  []nodelink.AgentStart
 	sent     []nodelink.AgentSend
 	stopped  []nodelink.AgentStop
+	forgot   []string
+	older    bool
 	startErr func(nodeID string) error
 	sendErr  error
 	stopErr  error
 }
 
 func (n *scriptedNode) handlers() map[string]coretest.NodeHandler {
+	handlers := n.plainHandlers()
+	if !n.older {
+		handlers[nodelink.MethodAgentStartAttached] = handlers[nodelink.MethodAgentStart]
+		handlers[nodelink.MethodAgentSendAttached] = handlers[nodelink.MethodAgentSend]
+		handlers[nodelink.MethodAgentForget] = func(_ string, parameters any) (any, error) {
+			request, _ := parameters.(nodelink.AgentForget)
+			n.mutex.Lock()
+			defer n.mutex.Unlock()
+			n.forgot = append(n.forgot, request.SessionID)
+			return nil, nil
+		}
+	}
+	return handlers
+}
+
+func (n *scriptedNode) plainHandlers() map[string]coretest.NodeHandler {
 	return map[string]coretest.NodeHandler{
 		nodelink.MethodAgentStart: func(nodeID string, parameters any) (any, error) {
 			request, _ := parameters.(nodelink.AgentStart)
@@ -112,6 +130,7 @@ func newBench(t *testing.T) *bench {
 	fixture.Devices.Items = []core.Device{{ID: workshop, Name: "workshop.example.ts.net"}}
 	b := &bench{t: t, fixture: fixture, clock: &clock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}, patience: int64(nodelink.LongestAnswer / time.Second)}
 	fixture.Dependencies.Now = b.clock.read
+	fixture.Contents.Directory = t.TempDir()
 	fixture.Dependencies.Nodes = answeringNodes{fixture.Nodes}
 	fixture.Nodes.Handlers = b.node.handlers()
 	b.serve()

@@ -26,31 +26,39 @@ type AgentApproval struct {
 	ForSession bool
 }
 
+type AgentAttachment struct {
+	ID        uuid.UUID
+	Name      string
+	MediaType string
+	SizeBytes int64
+	Sha256    []byte
+	CreatedBy string
+	CreatedAt time.Time
+}
+
 type AgentEvent struct {
-	SessionID uuid.UUID
-	Sequence  int64
-	Kind      string
-	Body      string
-	Tool      string
-	Detail    string
-	At        time.Time
-	Call      string
-	Action    string
-	About     string
-	Changes   []byte
+	SessionID   uuid.UUID
+	Sequence    int64
+	Kind        string
+	Body        string
+	Tool        string
+	Detail      string
+	At          time.Time
+	Attachments []uuid.UUID
 }
 
 type AgentMessage struct {
-	ID         uuid.UUID
-	SessionID  uuid.UUID
-	RequestKey string
-	Body       string
-	Digest     []byte
-	Status     string
-	CreatedBy  string
-	Login      string
-	Tags       []string
-	CreatedAt  time.Time
+	ID          uuid.UUID
+	SessionID   uuid.UUID
+	RequestKey  string
+	Body        string
+	Digest      []byte
+	Status      string
+	CreatedBy   string
+	Login       string
+	Tags        []string
+	CreatedAt   time.Time
+	Attachments []uuid.UUID
 }
 
 type AgentSession struct {
@@ -88,4 +96,5 @@ type AgentSession struct {
 	ContinueAt     *time.Time
 	ContinueTold   bool
 	Background     int64
+	Attachments    []uuid.UUID
 }

@@ -61,6 +61,10 @@ const (
 
 	MethodTerminalFolders = "terminal.folders"
 
+	MethodAgentStartAttached = "agent.startAttached"
+	MethodAgentSendAttached  = "agent.sendAttached"
+	MethodAgentForget        = "agent.forget"
+
 	MethodFilesExpect = "files.expect"
 	MethodFilesLook   = "files.look"
 )
@@ -331,6 +335,16 @@ type AgentStart struct {
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 	MessageID      string `json:"messageId,omitempty"`
 	GoOn           bool   `json:"goOn,omitempty"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty"`
+}
+
+type AgentAttachment struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	MediaType string `json:"mediaType"`
+	SizeBytes int64  `json:"sizeBytes"`
+	SHA256    string `json:"sha256"`
 }
 
 type AgentStarted struct {
@@ -342,6 +356,8 @@ type AgentSend struct {
 	Run       int64  `json:"run"`
 	Text      string `json:"text"`
 	MessageID string `json:"messageId,omitempty"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty"`
 }
 
 type AgentStop struct {
@@ -349,13 +365,8 @@ type AgentStop struct {
 	Run       int64  `json:"run"`
 }
 
-type AgentWatch struct {
+type AgentForget struct {
 	SessionID string `json:"sessionId"`
-}
-
-type AgentInterrupt struct {
-	SessionID string `json:"sessionId"`
-	Run       int64  `json:"run"`
 }
 
 type AgentEvent struct {
@@ -371,6 +382,7 @@ type AgentEvent struct {
 	Interrupted bool       `json:"interrupted,omitempty"`
 	WaitsUntil  *time.Time `json:"waitsUntil,omitempty"`
 	Background  *int64     `json:"background,omitempty"`
+	Attachments []string   `json:"attachments,omitempty"`
 	At          time.Time  `json:"at"`
 
 	Call    string        `json:"call,omitempty"`
@@ -415,10 +427,13 @@ type AgentSync struct {
 	Instance      string     `json:"instance"`
 	Running       []AgentRun `json:"running"`
 	KnowsMessages bool       `json:"knowsMessages,omitempty"`
+
+	Kept []string `json:"kept,omitempty"`
 }
 
 type AgentSyncResult struct {
-	Stop []AgentRun `json:"stop"`
+	Stop   []AgentRun `json:"stop"`
+	Forget []string   `json:"forget,omitempty"`
 }
 
 type FileExpect struct {

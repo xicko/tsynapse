@@ -3,7 +3,6 @@ package agents
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"slices"
@@ -41,7 +40,7 @@ var (
 	errUnknownMessage = errors.New("no such message waits")
 )
 
-func (s *Service) say(ctx context.Context, caller identity.Caller, sessionID uuid.UUID, text, key string) (bool, error) {
+func (s *Service) say(ctx context.Context, caller identity.Caller, sessionID uuid.UUID, asked request, key string) (bool, error) {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return false, err
@@ -52,7 +51,7 @@ func (s *Service) say(ctx context.Context, caller identity.Caller, sessionID uui
 	if err != nil {
 		return false, err
 	}
-	message, err := s.keepMessage(ctx, caller, session, text, key)
+	message, err := s.keepMessage(ctx, caller, session, asked, key)
 	if err != nil || message.Status == messageDelivered {
 		return false, err
 	}
@@ -77,12 +76,12 @@ func (s *Service) isWaiting(ctx context.Context, message store.AgentMessage) (bo
 	}
 }
 
-func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, session store.AgentSession, text, key string) (store.AgentMessage, error) {
-	digest := sha256.Sum256([]byte(text))
+func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, session store.AgentSession, asked request, key string) (store.AgentMessage, error) {
+	digest := asked.digest()
 	earlier, err := s.queries.GetRepeatedAgentMessage(ctx, store.GetRepeatedAgentMessageParams{CreatedBy: caller.DeviceID, RequestKey: key})
 	switch {
 	case err == nil:
-		return earlier, sameMessage(earlier, session.ID, digest[:])
+		return earlier, sameMessage(earlier, session.ID, digest)
 	case !errors.Is(err, pgx.ErrNoRows):
 		return store.AgentMessage{}, fmt.Errorf("look for an earlier agent message: %w", err)
 	}
@@ -100,24 +99,38 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 	if err != nil {
 		return store.AgentMessage{}, fmt.Errorf("name an agent message: %w", err)
 	}
-	message, err := s.queries.KeepAgentMessage(ctx, store.KeepAgentMessageParams{
-		ID:         id,
-		SessionID:  session.ID,
-		RequestKey: key,
-		Body:       text,
-		Digest:     digest[:],
-		CreatedBy:  caller.DeviceID,
-		Login:      caller.Login,
-		Tags:       append([]string{}, caller.Tags...),
-		CreatedAt:  s.now(),
+	return s.storeMessage(ctx, store.KeepAgentMessageParams{
+		ID:          id,
+		SessionID:   session.ID,
+		RequestKey:  key,
+		Body:        asked.text,
+		Digest:      digest,
+		CreatedBy:   caller.DeviceID,
+		Login:       caller.Login,
+		Tags:        append([]string{}, caller.Tags...),
+		CreatedAt:   s.now(),
+		Attachments: append([]uuid.UUID{}, asked.attachments...),
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return store.AgentMessage{}, errReused
-	}
-	if err != nil {
-		return store.AgentMessage{}, fmt.Errorf("keep an agent message: %w", err)
-	}
-	return message, nil
+}
+
+func (s *Service) storeMessage(ctx context.Context, wanted store.KeepAgentMessageParams) (store.AgentMessage, error) {
+	var message store.AgentMessage
+	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
+		queries := s.queries.WithTx(tx)
+		if err := s.attach(ctx, queries, wanted.SessionID, wanted.Attachments); err != nil {
+			return err
+		}
+		kept, err := queries.KeepAgentMessage(ctx, wanted)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errReused
+		}
+		if err != nil {
+			return fmt.Errorf("keep an agent message: %w", err)
+		}
+		message = kept
+		return nil
+	})
+	return message, err
 }
 
 func sameMessage(earlier store.AgentMessage, sessionID uuid.UUID, digest []byte) error {
@@ -160,7 +173,7 @@ func (s *Service) deliverNext(ctx context.Context, sessionID, askedFor uuid.UUID
 	if !s.isLinked(session.NodeID) {
 		return false, nil
 	}
-	refusal := s.pass(ctx, session, request{text: message.Body, messageID: message.ID.String()})
+	refusal := s.pass(ctx, session, request{text: message.Body, messageID: message.ID.String(), attachments: message.Attachments})
 	switch {
 	case refusal == nil:
 		_, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})
@@ -212,11 +225,16 @@ func (s *Service) giveUp(ctx context.Context, session store.AgentSession, messag
 	if settled == 0 {
 		return nil
 	}
+	body := "Not delivered, because " + reason
+	if message.Body != "" {
+		body += ":\n" + message.Body
+	}
 	_, err = s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		made.add(store.CreateAgentEventsParams{
-			Kind: kindError,
-			Body: clipped("Not delivered, because "+reason+":\n"+message.Body, promptLimit),
-			At:   made.now,
+			Kind:        kindError,
+			Body:        clipped(body, promptLimit),
+			At:          made.now,
+			Attachments: message.Attachments,
 		})
 		return nil
 	})
@@ -304,10 +322,6 @@ func (s *Service) deliverAll(ctx context.Context) error {
 		})
 	}
 	return group.Wait()
-}
-
-func toWaitingMessage(row store.AgentMessage) WaitingMessage {
-	return WaitingMessage{ID: row.ID.String(), Text: row.Body, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt}
 }
 
 func clientError(err error) error {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -41,7 +42,11 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 	if err != nil {
 		return nil, fmt.Errorf("list agent sessions: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, toSession, func(row store.AgentSession) uuid.UUID { return row.ID })
+	known, err := s.describe(ctx, attachmentsOfSessions(rows))
+	if err != nil {
+		return nil, err
+	}
+	page := core.NewPage(rows, input.Limit, known.session, func(row store.AgentSession) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AgentSession]]{Body: page}, nil
 }
 
@@ -55,7 +60,11 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		return nil, err
 	}
 	prompt := storable(input.Body.Prompt)
-	if strings.TrimSpace(prompt) == "" {
+	attachments, err := core.ParseIDs("body.attachments", input.Body.Attachments)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(prompt) == "" && len(attachments) == 0 {
 		return nil, blank("body.prompt")
 	}
 	sessions, err := s.start(ctx, order{
@@ -65,13 +74,19 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		policy:  cmp.Or(input.Body.ApprovalPolicy, defaultPolicy),
 		targets: input.Body.Targets,
 		key:     input.IdempotencyKey,
+
+		attachments: attachments,
 	})
 	if err != nil {
 		return nil, problem(err)
 	}
+	known, err := s.describe(ctx, attachments)
+	if err != nil {
+		return nil, err
+	}
 	list := AgentSessionList{Items: make([]AgentSession, 0, len(sessions))}
 	for _, session := range sessions {
-		list.Items = append(list.Items, toSession(session))
+		list.Items = append(list.Items, known.session(session))
 	}
 	return &core.Output[AgentSessionList]{Body: list}, nil
 }
@@ -85,7 +100,15 @@ func (s *Service) getSession(ctx context.Context, input *PathInput) (*core.Outpu
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentSession]{Body: toSession(session)}, nil
+	return s.answerWith(ctx, session)
+}
+
+func (s *Service) answerWith(ctx context.Context, session store.AgentSession) (*core.Output[AgentSession], error) {
+	known, err := s.describe(ctx, session.Attachments)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[AgentSession]{Body: known.session(session)}, nil
 }
 
 func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
@@ -100,7 +123,7 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentSession]{Body: toSession(session)}, nil
+	return s.answerWith(ctx, session)
 }
 
 func (s *Service) deleteSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
@@ -136,15 +159,18 @@ func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*c
 	if err != nil {
 		return nil, err
 	}
-	text := storable(input.Body.Text)
-	if strings.TrimSpace(text) == "" {
+	asked := request{text: storable(input.Body.Text)}
+	if asked.attachments, err = core.ParseIDs("body.attachments", input.Body.Attachments); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(asked.text) == "" && len(asked.attachments) == 0 {
 		return nil, blank("body.text")
 	}
 	queued := false
 	if input.IdempotencyKey == "" {
-		err = s.send(ctx, sessionID, text)
+		err = s.send(ctx, sessionID, asked)
 	} else {
-		queued, err = s.say(ctx, caller, sessionID, text, input.IdempotencyKey)
+		queued, err = s.say(ctx, caller, sessionID, asked, input.IdempotencyKey)
 	}
 	s.recordOutcome(ctx, messageAction, sessionID, err)
 	if err != nil {
@@ -165,9 +191,13 @@ func (s *Service) listMessages(ctx context.Context, input *PathInput) (*core.Out
 	if err != nil {
 		return nil, fmt.Errorf("list waiting agent messages: %w", err)
 	}
+	known, err := s.describe(ctx, attachmentsOfMessages(rows))
+	if err != nil {
+		return nil, err
+	}
 	list := WaitingMessageList{Items: make([]WaitingMessage, 0, len(rows))}
 	for _, row := range rows {
-		list.Items = append(list.Items, toWaitingMessage(row))
+		list.Items = append(list.Items, known.message(row))
 	}
 	return &core.Output[WaitingMessageList]{Body: list}, nil
 }
@@ -196,13 +226,13 @@ func (s *Service) listEvents(ctx context.Context, input *EventsInput) (*core.Out
 	if err != nil {
 		return nil, fmt.Errorf("list agent events: %w", err)
 	}
+	known, err := s.describe(ctx, attachmentsOfEvents(rows))
+	if err != nil {
+		return nil, err
+	}
 	list := AgentEventList{Items: make([]AgentEvent, 0, len(rows))}
 	for _, row := range rows {
-		event, err := toEvent(row)
-		if err != nil {
-			return nil, err
-		}
-		list.Items = append(list.Items, event)
+		list.Items = append(list.Items, known.event(row))
 	}
 	return &core.Output[AgentEventList]{Body: list}, nil
 }
@@ -294,8 +324,12 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn):
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errOlderNode):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, errAttachmentGone):
+		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
+	case errors.Is(err, errUnknownAttachment):
+		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errNotRepeatable):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping):

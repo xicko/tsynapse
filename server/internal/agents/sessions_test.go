@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -244,7 +245,7 @@ func TestMessagesReachOrResumeTheAgent(t *testing.T) {
 		return b.phone.Post("/agent-sessions/"+id+"/messages", map[string]any{"text": text}).Code
 	}
 	coretest.WantStatus(t, send("look here"), http.StatusAccepted)
-	if sent := b.node.sent; len(sent) != 1 || sent[0] != (nodelink.AgentSend{SessionID: id, Run: 1, Text: "look here"}) {
+	if sent := b.node.sent; len(sent) != 1 || !reflect.DeepEqual(sent[0], nodelink.AgentSend{SessionID: id, Run: 1, Text: "look here"}) {
 		t.Fatalf("the computer was told %+v", sent)
 	}
 	b.node.sendErr = nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")

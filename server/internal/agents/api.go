@@ -62,6 +62,8 @@ type AgentSession struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
 	EndedAt        *time.Time `json:"endedAt,omitempty"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 }
 
 type AgentSessionList struct {
@@ -78,10 +80,12 @@ type AgentTarget struct {
 type StartAgentsInput struct {
 	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one start. The same request sent again with it answers with the sessions that it started already"`
 	Body           struct {
-		Prompt         string        `json:"prompt" minLength:"1" maxLength:"100000"`
+		Prompt         string        `json:"prompt" maxLength:"100000" doc:"Empty only together with attachments"`
 		Title          string        `json:"title,omitempty" maxLength:"200"`
 		ApprovalPolicy string        `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit" default:"ask"`
 		Targets        []AgentTarget `json:"targets" minItems:"1" maxItems:"20" doc:"One session starts for each target"`
+
+		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the prompt"`
 	}
 }
 
@@ -107,7 +111,8 @@ type AgentMessageInput struct {
 	PathInput
 	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one message, which then arrives once, however often it is sent. With it a message for a computer that is away waits in the hub, for at most 24 hours. Without it such a message is refused"`
 	Body           struct {
-		Text string `json:"text" minLength:"1" maxLength:"100000"`
+		Text        string   `json:"text" maxLength:"100000" doc:"Empty only together with attachments"`
+		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the message"`
 	}
 }
 
@@ -120,6 +125,8 @@ type WaitingMessage struct {
 	Text      string    `json:"text"`
 	CreatedBy string    `json:"createdBy"`
 	CreatedAt time.Time `json:"createdAt"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false"`
 }
 
 type WaitingMessageList struct {
@@ -132,16 +139,14 @@ type WaitingMessageInput struct {
 }
 
 type AgentEvent struct {
-	Sequence int64         `json:"sequence"`
-	Kind     string        `json:"kind" enum:"prompt,message,tool,result,state,error"`
-	Text     string        `json:"text,omitempty"`
-	Tool     string        `json:"tool,omitempty"`
-	Detail   string        `json:"detail,omitempty"`
-	Call     string        `json:"call,omitempty" doc:"The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent"`
-	Action   string        `json:"action,omitempty" enum:"run,read,edit,search,fetch,task,other" doc:"What the tool does. The result can know it better than the tool"`
-	About    string        `json:"about,omitempty" doc:"One line: the command, the path in the folder of the session, or what was looked for"`
-	Changes  []AgentChange `json:"changes,omitempty" nullable:"false" doc:"What a result changed in files"`
-	At       time.Time     `json:"at"`
+	Sequence int64     `json:"sequence"`
+	Kind     string    `json:"kind" enum:"prompt,message,tool,result,state,error"`
+	Text     string    `json:"text,omitempty"`
+	Tool     string    `json:"tool,omitempty"`
+	Detail   string    `json:"detail,omitempty"`
+	At       time.Time `json:"at"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
 }
 
 type AgentEventList struct {
@@ -202,6 +207,8 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
+	huma.Register(api, uploadOperation(), s.uploadAttachment)
+	huma.Register(api, attachmentOperation(), s.getAttachmentContent)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)
 	huma.Register(api, core.Operation("get-agent-approval", http.MethodGet, "/agent-approvals/{approvalId}", tag, "Read an approval request", http.StatusOK), s.getApproval)
 	huma.Register(api, core.Operation("decide-agent-approval", http.MethodPost, "/agent-approvals/{approvalId}/decision", tag, "Allow or deny a request", http.StatusOK), s.decideApproval)

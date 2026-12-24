@@ -72,6 +72,46 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-attachments': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Upload a picture or a file for a prompt or a message
+     * @description A picture has at most 10 MB, any other file 50 MB. What goes with no prompt within 24 hours is deleted, everything else goes with the output of its session.
+     */
+    readonly post: operations['upload-agent-attachment'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-attachments/{attachmentId}/content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Get an attachment
+     * @description A picture comes with its own type, everything else only as a download.
+     */
+    readonly get: operations['get-agent-attachment-content'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-folders': {
     readonly parameters: {
       readonly query?: never;
@@ -1562,27 +1602,14 @@ export interface components {
       readonly summary: string;
       readonly tool: string;
     };
-    readonly AgentChange: {
-      /**
-       * Format: int64
-       * @description Lines in the whole change, also when the diff is cut
-       */
-      readonly added: number;
-      /** @description The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers */
-      readonly diff?: string;
-      /** @description The path before the file was moved */
-      readonly from?: string;
-      /** @enum {string} */
-      readonly kind: 'create' | 'change' | 'delete' | 'move';
-      /**
-       * Format: int64
-       * @description How many lines at the end of the diff are left out
-       */
-      readonly omitted?: number;
-      /** @description Relative to the folder of the session when the file is in it */
-      readonly path: string;
+    readonly AgentAttachment: {
+      /** Format: uuid */
+      readonly id: string;
+      /** @description Found in the content. PNG, JPEG, GIF and WebP are shown to the agent, everything else is a file that it can read */
+      readonly mediaType: string;
+      readonly name: string;
       /** Format: int64 */
-      readonly removed: number;
+      readonly sizeBytes: number;
     };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
@@ -1594,10 +1621,8 @@ export interface components {
       readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
       /** Format: date-time */
       readonly at: string;
-      /** @description The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent */
-      readonly call?: string;
-      /** @description What a result changed in files */
-      readonly changes?: readonly components['schemas']['AgentChange'][];
+      /** @description What went with a prompt, or with a message that was not delivered */
+      readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       readonly detail?: string;
       /** @enum {string} */
       readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error';
@@ -1629,6 +1654,9 @@ export interface components {
       readonly items: readonly components['schemas']['AgentFolder'][];
     };
     readonly AgentMessageInputBody: {
+      /** @description The ids of the uploaded pictures and files that go with the message */
+      readonly attachments?: readonly string[];
+      /** @description Empty only together with attachments */
       readonly text: string;
     };
     readonly AgentModel: {
@@ -1661,6 +1689,8 @@ export interface components {
     readonly AgentSession: {
       /** @enum {string} */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      /** @description What went with the prompt */
+      readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /**
        * Format: int64
        * @description How many tasks the agent still runs in the background
@@ -2904,6 +2934,9 @@ export interface components {
        * @enum {string}
        */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      /** @description The ids of the uploaded pictures and files that go with the prompt */
+      readonly attachments?: readonly string[];
+      /** @description Empty only together with attachments */
       readonly prompt: string;
       /** @description One session starts for each target */
       readonly targets: readonly components['schemas']['AgentTarget'][] | null;
@@ -3046,6 +3079,7 @@ export interface components {
       readonly viewType?: string;
     };
     readonly WaitingMessage: {
+      readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;
@@ -3087,7 +3121,7 @@ export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
-export type AgentChange = components['schemas']['AgentChange'];
+export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
@@ -3333,6 +3367,72 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'upload-agent-attachment': {
+    readonly parameters: {
+      readonly query: {
+        readonly name: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/octet-stream': string;
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentAttachment'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-attachment-content': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly attachmentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description The whole attachment */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/octet-stream': string;
         };
       };
       /** @description Error */

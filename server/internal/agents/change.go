@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -68,7 +69,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 			return fmt.Errorf("store agent events: %w", err)
 		}
 	}
-	if c.session == before {
+	if reflect.DeepEqual(c.session, before) {
 		return nil
 	}
 	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
@@ -109,6 +110,7 @@ func (c *change) add(entry store.CreateAgentEventsParams) {
 	c.session.LastSequence++
 	entry.SessionID = c.session.ID
 	entry.Sequence = c.session.LastSequence
+	entry.Attachments = append([]uuid.UUID{}, entry.Attachments...)
 	c.entries = append(c.entries, entry)
 }
 

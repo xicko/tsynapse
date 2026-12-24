@@ -35,9 +35,11 @@ var (
 )
 
 type request struct {
-	text      string
-	messageID string
-	because   string
+	text        string
+	messageID   string
+	because     string
+	attachments []uuid.UUID
+	carried     []nodelink.AgentAttachment
 }
 
 type order struct {
@@ -47,6 +49,8 @@ type order struct {
 	policy  string
 	targets []AgentTarget
 	key     string
+
+	attachments []uuid.UUID
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -106,12 +110,16 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				Now:            s.now(),
 				RequestKey:     requestKey,
 				Position:       int32(position),
+				Attachments:    order.attachments,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
 			}
 			if err != nil {
 				return fmt.Errorf("store an agent session: %w", err)
+			}
+			if err := s.attach(ctx, queries, id, order.attachments); err != nil {
+				return err
 			}
 			sessions = append(sessions, session)
 		}
@@ -132,7 +140,8 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 		return nil, fmt.Errorf("look for sessions of the same request: %w", err)
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
-		return session.Prompt == order.prompt && session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
+		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
+			session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
 			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model)
 	})
 	if !same {
@@ -155,7 +164,11 @@ func (s *Service) open(ctx context.Context, session store.AgentSession) (store.A
 		return session, err
 	}
 	defer release()
-	launched, problem := s.launch(ctx, session, request{text: session.Prompt})
+	launched := session
+	asked, problem := s.carry(ctx, request{text: session.Prompt, attachments: session.Attachments})
+	if problem == nil {
+		launched, problem = s.launch(ctx, session, asked)
+	}
 	outcome := core.Succeeded
 	if problem != nil {
 		outcome = core.Failed
@@ -180,7 +193,7 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
-	err := s.call(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, nodelink.AgentStart{
+	err := s.callCarrying(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, asked, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
@@ -193,6 +206,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
 		MessageID:      asked.messageID,
 		GoOn:           s.agentsGoOn(ctx),
+		Attachments:    asked.carried,
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -241,8 +255,8 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
-	case errors.Is(err, errCannotContinue):
-		return errCannotContinue.Error()
+	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone):
+		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
@@ -256,7 +270,7 @@ func explain(err error) string {
 	}
 }
 
-func (s *Service) send(ctx context.Context, sessionID uuid.UUID, text string) error {
+func (s *Service) send(ctx context.Context, sessionID uuid.UUID, asked request) error {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return err
@@ -266,16 +280,24 @@ func (s *Service) send(ctx context.Context, sessionID uuid.UUID, text string) er
 	if err != nil {
 		return err
 	}
-	return clientError(s.pass(context.WithoutCancel(ctx), session, request{text: text}))
+	if err := s.attachTo(ctx, sessionID, asked.attachments); err != nil {
+		return err
+	}
+	return clientError(s.pass(context.WithoutCancel(ctx), session, asked))
 }
 
 func (s *Service) pass(ctx context.Context, session store.AgentSession, asked request) error {
+	asked, err := s.carry(ctx, asked)
+	if err != nil {
+		return err
+	}
 	if isActive(session.State) {
-		err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, nodelink.AgentSend{
-			SessionID: session.ID.String(),
-			Run:       session.Run,
-			Text:      asked.text,
-			MessageID: asked.messageID,
+		err := s.callCarrying(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, asked, nodelink.AgentSend{
+			SessionID:   session.ID.String(),
+			Run:         session.Run,
+			Text:        asked.text,
+			MessageID:   asked.messageID,
+			Attachments: asked.carried,
 		}, nil)
 		var refused *nodelink.Error
 		if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {

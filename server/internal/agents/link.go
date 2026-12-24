@@ -125,23 +125,26 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.session.LastTool = oneLine(event.Tool, toolLimit)
 	}
 	limit, detail := eventTextLimit, event.Detail
+	var attachments []uuid.UUID
 	if event.Kind == kindPrompt {
 		limit = promptLimit
 		if isAutomatic(event.Text) {
 			detail = automaticPrompt
 		}
+		attached, err := c.attachedTo(ctx, event)
+		if err != nil {
+			return err
+		}
+		attachments = attached
 	}
-	entry := store.CreateAgentEventsParams{
-		Kind:   event.Kind,
-		Body:   clipped(storable(event.Text), limit),
-		Tool:   oneLine(event.Tool, toolLimit),
-		Detail: clipped(storable(detail), eventToolDetail),
-		At:     c.moment(event.At),
-	}
-	if err := describeStep(&entry, event); err != nil {
-		return err
-	}
-	c.add(entry)
+	c.add(store.CreateAgentEventsParams{
+		Kind:        event.Kind,
+		Body:        clipped(storable(event.Text), limit),
+		Tool:        oneLine(event.Tool, toolLimit),
+		Detail:      clipped(storable(detail), eventToolDetail),
+		At:          c.moment(event.At),
+		Attachments: attachments,
+	})
 	return nil
 }
 
@@ -225,6 +228,11 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err := n.service.failLost(ctx, n.nodeID, report.Instance, running); err != nil {
 		return nil, err
 	}
+	forget, err := n.service.unwantedFolders(ctx, n.nodeID, report.Kept)
+	if err != nil {
+		return nil, err
+	}
+	result.Forget = forget
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.expectDeliveries()
 	n.service.live.wake(n.nodeID)

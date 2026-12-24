@@ -75,31 +75,67 @@ func (q *Queries) CreateAgentApproval(ctx context.Context, arg CreateAgentApprov
 	return i, err
 }
 
+const createAgentAttachment = `-- name: CreateAgentAttachment :one
+INSERT INTO agent_attachments (id, name, media_type, size_bytes, sha256, created_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, name, media_type, size_bytes, sha256, created_by, created_at
+`
+
+type CreateAgentAttachmentParams struct {
+	ID        uuid.UUID
+	Name      string
+	MediaType string
+	SizeBytes int64
+	Sha256    []byte
+	CreatedBy string
+	CreatedAt time.Time
+}
+
+func (q *Queries) CreateAgentAttachment(ctx context.Context, arg CreateAgentAttachmentParams) (AgentAttachment, error) {
+	row := q.db.QueryRow(ctx, createAgentAttachment,
+		arg.ID,
+		arg.Name,
+		arg.MediaType,
+		arg.SizeBytes,
+		arg.Sha256,
+		arg.CreatedBy,
+		arg.CreatedAt,
+	)
+	var i AgentAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 type CreateAgentEventsParams struct {
-	SessionID uuid.UUID
-	Sequence  int64
-	Kind      string
-	Body      string
-	Tool      string
-	Detail    string
-	At        time.Time
-	Call      string
-	Action    string
-	About     string
-	Changes   []byte
+	SessionID   uuid.UUID
+	Sequence    int64
+	Kind        string
+	Body        string
+	Tool        string
+	Detail      string
+	At          time.Time
+	Attachments []uuid.UUID
 }
 
 const createAgentSession = `-- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
-    request_key, position
+    request_key, position, attachments
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, 'starting', $10, $11, $11,
-    $12, $13
+    $12, $13, $14
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments
 `
 
 type CreateAgentSessionParams struct {
@@ -116,6 +152,7 @@ type CreateAgentSessionParams struct {
 	Now            time.Time
 	RequestKey     *string
 	Position       int32
+	Attachments    []uuid.UUID
 }
 
 func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSessionParams) (AgentSession, error) {
@@ -133,6 +170,7 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		arg.Now,
 		arg.RequestKey,
 		arg.Position,
+		arg.Attachments,
 	)
 	var i AgentSession
 	err := row.Scan(
@@ -170,6 +208,7 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.ContinueAt,
 		&i.ContinueTold,
 		&i.Background,
+		&i.Attachments,
 	)
 	return i, err
 }
@@ -228,12 +267,74 @@ func (q *Queries) DeleteAgentSession(ctx context.Context, id uuid.UUID) error {
 }
 
 const dropWaitingAgentMessages = `-- name: DropWaitingAgentMessages :exec
-UPDATE agent_messages SET status = 'dropped', body = '' WHERE session_id = $1 AND status = 'waiting'
+UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting'
 `
 
 func (q *Queries) DropWaitingAgentMessages(ctx context.Context, sessionID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, dropWaitingAgentMessages, sessionID)
 	return err
+}
+
+const findAgentAttachments = `-- name: FindAgentAttachments :many
+SELECT id, name, media_type, size_bytes, sha256, created_by, created_at FROM agent_attachments WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) FindAgentAttachments(ctx context.Context, ids []uuid.UUID) ([]AgentAttachment, error) {
+	rows, err := q.db.Query(ctx, findAgentAttachments, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentAttachment{}
+	for rows.Next() {
+		var i AgentAttachment
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.MediaType,
+			&i.SizeBytes,
+			&i.Sha256,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const findLinkedAgentAttachments = `-- name: FindLinkedAgentAttachments :many
+SELECT attachment_id FROM agent_session_attachments
+WHERE session_id = $1 AND attachment_id = ANY($2::uuid[])
+`
+
+type FindLinkedAgentAttachmentsParams struct {
+	SessionID uuid.UUID
+	Ids       []uuid.UUID
+}
+
+func (q *Queries) FindLinkedAgentAttachments(ctx context.Context, arg FindLinkedAgentAttachmentsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, findLinkedAgentAttachments, arg.SessionID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var attachment_id uuid.UUID
+		if err := rows.Scan(&attachment_id); err != nil {
+			return nil, err
+		}
+		items = append(items, attachment_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const forgetAgentMessage = `-- name: ForgetAgentMessage :exec
@@ -270,8 +371,27 @@ func (q *Queries) GetAgentApproval(ctx context.Context, id uuid.UUID) (AgentAppr
 	return i, err
 }
 
+const getAgentAttachment = `-- name: GetAgentAttachment :one
+SELECT id, name, media_type, size_bytes, sha256, created_by, created_at FROM agent_attachments WHERE id = $1
+`
+
+func (q *Queries) GetAgentAttachment(ctx context.Context, id uuid.UUID) (AgentAttachment, error) {
+	row := q.db.QueryRow(ctx, getAgentAttachment, id)
+	var i AgentAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getAgentSession = `-- name: GetAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions WHERE id = $1
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions WHERE id = $1
 `
 
 func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -312,12 +432,13 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.ContinueAt,
 		&i.ContinueTold,
 		&i.Background,
+		&i.Attachments,
 	)
 	return i, err
 }
 
 const getRepeatedAgentMessage = `-- name: GetRepeatedAgentMessage :one
-SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at FROM agent_messages WHERE created_by = $1 AND request_key = $2
+SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments FROM agent_messages WHERE created_by = $1 AND request_key = $2
 `
 
 type GetRepeatedAgentMessageParams struct {
@@ -339,27 +460,56 @@ func (q *Queries) GetRepeatedAgentMessage(ctx context.Context, arg GetRepeatedAg
 		&i.Login,
 		&i.Tags,
 		&i.CreatedAt,
+		&i.Attachments,
 	)
 	return i, err
 }
 
+const holdAgentAttachments = `-- name: HoldAgentAttachments :many
+SELECT id FROM agent_attachments
+WHERE id = ANY($1::uuid[])
+ORDER BY id
+FOR KEY SHARE
+`
+
+func (q *Queries) HoldAgentAttachments(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, holdAgentAttachments, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const keepAgentMessage = `-- name: KeepAgentMessage :one
-INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (created_by, request_key) DO NOTHING
-RETURNING id, session_id, request_key, body, digest, status, created_by, login, tags, created_at
+RETURNING id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments
 `
 
 type KeepAgentMessageParams struct {
-	ID         uuid.UUID
-	SessionID  uuid.UUID
-	RequestKey string
-	Body       string
-	Digest     []byte
-	CreatedBy  string
-	Login      string
-	Tags       []string
-	CreatedAt  time.Time
+	ID          uuid.UUID
+	SessionID   uuid.UUID
+	RequestKey  string
+	Body        string
+	Digest      []byte
+	CreatedBy   string
+	Login       string
+	Tags        []string
+	CreatedAt   time.Time
+	Attachments []uuid.UUID
 }
 
 func (q *Queries) KeepAgentMessage(ctx context.Context, arg KeepAgentMessageParams) (AgentMessage, error) {
@@ -373,6 +523,7 @@ func (q *Queries) KeepAgentMessage(ctx context.Context, arg KeepAgentMessagePara
 		arg.Login,
 		arg.Tags,
 		arg.CreatedAt,
+		arg.Attachments,
 	)
 	var i AgentMessage
 	err := row.Scan(
@@ -386,12 +537,13 @@ func (q *Queries) KeepAgentMessage(ctx context.Context, arg KeepAgentMessagePara
 		&i.Login,
 		&i.Tags,
 		&i.CreatedAt,
+		&i.Attachments,
 	)
 	return i, err
 }
 
 const keepAgentSession = `-- name: KeepAgentSession :one
-UPDATE agent_sessions SET kept = $2 WHERE id = $1 RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background
+UPDATE agent_sessions SET kept = $2 WHERE id = $1 RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments
 `
 
 type KeepAgentSessionParams struct {
@@ -437,8 +589,52 @@ func (q *Queries) KeepAgentSession(ctx context.Context, arg KeepAgentSessionPara
 		&i.ContinueAt,
 		&i.ContinueTold,
 		&i.Background,
+		&i.Attachments,
 	)
 	return i, err
+}
+
+const knownAgentAttachmentIDs = `-- name: KnownAgentAttachmentIDs :many
+SELECT id FROM agent_attachments WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) KnownAgentAttachmentIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, knownAgentAttachmentIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const linkAgentAttachments = `-- name: LinkAgentAttachments :exec
+INSERT INTO agent_session_attachments (session_id, attachment_id, created_at)
+SELECT $1::uuid, held.id, $2::timestamptz
+FROM agent_attachments AS held
+WHERE held.id = ANY($3::uuid[])
+ON CONFLICT DO NOTHING
+`
+
+type LinkAgentAttachmentsParams struct {
+	SessionID uuid.UUID
+	Now       time.Time
+	Ids       []uuid.UUID
+}
+
+func (q *Queries) LinkAgentAttachments(ctx context.Context, arg LinkAgentAttachmentsParams) error {
+	_, err := q.db.Exec(ctx, linkAgentAttachments, arg.SessionID, arg.Now, arg.Ids)
+	return err
 }
 
 const listAgentApprovals = `-- name: ListAgentApprovals :many
@@ -491,8 +687,37 @@ func (q *Queries) ListAgentApprovals(ctx context.Context, arg ListAgentApprovals
 	return items, nil
 }
 
+const listAgentAttachmentIDs = `-- name: ListAgentAttachmentIDs :many
+SELECT id FROM agent_attachments WHERE id > $1 ORDER BY id LIMIT $2::bigint
+`
+
+type ListAgentAttachmentIDsParams struct {
+	After    uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListAgentAttachmentIDs(ctx context.Context, arg ListAgentAttachmentIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAgentAttachmentIDs, arg.After, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentEvents = `-- name: ListAgentEvents :many
-SELECT session_id, sequence, kind, body, tool, detail, at, call, action, about, changes FROM agent_events
+SELECT session_id, sequence, kind, body, tool, detail, at, attachments FROM agent_events
 WHERE session_id = $1 AND sequence > $2
 ORDER BY sequence
 LIMIT $3::bigint
@@ -521,10 +746,7 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 			&i.Tool,
 			&i.Detail,
 			&i.At,
-			&i.Call,
-			&i.Action,
-			&i.About,
-			&i.Changes,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -537,7 +759,7 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 }
 
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions
 WHERE id < $1
     AND ($2::text = '' OR state = $2::text)
     AND ($3::uuid IS NULL OR group_id = $3::uuid)
@@ -601,6 +823,7 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.ContinueAt,
 			&i.ContinueTold,
 			&i.Background,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -644,7 +867,8 @@ WHERE updated_at < $1
     AND NOT kept
     AND state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
-        OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id))
+        OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
+        OR EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.session_id = agent_sessions.id))
 ORDER BY updated_at
 `
 
@@ -770,6 +994,59 @@ func (q *Queries) ListForgottenAgentSessions(ctx context.Context, changedBefore 
 	return items, nil
 }
 
+const listLinkedAgentAttachments = `-- name: ListLinkedAgentAttachments :many
+SELECT attachment_id FROM agent_session_attachments
+WHERE session_id = $1
+ORDER BY attachment_id
+`
+
+func (q *Queries) ListLinkedAgentAttachments(ctx context.Context, sessionID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listLinkedAgentAttachments, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var attachment_id uuid.UUID
+		if err := rows.Scan(&attachment_id); err != nil {
+			return nil, err
+		}
+		items = append(items, attachment_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLooseAgentAttachments = `-- name: ListLooseAgentAttachments :many
+SELECT loose.id FROM agent_attachments AS loose
+WHERE loose.created_at < $1
+    AND NOT EXISTS (SELECT 1 FROM agent_session_attachments AS link WHERE link.attachment_id = loose.id)
+ORDER BY loose.id
+`
+
+func (q *Queries) ListLooseAgentAttachments(ctx context.Context, createdBefore time.Time) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listLooseAgentAttachments, createdBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOverdueAgentApprovals = `-- name: ListOverdueAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session FROM agent_approvals
 WHERE status = 'pending' AND expires_at <= $1
@@ -851,7 +1128,7 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 }
 
 const listRecentAgentSessions = `-- name: ListRecentAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
         SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $1::uuid
     ))
@@ -917,6 +1194,7 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 			&i.ContinueAt,
 			&i.ContinueTold,
 			&i.Background,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -929,7 +1207,7 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 }
 
 const listRepeatedAgentSessions = `-- name: ListRepeatedAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions
 WHERE created_by = $1 AND request_key = $2::text
 ORDER BY position
 `
@@ -983,6 +1261,7 @@ func (q *Queries) ListRepeatedAgentSessions(ctx context.Context, arg ListRepeate
 			&i.ContinueAt,
 			&i.ContinueTold,
 			&i.Background,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -1020,6 +1299,38 @@ func (q *Queries) ListRunningAgentSessions(ctx context.Context, arg ListRunningA
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessionsWithAttachments = `-- name: ListSessionsWithAttachments :many
+SELECT DISTINCT link.session_id
+FROM agent_session_attachments AS link
+JOIN agent_sessions AS session ON session.id = link.session_id
+WHERE session.node_id = $1 AND link.session_id = ANY($2::uuid[])
+`
+
+type ListSessionsWithAttachmentsParams struct {
+	NodeID     string
+	SessionIds []uuid.UUID
+}
+
+func (q *Queries) ListSessionsWithAttachments(ctx context.Context, arg ListSessionsWithAttachmentsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listSessionsWithAttachments, arg.NodeID, arg.SessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var session_id uuid.UUID
+		if err := rows.Scan(&session_id); err != nil {
+			return nil, err
+		}
+		items = append(items, session_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1135,7 +1446,7 @@ func (q *Queries) ListUsedAgentModels(ctx context.Context, rowLimit int64) ([]Li
 }
 
 const listWaitingAgentMessages = `-- name: ListWaitingAgentMessages :many
-SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at FROM agent_messages
+SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments FROM agent_messages
 WHERE session_id = $1 AND status = 'waiting'
 ORDER BY id
 `
@@ -1160,6 +1471,7 @@ func (q *Queries) ListWaitingAgentMessages(ctx context.Context, sessionID uuid.U
 			&i.Login,
 			&i.Tags,
 			&i.CreatedAt,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -1172,7 +1484,7 @@ func (q *Queries) ListWaitingAgentMessages(ctx context.Context, sessionID uuid.U
 }
 
 const listWorkingAgentSessions = `-- name: ListWorkingAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions
 WHERE state IN ('starting', 'working')
 ORDER BY id
 `
@@ -1221,6 +1533,7 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 			&i.ContinueAt,
 			&i.ContinueTold,
 			&i.Background,
+			&i.Attachments,
 		); err != nil {
 			return nil, err
 		}
@@ -1232,8 +1545,20 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 	return items, nil
 }
 
+const lockAgentAttachments = `-- name: LockAgentAttachments :exec
+SELECT id FROM agent_attachments
+WHERE id = ANY($1::uuid[])
+ORDER BY id
+FOR UPDATE
+`
+
+func (q *Queries) LockAgentAttachments(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAgentAttachments, ids)
+	return err
+}
+
 const lockAgentSession = `-- name: LockAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background FROM agent_sessions WHERE id = $1 FOR UPDATE
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments FROM agent_sessions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -1274,6 +1599,7 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 		&i.ContinueAt,
 		&i.ContinueTold,
 		&i.Background,
+		&i.Attachments,
 	)
 	return i, err
 }
@@ -1399,6 +1725,33 @@ func (q *Queries) RemoveAgentEvents(ctx context.Context, arg RemoveAgentEventsPa
 	return i, err
 }
 
+const removeLooseAgentAttachments = `-- name: RemoveLooseAgentAttachments :many
+DELETE FROM agent_attachments
+WHERE id = ANY($1::uuid[])
+    AND NOT EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.attachment_id = agent_attachments.id)
+RETURNING id
+`
+
+func (q *Queries) RemoveLooseAgentAttachments(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, removeLooseAgentAttachments, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const saveAgentSession = `-- name: SaveAgentSession :one
 UPDATE agent_sessions
 SET state = $2,
@@ -1421,7 +1774,7 @@ SET state = $2,
     background = $19,
     quiet_since = NULL
 WHERE id = $1
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments
 `
 
 type SaveAgentSessionParams struct {
@@ -1504,21 +1857,90 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.ContinueAt,
 		&i.ContinueTold,
 		&i.Background,
+		&i.Attachments,
 	)
 	return i, err
 }
 
 const settleAgentMessage = `-- name: SettleAgentMessage :execrows
-UPDATE agent_messages SET status = $2, body = '' WHERE id = $1 AND status = 'waiting'
+UPDATE agent_messages
+SET status = $1,
+    body = '',
+    attachments = CASE WHEN $1 = 'delivered' THEN attachments ELSE '{}' END
+WHERE id = $2 AND status = 'waiting'
 `
 
 type SettleAgentMessageParams struct {
-	ID     uuid.UUID
 	Status string
+	ID     uuid.UUID
 }
 
 func (q *Queries) SettleAgentMessage(ctx context.Context, arg SettleAgentMessageParams) (int64, error) {
-	result, err := q.db.Exec(ctx, settleAgentMessage, arg.ID, arg.Status)
+	result, err := q.db.Exec(ctx, settleAgentMessage, arg.Status, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const unlinkAgentAttachments = `-- name: UnlinkAgentAttachments :many
+DELETE FROM agent_session_attachments AS link
+WHERE link.session_id = $1
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_messages AS message
+        WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
+    )
+RETURNING link.attachment_id
+`
+
+func (q *Queries) UnlinkAgentAttachments(ctx context.Context, sessionID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unlinkAgentAttachments, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var attachment_id uuid.UUID
+		if err := rows.Scan(&attachment_id); err != nil {
+			return nil, err
+		}
+		items = append(items, attachment_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unlinkLostAgentAttachment = `-- name: UnlinkLostAgentAttachment :exec
+DELETE FROM agent_session_attachments WHERE attachment_id = $1
+`
+
+func (q *Queries) UnlinkLostAgentAttachment(ctx context.Context, attachmentID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unlinkLostAgentAttachment, attachmentID)
+	return err
+}
+
+const unlinkUnusedAgentAttachments = `-- name: UnlinkUnusedAgentAttachments :execrows
+DELETE FROM agent_session_attachments AS link
+WHERE link.created_at < $1
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_sessions AS session
+        WHERE session.id = link.session_id AND link.attachment_id = ANY(session.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_messages AS message
+        WHERE message.session_id = link.session_id AND link.attachment_id = ANY(message.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_events AS event
+        WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    )
+`
+
+func (q *Queries) UnlinkUnusedAgentAttachments(ctx context.Context, linkedBefore time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, unlinkUnusedAgentAttachments, linkedBefore)
 	if err != nil {
 		return 0, err
 	}

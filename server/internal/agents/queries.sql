@@ -45,11 +45,11 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
-    request_key, position
+    request_key, position, attachments
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
-    sqlc.narg('request_key'), sqlc.arg('position')
+    sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -107,7 +107,8 @@ WHERE updated_at < sqlc.arg('changed_before')
     AND NOT kept
     AND state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
-        OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id))
+        OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
+        OR EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.session_id = agent_sessions.id))
 ORDER BY updated_at;
 
 -- name: ListForgottenAgentSessions :many
@@ -138,8 +139,8 @@ UPDATE agent_sessions SET removed_through = $2 WHERE id = $1;
 DELETE FROM agent_approvals WHERE session_id = $1;
 
 -- name: CreateAgentEvents :copyfrom
-INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events
@@ -191,8 +192,8 @@ ORDER BY id;
 UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING *;
 
 -- name: KeepAgentMessage :one
-INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at, attachments)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (created_by, request_key) DO NOTHING
 RETURNING *;
 
@@ -213,13 +214,17 @@ GROUP BY agent_messages.session_id, agent_sessions.node_id
 ORDER BY agent_messages.session_id;
 
 -- name: SettleAgentMessage :execrows
-UPDATE agent_messages SET status = $2, body = '' WHERE id = $1 AND status = 'waiting';
+UPDATE agent_messages
+SET status = sqlc.arg('status'),
+    body = '',
+    attachments = CASE WHEN sqlc.arg('status') = 'delivered' THEN attachments ELSE '{}' END
+WHERE id = sqlc.arg('id') AND status = 'waiting';
 
 -- name: ForgetAgentMessage :exec
 DELETE FROM agent_messages WHERE id = $1;
 
 -- name: DropWaitingAgentMessages :exec
-UPDATE agent_messages SET status = 'dropped', body = '' WHERE session_id = $1 AND status = 'waiting';
+UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting';
 
 -- name: ListUsedAgentFolders :many
 SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions
@@ -234,3 +239,94 @@ WHERE model <> '' AND state <> 'failed'
 GROUP BY provider, model
 ORDER BY used_at DESC
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: CreateAgentAttachment :one
+INSERT INTO agent_attachments (id, name, media_type, size_bytes, sha256, created_by, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING *;
+
+-- name: GetAgentAttachment :one
+SELECT * FROM agent_attachments WHERE id = $1;
+
+-- name: FindAgentAttachments :many
+SELECT * FROM agent_attachments WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: HoldAgentAttachments :many
+SELECT id FROM agent_attachments
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+ORDER BY id
+FOR KEY SHARE;
+
+-- name: LinkAgentAttachments :exec
+INSERT INTO agent_session_attachments (session_id, attachment_id, created_at)
+SELECT sqlc.arg('session_id')::uuid, held.id, sqlc.arg('now')::timestamptz
+FROM agent_attachments AS held
+WHERE held.id = ANY(sqlc.arg('ids')::uuid[])
+ON CONFLICT DO NOTHING;
+
+-- name: FindLinkedAgentAttachments :many
+SELECT attachment_id FROM agent_session_attachments
+WHERE session_id = sqlc.arg('session_id') AND attachment_id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListLinkedAgentAttachments :many
+SELECT attachment_id FROM agent_session_attachments
+WHERE session_id = $1
+ORDER BY attachment_id;
+
+-- name: UnlinkAgentAttachments :many
+DELETE FROM agent_session_attachments AS link
+WHERE link.session_id = $1
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_messages AS message
+        WHERE message.session_id = link.session_id AND message.status = 'waiting' AND link.attachment_id = ANY(message.attachments)
+    )
+RETURNING link.attachment_id;
+
+-- name: UnlinkUnusedAgentAttachments :execrows
+DELETE FROM agent_session_attachments AS link
+WHERE link.created_at < sqlc.arg('linked_before')
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_sessions AS session
+        WHERE session.id = link.session_id AND link.attachment_id = ANY(session.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_messages AS message
+        WHERE message.session_id = link.session_id AND link.attachment_id = ANY(message.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_events AS event
+        WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    );
+
+-- name: ListLooseAgentAttachments :many
+SELECT loose.id FROM agent_attachments AS loose
+WHERE loose.created_at < sqlc.arg('created_before')
+    AND NOT EXISTS (SELECT 1 FROM agent_session_attachments AS link WHERE link.attachment_id = loose.id)
+ORDER BY loose.id;
+
+-- name: LockAgentAttachments :exec
+SELECT id FROM agent_attachments
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+ORDER BY id
+FOR UPDATE;
+
+-- name: RemoveLooseAgentAttachments :many
+DELETE FROM agent_attachments
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+    AND NOT EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.attachment_id = agent_attachments.id)
+RETURNING id;
+
+-- name: ListSessionsWithAttachments :many
+SELECT DISTINCT link.session_id
+FROM agent_session_attachments AS link
+JOIN agent_sessions AS session ON session.id = link.session_id
+WHERE session.node_id = sqlc.arg('node_id') AND link.session_id = ANY(sqlc.arg('session_ids')::uuid[]);
+
+-- name: ListAgentAttachmentIDs :many
+SELECT id FROM agent_attachments WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: KnownAgentAttachmentIDs :many
+SELECT id FROM agent_attachments WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: UnlinkLostAgentAttachment :exec
+DELETE FROM agent_session_attachments WHERE attachment_id = $1;
