@@ -66,6 +66,20 @@ func (t *tracker) folderOf(sessionID string) string {
 	return filepath.Join(t.base, trackedFolder, sessionID)
 }
 
+func enter(ctx context.Context, lane chan struct{}) error {
+	select {
+	case lane <- struct{}{}:
+		return nil
+	default:
+	}
+	select {
+	case lane <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (t *tracker) hold(ctx context.Context, sessionID string) (release func(), err error) {
 	t.mutex.Lock()
 	lock := t.held[sessionID]
@@ -74,18 +88,14 @@ func (t *tracker) hold(ctx context.Context, sessionID string) (release func(), e
 		t.held[sessionID] = lock
 	}
 	t.mutex.Unlock()
-	select {
-	case lock <- struct{}{}:
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if err := enter(ctx, lock); err != nil {
+		return nil, err
 	}
-	select {
-	case t.turns <- struct{}{}:
-		return func() { <-t.turns; <-lock }, nil
-	case <-ctx.Done():
+	if err := enter(ctx, t.turns); err != nil {
 		<-lock
-		return nil, ctx.Err()
+		return nil, err
 	}
+	return func() { <-t.turns; <-lock }, nil
 }
 
 func (t *tracker) begin(ctx context.Context, sessionID, folder string) {

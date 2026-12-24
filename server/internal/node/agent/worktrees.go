@@ -67,17 +67,15 @@ func openWorktrees(state *os.Root, directory string, logger *slog.Logger) (*work
 }
 
 func (w *worktrees) take(ctx context.Context) (release func(), err error) {
-	select {
-	case w.turn <- struct{}{}:
-		return func() {
-			if err := w.state.RemoveAll(worktreeWork); err != nil {
-				w.logger.Warn("tidy the folder for worktrees", "error", withoutPath(err))
-			}
-			<-w.turn
-		}, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if err := enter(ctx, w.turn); err != nil {
+		return nil, err
 	}
+	return func() {
+		if err := w.state.RemoveAll(worktreeWork); err != nil {
+			w.logger.Warn("tidy the folder for worktrees", "error", withoutPath(err))
+		}
+		<-w.turn
+	}, nil
 }
 
 func (w *worktrees) workFolder() string {
