@@ -47,7 +47,7 @@ internal class FakeMediaStore : ContentProvider() {
       folder = entry.getAsString(MediaColumns.RELATIVE_PATH),
       name = entry.getAsString(MediaColumns.DISPLAY_NAME),
       type = entry.getAsString(MediaColumns.MIME_TYPE),
-      file = File.createTempFile("saved", null),
+      file = File.createTempFile("saved", null).apply { deleteOnExit() },
       isPending = entry.getAsInteger(MediaColumns.IS_PENDING) == 1,
     )
     return created

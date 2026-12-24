@@ -20,7 +20,10 @@ internal class FakeDocuments : ContentProvider() {
   val stored = mutableMapOf<String, Stored>()
 
   fun store(name: String, content: ByteArray): Uri {
-    val file = File.createTempFile("document", null).apply { writeBytes(content) }
+    val file = File.createTempFile("document", null).apply {
+      deleteOnExit()
+      writeBytes(content)
+    }
     stored[name] = Stored(file, name)
     return Uri.parse("content://$DOCUMENTS/document/$name")
   }

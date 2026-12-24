@@ -19,7 +19,10 @@ class ContentReaderTest {
   }
 
   private fun seekable() = readerOf {
-    File.createTempFile("content", null).apply { writeBytes(content) }.inputStream()
+    File.createTempFile("content", null).apply {
+      deleteOnExit()
+      writeBytes(content)
+    }.inputStream()
   }
 
   private fun forwardOnly() = readerOf { content.inputStream() }
