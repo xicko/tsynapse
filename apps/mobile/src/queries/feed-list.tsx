@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
 import { Button, EmptyState, FadeIn } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
 import { View } from 'tamagui';
 
-import { type ColumnKind, columnStyle, spaceBelow } from '@/components/page-column';
+import type { ColumnKind } from '@/components/page-column';
 
 import type { FeedItem } from './feed-pages';
+import { FeedRows } from './feed-rows';
 import { ListFooter } from './query-list';
 import { QueryView } from './query-view';
 import type { FeedView } from './use-feed';
@@ -14,8 +14,6 @@ import { MovingRowView } from './moving-row-view';
 import type { MovingRow } from './moving-rows';
 import { useManualRefresh } from './use-manual-refresh';
 import { useMovingRows } from './use-moving-rows';
-
-const besideField = 12;
 
 type FeedListProps<Item, FeedRow> = {
   readonly feed: FeedView<Item>;
@@ -82,6 +80,15 @@ export function FeedList<Item extends FeedItem, FeedRow>({
   });
   useRowsBehindFolds(items?.at(-1)?.id, rows?.length ?? 0, loadOlder);
 
+  const headings = shown.flatMap(({ row, moves }, index) =>
+    moves !== 'out' && isHeading(row) ? [index] : [],
+  );
+  const renderMovingRow = ({ key, row, moves }: MovingRow<FeedRow>) => (
+    <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
+      {renderRow(row)}
+    </MovingRowView>
+  );
+
   return (
     <View animation="standard" animateOnly={['opacity']} flex={1} opacity={feed.changing ? 0.5 : 1}>
       <QueryView
@@ -90,42 +97,21 @@ export function FeedList<Item extends FeedItem, FeedRow>({
         failed={failed}
       >
         {() => (
-          <FlatList
+          <FeedRows<FeedRow>
             key={feed.listId}
-            ref={feed.list}
-            testID="feed-list"
-            data={shown}
-            inverted={upwards && shown.length > 0}
-            keyExtractor={({ key }: MovingRow<FeedRow>) => key}
-            renderItem={({ item }: { readonly item: MovingRow<FeedRow> }) => (
-              <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
-                {renderRow(item.row)}
-              </MovingRowView>
-            )}
-            stickyHeaderIndices={shown.flatMap(({ row, moves }, index) =>
-              moves !== 'out' && isHeading(row) ? [index] : [],
-            )}
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              ...(column ? columnStyle(column) : {}),
-              flexGrow: 1,
-              gap,
-              paddingTop: upwards ? besideField : 0,
-              paddingBottom: upwards ? 0 : spaceBelow,
-            }}
-            keyboardShouldPersistTaps="handled"
-            initialNumToRender={12}
-            windowSize={11}
-            scrollEventThrottle={16}
-            onScroll={({ nativeEvent }) => feed.followScroll(nativeEvent.contentOffset.y)}
+            list={feed.list}
+            rows={shown}
+            renderRow={renderMovingRow}
+            headings={headings}
+            upwards={upwards}
+            gap={gap}
+            column={column}
+            empty={<EmptyState title={empty.title} message={empty.message} />}
+            footer={<ListFooter loading={loadingOlder} failed={olderFailed} onRetry={loadOlder} />}
+            followScroll={feed.followScroll}
             onEndReached={olderFailed ? undefined : loadOlder}
-            refreshControl={
-              upwards ? undefined : <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-            }
-            ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
-            ListFooterComponent={
-              <ListFooter loading={loadingOlder} failed={olderFailed} onRetry={loadOlder} />
-            }
+            refreshing={refreshing}
+            refresh={refresh}
           />
         )}
       </QueryView>

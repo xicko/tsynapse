@@ -7,11 +7,11 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { FlatList } from 'react-native';
 
 import { isWorthRetrying } from '@/hub/failure';
 
 import { feedItems, joinNewest, olderCursor, type Feed, type FeedItem } from './feed-pages';
+import type { FeedScroller } from './feed-rows-props';
 import type { Page } from './pages';
 import type { QueryState } from './query-view';
 import { useHeldItems } from './use-held-items';
@@ -26,7 +26,7 @@ type FeedOptions<Item> = {
 };
 
 export type FeedView<Item> = {
-  readonly list: RefObject<FlatList | null>;
+  readonly list: RefObject<FeedScroller | null>;
   readonly listId: string;
   readonly items: readonly Item[] | undefined;
   readonly changing: boolean;
@@ -49,7 +49,7 @@ export function useFeed<Item extends FeedItem>({
 }: FeedOptions<Item>): FeedView<Item> {
   const queryClient = useQueryClient();
   const listId = hashKey(queryKey);
-  const list = useRef<FlatList>(null);
+  const list = useRef<FeedScroller>(null);
   const keepsOlder = useRef(false);
   const mayLackLateItems = useRef(false);
   const readFeed = () => queryClient.getQueryData<Feed<Item>>(queryKey);
