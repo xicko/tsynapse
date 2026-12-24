@@ -4788,6 +4788,41 @@
         ]
       }
     },
+    "/agent-sessions/{sessionId}/interrupt": {
+      "post": {
+        "operationId": "interrupt-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop the turn of an agent, which then waits for the next message",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-sessions/{sessionId}/messages": {
       "get": {
         "operationId": "list-waiting-agent-messages",

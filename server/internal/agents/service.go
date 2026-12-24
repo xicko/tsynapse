@@ -66,6 +66,7 @@ type Service struct {
 	absences      *absences
 	deliveries    chan struct{}
 	careful       sync.Map
+	live          *liveViews
 	mayUse        func(caller identity.Caller) bool
 }
 
@@ -87,6 +88,7 @@ func New(dependencies core.Dependencies) *Service {
 		longestAnswer: nodelink.LongestAnswer,
 		absences:      newAbsences(),
 		deliveries:    make(chan struct{}, 1),
+		live:          newLiveViews(),
 		mayUse:        dependencies.StillAllows,
 	}
 }
@@ -94,6 +96,7 @@ func New(dependencies core.Dependencies) *Service {
 func (s *Service) Run(ctx context.Context) error {
 	var group sync.WaitGroup
 	defer group.Wait()
+	defer s.live.stop()
 	group.Go(func() { s.deliver(ctx) })
 	group.Go(func() { s.forgetOld(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)

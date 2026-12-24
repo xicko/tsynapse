@@ -69,9 +69,11 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 				break
 			}
 			made.session.NodeEvent = event.Number
+			stored := len(made.entries)
 			if err := made.take(ctx, event); err != nil {
 				return err
 			}
+			made.keepPlace(event.Number, len(made.entries) > stored)
 		}
 		return nil
 	})
@@ -110,6 +112,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.heedLimit(event)
 		if event.Interrupted && event.State == stateFailed {
 			c.goOnAfterRestart(c.moment(event.At))
+		}
+		if event.Interrupted && event.State == stateIdle {
+			c.outcome = outcome{}
 		}
 		return nil
 	}
@@ -218,6 +223,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	}
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.expectDeliveries()
+	n.service.live.wake(n.nodeID)
 	return result, nil
 }
 

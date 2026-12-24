@@ -20,6 +20,7 @@ type change struct {
 	session   store.AgentSession
 	now       time.Time
 	entries   []store.CreateAgentEventsParams
+	places    []place
 	approvals []store.AgentApproval
 	asked     *store.AgentApproval
 	reminded  *store.AgentApproval
@@ -168,6 +169,7 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 
 func (s *Service) announce(ctx context.Context, made *change) {
 	sessionID := made.session.ID.String()
+	s.live.stored(made.session, made.places)
 	if made.touched {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
 	}
