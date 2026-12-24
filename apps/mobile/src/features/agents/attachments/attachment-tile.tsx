@@ -12,6 +12,8 @@ import { PlainText } from '../text/plain-text-view';
 
 import { isShown, type Attached } from './attachment';
 
+const tallestFile = 80;
+
 type AttachmentTileProps = {
   readonly attachment: Omit<Attached, 'key' | 'id'>;
   readonly address: string | undefined;
@@ -58,7 +60,7 @@ export function AttachmentTile({
     : { ...reachable, 'aria-label': name };
   return (
     <View
-      height={side}
+      height={isPicture ? side : Math.min(side, tallestFile)}
       width={isPicture ? side : side * 2.25}
       rounded="$4"
       borderWidth={1}
