@@ -6,12 +6,11 @@ import { Text, View, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 
-import { BottomBar } from '../bottom-bar';
+import { BottomBar, PageWithBar } from '../bottom-bar';
 import { Fact, Facts } from '../facts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
@@ -77,7 +76,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
   };
 
   return (
-    <KeyboardFrame>
+    <PageWithBar>
       <PageTitle>Request</PageTitle>
       <ScrollView
         {...scroller}
@@ -143,7 +142,7 @@ function ApprovalRequest({ approval, session }: RequestProps) {
           )}
         </Swap>
       </BottomBar>
-    </KeyboardFrame>
+    </PageWithBar>
   );
 }
 

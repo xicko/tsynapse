@@ -3,7 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
 import { WakeOffer } from '@/features/files/wake-offer';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -12,7 +11,7 @@ import { useNow } from '@/time/use-now';
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { AttachArea } from '../attachments/attach-area';
-import { BottomBar } from '../bottom-bar';
+import { BottomBar, PageWithBar } from '../bottom-bar';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { standstillOf } from '../standstill';
@@ -41,7 +40,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
   const standstill = standstillOf(session, computer, now);
   return (
     <AttachArea draftName={draftOf(session.id)}>
-      <KeyboardFrame>
+      <PageWithBar>
         <PageTitle>{revealHidden(session.title)}</PageTitle>
         <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
         <View flex={1}>
@@ -62,7 +61,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
           <WaitingMessages session={session} computer={name} />
           <Composer session={session} computer={name} />
         </BottomBar>
-      </KeyboardFrame>
+      </PageWithBar>
     </AttachArea>
   );
 }

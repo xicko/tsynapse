@@ -9,7 +9,6 @@ import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { sessionHref } from '../agent-routes';
 import { AttachArea } from '../attachments/attach-area';
@@ -18,7 +17,7 @@ import { AttachedStrip } from '../attachments/attached-strip';
 import { attachedFrom, type Attached } from '../attachments/attachment';
 import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
-import { BottomBar } from '../bottom-bar';
+import { BottomBar, PageWithBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
@@ -148,7 +147,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   if (start.data) return <StartResults sessions={start.data.items} onTryAgain={tryAgain} />;
   return (
     <AttachArea draftName={draftName} initial={attached}>
-      <KeyboardFrame>
+      <PageWithBar>
         <ScrollView
           testID="start-form"
           keyboardShouldPersistTaps="handled"
@@ -226,7 +225,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
             {start.isPending ? 'Starting…' : startLabel(targets.length)}
           </Button>
         </BottomBar>
-      </KeyboardFrame>
+      </PageWithBar>
     </AttachArea>
   );
 }

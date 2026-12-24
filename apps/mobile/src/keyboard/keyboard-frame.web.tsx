@@ -17,7 +17,9 @@ function watchViewport(onChange: () => void): () => void {
   };
 }
 
-export function KeyboardFrame({ children }: { readonly children: ReactNode }) {
+type KeyboardFrameProps = { readonly mayHide?: number; readonly children: ReactNode };
+
+export function KeyboardFrame({ mayHide = 0, children }: KeyboardFrameProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(0);
 
@@ -25,9 +27,9 @@ export function KeyboardFrame({ children }: { readonly children: ReactNode }) {
     () =>
       watchViewport(() => {
         const below = window.innerHeight - (frame.current?.getBoundingClientRect().bottom ?? 0);
-        setCovered(Math.max(0, Math.round(hiddenHeight() - below)));
+        setCovered(Math.max(0, Math.round(hiddenHeight() - below - mayHide)));
       }),
-    [],
+    [mayHide],
   );
 
   return (
