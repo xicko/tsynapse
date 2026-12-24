@@ -25,7 +25,7 @@ func limitsOf(method string) limits {
 		return limits{requests: 256, bytes: 8 << 20, backlog: 8 << 20}
 	case MethodAgentApproval:
 		return limits{requests: 256, bytes: 32 << 20, backlog: 64 << 10}
-	case MethodAgentStart, MethodAgentSend:
+	case MethodAgentStart, MethodAgentSend, MethodAgentStartAttached, MethodAgentSendAttached:
 		return limits{requests: 32, bytes: 32 << 20, backlog: 64 << 10}
 	case MethodNotificationsMirrorBatch:
 		return limits{requests: 2, bytes: 8 << 20, backlog: 64 << 10}
