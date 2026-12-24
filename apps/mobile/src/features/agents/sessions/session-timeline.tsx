@@ -9,19 +9,24 @@ import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
+import { Activity } from '../live/activity';
+import { LiveMessage } from '../live/live-message';
+import { withLiveRows, type LiveRow } from '../live/live-rows';
+import { useLive } from '../live/use-live';
 import { useSeenStore } from '../overview/seen-store';
 
 import { EventRow } from './event-row';
 import { useTimeline, type EarlierEvents, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
+import { gap } from './timeline-list-props';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 
 const dayChangeCheck = 10 * 60_000;
 
-type TimelineRow = AgentEvent | 'news';
+type TimelineRow = AgentEvent | 'news' | LiveRow;
 
-type SessionTimelineProps = { readonly session: AgentSession };
+type SessionTimelineProps = { readonly session: AgentSession; readonly standsStill: boolean };
 
 type OutputProps = SessionTimelineProps & {
   readonly timeline: LoadedTimeline;
@@ -29,7 +34,8 @@ type OutputProps = SessionTimelineProps & {
 };
 
 function keyOf(row: TimelineRow): string {
-  return row === 'news' ? row : String(row.sequence);
+  if (row === 'news') return row;
+  return 'live' in row ? `live:${row.live}` : String(row.sequence);
 }
 
 function EarlierHeader({ available, removed, loading, failed, load }: EarlierEvents) {
@@ -95,9 +101,10 @@ function latestLabel(unseen: number, full: boolean): string {
   return full ? `${unseen}+ new` : `${unseen} new`;
 }
 
-function Output({ session, timeline, end }: OutputProps) {
+function Output({ session, standsStill, timeline, end }: OutputProps) {
   const { events, earlier, caughtUp, full } = timeline;
-  const { list, following, moved, resized, jumpToEnd } = end;
+  const live = useLive(session, events);
+  const { list, following, moved, held, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);
   const newsAfter = useNewsLine(session.id, newest, caughtUp);
@@ -105,6 +112,22 @@ function Output({ session, timeline, end }: OutputProps) {
   const focused = useIsFocused();
   const looked = useLooking(session.id, newest, visible && focused && following);
   const unseen = Math.max(0, newest - looked);
+
+  const renderRow = (row: TimelineRow) => {
+    if (row !== 'news' && 'live' in row) {
+      const { live: id, block, event } = row;
+      return <LiveMessage live={live.blocks} id={id} block={block} event={event} />;
+    }
+    return (
+      <View pt={gap}>
+        {row === 'news' ? (
+          <NewsLine />
+        ) : (
+          <EventRow id={`${session.id}:${row.sequence}`} event={row} now={now} />
+        )}
+      </View>
+    );
+  };
 
   const onMoved = (place: ScrollPlace) => {
     const movedUp = moved(place);
@@ -117,17 +140,13 @@ function Output({ session, timeline, end }: OutputProps) {
     <View flex={1}>
       <TimelineList<TimelineRow>
         ref={list}
-        rows={withNewsLine(events, newsAfter)}
+        rows={withLiveRows(withNewsLine(events, newsAfter), live)}
         keyOf={keyOf}
-        renderRow={(row) =>
-          row === 'news' ? (
-            <NewsLine />
-          ) : (
-            <EventRow id={`${session.id}:${row.sequence}`} event={row} now={now} />
-          )
-        }
+        renderRow={renderRow}
         header={<EarlierHeader {...earlier} />}
+        footer={<Activity state={session.state} standsStill={standsStill} live={live} />}
         onMoved={onMoved}
+        onHeld={held}
         onResized={resized}
       />
       {following ? null : (
@@ -147,7 +166,7 @@ function Output({ session, timeline, end }: OutputProps) {
   );
 }
 
-export function SessionTimeline({ session }: SessionTimelineProps) {
+export function SessionTimeline({ session, standsStill }: SessionTimelineProps) {
   const end = useFollowEnd();
   const timeline = useTimeline(session.id, end.isFollowing);
   const { newest, full } = timeline;
@@ -160,7 +179,7 @@ export function SessionTimeline({ session }: SessionTimelineProps) {
 
   return (
     <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
-      {() => <Output session={session} timeline={timeline} end={end} />}
+      {() => <Output session={session} standsStill={standsStill} timeline={timeline} end={end} />}
     </QueryView>
   );
 }

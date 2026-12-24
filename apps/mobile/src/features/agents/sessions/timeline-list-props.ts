@@ -6,7 +6,7 @@ import type { ListHandle, ScrollPlace } from './use-follow-end';
 
 export const gap = 12;
 
-export const listContent = { ...columnStyle('text'), gap, paddingVertical: pageEdge } as const;
+export const listContent = { ...columnStyle('text'), paddingTop: pageEdge } as const;
 
 export type TimelineListProps<Row> = {
   readonly ref: Ref<ListHandle>;
@@ -14,6 +14,8 @@ export type TimelineListProps<Row> = {
   readonly keyOf: (row: Row) => string;
   readonly renderRow: (row: Row) => ReactElement;
   readonly header: ReactElement;
+  readonly footer: ReactElement;
   readonly onMoved: (place: ScrollPlace) => void;
+  readonly onHeld: (isHeld: boolean) => void;
   readonly onResized: () => void;
 };

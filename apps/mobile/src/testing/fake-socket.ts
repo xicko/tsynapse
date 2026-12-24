@@ -3,6 +3,7 @@ type SocketHandler<Event> = ((event: Event) => void) | null;
 export class FakeSocket {
   static opened: FakeSocket[] = [];
 
+  onopen: SocketHandler<object> = null;
   onmessage: SocketHandler<{ readonly data: unknown }> = null;
   onclose: SocketHandler<{ readonly code?: number }> = null;
   onerror: SocketHandler<object> = null;
@@ -21,6 +22,10 @@ export class FakeSocket {
 
   close() {
     this.closed = true;
+  }
+
+  accept() {
+    this.onopen?.({});
   }
 
   receive(data: unknown) {

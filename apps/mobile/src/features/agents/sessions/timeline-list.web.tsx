@@ -1,11 +1,20 @@
-import { useDeferredValue, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ScrollView, View, type HostInstance, type ScrollViewInstance } from 'react-native';
 
 import { createNearRows, NearRow } from './near-row';
-import { gap, listContent, type TimelineListProps } from './timeline-list-props';
+import { listContent, type TimelineListProps } from './timeline-list-props';
 import { placeOf } from './use-follow-end';
 
 const anchored = { overflowAnchor: 'none' } as object;
+const wheelRest = 150;
 
 function topOf(row: HTMLElement | null | undefined): number {
   return row?.offsetTop ?? 0;
@@ -17,7 +26,9 @@ export function TimelineList<Row>({
   keyOf,
   renderRow,
   header,
+  footer,
   onMoved,
+  onHeld,
   onResized,
 }: TimelineListProps<Row>) {
   const list = useRef<ScrollViewInstance>(null);
@@ -41,6 +52,25 @@ export function TimelineList<Row>({
     const node = scroller();
     if (node) nearRows.scrollIn(node);
   }, [nearRows]);
+
+  const hold = useEffectEvent(onHeld);
+
+  useEffect(() => {
+    const node = scroller();
+    if (!node) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const holdForWheel = ({ deltaY }: WheelEvent) => {
+      if (deltaY >= 0) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => hold(false), wheelRest);
+      hold(true);
+    };
+    node.addEventListener('wheel', holdForWheel, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      node.removeEventListener('wheel', holdForWheel);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const elements = (container.current as unknown as HTMLElement | null)?.children;
@@ -69,17 +99,14 @@ export function TimelineList<Row>({
       onLayout={onResized}
     >
       {header}
-      <View
-        ref={container}
-        style={{ gap }}
-        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      >
+      <View ref={container} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
         {rows.map((row) => (
           <NearRow key={keyOf(row)} rows={nearRows} width={settledWidth}>
             {renderRow(row)}
           </NearRow>
         ))}
       </View>
+      {footer}
     </ScrollView>
   );
 }

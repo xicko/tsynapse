@@ -24,7 +24,7 @@ export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>
 
 export function useFollowEnd() {
   const list = useRef<ListHandle>(null);
-  const known = useRef({ offset: 0, following: true });
+  const known = useRef({ offset: 0, following: true, isHeld: false });
   const [following, setFollowing] = useState(true);
 
   const follow = (next: boolean) => {
@@ -41,6 +41,11 @@ export function useFollowEnd() {
     [],
   );
 
+  const goOn = () => {
+    const { following: isFollowing, isHeld } = known.current;
+    if (isFollowing && !isHeld) list.current?.scrollToEnd();
+  };
+
   return {
     list,
     following,
@@ -53,9 +58,11 @@ export function useFollowEnd() {
       else if (left <= endZone) follow(true);
       return movedUp;
     },
-    resized: () => {
-      if (known.current.following) list.current?.scrollToEnd();
+    held: (isHeld: boolean) => {
+      known.current.isHeld = isHeld;
+      goOn();
     },
+    resized: goOn,
     jumpToEnd: () => {
       follow(true);
       list.current?.scrollToEnd();

@@ -13,12 +13,14 @@ export function TimelineList<Row>({
   keyOf,
   renderRow,
   header,
+  footer,
   onMoved,
+  onHeld,
   onResized,
 }: TimelineListProps<Row>) {
   const list = useRef<FlatList<Row>>(null);
   useImperativeHandle(ref, () => ({
-    scrollToEnd: () => list.current?.scrollToEnd({ animated: false }),
+    scrollToEnd: () => list.current?.getScrollResponder()?.scrollToEnd({ animated: false }),
   }));
   return (
     <FlatList
@@ -28,6 +30,7 @@ export function TimelineList<Row>({
       keyExtractor={keyOf}
       renderItem={({ item }) => renderRow(item)}
       ListHeaderComponent={header}
+      ListFooterComponent={footer}
       contentContainerStyle={listContent}
       initialNumToRender={openingSize}
       windowSize={11}
@@ -35,6 +38,8 @@ export function TimelineList<Row>({
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={16}
       onScroll={(event) => onMoved(placeOf(event))}
+      onScrollBeginDrag={() => onHeld(true)}
+      onScrollEndDrag={() => onHeld(false)}
       onContentSizeChange={onResized}
       onLayout={onResized}
     />

@@ -43,7 +43,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
       <PageTitle>{revealHidden(session.title)}</PageTitle>
       <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
       <View flex={1}>
-        <SessionTimeline session={session} />
+        <SessionTimeline session={session} standsStill={standstill !== undefined} />
       </View>
       <BottomBar>
         {away ? (
