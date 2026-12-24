@@ -8,9 +8,21 @@ import { NewPageLine } from '@/page/new-page-line';
 
 const shownPage = { flex: 1 };
 const lines = { overflow: 'hidden' } as const;
-const hiddenPage = Platform.OS === 'web' ? { flex: 1, visibility: 'hidden' as const } : shownPage;
+const hiddenAfterFading = {
+  flex: 1,
+  visibility: 'hidden',
+  transitionProperty: 'visibility',
+  transitionDelay: '200ms',
+} as object;
+const hiddenPage = Platform.OS === 'web' ? hiddenAfterFading : shownPage;
 
-export function PageFrame({ children }: { readonly children: ReactElement }) {
+type PageProps = { readonly children: ReactElement };
+
+export function inPageFrame({ children }: PageProps) {
+  return <PageFrame>{children}</PageFrame>;
+}
+
+export function PageFrame({ children }: PageProps) {
   const focused = useIsFocused();
   return (
     <View style={focused ? shownPage : hiddenPage}>

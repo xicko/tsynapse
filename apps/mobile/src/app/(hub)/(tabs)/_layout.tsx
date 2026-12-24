@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHasSidebar } from '@/navigation/layout-store';
-import { PageFrame } from '@/navigation/page-frame';
+import { inPageFrame } from '@/navigation/page-frame';
 import { TabBar } from '@/navigation/tab-bar';
 import { tabs } from '@/navigation/tabs';
 import { headerOptions } from '@/theme/app-theme';
@@ -27,7 +27,7 @@ export default function TabsLayout() {
         animation: isCalm ? 'none' : 'fade',
         sceneStyle: { paddingBottom: wide ? bottom : 0 },
       }}
-      screenLayout={PageFrame}
+      screenLayout={inPageFrame}
     >
       {tabs.map(({ name, title }) => (
         <Tabs.Screen
