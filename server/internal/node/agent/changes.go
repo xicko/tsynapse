@@ -48,18 +48,23 @@ func (c *changeList) add(change nodelink.AgentChange, lines []string) {
 	if len(c.items) >= mostChanges {
 		return
 	}
-	for _, line := range lines {
-		switch {
-		case strings.HasPrefix(line, "+"):
-			change.Added++
-		case strings.HasPrefix(line, "-"):
-			change.Removed++
-		}
-	}
+	change.Added, change.Removed = counted(lines)
 	change.Diff, change.Omitted = boundedDiff(lines, min(diffLimit, diffsLimit-c.bytes))
 	change.Path, change.From = cut(change.Path, pathLimit), cut(change.From, pathLimit)
 	c.bytes += len(change.Diff)
 	c.items = append(c.items, change)
+}
+
+func counted(lines []string) (added, removed int64) {
+	for _, line := range lines {
+		switch {
+		case strings.HasPrefix(line, "+"):
+			added++
+		case strings.HasPrefix(line, "-"):
+			removed++
+		}
+	}
+	return added, removed
 }
 
 func boundedDiff(lines []string, limit int) (string, int64) {

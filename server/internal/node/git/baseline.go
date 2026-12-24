@@ -1,0 +1,170 @@
+package git
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const (
+	storedLimit = 100 << 20
+	folderMark  = "/"
+)
+
+var ErrIgnored = errors.New("the repository ignores the folder")
+
+type Baseline struct {
+	Folder string          `json:"folder"`
+	Top    string          `json:"top"`
+	Prefix string          `json:"prefix"`
+	Format string          `json:"format"`
+	Tree   string          `json:"tree"`
+	Taken  time.Time       `json:"taken"`
+	Large  map[string]Mark `json:"large,omitempty"`
+}
+
+type Mark struct {
+	Size    int64 `json:"size"`
+	Changed int64 `json:"changed"`
+}
+
+func markOf(details fs.FileInfo) Mark {
+	return Mark{Size: details.Size(), Changed: details.ModTime().UnixNano()}
+}
+
+func (p Program) Begin(ctx context.Context, directory, folder string) (Baseline, error) {
+	place, err := p.Locate(ctx, folder)
+	if err != nil {
+		return Baseline{}, err
+	}
+	inside, err := p.prepare(place, directory)
+	if err != nil {
+		return Baseline{}, err
+	}
+	if err := copyIndex(place.index, inside.indexPath()); err != nil {
+		return Baseline{}, err
+	}
+	if err := inside.checkIndex(ctx); err != nil {
+		return Baseline{}, err
+	}
+	if place.prefix != "" {
+		if ignored, err := inside.ignoresFolder(ctx); err != nil || ignored {
+			return Baseline{}, errors.Join(err, onlyIf(ignored, ErrIgnored))
+		}
+	}
+	baseline := Baseline{
+		Folder: place.Folder, Top: place.Top, Prefix: place.prefix, Format: place.format,
+		Taken: time.Now().UTC().Truncate(time.Second), Large: map[string]Mark{},
+	}
+	if err := inside.store(ctx, &baseline); err != nil {
+		return Baseline{}, err
+	}
+	return baseline, nil
+}
+
+func onlyIf(holds bool, err error) error {
+	if holds {
+		return err
+	}
+	return nil
+}
+
+func (p private) checkIndex(ctx context.Context) error {
+	_, err := p.run(ctx, nil, "ls-files", "-z", "--unmerged")
+	var failed *failure
+	if !errors.As(err, &failed) {
+		return err
+	}
+	if err := dropIndex(p.indexPath()); err != nil {
+		return err
+	}
+	_, err = p.run(ctx, nil, "ls-files", "-z", "--unmerged")
+	if errors.As(err, &failed) {
+		return errors.Join(ErrUnreadable, err)
+	}
+	return err
+}
+
+func (p private) ignoresFolder(ctx context.Context) (bool, error) {
+	_, err := p.runWith(ctx, []string{"GIT_LITERAL_PATHSPECS=0"}, nil, "check-ignore", "-q", "--", ".")
+	var failed *failure
+	if errors.As(err, &failed) && failed.code == 1 {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (p private) store(ctx context.Context, baseline *Baseline) error {
+	output, err := p.run(ctx, nil, "ls-files", "-z", "--modified", "--deleted", "--others", "--exclude-standard")
+	if err != nil {
+		return fmt.Errorf("look for changed files: %w", err)
+	}
+	var kept []string
+	stored := int64(0)
+	for _, path := range distinct(records(output)) {
+		if strings.HasSuffix(path, folderMark) {
+			continue
+		}
+		details, err := os.Lstat(filepath.Join(p.folder, filepath.FromSlash(path)))
+		if err == nil && details.Mode().IsRegular() {
+			if details.Size() > FileLimit || stored+details.Size() > storedLimit {
+				baseline.Large[path] = markOf(details)
+				continue
+			}
+			stored += details.Size()
+		}
+		kept = append(kept, path)
+	}
+	if len(kept) > 0 {
+		if _, err := p.run(ctx, joined(kept), "update-index", "-z", "--add", "--remove", "--replace", "--stdin"); err != nil {
+			return fmt.Errorf("keep the state of changed files: %w", err)
+		}
+	}
+	if err := p.settle(ctx); err != nil {
+		return err
+	}
+	tree, err := p.run(ctx, nil, "write-tree", "--missing-ok")
+	if err != nil {
+		return fmt.Errorf("keep the state of a folder: %w", err)
+	}
+	baseline.Tree = strings.TrimSpace(string(tree))
+	return nil
+}
+
+func (p private) settle(ctx context.Context) error {
+	top := p.fromTop()
+	output, err := top.run(ctx, nil, "ls-files", "-z", "--unmerged")
+	if err != nil {
+		return fmt.Errorf("look for conflicts: %w", err)
+	}
+	var open []string
+	for _, record := range records(output) {
+		if _, path, found := strings.Cut(record, "\t"); found {
+			open = append(open, path)
+		}
+	}
+	if len(open) == 0 {
+		return nil
+	}
+	if _, err := top.run(ctx, joined(distinct(open)), "update-index", "-z", "--force-remove", "--stdin"); err != nil {
+		return fmt.Errorf("leave conflicts out: %w", err)
+	}
+	return nil
+}
+
+func distinct(paths []string) []string {
+	seen := make(map[string]bool, len(paths))
+	var once []string
+	for _, path := range paths {
+		if !seen[path] {
+			seen[path] = true
+			once = append(once, path)
+		}
+	}
+	return once
+}

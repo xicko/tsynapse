@@ -89,6 +89,8 @@ func perform(actor actor, script string) {
 			}
 			stopped.interrupt(rest)
 			return
+		case "run":
+			runCommand(rest)
 		case "crash":
 			fmt.Fprintln(os.Stderr, rest)
 			os.Exit(3)

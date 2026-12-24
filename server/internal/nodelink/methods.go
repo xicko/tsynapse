@@ -455,11 +455,14 @@ type AgentSync struct {
 	KnowsMessages bool       `json:"knowsMessages,omitempty"`
 
 	Kept []string `json:"kept,omitempty"`
+
+	Tracked []string `json:"tracked,omitempty"`
 }
 
 type AgentSyncResult struct {
 	Stop   []AgentRun `json:"stop"`
 	Forget []string   `json:"forget,omitempty"`
+	Gone   []string   `json:"gone,omitempty"`
 }
 
 type FileExpect struct {

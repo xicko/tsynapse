@@ -47,6 +47,10 @@ type Executor struct {
 	settings       config.Node
 	fetch          fetcher
 	attachments    *attachments
+	tracker        *tracker
+	gits           *answers[string]
+	beginPatience  time.Duration
+	locateGit      func(ctx context.Context) (string, error)
 	versions       versions
 	logins         *answers[string]
 	models         *answers[offered]
@@ -83,12 +87,16 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		listed:       newFileLists(listFiles),
 		limits:       newLimitBoard(),
 		repositories: newRepositories(),
-		chosen:       map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
-		news:         make(chan struct{}, 1),
-		sessions:     map[string]*session{},
-		boxes:        map[string]*outbox{},
+		gits:         newGitFinder(),
+
+		beginPatience: beginPatience,
+
+		chosen:   map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
+		news:     make(chan struct{}, 1),
+		sessions: map[string]*session{},
+		boxes:    map[string]*outbox{},
 	}
-	executor.locate = executor.findProgram
+	executor.locate, executor.locateGit = executor.findProgram, executor.findGit
 	return executor
 }
 
@@ -171,6 +179,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
+	followed, err := openTracker(state, e.stateDirectory, e.git, e.beginPatience, e.logger)
+	if err != nil {
+		return errors.Join(err, state.Close())
+	}
 	boxes, err := e.openLeft(state)
 	if err != nil {
 		for _, box := range boxes {
@@ -178,7 +190,7 @@ func (e *Executor) recover() error {
 		}
 		return errors.Join(err, state.Close())
 	}
-	e.state, e.boxes, e.attachments = state, boxes, kept
+	e.state, e.boxes, e.attachments, e.tracker = state, boxes, kept, followed
 	return nil
 }
 
@@ -241,6 +253,10 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentSendAttached:  e.send,
 		nodelink.MethodAgentStartPlanned:  e.start,
 		nodelink.MethodAgentForget:        e.forget,
+
+		nodelink.MethodAgentChanges: e.changes,
+		nodelink.MethodAgentDiff:    e.diff,
+		nodelink.MethodAgentGone:    e.gone,
 	}
 }
 
@@ -304,6 +320,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
+	e.tracker.begin(ctx, request.SessionID, directory)
 	opened, err := e.reserve(ctx, request, directory)
 	if err != nil {
 		return nil, err

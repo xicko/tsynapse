@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -33,6 +34,7 @@ type standInHub struct {
 	reports   []nodelink.AgentSync
 	unwanted  []nodelink.AgentRun
 	unneeded  []string
+	deleted   []string
 	contents  contentServer
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	failing   error
@@ -75,7 +77,7 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 		h.mutex.Lock()
 		defer h.mutex.Unlock()
 		h.reports = append(h.reports, request)
-		return convert(nodelink.AgentSyncResult{Stop: h.unwanted, Forget: h.unneeded}, result)
+		return convert(nodelink.AgentSyncResult{Stop: h.unwanted, Forget: h.unneeded, Gone: h.deleted}, result)
 	}
 	return nodelink.Errorf(nodelink.CodeUnknownMethod, "%s is not supported here", method)
 }
@@ -167,6 +169,13 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 	executor := New(config.Node{AgentRoots: []string{computer.Root}}, logger)
 	executor.locate = func(_ context.Context, name string) (string, error) {
 		return filepath.Join(computer.Programs, name), nil
+	}
+	executor.locateGit = func(context.Context) (string, error) {
+		path, err := exec.LookPath("git")
+		if err != nil {
+			return "", errNotInstalled
+		}
+		return path, nil
 	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
 	hub := newStandInHub()
