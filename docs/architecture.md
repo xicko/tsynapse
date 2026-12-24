@@ -162,6 +162,8 @@ A device collects its notifications in a queue and hands them over in batches of
 - **One batch is one event** and one call for push messages.
 - **The list is in the order in which notifications were shown.** The id of a notification is a UUIDv7 made from that time, so cursors, indexes and older apps need nothing new. The time is corrected when the clock of the device is more than 30 seconds off. A time in the future or more than 30 days ago counts as the time of arrival. A single call says nothing about its clock, so there the id has the posted time only when that is more than a minute old.
 - **The same text within 30 seconds** counts once, unless the device says that it is one message of a conversation.
+- **The device and the app are stored once.** `notification_sources` has a row for each device with each app and its name, and a notification has only its number. The number is made from these texts by `notification_source_id`, so it needs no sequence. When its last notification goes, the source goes too.
+- **A search reads all notifications,** which takes about 6 ms for the 9,000 of a month and 60 ms for 108,000. An index for parts of words took more room than the notifications themselves, and every dismissal wrote to it.
 
 ## Notifications of a phone
 
@@ -239,10 +241,11 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 
 ## How the hub is doing
 
-`GET /hub/status` has the version, the start, the disk with the files, the size of the database and its largest tables, the last backup, the state of each push way, the linked computers with their versions, and for each device its last request, battery and notifications. The app shows it under **Settings > Hub**.
+`GET /hub/status` has the version, the start, the disk with the files, what takes the room, the size of the database and its largest tables, the last backup, the state of each push way, the linked computers with their versions, and for each device its last request, battery and notifications. The app shows it under **Settings > Hub**.
 
 - **`text` in the answer is made by the hub**, so the button in the app and `hub.sh status` give the same words. It has the names of devices, and no address, login, note or notification.
 - **`tsyn status`** asks over the address the hub listens on, like `tsyn health`, but as an ordinary caller. A hub computer with a tag that is not in `TSYN_ALLOWED_TAGS` is refused like any other device, and `hub.sh status` says so.
+- **What takes the room** is `storage`, by kind and with the indexes: what a feature has in its tables, the files, what only a backup still holds, and the log of changes that Postgres writes. `status/storage.go` says which table belongs to which kind. A new table without a line there counts as the database itself.
 - **The last request of a device and the state of push** are in memory and start again with the hub.
 - **The last backup** comes from whoever implements `status.Backups`. Without it the field is absent. `hub.sh status` names the newest file in its folder by itself.
 - **The log** names the device and the app of each request, also when it was refused, and the address when Tailscale does not know the caller. Health checks that succeed are left out. A request of more than 2 seconds is a warning, unless it is a socket or moves more than 1 MiB.
@@ -747,6 +750,29 @@ With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
 3. When another device answers at the address of the hub, the node asks it for a proof. If the key is the known one and the signed id is the one that Tailscale names for that connection, the node remembers the new device beside the old one and links. [security.md](security.md#nodes) says what this protects from.
 
 `TSYN_HUB_DEVICE` and the settings of the desktop app stay as they are, and `tsyn install` takes the new device for the same hub. The way is in [setup.md](setup.md#a-new-server), and `internal/hub/move_test.go` goes it from the copy to the linked node.
+
+### What the data costs
+
+The hub has to fit on a small server for years, so nothing in the database grows without an end. This is a made-up year with 300 notifications a day from two phones, 30 agents a month, 1,500 files and 10 schedules, two of them every minute:
+
+| Kind | Kept | Rows | Bytes with indexes | Each |
+| --- | --- | --- | --- | --- |
+| Previews of files | with the file | 885 | 25,100,000 | 28,400 |
+| Output of agents | 90 days | 16,500 | 16,300,000 | 990 |
+| Notifications | 30 days | 9,000 | 3,250,000 | 360 |
+| Audit log | 180 days | 7,200 | 1,380,000 | 190 |
+| Runs of schedules | the newest 200 entries | 860 | 700,000 | 810 |
+
+- **Runs that ended the same way are one entry.** The newest 50 runs of a schedule stay as they are. An older one joins the entry before it when both have the same end, the same message and the same reason to start. The entry has the number of runs and the time of the first and the last one, so a failure and the recovery after it stay visible one by one. A health check every minute has 525,600 runs in a year and takes 0.2 MB. With a failure every three days, its 200 entries go back 7 months instead of 200 minutes.
+- **The log of changes** of Postgres is limited to 128 MB with `max_wal_size` and rests at 32 to 64 MB. By default it may grow to 1 GB. A large import can pass the limit for a moment, and then Postgres writes its data more often.
+- **The logs of the containers** have at most 5 files of 10 MB each, which Docker compresses.
+- **What was left as it is:** previews are JPEG already, and Postgres does not compress a row below 2 kB. Names in the audit log repeat, but a table for them would save only 0.3 MB.
+
+To measure again, open **Settings > Hub** for the sizes of the hub itself. Two tests fail when a row takes much more than today, and they print the sizes:
+
+```
+go test -run Room -v ./internal/jobs ./internal/notifications
+```
 
 ## Settings
 
