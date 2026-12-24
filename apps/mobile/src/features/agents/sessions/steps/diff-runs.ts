@@ -9,14 +9,14 @@ export type DiffRun = {
 const mostLinesInARun = 40;
 const place = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 
-function kindOf(line: string): DiffRunKind {
+export function kindOf(line: string): DiffRunKind {
   if (line.startsWith('@@')) return 'place';
   if (line.startsWith('+')) return 'added';
   if (line.startsWith('-')) return 'removed';
   return line.startsWith('\\') ? 'note' : 'same';
 }
 
-function shownLine(kind: DiffRunKind, line: string): string {
+export function shownLine(kind: DiffRunKind, line: string): string {
   switch (kind) {
     case 'place': {
       const from = place.exec(line)?.[1];
@@ -45,7 +45,7 @@ export function diffRuns(diff: string): readonly DiffRun[] {
   return runs.map(({ kind, lines }) => ({ kind, text: lines.join('\n'), lines: lines.length }));
 }
 
-export function firstRuns(runs: readonly DiffRun[], lines: number) {
+export function firstRuns<Run extends DiffRun>(runs: readonly Run[], lines: number) {
   let count = 0;
   const end = runs.findIndex((run) => {
     count += run.lines;

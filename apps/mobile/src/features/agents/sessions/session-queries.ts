@@ -11,6 +11,8 @@ import { unwrap } from '@/hub/unwrap';
 import { listedItems, type Pages } from '@/queries/pages';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
+import type { LineComment } from '../changes/comment-store';
+import { withComments } from '../changes/comment-text';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
 
@@ -70,6 +72,7 @@ export function useSessionChange<Input>({
 export type Outgoing = {
   readonly text: string;
   readonly attachments: readonly string[];
+  readonly comments: readonly LineComment[];
   readonly key: string;
 };
 
@@ -78,10 +81,13 @@ export function useSendMessage(sessionId: string, onSent: (sent: Outgoing) => vo
   return useSessionChange({
     sessionId,
     mutationKey: agentKeys.send(sessionId),
-    mutationFn: ({ text, attachments, key }: Outgoing) =>
+    mutationFn: ({ text, attachments, comments, key }: Outgoing) =>
       api.POST('/agent-sessions/{sessionId}/messages', {
         params: { path: { sessionId }, header: { 'Idempotency-Key': key } },
-        body: { text, ...(attachments.length > 0 ? { attachments: [...attachments] } : {}) },
+        body: {
+          text: withComments(text, comments),
+          ...(attachments.length > 0 ? { attachments: [...attachments] } : {}),
+        },
       }),
     onDone: onSent,
   });

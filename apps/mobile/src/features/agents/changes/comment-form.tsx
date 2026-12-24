@@ -1,0 +1,109 @@
+import type { AgentChangedFile } from '@tsynapse/api';
+import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
+import { Button } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Platform } from 'react-native';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { MultilineField } from '../multiline-field';
+import { SquareButton } from '../sessions/square-button';
+import { isSamePlace, lineName, numberedLines } from '../sessions/steps/numbered-lines';
+import { PlainText } from '../text/plain-text-view';
+
+import { useFileChange } from './change-queries';
+import type { LineComment } from './comment-store';
+import { noteLimit } from './comment-text';
+import { nameAndFolder } from './counts';
+
+export type PickedLine = Omit<LineComment, 'note'>;
+
+type CommentFormProps = {
+  readonly sessionId: string;
+  readonly file: AgentChangedFile | undefined;
+  readonly picked: PickedLine;
+  readonly before: LineComment | undefined;
+  readonly onMove: (line: PickedLine) => void;
+  readonly onSave: (comment: LineComment, instead: LineComment | undefined) => void;
+  readonly onRemove: (comment: LineComment) => void;
+  readonly onClose: () => void;
+};
+
+type MovesProps = Pick<CommentFormProps, 'sessionId' | 'picked' | 'onMove'> & {
+  readonly file: AgentChangedFile;
+};
+
+function Moves({ sessionId, file, picked, onMove }: MovesProps) {
+  const { data } = useFileChange(sessionId, file);
+  const lines = numberedLines(data?.diff ?? '').flatMap(({ place, content }) =>
+    place ? [{ ...place, path: picked.path, content }] : [],
+  );
+  const at = lines.findIndex((line) => isSamePlace(line, picked));
+  const above = at > 0 ? lines[at - 1] : undefined;
+  const below = at >= 0 ? lines[at + 1] : undefined;
+  return (
+    <>
+      <SquareButton
+        label="Choose the line above"
+        icon={ArrowUp}
+        busy={false}
+        disabled={!above}
+        onPress={() => above && onMove(above)}
+      />
+      <SquareButton
+        label="Choose the line below"
+        icon={ArrowDown}
+        busy={false}
+        disabled={!below}
+        onPress={() => below && onMove(below)}
+      />
+    </>
+  );
+}
+
+export function CommentForm(props: CommentFormProps) {
+  const { sessionId, file, picked, before, onMove, onSave, onRemove, onClose } = props;
+  const [note, setNote] = useState(before?.note ?? '');
+  const isBlank = note.trim() === '';
+  const save = () => {
+    if (!isBlank) onSave({ ...picked, note: note.trim() }, before);
+  };
+  return (
+    <YStack gap="$2">
+      <XStack items="center" gap="$2">
+        <YStack flex={1} minW={0}>
+          <Text fontSize="$3" fontWeight="600" numberOfLines={1}>
+            {`${nameAndFolder(picked.path).name}, ${lineName(picked)}`}
+          </Text>
+          <PlainText code fontSize="$1" color="$textMuted" numberOfLines={1}>
+            {picked.content.trim() || 'An empty line'}
+          </PlainText>
+        </YStack>
+        {file ? <Moves sessionId={sessionId} file={file} picked={picked} onMove={onMove} /> : null}
+      </XStack>
+      <MultilineField
+        label="Comment on this line"
+        labelShown={false}
+        placeholder="Comment on this line"
+        value={note}
+        onChangeText={setNote}
+        onSubmit={save}
+        maxLength={noteLimit}
+        autoFocus={Platform.OS === 'web'}
+        minH={44}
+        tallest={160}
+        rows={1}
+      />
+      <XStack gap="$2" justify="flex-end">
+        {before ? (
+          <Button look="ghost" color="$dangerText" onPress={() => onRemove(before)}>
+            Remove
+          </Button>
+        ) : null}
+        <Button onPress={onClose}>Cancel</Button>
+        <Button look="primary" disabled={isBlank} onPress={save}>
+          {before ? 'Save' : 'Add the comment'}
+        </Button>
+      </XStack>
+    </YStack>
+  );
+}

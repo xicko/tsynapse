@@ -1,6 +1,7 @@
 import type {
   AgentApproval,
   AgentEvent,
+  AgentFolderChanges,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,
@@ -12,11 +13,20 @@ import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 
 import { useLookedAtStore } from '../approvals/looked-at-store';
+import { savedComments, useCommentStore } from '../changes/comment-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
 
 type Query = FakeRequest['query'];
+
+export const noChanges: AgentFolderChanges = {
+  files: [],
+  unlisted: 0,
+  added: 0,
+  removed: 0,
+  nested: [],
+};
 
 const start = Date.parse('2026-01-02T03:04:05Z');
 
@@ -173,6 +183,7 @@ export function installFakeAgents() {
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
     useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
+    useCommentStore.setState({ bySession: savedComments() });
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
 
     hub.answer('get', '/settings', {
@@ -195,6 +206,7 @@ export function installFakeAgents() {
     });
     hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
     hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
+    hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);
     hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
       const { after = '0', limit = '200' } = request.query;
       const events = known.events.get(sessionIn(request).id) ?? [];

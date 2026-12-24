@@ -8,6 +8,9 @@ import { AttachButton } from '../attachments/attach-button';
 import { AttachedStrip } from '../attachments/attached-strip';
 import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
+import type { LineComment } from '../changes/comment-store';
+import { CommentStrip } from '../changes/comment-strip';
+import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
 import { SettingsLine } from '../steering/settings-line';
@@ -23,27 +26,33 @@ const messageLimit = 100_000;
 
 export const draftOf = (sessionId: string) => `agent/${sessionId}`;
 
+function keyOf(ids: readonly string[], comments: readonly LineComment[]): string {
+  return comments.length === 0 ? ids.join() : JSON.stringify([ids, comments]);
+}
+
 type ComposerProps = { readonly session: AgentSession; readonly computer: string };
 
 export function Composer({ session, computer }: ComposerProps) {
   const { text, setText, forgetIfStill, keyFor } = useDraft(draftOf(session.id));
   const attachments = useAttachments(draftOf(session.id));
+  const { comments, remove, forgetSent, size } = useComments(session.id);
   const message = useSendMessage(session.id, (sent) => {
     forgetIfStill(sent.text);
     attachments.forgetSent(sent.attachments);
+    forgetSent(sent.comments);
   });
   const ending = useEndingAgent(session, computer);
   const turn = useStoppedTurn(session, ending);
   const { field, takesKey, onLayout } = useSuggestionField();
   const ended = hasEnded(session);
-  const blank = text.trim() === '' && attachments.isEmpty;
+  const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
   const send = () => {
     if (!isReady || message.isPending) return;
     const { ids } = attachments;
     message.mutate(
-      { text, attachments: ids, key: keyFor(text, ids.join()) },
+      { text, attachments: ids, comments, key: keyFor(text, keyOf(ids, comments)) },
       { onError: (error) => isAttachmentGone(error) && attachments.uploadAll() },
     );
   };
@@ -58,32 +67,22 @@ export function Composer({ session, computer }: ComposerProps) {
         onRemove={attachments.remove}
         onTryAgain={attachments.tryAgain}
       />
-      <YStack gap="$2" onLayout={onLayout}>
-        <XStack gap="$2" items="flex-end">
-          <StopButton session={session} turn={turn} ending={ending} />
-          <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-          <View flex={1} minW={0}>
-            <MultilineField
-              label="Message to the agent"
-              labelShown={false}
-              placeholder={ended ? 'Send a message to go on' : 'Message'}
-              value={text}
-              onChangeText={setText}
-              onSubmit={send}
-              takesKey={takesKey}
-              maxLength={messageLimit}
-              minH={44}
-              tallest={160}
-              {...field}
-            />
-          </View>
-          <SquareButton
-            label="Send the message"
-            icon={ArrowUp}
-            primary
-            busy={message.isPending}
-            disabled={!isReady}
-            onPress={send}
+      <CommentStrip comments={comments} onRemove={remove} />
+      <XStack gap="$2" items="flex-end">
+        <StopButton session={session} turn={turn} ending={ending} />
+        <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
+        <View flex={1} minW={0}>
+          <MultilineField
+            label="Message to the agent"
+            labelShown={false}
+            placeholder={ended ? 'Send a message to go on' : 'Message'}
+            value={text}
+            onChangeText={setText}
+            onSubmit={send}
+            maxLength={messageLimit - size}
+            minH={44}
+            tallest={160}
+            rows={1}
           />
         </XStack>
         <SettingsLine session={session} />

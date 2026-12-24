@@ -1,6 +1,6 @@
 import { Button, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { ChevronDown, ChevronUp, FileDiff } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -8,8 +8,10 @@ import { PageColumn } from '@/components/page-column';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { ChangedFiles } from '../changes/changed-files';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
+import { openChanges } from '../open-agent';
 import { SessionState, stateLabel } from '../session-state';
 import { effortName } from '../steering/settings';
 import { useDeviceName } from '../use-computers';
@@ -41,6 +43,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
         ) : null}
         <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
+        <ChangedFiles session={session} />
       </Facts>
       <EndAgent session={session} computer={computer} />
       <SessionActions session={session} />
@@ -56,24 +59,44 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
   return (
     <YStack borderBottomWidth={1} borderColor="$borderColor">
       <PageColumn kind="text" px={0}>
-        <Button
-          look="ghost"
-          height="auto"
-          minH={44}
-          px="$4"
-          justify="flex-start"
-          aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
-          aria-expanded={open}
-          onPress={() => setOpen(!open)}
-        >
-          <XStack flex={1} minW={0} items="center" gap="$3">
-            <SessionState session={session} standstill={standstill} now={now} />
-            <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
-              {place}
-            </Text>
-            <Chevron size={18} />
-          </XStack>
-        </Button>
+        <XStack items="center" pr="$2">
+          <Button
+            look="ghost"
+            flex={1}
+            minW={0}
+            height="auto"
+            minH={44}
+            px="$4"
+            justify="flex-start"
+            aria-label={`${action}. ${stateLabel({ session, standstill, now })}, ${place}`}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
+          >
+            <XStack flex={1} minW={0} items="center" gap="$3">
+              <SessionState session={session} standstill={standstill} now={now} />
+              <Text
+                flex={1}
+                minW={0}
+                text="left"
+                fontSize="$2"
+                color="$textMuted"
+                numberOfLines={1}
+              >
+                {place}
+              </Text>
+              <Chevron size={18} />
+            </XStack>
+          </Button>
+          <Button
+            look="ghost"
+            aria-label="Show what changed"
+            width={44}
+            height={44}
+            p={0}
+            icon={<FileDiff size={18} />}
+            onPress={() => openChanges(session.id)}
+          />
+        </XStack>
         <Reveal open={open}>
           <Details session={session} computer={computer} />
         </Reveal>

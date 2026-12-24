@@ -1,13 +1,16 @@
 import type { AgentChange } from '@tsynapse/api';
 import { Button } from '@tsynapse/ui';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
+
+import { reachable } from '@/components/reachable';
 
 import { PlainText } from '../../text/plain-text-view';
 import { useShare } from '../../text/use-share';
 
 import { diffRuns, firstRuns, type DiffRun, type DiffRunKind } from './diff-runs';
+import { numberedLines, type NumberedLine } from './numbered-lines';
 
 const linesAtOnce = 80;
 const inside = { flexGrow: 1 } as const;
@@ -31,6 +34,55 @@ const Run = memo(function Run({ kind, text }: Pick<DiffRun, 'kind' | 'text'>) {
     </YStack>
   );
 });
+
+export type LineMark = 'picked' | 'commented' | undefined;
+
+export type LinePicking = {
+  readonly markOf: (line: NumberedLine) => LineMark;
+  readonly onPick: (line: NumberedLine) => void;
+};
+
+type LineProps = {
+  readonly line: NumberedLine;
+  readonly mark: LineMark;
+  readonly onPick: LinePicking['onPick'];
+};
+
+const marked = {
+  picked: { bg: '$warningSurface', color: '$warningText' },
+  commented: {},
+} as const;
+
+const Line = memo(
+  function Line({ line, mark, onPick }: LineProps) {
+    const { kind, text, place } = line;
+    if (!place) return <Run kind={kind} text={text} />;
+    const { bg, color } = { ...looks[kind], ...(mark ? marked[mark] : {}) };
+    return (
+      <XStack
+        role="button"
+        {...reachable}
+        aria-label={`Comment on line ${place.line}: ${text}${mark === 'commented' ? ', has a comment' : ''}`}
+        bg={bg}
+        pr="$3"
+        py={2}
+        borderLeftWidth={3}
+        borderColor={mark ? '$warningText' : 'transparent'}
+        cursor="pointer"
+        pressStyle={{ opacity: 0.6 }}
+        onPress={() => onPick(line)}
+      >
+        <Text minW={40} px="$2" text="right" fontSize="$1" lineHeight="$1" color={color}>
+          {place.line}
+        </Text>
+        <PlainText code select="none" fontSize="$1" lineHeight="$1" color={color}>
+          {text}
+        </PlainText>
+      </XStack>
+    );
+  },
+  (before, after) => before.line === after.line && before.mark === after.mark,
+);
 
 function countedLines(count: number, change: string): string {
   return `${count.toLocaleString('en')} ${count === 1 ? 'line' : 'lines'} ${change}`;
@@ -70,12 +122,18 @@ type DiffViewProps = {
   readonly id: string;
   readonly change: AgentChange;
   readonly isOnlyOne: boolean;
+  readonly picking?: LinePicking;
 };
 
-export function DiffView({ id, change, isOnlyOne }: DiffViewProps) {
+export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
   const { kind, path, from, added, removed, diff = '', omitted = 0 } = change;
   const { shares, takeMore } = useShare(id);
-  const { shown, left } = firstRuns(diff === '' ? [] : diffRuns(diff), linesAtOnce * shares);
+  const canPick = picking !== undefined;
+  const all = useMemo(() => {
+    if (diff === '') return [];
+    return canPick ? numberedLines(diff) : diffRuns(diff);
+  }, [diff, canPick]);
+  const { shown, left } = firstRuns<DiffRun | NumberedLine>(all, linesAtOnce * shares);
   return (
     <YStack gap="$1.5">
       <XStack gap="$2" items="center">
@@ -90,10 +148,14 @@ export function DiffView({ id, change, isOnlyOne }: DiffViewProps) {
       {shown.length > 0 ? (
         <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" overflow="hidden">
           <ScrollView horizontal contentContainerStyle={inside}>
-            <YStack grow={1} pb="$1.5">
-              {shown.map((run, index) => (
-                <Run key={index} kind={run.kind} text={run.text} />
-              ))}
+            <YStack grow={1}>
+              {shown.map((run, index) =>
+                picking && 'content' in run ? (
+                  <Line key={index} line={run} mark={picking.markOf(run)} onPick={picking.onPick} />
+                ) : (
+                  <Run key={index} kind={run.kind} text={run.text} />
+                ),
+              )}
             </YStack>
           </ScrollView>
         </YStack>

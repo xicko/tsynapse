@@ -1,0 +1,218 @@
+import type {
+  AgentChangedFile,
+  AgentFolderChanges,
+  AgentMessageInputBody,
+  AgentSession,
+} from '@tsynapse/api';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
+
+import { paintedText } from '@/testing/painted-text';
+import { useThemeStore } from '@/theme/theme-store';
+
+import { computer, installFakeAgents, noChanges } from '../testing/fake-agents';
+
+import { savedComments } from './comment-store';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+
+const changesPath = '/agent-sessions/{sessionId}/changes';
+const filePath = '/agent-sessions/{sessionId}/changes/file';
+const messagesPath = '/agent-sessions/{sessionId}/messages';
+
+const file = (path: string, fields: Partial<AgentChangedFile> = {}): AgentChangedFile => ({
+  kind: 'change',
+  path,
+  added: 2,
+  removed: 1,
+  version: '1',
+  ...fields,
+});
+
+const changes: AgentFolderChanges = {
+  since: '2026-01-02T03:04:05Z',
+  files: [
+    file('src/cart.ts'),
+    file('logo.png', { kind: 'create', hidden: 'binary', added: 0, removed: 0 }),
+  ],
+  unlisted: 3,
+  added: 1_240,
+  removed: 7,
+  nested: ['vendor/tool'],
+};
+
+const diff = '@@ -4,2 +4,3 @@\n const a = 1;\n-old();\n+fresh();\n+more();';
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const fileRow = (name: RegExp) => screen.findByRole('button', { name });
+const requested = () => hub.requests.filter(({ path }) => path.endsWith('/changes/file'));
+
+async function openChanges(
+  answer: Partial<AgentFolderChanges> = changes,
+  fields: Partial<AgentSession> = { state: 'idle' },
+) {
+  hub.answer('get', changesPath, { ...noChanges, ...answer });
+  hub.answer('get', filePath, ({ query }) => ({
+    kind: 'change',
+    path: query['path'] ?? '',
+    added: 2,
+    removed: 1,
+    diff,
+  }));
+  hub.answer('post', messagesPath, { queued: false });
+  const session = agents.session(fields);
+  await agents.open(`/agents/changes/${session.id}`);
+  return session;
+}
+
+async function comment(line: RegExp, note: string) {
+  fireEvent.press(await screen.findByRole('button', { name: line }));
+  fireEvent.changeText(await screen.findByLabelText('Comment on this line'), note);
+  fireEvent.press(button('Add the comment'));
+  await screen.findByLabelText('Message to the agent');
+}
+
+const sent = () =>
+  hub.requests
+    .filter(({ method, path }) => method === 'POST' && path.endsWith('/messages'))
+    .map(({ body }) => body as AgentMessageInputBody);
+
+test('lists every file and loads a diff only when it is opened', async () => {
+  await openChanges();
+  expect(await screen.findByText('5 files in shop on desk')).toBeOnTheScreen();
+  expect(screen.getByText('+1,240')).toBeOnTheScreen();
+  expect(screen.getByText('3 files more changed, which are not listed here.')).toBeOnTheScreen();
+  expect(screen.getByText(/repository of their own: vendor\/tool/)).toBeOnTheScreen();
+  expect(requested()).toHaveLength(0);
+  const row = button(/^src\/cart\.ts, Changed, 2 added, 1 removed$/);
+  expect(row).toBeCollapsed();
+  fireEvent.press(row);
+  expect(await screen.findByText('+ fresh();')).toBeOnTheScreen();
+  expect(requested().map(({ query }) => query)).toEqual([{ path: 'src/cart.ts' }]);
+  fireEvent.press(button(/^logo\.png/));
+  expect(screen.getByText(/^This is not text/)).toBeOnTheScreen();
+  expect(requested()).toHaveLength(1);
+});
+
+test('comments on several lines go to the agent in one message', async () => {
+  await openChanges();
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  await comment(/^Comment on line 5: \+ fresh/, 'Use the other one.');
+  await comment(/^Comment on line 5: − old/, 'Why is this gone?');
+  expect(screen.getByText('2 comments go with this message')).toBeOnTheScreen();
+  expect(button(/^src\/cart\.ts.*2 comments$/)).toBeOnTheScreen();
+  expect(Object.values(savedComments())[0]).toHaveLength(2);
+  fireEvent.changeText(screen.getByLabelText('Message to the agent'), 'Two things.');
+  fireEvent.press(button('Send the message'));
+  await waitFor(() => expect(sent()).toHaveLength(1));
+  expect(sent()[0]?.text).toBe(
+    [
+      'Two things.',
+      'Comments on the changes:',
+      'src/cart.ts, line 5:\n> fresh();\nUse the other one.',
+      'src/cart.ts, line 5, removed:\n> old();\nWhy is this gone?',
+    ].join('\n\n'),
+  );
+  await waitFor(() => expect(savedComments()).toEqual({}));
+  expect(screen.getByLabelText('Message to the agent')).toHaveDisplayValue('');
+});
+
+test('comments wait on the page of the session and can go without a text', async () => {
+  const session = await openChanges();
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  await comment(/^Comment on line 4/, 'Good.');
+  fireEvent.press(button('Open the session'));
+  fireEvent.press(await screen.findByRole('button', { name: '1 comment goes with this message' }));
+  expect(screen.getByText('cart.ts, line 4')).toBeOnTheScreen();
+  hub.fail('post', messagesPath, 503);
+  fireEvent.press(button('Send the message'));
+  expect(await screen.findByText('Message: not confirmed')).toBeOnTheScreen();
+  expect(Object.keys(savedComments())).toEqual([`${hub.url}/${session.id}`]);
+  fireEvent.press(button('Remove the comment on cart.ts, line 4'));
+  await waitFor(() => expect(button('Send the message')).toBeDisabled());
+});
+
+test('the arrows move a comment to the next line, and a comment can be changed', async () => {
+  await openChanges();
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  fireEvent.press(await screen.findByRole('button', { name: /^Comment on line 4/ }));
+  expect(button('Choose the line above')).toBeDisabled();
+  fireEvent.press(button('Choose the line below'));
+  fireEvent.press(button('Choose the line below'));
+  expect(screen.getByText('cart.ts, line 5')).toBeOnTheScreen();
+  fireEvent.changeText(screen.getByLabelText('Comment on this line'), 'Here');
+  fireEvent.press(button('Add the comment'));
+  fireEvent.press(
+    await screen.findByRole('button', { name: /^Comment on line 5.*has a comment$/ }),
+  );
+  expect(screen.getByLabelText('Comment on this line')).toHaveDisplayValue('Here');
+  fireEvent.press(button('Choose the line below'));
+  fireEvent.press(button('Save'));
+  await waitFor(() =>
+    expect(Object.values(savedComments())[0]).toEqual([
+      { path: 'src/cart.ts', side: 'new', line: 6, content: 'more();', note: 'Here' },
+    ]),
+  );
+});
+
+test('looks again while the agent works, and loads a file again when it changed', async () => {
+  const session = await openChanges(changes, { state: 'working' });
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  await screen.findByText('+ fresh();');
+  hub.answer('get', changesPath, { ...changes, files: [file('src/cart.ts', { version: '2' })] });
+  await agents.wait(15_000);
+  await waitFor(() => expect(requested()).toHaveLength(2));
+  agents.change(session, { state: 'idle' });
+  hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
+});
+
+test.each([
+  ['no_repository', 'The folder has no Git repository'],
+  ['not_begun', 'The beginning is not known'],
+] as const)('says why nothing can be compared: %s', async (obstacle, title) => {
+  await openChanges({ obstacle });
+  expect(await screen.findByText(title)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Message to the agent')).toBeOnTheScreen();
+});
+
+test.each([
+  ['an old computer', 409, 'urn:tsynapse:agents:older-node', 'desk runs an older version of tsyn'],
+  ['an old hub', 404, 'about:blank', 'The hub is older than this app'],
+])('%s is told to be updated', async (_, status, type, title) => {
+  hub.fail('get', changesPath, status, { type });
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/changes/${session.id}`);
+  expect(await screen.findByText(title)).toBeOnTheScreen();
+});
+
+test('a computer that is away has the changes', async () => {
+  agents.known.nodes = [computer('desk', { connected: false })];
+  hub.fail('get', changesPath, 503, { detail: 'the node is not connected' });
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/changes/${session.id}`);
+  expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
+});
+
+test('the session counts its changed files and leads to them', async () => {
+  hub.answer('get', changesPath, changes);
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/${session.id}`);
+  fireEvent.press(await screen.findByRole('button', { name: /^Show the details/ }));
+  expect(await screen.findByText('5 files, +1,240 −7')).toBeOnTheScreen();
+  fireEvent.press(button('Show what changed'));
+  expect(await screen.findByText('5 files in shop on desk')).toBeOnTheScreen();
+});
+
+test.each(['light', 'dark'] as const)('can be read in the %s theme', async (theme) => {
+  act(() => useThemeStore.setState({ theme }));
+  await openChanges();
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  await comment(/^Comment on line 4/, 'Good.');
+  fireEvent.press(await screen.findByRole('button', { name: /^Comment on line 6/ }));
+  const list = await screen.findByTestId('changed-files');
+  expect(within(list).getByText('1 comment')).toBeOnTheScreen();
+  const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'changed-files');
+  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['− old();', '+ more();']));
+  expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+});

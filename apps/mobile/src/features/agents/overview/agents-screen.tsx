@@ -21,6 +21,7 @@ import { useNow } from '@/time/use-now';
 import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
+import { ChangesPage } from '../changes/changes-screen';
 import { SessionPage } from '../sessions/session-screen';
 import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
@@ -178,18 +179,23 @@ export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
   const requests = useShownItem('request');
-  const sessions = useShownItem();
+  const changes = useShownItem('changes');
+  const chosen = useShownItem();
+  const sessions = changes.shown ? changes : chosen;
+  const changesKey = changes.shown && `changes ${changes.shown}`;
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
   return (
     <>
       <ListAndDetails
-        shown={requests.shown ?? sessions.shown}
+        shown={requests.shown ?? changesKey ?? sessions.shown}
         nothing={noAgent}
-        details={(id) =>
-          id === requests.shown ? <ApprovalPage approvalId={id} /> : <SessionPage sessionId={id} />
-        }
+        details={(id) => {
+          if (id === requests.shown) return <ApprovalPage approvalId={id} />;
+          if (id === changesKey) return <ChangesPage sessionId={id.slice('changes '.length)} />;
+          return <SessionPage sessionId={id} />;
+        }}
       >
         <OverviewList requests={requests} sessions={sessions} />
       </ListAndDetails>

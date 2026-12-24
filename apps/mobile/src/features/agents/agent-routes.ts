@@ -12,6 +12,10 @@ export function sessionHref(sessionId: string): Href {
   return { pathname: '/agents/[sessionId]', params: { sessionId } };
 }
 
+export function changesHref(sessionId: string): Href {
+  return { pathname: '/agents/changes/[sessionId]', params: { sessionId } };
+}
+
 export function approvalHref(approvalId: string): Href {
   return { pathname: '/agents/approvals/[approvalId]', params: { approvalId } };
 }
