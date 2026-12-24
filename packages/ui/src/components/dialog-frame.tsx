@@ -63,11 +63,13 @@ export function DialogFrame({ form, backdropId, header, children, onClose }: Dia
           {header}
         </View>
         <YStack ref={body as never} shrink={1} minH={0} style={{ overflow: 'auto' as never }}>
-          <SmoothHeight>
-            <YStack gap="$4" px="$4" pt="$3" pb="$4">
-              {children}
-            </YStack>
-          </SmoothHeight>
+          <YStack shrink={0} overflow="hidden">
+            <SmoothHeight>
+              <YStack gap="$4" px="$4" pt="$3" pb="$4">
+                {children}
+              </YStack>
+            </SmoothHeight>
+          </YStack>
         </YStack>
       </YStack>
     </View>

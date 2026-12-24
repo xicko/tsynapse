@@ -21,7 +21,7 @@ export function PageWithBar({ children }: PartsProps) {
 export function BottomBar({ children }: PartsProps) {
   const below = useBelowBar();
   return (
-    <YStack bg="$surface" borderTopWidth={1} borderColor="$borderColor">
+    <YStack bg="$surface" borderTopWidth={1} borderColor="$borderColor" overflow="hidden">
       <SmoothHeight keeps="bottom">
         <PageColumn kind="text" gap="$2" pt="$3" pb={below}>
           {children}
