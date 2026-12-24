@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
@@ -45,7 +46,7 @@ func TestPresence(t *testing.T) {
 				if state != absent {
 					observed = append(observed, store.Device{ID: phoneID, Online: state == up})
 				}
-				for _, sent := range tracker.next(observed) {
+				for _, sent := range tracker.next(observed, &powerChanges{}, time.Time{}) {
 					got = append(got, string(rune('0'+index))+" "+sent.body)
 				}
 			}

@@ -37,6 +37,8 @@ type sighting struct {
 	settled bool
 	latest  bool
 	missed  bool
+	asked   *powerChange
+	untold  bool
 }
 
 type presence struct {
@@ -44,19 +46,36 @@ type presence struct {
 	sightings map[string]sighting
 }
 
-func (p *presence) next(observed []store.Device) []alert {
+func (p *presence) next(observed []store.Device, power *powerChanges, now time.Time) []alert {
 	var alerts []alert
 	current := make(map[string]sighting, len(observed))
 	for _, device := range observed {
 		previous, known := p.sightings[device.ID]
-		seen := sighting{settled: device.Online, latest: device.Online}
+		seen := sighting{settled: device.Online, latest: device.Online, asked: previous.asked, untold: previous.untold}
+		if previous.latest && !device.Online {
+			seen.asked = power.latest(device.ID)
+		}
+		body := ""
 		switch {
-		case !known && p.started:
-			alerts = append(alerts, alert{deviceID: device.ID, body: addedBody})
-		case known && previous.settled != device.Online && previous.latest != device.Online:
+		case !known:
+			if p.started {
+				body = addedBody
+			}
+		case previous.latest != device.Online:
 			seen.settled = previous.settled
-		case known && previous.settled != device.Online && (device.Online || !device.KeyExpired):
-			alerts = append(alerts, alert{deviceID: device.ID, body: stateBody(device.Online)})
+		case device.Online && !previous.settled:
+			seen.untold = false
+			if !previous.untold || !previous.asked.isRestart() {
+				body = onlineBody
+			}
+		case !device.Online && (previous.settled || previous.untold):
+			seen.untold = power.excuses(seen.asked, now)
+			if !seen.untold && !device.KeyExpired {
+				body = offlineBody
+			}
+		}
+		if body != "" {
+			alerts = append(alerts, alert{deviceID: device.ID, body: body})
 		}
 		current[device.ID] = seen
 	}
@@ -69,13 +88,6 @@ func (p *presence) next(observed []store.Device) []alert {
 	p.sightings = current
 	p.started = true
 	return alerts
-}
-
-func stateBody(online bool) string {
-	if online {
-		return onlineBody
-	}
-	return offlineBody
 }
 
 func (s *Service) sendAlerts(ctx context.Context, alerts []alert) {

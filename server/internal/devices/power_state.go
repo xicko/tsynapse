@@ -12,6 +12,7 @@ const (
 	powerTail     = 10 * time.Minute
 	powerShown    = 15 * time.Minute
 	surelyGone    = 2
+	restartLimit  = 10 * time.Minute
 )
 
 type powerState string
@@ -32,6 +33,7 @@ type powerChange struct {
 	blocked     bool
 	unlinked    int
 	wentOffline bool
+	hasStayed   bool
 }
 
 type powerChanges struct {
@@ -55,6 +57,7 @@ func (p *powerChanges) begin(deviceID string, request nodelink.PowerChange, now 
 	return func() {
 		p.mutex.Lock()
 		defer p.mutex.Unlock()
+		started.state = powerFailed
 		switch {
 		case p.byDevice[deviceID] != started:
 		case previous == nil:
@@ -154,7 +157,7 @@ func (c *powerChange) advance(now time.Time, linked bool) (isOver bool) {
 		case c.leftAt.IsZero() && c.unlinked >= surelyGone:
 			c.state, c.leftAt = powerGone, now
 		case c.state == powerLeaving && age >= powerPatience:
-			c.state = powerStayed
+			c.state, c.hasStayed = powerStayed, true
 		case age < 0 || age >= powerShown:
 			return true
 		}
@@ -162,14 +165,36 @@ func (c *powerChange) advance(now time.Time, linked bool) (isOver bool) {
 		if c.wentOffline || now.Sub(c.leftAt) < powerTail {
 			return false
 		}
-		if c.request.Action == nodelink.PowerRestart {
+		if c.isRestart() {
 			return true
 		}
-		c.state = powerStayed
+		c.state, c.hasStayed = powerStayed, true
 	case powerFailed:
 		return age < 0 || age >= powerShown
 	}
 	return false
+}
+
+func (p *powerChanges) latest(deviceID string) *powerChange {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return p.byDevice[deviceID]
+}
+
+func (p *powerChanges) excuses(change *powerChange, now time.Time) bool {
+	if change == nil {
+		return false
+	}
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	if change.hasStayed || change.state != powerLeaving && change.state != powerGone {
+		return false
+	}
+	return !change.isRestart() || now.Sub(change.startedAt) < restartLimit
+}
+
+func (c *powerChange) isRestart() bool {
+	return c != nil && c.request.Action == nodelink.PowerRestart
 }
 
 func (p *powerChanges) setOffer(nodeID string, offer nodelink.PowerOffer) {
