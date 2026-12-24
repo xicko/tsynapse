@@ -27,7 +27,7 @@ func consult(actor actor, verb, text, after string) {
 		asking.ask(json.RawMessage(text))
 		return
 	}
-	asking.plan(text, after)
+	asking.plan(strings.ReplaceAll(text, `\n`, "\n"), after)
 }
 
 func answersLine(answers map[string]string) string {
