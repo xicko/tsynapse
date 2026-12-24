@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, X } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { lineName } from '../sessions/steps/numbered-lines';
 import { PlainText } from '../text/plain-text-view';
