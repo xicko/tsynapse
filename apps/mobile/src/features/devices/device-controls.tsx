@@ -12,6 +12,7 @@ import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { WakeButton } from './wake-button';
@@ -52,15 +53,20 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
   );
 }
 
+function PowerWithoutProgram({ device }: ControlsProps) {
+  if (device.online) return <NeedsProgram device={device} />;
+  return macAddressOf(device) ? <WakeButton device={device} /> : null;
+}
+
 type ComputerProps = ControlsProps & { readonly hasPower: boolean };
 
 function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
   const macAddress = macAddressOf(device);
   const remoteDesktop = remoteDesktopOf(device);
-  const wakes = macAddress !== undefined && !device.current && !device.hostsHub;
+  const isSomewhereElse = !device.current && !device.hostsHub;
   return (
     <>
-      {wakes && !hasPower ? <WakeButton device={device} /> : null}
+      {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
       {remoteDesktop ? (
         <Row
           title="Open Remote Desktop"

@@ -2,7 +2,7 @@ import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow } from '@tsynapse/ui
 import { Copy } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -18,9 +18,11 @@ import {
 } from './add-computer';
 import { useInstallCommands } from './nodes-queries';
 
+type KnownComputer = { readonly system: ComputerSystem; readonly displayName: string };
+
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'add-computer-sheet': SheetDefinition;
+    'add-computer-sheet': SheetDefinition<{ payload: KnownComputer }>;
   }
 }
 
@@ -41,9 +43,14 @@ const howTo: Readonly<Record<ComputerSystem, string>> = {
     'Turn on Tailscale on the computer, open PowerShell there with “Run as administrator” and run this.',
 };
 
-function Command({ commands }: { readonly commands: InstallCommands }) {
+type CommandProps = {
+  readonly commands: InstallCommands;
+  readonly known: ComputerSystem | undefined;
+};
+
+function Command({ commands, known }: CommandProps) {
   const { hubUrl } = useHub();
-  const [system, setSystem] = useState<ComputerSystem>(systemOfThisBrowser);
+  const [system, setSystem] = useState<ComputerSystem>(known ?? systemOfThisBrowser);
   const [allowsShell, setAllowsShell] = useState(false);
   const command = commandFor(commands, system, allowsShell);
   return (
@@ -80,9 +87,9 @@ function Command({ commands }: { readonly commands: InstallCommands }) {
   );
 }
 
-export function AddComputerSheet() {
+export function AddComputerSheet({ payload }: SheetProps<'add-computer-sheet'>) {
   return (
-    <BottomSheet id="add-computer-sheet" title="Add a computer">
+    <BottomSheet id="add-computer-sheet" title="Add a computer" subtitle={payload?.displayName}>
       <SheetScroll>
         <QueryView
           query={useInstallCommands()}
@@ -90,7 +97,7 @@ export function AddComputerSheet() {
           failed="No command to show"
           fits="content"
         >
-          {(commands) => <Command commands={commands} />}
+          {(commands) => <Command commands={commands} known={payload?.system} />}
         </QueryView>
       </SheetScroll>
     </BottomSheet>

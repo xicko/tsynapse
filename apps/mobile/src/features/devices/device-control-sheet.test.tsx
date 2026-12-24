@@ -75,10 +75,30 @@ describe('wake', () => {
     };
     hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
     expect(
-      await screen.findByText('The last wake worked: desk was online after 38 s.'),
+      await screen.findByText(/^The last wake worked: desk was online after 38 s\. It is on\./),
     ).toBeOnTheScreen();
-    expect(button('Wake on LAN')).toBeEnabled();
+    expect(screen.queryByText('Wake on LAN')).not.toBeOnTheScreen();
   });
+
+  test.each([
+    ['windows', 'Windows', 'fetch { run }'],
+    ['linux', 'macOS or Linux', 'fetch | sh'],
+  ])('a computer that is on offers the way to turn it off: %s', async (os, chosen, command) => {
+    hub.answer('get', '/install-commands', { unix: 'fetch | sh', windows: 'fetch { run }' });
+    await openControls({ ...desk, os, online: true });
+    expect(screen.queryByText('Wake on LAN')).not.toBeOnTheScreen();
+    fireEvent.press(button('Shut down, restart, sleep or lock'));
+    expect(await screen.findByText(command)).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: chosen })).toBeChecked();
+  });
+
+  test.each([{ current: true }, { hostsHub: true }])(
+    'neither this computer nor the one of the hub is asked for it: %j',
+    async (place) => {
+      await openControls({ ...desk, online: true, ...place });
+      expect(screen.queryByText('Shut down, restart, sleep or lock')).not.toBeOnTheScreen();
+    },
+  );
 
   test.each([
     [true, /^desk did not come online within 3 minutes. The packets were sent on its own network/],
@@ -126,6 +146,7 @@ describe('wake', () => {
       createDevice({
         id: 'desk',
         os: 'windows',
+        online: false,
         networkCards: [
           {
             macAddress: '00:00:5e:00:53:07',
