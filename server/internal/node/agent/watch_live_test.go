@@ -238,7 +238,6 @@ func TestAStoppedTurnLeavesTheAgentIdle(t *testing.T) {
 				if err := b.interrupt(id, 1); err != nil {
 					t.Fatal(err)
 				}
-				agenttest.GoOn(t, folder)
 				if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say and more"}, nil); err != nil {
 					t.Fatal(err)
 				}

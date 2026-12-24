@@ -61,7 +61,7 @@ func dictate(actor actor, verb, text string) {
 	if !able {
 		must(errors.New("this agent writes nothing"))
 	}
-	pieces := halves(text)
+	pieces := halves(text, actor.isInterrupted)
 	switch verb {
 	case "think":
 		dictated.think(pieces)
@@ -82,7 +82,7 @@ func words(text string) iter.Seq[string] {
 	return strings.SplitAfterSeq(text, " ")
 }
 
-func halves(text string) iter.Seq[string] {
+func halves(text string, isInterrupted func() bool) iter.Seq[string] {
 	return func(yield func(string) bool) {
 		before, after, waits := strings.Cut(text, "|")
 		for piece := range words(strings.ReplaceAll(before, `\n`, "\n")) {
@@ -93,7 +93,9 @@ func halves(text string) iter.Seq[string] {
 		if !waits {
 			return
 		}
-		awaitSignal(goOnFile)
+		for !isInterrupted() && !isThere(goOnFile) {
+			time.Sleep(pause)
+		}
 		for piece := range words(strings.ReplaceAll(after, `\n`, "\n")) {
 			if !yield(piece) {
 				return

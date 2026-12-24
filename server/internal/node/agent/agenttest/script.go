@@ -173,16 +173,17 @@ func startEscaped() {
 }
 
 func awaitSignal(signal string) {
-	for {
-		_, err := os.Stat(signal)
-		if err == nil {
-			return
-		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			must(err)
-		}
+	for !isThere(signal) {
 		time.Sleep(pause)
 	}
+}
+
+func isThere(signal string) bool {
+	_, err := os.Stat(signal)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		must(err)
+	}
+	return err == nil
 }
 
 func recordUse(tool string) {
