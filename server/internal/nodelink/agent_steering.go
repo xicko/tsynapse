@@ -23,6 +23,16 @@ type AgentAdjust struct {
 	ApprovalPolicy string `json:"approvalPolicy"`
 }
 
+type AgentSettings struct {
+	Model          string `json:"model,omitempty"`
+	Effort         string `json:"effort,omitempty"`
+	ApprovalPolicy string `json:"approvalPolicy"`
+}
+
+type AgentAdjusted struct {
+	Event int64 `json:"event,omitempty"`
+}
+
 type AgentRoom struct {
 	Used int64 `json:"used"`
 	Size int64 `json:"size"`

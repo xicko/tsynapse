@@ -3,16 +3,21 @@
 package agents_test
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func (s *system) waitForMessage(id, text string) {
@@ -88,5 +93,63 @@ func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
 	}
 	if strings.Contains(s.log.String(), "secret") {
 		t.Fatal("the log names a file")
+	}
+}
+
+type speechlessExecutor struct {
+	node.Executor
+
+	changed chan struct{}
+	once    *sync.Once
+}
+
+func (e speechlessExecutor) Handlers(caller node.Caller) map[string]nodelink.Handler {
+	handlers := e.Executor.Handlers(caller)
+	adjust := handlers[nodelink.MethodAgentAdjust]
+	handlers[nodelink.MethodAgentAdjust] = func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+		answer, err := adjust(ctx, body, stream)
+		e.once.Do(func() {
+			close(e.changed)
+			<-ctx.Done()
+		})
+		return answer, err
+	}
+	return handlers
+}
+
+func TestAChangeWhoseAnswerIsLostShowsAfterTheLinkIsBack(t *testing.T) {
+	for provider, want := range map[string]string{"claude": "opus high acceptEdits", "codex": "opus high on-request workspace-write"} {
+		t.Run(provider, func(t *testing.T) {
+			s := newSystem(t)
+			changed := make(chan struct{})
+			s.adapt = func(executor node.Executor) node.Executor {
+				return speechlessExecutor{Executor: executor, changed: changed, once: &sync.Once{}}
+			}
+			computer := agenttest.Install(t)
+			s.startNode("workshop", computer)
+			id := s.start("say ready", target("workshop", provider, computer.Folder("app")))[0].ID
+			s.waitForState(id, "idle")
+			stopped := make(chan struct{})
+			go func() {
+				defer close(stopped)
+				<-changed
+				s.stopHub()
+			}()
+			change := map[string]any{"model": "opus", "effort": "high", "approvalPolicy": "edit"}
+			if status := s.request(http.MethodPatch, "/agent-sessions/"+id+"/settings", change, nil); status < http.StatusInternalServerError {
+				t.Fatalf("the hub answered %d without an answer of the computer", status)
+			}
+			<-stopped
+			s.startHub()
+			agenttest.Eventually(t, "the hub shows what the agent may do", func() bool {
+				session := s.waitForState(id, "idle")
+				return session.ApprovalPolicy == "edit" && session.Model == "opus" && session.Effort == "high"
+			})
+			if !slices.ContainsFunc(s.timeline(id), func(event agents.AgentEvent) bool { return strings.HasPrefix(event.Detail, "changed to opus") }) {
+				t.Fatal("the change does not show in the timeline")
+			}
+			coretest.WantStatus(t, s.say(id, "settings"), http.StatusAccepted)
+			s.waitForMessage(id, want)
+		})
 	}
 }

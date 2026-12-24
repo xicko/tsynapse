@@ -79,8 +79,15 @@ SET state = $2,
     continue_at = $17,
     continue_told = $18,
     background = $19,
-    worktree_directory = $20,
-    worktree_branch = $21,
+    model = $20,
+    effort = $21,
+    approval_policy = $22,
+    room_used = $23,
+    room_size = $24,
+    plan = $25,
+    worktree_directory = $26,
+    worktree_branch = $27,
+    settings_event = $28,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;

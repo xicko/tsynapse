@@ -60,10 +60,14 @@ func (e *Executor) adjust(ctx context.Context, body json.RawMessage, _ *nodelink
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
-	return nil, running.adjust(ctx, wanted)
+	event, err := running.adjust(ctx, wanted)
+	if err != nil {
+		return nil, err
+	}
+	return nodelink.AgentAdjusted{Event: event}, nil
 }
 
-func (s *session) adjust(ctx context.Context, wanted choices) error {
+func (s *session) adjust(ctx context.Context, wanted choices) (event int64, err error) {
 	s.taking.Lock()
 	defer s.taking.Unlock()
 	s.mutex.Lock()
@@ -71,20 +75,26 @@ func (s *session) adjust(ctx context.Context, wanted choices) error {
 	isOver := s.ending != "" || talk == nil
 	s.mutex.Unlock()
 	if isOver {
-		return errNotRunning
+		return 0, errNotRunning
 	}
 	whileRunning, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(s.context, cancel)()
 	before := talk.choices()
-	err := talk.adjust(whileRunning, wanted)
-	if isStricter(talk.choices().policy, before.policy) {
+	err = talk.adjust(whileRunning, wanted)
+	event = s.tellChange(before, talk.choices())
+	if errors.Is(err, errNeedsRestart) {
+		return 0, s.leaveForChange(ctx)
+	}
+	return event, err
+}
+
+func (s *session) tellChange(before, now choices) (event int64) {
+	if isStricter(now.policy, before.policy) {
 		s.forgetRepeats()
 	}
-	if errors.Is(err, errNeedsRestart) {
-		return s.leaveForChange(ctx)
-	}
-	return err
+	settings := nodelink.AgentSettings{Model: now.model, Effort: now.effort, ApprovalPolicy: now.policy}
+	return s.add(nodelink.AgentEvent{Kind: "state", Settings: &settings}, true)
 }
 
 func isStricter(policy, than string) bool {

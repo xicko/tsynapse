@@ -96,6 +96,13 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		ContinueTold: c.session.ContinueTold,
 		Background:   c.session.Background,
 
+		Model:             c.session.Model,
+		Effort:            c.session.Effort,
+		ApprovalPolicy:    c.session.ApprovalPolicy,
+		SettingsEvent:     c.session.SettingsEvent,
+		RoomUsed:          c.session.RoomUsed,
+		RoomSize:          c.session.RoomSize,
+		Plan:              c.session.Plan,
 		WorktreeDirectory: c.session.WorktreeDirectory,
 		WorktreeBranch:    c.session.WorktreeBranch,
 	})

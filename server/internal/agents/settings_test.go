@@ -23,6 +23,12 @@ func (b *bench) answerChanges(answer error) *[]nodelink.AgentAdjust {
 	return &asked
 }
 
+func (b *bench) answerWithEvent(number int64) {
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentAdjust] = func(string, any) (any, error) {
+		return nodelink.AgentAdjusted{Event: number}, nil
+	}
+}
+
 func (b *bench) changeTo(id string, wanted map[string]any) (int, AgentSession, huma.ErrorModel) {
 	b.t.Helper()
 	response := b.phone.Patch("/agent-sessions/"+id+"/settings", wanted)
@@ -221,4 +227,42 @@ func TestCommandsAndFilesComeFromTheFolderOfTheSession(t *testing.T) {
 	}
 	coretest.WantStatus(t, b.phone.Get("/agent-sessions/0190a1b2-0000-7000-8000-000000000000/files").Code, http.StatusNotFound)
 	coretest.WantStatus(t, b.phone.Get("/agent-sessions/0190a1b2-0000-7000-8000-000000000000/commands").Code, http.StatusNotFound)
+}
+
+func settled(number, run int64, policy string) nodelink.AgentEvent {
+	return nodelink.AgentEvent{Number: number, Run: run, Kind: "state", Settings: &nodelink.AgentSettings{Model: "opus", ApprovalPolicy: policy}}
+}
+
+func TestTheLastSettingsOfTheAgentCount(t *testing.T) {
+	t.Parallel()
+	change := map[string]any{"model": "opus"}
+	for name, test := range map[string]struct {
+		answer    func(b *bench)
+		delivered []nodelink.AgentEvent
+		policy    string
+		lines     int
+	}{
+		"the answer was lost":            {func(b *bench) { b.answerChanges(nodelink.ErrDisconnected) }, []nodelink.AgentEvent{settled(2, 1, "edit")}, "edit", 1},
+		"the event comes after another":  {func(b *bench) { b.answerWithEvent(3) }, []nodelink.AgentEvent{settled(2, 1, "edit"), settled(3, 1, "ask")}, "ask", 1},
+		"the program ended in between":   {func(b *bench) { b.answerChanges(nodelink.Errorf(nodelink.CodeNotFound, "ended")) }, []nodelink.AgentEvent{settled(2, 1, "edit")}, "ask", 1},
+		"the event is of an earlier run": {func(b *bench) { b.answerChanges(nodelink.ErrDisconnected) }, []nodelink.AgentEvent{settled(2, 7, "edit")}, "ask", 0},
+		"the policy is not known":        {func(b *bench) { b.answerChanges(nodelink.ErrDisconnected) }, []nodelink.AgentEvent{settled(2, 1, "everything")}, "ask", 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			test.answer(b)
+			id := b.startOne().ID
+			b.deliver(id, state(1, 1, "idle"))
+			before := len(b.events(id))
+			b.changeTo(id, change)
+			b.deliver(id, test.delivered...)
+			if session := b.session(id); session.ApprovalPolicy != test.policy {
+				t.Fatalf("the session shows %+v", session)
+			}
+			if lines := b.events(id)[before:]; len(lines) != test.lines {
+				t.Fatalf("the timeline has %+v", lines)
+			}
+		})
+	}
 }

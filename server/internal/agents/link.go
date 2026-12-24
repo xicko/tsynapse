@@ -102,6 +102,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		}
 		c.countBackground(event)
 		c.takeRoom(event.Room)
+		if told, isKnown := toldSettings(event.Settings); isKnown {
+			c.adjustThrough(event.Number, told)
+		}
 		if event.State == "" && event.Detail != "" && event.Background == nil {
 			c.add(store.CreateAgentEventsParams{
 				Kind: kindState, Body: c.session.State, Tool: oneLine(event.Tool, toolLimit), Detail: oneLine(event.Detail, detailLimit), At: c.moment(event.At),

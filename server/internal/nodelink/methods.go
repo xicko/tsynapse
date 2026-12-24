@@ -413,6 +413,8 @@ type AgentEvent struct {
 	About   string        `json:"about,omitempty"`
 	Changes []AgentChange `json:"changes,omitempty"`
 	Room    *AgentRoom    `json:"room,omitempty"`
+
+	Settings *AgentSettings `json:"settings,omitempty"`
 }
 
 type AgentEvents struct {

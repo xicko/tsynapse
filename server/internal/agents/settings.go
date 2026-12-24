@@ -1,7 +1,9 @@
 package agents
 
 import (
+	"cmp"
 	"context"
+	"math"
 	"net/http"
 	"strings"
 
@@ -16,6 +18,11 @@ import (
 const (
 	settingsAction = "agent.settings"
 	onlyAtRest     = "agents:only-at-rest"
+
+	modelLimit  = 100
+	effortLimit = 40
+
+	programEnded = math.MaxInt64
 )
 
 var (
@@ -47,6 +54,13 @@ type settings struct {
 
 func settingsOf(session store.AgentSession) settings {
 	return settings{model: session.Model, effort: session.Effort, policy: session.ApprovalPolicy}
+}
+
+func toldSettings(told *nodelink.AgentSettings) (settings, bool) {
+	if told == nil || policyWords[told.ApprovalPolicy] == "" || len(told.Model) > modelLimit || len(told.Effort) > effortLimit {
+		return settings{}, false
+	}
+	return settings{model: storable(told.Model), effort: storable(told.Effort), policy: told.ApprovalPolicy}, true
 }
 
 func (s settings) with(wanted settings) (changed settings, words []string) {
@@ -100,9 +114,10 @@ func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settin
 		return store.AgentSession{}, errCannotContinue
 	}
 	ctx = context.WithoutCancel(ctx)
+	var adjusted nodelink.AgentAdjusted
 	err = s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentAdjust, nodelink.AgentAdjust{
 		SessionID: sessionID.String(), Run: session.Run, Model: changed.model, Effort: changed.effort, ApprovalPolicy: changed.policy,
-	}, nil)
+	}, &adjusted)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return store.AgentSession{}, errCannotAdjust
@@ -112,11 +127,27 @@ func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settin
 		return store.AgentSession{}, err
 	}
 	return s.change(ctx, sessionID, func(_ context.Context, made *change) error {
-		made.session.Model, made.session.Effort, made.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
-		made.add(store.CreateAgentEventsParams{
-			Kind: kindState, Body: made.session.State, Detail: oneLine("changed to "+strings.Join(words, ", "), detailLimit), At: made.now,
-		})
+		made.adjustThrough(cmp.Or(adjusted.Event, programEnded), changed)
 		return nil
+	})
+}
+
+func (c *change) adjustThrough(event int64, told settings) {
+	if event < c.session.SettingsEvent {
+		return
+	}
+	c.session.SettingsEvent = event
+	c.adjustTo(told)
+}
+
+func (c *change) adjustTo(told settings) {
+	changed, words := settingsOf(c.session).with(told)
+	if len(words) == 0 {
+		return
+	}
+	c.session.Model, c.session.Effort, c.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
+	c.add(store.CreateAgentEventsParams{
+		Kind: kindState, Body: c.session.State, Detail: oneLine("changed to "+strings.Join(words, ", "), detailLimit), At: c.now,
 	})
 }
 

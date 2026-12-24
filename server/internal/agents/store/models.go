@@ -109,4 +109,10 @@ type AgentSession struct {
 	WorktreeDirectory string
 	WorktreeBranch    string
 	WorktreeRemoved   bool
+	Effort            string
+	BegunModel        string
+	BegunPolicy       string
+	SettingsEvent     int64
+	RoomUsed          int64
+	RoomSize          int64
 }

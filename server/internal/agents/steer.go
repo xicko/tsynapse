@@ -175,15 +175,19 @@ func (s *Service) open(ctx context.Context, session store.AgentSession) (store.A
 		return session, err
 	}
 	defer release()
-	launched := session
-	asked, problem := s.carry(ctx, request{text: session.Prompt, attachments: session.Attachments})
+	current, err := s.find(ctx, session.ID)
+	if err != nil {
+		return session, err
+	}
+	launched := current
+	asked, problem := s.carry(ctx, request{text: current.Prompt, attachments: current.Attachments})
 	if problem == nil {
-		launched, problem = s.launch(ctx, session, asked)
+		launched, problem = s.launch(ctx, current, asked)
 	}
 	outcome := core.Succeeded
 	if problem != nil {
 		outcome = core.Failed
-		launched, err = s.failStart(ctx, session, problem)
+		launched, err = s.failStart(ctx, current, problem)
 	}
 	s.record(ctx, startAction, session.ID.String(), outcome)
 	return launched, err
@@ -358,6 +362,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 			return err
 		}
 		made.session.Run++
+		made.session.SettingsEvent = made.session.NodeEvent
 		made.session.AgentIdle = false
 		made.session.State = stateStarting
 		made.session.NodeInstance = ""
