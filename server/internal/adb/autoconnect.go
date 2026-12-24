@@ -130,7 +130,7 @@ func (s *Service) askOnce(ctx context.Context, phone target) bool {
 	if connected.nodeID != "" || len(found.asking) > 0 {
 		return true
 	}
-	for tried := range s.attempts(ctx, slices.Sorted(slices.Values(found.free)), phone) {
+	for tried := range s.attempts(ctx, found.order.sorted(found.free), phone) {
 		if tried.err == nil {
 			return true
 		}

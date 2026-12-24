@@ -84,10 +84,31 @@ func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
 	for _, report := range failed {
 		s.warnListing(report)
 	}
-	slices.SortFunc(connections, func(a, b ADBConnection) int {
-		return cmp.Or(cmp.Compare(a.NodeID, b.NodeID), cmp.Compare(a.Serial, b.Serial))
+	return s.bestFirst(ctx, connections), nil
+}
+
+func (s *Service) bestFirst(ctx context.Context, connections []ADBConnection) []ADBConnection {
+	orders := map[string]nodeOrder{}
+	for _, connection := range connections {
+		if _, isKnown := orders[connection.DeviceID]; !isKnown && connection.DeviceID != "" {
+			orders[connection.DeviceID] = s.orderFor(ctx, connection.DeviceID)
+		}
+	}
+	linked, listed := s.linkedNodes(), slices.Clone(connections)
+	connections = slices.DeleteFunc(connections, func(asking ADBConnection) bool {
+		return asking.State == stateUnauthorized && slices.ContainsFunc(linked, func(nodeID string) bool {
+			return orders[asking.DeviceID].isAllowed(nodeID) && !slices.ContainsFunc(listed, func(other ADBConnection) bool {
+				return other.NodeID == nodeID && other.DeviceID == asking.DeviceID && other.State == stateUnauthorized
+			})
+		})
 	})
-	return connections, nil
+	slices.SortFunc(connections, func(a, b ADBConnection) int {
+		return cmp.Or(
+			cmp.Compare(orders[a.DeviceID].rankOf(a.NodeID), orders[b.DeviceID].rankOf(b.NodeID)),
+			cmp.Compare(a.NodeID, b.NodeID), cmp.Compare(a.Serial, b.Serial),
+		)
+	})
+	return connections
 }
 
 func (s *Service) owners(ctx context.Context) (map[string]string, error) {
@@ -105,31 +126,61 @@ func (s *Service) owners(ctx context.Context) (map[string]string, error) {
 }
 
 type standing struct {
+	order    nodeOrder
 	free     []string
 	asking   []string
 	obstacle obstacle
 }
 
 func (s *Service) look(ctx context.Context, device target) (report, standing) {
-	found := standing{obstacle: obstacle{weight: nobodyTried, err: errNoNode()}}
-	for report := range s.survey(ctx) {
-		listed, isListed := report.find(device.serial)
-		if isListed {
-			s.learn(ctx, device.deviceID, report.nodeID, listed.State)
+	order := s.orderFor(ctx, device.deviceID)
+	found := standing{order: order, obstacle: obstacle{weight: nobodyTried, err: errNoNode()}}
+	awaited := s.linkedNodes()
+	reports := s.survey(ctx)
+	var best report
+	var patience <-chan time.Time
+	for {
+		select {
+		case <-patience:
+			return best, found
+		case report, isOpen := <-reports:
+			if !isOpen {
+				found.asking = order.sorted(found.asking)
+				return best, found
+			}
+			awaited = slices.DeleteFunc(awaited, func(nodeID string) bool { return nodeID == report.nodeID })
+			if s.note(ctx, device, report, &found) && (best.nodeID == "" || order.isBetter(report.nodeID, best.nodeID)) {
+				best = report
+			}
 		}
-		switch {
-		case report.err != nil:
-			found.obstacle = obstacle{weight: computerLeft, err: core.NodeError(report.err)}
-		case isListed && listed.State == stateReady:
-			return report, found
-		case isListed && listed.State == stateUnauthorized:
-			found.asking = append(found.asking, report.nodeID)
-		default:
-			found.free = append(found.free, report.nodeID)
+		if best.nodeID == "" {
+			continue
+		}
+		if !slices.ContainsFunc(awaited, func(nodeID string) bool { return order.isWorthMore(nodeID, best.nodeID) }) {
+			return best, found
+		}
+		if patience == nil {
+			patience = time.After(betterPatience)
 		}
 	}
-	slices.Sort(found.asking)
-	return report{}, found
+}
+
+func (s *Service) note(ctx context.Context, device target, report report, found *standing) (isReady bool) {
+	listed, isListed := report.find(device.serial)
+	if isListed {
+		s.learn(ctx, device.deviceID, report.nodeID, listed.State)
+	}
+	switch {
+	case report.err != nil:
+		found.obstacle = obstacle{weight: computerLeft, err: core.NodeError(report.err)}
+	case isListed && listed.State == stateReady:
+		return true
+	case isListed && listed.State == stateUnauthorized:
+		found.asking = append(found.asking, report.nodeID)
+	default:
+		found.free = append(found.free, report.nodeID)
+	}
+	return false
 }
 
 func (t target) patience() time.Duration {
@@ -165,9 +216,12 @@ func (s *Service) ready(ctx context.Context, device target) (string, error) {
 	defer cancel()
 	connected, found := s.look(ctx, device)
 	if connected.nodeID != "" {
+		if better, isReady := s.changeOver(ctx, device, connected.nodeID, found); isReady {
+			return better.nodeID, nil
+		}
 		return connected.nodeID, s.confirm(ctx, connected.nodeID, device)
 	}
-	candidates, others := s.allowedFirst(ctx, device.deviceID, found.free)
+	candidates, others := found.order.allowedFirst(found.free)
 	if len(found.asking) == 0 {
 		candidates = append(candidates, others...)
 	}
@@ -195,9 +249,12 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 	defer cancel()
 	connected, found := s.look(ctx, device)
 	if listed, isListed := connected.find(device.serial); isListed {
+		if better, isReady := s.changeOver(ctx, device, connected.nodeID, found); isReady {
+			return toConnection(device.deviceID, better.nodeID, better.device), nil
+		}
 		return toConnection(device.deviceID, connected.nodeID, listed), s.confirm(ctx, connected.nodeID, device)
 	}
-	allowed, others := s.allowedFirst(ctx, device.deviceID, found.free)
+	allowed, others := found.order.allowedFirst(found.free)
 	var best ADBConnection
 	inTheWay := found.obstacle
 	for tried := range s.attempts(ctx, device.worthTrying(slices.Concat(allowed, others, found.asking)), device) {

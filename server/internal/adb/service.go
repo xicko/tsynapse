@@ -26,6 +26,7 @@ type Service struct {
 	connecting   *keyedLocks
 	typing       *keyedLocks
 	permissions  *permissions
+	changes      *restingChanges
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -34,6 +35,7 @@ func New(dependencies core.Dependencies) *Service {
 		connecting:   newKeyedLocks(),
 		typing:       newKeyedLocks(),
 		permissions:  newPermissions(storedGrants{queries: store.New(dependencies.Database), now: dependencies.Now}),
+		changes:      newRestingChanges(),
 	}
 }
 

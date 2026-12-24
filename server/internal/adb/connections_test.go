@@ -228,7 +228,7 @@ func TestAComputerThatThePhoneAllowsIsPreferred(t *testing.T) {
 		t.Fatalf("result = %+v, %v, calls = %q", result, err, nodes.calls())
 	}
 	service.learn(t.Context(), phone.ID, "b", stateUnauthorized)
-	if allowed, _ := service.allowedFirst(t.Context(), phone.ID, []string{"a", "b"}); len(allowed) != 0 {
+	if allowed, _ := service.orderFor(t.Context(), phone.ID).allowedFirst([]string{"a", "b"}); len(allowed) != 0 {
 		t.Fatalf("allowed = %q after the phone forgot the computer", allowed)
 	}
 }

@@ -109,7 +109,7 @@ func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
 			return nil
 		}
 		var err error
-		if nodeID, err = s.reach(ctx, phone, found.free); err != nil {
+		if nodeID, err = s.reach(ctx, phone, found); err != nil {
 			return err
 		}
 	}
@@ -125,8 +125,8 @@ func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
 	return s.dependencies.Devices.ReportBattery(ctx, device.ID, report)
 }
 
-func (s *Service) reach(ctx context.Context, phone target, free []string) (string, error) {
-	allowed, _ := s.allowedFirst(ctx, phone.deviceID, free)
+func (s *Service) reach(ctx context.Context, phone target, found standing) (string, error) {
+	allowed, _ := found.order.allowedFirst(found.free)
 	for tried := range s.attempts(ctx, allowed, phone) {
 		if tried.err == nil && tried.device.State == stateReady {
 			return tried.nodeID, nil

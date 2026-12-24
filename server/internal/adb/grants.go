@@ -3,7 +3,6 @@ package adb
 import (
 	"context"
 	"fmt"
-	"slices"
 	"sync"
 	"time"
 
@@ -83,19 +82,4 @@ func (s *Service) learn(ctx context.Context, deviceID, nodeID, state string) {
 	if err := s.permissions.learn(ctx, deviceID, nodeID, state); err != nil {
 		s.dependencies.Logger.Error("remember an adb permission", "device", deviceID, "node", nodeID, "error", err)
 	}
-}
-
-func (s *Service) allowedFirst(ctx context.Context, deviceID string, nodeIDs []string) (allowed, others []string) {
-	granted, err := s.permissions.store.list(ctx, deviceID)
-	if err != nil {
-		s.dependencies.Logger.Error("order the computers for adb", "device", deviceID, "error", err)
-	}
-	for _, nodeID := range slices.Sorted(slices.Values(nodeIDs)) {
-		if slices.Contains(granted, nodeID) {
-			allowed = append(allowed, nodeID)
-		} else {
-			others = append(others, nodeID)
-		}
-	}
-	return allowed, others
 }
