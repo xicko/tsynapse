@@ -101,7 +101,8 @@ func (r *rig) startHub() {
 
 func (r *rig) run(alone, ping, silence time.Duration) (stop func()) {
 	r.t.Helper()
-	r.service.limits = limits{
+	service := r.service
+	service.limits = limits{
 		alone:   alone,
 		ended:   alone,
 		sweep:   50 * time.Millisecond,
@@ -114,7 +115,7 @@ func (r *rig) run(alone, ping, silence time.Duration) (stop func()) {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
-		_ = r.service.Run(ctx)
+		_ = service.Run(ctx)
 	}()
 	stop = func() {
 		cancel()
