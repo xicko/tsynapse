@@ -156,3 +156,21 @@ func TestReadingOnlyNeedsNoPlan(t *testing.T) {
 		t.Fatalf("the start failed with %v", err)
 	}
 }
+
+func TestMakingRoomDoesNotShowAnOldPlanAgain(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			b.answerWith(func(nodelink.AgentApproval) nodelink.AgentDecision { return nodelink.AgentDecision{} })
+			id := b.start(b.requestToPlan(name, b.computer.Folder("app"), policyEdit))
+			b.waitForRests(id, 1)
+			b.say(id, compactMessage)
+			b.waitForRests(id, 2)
+			if plans := planOf(b.hub.requests()); len(plans) != 1 {
+				t.Fatalf("the hub was asked about the plans %q", plans)
+			}
+		})
+	}
+}

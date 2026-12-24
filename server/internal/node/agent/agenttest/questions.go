@@ -164,7 +164,7 @@ func (c *fakeCodex) guided(params codexParams) error {
 func (c *fakeCodex) follows(script string) {
 	planned := c.planning
 	switch {
-	case planned.text == "":
+	case planned.text == "", script == compactPrompt:
 		perform(c, script)
 	case planned.mode == "plan":
 		c.say(changing + strings.ReplaceAll(script, "\n", " "))

@@ -61,6 +61,7 @@ func (c *codexConversation) supersede() {
 
 func (c *codexConversation) presents() {
 	plan := c.plan.text
+	c.plan.text = ""
 	if !c.run.isPlanning() || strings.TrimSpace(plan) == "" || len(c.queue) > 0 || c.busy {
 		return
 	}
