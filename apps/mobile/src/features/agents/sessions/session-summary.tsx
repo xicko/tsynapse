@@ -15,6 +15,7 @@ import { openChanges } from '../open-agent';
 import { SessionState, stateLabel } from '../session-state';
 import { effortName } from '../steering/settings';
 import { useDeviceName } from '../use-computers';
+import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
 
 import { EndAgent } from './end-agent';
 import { SessionActions } from './session-actions';
@@ -38,6 +39,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         <Fact label="Folder" code>
           {session.directory}
         </Fact>
+        <WorktreeFacts session={session} />
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
         {session.planning ? (
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
@@ -46,6 +48,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         <ChangedFiles session={session} />
       </Facts>
       <EndAgent session={session} computer={computer} />
+      <RemoveWorktree session={session} />
       <SessionActions session={session} />
     </YStack>
   );

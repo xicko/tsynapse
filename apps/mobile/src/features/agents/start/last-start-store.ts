@@ -23,13 +23,18 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null;
 }
 
+function isBranches(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every((branch) => typeof branch === 'string');
+}
+
 function isChoice(value: unknown): value is ComputerChoice {
   return (
     isRecord(value) &&
     typeof value['provider'] === 'string' &&
     typeof value['model'] === 'string' &&
     Array.isArray(value['directories']) &&
-    value['directories'].every((directory) => typeof directory === 'string')
+    value['directories'].every((directory) => typeof directory === 'string') &&
+    (value['branches'] === undefined || isBranches(value['branches']))
   );
 }
 

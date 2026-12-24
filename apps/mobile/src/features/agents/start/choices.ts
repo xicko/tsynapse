@@ -8,11 +8,12 @@ export type ComputerChoice = {
   readonly provider: string;
   readonly directories: readonly string[];
   readonly model: string;
+  readonly branches?: Readonly<Record<string, string>>;
 };
 
 export type Choices = Readonly<Record<string, ComputerChoice>>;
 
-type Started = Pick<AgentSession, 'nodeId' | 'provider' | 'directory' | 'model'>;
+type Started = Pick<AgentSession, 'nodeId' | 'provider' | 'directory' | 'model' | 'worktree'>;
 
 export function firstChoice({ agents }: StartOption): ComputerChoice {
   const agent = agents.find(({ problem }) => !problem) ?? agents[0];
@@ -26,11 +27,29 @@ export function firstChoice({ agents }: StartOption): ComputerChoice {
 
 export function choicesOf(sessions: readonly Started[]): Choices {
   const choices: Record<string, ComputerChoice> = {};
-  for (const { nodeId, provider, directory, model = '' } of sessions) {
-    const directories = choices[nodeId]?.directories ?? [];
-    choices[nodeId] = { provider, model, directories: [...directories, directory] };
+  for (const { nodeId, provider, directory, model = '', worktree } of sessions) {
+    const before = choices[nodeId];
+    const branches = worktree
+      ? { ...before?.branches, [directory]: worktree.from }
+      : before?.branches;
+    choices[nodeId] = {
+      provider,
+      model,
+      directories: [...(before?.directories ?? []), directory],
+      ...(branches ? { branches } : {}),
+    };
   }
   return choices;
+}
+
+export function withBranch(
+  { branches = {}, ...choice }: ComputerChoice,
+  directory: string,
+  branch: string | undefined,
+): ComputerChoice {
+  const others = Object.entries(branches).filter(([other]) => other !== directory);
+  const own = branch === undefined ? [] : [[directory, branch] as const];
+  return { ...choice, branches: Object.fromEntries([...others, ...own]) };
 }
 
 export function stillPossible(choices: Choices, options: readonly StartOption[]): Choices {
@@ -44,13 +63,15 @@ export function stillPossible(choices: Choices, options: readonly StartOption[])
 }
 
 export function targetsOf(choices: Choices): AgentTarget[] {
-  return Object.entries(choices).flatMap(([nodeId, { provider, directories, model }]) =>
-    directories.map((directory) => ({
-      nodeId,
-      provider,
-      directory,
-      ...(model.trim() ? { model: model.trim() } : {}),
-    })),
+  return Object.entries(choices).flatMap(
+    ([nodeId, { provider, directories, model, branches = {} }]) =>
+      directories.map((directory) => ({
+        nodeId,
+        provider,
+        directory,
+        ...(model.trim() ? { model: model.trim() } : {}),
+        ...(branches[directory] ? { worktreeFrom: branches[directory] } : {}),
+      })),
   );
 }
 

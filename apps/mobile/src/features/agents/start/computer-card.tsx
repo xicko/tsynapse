@@ -10,9 +10,10 @@ import type { Answer } from '@/hub/unwrap';
 import { providerName } from '../names';
 import { Notice } from '../notice';
 import { PlainText } from '../text/plain-text-view';
+import { WorktreeChoice } from '../worktrees/worktree-choice';
 
 import { ChoiceRow } from './choice-row';
-import { firstChoice, type ComputerChoice } from './choices';
+import { firstChoice, withBranch, type ComputerChoice } from './choices';
 import { FolderFinder } from './folder-finder';
 import { ModelChoice } from './model-choice';
 import type { StartOption } from './start-options';
@@ -46,7 +47,7 @@ function AgentChoice({ agents, choice, onChange }: AgentsProps) {
 }
 
 function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
-  const { directories } = choice;
+  const { directories, branches = {} } = choice;
   const { directories: roots, missing = [] } = agent;
   const folders = [...new Set([...roots, ...recent, ...directories])];
   const toggle = (folder: string) =>
@@ -61,14 +62,25 @@ function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
   return (
     <YStack role="group" aria-label="Folders">
       {folders.map((folder) => (
-        <ChoiceRow
-          key={folder}
-          kind="checkbox"
-          code
-          label={folder}
-          chosen={directories.includes(folder)}
-          onPress={() => toggle(folder)}
-        />
+        <YStack key={folder}>
+          <ChoiceRow
+            kind="checkbox"
+            code
+            label={folder}
+            chosen={directories.includes(folder)}
+            onPress={() => toggle(folder)}
+          />
+          <Reveal open={directories.includes(folder)}>
+            {directories.includes(folder) ? (
+              <WorktreeChoice
+                nodeId={agent.nodeId}
+                folder={folder}
+                branch={branches[folder]}
+                onChange={(branch) => onChange(withBranch(choice, folder, branch))}
+              />
+            ) : null}
+          </Reveal>
+        </YStack>
       ))}
       {missing.length > 0 ? (
         <PlainText px="$2" fontSize="$2" color="$textMuted">

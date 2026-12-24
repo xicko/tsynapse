@@ -11,13 +11,19 @@ import { useDeleteSession, useKeepSession } from './removal-queries';
 
 export const stopFirst = 'Stop the agent first';
 
+function filesText({ worktree }: AgentSession): string {
+  return worktree?.directory && !worktree.removed
+    ? 'Its worktree is removed too, but only if nothing in it would be lost.'
+    : 'The files it changed stay as they are.';
+}
+
 export function useSessionRemoval(session: AgentSession) {
   const removal = useDeleteSession(session);
   const keep = useKeepSession(session);
   const askAndRemove = async (goOn?: () => void) => {
     const sure = await confirm({
       title: 'Delete this session?',
-      message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub. The files it changed stay as they are.`,
+      message: `What the agent said and did in "${revealHidden(session.title)}" is deleted from the hub. ${filesText(session)}`,
       confirmLabel: 'Delete',
       destroys: true,
     });

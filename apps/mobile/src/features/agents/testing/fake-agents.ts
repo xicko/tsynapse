@@ -195,6 +195,7 @@ export function installFakeAgents() {
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
     hub.answer('get', '/agent-folders', { items: [], complete: false });
+    hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {
       const sessions = known.sessions.filter(
         ({ state }) => !query['state'] || state === query['state'],
