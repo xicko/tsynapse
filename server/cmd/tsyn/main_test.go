@@ -93,3 +93,16 @@ func TestNewsLetNoLibraryWriteWhatTheHubSent(t *testing.T) {
 		t.Fatalf("logged %s", logged.String())
 	}
 }
+
+func TestTheLicensesOfTheProgramsInsideArePrinted(t *testing.T) {
+	t.Parallel()
+	var printed strings.Builder
+	if err := run(t.Context(), []string{"licenses"}, strings.NewReader(""), &printed); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"scrcpy", "Apache License", "Copyright"} {
+		if !strings.Contains(printed.String(), want) {
+			t.Errorf("%q is missing", want)
+		}
+	}
+}

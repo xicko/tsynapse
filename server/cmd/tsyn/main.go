@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/node/news"
+	"github.com/xicko/tsynapse/server/internal/node/screen"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
@@ -40,6 +41,7 @@ Usage:
   tsyn health         ask the hub on this computer if it is ready
   tsyn status         print how the hub on this computer is doing
   tsyn openapi        print the API description
+  tsyn licenses       print the licenses of the programs inside
   tsyn version        print the version
 
 "tsyn install --help" lists the options of a command.
@@ -77,6 +79,9 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 		return runNews(ctx, input, output)
 	case "openapi":
 		return printDocument(output)
+	case "licenses":
+		_, err := fmt.Fprint(output, screen.License())
+		return err
 	case "version":
 		_, err := fmt.Fprintln(output, thisProgram.release)
 		return err
