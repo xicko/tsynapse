@@ -1,8 +1,7 @@
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
-import { effortName } from '../efforts';
 import { policies, policyInShort, type ApprovalPolicy } from '../names';
-import { revealHidden } from '../text/plain-text';
+import { effortOf, modelOf } from '../running-model';
 
 export type Settings = {
   readonly model: string;
@@ -45,11 +44,11 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
 }
 
 export function inShort(session: AgentSession, provider: AgentProvider | undefined): string {
-  const { model, effort, policy } = settingsOf(session);
-  const name = provider?.models?.find(({ id }) => id === model)?.name ?? model;
   return [
-    revealHidden(name) || 'Default model',
-    ...(effort ? [`${effortName(effort)} effort`] : []),
-    policyInShort(policy),
-  ].join(' · ');
+    modelOf(session, provider) || 'Default model',
+    effortOf(session),
+    policyInShort(session.approvalPolicy),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

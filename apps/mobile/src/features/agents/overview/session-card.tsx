@@ -7,9 +7,11 @@ import { shortTime } from '@/time/format-time';
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
 import { openSession } from '../open-agent';
+import { modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-removal';
 import { revealHidden } from '../text/plain-text';
+import { useSessionProvider } from '../use-providers';
 
 const promptPreview = 300;
 
@@ -24,9 +26,10 @@ type SessionCardProps = {
 
 export function SessionCard({ session, computer, standstill, news, now, shown }: SessionCardProps) {
   const { title, prompt, failure, updatedAt } = session;
-  const place = [computer, folderName(session.directory), providerName(session.provider)].join(
-    ' · ',
-  );
+  const model = modelOf(session, useSessionProvider(session));
+  const place = [computer, folderName(session.directory), providerName(session.provider), model]
+    .filter(Boolean)
+    .join(' · ');
   const when = shortTime(updatedAt, now);
   const items = useSessionMenu(session, shown);
   return (

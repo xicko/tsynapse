@@ -12,6 +12,8 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { effortsFor, fittingEffort } from '../efforts';
 import { isInTurn } from '../live/in-turn';
 import type { ApprovalPolicy } from '../names';
+import { effortOf, modelOf } from '../running-model';
+import { useSession } from '../sessions/session-queries';
 import { EffortChoice } from '../start/effort-choice';
 import { ModelChoice } from '../start/model-choice';
 import { PolicyChoice } from '../start/policy-choice';
@@ -37,6 +39,21 @@ export function openSettings(session: AgentSession) {
 async function isAllowed(policy: ApprovalPolicy | undefined, { begunPolicy }: AgentSession) {
   if (!policy || !begunPolicy || !goesBeyond(policy, begunPolicy)) return true;
   return confirm(questionBefore(policy, begunPolicy));
+}
+
+function RunsNow({ session }: SettingsRequest) {
+  const provider = useSessionProvider(session);
+  const { data = session } = useSession(session.id);
+  if (!data.runningModel) return null;
+  const words = [modelOf(data, provider), effortOf(data)].filter(Boolean).join(' · ');
+  return (
+    <YStack gap="$1">
+      <Text fontSize="$2" color="$textMuted">
+        Runs now
+      </Text>
+      <Text fontWeight="600">{words}</Text>
+    </YStack>
+  );
 }
 
 function SettingsForm({ session }: SettingsRequest) {
@@ -65,6 +82,7 @@ function SettingsForm({ session }: SettingsRequest) {
     <>
       <SheetScroll>
         <YStack gap="$5">
+          <RunsNow session={session} />
           <ModelChoice
             models={provider?.models ?? []}
             model={wanted.model}

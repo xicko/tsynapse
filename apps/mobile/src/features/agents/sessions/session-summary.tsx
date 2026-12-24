@@ -9,12 +9,13 @@ import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ChangedFiles } from '../changes/changed-files';
-import { effortName } from '../efforts';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
 import { openChanges } from '../open-agent';
+import { effortOf, modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { useDeviceName } from '../use-computers';
+import { useSessionProvider } from '../use-providers';
 import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
 
 import { EndAgent } from './end-agent';
@@ -30,8 +31,10 @@ type SessionSummaryProps = {
 function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
   const device = useDeviceName(session.createdBy);
   const now = useNow();
-  const effort = session.effort && `${effortName(session.effort)} effort`;
-  const agent = [providerName(session.provider), session.model, effort].filter(Boolean).join(', ');
+  const model = modelOf(session, useSessionProvider(session));
+  const agent = [providerName(session.provider), model, effortOf(session)]
+    .filter(Boolean)
+    .join(', ');
   return (
     <YStack px="$4" pb="$3">
       <Facts>

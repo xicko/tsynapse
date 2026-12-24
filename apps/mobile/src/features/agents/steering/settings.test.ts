@@ -54,6 +54,13 @@ test('the line names the model, the effort and the permission', () => {
   expect(inShort({ ...session, model: 'opus', effort: 'xhigh' }, provider)).toBe(
     'Opus · Extra high effort · asks first',
   );
+  const running = { runningModel: 'claude-opus-5-6', runningEffort: 'high' };
+  expect(inShort({ ...session, model: 'opus', effort: 'xhigh', ...running }, provider)).toBe(
+    'Opus 5.6 · High effort · asks first',
+  );
+  expect(inShort({ ...session, ...running, runningEffort: 'none' }, provider)).toBe(
+    'Opus 5.6 · asks first',
+  );
   expect(inShort({ ...session, model: 'a\u202eb' }, provider)).toBe('a\\u{202E}b · asks first');
 });
 
