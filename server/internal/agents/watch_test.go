@@ -153,7 +153,6 @@ func TestATurnIsStoppedFromThePhone(t *testing.T) {
 		screen, _ := s.watch(id)
 		s.reads(screen, "Half an answer ")
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/interrupt", nil, nil), http.StatusAccepted)
-		agenttest.GoOn(t, folder)
 		s.waitForTurn(id)
 		coretest.WantStatus(t, s.say(id, "say and more"), http.StatusAccepted)
 		agenttest.Eventually(t, "the conversation goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "and more") })
