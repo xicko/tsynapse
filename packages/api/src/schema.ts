@@ -2768,10 +2768,20 @@ export interface components {
       readonly url?: string;
     };
     readonly JobRun: {
+      /**
+       * Format: int32
+       * @description Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run
+       */
+      readonly count?: number;
       /** Format: date-time */
       readonly finishedAt?: string;
       /** Format: uuid */
       readonly id: string;
+      /**
+       * Format: date-time
+       * @description When the last of these runs started. Absent for a single run
+       */
+      readonly lastStartedAt?: string;
       readonly message?: string;
       /** Format: date-time */
       readonly startedAt: string;

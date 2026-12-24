@@ -52,12 +52,34 @@ LIMIT sqlc.arg('row_limit')::bigint;
 -- name: ListLastRuns :many
 SELECT DISTINCT ON (job_id) * FROM job_runs
 WHERE job_id = ANY(sqlc.arg('job_ids')::uuid[])
-ORDER BY job_id, id DESC;
+ORDER BY job_id DESC, id DESC;
 
 -- name: StartRun :one
 INSERT INTO job_runs (job_id, trigger, status, started_at)
 VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), 'running', sqlc.arg('at'))
 RETURNING *;
+
+-- name: FoldRuns :exec
+WITH leaving AS (
+    SELECT * FROM job_runs
+    WHERE job_id = sqlc.arg('job_id')
+    ORDER BY id DESC
+    OFFSET sqlc.arg('newest') LIMIT 2
+), repeated AS (
+    SELECT later.id AS later_id, earlier.id AS earlier_id, later.run_count,
+        coalesce(later.last_started_at, later.started_at) AS last_started_at
+    FROM leaving AS later
+    JOIN leaving AS earlier ON earlier.id < later.id
+    WHERE later.status <> 'running'
+      AND (earlier.trigger, earlier.status, earlier.message) = (later.trigger, later.status, later.message)
+), removed AS (
+    DELETE FROM job_runs USING repeated
+    WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.later_id
+)
+UPDATE job_runs
+SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at
+FROM repeated
+WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.earlier_id;
 
 -- name: TrimRuns :exec
 DELETE FROM job_runs AS old
@@ -71,7 +93,7 @@ WHERE old.job_id = sqlc.arg('job_id') AND old.status <> 'running' AND old.id <= 
 -- name: FinishRun :execrows
 UPDATE job_runs
 SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz
-WHERE id = sqlc.arg('id') AND status = 'running';
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running';
 
 -- name: FailRunningRuns :many
 UPDATE job_runs

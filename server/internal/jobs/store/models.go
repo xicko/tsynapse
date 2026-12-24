@@ -24,11 +24,13 @@ type Job struct {
 }
 
 type JobRun struct {
-	ID         uuid.UUID
-	JobID      uuid.UUID
-	Trigger    string
-	Status     string
-	Message    string
-	StartedAt  time.Time
-	FinishedAt *time.Time
+	ID            uuid.UUID
+	JobID         uuid.UUID
+	Trigger       string
+	Status        string
+	Message       string
+	StartedAt     time.Time
+	FinishedAt    *time.Time
+	RunCount      int32
+	LastStartedAt *time.Time
 }

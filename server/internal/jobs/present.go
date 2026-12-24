@@ -68,7 +68,7 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 }
 
 func presentRun(row store.JobRun) JobRun {
-	return JobRun{
+	run := JobRun{
 		ID:         row.ID.String(),
 		Trigger:    row.Trigger,
 		Status:     row.Status,
@@ -76,4 +76,8 @@ func presentRun(row store.JobRun) JobRun {
 		StartedAt:  row.StartedAt,
 		FinishedAt: row.FinishedAt,
 	}
+	if row.RunCount > 1 {
+		run.Count, run.LastStartedAt = row.RunCount, row.LastStartedAt
+	}
+	return run
 }

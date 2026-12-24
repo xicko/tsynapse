@@ -11,9 +11,8 @@ import { ListFooter } from '@/queries/query-list';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useMovingRows } from '@/queries/use-moving-rows';
 import { useProblem } from '@/queries/use-problem';
-import { exactTime, timeAgo } from '@/time/format-time';
 
-import { runLength, runState } from './job-text';
+import { runLabel, runLength, runState, runTime } from './job-text';
 import { useJobRuns } from './jobs-queries';
 
 const shortWait = 200;
@@ -21,20 +20,19 @@ const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
 function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
-  const { label, color } = runState(run);
   const facts = [triggers[run.trigger], runLength(run)].filter(Boolean).join(' · ');
   return (
     <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
-        <Text fontWeight="600" color={color}>
-          {label}
+        <Text fontWeight="600" color={runState(run).color}>
+          {runLabel(run)}
         </Text>
         <Text fontSize="$2" color="$textMuted">
           {facts}
         </Text>
       </XStack>
       <Text fontSize="$2" color="$textMuted">
-        {`${exactTime(run.startedAt, now)} (${timeAgo(run.startedAt, now)})`}
+        {runTime(run, now)}
       </Text>
       {run.message ? <Text select="text">{run.message}</Text> : null}
     </YStack>

@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -167,32 +168,120 @@ func TestDeletingAJobStopsItsRun(t *testing.T) {
 	})
 }
 
+func (h *harness) allRuns(jobID string) (runs []JobRun) {
+	h.t.Helper()
+	for cursor := ""; ; {
+		response := h.api.Get("/jobs/" + jobID + "/runs?limit=90&cursor=" + cursor)
+		coretest.WantStatus(h.t, response.Code, http.StatusOK)
+		page := coretest.Decode[core.Page[JobRun]](h.t, response.Body.Bytes())
+		runs = append(runs, page.Items...)
+		if cursor = page.NextCursor; cursor == "" {
+			return runs
+		}
+	}
+}
+
 func TestOnlyTheLastRunsAreKept(t *testing.T) {
 	onFakeClock(t, "2026-01-05T00:00:10Z", func(hub *harness) {
 		other := hub.create(reminder("Early", "1 0 5 1 *"))
-		job := hub.create(reminder("Break", "* * * * *"))
-		hub.sleepUntil("2026-01-05T03:25:30Z")
-
-		var runs []JobRun
-		for cursor := ""; ; {
-			response := hub.api.Get("/jobs/" + job.ID + "/runs?limit=90&cursor=" + cursor)
-			coretest.WantStatus(t, response.Code, http.StatusOK)
-			page := coretest.Decode[core.Page[JobRun]](t, response.Body.Bytes())
-			runs = append(runs, page.Items...)
-			if cursor = page.NextCursor; cursor == "" {
-				break
-			}
+		job := hub.create(healthCheck("* * * * *"))
+		for minute := range keptRuns + 5 {
+			hub.site.set(true, fmt.Sprintf("answer %d", minute))
+			hub.sleep(time.Minute)
 		}
+		runs := hub.allRuns(job.ID)
 		if len(runs) != keptRuns {
 			t.Fatalf("kept %d runs, want %d", len(runs), keptRuns)
 		}
 		for index, run := range runs {
 			want := parseTime(t, "2026-01-05T03:25:00Z").Add(-time.Duration(index) * time.Minute)
-			if !run.StartedAt.Equal(want) {
-				t.Fatalf("run %d started at %s, want %s", index, run.StartedAt, want)
+			if !run.StartedAt.Equal(want) || run.Count != 0 || run.LastStartedAt != nil {
+				t.Fatalf("run %d is %+v, want the one of %s", index, run, want)
 			}
 		}
 		hub.wantStarts(other.ID, "2026-01-05T00:01:00Z")
+	})
+}
+
+func TestOlderRunsThatEndedTheSameWayBecomeOne(t *testing.T) {
+	onFakeClock(t, "2026-01-05T00:00:10Z", func(hub *harness) {
+		job := hub.create(healthCheck("* * * * *"))
+		hub.sleepUntil("2026-01-05T00:20:30Z")
+		hub.site.set(false, "the connection was refused")
+		hub.sleepUntil("2026-01-05T00:23:30Z")
+		hub.site.set(false, "answered 502 Bad Gateway")
+		hub.sleepUntil("2026-01-05T00:24:30Z")
+		hub.site.set(true, "answered 200 OK")
+		hub.sleepUntil("2026-01-05T00:40:30Z")
+		hub.runNow(job.ID)
+		hub.sleepUntil("2026-01-05T02:00:30Z")
+
+		runs := hub.allRuns(job.ID)
+		for index, run := range runs[:newestRuns] {
+			want := parseTime(t, "2026-01-05T02:00:00Z").Add(-time.Duration(index) * time.Minute)
+			if !run.StartedAt.Equal(want) || run.Count != 0 {
+				t.Fatalf("the newest run %d is %+v, want the one of %s", index, run, want)
+			}
+		}
+		var older []string
+		for _, run := range runs[newestRuns:] {
+			line := run.StartedAt.Format("15:04")
+			if run.LastStartedAt != nil {
+				line += fmt.Sprintf("-%s %d", run.LastStartedAt.Format("15:04"), run.Count)
+			}
+			older = append(older, strings.Join([]string{line, run.Trigger, run.Status, run.Message}, " "))
+		}
+		want := []string{
+			"00:41-01:10 30 schedule succeeded answered 200 OK",
+			"00:40 manual succeeded answered 200 OK",
+			"00:25-00:40 16 schedule succeeded answered 200 OK",
+			"00:24 schedule failed answered 502 Bad Gateway",
+			"00:21-00:23 3 schedule failed the connection was refused",
+			"00:01-00:20 20 schedule succeeded answered 200 OK",
+		}
+		if !slices.Equal(older, want) {
+			t.Fatalf("the older runs are\n%s", strings.Join(older, "\n"))
+		}
+	})
+}
+
+func TestStoredRunsAreFoldedByTheUpdate(t *testing.T) {
+	onFakeClock(t, "2026-01-05T00:00:10Z", func(hub *harness) {
+		job := hub.create(healthCheck("0 0 1 1 *"))
+		quiet := hub.create(reminder("Break", "0 0 1 1 *"))
+		up, down := hub.migrationParts("20261226000008_jobs_run_counts.sql")
+		hub.executeAll(down)
+		hub.execute(`INSERT INTO job_runs (job_id, trigger, status, message, started_at, finished_at)
+			SELECT $1, 'schedule', CASE WHEN number BETWEEN 60 AND 62 THEN 'failed' ELSE 'succeeded' END, CASE WHEN number BETWEEN 60 AND 62 THEN 'away' ELSE 'fine' END,
+				at, at FROM generate_series(1, 200) AS number, LATERAL (SELECT $2::timestamptz + make_interval(mins => number) AS at)`, job.ID, parseTime(t, "2026-01-01T00:00:00Z"))
+		hub.execute("INSERT INTO job_runs (job_id, trigger, status, started_at) SELECT $1, 'schedule', 'succeeded', now() FROM generate_series(1, 9)", quiet.ID)
+
+		hub.executeAll(up)
+		runs := hub.allRuns(job.ID)
+		if len(runs) != newestRuns+3 || len(hub.allRuns(quiet.ID)) != 9 {
+			t.Fatalf("%d and %d runs", len(runs), len(hub.allRuns(quiet.ID)))
+		}
+		for index, want := range []struct {
+			count       int32
+			status      string
+			first, last string
+		}{
+			{88, "succeeded", "2026-01-01T01:03:00Z", "2026-01-01T02:30:00Z"},
+			{3, "failed", "2026-01-01T01:00:00Z", "2026-01-01T01:02:00Z"},
+			{59, "succeeded", "2026-01-01T00:01:00Z", "2026-01-01T00:59:00Z"},
+		} {
+			got := runs[newestRuns+index]
+			if got.Count != want.count || got.Status != want.status || !got.StartedAt.Equal(parseTime(t, want.first)) || !got.LastStartedAt.Equal(parseTime(t, want.last)) {
+				t.Errorf("the group %d is %+v, want %+v", index, got, want)
+			}
+		}
+
+		hub.executeAll(down)
+		hub.executeAll(up)
+		if got := len(hub.allRuns(job.ID)); got != newestRuns+3 {
+			t.Fatalf("%d runs after the way back and forth", got)
+		}
+		hub.runNow(job.ID)
 	})
 }
 

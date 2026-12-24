@@ -145,6 +145,9 @@ func (s *Service) begin(ctx context.Context, request startRequest) (job store.Jo
 		if run, err = queries.StartRun(ctx, store.StartRunParams{JobID: request.jobID, Trigger: request.trigger, At: now}); err != nil {
 			return fmt.Errorf("store a job run: %w", err)
 		}
+		if err := queries.FoldRuns(ctx, store.FoldRunsParams{JobID: request.jobID, Newest: newestRuns}); err != nil {
+			return fmt.Errorf("fold the runs of a job that ended the same way: %w", err)
+		}
 		return queries.TrimRuns(ctx, store.TrimRunsParams{JobID: request.jobID, Keep: keptRuns})
 	})
 	return job, run, err
@@ -177,7 +180,7 @@ func (s *Service) finish(ctx context.Context, job store.Job, runID uuid.UUID, re
 			}
 		}
 		count, err := queries.FinishRun(ctx, store.FinishRunParams{
-			ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(),
+			JobID: job.ID, ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(),
 		})
 		recorded = count > 0
 		return err

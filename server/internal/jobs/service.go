@@ -20,6 +20,7 @@ const (
 	longestWait        = time.Minute
 	reloadWait         = 5 * time.Second
 	lateLimit          = 5 * time.Minute
+	newestRuns         = 50
 	keptRuns           = 200
 	jobLimit           = 100
 	simultaneousChecks = 20

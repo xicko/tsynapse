@@ -3,8 +3,10 @@ package jobs
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
 )
@@ -239,6 +242,35 @@ func (h *harness) jump(shift time.Duration) {
 func (h *harness) execute(statement string, arguments ...any) {
 	h.t.Helper()
 	if _, err := h.dependencies.Database.Exec(h.t.Context(), statement, arguments...); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *harness) migrationParts(name string) (up, down string) {
+	h.t.Helper()
+	migrations, err := database.Migrations()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	content, err := fs.ReadFile(migrations, name)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	up, down, found := strings.Cut(string(content), "-- +goose Down")
+	if !found {
+		h.t.Fatalf("%s has no way back", name)
+	}
+	return up, down
+}
+
+func (h *harness) executeAll(statements string) {
+	h.t.Helper()
+	connection, err := h.dependencies.Database.Acquire(h.t.Context())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer connection.Release()
+	if _, err := connection.Conn().PgConn().Exec(h.t.Context(), "BEGIN;"+statements+"COMMIT;").ReadAll(); err != nil {
 		h.t.Fatal(err)
 	}
 }

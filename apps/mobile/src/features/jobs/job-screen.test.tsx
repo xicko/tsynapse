@@ -40,6 +40,30 @@ test('opens the history of a job from the list and goes back', async () => {
   expect(app.getPathname()).toBe('/jobs/job-1');
 });
 
+test('older runs that ended the same way are one entry with their number and both ends', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 0, 9, 12), doNotFake: ['queueMicrotask'] });
+  const at = (day: number, hour: number) => new Date(2026, 0, day, hour).toISOString();
+  runs = [
+    createRun({ id: 'run-3', startedAt: at(9, 11), finishedAt: at(9, 11) }),
+    createRun({
+      id: 'run-1',
+      message: 'answered 200 OK',
+      startedAt: at(2, 9),
+      finishedAt: at(2, 9),
+      count: 1435,
+      lastStartedAt: at(8, 12),
+    }),
+  ];
+  await open();
+  expect(await screen.findByText('Succeeded 1,435 times')).toBeOnTheScreen();
+  expect(
+    screen.getByText('Fri 2 Jan, 09:00:00 to Thu 8 Jan, 12:00:00 (1 day ago)'),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Succeeded')).toBeOnTheScreen();
+  expect(screen.getByText('On schedule · 0 ms')).toBeOnTheScreen();
+  expect(screen.getByText('On schedule')).toBeOnTheScreen();
+});
+
 test('reads older runs at the end and offers to try again when that fails', async () => {
   hub.answer('get', '/jobs/{jobId}/runs', { items: runs.slice(0, 1), nextCursor: 'run-2' });
   await open();

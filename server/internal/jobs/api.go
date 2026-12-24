@@ -19,12 +19,14 @@ type JobParameters struct {
 }
 
 type JobRun struct {
-	ID         string     `json:"id" format:"uuid"`
-	Trigger    string     `json:"trigger" enum:"schedule,manual"`
-	Status     string     `json:"status" enum:"running,succeeded,failed"`
-	Message    string     `json:"message,omitempty"`
-	StartedAt  time.Time  `json:"startedAt"`
-	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	ID            string     `json:"id" format:"uuid"`
+	Trigger       string     `json:"trigger" enum:"schedule,manual"`
+	Status        string     `json:"status" enum:"running,succeeded,failed"`
+	Message       string     `json:"message,omitempty"`
+	StartedAt     time.Time  `json:"startedAt"`
+	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
+	Count         int32      `json:"count,omitempty" doc:"Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run"`
+	LastStartedAt *time.Time `json:"lastStartedAt,omitempty" doc:"When the last of these runs started. Absent for a single run"`
 }
 
 type Job struct {

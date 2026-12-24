@@ -2856,12 +2856,22 @@
       "JobRun": {
         "additionalProperties": false,
         "properties": {
+          "count": {
+            "description": "Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run",
+            "format": "int32",
+            "type": "integer"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "lastStartedAt": {
+            "description": "When the last of these runs started. Absent for a single run",
+            "format": "date-time",
             "type": "string"
           },
           "message": {

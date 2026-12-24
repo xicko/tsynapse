@@ -116,13 +116,14 @@ func (q *Queries) FailRunningRuns(ctx context.Context, arg FailRunningRunsParams
 const finishRun = `-- name: FinishRun :execrows
 UPDATE job_runs
 SET status = $1, message = $2, finished_at = $3::timestamptz
-WHERE id = $4 AND status = 'running'
+WHERE job_id = $4 AND id = $5 AND status = 'running'
 `
 
 type FinishRunParams struct {
 	Status  string
 	Message string
 	At      time.Time
+	JobID   uuid.UUID
 	ID      uuid.UUID
 }
 
@@ -131,12 +132,46 @@ func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (int64, er
 		arg.Status,
 		arg.Message,
 		arg.At,
+		arg.JobID,
 		arg.ID,
 	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const foldRuns = `-- name: FoldRuns :exec
+WITH leaving AS (
+    SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at FROM job_runs
+    WHERE job_id = $1
+    ORDER BY id DESC
+    OFFSET $2 LIMIT 2
+), repeated AS (
+    SELECT later.id AS later_id, earlier.id AS earlier_id, later.run_count,
+        coalesce(later.last_started_at, later.started_at) AS last_started_at
+    FROM leaving AS later
+    JOIN leaving AS earlier ON earlier.id < later.id
+    WHERE later.status <> 'running'
+      AND (earlier.trigger, earlier.status, earlier.message) = (later.trigger, later.status, later.message)
+), removed AS (
+    DELETE FROM job_runs USING repeated
+    WHERE job_runs.job_id = $1 AND job_runs.id = repeated.later_id
+)
+UPDATE job_runs
+SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at
+FROM repeated
+WHERE job_runs.job_id = $1 AND job_runs.id = repeated.earlier_id
+`
+
+type FoldRunsParams struct {
+	JobID  uuid.UUID
+	Newest int32
+}
+
+func (q *Queries) FoldRuns(ctx context.Context, arg FoldRunsParams) error {
+	_, err := q.db.Exec(ctx, foldRuns, arg.JobID, arg.Newest)
+	return err
 }
 
 const getJob = `-- name: GetJob :one
@@ -276,9 +311,9 @@ func (q *Queries) ListJobs(ctx context.Context, arg ListJobsParams) ([]Job, erro
 }
 
 const listLastRuns = `-- name: ListLastRuns :many
-SELECT DISTINCT ON (job_id) id, job_id, trigger, status, message, started_at, finished_at FROM job_runs
+SELECT DISTINCT ON (job_id) id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at FROM job_runs
 WHERE job_id = ANY($1::uuid[])
-ORDER BY job_id, id DESC
+ORDER BY job_id DESC, id DESC
 `
 
 func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRun, error) {
@@ -298,6 +333,8 @@ func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRu
 			&i.Message,
 			&i.StartedAt,
 			&i.FinishedAt,
+			&i.RunCount,
+			&i.LastStartedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -310,7 +347,7 @@ func (q *Queries) ListLastRuns(ctx context.Context, jobIds []uuid.UUID) ([]JobRu
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT id, job_id, trigger, status, message, started_at, finished_at FROM job_runs
+SELECT id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at FROM job_runs
 WHERE job_id = $1 AND id < $2
 ORDER BY id DESC
 LIMIT $3::bigint
@@ -339,6 +376,8 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]JobRun, e
 			&i.Message,
 			&i.StartedAt,
 			&i.FinishedAt,
+			&i.RunCount,
+			&i.LastStartedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -353,7 +392,7 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]JobRun, e
 const startRun = `-- name: StartRun :one
 INSERT INTO job_runs (job_id, trigger, status, started_at)
 VALUES ($1, $2, 'running', $3)
-RETURNING id, job_id, trigger, status, message, started_at, finished_at
+RETURNING id, job_id, trigger, status, message, started_at, finished_at, run_count, last_started_at
 `
 
 type StartRunParams struct {
@@ -373,6 +412,8 @@ func (q *Queries) StartRun(ctx context.Context, arg StartRunParams) (JobRun, err
 		&i.Message,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.RunCount,
+		&i.LastStartedAt,
 	)
 	return i, err
 }
