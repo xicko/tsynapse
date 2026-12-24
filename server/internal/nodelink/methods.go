@@ -68,6 +68,7 @@ const (
 
 	MethodAgentStartAttached = "agent.startAttached"
 	MethodAgentSendAttached  = "agent.sendAttached"
+	MethodAgentStartPlanned  = "agent.startPlanned"
 	MethodAgentForget        = "agent.forget"
 
 	MethodFilesExpect = "files.expect"
@@ -294,9 +295,7 @@ type AgentProvider struct {
 	Version string       `json:"version"`
 	Problem string       `json:"problem,omitempty"`
 	Models  []AgentModel `json:"models,omitempty"`
-	Efforts []string     `json:"efforts,omitempty"`
-	Offers  []string     `json:"offers,omitempty"`
-	Limits  []AgentLimit `json:"limits,omitempty"`
+	Plans   bool         `json:"plans,omitempty"`
 }
 
 type AgentModel struct {
@@ -345,6 +344,8 @@ type AgentStart struct {
 	AnswerSeconds  int64  `json:"answerSeconds,omitempty"`
 	MessageID      string `json:"messageId,omitempty"`
 	GoOn           bool   `json:"goOn,omitempty"`
+	Asks           bool   `json:"asks,omitempty"`
+	Plans          bool   `json:"plans,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty"`
 }
@@ -429,6 +430,9 @@ type AgentApproval struct {
 
 	AnswerSeconds int64 `json:"answerSeconds,omitempty"`
 	Repeatable    bool  `json:"repeatable,omitempty"`
+
+	Kind      string          `json:"kind,omitempty"`
+	Questions []AgentQuestion `json:"questions,omitempty"`
 }
 
 type AgentDecision struct {
@@ -436,6 +440,8 @@ type AgentDecision struct {
 	Reason     string `json:"reason,omitempty"`
 	Expired    bool   `json:"expired,omitempty"`
 	ForSession bool   `json:"forSession,omitempty"`
+
+	Answers []AgentAnswer `json:"answers,omitempty"`
 }
 
 type AgentRun struct {
