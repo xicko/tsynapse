@@ -8,8 +8,10 @@ import androidx.core.content.IntentCompat
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.testing.context
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -19,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 private const val MIB = 1L shl 20
+private const val PATIENCE = 30_000L
 
 @RunWith(RobolectricTestRunner::class)
 class TransferNoticeTest {
@@ -37,11 +40,21 @@ class TransferNoticeTest {
   private fun ending(id: String, outcome: Outcome, problem: Problem? = null) =
     Ending(film.copy(id = id, name = "$id.mp4", problem = problem), outcome)
 
+  private fun followUntil(attach: (Notification) -> Unit, isDone: () -> Boolean) = runBlocking {
+    val following = launch { notice.follow { _, notification -> attach(notification) } }
+    withTimeout(PATIENCE) { while (!isDone()) delay(1) }
+    following.cancel()
+  }
+
+  private fun firstDrawn(): Notification {
+    var attached: Notification? = null
+    followUntil({ attached = it }) { attached != null }
+    return checkNotNull(attached)
+  }
+
   @Test
   fun `shows name, percent, speed and time left with both actions`() {
-    var attached: Notification? = null
-    runBlocking { withTimeoutOrNull(100) { notice.follow { _, notification -> attached = notification } } }
-    val drawn = checkNotNull(attached)
+    val drawn = firstDrawn()
     assertEquals("film.mp4", drawn.text(NotificationCompat.EXTRA_TITLE))
     assertEquals("45%, 5 MB/s, 1 min left", drawn.text(NotificationCompat.EXTRA_TEXT))
     assertEquals("Upload", drawn.text(NotificationCompat.EXTRA_SUB_TEXT))
@@ -86,11 +99,7 @@ class TransferNoticeTest {
   @Test
   fun `updates what is shown`() {
     granted()
-    runBlocking {
-      withTimeoutOrNull(200) {
-        notice.follow { _, _ -> running = listOf(Pictured(film, Shown(Phase.MOVING, 900 * MIB, 5 * MIB))) }
-      }
-    }
+    followUntil({ running = listOf(Pictured(film, Shown(Phase.MOVING, 900 * MIB, 5 * MIB))) }) { shown() != null }
     assertEquals("90%, 5 MB/s, less than a minute left", shown()?.text(NotificationCompat.EXTRA_TEXT))
   }
 
@@ -204,9 +213,7 @@ class TransferNoticeTest {
   fun `leaves out what waits for Wi-Fi while something else moves`() {
     val waiting = film.copy(id = "waiting", name = "waiting.mp4")
     running = running + Pictured(waiting, Shown(Phase.WAITING_FOR_WIFI, 0))
-    var attached: Notification? = null
-    runBlocking { withTimeoutOrNull(100) { notice.follow { _, notification -> attached = notification } } }
-    assertEquals("film.mp4", attached?.text(NotificationCompat.EXTRA_TITLE))
+    assertEquals("film.mp4", firstDrawn().text(NotificationCompat.EXTRA_TITLE))
   }
 
   @Test
