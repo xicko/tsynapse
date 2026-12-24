@@ -248,9 +248,13 @@ func TestAContentThatStopsHalfwayIsRemoved(t *testing.T) {
 		return os.IsNotExist(err)
 	})
 	h.wantNothingOf(id)
+}
 
+func TestAContentThatStandsStillIsRemoved(t *testing.T) {
+	t.Parallel()
+	h := newShelf(t)
 	h.service.idle = 50 * time.Millisecond
-	id, body, result = h.shelveSlowly(200, bytes.NewReader(pattern(100, 2)))
+	id, body, result := h.shelveSlowly(200, bytes.NewReader(pattern(100, 2)))
 	defer close(body.goOn)
 	if status := <-result; status != http.StatusRequestTimeout {
 		t.Fatalf("status = %d", status)
