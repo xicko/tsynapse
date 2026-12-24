@@ -81,6 +81,7 @@ type AgentTarget struct {
 	Provider  string `json:"provider" minLength:"1" maxLength:"40"`
 	Directory string `json:"directory" minLength:"1" maxLength:"1000"`
 	Model     string `json:"model,omitempty" maxLength:"100"`
+	Effort    string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$" doc:"One of the efforts that the agent offers for the model. Without it the agent decides"`
 
 	WorktreeFrom string `json:"worktreeFrom,omitempty" maxLength:"250" doc:"Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself"`
 }

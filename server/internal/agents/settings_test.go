@@ -132,20 +132,27 @@ func TestTheSameStartIsKnownAfterAChange(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	b.answerChanges(nil)
-	start := func() (int, []AgentSession) {
+	start := func(effort string) (int, []AgentSession) {
 		wanted := target(workshop)
-		wanted["model"] = "haiku"
+		wanted["model"], wanted["effort"] = "haiku", effort
 		response := b.laptop.Post("/agent-sessions", "Idempotency-Key: start-000001", map[string]any{"prompt": "fix it", "targets": []map[string]any{wanted}})
 		return response.Code, coretest.Decode[AgentSessionList](t, response.Body.Bytes()).Items
 	}
-	_, first := start()
-	status, _, _ := b.changeTo(first[0].ID, map[string]any{"model": "opus", "approvalPolicy": "edit"})
+	_, first := start("low")
+	if first[0].Effort != "low" || b.node.started[0].Effort != "low" {
+		t.Fatalf("the agent started with %+v", b.node.started[0])
+	}
+	status, _, _ := b.changeTo(first[0].ID, map[string]any{"model": "opus", "effort": "high", "approvalPolicy": "edit"})
 	coretest.WantStatus(t, status, http.StatusOK)
-	status, again := start()
+	status, again := start("low")
 	coretest.WantStatus(t, status, http.StatusCreated)
 	if len(again) != 1 || again[0].ID != first[0].ID {
 		t.Fatalf("the same start made %+v", again)
 	}
+	status, _ = start("high")
+	coretest.WantStatus(t, status, http.StatusConflict)
+	status, _ = start("Very High")
+	coretest.WantStatus(t, status, http.StatusUnprocessableEntity)
 }
 
 func TestTheRoomOfAConversationIsKept(t *testing.T) {

@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, confirm, Reveal } from '@tsynapse/ui';
+import { BottomSheet, confirm, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
@@ -9,22 +9,15 @@ import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 
+import { effortsFor, fittingEffort } from '../efforts';
 import { isInTurn } from '../live/in-turn';
 import type { ApprovalPolicy } from '../names';
+import { EffortChoice } from '../start/effort-choice';
 import { ModelChoice } from '../start/model-choice';
 import { PolicyChoice } from '../start/policy-choice';
 import { useSessionProvider } from '../use-providers';
 
-import {
-  changesTo,
-  effortName,
-  effortsFor,
-  fittingEffort,
-  goesBeyond,
-  policiesFor,
-  questionBefore,
-  settingsOf,
-} from './settings';
+import { changesTo, goesBeyond, policiesFor, questionBefore, settingsOf } from './settings';
 import { useChangeSettings } from './use-change-settings';
 
 const sheetId = 'session-settings-sheet';
@@ -78,15 +71,13 @@ function SettingsForm({ session }: SettingsRequest) {
             onChange={(model) => setWanted({ ...wanted, model })}
             canBeDefault={!session.model}
           />
-          {efforts.length > 0 ? (
-            <ChoiceGroup
-              label="Effort"
-              choices={efforts.map((value) => ({ value, label: effortName(value) }))}
-              selected={effort}
-              onSelect={(chosen) => setWanted({ ...wanted, effort: chosen })}
-              hint={effort ? undefined : 'The agent uses its default until you choose one.'}
-            />
-          ) : null}
+          <EffortChoice
+            efforts={efforts}
+            effort={effort}
+            inGap="$5"
+            onChange={(chosen) => setWanted({ ...wanted, effort: chosen })}
+            canBeDefault={false}
+          />
           <PolicyChoice
             policy={wanted.policy}
             offered={policiesFor(session)}

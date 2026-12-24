@@ -1,5 +1,6 @@
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
+import { effortName } from '../efforts';
 import { policies, policyInShort, type ApprovalPolicy } from '../names';
 import { revealHidden } from '../text/plain-text';
 
@@ -9,28 +10,10 @@ export type Settings = {
   readonly policy: ApprovalPolicy;
 };
 
-const effortNames: Readonly<Record<string, string>> = { xhigh: 'Extra high' };
-
 const fromLeastToMost: readonly ApprovalPolicy[] = ['read_only', 'ask', 'edit'];
 
 export function settingsOf({ model = '', effort = '', approvalPolicy }: AgentSession): Settings {
   return { model, effort, policy: approvalPolicy };
-}
-
-export function effortName(effort: string): string {
-  return effortNames[effort] ?? `${effort.charAt(0).toUpperCase()}${effort.slice(1)}`;
-}
-
-export function effortsFor(
-  { models = [], efforts = [] }: AgentProvider,
-  model: string,
-): readonly string[] {
-  return models.find(({ id }) => id === model)?.efforts ?? efforts;
-}
-
-export function fittingEffort(effort: string, efforts: readonly string[]): string {
-  if (effort === '' || efforts.length === 0 || efforts.includes(effort)) return effort;
-  return efforts[efforts.length - 1] ?? effort;
 }
 
 export function changesTo(session: AgentSession, wanted: Settings): ChangeAgentSettingsInputBody {

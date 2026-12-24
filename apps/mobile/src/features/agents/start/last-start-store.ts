@@ -32,6 +32,7 @@ function isChoice(value: unknown): value is ComputerChoice {
     isRecord(value) &&
     typeof value['provider'] === 'string' &&
     typeof value['model'] === 'string' &&
+    ['undefined', 'string'].includes(typeof value['effort']) &&
     Array.isArray(value['directories']) &&
     value['directories'].every((directory) => typeof directory === 'string') &&
     (value['branches'] === undefined || isBranches(value['branches']))

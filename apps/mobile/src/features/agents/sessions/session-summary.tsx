@@ -9,11 +9,11 @@ import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ChangedFiles } from '../changes/changed-files';
+import { effortName } from '../efforts';
 import { Fact, Facts } from '../facts';
 import { folderName, policyInShort, providerName } from '../names';
 import { openChanges } from '../open-agent';
 import { SessionState, stateLabel } from '../session-state';
-import { effortName } from '../steering/settings';
 import { useDeviceName } from '../use-computers';
 import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
 

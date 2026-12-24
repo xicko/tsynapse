@@ -7,6 +7,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
+import { effortsFor } from '../efforts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
 import { PlainText } from '../text/plain-text-view';
@@ -14,6 +15,7 @@ import { WorktreeChoice } from '../worktrees/worktree-choice';
 
 import { ChoiceRow } from './choice-row';
 import { firstChoice, withBranch, type ComputerChoice } from './choices';
+import { EffortChoice } from './effort-choice';
 import { FolderFinder } from './folder-finder';
 import { ModelChoice } from './model-choice';
 import type { StartOption } from './start-options';
@@ -39,7 +41,7 @@ function AgentChoice({ agents, choice, onChange }: AgentsProps) {
           kind="radio"
           label={`${providerName(name)} ${version}`}
           chosen={choice.provider === name}
-          onPress={() => onChange({ ...choice, provider: name, model: '' })}
+          onPress={() => onChange({ ...choice, provider: name, model: '', effort: '' })}
         />
       ))}
     </YStack>
@@ -99,11 +101,13 @@ type MoreOptionsProps = ChoiceProps & {
 };
 
 function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProps) {
-  const [open, setOpen] = useState(choice.model !== '');
+  const { model, effort = '' } = choice;
+  const [open, setOpen] = useState(model !== '' || effort !== '');
+  const efforts = effortsFor(agent, model);
   if (!open) {
     return (
       <Button look="ghost" self="flex-start" px="$2" icon={Plus} onPress={() => setOpen(true)}>
-        Another folder or model
+        {efforts.length > 0 ? 'Another folder, model or effort' : 'Another folder or model'}
       </Button>
     );
   }
@@ -119,8 +123,14 @@ function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProp
         <ModelChoice
           key={agent.name}
           models={agent.models ?? []}
-          model={choice.model}
-          onChange={(model) => onChange({ ...choice, model })}
+          model={model}
+          onChange={(chosen) => onChange({ ...choice, model: chosen })}
+        />
+        <EffortChoice
+          efforts={efforts}
+          effort={effort}
+          inGap="$3"
+          onChange={(chosen) => onChange({ ...choice, effort: chosen })}
         />
       </YStack>
     </FadeIn>

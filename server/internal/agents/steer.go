@@ -114,6 +114,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				Title:          titleFor(order.title, target),
 				Prompt:         order.prompt,
 				Model:          storable(target.Model),
+				Effort:         target.Effort,
 				ApprovalPolicy: order.policy,
 				CreatedBy:      order.caller.DeviceID,
 				Now:            s.now(),
@@ -151,9 +152,9 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
 		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
-			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model) &&
-			session.WorktreeFrom == storable(target.WorktreeFrom)
+			session.BegunPolicy == order.policy && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
+			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model) &&
+			session.BegunEffort == target.Effort && session.WorktreeFrom == storable(target.WorktreeFrom)
 	})
 	if !same {
 		return nil, errReused

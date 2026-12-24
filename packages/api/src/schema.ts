@@ -2052,6 +2052,8 @@ export interface components {
     };
     readonly AgentTarget: {
       readonly directory: string;
+      /** @description One of the efforts that the agent offers for the model. Without it the agent decides */
+      readonly effort?: string;
       readonly model?: string;
       readonly nodeId: string;
       readonly provider: string;

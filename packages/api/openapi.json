@@ -1060,6 +1060,11 @@
             "minLength": 1,
             "type": "string"
           },
+          "effort": {
+            "description": "One of the efforts that the agent offers for the model. Without it the agent decides",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
           "model": {
             "maxLength": 100,
             "type": "string"

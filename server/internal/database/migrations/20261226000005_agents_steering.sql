@@ -2,6 +2,7 @@
 ALTER TABLE agent_sessions
     ADD COLUMN effort text NOT NULL DEFAULT '',
     ADD COLUMN begun_model text NOT NULL DEFAULT '',
+    ADD COLUMN begun_effort text NOT NULL DEFAULT '',
     ADD COLUMN begun_policy text NOT NULL DEFAULT '',
     ADD COLUMN settings_event bigint NOT NULL DEFAULT 0,
     ADD COLUMN room_used bigint NOT NULL DEFAULT 0 CHECK (room_used >= 0),
@@ -15,5 +16,6 @@ ALTER TABLE agent_sessions
     DROP COLUMN room_used,
     DROP COLUMN settings_event,
     DROP COLUMN begun_policy,
+    DROP COLUMN begun_effort,
     DROP COLUMN begun_model,
     DROP COLUMN effort;

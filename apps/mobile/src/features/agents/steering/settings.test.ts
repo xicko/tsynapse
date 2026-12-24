@@ -1,7 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 
 import { inThousands, isNearlyFull, percentOf } from './room';
-import { changesTo, effortsFor, fittingEffort, goesBeyond, inShort } from './settings';
+import { changesTo, goesBeyond, inShort } from './settings';
 
 const session: AgentSession = {
   id: '1',
@@ -47,16 +47,6 @@ test('only more than at the start goes beyond it', () => {
   expect(goesBeyond('ask', 'read_only')).toBe(true);
   expect(goesBeyond('ask', 'edit')).toBe(false);
   expect(goesBeyond('edit', 'edit')).toBe(false);
-});
-
-test('a model brings its own efforts, and an effort it does not know becomes its highest', () => {
-  expect(effortsFor(provider, 'opus')).toEqual(['low', 'high', 'max']);
-  expect(effortsFor(provider, 'haiku')).toEqual(['low', 'high']);
-  expect(effortsFor(provider, '')).toEqual(['low', 'high']);
-  expect(fittingEffort('max', ['low', 'high'])).toBe('high');
-  expect(fittingEffort('low', ['low', 'high'])).toBe('low');
-  expect(fittingEffort('', ['low', 'high'])).toBe('');
-  expect(fittingEffort('max', [])).toBe('max');
 });
 
 test('the line names the model, the effort and the permission', () => {
