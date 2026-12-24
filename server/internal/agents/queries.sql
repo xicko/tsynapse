@@ -323,6 +323,9 @@ FROM agent_session_attachments AS link
 JOIN agent_sessions AS session ON session.id = link.session_id
 WHERE session.node_id = sqlc.arg('node_id') AND link.session_id = ANY(sqlc.arg('session_ids')::uuid[]);
 
+-- name: ListExistingAgentSessions :many
+SELECT id FROM agent_sessions WHERE node_id = sqlc.arg('node_id') AND id = ANY(sqlc.arg('session_ids')::uuid[]);
+
 -- name: ListAgentAttachmentIDs :many
 SELECT id FROM agent_attachments WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;
 

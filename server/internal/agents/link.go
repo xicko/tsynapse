@@ -239,7 +239,11 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err != nil {
 		return nil, err
 	}
-	result.Forget = forget
+	gone, err := n.service.goneSessions(ctx, n.nodeID, report.Tracked)
+	if err != nil {
+		return nil, err
+	}
+	result.Forget, result.Gone = forget, gone
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.expectDeliveries()
 	n.service.live.wake(n.nodeID)

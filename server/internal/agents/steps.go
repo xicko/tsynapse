@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -71,27 +72,32 @@ func boundedChanges(changes []nodelink.AgentChange) []AgentChange {
 	bounded := make([]AgentChange, 0, len(changes))
 	room := diffsLimit
 	for _, change := range changes {
-		diff, omitted := storable(change.Diff), max(change.Omitted, 0)
-		if len(diff) > min(diffLimit, room) {
-			omitted += int64(strings.Count(diff, "\n")) + 1
-			diff = ""
-		}
-		room -= len(diff)
-		kind := known(change.Kind, changeKinds, otherChange)
-		if kind == "" {
-			kind = otherChange
-		}
-		bounded = append(bounded, AgentChange{
-			Kind:    kind,
-			Path:    shortened(storable(change.Path), pathLimit),
-			From:    shortened(storable(change.From), pathLimit),
-			Added:   max(change.Added, 0),
-			Removed: max(change.Removed, 0),
-			Diff:    diff,
-			Omitted: omitted,
-		})
+		kept := toChange(change, min(diffLimit, room))
+		room -= len(kept.Diff)
+		bounded = append(bounded, kept)
 	}
 	return bounded
+}
+
+func toChange(change nodelink.AgentChange, limit int) AgentChange {
+	diff, omitted := storable(change.Diff), max(change.Omitted, 0)
+	if len(diff) > limit {
+		omitted += int64(strings.Count(diff, "\n")) + 1
+		diff = ""
+	}
+	return AgentChange{
+		Kind:    changeKind(change.Kind),
+		Path:    shortened(storable(change.Path), pathLimit),
+		From:    shortened(storable(change.From), pathLimit),
+		Added:   max(change.Added, 0),
+		Removed: max(change.Removed, 0),
+		Diff:    diff,
+		Omitted: omitted,
+	}
+}
+
+func changeKind(name string) string {
+	return cmp.Or(known(name, changeKinds, otherChange), otherChange)
 }
 
 func toEvent(row store.AgentEvent) (AgentEvent, error) {

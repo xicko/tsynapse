@@ -338,18 +338,53 @@
         ],
         "type": "object"
       },
-      "AgentChoice": {
+      "AgentChangedFile": {
         "additionalProperties": false,
         "properties": {
-          "description": {
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "from": {
+            "description": "The path before the file was moved",
             "type": "string"
           },
-          "label": {
+          "hidden": {
+            "description": "Why the file has no diff",
+            "enum": [
+              "binary",
+              "large"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "create",
+              "change",
+              "delete",
+              "move"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "Relative to the folder of the session",
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "description": "Differs when the file changed again",
             "type": "string"
           }
         },
         "required": [
-          "label"
+          "kind",
+          "path",
+          "added",
+          "removed",
+          "version"
         ],
         "type": "object"
       },
@@ -504,6 +539,70 @@
         },
         "required": [
           "path"
+        ],
+        "type": "object"
+      },
+      "AgentFolderChanges": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "Lines in all files, also in those that are not in the list",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AgentChangedFile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "nested": {
+            "description": "Folders with a Git repository of their own, which are left out",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "obstacle": {
+            "description": "Why the changes cannot be shown",
+            "enum": [
+              "no_git",
+              "no_repository",
+              "ignored",
+              "slow",
+              "not_begun",
+              "no_folder",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "since": {
+            "description": "When the session began to follow its folder",
+            "format": "date-time",
+            "type": "string"
+          },
+          "unlisted": {
+            "description": "How many changed files are not in the list",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files",
+          "unlisted",
+          "added",
+          "removed",
+          "nested"
         ],
         "type": "object"
       },
@@ -5457,9 +5556,9 @@
         ]
       }
     },
-    "/agent-sessions/{sessionId}/commands": {
+    "/agent-sessions/{sessionId}/changes": {
       "get": {
-        "operationId": "list-agent-commands",
+        "operationId": "list-agent-changes",
         "parameters": [
           {
             "in": "path",
@@ -5476,11 +5575,18 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentCommandList"
+                  "$ref": "#/components/schemas/AgentFolderChanges"
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -5493,7 +5599,80 @@
             "description": "Error"
           }
         },
-        "summary": "List the commands and skills that the agent offers in the folder of a session",
+        "summary": "List the files that are different since an agent session began",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/changes/file": {
+      "get": {
+        "operationId": "get-agent-change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The file, as in the list of changes",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "The file, as in the list of changes",
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The path before the file was moved, as in the list of changes",
+            "explode": false,
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "description": "The path before the file was moved, as in the list of changes",
+              "maxLength": 4096,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentChange"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Compare one file with the beginning of an agent session",
         "tags": [
           "agents"
         ]

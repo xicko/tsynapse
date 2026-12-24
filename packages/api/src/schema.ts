@@ -183,15 +183,32 @@ export interface paths {
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
-  readonly '/agent-sessions/{sessionId}/commands': {
+  readonly '/agent-sessions/{sessionId}/changes': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the commands and skills that the agent offers in the folder of a session */
-    readonly get: operations['list-agent-commands'];
+    /** List the files that are different since an agent session began */
+    readonly get: operations['list-agent-changes'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/changes/file': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Compare one file with the beginning of an agent session */
+    readonly get: operations['get-agent-change'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -1747,9 +1764,24 @@ export interface components {
       /** Format: int64 */
       readonly removed: number;
     };
-    readonly AgentChoice: {
-      readonly description?: string;
-      readonly label: string;
+    readonly AgentChangedFile: {
+      /** Format: int64 */
+      readonly added: number;
+      /** @description The path before the file was moved */
+      readonly from?: string;
+      /**
+       * @description Why the file has no diff
+       * @enum {string}
+       */
+      readonly hidden?: 'binary' | 'large';
+      /** @enum {string} */
+      readonly kind: 'create' | 'change' | 'delete' | 'move';
+      /** @description Relative to the folder of the session */
+      readonly path: string;
+      /** Format: int64 */
+      readonly removed: number;
+      /** @description Differs when the file changed again */
+      readonly version: string;
     };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
@@ -1804,6 +1836,34 @@ export interface components {
        * @description When a session last started here
        */
       readonly usedAt?: string;
+    };
+    readonly AgentFolderChanges: {
+      /**
+       * Format: int64
+       * @description Lines in all files, also in those that are not in the list
+       */
+      readonly added: number;
+      readonly files: readonly components['schemas']['AgentChangedFile'][] | null;
+      /** @description Folders with a Git repository of their own, which are left out */
+      readonly nested: readonly string[] | null;
+      /**
+       * @description Why the changes cannot be shown
+       * @enum {string}
+       */
+      readonly obstacle?:
+        'no_git' | 'no_repository' | 'ignored' | 'slow' | 'not_begun' | 'no_folder' | 'unreadable';
+      /** Format: int64 */
+      readonly removed: number;
+      /**
+       * Format: date-time
+       * @description When the session began to follow its folder
+       */
+      readonly since?: string;
+      /**
+       * Format: int64
+       * @description How many changed files are not in the list
+       */
+      readonly unlisted: number;
     };
     readonly AgentFolderList: {
       /** @description False when the computer has more folders than it could look at, or is too old to look */
@@ -3408,12 +3468,13 @@ export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentChange = components['schemas']['AgentChange'];
-export type AgentChoice = components['schemas']['AgentChoice'];
+export type AgentChangedFile = components['schemas']['AgentChangedFile'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentFile = components['schemas']['AgentFile'];
 export type AgentFileList = components['schemas']['AgentFileList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
+export type AgentFolderChanges = components['schemas']['AgentFolderChanges'];
 export type AgentFolderList = components['schemas']['AgentFolderList'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
@@ -3974,7 +4035,7 @@ export interface operations {
       };
     };
   };
-  readonly 'list-agent-commands': {
+  readonly 'list-agent-changes': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -3988,10 +4049,48 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
+          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['AgentCommandList'];
+          readonly 'application/json': components['schemas']['AgentFolderChanges'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-change': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The file, as in the list of changes */
+        readonly path: string;
+        /** @description The path before the file was moved, as in the list of changes */
+        readonly from?: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentChange'];
         };
       };
       /** @description Error */

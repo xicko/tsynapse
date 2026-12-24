@@ -61,6 +61,7 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 	if attached {
 		s.forgetFolder(ctx, removed.NodeID, sessionID)
 	}
+	s.forgetBeginning(ctx, removed)
 	return nil
 }
 
@@ -137,6 +138,9 @@ func (s *Service) forgetSessions(ctx context.Context, before time.Time) error {
 		}
 		if attached {
 			s.forgetFolder(ctx, removed.NodeID, sessionID)
+		}
+		if err == nil {
+			s.forgetBeginning(ctx, removed)
 		}
 	}
 	return nil

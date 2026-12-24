@@ -952,6 +952,35 @@ func (q *Queries) ListBusyAgentSessions(ctx context.Context, nodeID string) ([]u
 	return items, nil
 }
 
+const listExistingAgentSessions = `-- name: ListExistingAgentSessions :many
+SELECT id FROM agent_sessions WHERE node_id = $1 AND id = ANY($2::uuid[])
+`
+
+type ListExistingAgentSessionsParams struct {
+	NodeID     string
+	SessionIds []uuid.UUID
+}
+
+func (q *Queries) ListExistingAgentSessions(ctx context.Context, arg ListExistingAgentSessionsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listExistingAgentSessions, arg.NodeID, arg.SessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listForgottenAgentApprovals = `-- name: ListForgottenAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers FROM agent_approvals
 WHERE status = 'pending'
