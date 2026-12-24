@@ -74,6 +74,7 @@ type scriptedNode struct {
 func (n *scriptedNode) handlers() map[string]coretest.NodeHandler {
 	handlers := n.plainHandlers()
 	if !n.older {
+		handlers[nodelink.MethodAgentStartPlanned] = handlers[nodelink.MethodAgentStart]
 		handlers[nodelink.MethodAgentStartAttached] = handlers[nodelink.MethodAgentStart]
 		handlers[nodelink.MethodAgentSendAttached] = handlers[nodelink.MethodAgentSend]
 		handlers[nodelink.MethodAgentForget] = func(_ string, parameters any) (any, error) {
@@ -265,14 +266,19 @@ func (b *bench) ask(sessionID string) *pendingAsk {
 
 func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
 	b.t.Helper()
+	return b.askFor(nodelink.AgentApproval{
+		ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build", AnswerSeconds: b.patience, Repeatable: b.repeatable,
+	})
+}
+
+func (b *bench) askFor(request nodelink.AgentApproval) *pendingAsk {
+	b.t.Helper()
 	ctx, cancel := context.WithCancel(b.t.Context())
-	asked := &pendingAsk{id: approvalID, result: make(chan nodelink.AgentDecision, 1), failed: make(chan error, 1), cancel: cancel}
+	asked := &pendingAsk{id: request.ID, result: make(chan nodelink.AgentDecision, 1), failed: make(chan error, 1), cancel: cancel}
 	b.t.Cleanup(cancel)
 	go func() {
 		var decision nodelink.AgentDecision
-		err := b.link(ctx, workshop, nodelink.MethodAgentApproval, nodelink.AgentApproval{
-			ID: approvalID, SessionID: sessionID, Run: 1, Tool: "Bash", Summary: "command: rm -rf secret-build", AnswerSeconds: b.patience, Repeatable: b.repeatable,
-		}, &decision)
+		err := b.link(ctx, workshop, nodelink.MethodAgentApproval, request, &decision)
 		if err != nil {
 			asked.failed <- err
 			return
@@ -280,7 +286,7 @@ func (b *bench) askAgain(sessionID, approvalID string) *pendingAsk {
 		asked.result <- decision
 	}()
 	b.eventually("the request is stored", func() bool {
-		return b.phone.Get("/agent-approvals").Code == http.StatusOK && slices.ContainsFunc(b.approvals(""), func(approval AgentApproval) bool { return approval.ID == approvalID })
+		return b.phone.Get("/agent-approvals").Code == http.StatusOK && slices.ContainsFunc(b.approvals(""), func(approval AgentApproval) bool { return approval.ID == request.ID })
 	})
 	return asked
 }

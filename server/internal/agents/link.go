@@ -203,10 +203,11 @@ func (c *change) withdraw(ctx context.Context, approvalID uuid.UUID) error {
 	if approval.SessionID != c.session.ID || approval.Status != statusPending {
 		return nil
 	}
-	if _, err := c.settle(ctx, approval.ID, answer{reason: "the agent no longer waits for this answer"}); err != nil {
+	settled, err := c.settle(ctx, approval.ID, answer{reason: "the agent no longer waits for this answer"})
+	if err != nil {
 		return err
 	}
-	return c.proceed(ctx, approval.Tool, "the agent no longer waits for this answer")
+	return c.proceed(ctx, settled, "the agent no longer waits for this answer")
 }
 
 func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {

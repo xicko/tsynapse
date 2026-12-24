@@ -95,12 +95,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		ContinueAt:   c.session.ContinueAt,
 		ContinueTold: c.session.ContinueTold,
 		Background:   c.session.Background,
-
-		Model:          c.session.Model,
-		Effort:         c.session.Effort,
-		ApprovalPolicy: c.session.ApprovalPolicy,
-		RoomUsed:       c.session.RoomUsed,
-		RoomSize:       c.session.RoomSize,
+		Plan:         c.session.Plan,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -161,6 +156,10 @@ func (c *change) closeApprovals(ctx context.Context, reason string) error {
 }
 
 func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer) (store.AgentApproval, error) {
+	answers, err := given.encoded()
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
 	approval, err := c.queries.DecideAgentApproval(ctx, store.DecideAgentApprovalParams{
 		ID:         approvalID,
 		Status:     given.status(),
@@ -168,6 +167,7 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 		DecidedBy:  given.deviceID,
 		ForSession: given.forSession,
 		DecidedAt:  &c.now,
+		Answers:    answers,
 	})
 	if err != nil {
 		return store.AgentApproval{}, fmt.Errorf("decide an agent approval: %w", err)

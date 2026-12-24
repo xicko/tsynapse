@@ -76,6 +76,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		key:     input.IdempotencyKey,
 
 		attachments: attachments,
+		planFirst:   input.Body.PlanFirst,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -250,8 +251,13 @@ func (s *Service) listApprovals(ctx context.Context, input *ApprovalsInput) (*co
 	if err != nil {
 		return nil, fmt.Errorf("list agent approvals: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, toApproval, func(row store.AgentApproval) uuid.UUID { return row.ID })
-	return &core.Output[core.Page[AgentApproval]]{Body: page}, nil
+	var failure error
+	page := core.NewPage(rows, input.Limit, func(row store.AgentApproval) AgentApproval {
+		approval, err := toApproval(row)
+		failure = errors.Join(failure, err)
+		return approval
+	}, func(row store.AgentApproval) uuid.UUID { return row.ID })
+	return &core.Output[core.Page[AgentApproval]]{Body: page}, failure
 }
 
 func (s *Service) getApproval(ctx context.Context, input *ApprovalPathInput) (*core.Output[AgentApproval], error) {
@@ -263,7 +269,7 @@ func (s *Service) getApproval(ctx context.Context, input *ApprovalPathInput) (*c
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentApproval]{Body: toApproval(approval)}, nil
+	return answerWithApproval(approval)
 }
 
 func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput) (*core.Output[AgentApproval], error) {
@@ -279,11 +285,12 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 		allow:      input.Body.Decision == "allow",
 		forSession: input.Body.ForSession,
 		reason:     strings.TrimSpace(storable(input.Body.Reason)),
+		answers:    answersFrom(input.Body.Answers),
 	})
 	if err != nil {
 		return nil, problem(err)
 	}
-	return &core.Output[AgentApproval]{Body: toApproval(approval)}, nil
+	return answerWithApproval(approval)
 }
 
 func (s *Service) recordOutcome(ctx context.Context, action string, sessionID uuid.UUID, err error) {
@@ -328,13 +335,13 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode):
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errNotRepeatable):
+	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errNothingToPlan):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping):
 		return huma.Error503ServiceUnavailable(err.Error())
@@ -370,6 +377,7 @@ func toSession(row store.AgentSession) AgentSession {
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,
 		EndedAt:        row.EndedAt,
+		Planning:       row.Plan == planWanted,
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt
@@ -380,8 +388,16 @@ func toSession(row store.AgentSession) AgentSession {
 	return session
 }
 
-func toApproval(row store.AgentApproval) AgentApproval {
-	return AgentApproval{
+func answerWithApproval(row store.AgentApproval) (*core.Output[AgentApproval], error) {
+	approval, err := toApproval(row)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[AgentApproval]{Body: approval}, nil
+}
+
+func toApproval(row store.AgentApproval) (AgentApproval, error) {
+	approval := AgentApproval{
 		ID:         row.ID.String(),
 		SessionID:  row.SessionID.String(),
 		Tool:       row.Tool,
@@ -394,5 +410,12 @@ func toApproval(row store.AgentApproval) AgentApproval {
 		CreatedAt:  row.CreatedAt,
 		ExpiresAt:  row.ExpiresAt,
 		DecidedAt:  row.DecidedAt,
+		Kind:       row.Kind,
 	}
+	var err error
+	if approval.Questions, err = read[AgentQuestion](row.Questions); err != nil {
+		return AgentApproval{}, err
+	}
+	approval.Answers, err = read[AgentAnswer](row.Answers)
+	return approval, err
 }

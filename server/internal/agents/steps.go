@@ -106,6 +106,11 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		About:    row.About,
 		At:       row.At,
 	}
+	if row.Asked != nil {
+		if err := json.Unmarshal(row.Asked, &event.Asked); err != nil {
+			return AgentEvent{}, fmt.Errorf("read what an agent asked: %w", err)
+		}
+	}
 	if row.Changes == nil {
 		return event, nil
 	}

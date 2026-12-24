@@ -69,12 +69,7 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 			return nodelink.AgentDecision{}, fmt.Errorf("wait for an answer: %w", err)
 		}
 	}
-	return nodelink.AgentDecision{
-		Allowed:    approval.Status == statusAllowed,
-		Reason:     approval.Reason,
-		Expired:    approval.Status == statusExpired,
-		ForSession: approval.ForSession,
-	}, nil
+	return decisionOf(approval)
 }
 
 func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, asked nodelink.AgentApproval) (store.AgentApproval, error) {
@@ -85,6 +80,10 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	tool, summary := oneLine(asked.Tool, toolLimit), storable(asked.Summary)
 	if tool == "" || len(summary) > summaryLimit {
 		return store.AgentApproval{}, nodelink.Errorf(nodelink.CodeInvalid, "the request needs a tool and a summary of at most %d bytes", summaryLimit)
+	}
+	kind, questions, err := questionsOf(asked)
+	if err != nil {
+		return store.AgentApproval{}, err
 	}
 	window := s.answerWindow(ctx)
 	if asked.AnswerSeconds > 0 {
@@ -110,7 +109,9 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 		case !errors.Is(err, pgx.ErrNoRows):
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
-		approval, err = made.ask(ctx, store.CreateAgentApprovalParams{ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable}, window)
+		approval, err = made.ask(ctx, store.CreateAgentApprovalParams{
+			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions,
+		}, window)
 		return err
 	})
 	if errors.Is(err, errUnknownSession) {
@@ -157,7 +158,7 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	ctx = context.WithoutCancel(ctx)
 	given.deviceID, given.by = caller.DeviceID, core.CallerName(ctx, s.devices, caller)
 	approval, err = s.answer(ctx, approval, given)
-	s.record(ctx, given.action(), approvalID.String(), outcomeOf(err))
+	s.record(ctx, given.action(approval.Kind), approvalID.String(), outcomeOf(err))
 	return approval, err
 }
 
@@ -165,7 +166,8 @@ func outcomeOf(err error) core.Outcome {
 	switch {
 	case err == nil:
 		return core.Succeeded
-	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable):
+	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
+		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers):
 		return core.Refused
 	default:
 		return core.Failed
@@ -179,12 +181,17 @@ type answer struct {
 	reason     string
 	deviceID   string
 	by         string
+	answers    []AgentAnswer
 }
 
-func (a answer) action() string {
+func (a answer) action(kind string) string {
 	switch {
 	case !a.allow:
 		return denyAction
+	case kind == kindQuestion:
+		return answerAction
+	case kind == kindPlan:
+		return approvePlanAction
 	case a.forSession:
 		return allowForSessionAction
 	default:
@@ -217,8 +224,8 @@ func (a answer) detail() string {
 }
 
 func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given answer) (store.AgentApproval, error) {
-	if given.forSession && (!given.allow || !asked.Repeatable) {
-		return asked, errNotRepeatable
+	if err := given.fits(asked); err != nil {
+		return asked, err
 	}
 	var refusal error
 	approval := asked
@@ -228,8 +235,12 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		approval = current
+		isRepeated, err := given.repeats(current)
+		if err != nil {
+			return err
+		}
 		switch {
-		case current.Status == given.status() && (current.ForSession || !given.forSession):
+		case isRepeated:
 			return nil
 		case current.Status == statusExpired:
 			refusal = errTooLate
@@ -249,7 +260,10 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 		if err != nil {
 			return err
 		}
-		return made.proceed(ctx, current.Tool, given.detail())
+		if given.allow && current.Kind == kindPlan {
+			made.session.Plan = planApproved
+		}
+		return made.proceed(ctx, approval, given.detailOf(current.Kind))
 	})
 	return approval, errors.Join(err, refusal)
 }
@@ -262,7 +276,7 @@ func (s *Service) answerWindow(ctx context.Context) time.Duration {
 	return min(cmp.Or(settings.AgentAnswer, defaultAnswerWindow), s.longestAnswer)
 }
 
-func (c *change) proceed(ctx context.Context, tool, detail string) error {
+func (c *change) proceed(ctx context.Context, settled store.AgentApproval, detail string) error {
 	if c.session.State != stateWaiting {
 		return nil
 	}
@@ -277,7 +291,12 @@ func (c *change) proceed(ctx context.Context, tool, detail string) error {
 	case c.session.AgentIdle:
 		state = stateIdle
 	}
-	c.note(state, tool, detail)
+	asked, err := c.told(settled)
+	if err != nil {
+		return err
+	}
+	c.session.State = state
+	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: settled.Tool, Detail: detail, At: c.now, Asked: asked})
 	return nil
 }
 
@@ -287,7 +306,7 @@ func (c *change) expire(ctx context.Context, approval store.AgentApproval) (stor
 		return store.AgentApproval{}, err
 	}
 	waited := c.session.State == stateWaiting
-	if err := c.proceed(ctx, approval.Tool, unansweredReason); err != nil {
+	if err := c.proceed(ctx, expired, unansweredReason); err != nil {
 		return store.AgentApproval{}, err
 	}
 	if waited && c.session.State == stateIdle {

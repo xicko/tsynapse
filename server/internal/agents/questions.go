@@ -1,0 +1,249 @@
+package agents
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	kindPermission = "permission"
+	kindQuestion   = nodelink.AgentAsksQuestion
+	kindPlan       = nodelink.AgentAsksPlan
+
+	readOnlyPolicy = "read_only"
+
+	planWanted   = "wanted"
+	planApproved = "approved"
+
+	answerAction      = "agent.answer"
+	approvePlanAction = "agent.approve_plan"
+
+	withdrawnOutcome = "withdrawn"
+
+	questionsAtMost = 10
+	choicesAtMost   = 20
+	questionLimit   = 5000
+	choiceLimit     = 3000
+)
+
+var (
+	errNeedsAnswers  = errors.New("the agent asks a question: answer each part of it, or say no")
+	errWrongAnswers  = errors.New("the answers do not fit the question")
+	errNothingToPlan = errors.New("a session that may only read changes nothing, so it cannot start with a plan")
+	errCannotPlan    = errors.New("this computer runs an older version of tsyn, which cannot start with a plan. Update it")
+)
+
+type AgentQuestion struct {
+	Title    string        `json:"title,omitempty" doc:"A word or two about the question"`
+	Text     string        `json:"text"`
+	Choices  []AgentChoice `json:"choices" nullable:"false"`
+	Multiple bool          `json:"multiple" doc:"True when several choices can be taken"`
+}
+
+type AgentChoice struct {
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+}
+
+type AgentAnswer struct {
+	Choices []int64 `json:"choices,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The positions of the taken choices. The first is 0"`
+	Text    string  `json:"text,omitempty" maxLength:"4000" doc:"An answer in own words, in place of a choice, or together with choices when several can be taken"`
+}
+
+type AgentAsked struct {
+	Kind      string          `json:"kind" enum:"question,plan"`
+	Outcome   string          `json:"outcome" enum:"allowed,denied,expired,withdrawn" doc:"Allowed means answered, or an approved plan"`
+	Reason    string          `json:"reason,omitempty" doc:"What was said instead of an answer, or how the plan should change"`
+	Questions []AgentQuestion `json:"questions,omitempty" nullable:"false"`
+	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
+}
+
+func questionsOf(asked nodelink.AgentApproval) (kind string, encoded []byte, err error) {
+	invalid := nodelink.Errorf(nodelink.CodeInvalid, "the question of the agent is not valid")
+	switch asked.Kind {
+	case "":
+		return kindPermission, nil, nil
+	case kindPlan:
+		return kindPlan, nil, nil
+	case kindQuestion:
+	default:
+		return "", nil, invalid
+	}
+	if len(asked.Questions) == 0 || len(asked.Questions) > questionsAtMost {
+		return "", nil, invalid
+	}
+	questions := make([]AgentQuestion, 0, len(asked.Questions))
+	for _, given := range asked.Questions {
+		question := AgentQuestion{
+			Title:    oneLine(given.Title, toolLimit),
+			Text:     shortened(storable(given.Text), questionLimit),
+			Choices:  make([]AgentChoice, 0, len(given.Choices)),
+			Multiple: given.Multiple,
+		}
+		for _, choice := range given.Choices {
+			question.Choices = append(question.Choices, AgentChoice{
+				Label:       shortened(storable(choice.Label), choiceLimit),
+				Description: shortened(storable(choice.Description), choiceLimit),
+			})
+		}
+		if strings.TrimSpace(question.Text) == "" || len(question.Choices) > choicesAtMost {
+			return "", nil, invalid
+		}
+		questions = append(questions, question)
+	}
+	encoded, err = json.Marshal(questions)
+	if err != nil {
+		return "", nil, fmt.Errorf("encode the questions of an agent: %w", err)
+	}
+	return kindQuestion, encoded, nil
+}
+
+func read[Item any](encoded []byte) ([]Item, error) {
+	if encoded == nil {
+		return nil, nil
+	}
+	var items []Item
+	if err := json.Unmarshal(encoded, &items); err != nil {
+		return nil, fmt.Errorf("read what an agent asked: %w", err)
+	}
+	return items, nil
+}
+
+func (a answer) fits(asked store.AgentApproval) error {
+	if a.forSession && (!a.allow || !asked.Repeatable) {
+		return errNotRepeatable
+	}
+	if asked.Kind != kindQuestion || !a.allow {
+		if len(a.answers) > 0 {
+			return errWrongAnswers
+		}
+		return nil
+	}
+	questions, err := read[AgentQuestion](asked.Questions)
+	if err != nil {
+		return err
+	}
+	if len(a.answers) == 0 {
+		return errNeedsAnswers
+	}
+	if len(a.answers) != len(questions) {
+		return errWrongAnswers
+	}
+	for index, given := range a.answers {
+		if err := given.fits(questions[index]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (a AgentAnswer) fits(question AgentQuestion) error {
+	count := len(a.Choices)
+	if a.Text != "" {
+		count++
+	}
+	isUnknown := func(choice int64) bool { return choice < 0 || choice >= int64(len(question.Choices)) }
+	switch {
+	case count == 0:
+		return errNeedsAnswers
+	case count > 1 && !question.Multiple, slices.ContainsFunc(a.Choices, isUnknown):
+		return errWrongAnswers
+	}
+	return nil
+}
+
+func (a answer) repeats(current store.AgentApproval) (bool, error) {
+	if current.Status != a.status() || (a.forSession && !current.ForSession) {
+		return false, nil
+	}
+	answers, err := read[AgentAnswer](current.Answers)
+	if err != nil {
+		return false, err
+	}
+	return len(answers) == len(a.answers) && (len(answers) == 0 || reflect.DeepEqual(answers, a.answers)), nil
+}
+
+func (a answer) encoded() ([]byte, error) {
+	if len(a.answers) == 0 {
+		return nil, nil
+	}
+	encoded, err := json.Marshal(a.answers)
+	if err != nil {
+		return nil, fmt.Errorf("encode the answers to an agent: %w", err)
+	}
+	return encoded, nil
+}
+
+func answersFrom(given []AgentAnswer) []AgentAnswer {
+	answers := make([]AgentAnswer, 0, len(given))
+	for _, answer := range given {
+		choices := slices.Clone(answer.Choices)
+		slices.Sort(choices)
+		answers = append(answers, AgentAnswer{Choices: choices, Text: strings.TrimSpace(storable(answer.Text))})
+	}
+	return answers
+}
+
+func decisionOf(approval store.AgentApproval) (nodelink.AgentDecision, error) {
+	answers, err := read[nodelink.AgentAnswer](approval.Answers)
+	return nodelink.AgentDecision{
+		Allowed:    approval.Status == statusAllowed,
+		Reason:     approval.Reason,
+		Expired:    approval.Status == statusExpired,
+		ForSession: approval.ForSession,
+		Answers:    answers,
+	}, err
+}
+
+func (c *change) told(settled store.AgentApproval) ([]byte, error) {
+	if settled.Kind == kindPermission || settled.Status == statusPending {
+		return nil, nil
+	}
+	asked := AgentAsked{Kind: settled.Kind, Outcome: settled.Status}
+	switch {
+	case settled.Status == statusDenied && settled.DecidedBy == "":
+		asked.Outcome = withdrawnOutcome
+	case settled.Status == statusDenied:
+		asked.Reason = settled.Reason
+	}
+	var err error
+	if asked.Questions, err = read[AgentQuestion](settled.Questions); err != nil {
+		return nil, err
+	}
+	if asked.Answers, err = read[AgentAnswer](settled.Answers); err != nil {
+		return nil, err
+	}
+	encoded, err := json.Marshal(asked)
+	if err != nil {
+		return nil, fmt.Errorf("encode what an agent asked: %w", err)
+	}
+	return encoded, nil
+}
+
+func (a answer) detailOf(kind string) string {
+	from, said := " from "+a.by, ""
+	if a.reason != "" {
+		said = ": " + a.reason
+	}
+	switch {
+	case kind == kindQuestion && a.allow:
+		return "answered" + from
+	case kind == kindQuestion:
+		return "left without an answer" + from + said
+	case kind == kindPlan && a.allow:
+		return "the plan was approved" + from
+	case kind == kindPlan && a.reason != "":
+		return "a change of the plan was asked for" + from + said
+	case kind == kindPlan:
+		return "the plan was not approved" + from
+	default:
+		return a.detail()
+	}
+}

@@ -1663,7 +1663,15 @@ export interface components {
       /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
       readonly inUse: boolean;
     };
+    readonly AgentAnswer: {
+      /** @description The positions of the taken choices. The first is 0 */
+      readonly choices?: readonly number[];
+      /** @description An answer in own words, in place of a choice, or together with choices when several can be taken */
+      readonly text?: string;
+    };
     readonly AgentApproval: {
+      /** @description One for each question */
+      readonly answers?: readonly components['schemas']['AgentAnswer'][];
       /** Format: date-time */
       readonly createdAt: string;
       /** Format: date-time */
@@ -1678,6 +1686,12 @@ export interface components {
       readonly forSession?: boolean;
       /** Format: uuid */
       readonly id: string;
+      /**
+       * @description For a plan the summary is the plan in Markdown, for a question it is the whole question as text
+       * @enum {string}
+       */
+      readonly kind?: 'permission' | 'question' | 'plan';
+      readonly questions?: readonly components['schemas']['AgentQuestion'][];
       readonly reason?: string;
       /** @description True when a yes can also cover exactly the same command until the program of the session ends */
       readonly repeatable?: boolean;
@@ -1687,6 +1701,20 @@ export interface components {
       readonly status: 'pending' | 'allowed' | 'denied' | 'expired';
       readonly summary: string;
       readonly tool: string;
+    };
+    readonly AgentAsked: {
+      /** @description One for each question */
+      readonly answers?: readonly components['schemas']['AgentAnswer'][];
+      /** @enum {string} */
+      readonly kind: 'question' | 'plan';
+      /**
+       * @description Allowed means answered, or an approved plan
+       * @enum {string}
+       */
+      readonly outcome: 'allowed' | 'denied' | 'expired' | 'withdrawn';
+      readonly questions?: readonly components['schemas']['AgentQuestion'][];
+      /** @description What was said instead of an answer, or how the plan should change */
+      readonly reason?: string;
     };
     readonly AgentAttachment: {
       /** Format: uuid */
@@ -1719,16 +1747,9 @@ export interface components {
       /** Format: int64 */
       readonly removed: number;
     };
-    readonly AgentCommand: {
-      readonly about?: string;
-      /** @description What can follow it */
-      readonly hint?: string;
-      /** @description What belongs into the message */
-      readonly insert: string;
-      readonly name: string;
-    };
-    readonly AgentCommandList: {
-      readonly items: readonly components['schemas']['AgentCommand'][];
+    readonly AgentChoice: {
+      readonly description?: string;
+      readonly label: string;
     };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
@@ -1738,6 +1759,8 @@ export interface components {
        * @enum {string}
        */
       readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
+      /** @description A question or a plan that no longer waits, with its answer */
+      readonly asked?: components['schemas']['AgentAsked'];
       /** Format: date-time */
       readonly at: string;
       /** @description What went with a prompt, or with a message that was not delivered */
@@ -1825,8 +1848,8 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands and files. Missing for an older one */
-      readonly offers?: readonly string[];
+      /** @description True when a session can start with a plan there */
+      readonly plans?: boolean;
       /** @description Why the agent probably cannot work now, for example because nobody logged in to it */
       readonly problem?: string;
       readonly version: string;
@@ -1840,17 +1863,13 @@ export interface components {
       readonly message: string;
       readonly nodeId: string;
     };
-    readonly AgentRoom: {
-      /**
-       * Format: int64
-       * @description The tokens that fit
-       */
-      readonly size: number;
-      /**
-       * Format: int64
-       * @description The tokens that the conversation takes
-       */
-      readonly used: number;
+    readonly AgentQuestion: {
+      readonly choices: readonly components['schemas']['AgentChoice'][];
+      /** @description True when several choices can be taken */
+      readonly multiple: boolean;
+      readonly text: string;
+      /** @description A word or two about the question */
+      readonly title?: string;
     };
     readonly AgentSession: {
       /** @enum {string} */
@@ -1905,6 +1924,8 @@ export interface components {
       readonly lastTool?: string;
       readonly model?: string;
       readonly nodeId: string;
+      /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */
+      readonly planning?: boolean;
       readonly prompt: string;
       readonly provider: string;
       /**
@@ -2109,6 +2130,8 @@ export interface components {
       readonly sizeBytes: number;
     };
     readonly DecideApprovalInputBody: {
+      /** @description One for each question. Allow answers a question with them, and approves a plan. Deny lets the agent decide itself, or keeps it planning, with the reason as what it should change */
+      readonly answers?: readonly components['schemas']['AgentAnswer'][];
       /** @enum {string} */
       readonly decision: 'allow' | 'deny';
       /** @description Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request */
@@ -3186,6 +3209,8 @@ export interface components {
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
       /** @description The ids of the uploaded pictures and files that go with the prompt */
       readonly attachments?: readonly string[];
+      /** @description The agent changes nothing before its plan is approved. Not together with read_only */
+      readonly planFirst?: boolean;
       /** @description Empty only together with attachments */
       readonly prompt: string;
       /** @description One session starts for each target */
@@ -3378,11 +3403,12 @@ export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type ActivityInputBody = components['schemas']['ActivityInputBody'];
+export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
+export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentChange = components['schemas']['AgentChange'];
-export type AgentCommand = components['schemas']['AgentCommand'];
-export type AgentCommandList = components['schemas']['AgentCommandList'];
+export type AgentChoice = components['schemas']['AgentChoice'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentFile = components['schemas']['AgentFile'];
@@ -3395,7 +3421,7 @@ export type AgentModel = components['schemas']['AgentModel'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
-export type AgentRoom = components['schemas']['AgentRoom'];
+export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];

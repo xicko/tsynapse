@@ -21,6 +21,19 @@ const (
 	goesOnLater = ", it goes on by itself when the computer is ready"
 )
 
+var (
+	requestTexts = map[string]string{
+		kindPermission: " waits for your answer: ",
+		kindQuestion:   " asks you something",
+		kindPlan:       " has a plan for you to read",
+	}
+	reminderTexts = map[string]string{
+		kindPermission: " still waits for your answer: ",
+		kindQuestion:   " still waits for your answer to a question",
+		kindPlan:       " still waits for you to read its plan",
+	}
+)
+
 type outcome struct {
 	text       string
 	then       string
@@ -37,17 +50,20 @@ func (o outcome) on(computer string) string {
 }
 
 func (s *Service) pushRequest(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
-	s.pushWaiting(ctx, session, asked, " waits for your answer: ")
+	s.pushWaiting(ctx, session, asked, requestTexts[asked.Kind])
 }
 
 func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, asked store.AgentApproval) {
-	s.pushWaiting(ctx, session, asked, " still waits for your answer: ")
+	s.pushWaiting(ctx, session, asked, reminderTexts[asked.Kind])
 }
 
 func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, waits string) {
+	if asked.Kind == kindPermission {
+		waits += asked.Tool
+	}
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
-			Body:   computer + waits + asked.Tool,
+			Body:   computer + waits,
 			Key:    approvalKey(asked),
 			Urgent: true,
 			EndsAt: asked.ExpiresAt,

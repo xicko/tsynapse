@@ -24,6 +24,9 @@ type AgentApproval struct {
 	Reminded   int32
 	Repeatable bool
 	ForSession bool
+	Kind       string
+	Questions  []byte
+	Answers    []byte
 }
 
 type AgentAttachment struct {
@@ -49,6 +52,7 @@ type AgentEvent struct {
 	Action      string
 	About       string
 	Changes     []byte
+	Asked       []byte
 }
 
 type AgentMessage struct {
@@ -101,9 +105,5 @@ type AgentSession struct {
 	ContinueTold   bool
 	Background     int64
 	Attachments    []uuid.UUID
-	Effort         string
-	BegunModel     string
-	BegunPolicy    string
-	RoomUsed       int64
-	RoomSize       int64
+	Plan           string
 }

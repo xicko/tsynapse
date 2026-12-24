@@ -117,14 +117,23 @@ func (r request) carryTime() time.Duration {
 }
 
 func (s *Service) callCarrying(ctx context.Context, timeout time.Duration, nodeID, method string, asked request, parameters, result any) error {
-	if len(asked.carried) == 0 {
-		return s.call(ctx, timeout, nodeID, method, parameters, result)
-	}
-	err := s.call(ctx, timeout+asked.carryTime(), nodeID, carryingMethods[method], parameters, result)
-	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return errOlderNode
+	method, refusal := asked.methodFor(method)
+	err := s.call(ctx, timeout+asked.carryTime(), nodeID, method, parameters, result)
+	if refusal != nil && nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		return refusal
 	}
 	return err
+}
+
+func (r request) methodFor(plain string) (method string, refusal error) {
+	switch {
+	case r.planning:
+		return nodelink.MethodAgentStartPlanned, errCannotPlan
+	case len(r.carried) > 0:
+		return carryingMethods[plain], errOlderNode
+	default:
+		return plain, nil
+	}
 }
 
 func (s *Service) carry(ctx context.Context, asked request) (request, error) {

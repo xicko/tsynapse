@@ -20,9 +20,7 @@ type AgentProvider struct {
 	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
-	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands and files. Missing for an older one"`
-	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
+	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
 
 type AgentModel struct {
@@ -71,6 +69,7 @@ type AgentSession struct {
 	EndedAt        *time.Time `json:"endedAt,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
+	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
 }
 
 type AgentSessionList struct {
@@ -93,6 +92,8 @@ type StartAgentsInput struct {
 		Targets        []AgentTarget `json:"targets" minItems:"1" maxItems:"20" doc:"One session starts for each target"`
 
 		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the prompt"`
+
+		PlanFirst bool `json:"planFirst,omitempty" doc:"The agent changes nothing before its plan is approved. Not together with read_only"`
 	}
 }
 
@@ -158,6 +159,7 @@ type AgentEvent struct {
 	At       time.Time     `json:"at"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
+	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
 }
 
 type AgentEventList struct {
@@ -183,6 +185,10 @@ type AgentApproval struct {
 	CreatedAt  time.Time  `json:"createdAt"`
 	ExpiresAt  time.Time  `json:"expiresAt" doc:"Without an answer until then, the answer is no and the agent stops its turn"`
 	DecidedAt  *time.Time `json:"decidedAt,omitempty"`
+
+	Kind      string          `json:"kind" required:"false" enum:"permission,question,plan" doc:"For a plan the summary is the plan in Markdown, for a question it is the whole question as text"`
+	Questions []AgentQuestion `json:"questions,omitempty" nullable:"false"`
+	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
 }
 
 type ApprovalsInput struct {
@@ -200,6 +206,8 @@ type DecideApprovalInput struct {
 		Decision   string `json:"decision" enum:"allow,deny"`
 		Reason     string `json:"reason,omitempty" maxLength:"1000"`
 		ForSession bool   `json:"forSession,omitempty" doc:"Also allow exactly the same command in the same folder until the program of the session ends. Only for a repeatable request"`
+
+		Answers []AgentAnswer `json:"answers,omitempty" nullable:"false" maxItems:"10" doc:"One for each question. Allow answers a question with them, and approves a plan. Deny lets the agent decide itself, or keeps it planning, with the reason as what it should change"`
 	}
 }
 

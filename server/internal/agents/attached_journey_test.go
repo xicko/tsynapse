@@ -173,7 +173,7 @@ type olderExecutor struct {
 func (e olderExecutor) Handlers(caller node.Caller) map[string]nodelink.Handler {
 	handlers := e.Executor.Handlers(caller)
 	maps.DeleteFunc(handlers, func(method string, _ nodelink.Handler) bool {
-		return slices.Contains([]string{nodelink.MethodAgentStartAttached, nodelink.MethodAgentSendAttached, nodelink.MethodAgentForget}, method)
+		return slices.Contains([]string{nodelink.MethodAgentStartAttached, nodelink.MethodAgentSendAttached, nodelink.MethodAgentForget, nodelink.MethodAgentStartPlanned}, method)
 	})
 	return handlers
 }

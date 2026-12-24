@@ -40,6 +40,7 @@ type request struct {
 	because     string
 	attachments []uuid.UUID
 	carried     []nodelink.AgentAttachment
+	planning    bool
 }
 
 type order struct {
@@ -51,9 +52,13 @@ type order struct {
 	key     string
 
 	attachments []uuid.UUID
+	planFirst   bool
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
+	if order.planFirst && order.policy == readOnlyPolicy {
+		return nil, errNothingToPlan
+	}
 	ctx = context.WithoutCancel(ctx)
 	sessions, err := s.create(ctx, order)
 	if errors.Is(err, errRepeated) {
@@ -88,6 +93,10 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 	if order.key != "" {
 		requestKey = &order.key
 	}
+	plan := ""
+	if order.planFirst {
+		plan = planWanted
+	}
 	sessions := make([]store.AgentSession, 0, len(order.targets))
 	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
@@ -111,6 +120,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				RequestKey:     requestKey,
 				Position:       int32(position),
 				Attachments:    order.attachments,
+				Plan:           plan,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -141,8 +151,8 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
 		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			session.BegunPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
-			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model)
+			session.ApprovalPolicy == order.policy && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
+			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model)
 	})
 	if !same {
 		return nil, errReused
@@ -193,6 +203,7 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
+	asked.planning = session.Plan == planWanted
 	err := s.callCarrying(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, asked, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
@@ -208,6 +219,8 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		MessageID:      asked.messageID,
 		GoOn:           s.agentsGoOn(ctx),
 		Attachments:    asked.carried,
+		Asks:           true,
+		Plans:          asked.planning,
 	}, &started)
 	if err != nil {
 		if mayHaveStarted(err) {
@@ -256,7 +269,7 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
-	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone):
+	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
