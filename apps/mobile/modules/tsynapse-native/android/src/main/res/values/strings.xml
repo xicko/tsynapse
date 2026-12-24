@@ -113,6 +113,8 @@
   <string name="tsynapse_widget_is_offline">offline</string>
   <string name="tsynapse_widget_battery">battery %1$d percent</string>
   <string name="tsynapse_widget_wants">Wants to use %1$s</string>
+  <string name="tsynapse_widget_asks">Asks you something</string>
+  <string name="tsynapse_widget_plans">Has a plan to read</string>
   <string name="tsynapse_widget_until">until %1$s</string>
   <string name="tsynapse_widget_sample_online">2 online</string>
   <string name="tsynapse_widget_sample_waiting">1 waiting</string>

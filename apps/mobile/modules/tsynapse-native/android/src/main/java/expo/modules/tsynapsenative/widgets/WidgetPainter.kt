@@ -103,10 +103,16 @@ internal class WidgetPainter(private val context: Context, private val now: () -
   }
 
   private fun row(request: RequestLine): RemoteViews = layout(R.layout.tsynapse_widget_request).apply {
-    setTextViewText(R.id.tsynapse_widget_question, text(R.string.tsynapse_widget_wants, request.tool))
+    setTextViewText(R.id.tsynapse_widget_question, wishOf(request))
     setTextViewText(R.id.tsynapse_widget_until, text(R.string.tsynapse_widget_until, clock(request.expiresAt)))
     val target = mapOf("category" to "agents", "approvalId" to request.id, "sessionId" to request.sessionId)
     setOnClickPendingIntent(R.id.tsynapse_widget_row, open("request", request.id, target))
+  }
+
+  private fun wishOf(request: RequestLine): String = when (request.kind) {
+    "question" -> text(R.string.tsynapse_widget_asks)
+    "plan" -> text(R.string.tsynapse_widget_plans)
+    else -> text(R.string.tsynapse_widget_wants, request.tool)
   }
 
   private fun open(kind: String, id: String, target: Map<String, String>) =

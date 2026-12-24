@@ -24,7 +24,7 @@ internal enum class Source(
     setting = SettingName.WIDGET_REQUESTS,
     path = "agent-approvals",
     query = mapOf("status" to "pending", "limit" to "50"),
-    fields = arrayOf("id", "sessionId", "tool", "createdAt", "expiresAt"),
+    fields = arrayOf("id", "sessionId", "tool", "kind", "createdAt", "expiresAt"),
   );
 
   fun take(answer: JSONObject, takenAt: Long): Listing? {

@@ -70,10 +70,11 @@ class WidgetsTest {
     .put("charging", charging)
     .put("measuredAt", timestamp(measuredAt))
 
-  private fun request(id: String, tool: String, expiresAt: Long) = JSONObject()
+  private fun request(id: String, tool: String, expiresAt: Long, kind: String? = null) = JSONObject()
     .put("id", id)
     .put("sessionId", "session-1")
     .put("tool", tool)
+    .putOpt("kind", kind)
     .put("summary", "a command that nobody may read")
     .put("reason", "a reason that nobody may read")
     .put("createdAt", timestamp(now))
@@ -163,6 +164,18 @@ class WidgetsTest {
     assertEquals(1 to "4 more", rows(middle).size to note(middle))
     assertEquals(0 to null, rows(flat).size to note(flat))
     assertEquals("5 online", text(flat, R.id.tsynapse_widget_summary))
+  }
+
+  @Test
+  fun `says that an agent asks something or has a plan`() {
+    requests = listOf(
+      request("asks", "question", now + MINUTES.toMillis(4), kind = "question"),
+      request("plans", "plan", now + MINUTES.toMillis(9), kind = "plan"),
+    )
+    services.useHub(test.hub.url)
+    val id = add(Source.REQUESTS, height = 400f)
+    refresh()
+    assertEquals(listOf("Asks you something", "Has a plan to read"), rows(id).map { it.first() })
   }
 
   @Test

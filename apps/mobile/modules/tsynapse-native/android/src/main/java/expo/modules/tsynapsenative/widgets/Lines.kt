@@ -26,6 +26,7 @@ internal data class RequestLine(
   val id: String,
   val sessionId: String,
   val tool: String,
+  val kind: String,
   val askedAt: Long,
   val expiresAt: Long,
 )
@@ -65,6 +66,7 @@ private fun readRequest(request: JSONObject): RequestLine? {
     id = request.getString("id"),
     sessionId = request.getString("sessionId"),
     tool = request.getString("tool"),
+    kind = request.optString("kind"),
     askedAt = askedAt,
     expiresAt = expiresAt,
   )
