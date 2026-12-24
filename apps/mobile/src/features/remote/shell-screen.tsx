@@ -14,13 +14,16 @@ import { QueryView } from '@/queries/query-view';
 import { ActionsTab } from './actions-tab';
 import { ChooseDevice, PhoneHeader } from './phone-header';
 import { sectionNamed, sections, useRemoteStore, type Section } from './remote-store';
+import { ScreenPane } from './screen/screen-pane';
 import { TerminalTab } from './terminal-tab';
 import { ToolsTab } from './tools-tab';
 
 type Shown = (typeof sections)[number];
 
 const firstSection: Section = 'actions';
-const besideTerminal = sections.filter(({ value }) => value !== 'terminal');
+const isLarge = (section: string) => section === 'screen' || section === 'terminal';
+const large = sections.filter(({ value }) => isLarge(value));
+const small = sections.filter(({ value }) => !isLarge(value));
 const controlsWidth = 380;
 const filling = { flex: 1 } as const;
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
@@ -32,13 +35,20 @@ function findSelected(devices: readonly Device[], chosenId: string | null): Devi
 }
 
 type SectionTabsProps = {
+  readonly label?: string;
   readonly shown: readonly Shown[];
   readonly section: Section;
   readonly onSection: (section: string) => void;
   readonly children: ReactNode;
 };
 
-function SectionTabs({ shown, section, onSection, children }: SectionTabsProps) {
+function SectionTabs({
+  label = 'Remote control',
+  shown,
+  section,
+  onSection,
+  children,
+}: SectionTabsProps) {
   return (
     <Tabs
       flex={1}
@@ -53,7 +63,7 @@ function SectionTabs({ shown, section, onSection, children }: SectionTabsProps) 
         bg="$background"
         borderBottomWidth={1}
         borderBottomColor="$borderColor"
-        aria-label="Remote control"
+        aria-label={label}
       >
         {shown.map(({ value, title }) => (
           <Tabs.Tab
@@ -86,8 +96,25 @@ type RemotePanelProps = {
 
 function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const [draft, setDraft] = useState('');
+  const [smallSection, setSmallSection] = useState<Section>(
+    isLarge(section) ? firstSection : section,
+  );
+  const [largeSection, setLargeSection] = useState<Section>(
+    section === 'screen' ? 'screen' : 'terminal',
+  );
   const hasColumn = useHasDetails();
-  const terminal = <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />;
+  if (isLarge(section) && section !== largeSection) setLargeSection(section);
+  if (!isLarge(section) && section !== smallSection) setSmallSection(section);
+  const largeViews = (
+    <>
+      <Tabs.Content value="screen" flex={1}>
+        <ScreenPane key={device.id} device={device} />
+      </Tabs.Content>
+      <Tabs.Content value="terminal" flex={1}>
+        <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />
+      </Tabs.Content>
+    </>
+  );
   const controls = (
     <>
       <Tabs.Content value="actions" flex={1}>
@@ -105,25 +132,26 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   if (!hasColumn) {
     return (
       <SectionTabs shown={sections} section={section} onSection={onSection}>
-        <Tabs.Content value="terminal" flex={1}>
-          {terminal}
-        </Tabs.Content>
+        {largeViews}
         {controls}
       </SectionTabs>
     );
   }
   return (
     <XStack flex={1}>
-      <View flex={1} minW={0} role="region" aria-label="Terminal">
-        {terminal}
+      <View flex={1} minW={0}>
+        <SectionTabs
+          label="Screen or terminal"
+          shown={large}
+          section={largeSection}
+          onSection={onSection}
+        >
+          {largeViews}
+        </SectionTabs>
       </View>
       <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
         <PaneWidth value={controlsWidth}>
-          <SectionTabs
-            shown={besideTerminal}
-            section={section === 'terminal' ? firstSection : section}
-            onSection={onSection}
-          >
+          <SectionTabs shown={small} section={smallSection} onSection={onSection}>
             {controls}
           </SectionTabs>
         </PaneWidth>
@@ -133,11 +161,16 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
 }
 
 function useSection() {
-  const { section: remembered, showSection } = useRemoteStore();
+  const { section: remembered, showSection, screenRequest } = useRemoteStore();
+  const [answered, setAnswered] = useState(screenRequest);
   const address = useLocalSearchParams();
   const [section, setSection] = useState<Section>(
     () => sectionNamed(textIn(address, 'section')) ?? remembered ?? firstSection,
   );
+  if (answered !== screenRequest) {
+    setAnswered(screenRequest);
+    if (screenRequest) setSection('screen');
+  }
   useKeepInAddress({ section: section === firstSection ? undefined : section });
 
   const openSection = (name: string) => {
@@ -150,11 +183,16 @@ function useSection() {
 }
 
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
-  const { deviceId: chosenId, selectDevice } = useRemoteStore();
+  const { deviceId: chosenId, selectDevice, askForScreen } = useRemoteStore();
   const { section, openSection } = useSection();
   const phones = devices.filter(isAndroid);
   const selected = findSelected(phones, chosenId);
   const selectedId = selected?.id;
+
+  const show = (name: string) => {
+    openSection(name);
+    if (name === 'screen' && selectedId !== undefined) askForScreen(selectedId);
+  };
 
   useEffect(() => {
     if (selectedId !== undefined && selectedId !== chosenId) selectDevice(selectedId);
@@ -182,7 +220,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   return (
     <>
       <PhoneHeader key={`${selected.id} ${adbAddress(selected)}`} device={selected} />
-      <RemotePanel device={selected} section={section} onSection={openSection} />
+      <RemotePanel device={selected} section={section} onSection={show} />
     </>
   );
 }

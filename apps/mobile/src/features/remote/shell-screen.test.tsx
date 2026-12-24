@@ -9,6 +9,7 @@ import {
   headerOf,
   openShellTab,
   phone,
+  pressTab,
   rememberPhone,
   selectDevice,
   tablet,
@@ -16,6 +17,12 @@ import {
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { useRemoteStore } from './remote-store';
+
+jest.mock('./screen/player/player-view', () => ({
+  __esModule: true,
+  default: jest.requireActual<{ FakePlayerView: unknown }>('./screen/testing/fake-player')
+    .FakePlayerView,
+}));
 
 const hub = installFakeHub();
 beforeEach(() => {
@@ -82,8 +89,16 @@ describe('in a wide window', () => {
   test('the actions stay beside the terminal', async () => {
     hub.answer('get', '/devices', { items: [phone] });
     await openApp(hub, '/shell');
-    expect(await screen.findByRole('tab', { name: 'Actions' })).toHaveProp('aria-selected', true);
-    expect(screen.queryByRole('tab', { name: 'Terminal' })).toBeNull();
+    const tab = (name: string) => screen.getByRole('tab', { name });
+    await screen.findByRole('tab', { name: 'Actions' });
+    expect(tab('Actions')).toHaveProp('aria-selected', true);
+    expect(tab('Terminal')).toHaveProp('aria-selected', true);
+    pressTab('Tools');
+    pressTab('Screen');
+    expect(tab('Tools')).toHaveProp('aria-selected', true);
+    expect(tab('Screen')).toHaveProp('aria-selected', true);
+    pressTab('Terminal');
+    pressTab('Actions');
     expect(screen.getByLabelText('ADB command')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Home' })).toBeOnTheScreen();
   });

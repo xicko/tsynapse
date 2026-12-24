@@ -103,4 +103,9 @@ export const exceptions = [
     module: /'\+middleware'/,
     reason: 'the keys of a require.context are a list',
   },
+  {
+    name: 'VideoDecoder',
+    module: /optimizeForLatency/,
+    reason: 'the player of a phone screen loads this file only after it looked for the decoder',
+  },
 ];

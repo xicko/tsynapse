@@ -4,8 +4,10 @@ import { useHubStore } from '@/hub/hub-store';
 import { storage, storageKeys } from '@/storage/storage';
 
 import { readCommands, withCommand, type RecentCommand } from './recent-commands';
+import { choiceNamed, type QualityChoice } from './screen/quality';
 
 export const sections = [
+  { value: 'screen', title: 'Screen' },
   { value: 'actions', title: 'Actions' },
   { value: 'terminal', title: 'Terminal' },
   { value: 'tools', title: 'Tools' },
@@ -20,9 +22,16 @@ type Memory = {
   readonly deviceId: string | null;
   readonly section: Section | null;
   readonly commands: readonly RecentCommand[];
+  readonly quality: QualityChoice;
 };
 
+type ScreenRequest = { readonly deviceId: string };
+
 type RemoteState = Memory & {
+  readonly screenRequest: ScreenRequest | null;
+  readonly askForScreen: (deviceId: string) => void;
+  readonly leaveScreen: () => void;
+  readonly chooseQuality: (quality: QualityChoice) => void;
   readonly selectDevice: (deviceId: string) => void;
   readonly showSection: (section: Section) => void;
   readonly rememberCommand: (text: string, deviceId: string) => void;
@@ -30,7 +39,7 @@ type RemoteState = Memory & {
   readonly forgetCommands: () => void;
 };
 
-const nothing: Memory = { deviceId: null, section: null, commands: [] };
+const nothing: Memory = { deviceId: null, section: null, commands: [], quality: 'automatic' };
 
 function read(): unknown {
   try {
@@ -47,6 +56,7 @@ function recall(hubUrl: string | null): Memory {
     deviceId: typeof saved.deviceId === 'string' ? saved.deviceId : null,
     section: sectionNamed(saved.section) ?? null,
     commands: readCommands(saved.commands),
+    quality: choiceNamed(saved.quality),
   };
 }
 
@@ -54,15 +64,19 @@ export function createRemoteStore() {
   const store = create<RemoteState>((set, get) => {
     const keep = (change: Partial<Memory>) => {
       set(change);
-      const { deviceId, section, commands } = get();
+      const { deviceId, section, commands, quality } = get();
       const { hubUrl } = useHubStore.getState();
       storage.set(
         storageKeys.remoteMemory,
-        JSON.stringify({ hubUrl, deviceId, section, commands }),
+        JSON.stringify({ hubUrl, deviceId, section, commands, quality }),
       );
     };
     return {
       ...recall(useHubStore.getState().hubUrl),
+      screenRequest: null,
+      askForScreen: (deviceId) => set({ screenRequest: { deviceId } }),
+      leaveScreen: () => set({ screenRequest: null }),
+      chooseQuality: (quality) => keep({ quality }),
       selectDevice: (deviceId) => keep({ deviceId }),
       showSection: (section) => keep({ section }),
       rememberCommand: (text, deviceId) =>
@@ -76,7 +90,7 @@ export function createRemoteStore() {
     if (hubUrl === before.hubUrl) return;
     const memory = recall(hubUrl);
     if (memory === nothing) storage.delete(storageKeys.remoteMemory);
-    store.setState(memory);
+    store.setState({ ...memory, screenRequest: null });
   });
   return store;
 }

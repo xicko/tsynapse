@@ -6,7 +6,7 @@ import { SheetManager } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
-import { openShell } from '@/features/remote/open-shell';
+import { openScreen, openShell } from '@/features/remote/open-shell';
 
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
@@ -35,11 +35,18 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
         }
       />
       {address ? (
-        <Row
-          title="Phone control"
-          icon={Smartphone}
-          onPress={() => void leave().then(() => openShell(device.id))}
-        />
+        <>
+          <Row
+            title="Phone control"
+            icon={Smartphone}
+            onPress={() => void leave().then(() => openShell(device.id))}
+          />
+          <Row
+            title="See the screen"
+            icon={ScreenShare}
+            onPress={() => void leave().then(() => openScreen(device.id))}
+          />
+        </>
       ) : null}
     </>
   );

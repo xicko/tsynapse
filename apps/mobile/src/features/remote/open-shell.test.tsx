@@ -11,6 +11,12 @@ import {
   tablet,
 } from '@/testing/open-shell-tab';
 
+jest.mock('./screen/player/player-view', () => ({
+  __esModule: true,
+  default: jest.requireActual<{ FakePlayerView: unknown }>('./screen/testing/fake-player')
+    .FakePlayerView,
+}));
+
 const hub = installFakeHub();
 
 beforeEach(() => {
@@ -49,4 +55,12 @@ test.each([
   expect(screen.getAllByTestId('tab-list', { includeHiddenElements: true })).toHaveLength(1);
   expect(screen.getByRole('tab', { name: 'Phone control' })).toBeSelected();
   expect(router.canDismiss()).toBe(canGoBackToDetails);
+});
+
+test('the screen of a phone opens from its details with one press', async () => {
+  const app = await openApp(hub, '/devices/phone');
+  fireEvent.press(await screen.findByRole('button', { name: 'See the screen' }));
+  await waitFor(() => expect(app.getPathnameWithParams()).toContain('section=screen'));
+  expect(await screen.findByRole('tab', { name: 'Screen' })).toHaveProp('aria-selected', true);
+  await waitFor(() => expect(hub.countOf('post', '/screens')).toBe(1));
 });

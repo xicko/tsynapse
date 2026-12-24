@@ -1,0 +1,124 @@
+import type { Device } from '@tsynapse/api';
+import {
+  ChevronLeft,
+  Circle,
+  CircleDot,
+  Ellipsis,
+  Gauge,
+  Keyboard as KeyboardIcon,
+  Moon,
+  Power,
+  RotateCw,
+  Square,
+  Sun,
+  Volume1,
+  Volume2,
+  X,
+} from '@tamagui/lucide-icons';
+import { Button, showMenu, type MenuItem } from '@tsynapse/ui';
+import type { GestureResponderEvent } from 'react-native';
+import { XStack } from 'tamagui';
+
+import type { Bytes } from '@/features/terminals/connection/bytes';
+import { keepFocus } from '@/features/terminals/key-bar/keep-focus';
+
+import { useRemoteStore } from '../remote-store';
+
+import { backOrWake, press, turn, type KeyName } from './messages';
+import { choices } from './quality';
+
+type ScreenBarProps = {
+  readonly device: Device;
+  readonly isLive: boolean;
+  readonly isDark: boolean;
+  readonly send: (messages: readonly Bytes[]) => void;
+  readonly onDark: (isDark: boolean) => void;
+  readonly onKeyboard: (() => void) | undefined;
+};
+
+type BarButtonProps = {
+  readonly label: string;
+  readonly icon: typeof X;
+  readonly disabled?: boolean;
+  readonly opensMenu?: boolean;
+  readonly onPress: (event: GestureResponderEvent) => void;
+};
+
+function BarButton({ label, opensMenu = false, ...rest }: BarButtonProps) {
+  return (
+    <Button
+      look="ghost"
+      grow={1}
+      shrink={1}
+      flexBasis={0}
+      maxW={72}
+      height={48}
+      p={0}
+      aria-label={label}
+      {...keepFocus}
+      {...(opensMenu ? { 'aria-haspopup': 'menu' } : {})}
+      {...rest}
+    />
+  );
+}
+
+export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: ScreenBarProps) {
+  const { quality, chooseQuality, leaveScreen } = useRemoteStore();
+  const tap = (name: KeyName) => () => send(press(name));
+
+  const qualities = choices.map<MenuItem>(({ value, label }) => ({
+    name: value,
+    label,
+    icon: value === quality ? CircleDot : Circle,
+    run: () => chooseQuality(value),
+  }));
+  const more: readonly MenuItem[] = [
+    { name: 'turn', label: 'Turn the screen', icon: RotateCw, run: () => send([turn()]) },
+    { name: 'louder', label: 'Volume up', icon: Volume2, run: tap('volumeUp') },
+    { name: 'quieter', label: 'Volume down', icon: Volume1, run: tap('volumeDown') },
+    { name: 'power', label: 'Power button', icon: Power, run: tap('power') },
+    {
+      name: 'dark',
+      label: isDark ? 'Phone display on' : 'Phone display off',
+      icon: isDark ? Sun : Moon,
+      run: () => onDark(!isDark),
+    },
+    { name: 'stop', label: 'Stop', icon: X, run: leaveScreen },
+  ];
+
+  return (
+    <XStack
+      role="toolbar"
+      aria-label={`Buttons of ${device.displayName}`}
+      justify="center"
+      gap="$1"
+      px="$2"
+      borderTopWidth={1}
+      borderTopColor="$borderColor"
+    >
+      <BarButton
+        label="Back"
+        icon={ChevronLeft}
+        disabled={!isLive}
+        onPress={() => send(backOrWake())}
+      />
+      <BarButton label="Home" icon={Circle} disabled={!isLive} onPress={tap('home')} />
+      <BarButton label="Recent apps" icon={Square} disabled={!isLive} onPress={tap('recents')} />
+      {onKeyboard ? (
+        <BarButton label="Keyboard" icon={KeyboardIcon} disabled={!isLive} onPress={onKeyboard} />
+      ) : null}
+      <BarButton
+        label="Quality"
+        icon={Gauge}
+        opensMenu
+        onPress={(event) => showMenu('Quality', qualities, event)}
+      />
+      <BarButton
+        label="More"
+        icon={Ellipsis}
+        opensMenu
+        onPress={(event) => showMenu(device.displayName, more, event)}
+      />
+    </XStack>
+  );
+}
