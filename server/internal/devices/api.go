@@ -55,6 +55,13 @@ type Device struct {
 	Power        *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it"`
 	PowerChange  *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
+
+	Place           *Place      `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
+	Connection      *Connection `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
+	WakeHelp        *WakeHelp   `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer"`
+	ExitNode        bool        `json:"exitNode,omitempty" doc:"Other devices may send all their traffic through it"`
+	OfferedNetworks []string    `json:"offeredNetworks,omitempty" nullable:"false" doc:"Networks that other devices reach through it"`
+	JoinedAt        *time.Time  `json:"joinedAt,omitempty" doc:"Since when it belongs to the tailnet"`
 }
 
 type Wake struct {
@@ -143,22 +150,13 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	if err != nil {
 		return nil, err
 	}
-	found, err := s.queries.ListCards(ctx, "")
+	seen, err := s.view(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	cards := map[string][]store.DeviceCard{}
-	for _, card := range found {
-		cards[card.DeviceID] = append(cards[card.DeviceID], card)
-	}
-	wakes, err := s.wakes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	caller, _ := identity.FromContext(ctx)
 	body := DeviceList{Items: make([]Device, 0, len(rows))}
 	for _, row := range rows {
-		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller, wakes))
+		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), seen))
 		if body.SyncedAt == nil || row.Device.SyncedAt.After(*body.SyncedAt) {
 			body.SyncedAt = &row.Device.SyncedAt
 		}
@@ -172,16 +170,11 @@ func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output
 	if err != nil {
 		return nil, toProblem(err)
 	}
-	cards, err := s.queries.ListCards(ctx, row.Device.ID)
+	seen, err := s.view(ctx, row.Device.ID)
 	if err != nil {
 		return nil, err
 	}
-	wakes, err := s.wakes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	caller, _ := identity.FromContext(ctx)
-	return &core.Output[Device]{Body: s.toDevice(row, cards, caller, wakes)}, nil
+	return &core.Output[Device]{Body: s.toDevice(row, seen)}, nil
 }
 
 func (s *Service) updateConfig(ctx context.Context, input *UpdateDeviceConfigInput) (*core.Output[DeviceConfig], error) {
@@ -232,41 +225,4 @@ func toProblem(err error) error {
 	default:
 		return err
 	}
-}
-
-func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller, wakes bool) Device {
-	device := Device{
-		ID:           row.Device.ID,
-		Name:         row.Device.Name,
-		DisplayName:  toCoreDevice(row).DisplayName(),
-		Hostname:     row.Device.Hostname,
-		OS:           row.Device.Os,
-		OwnerLogin:   row.Device.OwnerLogin,
-		Addresses:    make([]string, 0, len(row.Device.Addresses)),
-		Tags:         row.Device.Tags,
-		Online:       row.Device.Online && !s.power.isGone(row.Device.ID),
-		Current:      row.Device.ID == caller.DeviceID,
-		LastSeenAt:   row.Device.LastSeenAt,
-		KeyExpiresAt: row.Device.KeyExpiresAt,
-		KeyExpired:   row.Device.KeyExpired,
-		Config:       toConfig(row),
-		Facts:        toFacts(row),
-		FoundADBPort: toFoundADBPort(row),
-		LastWake:     toWake(row, s.dependencies.Now()),
-		HostsHub:     s.hostsHub(row.Device.ID),
-		Power:        s.toPower(row, cards, wakes),
-		PowerChange:  s.toPowerChange(row.Device.ID),
-		NetworkCards: toCards(cards),
-	}
-	for _, address := range row.Device.Addresses {
-		device.Addresses = append(device.Addresses, address.String())
-	}
-	if row.BatteryLevel != nil && row.BatteryCharging != nil && row.BatteryMeasuredAt != nil {
-		device.Battery = &Battery{
-			Level:      int(*row.BatteryLevel),
-			Charging:   *row.BatteryCharging,
-			MeasuredAt: *row.BatteryMeasuredAt,
-		}
-	}
-	return device
 }

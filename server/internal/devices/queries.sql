@@ -21,13 +21,17 @@ SELECT sqlc.embed(devices),
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
     device_facts.app_version AS fact_app_version,
-    coalesce(device_facts.receives_files, false)::boolean AS receives_files
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files,
+    device_places.place_id,
+    device_places.address AS place_address,
+    device_places.seen_at AS place_seen_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN device_places ON device_places.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
 
@@ -54,21 +58,25 @@ SELECT sqlc.embed(devices),
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
     device_facts.app_version AS fact_app_version,
-    coalesce(device_facts.receives_files, false)::boolean AS receives_files
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files,
+    device_places.place_id,
+    device_places.address AS place_address,
+    device_places.seen_at AS place_seen_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN device_places ON device_places.device_id = devices.id
 WHERE devices.id = @id AND devices.removed_at IS NULL;
 
 -- name: ListSyncedDevices :many
 SELECT * FROM devices WHERE removed_at IS NULL;
 
 -- name: StoreDevice :exec
-INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, first_synced_at, synced_at)
-VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @key_expired, @synced_at, @synced_at)
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, joined_at, is_exit_node, offered_networks, first_synced_at, synced_at)
+VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @key_expired, @joined_at, @is_exit_node, @offered_networks, @synced_at, @synced_at)
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     hostname = excluded.hostname,
@@ -80,6 +88,9 @@ SET name = excluded.name,
     last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
     key_expires_at = excluded.key_expires_at,
     key_expired = excluded.key_expired,
+    joined_at = excluded.joined_at,
+    is_exit_node = excluded.is_exit_node,
+    offered_networks = excluded.offered_networks,
     synced_at = excluded.synced_at,
     removed_at = NULL;
 
@@ -218,3 +229,31 @@ SET kind = excluded.kind,
     reported_at = excluded.reported_at
 WHERE (excluded.kind, excluded.model, excluded.system, excluded.chosen_name, excluded.app_version, excluded.receives_files)
     IS DISTINCT FROM (device_facts.kind, device_facts.model, device_facts.system, device_facts.chosen_name, device_facts.app_version, device_facts.receives_files);
+
+-- name: ListPlaces :many
+SELECT * FROM device_places ORDER BY device_id;
+
+-- name: ListBeside :many
+SELECT beside.device_id
+FROM device_places AS own
+JOIN device_places AS beside ON beside.place_id = own.place_id AND beside.device_id <> own.device_id
+WHERE own.device_id = @device_id
+ORDER BY beside.device_id;
+
+-- name: StorePlace :exec
+INSERT INTO device_places (device_id, place_id, address, seen_at)
+VALUES (@device_id, @place_id, @address, @seen_at)
+ON CONFLICT (device_id) DO UPDATE
+SET place_id = excluded.place_id,
+    address = excluded.address,
+    seen_at = excluded.seen_at;
+
+-- name: ForgetPlaces :exec
+DELETE FROM device_places
+USING devices
+WHERE devices.id = device_places.device_id
+    AND (
+        devices.id = ANY(@ids::text[])
+        OR devices.removed_at IS NOT NULL
+        OR (NOT devices.online AND device_places.seen_at < @forgotten_at)
+    );

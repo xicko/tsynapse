@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -43,10 +44,13 @@ func (s *Service) cardsHandler(nodeID string) nodelink.Handler {
 		if err := json.Unmarshal(body, &report); err != nil || len(report.Cards) > mostReportedCards || len(report.Networks) > mostReportedCards {
 			return nil, nodelink.Errorf(nodelink.CodeInvalid, "the report of the network cards is not valid")
 		}
-		s.networks.set(nodeID, report.Networks)
+		hasMoved := s.networks.set(nodeID, report.Networks)
 		err := s.keepCards(ctx, nodeID, usableCards(report.Cards, foundByComputer))
 		if errors.Is(err, core.ErrNotFound) {
 			return nil, nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet")
+		}
+		if hasMoved {
+			s.dependencies.Events.Publish(events.DevicesSynced, nil)
 		}
 		return struct{}{}, err
 	}

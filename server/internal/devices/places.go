@@ -1,0 +1,289 @@
+package devices
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"maps"
+	"net/netip"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/devices/store"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+const (
+	placeInterval = time.Minute
+	placeDispute  = 5 * time.Minute
+	placeMemory   = 90 * 24 * time.Hour
+)
+
+type Place struct {
+	ID      string    `json:"id" format:"uuid" doc:"Devices with the same id are on the same real network"`
+	Address string    `json:"address" doc:"Its address on that network"`
+	SeenAt  time.Time `json:"seenAt" doc:"When it was last there"`
+}
+
+type toldEndpoints struct {
+	askedAt   time.Time
+	online    bool
+	endpoints []netip.AddrPort
+}
+
+type places struct {
+	told     map[string]toldEndpoints
+	disputed map[uuid.UUID]time.Time
+}
+
+func (s *Service) locate(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	rows, err := s.queries.ListDevices(ctx)
+	if err != nil {
+		return fmt.Errorf("list devices: %w", err)
+	}
+	cards, err := s.queries.ListCards(ctx, "")
+	if err != nil {
+		return fmt.Errorf("list the network cards: %w", err)
+	}
+	now := s.dependencies.Now()
+	if err := s.askWhere(ctx, rows, now); err != nil {
+		return err
+	}
+	spots := s.places.spots(rows, cards, now)
+	settled, err := s.places.settle(spots, now)
+	if err != nil {
+		return fmt.Errorf("name a place: %w", err)
+	}
+	return s.keepPlaces(ctx, rows, spots, settled, now)
+}
+
+func (s *Service) askWhere(ctx context.Context, rows []store.ListDevicesRow, now time.Time) error {
+	current := make(map[string]toldEndpoints, len(rows))
+	for _, row := range rows {
+		device := row.Device
+		known, isKnown := s.places.told[device.ID]
+		isFresh := isKnown && known.online == device.Online && (!device.Online || now.Sub(known.askedAt).Abs() < placeInterval)
+		address := mainAddress(device.Addresses)
+		if !isFresh && address.IsValid() {
+			endpoints, err := s.endpointsOf(ctx, address)
+			if err != nil {
+				return err
+			}
+			known = toldEndpoints{askedAt: now, online: device.Online, endpoints: endpoints}
+		}
+		current[device.ID] = known
+	}
+	s.places.told = current
+	return nil
+}
+
+func (p *places) spots(rows []store.ListDevicesRow, cards []store.DeviceCard, now time.Time) []spot {
+	cardsOf := byDevice(cards)
+	var spots []spot
+	for _, row := range rows {
+		device := row.Device
+		endpoints := p.told[device.ID].endpoints
+		isForgotten := !device.Online && device.LastSeenAt != nil && now.Sub(*device.LastSeenAt) > placeMemory
+		if len(endpoints) == 0 || isForgotten {
+			continue
+		}
+		found := spot{
+			whereabouts: readEndpoints(endpoints, cardsOf[device.ID], isPhone(device.Os)),
+			deviceID:    device.ID,
+			online:      device.Online,
+		}
+		if row.PlaceID != nil && row.PlaceAddress != nil {
+			found.stored, found.placeID, found.address = true, *row.PlaceID, *row.PlaceAddress
+		}
+		if isLastPlaceKnown(row) && !found.claims() {
+			continue
+		}
+		spots = append(spots, found)
+	}
+	withoutRepeatedAddresses(spots)
+	return spots
+}
+
+func isLastPlaceKnown(row store.ListDevicesRow) bool {
+	return !row.Device.Online && row.Device.LastSeenAt != nil && row.PlaceSeenAt != nil && !row.PlaceSeenAt.Before(*row.Device.LastSeenAt)
+}
+
+func byDevice(cards []store.DeviceCard) map[string][]store.DeviceCard {
+	grouped := map[string][]store.DeviceCard{}
+	for _, card := range cards {
+		grouped[card.DeviceID] = append(grouped[card.DeviceID], card)
+	}
+	return grouped
+}
+
+func isPhone(system string) bool {
+	return slices.ContainsFunc([]string{"android", "ios", "tvos"}, func(phone string) bool { return strings.EqualFold(phone, system) })
+}
+
+type settledPlace struct {
+	id      uuid.UUID
+	address netip.Addr
+}
+
+func (p *places) settle(spots []spot, now time.Time) (map[string]settledPlace, error) {
+	settled := map[string]settledPlace{}
+	taken := map[uuid.UUID]bool{}
+	disputed := map[uuid.UUID]time.Time{}
+	for _, group := range besideEachOther(spots) {
+		isOnline := slices.ContainsFunc(group, func(member int) bool { return spots[member].online })
+		isSure := slices.ContainsFunc(group, func(member int) bool {
+			return slices.ContainsFunc(spots[member].homes, func(own home) bool { return own.sure })
+		})
+		if !isSure {
+			continue
+		}
+		var chosen uuid.UUID
+		for _, claimed := range claimsOf(spots, group) {
+			if isOnline && taken[claimed] {
+				since, isKnown := p.disputed[claimed]
+				if !isKnown {
+					since = now
+				}
+				if now.Sub(since).Abs() >= placeDispute {
+					continue
+				}
+				disputed[claimed] = since
+			}
+			chosen = claimed
+			break
+		}
+		if chosen == uuid.Nil {
+			created, err := uuid.NewV7()
+			if err != nil {
+				return nil, err
+			}
+			chosen = created
+		}
+		taken[chosen] = taken[chosen] || isOnline
+		for _, member := range group {
+			if address, found := addressAmong(spots, group, member); found {
+				settled[spots[member].deviceID] = settledPlace{id: chosen, address: address}
+			}
+		}
+	}
+	p.disputed = disputed
+	return settled, nil
+}
+
+func claimsOf(spots []spot, group []int) []uuid.UUID {
+	votes := map[uuid.UUID]int{}
+	for _, member := range group {
+		if spots[member].claims() {
+			votes[spots[member].placeID]++
+		}
+	}
+	return slices.SortedFunc(maps.Keys(votes), func(first, second uuid.UUID) int {
+		return cmp.Or(cmp.Compare(votes[second], votes[first]), slices.Compare(first[:], second[:]))
+	})
+}
+
+func addressAmong(spots []spot, group []int, member int) (netip.Addr, bool) {
+	homes := spots[member].homes
+	if len(homes) == 0 {
+		return netip.Addr{}, false
+	}
+	shared := slices.IndexFunc(homes, func(own home) bool {
+		return slices.ContainsFunc(group, func(other int) bool {
+			return other != member && slices.ContainsFunc(spots[other].homes, own.shares)
+		})
+	})
+	return homes[max(shared, 0)].address, true
+}
+
+func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) error {
+	var changed, left []string
+	for _, found := range spots {
+		if _, isSettled := settled[found.deviceID]; !isSettled && found.stored && found.online {
+			left = append(left, found.deviceID)
+		}
+	}
+	if err := s.queries.ForgetPlaces(ctx, store.ForgetPlacesParams{Ids: left, ForgottenAt: now.Add(-placeMemory)}); err != nil {
+		return fmt.Errorf("forget where devices were: %w", err)
+	}
+	for _, row := range rows {
+		place, isSettled := settled[row.Device.ID]
+		if !isSettled {
+			continue
+		}
+		seenAt := lastThere(row, now)
+		isSame := row.PlaceID != nil && *row.PlaceID == place.id && row.PlaceAddress != nil && *row.PlaceAddress == place.address
+		if isSame && (row.Device.Online || row.PlaceSeenAt.Equal(seenAt)) {
+			continue
+		}
+		stored := store.StorePlaceParams{DeviceID: row.Device.ID, PlaceID: place.id, Address: place.address, SeenAt: seenAt}
+		if err := s.queries.StorePlace(ctx, stored); err != nil {
+			return fmt.Errorf("store where a device is: %w", err)
+		}
+		changed = append(changed, row.Device.ID)
+	}
+	switch changed = append(changed, left...); len(changed) {
+	case 0:
+	case 1:
+		s.publishUpdate(changed[0])
+	default:
+		s.dependencies.Events.Publish(events.DevicesSynced, nil)
+	}
+	return nil
+}
+
+func lastThere(row store.ListDevicesRow, now time.Time) time.Time {
+	switch {
+	case row.Device.Online:
+		return now
+	case row.Device.LastSeenAt != nil:
+		return *row.Device.LastSeenAt
+	case row.PlaceSeenAt != nil:
+		return *row.PlaceSeenAt
+	default:
+		return now
+	}
+}
+
+func (s *Service) placesByDevice(ctx context.Context) (map[string]store.DevicePlace, error) {
+	rows, err := s.queries.ListPlaces(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read where the devices are: %w", err)
+	}
+	found := make(map[string]store.DevicePlace, len(rows))
+	for _, row := range rows {
+		found[row.DeviceID] = row
+	}
+	return found, nil
+}
+
+func (s *Service) HubDevice() string {
+	hub := s.hubDevice.Load()
+	if hub == nil {
+		return ""
+	}
+	return *hub
+}
+
+func (s *Service) Beside(ctx context.Context, deviceID string) ([]string, error) {
+	beside, err := s.queries.ListBeside(ctx, deviceID)
+	if err != nil {
+		return nil, fmt.Errorf("read which devices are on the same network: %w", err)
+	}
+	return beside, nil
+}
+
+func toPlace(row store.GetDeviceRow) *Place {
+	if row.PlaceID == nil || row.PlaceAddress == nil || row.PlaceSeenAt == nil {
+		return nil
+	}
+	place := &Place{ID: row.PlaceID.String(), Address: row.PlaceAddress.String(), SeenAt: *row.PlaceSeenAt}
+	if row.Device.Online && row.Device.LastSeenAt != nil {
+		place.SeenAt = *row.Device.LastSeenAt
+	}
+	return place
+}

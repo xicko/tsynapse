@@ -24,10 +24,9 @@ const (
 var errAbsent = errors.New("this node has left the network of the device")
 
 type wakePlan struct {
-	deviceID string
-	nodeIDs  []string
-	cards    []store.DeviceCard
-	request  nodelink.WakeSend
+	sleeper
+	nodeIDs []string
+	request nodelink.WakeSend
 }
 
 type wakeCall struct {
@@ -93,7 +92,7 @@ func (s *Service) startWake(ctx context.Context, row store.GetDeviceRow) (core.O
 }
 
 func (s *Service) planWake(ctx context.Context, row store.GetDeviceRow) (wakePlan, core.Outcome, error) {
-	plan := wakePlan{deviceID: row.Device.ID}
+	plan := wakePlan{sleeper: sleeper{deviceID: row.Device.ID}}
 	settings, err := s.dependencies.Settings.Current(ctx)
 	if err != nil {
 		return plan, core.Failed, err
@@ -110,15 +109,21 @@ func (s *Service) planWake(ctx context.Context, row store.GetDeviceRow) (wakePla
 		return plan, core.Refused, huma.Error422UnprocessableEntity("no network card of this device is known yet. Start tsyn node on it once, or type its MAC address")
 	}
 	plan.request = nodelink.WakeSend{MACAddress: addresses[0], MACAddresses: addresses}
-	for _, nodeID := range s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake) {
-		if nodeID != row.Device.ID {
-			plan.nodeIDs = append(plan.nodeIDs, nodeID)
-		}
-	}
+	plan.nodeIDs = s.wakersOf(row.Device.ID)
 	if len(plan.nodeIDs) == 0 {
 		return plan, core.Failed, huma.Error503ServiceUnavailable("no other connected node can send wake-on-LAN packets")
 	}
+	plan.places, err = s.placesByDevice(ctx)
+	if err != nil {
+		return plan, core.Failed, err
+	}
 	return plan, core.Succeeded, nil
+}
+
+func (s *Service) wakersOf(deviceID string) []string {
+	return slices.DeleteFunc(slices.Clone(s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake)), func(nodeID string) bool {
+		return nodeID == deviceID
+	})
 }
 
 func wakeAddresses(typed string, cards []store.DeviceCard) []string {
@@ -136,9 +141,9 @@ func (s *Service) sendWake(ctx context.Context, plan wakePlan) (calls []wakeCall
 	var nearby, anywhere []wakeCall
 	for _, nodeID := range plan.nodeIDs {
 		anywhere = append(anywhere, wakeCall{nodeID: nodeID, request: plan.request})
-		if shared := sharedNetworks(plan.cards, s.networks.of(nodeID)); len(shared) > 0 {
+		if networks, isBeside := s.networksBeside(plan.sleeper, nodeID); isBeside {
 			call := wakeCall{nodeID: nodeID, request: plan.request}
-			call.request.Networks = shared
+			call.request.Networks = networks
 			nearby = append(nearby, call)
 		}
 	}

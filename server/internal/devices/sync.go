@@ -33,6 +33,11 @@ func (s *Service) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))
 		wasOutdated = s.announceAge(wasOutdated)
+		if problem == "" {
+			if err := s.locate(ctx); err != nil && ctx.Err() == nil {
+				s.dependencies.Logger.Warn("find out which devices are on the same network", "error", err)
+			}
+		}
 		if err := s.checkUsualPorts(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Warn("look for open adb ports", "error", err)
 		}
@@ -108,7 +113,12 @@ func (s *Service) observe(ctx context.Context) ([]store.Device, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ask tailscale for the devices: %w", err)
 	}
-	return readTailnet(status, s.dependencies.Now())
+	devices, err := readTailnet(status, s.dependencies.Now())
+	if err != nil {
+		return nil, err
+	}
+	s.connections.Store(connectionsOf(status))
+	return devices, nil
 }
 
 func (s *Service) storeTailnet(ctx context.Context, observed []store.Device) (changes, error) {
@@ -181,6 +191,10 @@ func storeParameters(device store.Device, now time.Time) store.StoreDeviceParams
 		LastSeenAt:   device.LastSeenAt,
 		KeyExpiresAt: device.KeyExpiresAt,
 		KeyExpired:   device.KeyExpired,
+		JoinedAt:     device.JoinedAt,
+		IsExitNode:   device.IsExitNode,
 		SyncedAt:     now,
+
+		OfferedNetworks: device.OfferedNetworks,
 	}
 }

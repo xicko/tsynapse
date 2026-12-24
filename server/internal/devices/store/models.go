@@ -8,23 +8,28 @@ import (
 	"net"
 	"net/netip"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Device struct {
-	ID            string
-	Name          string
-	Hostname      string
-	Os            string
-	OwnerLogin    string
-	Addresses     []netip.Addr
-	Tags          []string
-	Online        bool
-	LastSeenAt    *time.Time
-	KeyExpiresAt  *time.Time
-	FirstSyncedAt time.Time
-	SyncedAt      time.Time
-	RemovedAt     *time.Time
-	KeyExpired    bool
+	ID              string
+	Name            string
+	Hostname        string
+	Os              string
+	OwnerLogin      string
+	Addresses       []netip.Addr
+	Tags            []string
+	Online          bool
+	LastSeenAt      *time.Time
+	KeyExpiresAt    *time.Time
+	FirstSyncedAt   time.Time
+	SyncedAt        time.Time
+	RemovedAt       *time.Time
+	KeyExpired      bool
+	JoinedAt        *time.Time
+	IsExitNode      bool
+	OfferedNetworks []netip.Prefix
 }
 
 type DeviceCard struct {
@@ -37,6 +42,13 @@ type DeviceCard struct {
 	Address          netip.Addr
 	RouterMacAddress net.HardwareAddr
 	LastSeenAt       time.Time
+}
+
+type DevicePlace struct {
+	DeviceID string
+	PlaceID  uuid.UUID
+	Address  netip.Addr
+	SeenAt   time.Time
 }
 
 type DeviceWake struct {

@@ -38,6 +38,7 @@ type Dependencies struct {
 	Events   events.Publisher
 	Nodes    Nodes
 	Devices  Devices
+	Places   Places
 	Push     Push
 	Settings Settings
 	Audit    Audit
@@ -103,6 +104,11 @@ type Devices interface {
 	List(ctx context.Context) ([]Device, error)
 	ReportBattery(ctx context.Context, deviceID string, report nodelink.BatteryReport) error
 	ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error
+}
+
+type Places interface {
+	HubDevice() string
+	Beside(ctx context.Context, deviceID string) ([]string, error)
 }
 
 type LivePhone struct {

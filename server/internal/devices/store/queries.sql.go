@@ -110,6 +110,27 @@ func (q *Queries) ForgetCards(ctx context.Context, arg ForgetCardsParams) error 
 	return err
 }
 
+const forgetPlaces = `-- name: ForgetPlaces :exec
+DELETE FROM device_places
+USING devices
+WHERE devices.id = device_places.device_id
+    AND (
+        devices.id = ANY($1::text[])
+        OR devices.removed_at IS NOT NULL
+        OR (NOT devices.online AND device_places.seen_at < $2)
+    )
+`
+
+type ForgetPlacesParams struct {
+	Ids         []string
+	ForgottenAt time.Time
+}
+
+func (q *Queries) ForgetPlaces(ctx context.Context, arg ForgetPlacesParams) error {
+	_, err := q.db.Exec(ctx, forgetPlaces, arg.Ids, arg.ForgottenAt)
+	return err
+}
+
 const forgetTypedADBPort = `-- name: ForgetTypedADBPort :execrows
 UPDATE device_configs SET adb_port = NULL, updated_at = now()
 WHERE device_id = $1 AND adb_port = $2::integer
@@ -129,7 +150,7 @@ func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPort
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -151,13 +172,17 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
     device_facts.app_version AS fact_app_version,
-    coalesce(device_facts.receives_files, false)::boolean AS receives_files
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files,
+    device_places.place_id,
+    device_places.address AS place_address,
+    device_places.seen_at AS place_seen_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN device_places ON device_places.device_id = devices.id
 WHERE devices.id = $1 AND devices.removed_at IS NULL
 `
 
@@ -185,6 +210,9 @@ type GetDeviceRow struct {
 	FactChosenName     *string
 	FactAppVersion     *string
 	ReceivesFiles      bool
+	PlaceID            *uuid.UUID
+	PlaceAddress       *netip.Addr
+	PlaceSeenAt        *time.Time
 }
 
 func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error) {
@@ -205,6 +233,9 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.Device.SyncedAt,
 		&i.Device.RemovedAt,
 		&i.Device.KeyExpired,
+		&i.Device.JoinedAt,
+		&i.Device.IsExitNode,
+		&i.Device.OfferedNetworks,
 		&i.BatterySyncEnabled,
 		&i.AlertsEnabled,
 		&i.MacAddress,
@@ -227,6 +258,9 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.FactChosenName,
 		&i.FactAppVersion,
 		&i.ReceivesFiles,
+		&i.PlaceID,
+		&i.PlaceAddress,
+		&i.PlaceSeenAt,
 	)
 	return i, err
 }
@@ -240,6 +274,34 @@ func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listBeside = `-- name: ListBeside :many
+SELECT beside.device_id
+FROM device_places AS own
+JOIN device_places AS beside ON beside.place_id = own.place_id AND beside.device_id <> own.device_id
+WHERE own.device_id = $1
+ORDER BY beside.device_id
+`
+
+func (q *Queries) ListBeside(ctx context.Context, deviceID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listBeside, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var device_id string
+		if err := rows.Scan(&device_id); err != nil {
+			return nil, err
+		}
+		items = append(items, device_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCards = `-- name: ListCards :many
@@ -279,7 +341,7 @@ func (q *Queries) ListCards(ctx context.Context, deviceID string) ([]DeviceCard,
 }
 
 const listDevices = `-- name: ListDevices :many
-SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired,
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
     coalesce(device_configs.alerts_enabled, true)::boolean AS alerts_enabled,
     device_configs.mac_address,
@@ -301,13 +363,17 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_facts.system AS fact_system,
     device_facts.chosen_name AS fact_chosen_name,
     device_facts.app_version AS fact_app_version,
-    coalesce(device_facts.receives_files, false)::boolean AS receives_files
+    coalesce(device_facts.receives_files, false)::boolean AS receives_files,
+    device_places.place_id,
+    device_places.address AS place_address,
+    device_places.seen_at AS place_seen_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
 LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN device_places ON device_places.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id
 `
@@ -336,6 +402,9 @@ type ListDevicesRow struct {
 	FactChosenName     *string
 	FactAppVersion     *string
 	ReceivesFiles      bool
+	PlaceID            *uuid.UUID
+	PlaceAddress       *netip.Addr
+	PlaceSeenAt        *time.Time
 }
 
 func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
@@ -362,6 +431,9 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.Device.SyncedAt,
 			&i.Device.RemovedAt,
 			&i.Device.KeyExpired,
+			&i.Device.JoinedAt,
+			&i.Device.IsExitNode,
+			&i.Device.OfferedNetworks,
 			&i.BatterySyncEnabled,
 			&i.AlertsEnabled,
 			&i.MacAddress,
@@ -384,6 +456,9 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.FactChosenName,
 			&i.FactAppVersion,
 			&i.ReceivesFiles,
+			&i.PlaceID,
+			&i.PlaceAddress,
+			&i.PlaceSeenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -425,8 +500,37 @@ func (q *Queries) ListOpenWakes(ctx context.Context) ([]DeviceWake, error) {
 	return items, nil
 }
 
+const listPlaces = `-- name: ListPlaces :many
+SELECT device_id, place_id, address, seen_at FROM device_places ORDER BY device_id
+`
+
+func (q *Queries) ListPlaces(ctx context.Context) ([]DevicePlace, error) {
+	rows, err := q.db.Query(ctx, listPlaces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DevicePlace{}
+	for rows.Next() {
+		var i DevicePlace
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.PlaceID,
+			&i.Address,
+			&i.SeenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSyncedDevices = `-- name: ListSyncedDevices :many
-SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired FROM devices WHERE removed_at IS NULL
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks FROM devices WHERE removed_at IS NULL
 `
 
 func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
@@ -453,6 +557,9 @@ func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
 			&i.SyncedAt,
 			&i.RemovedAt,
 			&i.KeyExpired,
+			&i.JoinedAt,
+			&i.IsExitNode,
+			&i.OfferedNetworks,
 		); err != nil {
 			return nil, err
 		}
@@ -647,8 +754,8 @@ func (q *Queries) StoreCard(ctx context.Context, arg StoreCardParams) error {
 }
 
 const storeDevice = `-- name: StoreDevice :exec
-INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, first_synced_at, synced_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
+INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, joined_at, is_exit_node, offered_networks, first_synced_at, synced_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
 ON CONFLICT (id) DO UPDATE
 SET name = excluded.name,
     hostname = excluded.hostname,
@@ -660,23 +767,29 @@ SET name = excluded.name,
     last_seen_at = coalesce(excluded.last_seen_at, devices.last_seen_at),
     key_expires_at = excluded.key_expires_at,
     key_expired = excluded.key_expired,
+    joined_at = excluded.joined_at,
+    is_exit_node = excluded.is_exit_node,
+    offered_networks = excluded.offered_networks,
     synced_at = excluded.synced_at,
     removed_at = NULL
 `
 
 type StoreDeviceParams struct {
-	ID           string
-	Name         string
-	Hostname     string
-	Os           string
-	OwnerLogin   string
-	Addresses    []netip.Addr
-	Tags         []string
-	Online       bool
-	LastSeenAt   *time.Time
-	KeyExpiresAt *time.Time
-	KeyExpired   bool
-	SyncedAt     time.Time
+	ID              string
+	Name            string
+	Hostname        string
+	Os              string
+	OwnerLogin      string
+	Addresses       []netip.Addr
+	Tags            []string
+	Online          bool
+	LastSeenAt      *time.Time
+	KeyExpiresAt    *time.Time
+	KeyExpired      bool
+	JoinedAt        *time.Time
+	IsExitNode      bool
+	OfferedNetworks []netip.Prefix
+	SyncedAt        time.Time
 }
 
 func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error {
@@ -692,6 +805,9 @@ func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error 
 		arg.LastSeenAt,
 		arg.KeyExpiresAt,
 		arg.KeyExpired,
+		arg.JoinedAt,
+		arg.IsExitNode,
+		arg.OfferedNetworks,
 		arg.SyncedAt,
 	)
 	return err
@@ -771,4 +887,30 @@ func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const storePlace = `-- name: StorePlace :exec
+INSERT INTO device_places (device_id, place_id, address, seen_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (device_id) DO UPDATE
+SET place_id = excluded.place_id,
+    address = excluded.address,
+    seen_at = excluded.seen_at
+`
+
+type StorePlaceParams struct {
+	DeviceID string
+	PlaceID  uuid.UUID
+	Address  netip.Addr
+	SeenAt   time.Time
+}
+
+func (q *Queries) StorePlace(ctx context.Context, arg StorePlaceParams) error {
+	_, err := q.db.Exec(ctx, storePlace,
+		arg.DeviceID,
+		arg.PlaceID,
+		arg.Address,
+		arg.SeenAt,
+	)
+	return err
 }

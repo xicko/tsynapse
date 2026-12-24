@@ -1469,6 +1469,29 @@
         ],
         "type": "object"
       },
+      "Connection": {
+        "additionalProperties": false,
+        "properties": {
+          "relay": {
+            "description": "The relay of Tailscale that it is nearest to, like fra",
+            "type": "string"
+          },
+          "way": {
+            "description": "How Tailscale reaches it from the hub: direct, through a relay of Tailscale, through another device of the tailnet, or idle when nothing was sent for two minutes",
+            "enum": [
+              "direct",
+              "relay",
+              "peer-relay",
+              "idle"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ],
+        "type": "object"
+      },
       "CreateJobInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1701,6 +1724,10 @@
           "config": {
             "$ref": "#/components/schemas/DeviceConfig"
           },
+          "connection": {
+            "$ref": "#/components/schemas/Connection",
+            "description": "How the hub reaches it. Only for a caller of its owner, and while it is online"
+          },
           "current": {
             "description": "True for the device making the request",
             "type": "boolean"
@@ -1708,6 +1735,10 @@
           "displayName": {
             "description": "The name in the config, or the first label of the MagicDNS name",
             "type": "string"
+          },
+          "exitNode": {
+            "description": "Other devices may send all their traffic through it",
+            "type": "boolean"
           },
           "facts": {
             "$ref": "#/components/schemas/DeviceFacts",
@@ -1726,6 +1757,11 @@
           },
           "id": {
             "description": "Tailscale's stable node id",
+            "type": "string"
+          },
+          "joinedAt": {
+            "description": "Since when it belongs to the tailnet",
+            "format": "date-time",
             "type": "string"
           },
           "keyExpired": {
@@ -1755,6 +1791,13 @@
             },
             "type": "array"
           },
+          "offeredNetworks": {
+            "description": "Networks that other devices reach through it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "online": {
             "type": "boolean"
           },
@@ -1763,6 +1806,10 @@
           },
           "ownerLogin": {
             "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place",
+            "description": "The real network it is on, or was on last while it is off. Only for a caller of its owner"
           },
           "power": {
             "$ref": "#/components/schemas/Power",
@@ -1777,6 +1824,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "wakeHelp": {
+            "$ref": "#/components/schemas/WakeHelp",
+            "description": "Who would wake it now. Only for a computer"
           }
         },
         "required": [
@@ -3869,6 +3920,31 @@
         ],
         "type": "object"
       },
+      "Place": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Its address on that network",
+            "type": "string"
+          },
+          "id": {
+            "description": "Devices with the same id are on the same real network",
+            "format": "uuid",
+            "type": "string"
+          },
+          "seenAt": {
+            "description": "When it was last there",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "seenAt"
+        ],
+        "type": "object"
+      },
       "Power": {
         "additionalProperties": false,
         "properties": {
@@ -5007,6 +5083,34 @@
           "startedAt",
           "cameOnline",
           "sure"
+        ],
+        "type": "object"
+      },
+      "WakeHelp": {
+        "additionalProperties": false,
+        "properties": {
+          "chance": {
+            "description": "likely when a computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings",
+            "enum": [
+              "likely",
+              "unsure",
+              "no-card",
+              "no-node",
+              "turned-off"
+            ],
+            "type": "string"
+          },
+          "helpers": {
+            "description": "The ids of the computers that would send the packets now. Empty for a caller that may not know where the device is",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "chance",
+          "helpers"
         ],
         "type": "object"
       },

@@ -44,16 +44,6 @@ type MissingPower struct {
 	Reason string               `json:"reason" doc:"Why this computer cannot do it"`
 }
 
-type WakeUp string
-
-const (
-	wakeUpLikely    WakeUp = "likely"
-	wakeUpUnsure    WakeUp = "unsure"
-	wakeUpNoCard    WakeUp = "no-card"
-	wakeUpNoNode    WakeUp = "no-node"
-	wakeUpTurnedOff WakeUp = "turned-off"
-)
-
 type PowerChange struct {
 	Action    nodelink.PowerAction `json:"action" enum:"sleep,shut-down,restart"`
 	Forced    bool                 `json:"forced"`
@@ -121,8 +111,7 @@ func (s *Service) askForPower(ctx context.Context, deviceID string, request node
 }
 
 func (s *Service) hostsHub(deviceID string) bool {
-	hub := s.hubDevice.Load()
-	return hub != nil && *hub == deviceID
+	return deviceID != "" && s.HubDevice() == deviceID
 }
 
 func (s *Service) isPowerLinked(deviceID string) bool {
@@ -231,41 +220,21 @@ func (s *Service) toPowerChange(deviceID string) *PowerChange {
 	}
 }
 
-func (s *Service) toPower(row store.GetDeviceRow, cards []store.DeviceCard, wakes bool) *Power {
-	offer, known := s.power.offerOf(row.Device.ID)
-	if !known || !s.isPowerLinked(row.Device.ID) {
+func (s *Service) toPower(deviceID string, wakeUp WakeUp) *Power {
+	offer, known := s.power.offerOf(deviceID)
+	if !known || !s.isPowerLinked(deviceID) {
 		return nil
 	}
 	power := &Power{
 		Actions: append([]nodelink.PowerAction{}, offer.Actions...),
 		Missing: make([]MissingPower, 0, len(offer.Missing)),
 		Forces:  offer.Forces,
-		WakeUp:  s.wakeUpOf(row, cards, wakes),
+		WakeUp:  wakeUp,
 	}
 	for _, missing := range offer.Missing {
 		power.Missing = append(power.Missing, MissingPower(missing))
 	}
 	return power
-}
-
-func (s *Service) wakeUpOf(row store.GetDeviceRow, cards []store.DeviceCard, wakes bool) WakeUp {
-	if !wakes {
-		return wakeUpTurnedOff
-	}
-	if len(wakeAddresses(row.MacAddress.String(), cards)) == 0 {
-		return wakeUpNoCard
-	}
-	found := wakeUpNoNode
-	for _, nodeID := range s.dependencies.Nodes.WithCapability(nodelink.CapabilityWake) {
-		if nodeID == row.Device.ID {
-			continue
-		}
-		if len(sharedNetworks(cards, s.networks.of(nodeID))) > 0 {
-			return wakeUpLikely
-		}
-		found = wakeUpUnsure
-	}
-	return found
 }
 
 func (s *Service) wakes(ctx context.Context) (bool, error) {

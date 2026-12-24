@@ -55,6 +55,10 @@ func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time)
 		Tags:       []string{},
 		Online:     peer.Online,
 		LastSeenAt: storedTime(peer.LastSeen),
+		JoinedAt:   storedTime(peer.Created),
+		IsExitNode: peer.ExitNodeOption,
+
+		OfferedNetworks: offeredNetworks(peer),
 	}
 	if device.Name == "" {
 		device.Name = peer.HostName
@@ -74,6 +78,20 @@ func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time)
 	return device
 }
 
+func offeredNetworks(peer *ipnstate.PeerStatus) []netip.Prefix {
+	offered := []netip.Prefix{}
+	if peer.PrimaryRoutes == nil {
+		return offered
+	}
+	for _, network := range peer.PrimaryRoutes.All() {
+		if network.Bits() > 0 {
+			offered = append(offered, network)
+		}
+	}
+	slices.SortFunc(offered, netip.Prefix.Compare)
+	return offered
+}
+
 func storedTime(value time.Time) *time.Time {
 	if value.IsZero() {
 		return nil
@@ -90,6 +108,9 @@ func sameDevice(stored, observed store.Device) bool {
 		stored.Online == observed.Online &&
 		slices.Equal(stored.Addresses, observed.Addresses) &&
 		slices.Equal(stored.Tags, observed.Tags) &&
+		slices.Equal(stored.OfferedNetworks, observed.OfferedNetworks) &&
+		stored.IsExitNode == observed.IsExitNode &&
+		sameTime(stored.JoinedAt, observed.JoinedAt) &&
 		sameTime(stored.KeyExpiresAt, observed.KeyExpiresAt) &&
 		stored.KeyExpired == observed.KeyExpired &&
 		(observed.Online || observed.LastSeenAt == nil || sameTime(stored.LastSeenAt, observed.LastSeenAt))

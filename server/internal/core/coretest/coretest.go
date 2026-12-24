@@ -44,6 +44,7 @@ type Fixture struct {
 	Audit        *Audit
 	Backups      *Backups
 	Phones       *Phones
+	Places       *Places
 	AppNames     AppNames
 	Releases     *Releases
 	Contents     *Contents
@@ -60,6 +61,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Audit:    &Audit{},
 		Backups:  &Backups{},
 		Phones:   &Phones{},
+		Places:   &Places{},
 		AppNames: AppNames{},
 		Releases: &Releases{},
 		Contents: &Contents{},
@@ -75,6 +77,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Audit:    fixture.Audit,
 		Backups:  fixture.Backups,
 		Phones:   fixture.Phones,
+		Places:   fixture.Places,
 		AppNames: fixture.AppNames,
 		Releases: fixture.Releases,
 		Contents: fixture.Contents,
@@ -125,6 +128,20 @@ func (p *Phones) ReadyForLive(_ context.Context, _ string, arguments []string) (
 	return ready, p.Err
 }
 
+type Places struct {
+	Hub  string
+	Near map[string][]string
+	Err  error
+}
+
+func (p *Places) HubDevice() string {
+	return p.Hub
+}
+
+func (p *Places) Beside(_ context.Context, deviceID string) ([]string, error) {
+	return p.Near[deviceID], p.Err
+}
+
 type AppNames map[string]string
 
 func (n AppNames) NamesOf(context.Context, []string) (map[string]string, error) {
@@ -134,6 +151,10 @@ func (n AppNames) NamesOf(context.Context, []string) (map[string]string, error) 
 type Tailnet struct {
 	Value     *ipnstate.Status
 	Endpoints map[string][]string
+	Err       error
+
+	mutex sync.Mutex
+	asked []string
 }
 
 func (t *Tailnet) Status(context.Context) (*ipnstate.Status, error) {
@@ -141,6 +162,12 @@ func (t *Tailnet) Status(context.Context) (*ipnstate.Status, error) {
 }
 
 func (t *Tailnet) WhoIs(_ context.Context, remoteAddress string) (*apitype.WhoIsResponse, error) {
+	t.mutex.Lock()
+	t.asked = append(t.asked, remoteAddress)
+	t.mutex.Unlock()
+	if t.Err != nil {
+		return nil, t.Err
+	}
 	named, found := t.Endpoints[remoteAddress]
 	if !found {
 		return nil, local.ErrPeerNotFound
@@ -150,6 +177,14 @@ func (t *Tailnet) WhoIs(_ context.Context, remoteAddress string) (*apitype.WhoIs
 		node.Endpoints = append(node.Endpoints, netip.MustParseAddrPort(endpoint))
 	}
 	return &apitype.WhoIsResponse{Node: node}, nil
+}
+
+func (t *Tailnet) TakeAsked() []string {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	taken := t.asked
+	t.asked = nil
+	return taken
 }
 
 type Events struct {

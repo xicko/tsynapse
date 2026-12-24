@@ -2208,6 +2208,15 @@ export interface components {
       /** @description For a PowerShell that was opened as administrator. Options go before the last brace */
       readonly windows: string;
     };
+    readonly Connection: {
+      /** @description The relay of Tailscale that it is nearest to, like fra */
+      readonly relay?: string;
+      /**
+       * @description How Tailscale reaches it from the hub: direct, through a relay of Tailscale, through another device of the tailnet, or idle when nothing was sent for two minutes
+       * @enum {string}
+       */
+      readonly way: 'direct' | 'relay' | 'peer-relay' | 'idle';
+    };
     readonly CreateJobInputBody: {
       /** @default true */
       readonly enabled: boolean;
@@ -2290,10 +2299,14 @@ export interface components {
       readonly addresses: readonly string[];
       readonly battery?: components['schemas']['Battery'];
       readonly config: components['schemas']['DeviceConfig'];
+      /** @description How the hub reaches it. Only for a caller of its owner, and while it is online */
+      readonly connection?: components['schemas']['Connection'];
       /** @description True for the device making the request */
       readonly current: boolean;
       /** @description The name in the config, or the first label of the MagicDNS name */
       readonly displayName: string;
+      /** @description Other devices may send all their traffic through it */
+      readonly exitNode?: boolean;
       /** @description What the device says about itself. Missing until it did */
       readonly facts?: components['schemas']['DeviceFacts'];
       /** @description The ADB port that was found automatically. It is used unless config.adbPort is set */
@@ -2303,6 +2316,11 @@ export interface components {
       readonly hostsHub?: boolean;
       /** @description Tailscale's stable node id */
       readonly id: string;
+      /**
+       * Format: date-time
+       * @description Since when it belongs to the tailnet
+       */
+      readonly joinedAt?: string;
       /** @description The device left the tailnet, because its Tailscale key expired */
       readonly keyExpired?: boolean;
       /** Format: date-time */
@@ -2315,14 +2333,20 @@ export interface components {
       readonly name: string;
       /** @description Found automatically, the best one first. Waking uses them unless config.macAddress is set */
       readonly networkCards?: readonly components['schemas']['NetworkCard'][];
+      /** @description Networks that other devices reach through it */
+      readonly offeredNetworks?: readonly string[];
       readonly online: boolean;
       readonly os: string;
       readonly ownerLogin?: string;
+      /** @description The real network it is on, or was on last while it is off. Only for a caller of its owner */
+      readonly place?: components['schemas']['Place'];
       /** @description What can be done with its power. Only while its node is connected and offers it */
       readonly power?: components['schemas']['Power'];
       /** @description The last request to sleep, shut down or restart, until it is back or for fifteen minutes */
       readonly powerChange?: components['schemas']['PowerChange'];
       readonly tags: readonly string[];
+      /** @description Who would wake it now. Only for a computer */
+      readonly wakeHelp?: components['schemas']['WakeHelp'];
     };
     readonly DeviceApp: {
       /** @description Known when the app sent a notification to this hub before */
@@ -3118,6 +3142,20 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly Place: {
+      /** @description Its address on that network */
+      readonly address: string;
+      /**
+       * Format: uuid
+       * @description Devices with the same id are on the same real network
+       */
+      readonly id: string;
+      /**
+       * Format: date-time
+       * @description When it was last there
+       */
+      readonly seenAt: string;
+    };
     readonly Power: {
       readonly actions: readonly ('sleep' | 'shut-down' | 'restart' | 'lock')[];
       /** @description True when it can close programs that refuse to end */
@@ -3523,6 +3561,15 @@ export interface components {
       /** @description True when a computer on the same network sent the packets. Otherwise they may have missed the device */
       readonly sure: boolean;
     };
+    readonly WakeHelp: {
+      /**
+       * @description likely when a computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings
+       * @enum {string}
+       */
+      readonly chance: 'likely' | 'unsure' | 'no-card' | 'no-node' | 'turned-off';
+      /** @description The ids of the computers that would send the packets now. Empty for a caller that may not know where the device is */
+      readonly helpers: readonly string[];
+    };
     readonly WithheldCapability: {
       /** @enum {string} */
       readonly capability: 'adb' | 'terminal' | 'agent';
@@ -3579,6 +3626,7 @@ export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type Commands = components['schemas']['Commands'];
+export type Connection = components['schemas']['Connection'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
@@ -3651,6 +3699,7 @@ export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
+export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
 export type Problem = components['schemas']['Problem'];
@@ -3690,6 +3739,7 @@ export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
 export type WaitingMessageList = components['schemas']['WaitingMessageList'];
 export type Wake = components['schemas']['Wake'];
+export type WakeHelp = components['schemas']['WakeHelp'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {

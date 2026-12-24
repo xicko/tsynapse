@@ -86,6 +86,7 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Push = pushService
 	devicesService := devices.New(dependencies)
 	dependencies.Devices = devicesService
+	dependencies.Places = devicesService
 	backupsService := backups.New(dependencies)
 	dependencies.Backups = backupsService
 	programsService := programs.New(dependencies)

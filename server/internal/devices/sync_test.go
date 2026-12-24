@@ -5,12 +5,14 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/types/views"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -52,6 +54,9 @@ func TestSyncNoticesEveryDetail(t *testing.T) {
 		"tagging":   func(peer *ipnstate.PeerStatus) { tagged(peer, "tag:kiosk") },
 		"expiry":    func(peer *ipnstate.PeerStatus) { peer.KeyExpiry = &expiry },
 		"last seen": func(peer *ipnstate.PeerStatus) { peer.LastSeen = expiry },
+		"joined":    func(peer *ipnstate.PeerStatus) { peer.Created = expiry },
+		"exit node": func(peer *ipnstate.PeerStatus) { peer.ExitNodeOption = true },
+		"networks":  func(peer *ipnstate.PeerStatus) { offering(peer, "198.51.100.0/24") },
 	}
 	bench := newBench(t)
 	for name, change := range changes {
@@ -67,6 +72,34 @@ func TestSyncNoticesEveryDetail(t *testing.T) {
 		if got := bench.events.take(); len(got) != 0 {
 			t.Errorf("%s: a repeated sync published %v", name, got)
 		}
+	}
+}
+
+func offering(peer *ipnstate.PeerStatus, networks ...string) *ipnstate.PeerStatus {
+	offered := make([]netip.Prefix, 0, len(networks))
+	for _, network := range networks {
+		offered = append(offered, netip.MustParsePrefix(network))
+	}
+	routes := views.SliceOf(offered)
+	peer.PrimaryRoutes = &routes
+	return peer
+}
+
+func TestSyncKeepsWhatADeviceOffers(t *testing.T) {
+	t.Parallel()
+	joined := time.Date(2025, 2, 3, 4, 5, 6, 0, time.UTC)
+	router := offering(server(), "198.51.100.0/24", "0.0.0.0/0", "192.0.2.0/24", "::/0")
+	router.ExitNodeOption, router.Created = true, joined
+	bench := newBench(t, router)
+	got := bench.device(serverID)
+	if !got.ExitNode || got.JoinedAt == nil || !got.JoinedAt.Equal(joined) {
+		t.Errorf("device = %+v", got)
+	}
+	if !slices.Equal(got.OfferedNetworks, []string{"192.0.2.0/24", "198.51.100.0/24"}) {
+		t.Errorf("offered networks = %q", got.OfferedNetworks)
+	}
+	if plain := bench.device(laptopID); plain.ExitNode || plain.JoinedAt != nil || len(plain.OfferedNetworks) > 0 {
+		t.Errorf("device = %+v", plain)
 	}
 }
 

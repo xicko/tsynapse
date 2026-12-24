@@ -23,6 +23,8 @@ type Service struct {
 	wakeInterval time.Duration
 	wakeStarted  chan struct{}
 	networks     nodeNetworks
+	places       places
+	connections  atomic.Pointer[map[string]Connection]
 
 	power         powerChanges
 	powerInterval time.Duration

@@ -2,14 +2,12 @@ package devices
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
@@ -117,15 +115,12 @@ func (s *Service) soughtComputers(ctx context.Context) ([]SoughtComputer, []stor
 }
 
 func (s *Service) localEndpoints(ctx context.Context, address netip.Addr) ([]string, error) {
-	who, err := s.dependencies.Tailnet.WhoIs(ctx, address.String())
-	if errors.Is(err, local.ErrPeerNotFound) {
-		return nil, nil
-	}
+	endpoints, err := s.endpointsOf(ctx, address)
 	if err != nil {
-		return nil, fmt.Errorf("ask tailscale where a computer is: %w", err)
+		return nil, err
 	}
 	var found []string
-	for _, endpoint := range who.Node.Endpoints {
+	for _, endpoint := range endpoints {
 		if endpoint.Addr().Is4() && endpoint.Addr().IsPrivate() {
 			found = append(found, endpoint.String())
 		}
