@@ -76,6 +76,27 @@ func TestDiffShowsOneFile(t *testing.T) {
 	}
 }
 
+func TestLinksAreNotFollowed(t *testing.T) {
+	b := newBench(t)
+	b.repository(map[string]string{"a.txt": "one\n"})
+	baseline := b.begin()
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("hidden\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, goal := range map[string]string{"file": filepath.Join(outside, "secret.txt"), "folder": outside} {
+		if err := os.Symlink(goal, filepath.Join(b.folder, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if found := b.diff(baseline, "file", ""); strings.Contains(found, "hidden") || !strings.Contains(found, outside) {
+		t.Errorf("a link gives %q", found)
+	}
+	if found, err := b.program.Diff(t.Context(), b.directory, baseline, "folder/secret.txt", ""); strings.Contains(strings.Join(found, "\n"), "hidden") {
+		t.Errorf("a file behind a link gives %q, %v", found, err)
+	}
+}
+
 func TestOddNamesStayWhole(t *testing.T) {
 	b := newBench(t)
 	b.repository(nil)
