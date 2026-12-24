@@ -35,6 +35,7 @@ export { MenuSheet } from './menu/menu-sheet';
 export { menuTrigger } from './menu/menu-trigger';
 export { type MenuItem } from './menu/open-menu';
 export { showMenu } from './menu/show-menu';
+export { ScrollbarHost } from './scrollbar/scrollbar-host';
 export { headerFontFamily } from './theme/font';
 export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';
