@@ -24,6 +24,7 @@ const (
 	removingTimeout = 50 * time.Second
 	mostBranches    = 400
 	branchLimit     = 250
+	ignoredNamesMax = 20
 )
 
 var (
@@ -72,6 +73,9 @@ type AgentWorktreeRemoval struct {
 	Removed bool  `json:"removed" doc:"False when it holds something that would be lost, and nobody said yes to that"`
 	Files   int64 `json:"files" doc:"Files with changes that are not committed"`
 	Commits int64 `json:"commits" doc:"Commits that are on no branch"`
+
+	Ignored      []string `json:"ignored" nullable:"false" doc:"The first files that Git ignores and that look made by hand, such as .env"`
+	IgnoredCount int64    `json:"ignoredCount" doc:"How many of them there are"`
 }
 
 func (s *Service) registerWorktrees(api huma.API) {
@@ -107,7 +111,7 @@ func (s *Service) listBranches(ctx context.Context, input *AgentBranchesInput) (
 	return &PrivateOutput[AgentBranchList]{CacheControl: privateAnswer, Body: list}, nil
 }
 
-func (s *Service) removeWorktree(ctx context.Context, input *RemoveWorktreeInput) (*core.Output[AgentWorktreeRemoval], error) {
+func (s *Service) removeWorktree(ctx context.Context, input *RemoveWorktreeInput) (*PrivateOutput[AgentWorktreeRemoval], error) {
 	caller, err := callerOf(ctx)
 	if err != nil {
 		return nil, err
@@ -123,7 +127,20 @@ func (s *Service) removeWorktree(ctx context.Context, input *RemoveWorktreeInput
 	if err != nil {
 		return nil, problem(clientError(err))
 	}
-	return &core.Output[AgentWorktreeRemoval]{Body: AgentWorktreeRemoval{Removed: left.Removed, Files: max(left.Files, 0), Commits: max(left.Commits, 0)}}, nil
+	return &PrivateOutput[AgentWorktreeRemoval]{CacheControl: privateAnswer, Body: toRemoval(left)}, nil
+}
+
+func toRemoval(left nodelink.AgentWorktreeLeft) AgentWorktreeRemoval {
+	removal := AgentWorktreeRemoval{
+		Removed: left.Removed, Files: max(left.Files, 0), Commits: max(left.Commits, 0),
+		Ignored: []string{}, IgnoredCount: max(left.IgnoredCount, 0),
+	}
+	for _, name := range left.Ignored[:min(len(left.Ignored), ignoredNamesMax)] {
+		if len(name) <= changedPathMax {
+			removal.Ignored = append(removal.Ignored, name)
+		}
+	}
+	return removal
 }
 
 func (s *Service) clearWorktree(ctx context.Context, caller identity.Caller, sessionID uuid.UUID, force bool) (nodelink.AgentWorktreeLeft, error) {
@@ -144,7 +161,7 @@ func (s *Service) clearWorktree(ctx context.Context, caller identity.Caller, ses
 		return nodelink.AgentWorktreeLeft{}, errWorktreeInUse
 	}
 	left, err := s.askForRemoval(ctx, session, nodelink.AgentWorktreeRemoval{Look: true})
-	if err != nil || !force && left.Files+left.Commits > 0 {
+	if err != nil || !force && left.Files+left.Commits+left.IgnoredCount > 0 {
 		return left, err
 	}
 	if err := s.stop(ctx, caller, sessionID); err != nil {

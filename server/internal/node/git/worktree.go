@@ -27,13 +27,14 @@ type Worktree struct {
 }
 
 type Left struct {
-	Files   int64
-	Commits int64
-	Loose   int64
+	Files    int64
+	Commits  int64
+	Loose    int64
+	Handmade []string
 }
 
 func (l Left) IsClean() bool {
-	return l.Files == 0 && l.Loose == 0
+	return l.Files == 0 && l.Loose == 0 && len(l.Handmade) == 0
 }
 
 func (p Program) write(ctx context.Context, folder string, arguments ...string) error {
@@ -137,11 +138,19 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	if err != nil {
 		return Left{}, err
 	}
-	files, err := p.countChanged(ctx, directory, place, commit)
+	inside, err := p.prepare(place, directory)
 	if err != nil {
 		return Left{}, err
 	}
-	return Left{Files: files, Commits: unique, Loose: loose}, nil
+	files, err := inside.countChanged(ctx, place, commit)
+	if err != nil {
+		return Left{}, err
+	}
+	handmade, err := inside.handmade(ctx)
+	if err != nil {
+		return Left{}, err
+	}
+	return Left{Files: files, Commits: unique, Loose: loose, Handmade: handmade}, nil
 }
 
 func (p Program) countCommits(ctx context.Context, folder, from string, excluding ...string) (int64, error) {
@@ -161,26 +170,22 @@ func (p Program) countCommits(ctx context.Context, folder, from string, excludin
 	return strconv.ParseInt(strings.TrimSpace(string(output)), 10, 64)
 }
 
-func (p Program) countChanged(ctx context.Context, directory string, place Place, commit string) (int64, error) {
-	inside, err := p.prepare(place, directory)
-	if err != nil {
+func (p private) countChanged(ctx context.Context, place Place, commit string) (int64, error) {
+	if err := copyIndex(place.index, p.indexPath()); err != nil {
 		return 0, err
 	}
-	if err := copyIndex(place.index, inside.indexPath()); err != nil {
-		return 0, err
-	}
-	if _, err := inside.run(ctx, nil, "update-index", "-q", "--refresh", "--ignore-submodules"); err != nil && !isRefusal(err) {
+	if _, err := p.run(ctx, nil, "update-index", "-q", "--refresh", "--ignore-submodules"); err != nil && !isRefusal(err) {
 		return 0, fmt.Errorf("compare a worktree with its index: %w", err)
 	}
-	different, err := inside.run(ctx, nil, "diff-index", "-z", "--name-only", "--no-renames", "--ignore-submodules=dirty", "--no-ext-diff", commit, "--")
+	different, err := p.run(ctx, nil, "diff-index", "-z", "--name-only", "--no-renames", "--ignore-submodules=dirty", "--no-ext-diff", commit, "--")
 	if err != nil {
 		return 0, fmt.Errorf("compare a worktree with its commit: %w", err)
 	}
-	others, err := inside.run(ctx, nil, "ls-files", "-z", "--others", "--exclude-standard")
+	others, err := p.run(ctx, nil, "ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return 0, fmt.Errorf("look for new files: %w", err)
 	}
-	staged, err := inside.run(ctx, nil, "ls-files", "-z", "--stage")
+	staged, err := p.run(ctx, nil, "ls-files", "-z", "--stage")
 	if err != nil {
 		return 0, fmt.Errorf("look for submodules: %w", err)
 	}

@@ -3,6 +3,7 @@ package agents
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -97,7 +98,7 @@ func TestAWorktreeGoesOnlyWhenNothingIsLost(t *testing.T) {
 	b := newBench(t)
 	b.makesWorktrees()
 	id := b.start(apart())[0].ID
-	left := nodelink.AgentWorktreeLeft{Files: 2, Commits: 1}
+	left := nodelink.AgentWorktreeLeft{Files: 2, Commits: 1, Ignored: []string{".env"}, IgnoredCount: 1}
 	var asked []nodelink.AgentWorktreeRemoval
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentRemoveWorktree] = func(_ string, parameters any) (any, error) {
 		request, _ := parameters.(nodelink.AgentWorktreeRemoval)
@@ -112,7 +113,7 @@ func TestAWorktreeGoesOnlyWhenNothingIsLost(t *testing.T) {
 	event := state(1, 1, stateIdle)
 	event.ResumeToken = "token"
 	b.deliver(id, event)
-	if status, removal := b.removeWorktree(id, false); status != http.StatusOK || removal != (AgentWorktreeRemoval{Files: 2, Commits: 1}) {
+	if status, removal := b.removeWorktree(id, false); status != http.StatusOK || !reflect.DeepEqual(removal, AgentWorktreeRemoval{Files: 2, Commits: 1, Ignored: []string{".env"}, IgnoredCount: 1}) {
 		t.Fatalf("without a yes the answer is %d, %+v", status, removal)
 	}
 	b.wantState(id, stateIdle)
@@ -135,6 +136,22 @@ func TestAWorktreeGoesOnlyWhenNothingIsLost(t *testing.T) {
 	}
 	if status, _ := b.removeWorktree(uuid.NewString(), false); status != http.StatusNotFound {
 		t.Fatalf("an unknown session gave %d", status)
+	}
+}
+
+func TestAnIgnoredFileAloneNeedsAYes(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.makesWorktrees()
+	id := b.start(apart())[0].ID
+	b.deliver(id, state(1, 1, stateIdle))
+	asked := b.answerWith(nodelink.MethodAgentRemoveWorktree, nodelink.AgentWorktreeLeft{Ignored: []string{"private.key"}, IgnoredCount: 1}, nil)
+	if status, removal := b.removeWorktree(id, false); status != http.StatusOK || removal.Removed || !slices.Equal(removal.Ignored, []string{"private.key"}) || len(*asked) != 1 {
+		t.Fatalf("the answer is %d, %+v after %d questions", status, removal, len(*asked))
+	}
+	b.wantState(id, stateIdle)
+	if b.tableCount("private.key") != 0 {
+		t.Fatal("the hub stores the name of the file")
 	}
 }
 

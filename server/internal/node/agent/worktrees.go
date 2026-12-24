@@ -30,6 +30,7 @@ const (
 	branchStart    = "agent-"
 	titleLetters   = 40
 	uniqueLetters  = 8
+	ignoredNamed   = 20
 	makePatience   = 40 * time.Second
 	removePatience = 2 * time.Minute
 )
@@ -351,7 +352,10 @@ func (e *Executor) clearWorktree(ctx context.Context, asked nodelink.AgentWorktr
 	if err != nil {
 		return nodelink.AgentWorktreeLeft{}, err
 	}
-	answer := nodelink.AgentWorktreeLeft{Files: left.Files, Commits: left.Loose}
+	answer := nodelink.AgentWorktreeLeft{
+		Files: left.Files, Commits: left.Loose,
+		Ignored: left.Handmade[:min(len(left.Handmade), ignoredNamed)], IgnoredCount: int64(len(left.Handmade)),
+	}
 	if asked.Look || !left.IsClean() && !asked.Force {
 		return answer, nil
 	}

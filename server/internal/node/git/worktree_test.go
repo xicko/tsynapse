@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -94,7 +95,7 @@ func TestAWorktreeHasTheFilesOfItsBranch(t *testing.T) {
 	if status := b.git(b.folder, "status", "--porcelain", "--branch"); status != "## main\n M a.txt\n" {
 		t.Fatalf("the owner sees %q", status)
 	}
-	if left := b.left(made); left != (Left{}) {
+	if left := b.left(made); !left.IsClean() || left.Commits != 0 {
 		t.Fatalf("a new worktree has %+v", left)
 	}
 	if err := b.program.RemoveWorktree(t.Context(), made, true); err != nil {
@@ -147,8 +148,13 @@ func TestWhatAWorktreeHoldsIsCounted(t *testing.T) {
 		"a new file":      {func(b *bench) { b.write("new.txt", "two\n") }, Left{Files: 1}},
 		"a deleted file":  {func(b *bench) { b.remove("a.txt") }, Left{Files: 1}},
 		"an ignored file": {func(b *bench) { b.write("x.log", "two\n") }, Left{}},
-		"a clone inside":  {func(b *bench) { b.git(b.folder, "init", "-q", "clone") }, Left{Files: 1}},
-		"a commit":        {func(b *bench) { b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "x") }, Left{Commits: 1}},
+		"an ignored file made by hand": {func(b *bench) {
+			for _, name := range []string{".env", "in/.env.test", "secrets/shop.key", "secrets/notes.txt", "node_modules/a/test.key", "node_modules/.env"} {
+				b.write(name, "two\n")
+			}
+		}, Left{Handmade: []string{".env", "in/.env.test", "secrets/shop.key"}}},
+		"a clone inside": {func(b *bench) { b.git(b.folder, "init", "-q", "clone") }, Left{Files: 1}},
+		"a commit":       {func(b *bench) { b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "x") }, Left{Commits: 1}},
 		"a commit elsewhere": {func(b *bench) {
 			b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "x")
 			b.git(b.folder, "branch", "saved")
@@ -161,10 +167,10 @@ func TestWhatAWorktreeHoldsIsCounted(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t)
-			b.repository(map[string]string{"a.txt": "one\n", ".gitignore": "*.log\n"})
+			b.repository(map[string]string{"a.txt": "one\n", ".gitignore": "*.log\n.env*\n*.key\nnode_modules/\nsecrets/\n"})
 			made := b.made("main")
 			one.change(b.in(made))
-			if left := b.left(made); left != one.left {
+			if left := b.left(made); !reflect.DeepEqual(left, one.left) {
 				t.Fatalf("the worktree has %+v", left)
 			}
 			if err := b.program.RemoveWorktree(t.Context(), made, one.left.Commits == 0); err != nil {

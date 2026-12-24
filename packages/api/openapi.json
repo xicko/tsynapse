@@ -1125,6 +1125,18 @@
             "format": "int64",
             "type": "integer"
           },
+          "ignored": {
+            "description": "The first files that Git ignores and that look made by hand, such as .env",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ignoredCount": {
+            "description": "How many of them there are",
+            "format": "int64",
+            "type": "integer"
+          },
           "removed": {
             "description": "False when it holds something that would be lost, and nobody said yes to that",
             "type": "boolean"
@@ -1133,7 +1145,9 @@
         "required": [
           "removed",
           "files",
-          "commits"
+          "commits",
+          "ignored",
+          "ignoredCount"
         ],
         "type": "object"
       },
@@ -6199,7 +6213,14 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {

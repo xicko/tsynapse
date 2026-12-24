@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -122,11 +123,11 @@ func TestAWorktreeWithChangesNeedsAYes(t *testing.T) {
 		t.Fatalf("the worktree of a running agent was removed: %v", err)
 	}
 	var seen nodelink.AgentWorktreeLeft
-	if err := b.call(nodelink.MethodAgentRemoveWorktree, nodelink.AgentWorktreeRemoval{SessionID: id, Force: true, Look: true}, &seen); err != nil || seen != (nodelink.AgentWorktreeLeft{Files: 1}) {
+	if err := b.call(nodelink.MethodAgentRemoveWorktree, nodelink.AgentWorktreeRemoval{SessionID: id, Force: true, Look: true}, &seen); err != nil || !reflect.DeepEqual(seen, nodelink.AgentWorktreeLeft{Files: 1}) {
 		t.Fatalf("a look while the agent runs gives %+v, %v", seen, err)
 	}
 	b.end(id)
-	if left := b.removeWorktree(id, false); left != (nodelink.AgentWorktreeLeft{Files: 1}) || !exists(t, place.Directory) {
+	if left := b.removeWorktree(id, false); !reflect.DeepEqual(left, nodelink.AgentWorktreeLeft{Files: 1}) || !exists(t, place.Directory) {
 		t.Fatalf("without a yes the answer is %+v", left)
 	}
 	if left := b.removeWorktree(id, true); !left.Removed || exists(t, place.Directory) {
@@ -137,12 +138,30 @@ func TestAWorktreeWithChangesNeedsAYes(t *testing.T) {
 	}
 }
 
+func TestAFileMadeByHandNeedsAYesToo(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{".gitignore": "*.key\n"})
+	request := b.request(claudeName, folder, "run for n in $(seq 10 40); do echo x > $n.key; done")
+	place := b.apart(request)
+	b.waitForState(request.SessionID, stateIdle)
+	b.end(request.SessionID)
+	left := b.removeWorktree(request.SessionID, false)
+	if left.Removed || left.IgnoredCount != 31 || len(left.Ignored) != ignoredNamed || left.Ignored[0] != "10.key" || !exists(t, place.Directory) {
+		t.Fatalf("without a yes the answer is %+v", left)
+	}
+	if left := b.removeWorktree(request.SessionID, true); !left.Removed || exists(t, place.Directory) {
+		t.Fatalf("after a yes the answer is %+v", left)
+	}
+}
+
 func TestADeletedSessionTakesOnlyACleanWorktreeAlong(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
-	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n"})
-	clean, dirty := b.request(claudeName, folder, "say hello"), b.request(claudeName, folder, "run echo two > b.txt")
-	places := map[string]nodelink.AgentWorktree{clean.SessionID: b.apart(clean), dirty.SessionID: b.apart(dirty)}
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", ".gitignore": ".env\n*.log\n"})
+	clean, dirty := b.request(claudeName, folder, "run echo two > b.log"), b.request(claudeName, folder, "run echo two > b.txt")
+	secret := b.request(claudeName, folder, "run echo two > .env")
+	places := map[string]nodelink.AgentWorktree{clean.SessionID: b.apart(clean), dirty.SessionID: b.apart(dirty), secret.SessionID: b.apart(secret)}
 	for id := range places {
 		b.waitForState(id, stateIdle)
 		b.end(id)
@@ -150,13 +169,13 @@ func TestADeletedSessionTakesOnlyACleanWorktreeAlong(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if exists(t, places[clean.SessionID].Directory) || !exists(t, filepath.Join(places[dirty.SessionID].Directory, "b.txt")) {
+	if exists(t, places[clean.SessionID].Directory) || !exists(t, filepath.Join(places[dirty.SessionID].Directory, "b.txt")) || !exists(t, filepath.Join(places[secret.SessionID].Directory, ".env")) {
 		t.Fatal("the wrong worktree is gone")
 	}
 	if left := b.executor.followed(); len(left) != 0 {
 		t.Fatalf("the node still follows %v", left)
 	}
-	if branches := b.computer.Git(folder, "branch", "--list", "agent-*"); strings.Count(branches, "\n") != 1 {
+	if branches := b.computer.Git(folder, "branch", "--list", "agent-*"); strings.Count(branches, "\n") != 2 {
 		t.Fatalf("the branches are %q", branches)
 	}
 }

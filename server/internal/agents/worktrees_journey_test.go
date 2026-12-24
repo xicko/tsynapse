@@ -40,7 +40,7 @@ func TestTwoSessionsOfOneRepositoryWorkSideBySide(t *testing.T) {
 	path := "/agent-sessions/" + sessions[0].ID + "/remove-worktree"
 	var removal agents.AgentWorktreeRemoval
 	coretest.WantStatus(t, s.request(http.MethodPost, path, map[string]any{}, &removal), http.StatusOK)
-	if removal != (agents.AgentWorktreeRemoval{Files: 1}) {
+	if removal.Removed || removal.Files != 1 || removal.Commits != 0 || removal.IgnoredCount != 0 {
 		t.Fatalf("without a yes the answer is %+v", removal)
 	}
 	coretest.WantStatus(t, s.request(http.MethodPost, path, map[string]any{"force": true}, &removal), http.StatusOK)

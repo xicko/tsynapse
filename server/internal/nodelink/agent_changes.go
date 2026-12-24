@@ -100,4 +100,7 @@ type AgentWorktreeLeft struct {
 	Removed bool  `json:"removed"`
 	Files   int64 `json:"files,omitempty"`
 	Commits int64 `json:"commits,omitempty"`
+
+	Ignored      []string `json:"ignored,omitempty"`
+	IgnoredCount int64    `json:"ignoredCount,omitempty"`
 }

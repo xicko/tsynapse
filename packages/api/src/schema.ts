@@ -2079,6 +2079,13 @@ export interface components {
        * @description Files with changes that are not committed
        */
       readonly files: number;
+      /** @description The first files that Git ignores and that look made by hand, such as .env */
+      readonly ignored: readonly string[];
+      /**
+       * Format: int64
+       * @description How many of them there are
+       */
+      readonly ignoredCount: number;
       /** @description False when it holds something that would be lost, and nobody said yes to that */
       readonly removed: boolean;
     };
@@ -4427,6 +4434,7 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
+          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
