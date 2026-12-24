@@ -1,0 +1,92 @@
+//go:build darwin || linux
+
+package agents_test
+
+import (
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+)
+
+func (s *system) waitForMessage(id, text string) {
+	s.t.Helper()
+	agenttest.Eventually(s.t, "the agent says "+text, func() bool {
+		said := messages(s.timeline(id))
+		return len(said) > 0 && said[len(said)-1] == text
+	})
+}
+
+func TestAChangeOfTheSettingsOutlivesTheAgent(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	for provider, wanted := range map[string]string{
+		"claude": "opus high acceptEdits",
+		"codex":  "opus high on-request workspace-write",
+	} {
+		id := s.start("say ready", target("workshop", provider, computer.Folder(provider)))[0].ID
+		s.waitForState(id, "idle")
+		var changed agents.AgentSession
+		change := map[string]any{"model": "opus", "effort": "high", "approvalPolicy": "edit"}
+		coretest.WantStatus(t, s.request(http.MethodPatch, "/agent-sessions/"+id+"/settings", change, &changed), http.StatusOK)
+		if changed.Model != "opus" || changed.Effort != "high" || changed.ApprovalPolicy != "edit" || changed.BegunPolicy != "ask" {
+			t.Fatalf("%s: the session is %+v", provider, changed)
+		}
+		coretest.WantStatus(t, s.say(id, "settings"), http.StatusAccepted)
+		s.waitForMessage(id, wanted)
+		s.waitForState(id, "idle")
+		if !slices.ContainsFunc(s.timeline(id), func(event agents.AgentEvent) bool {
+			return event.Detail == "changed to opus, high effort, changes files on its own"
+		}) {
+			t.Fatalf("%s: the change does not show", provider)
+		}
+		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/stop", nil, nil), http.StatusAccepted)
+		s.waitForState(id, "stopped")
+		coretest.WantStatus(t, s.say(id, "settings\nsay again"), http.StatusAccepted)
+		s.waitForMessage(id, "again")
+		if said := messages(s.timeline(id)); said[len(said)-2] != wanted {
+			t.Fatalf("%s: started again it has %q", provider, said)
+		}
+	}
+}
+
+func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	for provider, mention := range map[string]string{"claude": "@secret-plan.md", "codex": "secret-plan.md"} {
+		folder := computer.Folder(provider)
+		if err := os.WriteFile(filepath.Join(folder, "secret-plan.md"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		id := s.start("spend 150000", target("workshop", provider, folder))[0].ID
+		if room := s.waitForState(id, "idle").Room; room == nil || room.Used != 150_000 || room.Size != agenttest.RoomSize {
+			t.Fatalf("%s: the room is %+v", provider, room)
+		}
+		coretest.WantStatus(t, s.say(id, "/compact"), http.StatusAccepted)
+		agenttest.Eventually(t, provider+" made room", func() bool {
+			session := s.waitForState(id, "idle")
+			return session.Room != nil && session.Room.Used < 10_000
+		})
+		var commands agents.AgentCommandList
+		coretest.WantStatus(t, s.get("/agent-sessions/"+id+"/commands", &commands), http.StatusOK)
+		if !slices.ContainsFunc(commands.Items, func(command agents.AgentCommand) bool { return command.Name == "only-"+provider }) {
+			t.Fatalf("%s: the commands are %+v", provider, commands.Items)
+		}
+		var files agents.AgentFileList
+		coretest.WantStatus(t, s.get("/agent-sessions/"+id+"/files?query=plan", &files), http.StatusOK)
+		if len(files.Items) != 1 || files.Items[0].Path != "secret-plan.md" || files.Items[0].Insert != mention {
+			t.Fatalf("%s: the files are %+v", provider, files.Items)
+		}
+	}
+	if strings.Contains(s.log.String(), "secret") {
+		t.Fatal("the log names a file")
+	}
+}
