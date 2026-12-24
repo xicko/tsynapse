@@ -36,7 +36,7 @@ const systems = [
 ] as const;
 
 const howTo: Readonly<Record<ComputerSystem, string>> = {
-  unix: 'Turn on Tailscale on the computer, open a terminal there and run this as your own user, without sudo.',
+  unix: 'Turn on Tailscale on the computer, open a terminal there and run this as your own user, without sudo. On a Mac it also puts the app into Applications.',
   windows:
     'Turn on Tailscale on the computer, open PowerShell there with “Run as administrator” and run this.',
 };

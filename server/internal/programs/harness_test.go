@@ -1,15 +1,20 @@
 package programs
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"tailscale.com/ipn/ipnstate"
@@ -50,7 +55,25 @@ func everyProgram() []Program {
 }
 
 func contentOf(name string) []byte {
+	if strings.HasSuffix(name, ".app.tar.gz") {
+		return packedApp(name)
+	}
 	return []byte("#!/bin/sh\nPROGRAM_NAME=" + name + "\n" + recorder[len("#!/bin/sh\n"):])
+}
+
+func packedApp(name string) []byte {
+	var packed bytes.Buffer
+	squeezed := gzip.NewWriter(&packed)
+	archive := tar.NewWriter(squeezed)
+	steps := []error{
+		archive.WriteHeader(&tar.Header{Name: "tsynapse.app/", Typeflag: tar.TypeDir, Mode: 0o755}),
+		archive.WriteHeader(&tar.Header{Name: "tsynapse.app/name", Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(name))}),
+	}
+	_, written := archive.Write([]byte(name))
+	if err := errors.Join(append(steps, written, archive.Close(), squeezed.Close())...); err != nil {
+		panic(err)
+	}
+	return packed.Bytes()
 }
 
 func releaseOf(t *testing.T, programs []Program) string {

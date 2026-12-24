@@ -94,6 +94,7 @@ func (i installScript) fill(address, device string, described manifest) string {
 		{"release_key", described.PublicKey},
 		{"version", described.Version},
 		{"programs", described.lines()},
+		{"apps", described.macApps()},
 	} {
 		fmt.Fprintf(&values, i.assign, value[0], value[1])
 	}
@@ -104,13 +105,27 @@ func (i installScript) fill(address, device string, described manifest) string {
 func (m manifest) lines() string {
 	var lines strings.Builder
 	for _, program := range m.Programs {
-		major, _, _ := strings.Cut(program.MinimumSystem, ".")
-		if major == "" {
-			major = "0"
-		}
-		fmt.Fprintf(&lines, "%s %s %s %s %s\n", program.Name, program.OS, program.Arch, major, program.SHA256)
+		fmt.Fprintf(&lines, "%s %s %s %s %s\n", program.Name, program.OS, program.Arch, majorOf(program.MinimumSystem), program.SHA256)
 	}
 	return strings.TrimSuffix(lines.String(), "\n")
+}
+
+func (m manifest) macApps() string {
+	var lines strings.Builder
+	for _, app := range m.Apps {
+		if app.OS == "darwin" && app.Bundle == "app" {
+			fmt.Fprintf(&lines, "%s %s %s %s\n", app.Name, app.Arch, majorOf(app.MinimumSystem), app.SHA256)
+		}
+	}
+	return strings.TrimSuffix(lines.String(), "\n")
+}
+
+func majorOf(version string) string {
+	major, _, _ := strings.Cut(version, ".")
+	if major == "" {
+		return "0"
+	}
+	return major
 }
 
 func hubAddress(host string) (address string, isLocal bool, err error) {

@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+applications=/Applications
+wants_app=yes
+
 fail() {
   echo "tsynapse: $1" >&2
   exit 1
@@ -78,7 +81,53 @@ checksum_of() {
   fi
 }
 
+choose_app() {
+  chosen_app=''
+  while read -r name for_processor minimum checksum; do
+    if [ "$for_processor" = "$processor" ] && [ "$minimum" -le "$release" ]; then
+      chosen_app=$name
+      expected=$checksum
+    fi
+  done <<APPS
+$apps
+APPS
+  [ "$system" = darwin ] && [ "$wants_app" = yes ] && [ -n "$chosen_app" ]
+}
+
+put_app_in_place() {
+  [ -w "$applications" ] || applications=$HOME/Applications
+  fetch "$hub_url/api/v1/programs/$chosen_app" "$folder/app.tar.gz" || return 1
+  [ "$(checksum_of "$folder/app.tar.gz")" = "$expected" ] || return 1
+  tar -xzf "$folder/app.tar.gz" -C "$folder" || return 1
+  [ -d "$folder/tsynapse.app" ] || return 1
+  mkdir -p "$applications" || return 1
+  mv "$folder/tsynapse.app" "$applications/tsynapse.app"
+}
+
+install_app() {
+  for place in "$applications" "$HOME/Applications"; do
+    if [ -e "$place/tsynapse.app" ]; then
+      echo "tsynapse: the app is already in $place and updates itself"
+      return
+    fi
+  done
+  echo "tsynapse: downloading the app"
+  if put_app_in_place; then
+    echo "tsynapse: the app is in $applications, open tsynapse there"
+  else
+    echo "tsynapse: this computer is ready, but the app could not be installed. Run the command again to try once more" >&2
+  fi
+}
+
 main() {
+  for option in "$@"; do
+    shift
+    if [ "$option" = --without-app ]; then
+      wants_app=no
+    else
+      set -- "$@" "$option"
+    fi
+  done
   if [ "$(id -u)" = 0 ]; then
     fail 'run this as your own user, without sudo. A node must not run as root'
   fi
@@ -93,6 +142,9 @@ main() {
   [ "$(checksum_of "$folder/tsyn")" = "$expected" ] || fail 'the download is damaged, run the command again'
   chmod 700 "$folder/tsyn"
   "$folder/tsyn" install --hub="$hub_url" --hub-device="$hub_device" --release-key="$release_key" "$@" </dev/null
+  if choose_app; then
+    install_app
+  fi
 }
 
 main "$@"
