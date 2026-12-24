@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { useHub } from '@/hub/hub-session';
 
 import type { Attached, Progress } from './attachment';
@@ -9,6 +11,7 @@ import {
   detach,
   forgetSent,
   replaceAll,
+  tidyUp,
   uploadAgain,
   uploadAll,
   type Place,
@@ -42,6 +45,7 @@ export function useAttachments(name: string, initial = none) {
   const place = usePlace(name, initial);
   const attached = useAttachmentStore(({ byDraft }) => byDraft[place.draft]) ?? initial;
   const doing = useAttachmentStore((state) => state.doing);
+  useEffect(tidyUp, []);
   const shown = attached.map((item): Shown => ({
     ...item,
     progress: progressOf(item, doing[item.key]),

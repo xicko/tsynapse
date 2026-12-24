@@ -28,7 +28,7 @@ let isTidy = false;
 export const attachedIn = ({ draft, initial }: Place) =>
   useAttachmentStore.getState().byDraft[draft] ?? initial;
 
-function tidyUp(): void {
+export function tidyUp(): void {
   if (isTidy) return;
   isTidy = true;
   const { byDraft } = useAttachmentStore.getState();
@@ -123,7 +123,6 @@ async function bring({ api, draft }: Place, item: Attached, picked?: Picked): Pr
 }
 
 export function attach(place: Place, picked: readonly Picked[]): void {
-  tidyUp();
   const before = attachedIn(place);
   const room = Math.max(mostAttachments - before.length, 0);
   const tooMany = picked.slice(room);

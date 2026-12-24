@@ -22,7 +22,7 @@ function store(folder: string, name: string, content: Uint8Array): string {
 export function nextPhoto(name: string, picture: DrawnPicture | Uint8Array): void {
   count += 1;
   const isDrawn = !(picture instanceof Uint8Array);
-  const uri = store(`ImagePicker-${count}`, name, isDrawn ? pictureBytes(picture) : picture);
+  const uri = store('ImagePicker', name, isDrawn ? pictureBytes(picture) : picture);
   const size = isDrawn ? { width: picture.width, height: picture.height } : { width: 0, height: 0 };
   picked.push({ uri, fileName: name, ...size, ...(isDrawn ? { mimeType: picture.type } : {}) });
 }
