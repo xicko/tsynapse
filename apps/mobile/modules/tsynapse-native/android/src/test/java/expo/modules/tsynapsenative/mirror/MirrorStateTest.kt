@@ -5,7 +5,6 @@ import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.waiting
-import expo.modules.tsynapsenative.wireless.RootShell
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,8 +18,7 @@ class MirrorStateTest {
   private val fixture = Fixture()
   private var clock = 1_767_323_045_678
   private val outbox = Outbox(fixture.database, now = { clock })
-  private val state =
-    MirrorState(outbox, context.packageManager, OneTimeCodes(context, RootShell(searchPath = "")), now = { clock })
+  private val state = MirrorState(outbox, context.packageManager, OneTimeCodes(context), now = { clock })
 
   @After
   fun close() = fixture.close()

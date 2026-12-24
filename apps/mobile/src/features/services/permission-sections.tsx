@@ -9,6 +9,8 @@ import { openScreen } from './open-screen';
 import { OneTimeCodes } from './one-time-codes';
 import { PushTestAnswer, PushTestRow, usePushTest } from './push-test';
 import { leftOutText, waitingText } from './queue-text';
+import { allowAccess, allowBattery, allowMessages, runRepair } from './repairs';
+import { rootIsOn } from './root/use-root';
 import { Hint, StatusRow } from './service-rows';
 
 export type ServiceSectionProps = {
@@ -18,35 +20,34 @@ export type ServiceSectionProps = {
 };
 
 function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
-  const { mirrorAllowed } = state;
+  const { mirrorAllowed, root } = state;
+  const needsHelp = !mirrorAllowed && !rootIsOn(root);
+  const change = () => {
+    if (mirrorAllowed) openScreen(services.openMirrorSettings);
+    else runRepair(allowAccess, { services, root, onChanged });
+  };
   const now = useNow();
   const waiting = waitingText(state, now);
   const leftOut = leftOutText(state, now);
   return (
     <Section label="Send notifications of this phone to the hub">
       <Group>
-        <StatusRow
-          label="Notification access"
-          on={mirrorAllowed}
-          onPress={() => openScreen(services.openMirrorSettings)}
-        >
+        <StatusRow label="Notification access" on={mirrorAllowed} onPress={change}>
           {mirrorAllowed ? 'Allowed' : 'Not allowed'}
         </StatusRow>
-        {mirrorAllowed ? null : (
+        {needsHelp ? (
           <Row title="App Info" icon={Info} onPress={() => openScreen(services.openAppInfo)} />
-        )}
+        ) : null}
       </Group>
-      {mirrorAllowed ? null : (
+      {needsHelp ? (
         <Hint>
           If Android calls this a restricted setting, open App Info, then the menu at the top right,
           and choose Allow restricted settings.
         </Hint>
-      )}
+      ) : null}
       {waiting ? <Hint>{waiting}</Hint> : null}
       {leftOut ? <Hint>{leftOut}</Hint> : null}
-      {mirrorAllowed && state.oneTimeCodesHidden ? (
-        <OneTimeCodes services={services} state={state} onChanged={onChanged} />
-      ) : null}
+      {mirrorAllowed ? <OneTimeCodes state={state} /> : null}
     </Section>
   );
 }
@@ -57,7 +58,7 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   const test = usePushTest();
   const change = () => {
     if (notificationsAllowed) openScreen(services.openNotificationSettings);
-    else void services.allowNotifications().then(onChanged, onChanged);
+    else runRepair(allowMessages, { services, root: state.root, onChanged });
   };
   return (
     <Section label="Show notifications on this phone">
@@ -88,17 +89,16 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   );
 }
 
-function BatterySection({ services, state }: ServiceSectionProps) {
-  const { batteryUnrestricted } = state;
-  const { openAppInfo, askForUnrestrictedBattery } = services;
+function BatterySection({ services, state, onChanged }: ServiceSectionProps) {
+  const { batteryUnrestricted, root } = state;
+  const change = () => {
+    if (batteryUnrestricted) openScreen(services.openAppInfo);
+    else runRepair(allowBattery, { services, root, onChanged });
+  };
   return (
     <Section label="Battery use">
       <Group>
-        <StatusRow
-          label="Battery use"
-          on={batteryUnrestricted}
-          onPress={() => openScreen(batteryUnrestricted ? openAppInfo : askForUnrestrictedBattery)}
-        >
+        <StatusRow label="Battery use" on={batteryUnrestricted} onPress={change}>
           {batteryUnrestricted ? 'Not restricted' : 'Restricted'}
         </StatusRow>
       </Group>

@@ -27,11 +27,32 @@ export type ServiceState = {
   readonly waitingSince: number | null;
   readonly leftOut: readonly LeftOut[];
   readonly oneTimeCodesHidden: boolean;
-  readonly rootCanShowCodes: boolean;
   readonly packageName: string;
+  readonly root: RootState | null;
 };
 
-export type CodesResult = 'done' | 'refused' | 'no-answer' | 'failed';
+export type RootStep =
+  'access' | 'messages' | 'battery' | 'background-data' | 'codes' | 'updates' | 'unused';
+
+export type RootDeed = {
+  readonly deed:
+    | RootStep
+    | 'listener-bound'
+    | 'app-installed'
+    | 'adb-opened'
+    | 'adb-closed'
+    | 'module-installed';
+  readonly at: number;
+  readonly detail: string | null;
+};
+
+export type RootState = {
+  readonly use: 'off' | 'on' | 'refused' | 'gone';
+  readonly sendsCodes: boolean | null;
+  readonly leftAlone: readonly RootStep[];
+  readonly failed: readonly RootStep[];
+  readonly done: readonly RootDeed[];
+};
 
 export type OpenedMessage = {
   readonly category: string;
@@ -59,7 +80,6 @@ export type BackgroundServices = {
   readonly openAppInfo: () => boolean;
   readonly askForUnrestrictedBattery: () => boolean;
   readonly sendWaiting: () => void;
-  readonly showOneTimeCodes: () => Promise<CodesResult>;
 };
 
 export type TailnetState = 'ok' | 'off' | 'off-without-app';
@@ -89,6 +109,7 @@ export type WirelessAdbState = {
   readonly access: 'closed' | 'tailnet' | 'everywhere';
   readonly afterRestart: 'unknown' | 'unavailable' | 'off' | 'on' | 'outdated';
   readonly otherModule: boolean;
+  readonly keptOpen: boolean;
 };
 
 export type RootResult =
@@ -109,14 +130,19 @@ export type RootResult =
   | 'not-installed'
   | 'failed';
 
+export type PhoneRoot = {
+  readonly turnOn: () => Promise<RootResult>;
+  readonly turnOff: () => Promise<RootResult>;
+  readonly sendCodes: (enabled: boolean) => Promise<RootResult>;
+  readonly setUp: (step: RootStep) => Promise<boolean>;
+};
+
 export type WirelessAdb = {
   readonly readState: () => Promise<WirelessAdbState | null>;
   readonly askRoot: () => Promise<RootResult>;
   readonly verify: (port: number) => Promise<RootResult>;
   readonly open: (port: number) => Promise<RootResult>;
   readonly close: () => Promise<RootResult>;
-  readonly keepAfterRestart: (port: number) => Promise<RootResult>;
-  readonly forgetAfterRestart: () => Promise<RootResult>;
   readonly openDeveloperOptions: () => boolean;
 };
 
@@ -340,6 +366,7 @@ export type TsynapseNative = {
   readonly tailscale: Tailscale | null;
   readonly privacy: AppPrivacy | null;
   readonly push: PushMessages | null;
+  readonly root: PhoneRoot | null;
   readonly wirelessAdb: WirelessAdb | null;
   readonly documents: Documents | null;
   readonly share: ShareTarget | null;

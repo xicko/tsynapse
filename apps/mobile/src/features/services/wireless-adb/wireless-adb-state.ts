@@ -5,11 +5,11 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { problemOf } from './root-results';
 
-const stateKey = ['wireless-adb'];
+export const wirelessAdbKey = ['wireless-adb'];
 
 export function useWirelessAdbState(wirelessAdb: WirelessAdb) {
   return useQuery({
-    queryKey: stateKey,
+    queryKey: wirelessAdbKey,
     queryFn: () => wirelessAdb.readState(),
     networkMode: 'always',
     staleTime: 0,
@@ -32,7 +32,7 @@ export function useRootChange(wirelessAdb: WirelessAdb, onDone: (request: RootRe
     onSuccess: (result, request) => {
       if (result === 'done') onDone(request);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: stateKey }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: wirelessAdbKey }),
   });
   const result = isError ? 'failed' : data;
   return { mutate, isPending, result, problem: result && problemOf(result) };

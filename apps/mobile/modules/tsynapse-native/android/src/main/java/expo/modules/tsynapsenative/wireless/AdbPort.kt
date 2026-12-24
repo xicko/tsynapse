@@ -17,6 +17,8 @@ internal class AdbPort(
     return SeenPort(number, if (isOff) PortAccess.CLOSED else accessOf(number))
   }
 
+  fun debuggingIsOff(): Boolean = property("init.svc.adbd") == "stopped"
+
   private fun adbIsRunning(): Boolean = property("init.svc.adbd") in setOf("running", UNREADABLE)
 
   private companion object {

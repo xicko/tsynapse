@@ -1,8 +1,7 @@
 package expo.modules.tsynapsenative.wireless
 
-import expo.modules.tsynapsenative.storage.ServiceSettings
-import expo.modules.tsynapsenative.testing.FakeSu
-import expo.modules.tsynapsenative.testing.Fixture
+import expo.modules.tsynapsenative.root.RootDeed
+import expo.modules.tsynapsenative.root.RootResult
 import expo.modules.tsynapsenative.testing.context
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,102 +22,93 @@ class WirelessAdbTest {
   @get:Rule
   val folder = TemporaryFolder()
 
-  private val su by lazy { FakeSu(folder.root) }
-  private val fixture = Fixture()
-  private var address: String? = "100.100.1.2"
-  private var access = PortAccess.TAILNET
-  private val watching = mutableListOf<Boolean>()
-  private var changes = 0
-  private val wish by lazy { folder.root.resolve("wish") }
-  private val adb by lazy { adb() }
-
-  private fun adb(module: BootModule = BootModule(context), patienceMillis: Long = 20_000) = WirelessAdb(
-    ServiceSettings(fixture.database),
-    RootShell(su.searchPath, patienceMillis),
-    module,
-    wish,
-    { address },
-    { SeenPort(fixture.settings.adbPort ?: 5555, access) },
-    PortWatch({ error("looks only later") }, PortNotice(context), watching::add),
-    { changes++ },
-  )
-
-  private fun finds(result: String, vararg facts: String) = su.answers("started", "result=$result", "magisk=yes", *facts)
+  private val test by lazy { WirelessAdbFixture(folder.root) }
+  private val su by lazy { test.su }
+  private val adb by lazy { test.start() }
 
   @After
-  fun close() = fixture.close()
+  fun close() = test.close()
+
+  private fun state(port: SeenPort, afterRestart: String, otherModule: Boolean = false, isKeptOpen: Boolean = false) =
+    WirelessAdbState(port, afterRestart, otherModule, isKeptOpen)
 
   @Test
   fun `asks root to open the port for the address of this phone`() = runBlocking {
-    finds("done", "port=5555")
+    test.finds("done", "port=5555", "kept=${BootModule.SHA256}")
     assertEquals(RootResult.DONE, adb.open(5555))
-    assertEquals(listOf("'sh' '-s' '--' 'open' '100.100.1.2' '5555'"), su.commands)
-    assertEquals(WirelessAdbState(SeenPort(5555, PortAccess.TAILNET), "off", otherModule = false), adb.state())
-    assertEquals(listOf(true), watching)
-    assertEquals(1, changes)
+    assertEquals(listOf("open 100.100.1.2 5555"), su.commands)
+    assertEquals(listOf(true), test.watching)
+    assertEquals(1, test.changes)
+    assertEquals(true, adb.state()?.isKeptOpen)
     adb.close()
-    assertEquals(listOf(true, false), watching)
-    assertEquals(2, changes)
+    assertEquals(false, adb.state()?.isKeptOpen)
+    assertEquals(listOf(true, false), test.watching)
+    assertEquals(2, test.changes)
+    assertEquals(listOf(RootDeed.ADB_OPENED to "5555", RootDeed.ADB_CLOSED to "5555"), test.noted)
   }
 
   @Test
   fun `learns from root which port the phone uses`() = runBlocking {
-    finds("done", "port=5556", "other-module=yes")
+    test.finds("done", "port=5556", "other-module=yes")
     assertEquals(RootResult.DONE, adb.askRoot())
     assertEquals(RootResult.DONE, adb.verify(5556))
-    assertEquals(listOf("'sh' '-s' '--' 'look'", "'sh' '-s' '--' 'verify' '5556'"), su.commands)
-    assertEquals(WirelessAdbState(SeenPort(5556, PortAccess.TAILNET), "off", otherModule = true), adb.state())
-    finds("other-port", "port=5557")
+    assertEquals(listOf("look", "verify 5556"), su.commands)
+    assertEquals(state(SeenPort(5556, PortAccess.TAILNET), "off", otherModule = true), adb.state())
+    test.finds("other-port", "port=5557")
     assertEquals(RootResult.OTHER_PORT, adb.open(5556))
     assertEquals(5557, adb.state()?.port?.number)
-    assertEquals(emptyList<Boolean>(), watching)
+    assertEquals(emptyList<Boolean>(), test.watching)
+    assertEquals(false, adb.state()?.isKeptOpen)
   }
 
   @Test
   fun `runs the script of the module as root`() = runBlocking {
-    su.does("cat >'${su.file("script").path}'\necho started\necho result=done")
+    su.agrees()
+    su.knows("sh", "printf '%s' \"$2\" >'${su.file("script").path}'\necho result=done")
     adb.close()
-    assertTrue(BootModule(context).script().contentEquals(su.file("script").readBytes()))
+    val script = checkNotNull(BootModule(context).script()).decodeToString()
+    assertEquals(script, su.file("script").readText())
   }
 
   @Test
   fun `closes a port that an app can reach although it should be limited`() = runBlocking {
-    finds("done")
-    access = PortAccess.EVERYWHERE
+    test.finds("done")
+    test.access = PortAccess.EVERYWHERE
     assertEquals(RootResult.NOT_LIMITED, adb.open(5555))
-    assertEquals(listOf("'sh' '-s' '--' 'open' '100.100.1.2' '5555'", "'sh' '-s' '--' 'close'"), su.commands)
+    assertEquals(listOf("open 100.100.1.2 5555", "close"), su.commands)
+    assertEquals(false, adb.state()?.isKeptOpen)
   }
 
   @Test
   fun `does not call a port closed that could not be closed`() = runBlocking {
-    access = PortAccess.EVERYWHERE
-    for (refusal in listOf("exit 13", "echo started\necho result=still-open")) {
-      su.does("cat >/dev/null\ncase \"$2\" in *close*) $refusal ;; *) echo started; echo result=done ;; esac")
+    test.access = PortAccess.EVERYWHERE
+    su.agrees()
+    for (refusal in listOf("exit 13", "echo result=still-open")) {
+      su.knowsScripts("case \"$1\" in close) $refusal ;; *) echo result=done ;; esac")
       assertEquals(refusal, RootResult.STILL_OPEN, adb.open(5555))
     }
   }
 
   @Test
   fun `watches a port whose opening was not answered in time`() = runBlocking {
-    su.does("exec sleep 60")
-    assertEquals(RootResult.NO_ANSWER, adb(patienceMillis = 200).open(5555))
-    assertEquals(listOf(true), watching)
+    su.saysNothing()
+    assertEquals(RootResult.NO_ANSWER, test.start(questionMillis = 200).open(5555))
+    assertEquals(listOf(true), test.watching)
   }
 
   @Test
   fun `does not ask for root without a tailnet`() = runBlocking {
-    su.answers("started", "result=done")
-    address = null
+    test.finds("done")
+    test.address = null
     assertEquals(RootResult.NO_TAILNET, adb.open(5555))
-    assertEquals(RootResult.NO_TAILNET, adb.keepAfterRestart(5555))
     assertEquals(emptyList<String>(), su.commands)
   }
 
   @Test
   fun `looking at the state never asks for root`() = runBlocking {
-    su.answers("started", "result=done")
-    assertEquals(WirelessAdbState(SeenPort(5555, PortAccess.TAILNET), "unknown", otherModule = false), adb.state())
-    assertEquals(emptyList<String>(), su.commands)
+    test.finds("done")
+    assertEquals(state(SeenPort(5555, PortAccess.TAILNET), "unknown"), adb.state())
+    assertEquals(0, su.timesAsked)
   }
 
   @Test
@@ -129,22 +119,22 @@ class WirelessAdbTest {
 
   @Test
   fun `a refused request changes nothing that is known`() = runBlocking {
-    finds("done", "kept=${BootModule.SHA256}", "other-module=yes")
-    adb.keepAfterRestart(5555)
+    test.finds("done", "kept=${BootModule.SHA256}")
+    adb.open(5555)
     val known = adb.state()
-    assertEquals("on", known?.afterRestart)
-    su.does("echo 'Permission denied' >&2\nexit 13")
-    assertEquals(RootResult.REFUSED, adb.open(5555))
-    assertEquals(RootResult.REFUSED, adb.close())
-    assertEquals(RootResult.REFUSED, adb.keepAfterRestart(5555))
-    assertEquals(known, adb.state())
+    val later = test.start()
+    su.refuses()
+    assertEquals(RootResult.REFUSED, later.open(5556))
+    assertEquals(known?.port, later.state()?.port)
+    assertEquals(true, later.state()?.isKeptOpen)
   }
 
   @Test
   fun `a script that ends early or says something new has failed`() = runBlocking {
-    su.answers("started")
+    su.agrees()
+    su.knowsScripts(":")
     assertEquals(RootResult.FAILED, adb.open(5555))
-    su.answers("started", "result=something new")
+    su.knowsScripts("echo result=something new")
     assertEquals(RootResult.FAILED, adb.open(5555))
   }
 
@@ -157,80 +147,20 @@ class WirelessAdbTest {
   }
 
   @Test
-  fun `installs the module with the SHA-256 that root checks again`() = runBlocking {
-    finds("done", "kept=${BootModule.SHA256}")
-    assertEquals(RootResult.DONE, adb.keepAfterRestart(5557))
-    val file = "${context.noBackupFilesDir.path}/wireless-adb.zip"
-    val words = listOf("sh", "-s", "--", "keep", "100.100.1.2", "5557", file, BootModule.SHA256, wish.path)
-    assertEquals(listOf(shellCommand(words)), su.commands)
-    assertEquals("on", adb.state()?.afterRestart)
-    assertTrue(wish.exists())
-  }
-
-  @Test
   fun `asks nobody to run a module that is not the one of the app`() = runBlocking {
-    finds("done", "kept=${BootModule.SHA256}")
-    val changed = adb(BootModule(folder.root) { "something else".toByteArray() })
-    assertEquals(RootResult.WRONG_MODULE, changed.keepAfterRestart(5555))
+    test.finds("done")
+    val changed = test.start(BootModule(folder.root) { "something else".toByteArray() })
     assertEquals(RootResult.WRONG_MODULE, changed.open(5555))
     assertEquals(emptyList<String>(), su.commands)
-    assertFalse(wish.exists())
-  }
-
-  @Test
-  fun `the phone says which version of the module it has`() = runBlocking {
-    finds("done", "kept=0123")
-    adb.keepAfterRestart(5555)
-    assertEquals("outdated", adb.state()?.afterRestart)
-    finds("done", "kept=${BootModule.SHA256}")
-    adb.askRoot()
-    assertEquals("on", adb.state()?.afterRestart)
-  }
-
-  @Test
-  fun `a new start of the app does not know what happened in Magisk`() = runBlocking {
-    finds("done", "kept=${BootModule.SHA256}")
-    adb.keepAfterRestart(5555)
-    val later = adb()
-    assertEquals("unknown", later.state()?.afterRestart)
-    finds("done")
-    later.askRoot()
-    assertEquals("off", later.state()?.afterRestart)
-    assertFalse(wish.exists())
-  }
-
-  @Test
-  fun `the wish to open the port after a restart is only kept after a yes of root`() = runBlocking {
-    su.does("exit 13")
-    assertEquals(RootResult.REFUSED, adb.keepAfterRestart(5555))
-    assertFalse(wish.exists())
-    finds("not-installed")
-    assertEquals(RootResult.NOT_INSTALLED, adb.keepAfterRestart(5555))
-    assertFalse(wish.exists())
-  }
-
-  @Test
-  fun `the port stays closed after a restart even when root is refused`() = runBlocking {
-    finds("done", "kept=${BootModule.SHA256}")
-    adb.keepAfterRestart(5555)
-    su.does("exit 13")
-    assertEquals(RootResult.DONE, adb.forgetAfterRestart())
-    assertFalse(wish.exists())
-    assertEquals("off", adb.state()?.afterRestart)
-  }
-
-  @Test
-  fun `a phone without Magisk cannot open the port after a restart`() = runBlocking {
-    su.answers("started", "result=done")
-    adb.askRoot()
-    assertEquals("unavailable", adb.state()?.afterRestart)
+    assertFalse(test.wish.exists())
   }
 
   @Test
   fun `a second request waits for the first`() = runBlocking {
     val steps = su.file("steps").path
-    su.does("cat >/dev/null\necho in >>'$steps'\nsleep 0.2\necho out >>'$steps'\necho started\necho result=done")
-    listOf(async { adb.open(5555) }, async { adb.close() }, async { adb.forgetAfterRestart() }).awaitAll()
+    su.agrees()
+    su.knowsScripts("echo in >>'$steps'\nsleep 0.2\necho out >>'$steps'\necho result=done")
+    listOf(async { adb.verify(5555) }, async { adb.close() }, async { adb.askRoot() }).awaitAll()
     assertEquals(List(3) { listOf("in", "out") }.flatten(), su.file("steps").readLines())
   }
 }

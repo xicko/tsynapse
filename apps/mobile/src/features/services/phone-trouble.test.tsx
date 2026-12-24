@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { focusManager } from '@tanstack/react-query';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { useHiddenTroubles } from './hidden-troubles';
@@ -99,4 +99,60 @@ test('says so when a settings screen is missing', async () => {
   open();
   fireEvent.press(await screen.findByRole('button', { name: 'Allow it' }));
   expect(await screen.findByText('This screen could not be opened')).toBeOnTheScreen();
+});
+
+describe('on a phone that uses root', () => {
+  test('a missing permission is repaired without the settings of Android', async () => {
+    phone.state = { ...phone.state, batteryUnrestricted: false, root: rootIs('on') };
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: 'Allow it' }));
+    await waitFor(() => expect(cards()).toHaveLength(0));
+    expect(phone.rootCalls).toEqual(['set up battery']);
+    expect(phone.calls).toEqual([]);
+  });
+
+  test('the settings of Android open when root did not help', async () => {
+    phone.rootSetsUp = false;
+    phone.state = { ...phone.state, batteryUnrestricted: false, root: rootIs('on') };
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: 'Allow it' }));
+    await waitFor(() => expect(phone.calls).toEqual(['battery question']));
+  });
+
+  test('what the owner took away by hand is no trouble', async () => {
+    phone.state = {
+      ...phone.state,
+      mirrorAllowed: false,
+      notificationsAllowed: false,
+      batteryUnrestricted: false,
+      root: rootIs('on', { leftAlone: ['access', 'messages', 'battery'] }),
+    };
+    open();
+    await comeBack();
+    expect(cards()).toHaveLength(0);
+  });
+
+  test('a refusal is said once and can be asked again', async () => {
+    const title = 'Root is no longer allowed for tsynapse';
+    phone.state = { ...phone.state, root: rootIs('refused') };
+    const { unmount } = open();
+    fireEvent.press(await screen.findByRole('button', { name: `Hide: ${title}` }));
+    await comeBack();
+    expect(cards()).toHaveLength(0);
+    unmount();
+    useHiddenTroubles.setState({ hidden: [] });
+    open();
+    fireEvent.press(await screen.findByRole('button', { name: 'Ask for root again' }));
+    await waitFor(() => expect(cards()).toHaveLength(0));
+    expect(phone.rootCalls).toEqual(['turn on']);
+  });
+
+  test('root that disappeared is said and can be let go', async () => {
+    phone.state = { ...phone.state, root: rootIs('gone') };
+    open();
+    expect(await screen.findByText('This phone has no root any more')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Go on without root' }));
+    await waitFor(() => expect(cards()).toHaveLength(0));
+    expect(phone.rootCalls).toEqual(['turn off']);
+  });
 });

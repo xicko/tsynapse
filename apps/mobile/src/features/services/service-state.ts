@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BackgroundServices } from 'tsynapse-native';
 
-const serviceStateKey = ['service-state'];
+export const serviceStateKey = ['service-state'];
 
 type Watching = {
   readonly refetchInterval: number;

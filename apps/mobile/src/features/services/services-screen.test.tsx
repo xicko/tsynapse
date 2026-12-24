@@ -82,40 +82,14 @@ test('says since when notifications wait and what was left out', async () => {
   expect(screen.getByText(/^40 were left out, .+ \(Chat 38, Mail 2\)\./)).toBeOnTheScreen();
 });
 
-describe('one-time codes that Android hides', () => {
-  const allow = 'Allow one-time codes with root';
-
-  test('are shown again with root, but only after a press', async () => {
-    phone.state = { ...phone.state, oneTimeCodesHidden: true, rootCanShowCodes: true };
-    open();
-    const button = await screen.findByRole('button', { name: allow });
-    expect(phone.rootCalls).toEqual([]);
-    fireEvent.press(button);
-    expect(await screen.findByText('One-time codes reach the hub now')).toBeOnTheScreen();
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: allow })).not.toBeOnTheScreen(),
-    );
-    expect(phone.rootCalls).toEqual(['show codes']);
-  });
-
-  test('stay hidden when root is refused, and the screen says why', async () => {
-    phone.state = { ...phone.state, oneTimeCodesHidden: true, rootCanShowCodes: true };
-    phone.codes = () => Promise.resolve('refused');
-    open();
-    fireEvent.press(await screen.findByRole('button', { name: allow }));
-    expect(await screen.findByText('Root was not allowed for tsynapse.')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: allow })).toBeEnabled();
-  });
-
-  test('come with a command on a phone without root', async () => {
-    phone.state = { ...phone.state, oneTimeCodesHidden: true };
-    open();
-    expect(
-      await screen.findByText(/^adb shell cmd appops set com\.example\.tsynapse RECEIVE_/),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Copy command' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: allow })).toBeNull();
-  });
+test('one-time codes that Android hides come with a command on a phone without root', async () => {
+  phone.state = { ...phone.state, oneTimeCodesHidden: true };
+  open();
+  expect(
+    await screen.findByText(/^adb shell cmd appops set com\.example\.tsynapse RECEIVE_/),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Copy command' })).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Send one-time codes' })).toBeNull();
 });
 
 test('the connection service and its notices can be switched off', async () => {

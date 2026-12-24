@@ -3,12 +3,12 @@ import { requireNativeModule, type NativeModule } from 'expo';
 import type {
   AppUpdates,
   AppUpdateState,
-  CodesResult,
   Documents,
   EndedTransfer,
   NativeTransfer,
   NativeTransfers,
   OpenedMessage,
+  PhoneRoot,
   RootResult,
   ServiceState,
   ShareTarget,
@@ -38,7 +38,6 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   openAppInfo(): boolean;
   askForUnrestrictedBattery(): boolean;
   sendWaiting(): void;
-  showOneTimeCodes(): Promise<CodesResult>;
   openTailscale(): boolean;
   connectTailscale(): void;
   connectTailscaleIfOff(): void;
@@ -53,8 +52,6 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   verifyAdbPort(port: number): Promise<RootResult>;
   openAdbPort(port: number): Promise<RootResult>;
   closeAdbPort(): Promise<RootResult>;
-  keepAdbPort(port: number): Promise<RootResult>;
-  forgetAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
   canAddWidgets(): boolean;
   addWidget(kind: WidgetKind): boolean;
@@ -92,6 +89,13 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
   cancel: NativeTransfers['cancel'];
 }
 
+declare class RootModule extends NativeModule {
+  turnOn: PhoneRoot['turnOn'];
+  turnOff: PhoneRoot['turnOff'];
+  sendCodes: PhoneRoot['sendCodes'];
+  setUp: PhoneRoot['setUp'];
+}
+
 declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
   read: AppUpdates['read'];
   look: AppUpdates['look'];
@@ -105,6 +109,7 @@ const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
+const root = requireNativeModule<RootModule>('TsynapseRoot');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
@@ -131,7 +136,6 @@ export const tsynapseNative: TsynapseNative = {
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),
     sendWaiting: () => android.sendWaiting(),
-    showOneTimeCodes: () => android.showOneTimeCodes(),
   },
   tailscale: {
     readState: () => android.getTailnet(),
@@ -156,14 +160,18 @@ export const tsynapseNative: TsynapseNative = {
     },
     setPageOnScreen: (path) => android.setPageOnScreen(path),
   },
+  root: {
+    turnOn: () => root.turnOn(),
+    turnOff: () => root.turnOff(),
+    sendCodes: (enabled) => root.sendCodes(enabled),
+    setUp: (step) => root.setUp(step),
+  },
   wirelessAdb: {
     readState: () => android.readWirelessAdb(),
     askRoot: () => android.askRootAboutAdb(),
     verify: (port) => android.verifyAdbPort(port),
     open: (port) => android.openAdbPort(port),
     close: () => android.closeAdbPort(),
-    keepAfterRestart: (port) => android.keepAdbPort(port),
-    forgetAfterRestart: () => android.forgetAdbPort(),
     openDeveloperOptions: () => android.openDeveloperOptions(),
   },
   documents: {

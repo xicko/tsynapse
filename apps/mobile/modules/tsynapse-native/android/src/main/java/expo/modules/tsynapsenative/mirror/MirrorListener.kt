@@ -66,7 +66,8 @@ internal class MirrorListener : NotificationListenerService() {
     )
 
     @Volatile
-    private var isConnected = false
+    var isConnected = false
+      private set
 
     fun component(context: Context) = ComponentName(context, MirrorListener::class.java)
 

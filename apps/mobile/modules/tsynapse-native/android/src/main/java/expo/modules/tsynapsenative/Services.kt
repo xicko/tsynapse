@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative
 
 import android.content.Context
+import android.os.Process
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.battery.Battery
 import expo.modules.tsynapsenative.battery.BatteryReporter
@@ -30,6 +31,13 @@ import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.root.AppOnPhone
+import expo.modules.tsynapsenative.root.RootAccess
+import expo.modules.tsynapsenative.root.RootCommand
+import expo.modules.tsynapsenative.root.RootMemory
+import expo.modules.tsynapsenative.root.RootShell
+import expo.modules.tsynapsenative.root.SelfSetup
+import expo.modules.tsynapsenative.root.SetupStep
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.storage.Connection
@@ -48,7 +56,11 @@ import expo.modules.tsynapsenative.update.AppDownload
 import expo.modules.tsynapsenative.update.Rest
 import expo.modules.tsynapsenative.update.UpdateMemory
 import expo.modules.tsynapsenative.update.Updates
+import expo.modules.tsynapsenative.upkeep.ListenerCare
+import expo.modules.tsynapsenative.upkeep.PhoneRoot
+import expo.modules.tsynapsenative.upkeep.PhoneSetup
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
+import expo.modules.tsynapsenative.wireless.AdbMemory
 import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
 import expo.modules.tsynapsenative.wireless.AdbPortReporter
@@ -56,7 +68,6 @@ import expo.modules.tsynapsenative.wireless.AdbReportSchedule
 import expo.modules.tsynapsenative.wireless.BootModule
 import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
-import expo.modules.tsynapsenative.wireless.RootShell
 import expo.modules.tsynapsenative.wireless.WirelessAdb
 import expo.modules.tsynapsenative.wireless.WirelessDebugging
 import expo.modules.tsynapsenative.widgets.Widgets
@@ -70,6 +81,7 @@ internal class Services(
   private val context: Context,
   pushTokens: PushTokens = FirebasePushTokens(context),
   private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+  searchPath: String = System.getenv("PATH").orEmpty(),
 ) {
   private val database = ServiceDatabase(context)
   private val schedule = WorkSchedule(context)
@@ -93,19 +105,25 @@ internal class Services(
     state = { if (MirrorListener.isAllowed(context)) "ok" else "no-access" },
     pause = pause,
   )
-  private val root = RootShell()
+  private val thisApp = AppOnPhone(context.packageName, Process.myUid())
+  private val rootMemory = RootMemory(database)
+  private val root = RootAccess(RootShell(scope, searchPath), rootMemory)
+  private val updateMemory = UpdateMemory(database)
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
   private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow())
 
-  val oneTimeCodes = OneTimeCodes(context, root)
+  private val oneTimeCodes = OneTimeCodes(context)
+  private val phoneSetup = PhoneSetup(context, thisApp, rootMemory, oneTimeCodes, updateMemory::isByItself)
+  private val selfSetup = SelfSetup(root, rootMemory, phoneSetup)
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
   val push = PushRegistration(settings, hub, pushTokens)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
     settings = settings,
+    memory = AdbMemory(database),
     root = root,
     module = BootModule(context),
     wish = File(context.createDeviceProtectedStorageContext().noBackupFilesDir, "adb-after-restart"),
@@ -113,6 +131,26 @@ internal class Services(
     look = adbPort::look,
     watch = portWatch,
     changed = adbReports::now,
+    note = rootMemory::note,
+    debuggingIsOff = adbPort::debuggingIsOff,
+  )
+  val phoneRoot = PhoneRoot(
+    access = root,
+    memory = rootMemory,
+    setup = selfSetup,
+    adb = wirelessAdb,
+    listener = ListenerCare(
+      root = root,
+      memory = rootMemory,
+      bindAgain = RootCommand.bindListenerAgain(thisApp, MirrorListener::class.java.name),
+      isAllowed = { MirrorListener.isAllowed(context) },
+      isConnected = MirrorListener::isConnected,
+      askAndroid = { MirrorListener.bindIfAway(context) },
+      restoreAccess = { selfSetup.put(SetupStep.ACCESS) },
+    ),
+    hideCodes = RootCommand.hideCodes(thisApp),
+    codesCanBeHidden = oneTimeCodes.canBeHidden,
+    repeat = schedule::keepUp,
   )
   val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
   val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice)
@@ -148,7 +186,7 @@ internal class Services(
     hubUrl = settings::hubUrl,
     hub = hub,
     download = AppDownload(context.cacheDir, FileApi(tailnetGuard)),
-    memory = UpdateMemory(database),
+    memory = updateMemory,
     plans = schedule,
     rest = rest,
     mayMove = { !network.isMetered || settings.largeFilesOverMobileData },
@@ -173,6 +211,7 @@ internal class Services(
     network.start()
     MirrorListener.bindAgain(context)
     schedule.start(settings.connectionServiceEnabled)
+    schedule.keepUp(withRoot = root.isOn)
     adbReports.start()
     transfers.look()
   }
@@ -185,6 +224,9 @@ internal class Services(
   fun messageRead(message: ReadMessage) {
     if (removals.add(RemovalKind.PUSHED, message.key, message.id)) schedule.deliver()
   }
+
+  val worksWhileThePhoneSleeps: Boolean
+    get() = phoneSetup.worksWhileThePhoneSleeps()
 
   val hasNews: Boolean
     get() = delivery.isDue

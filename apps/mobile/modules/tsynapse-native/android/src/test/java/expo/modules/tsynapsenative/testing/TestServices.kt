@@ -9,13 +9,14 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.push.Channels
 
-internal class TestServices : AutoCloseable {
+internal class TestServices(private val searchPath: String = "") : AutoCloseable {
   val hub = TestHub()
   val tokens = FakePushTokens()
   var current: Services
     private set
 
   init {
+    allowNoListener()
     val configuration = Configuration.Builder()
       .setMinimumLoggingLevel(Log.WARN)
       .setExecutor(SynchronousExecutor())
@@ -25,7 +26,7 @@ internal class TestServices : AutoCloseable {
     current = startProcess()
   }
 
-  fun startProcess(): Services = Services(context, tokens).also {
+  fun startProcess(): Services = Services(context, tokens, searchPath = searchPath).also {
     current = it
     Services.replace(it)
   }

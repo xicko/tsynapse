@@ -39,7 +39,10 @@ export const firstSteps: readonly FirstStep[] = [
   },
 ];
 
-export const isSetUp = (state: ServiceState) => firstSteps.every(({ isDone }) => isDone(state));
+export const mayUseRoot = ({ root }: ServiceState): boolean => root?.use === 'off';
+
+export const isSetUp = (state: ServiceState): boolean =>
+  !mayUseRoot(state) && firstSteps.every(({ isDone }) => isDone(state));
 
 export const isPhoneToSetUp = () =>
   tsynapseNative.services !== null && storage.getBoolean(storageKeys.phoneSetUp) !== true;

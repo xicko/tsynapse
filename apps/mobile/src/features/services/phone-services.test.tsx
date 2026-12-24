@@ -6,7 +6,7 @@ import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub, json } from '@/testing/fake-hub';
-import { phone, resetPhone, rooted } from '@/testing/fake-phone';
+import { phone, resetPhone, rooted, rootIs } from '@/testing/fake-phone';
 import { startApp } from '@/testing/open-app';
 
 jest.mock('expo-local-authentication', () => ({
@@ -139,6 +139,7 @@ test.each(['devices', 'agents', 'adb', 'wireless-adb', 'open', 'root'])(
   async (category) => {
     useSavedHub();
     phone.wirelessAdb = rooted;
+    phone.state = { ...phone.state, root: rootIs('on') };
     await startApp();
     openMessage({ category, deviceId: 'phone' });
     await act(() => jest.advanceTimersByTimeAsync(5_000));

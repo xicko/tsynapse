@@ -91,6 +91,13 @@ internal class UpdateWorker(context: Context, parameters: WorkerParameters) : Se
   override suspend fun run(services: Services): Boolean = services.updates.follow()
 }
 
+internal class UpkeepWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.phoneRoot.keepUp()
+    return true
+  }
+}
+
 internal class AdbPortWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     services.portWatch.check()

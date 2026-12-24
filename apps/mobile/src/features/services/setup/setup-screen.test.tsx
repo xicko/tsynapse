@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { phone, resetPhone, rootIs } from '@/testing/fake-phone';
 import { openApp } from '@/testing/open-app';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
@@ -71,4 +71,42 @@ test('a phone that allows everything already goes straight on', async () => {
   const app = await openApp(hub, '/');
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   expect(screen.queryByText(messages)).toBeNull();
+});
+
+describe('on a phone with root', () => {
+  const root = 'Let root do all of this';
+
+  test('one yes does all steps without the settings of Android', async () => {
+    change({ ...nothingAllowed, root: rootIs('off') });
+    const app = await openApp(hub, '/');
+    expect(await screen.findByText(/changes nothing of other apps/)).toBeOnTheScreen();
+    expect(phone.rootCalls).toEqual([]);
+    fireEvent.press(screen.getByRole('button', { name: 'Use root' }));
+    await waitFor(() => expect(step(root, 'done')).toBeOnTheScreen());
+    for (const title of [messages, mirror, battery]) expect(step(title, 'done')).toBeOnTheScreen();
+    expect(phone.rootCalls).toEqual(['turn on']);
+    expect(phone.calls.filter((call) => call !== 'start')).toEqual([]);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+  });
+
+  test('a no of the root app leaves the steps without root', async () => {
+    phone.root = () => Promise.resolve('refused');
+    change({ ...nothingAllowed, root: rootIs('off') });
+    await openApp(hub, '/');
+    fireEvent.press(await screen.findByRole('button', { name: 'Use root' }));
+    expect(await screen.findByText(/Root was not allowed, so nothing changed/)).toBeOnTheScreen();
+    expect(step(root, 'to do')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Allow notifications' }));
+    await waitFor(() => expect(step(messages, 'done')).toBeOnTheScreen());
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeEnabled();
+  });
+
+  test('root is offered once even when Android allows everything already', async () => {
+    change({ root: rootIs('off') });
+    const app = await openApp(hub, '/');
+    expect(app.getPathname()).toBe('/setup');
+    fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+  });
 });

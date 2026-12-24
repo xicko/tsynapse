@@ -15,8 +15,10 @@ jest.mock('expo', () => {
     verifyAdbPort: jest.fn((port: number) => Promise.resolve(`verify ${port}`)),
     openAdbPort: jest.fn((port: number) => Promise.resolve(`open ${port}`)),
     closeAdbPort: jest.fn(() => Promise.resolve('close')),
-    keepAdbPort: jest.fn((port: number) => Promise.resolve(`keep ${port}`)),
-    forgetAdbPort: jest.fn(() => Promise.resolve('forget')),
+    turnOn: jest.fn(() => Promise.resolve('on')),
+    turnOff: jest.fn(() => Promise.resolve('off')),
+    sendCodes: jest.fn((enabled: boolean) => Promise.resolve(`codes ${enabled}`)),
+    setUp: jest.fn((step: string) => Promise.resolve(step === 'battery')),
     canAddWidgets: jest.fn(() => true),
     addWidget: jest.fn((kind: string) => kind === 'devices'),
     addListener: jest.fn(() => ({ remove: jest.fn() })),
@@ -111,14 +113,16 @@ test('hears of what other apps share until it stops listening', async () => {
 });
 
 test('each root request reaches its own function of the phone', async () => {
-  const { wirelessAdb } = tsynapseNative;
+  const { root, wirelessAdb } = tsynapseNative;
+  expect(await root?.turnOn()).toBe('on');
+  expect(await root?.turnOff()).toBe('off');
+  expect(await root?.sendCodes(true)).toBe('codes true');
+  expect(await root?.setUp('battery')).toBe(true);
   expect(await wirelessAdb?.readState()).toBeNull();
   expect(await wirelessAdb?.askRoot()).toBe('look');
   expect(await wirelessAdb?.verify(5556)).toBe('verify 5556');
   expect(await wirelessAdb?.open(5556)).toBe('open 5556');
   expect(await wirelessAdb?.close()).toBe('close');
-  expect(await wirelessAdb?.keepAfterRestart(5556)).toBe('keep 5556');
-  expect(await wirelessAdb?.forgetAfterRestart()).toBe('forget');
 });
 
 test('a widget is asked for by its kind', () => {

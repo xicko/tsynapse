@@ -109,6 +109,16 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     }
   }
 
+  fun keepUp(withRoot: Boolean) {
+    if (!withRoot) {
+      listOf(UPKEEP, UPKEEP_NOW).forEach(work::cancelUniqueWork)
+      return
+    }
+    repeat(UPKEEP, PeriodicWorkRequest.Builder(UpkeepWorker::class.java, 15, TimeUnit.MINUTES))
+    val now = OneTimeWorkRequest.Builder(UpkeepWorker::class.java).build()
+    work.enqueueUniqueWork(UPKEEP_NOW, ExistingWorkPolicy.KEEP, now)
+  }
+
   private fun askingTheHub(worker: Class<out ListenableWorker>) =
     PeriodicWorkRequest.Builder(worker, 15, TimeUnit.MINUTES).setConstraints(whenConnected)
 
@@ -139,6 +149,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     const val GROUP_NEWS = "group-news"
     const val MISSING_MINUTES = 10L
     const val ADB_PORT = "adb-port"
+    const val UPKEEP = "upkeep"
+    const val UPKEEP_NOW = "upkeep-now"
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"
     const val UPDATE = "update"

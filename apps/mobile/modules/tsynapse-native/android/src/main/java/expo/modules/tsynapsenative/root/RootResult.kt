@@ -1,4 +1,4 @@
-package expo.modules.tsynapsenative.wireless
+package expo.modules.tsynapsenative.root
 
 internal enum class RootResult(val value: String) {
   DONE("done"),
@@ -20,5 +20,12 @@ internal enum class RootResult(val value: String) {
 
   companion object {
     fun of(value: String?): RootResult = entries.find { it.value == value } ?: FAILED
+
+    fun of(answer: RootAnswer): RootResult = when (answer) {
+      RootAnswer.Refused -> REFUSED
+      RootAnswer.Silence -> NO_ANSWER
+      RootAnswer.Broken -> FAILED
+      is RootAnswer.Finished -> if (answer.code == 0) DONE else FAILED
+    }
   }
 }

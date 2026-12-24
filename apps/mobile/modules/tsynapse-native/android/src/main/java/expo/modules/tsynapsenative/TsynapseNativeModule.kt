@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.os.Build
-import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsResponse
@@ -87,7 +86,6 @@ class TsynapseNativeModule : Module() {
     Function("openAppInfo") { screens.openAppInfo() }
     Function("askForUnrestrictedBattery") { screens.askForUnrestrictedBattery() }
 
-    AsyncFunction("showOneTimeCodes") Coroutine { -> services.oneTimeCodes.showWithRoot() }
     Function("sendWaiting") { services.sendNow() }
 
     Function("openTailscale") { services.tailscale.open() }
@@ -101,8 +99,6 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("verifyAdbPort") Coroutine { port: Int -> services.wirelessAdb.verify(port).value }
     AsyncFunction("openAdbPort") Coroutine { port: Int -> services.wirelessAdb.open(port).value }
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
-    AsyncFunction("keepAdbPort") Coroutine { port: Int -> services.wirelessAdb.keepAfterRestart(port).value }
-    AsyncFunction("forgetAdbPort") Coroutine { -> services.wirelessAdb.forgetAfterRestart().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
 
     Function("canAddWidgets") { services.widgets.canBeAdded }
@@ -124,7 +120,7 @@ class TsynapseNativeModule : Module() {
     "notificationsAllowed" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
     "approvalsPassDoNotDisturb" to Channels.passesDoNotDisturb(context, Channels.APPROVALS),
     "mirrorAllowed" to MirrorListener.isAllowed(context),
-    "batteryUnrestricted" to isBatteryUnrestricted(),
+    "batteryUnrestricted" to services.worksWhileThePhoneSleeps,
     "tailscaleInstalled" to services.tailscale.isInstalled,
     "pushSetUp" to services.push.isSetUp,
     "lastMessageAt" to services.settings.lastMessageAt?.toDouble(),
@@ -134,10 +130,8 @@ class TsynapseNativeModule : Module() {
     "savesIntoFolders" to services.transfers.savesIntoFolders,
     "fetchesFiles" to services.settings.fetchesFiles,
     "packageName" to context.packageName,
+    "root" to services.phoneRoot.state(),
   )
-
-  private fun isBatteryUnrestricted(): Boolean =
-    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
 
   private fun askForNotifications(promise: Promise) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

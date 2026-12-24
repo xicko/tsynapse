@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.testing
 
 import android.content.Context
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
@@ -13,6 +14,10 @@ import expo.modules.tsynapsenative.storage.ServiceSettings
 
 internal val context: Context
   get() = ApplicationProvider.getApplicationContext()
+
+internal fun allowNoListener() {
+  Settings.Secure.putString(context.contentResolver, "enabled_notification_listeners", "")
+}
 
 internal class Fixture(limitMillis: Long = 2_000) : AutoCloseable {
   val hub = TestHub()

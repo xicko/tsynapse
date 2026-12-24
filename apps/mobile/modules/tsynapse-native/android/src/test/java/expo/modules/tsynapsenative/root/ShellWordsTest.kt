@@ -1,4 +1,4 @@
-package expo.modules.tsynapsenative.wireless
+package expo.modules.tsynapsenative.root
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

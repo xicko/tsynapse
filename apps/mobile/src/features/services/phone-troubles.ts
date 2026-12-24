@@ -1,12 +1,21 @@
-import type { ServiceState } from 'tsynapse-native';
+import type { RootStep, ServiceState } from 'tsynapse-native';
 
 import { clockTime } from '@/time/format-time';
 
-import { allowAccess, allowBattery, allowMessages, type Repair, sendWaiting } from './repairs';
+import {
+  allowAccess,
+  allowBattery,
+  allowMessages,
+  askRootAgain,
+  goOnWithoutRoot,
+  type Repair,
+  sendWaiting,
+} from './repairs';
 
 const longWait = 15 * 60_000;
 
-export type PhoneTroubleKind = 'access' | 'waiting' | 'messages' | 'battery';
+export type PhoneTroubleKind =
+  'access' | 'waiting' | 'messages' | 'root-refused' | 'root-gone' | 'battery';
 
 export type Trouble = {
   readonly kind: PhoneTroubleKind;
@@ -16,10 +25,29 @@ export type Trouble = {
   readonly repair: Repair;
 };
 
+const rootTroubles: Partial<Record<NonNullable<ServiceState['root']>['use'], Trouble>> = {
+  refused: {
+    kind: 'root-refused',
+    title: 'Root is no longer allowed for tsynapse',
+    reason: 'Everything works the way without root until you allow it again.',
+    action: 'Ask for root again',
+    repair: askRootAgain,
+  },
+  gone: {
+    kind: 'root-gone',
+    title: 'This phone has no root any more',
+    reason: 'tsynapse works the way without it now.',
+    action: 'Go on without root',
+    repair: goOnWithoutRoot,
+  },
+};
+
 export function troublesOf(state: ServiceState, now: number): readonly Trouble[] {
   const { waitingNotifications: waiting, waitingSince } = state;
+  const wasTakenAway = (step: RootStep) =>
+    state.root?.use === 'on' && state.root.leftAlone.includes(step);
   const troubles: Trouble[] = [];
-  if (!state.mirrorAllowed) {
+  if (!state.mirrorAllowed && !wasTakenAway('access')) {
     troubles.push({
       kind: 'access',
       title: 'This phone does not send its notifications',
@@ -37,7 +65,7 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       repair: sendWaiting,
     });
   }
-  if (!state.notificationsAllowed) {
+  if (!state.notificationsAllowed && !wasTakenAway('messages')) {
     troubles.push({
       kind: 'messages',
       title: 'Messages cannot appear on this phone',
@@ -46,7 +74,9 @@ export function troublesOf(state: ServiceState, now: number): readonly Trouble[]
       repair: allowMessages,
     });
   }
-  if (!state.batteryUnrestricted) {
+  const rootTrouble = state.root ? rootTroubles[state.root.use] : undefined;
+  if (rootTrouble) troubles.push(rootTrouble);
+  if (!state.batteryUnrestricted && !wasTakenAway('battery')) {
     troubles.push({
       kind: 'battery',
       title: 'Android may stop tsynapse in the background',

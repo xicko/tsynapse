@@ -75,7 +75,13 @@ function Watched({ services }: { readonly services: BackgroundServices }) {
         <TroubleCard
           trouble={first}
           more={shown.length - 1}
-          onRepair={() => runRepair(first.repair, services, refresh)}
+          onRepair={() =>
+            runRepair(first.repair, {
+              services,
+              root: state?.root ?? null,
+              onChanged: refresh,
+            })
+          }
           onHide={() => hide(first.kind)}
         />
       ) : null}

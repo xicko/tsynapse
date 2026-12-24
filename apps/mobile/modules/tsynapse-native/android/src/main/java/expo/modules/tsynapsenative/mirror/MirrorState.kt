@@ -24,7 +24,6 @@ internal class MirrorState(
       )
     },
     "oneTimeCodesHidden" to codes.areHidden,
-    "rootCanShowCodes" to codes.rootCanHelp,
   )
 }
 

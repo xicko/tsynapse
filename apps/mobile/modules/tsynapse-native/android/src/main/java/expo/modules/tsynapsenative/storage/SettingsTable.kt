@@ -38,6 +38,13 @@ internal object SettingName {
   const val UPDATE_FAILED = "update-failed"
   const val UPDATE_ASKED = "update-asked"
   const val UPDATE_PRESSED = "update-pressed"
+  const val ROOT_USE = "root-use"
+  const val ROOT_CODES = "root-codes"
+  const val ROOT_DATA_RULE = "root-data-rule"
+  const val ROOT_SETUP = "root-setup"
+  const val ROOT_LOG = "root-log"
+  const val ADB_WANTED = "adb-wanted"
+  const val ADB_MODULE = "adb-module"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

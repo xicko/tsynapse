@@ -1,4 +1,4 @@
-package expo.modules.tsynapsenative.wireless
+package expo.modules.tsynapsenative.root
 
 internal fun shellCommand(words: List<String>): String = words.joinToString(" ", transform = ::quote)
 

@@ -9,6 +9,7 @@ import { ConnectionSection } from './connection-section';
 import { IphoneMessages } from './iphone-messages';
 import { PermissionSections } from './permission-sections';
 import { useServiceState } from './service-state';
+import { RootSection } from './root/root-section';
 import { TailscaleSection } from './tailscale-section';
 import { TransfersSection } from './transfers-section';
 import { WidgetsSection } from './widgets-section';
@@ -20,6 +21,9 @@ function Services({ services }: { readonly services: BackgroundServices }) {
     return (
       <ScrollView bg="$background">
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
+          {tsynapseNative.root && state.root ? (
+            <RootSection phoneRoot={tsynapseNative.root} root={state.root} onChanged={refresh} />
+          ) : null}
           <PermissionSections services={services} state={state} onChanged={refresh} />
           <ConnectionSection services={services} state={state} onChanged={refresh} />
           <TransfersSection services={services} state={state} onChanged={refresh} />
@@ -28,7 +32,7 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           ) : null}
           {tsynapseNative.widgets ? <WidgetsSection widgets={tsynapseNative.widgets} /> : null}
           {tsynapseNative.wirelessAdb ? (
-            <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} />
+            <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} root={state.root} />
           ) : null}
         </PageColumn>
       </ScrollView>

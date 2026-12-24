@@ -8,7 +8,8 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { lastTab } from '@/navigation/last-tab';
 
 import { useServiceState } from '../service-state';
-import { finishSetup, firstSteps, isSetUp } from './first-steps';
+import { finishSetup, firstSteps, isSetUp, mayUseRoot } from './first-steps';
+import { RootCard } from './root-card';
 import { StepCard } from './step-card';
 
 function Leave() {
@@ -27,6 +28,8 @@ function Steps({ services, state, onChanged }: StepsProps) {
   const [wasSetUp] = useState(() => isSetUp(state));
   if (wasSetUp) return <Leave />;
   const next = firstSteps.find(({ isDone }) => !isDone(state));
+  const offersRoot = mayUseRoot(state);
+  const isDone = !next && !offersRoot;
   const goOn = () => {
     finishSetup();
     router.replace(`/${lastTab()}`);
@@ -38,18 +41,22 @@ function Steps({ services, state, onChanged }: StepsProps) {
           This phone is connected. Android asks for each of these once, and you can change them
           later in Settings, Background Services.
         </Text>
+        {tsynapseNative.root && state.root ? (
+          <RootCard phoneRoot={tsynapseNative.root} root={state.root} />
+        ) : null}
         {firstSteps.map((step) => (
           <StepCard
             key={step.title}
             step={step}
             services={services}
             done={step.isDone(state)}
-            next={step === next}
+            root={state.root}
+            next={step === next && !offersRoot}
             onChanged={onChanged}
           />
         ))}
-        <Button look={next ? 'ghost' : 'primary'} onPress={goOn}>
-          {next ? 'Not now' : 'Start'}
+        <Button look={isDone ? 'primary' : 'ghost'} onPress={goOn}>
+          {isDone ? 'Start' : 'Not now'}
         </Button>
       </PageColumn>
     </ScrollView>

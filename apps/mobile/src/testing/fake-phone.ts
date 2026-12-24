@@ -1,8 +1,8 @@
 import type {
   AppUpdateState,
-  CodesResult,
   OpenedMessage,
   RootResult,
+  RootState,
   ServiceState,
   DirectTarget,
   SharedContent,
@@ -28,8 +28,8 @@ const settled: ServiceState = {
   waitingSince: null,
   leftOut: [],
   oneTimeCodesHidden: false,
-  rootCanShowCodes: false,
   packageName: 'com.example.tsynapse',
+  root: null,
 };
 
 export const rooted: WirelessAdbState = {
@@ -37,6 +37,23 @@ export const rooted: WirelessAdbState = {
   access: 'closed',
   afterRestart: 'unknown',
   otherModule: false,
+  keptOpen: false,
+};
+
+export const rootIs = (use: RootState['use'], change: Partial<RootState> = {}): RootState => ({
+  use,
+  sendsCodes: true,
+  leftAlone: [],
+  failed: [],
+  done: [],
+  ...change,
+});
+
+const setUpWithRoot: Partial<ServiceState> = {
+  notificationsAllowed: true,
+  mirrorAllowed: true,
+  batteryUnrestricted: true,
+  oneTimeCodesHidden: false,
 };
 
 const upToDate: AppUpdateState = {
@@ -67,7 +84,7 @@ export const phone = {
   root: (): Promise<RootResult> => Promise.resolve('done'),
   rootFinds: magiskAlone,
   rootCalls: [] as string[],
-  codes: (): Promise<CodesResult> => Promise.resolve('done'),
+  rootSetsUp: true,
   launcherAddsWidgets: true,
   takesWidget: true,
   tailnet: 'ok' as TailnetState,
@@ -94,7 +111,7 @@ export function resetPhone() {
   phone.root = () => Promise.resolve('done');
   phone.rootFinds = magiskAlone;
   phone.rootCalls = [];
-  phone.codes = () => Promise.resolve('done');
+  phone.rootSetsUp = true;
   phone.launcherAddsWidgets = true;
   phone.takesWidget = true;
   phone.tailnet = 'ok';
@@ -123,6 +140,13 @@ function change(next: Partial<ServiceState>) {
 function open(name: string): boolean {
   phone.calls.push(name);
   return phone.hasSettingsScreens;
+}
+
+async function throughRoot(call: string, next: Partial<ServiceState> = {}): Promise<RootResult> {
+  phone.rootCalls.push(call);
+  const result = await phone.root();
+  if (result === 'done') change(next);
+  return result;
 }
 
 async function asRoot(call: string, next: Partial<WirelessAdbState> = {}): Promise<RootResult> {
@@ -171,12 +195,6 @@ export const tsynapseNative: TsynapseNative = {
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),
     sendWaiting: () => phone.calls.push('send'),
-    showOneTimeCodes: async () => {
-      phone.rootCalls.push('show codes');
-      const result = await phone.codes();
-      if (result === 'done') change({ oneTimeCodesHidden: false });
-      return result;
-    },
   },
   tailscale: {
     readState: () => phone.tailnet,
@@ -210,14 +228,30 @@ export const tsynapseNative: TsynapseNative = {
       phone.pageOnScreen = path;
     },
   },
+  root: {
+    turnOn: () => throughRoot('turn on', { ...setUpWithRoot, root: rootIs('on') }),
+    turnOff: async () => {
+      const result = await throughRoot('turn off');
+      change({ root: rootIs('off') });
+      return result;
+    },
+    sendCodes: (sendsCodes) =>
+      throughRoot(`codes ${sendsCodes ? 'on' : 'off'}`, {
+        oneTimeCodesHidden: !sendsCodes,
+        root: rootIs('on', { sendsCodes }),
+      }),
+    setUp: (step) => {
+      phone.rootCalls.push(`set up ${step}`);
+      if (phone.rootSetsUp) change(setUpWithRoot);
+      return Promise.resolve(phone.rootSetsUp);
+    },
+  },
   wirelessAdb: {
     readState: () => Promise.resolve(phone.wirelessAdb),
     askRoot: () => asRoot('look'),
     verify: (port) => asRoot(`verify ${port}`),
-    open: (port) => asRoot(`open ${port}`, { access: 'tailnet' }),
-    close: () => asRoot('close', { access: 'closed' }),
-    keepAfterRestart: (port) => asRoot(`keep ${port}`, { afterRestart: 'on' }),
-    forgetAfterRestart: () => asRoot('forget', { afterRestart: 'off' }),
+    open: (port) => asRoot(`open ${port}`, { access: 'tailnet', keptOpen: true }),
+    close: () => asRoot('close', { access: 'closed', keptOpen: false }),
     openDeveloperOptions: () => open('developer options'),
   },
   widgets: {
