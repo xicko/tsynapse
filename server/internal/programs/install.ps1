@@ -48,5 +48,35 @@ function Install-Node {
   }
 }
 
+function Find-Edge {
+  foreach ($folder in ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
+    if (-not $folder) { continue }
+    $edge = Join-Path $folder 'Microsoft\Edge\Application\msedge.exe'
+    if (Test-Path $edge) { return $edge }
+  }
+  throw 'Microsoft Edge is not on this computer'
+}
+
+function Add-StartMenuEntry {
+  $edge = Find-Edge
+  $icon = Join-Path $env:LOCALAPPDATA 'Programs\tsynapse\tsynapse.ico'
+  $web = New-Object Net.WebClient
+  $web.Proxy = $null
+  $web.DownloadFile("$hub_url/favicon.ico", $icon)
+  $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+  $entry = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'tsynapse.lnk'))
+  $entry.TargetPath = $edge
+  $entry.Arguments = "--app=$hub_url"
+  $entry.IconLocation = $icon
+  $entry.Description = 'tsynapse'
+  $entry.Save()
+}
+
 $options = @($args | ForEach-Object { $_ -join ',' })
 Install-Node -Options $options
+try {
+  Add-StartMenuEntry
+  Write-Host 'tsynapse: runs in the background. Open tsynapse in the Start menu to use it here'
+} catch {
+  Write-Host "tsynapse: runs in the background. Open $hub_url in a browser to use it here"
+}

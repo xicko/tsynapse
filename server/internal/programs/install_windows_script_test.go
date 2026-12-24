@@ -5,6 +5,9 @@ package programs
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -86,6 +89,73 @@ func TestTheWindowsScriptPassesTheOptionsOn(t *testing.T) {
 				t.Fatalf("ran %q, want %q", got, all)
 			}
 			machine.wantClean(t)
+		})
+	}
+}
+
+const shortcutsWorkHere = `
+function New-Object {
+  param([Parameter(Position = 0)] [string] $TypeName, [string] $ComObject)
+  if (-not $ComObject) { return Microsoft.PowerShell.Utility\New-Object $TypeName }
+  $made = [pscustomobject]@{ Path = ''; TargetPath = ''; Arguments = ''; IconLocation = ''; Description = '' }
+  $made | Add-Member -MemberType ScriptMethod -Name CreateShortcut -Value { param($path) $this.Path = $path; $this }
+  $made | Add-Member -MemberType ScriptMethod -Name Save -Value {
+    Set-Content -Path $this.Path -Value "$($this.TargetPath) $($this.Arguments) $($this.IconLocation)"
+  }
+  $made
+}
+`
+
+func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
+	t.Parallel()
+	hub, _ := hubWith(t, everyProgram())
+	address, err := url.Parse(hub.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	withPicture := http.NewServeMux()
+	withPicture.Handle("/", httputil.NewSingleHostReverseProxy(address))
+	withPicture.HandleFunc("GET /favicon.ico", func(response http.ResponseWriter, _ *http.Request) {
+		_, _ = response.Write([]byte("a picture"))
+	})
+	server := httptest.NewServer(withPicture)
+	t.Cleanup(server.Close)
+	script := strings.ReplaceAll(download(t, hub, "/install.ps1"), hub.URL, server.URL)
+	for name, hasEdge := range map[string]bool{"with Edge": true, "without Edge": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			machine := newWindowsComputer(t)
+			folder := t.TempDir()
+			edge := filepath.Join(folder, "Microsoft", "Edge", "Application", "msedge.exe")
+			menu := filepath.Join(folder, "Microsoft", "Windows", "Start Menu", "Programs")
+			programs := filepath.Join(folder, "Programs", "tsynapse")
+			for _, needed := range []string{filepath.Dir(edge), menu, programs} {
+				if err := os.MkdirAll(needed, 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if hasEdge {
+				write(t, edge, nil, 0o700)
+			}
+			output, err := machine.install(t, shortcutsWorkHere+script, "", "ProgramFiles="+folder, "LOCALAPPDATA="+folder, "APPDATA="+folder)
+			if err != nil {
+				t.Fatalf("%v: %s", err, output)
+			}
+			entry, missing := os.ReadFile(filepath.Join(menu, "tsynapse.lnk"))
+			if !hasEdge {
+				if missing == nil || !strings.Contains(output, "Open "+server.URL+" in a browser") {
+					t.Fatalf("made %q and said %s", entry, output)
+				}
+				return
+			}
+			picture := filepath.Join(programs, "tsynapse.ico")
+			want := edge + " --app=" + server.URL + " " + picture
+			if missing != nil || strings.TrimSpace(string(entry)) != want || !strings.Contains(output, "in the Start menu") {
+				t.Fatalf("the entry is %q, %v, want %q: %s", entry, missing, want, output)
+			}
+			if content, err := os.ReadFile(picture); err != nil || string(content) != "a picture" {
+				t.Fatalf("the picture is %q, %v", content, err)
+			}
 		})
 	}
 }

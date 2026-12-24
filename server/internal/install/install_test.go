@@ -383,6 +383,31 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 	}
 }
 
+func TestUninstallingTakesTheHubOutOfTheStartMenu(t *testing.T) {
+	laptop := newMachine(t, "windows")
+	laptop.mustInstall(t, ourHub)
+	menu := filepath.Join(laptop.configs, "Microsoft", "Windows", "Start Menu", "Programs")
+	made := []string{filepath.Join(menu, "tsynapse.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
+	kept := filepath.Join(menu, "another.lnk")
+	if err := os.MkdirAll(menu, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range append(made, kept) {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	laptop.mustUninstall(t)
+	for _, path := range made {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("%s is still there: %v", path, err)
+		}
+	}
+	if _, err := os.Stat(kept); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestUninstallingRemovesWhatTheNodeWroteUntilItStopped(t *testing.T) {
 	laptop := newMachine(t, "linux")
 	laptop.mustInstall(t, ourHub)

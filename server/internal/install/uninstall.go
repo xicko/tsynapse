@@ -56,12 +56,22 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, discardUnfini
 
 func (c Computer) removeProgram() error {
 	var problems []error
-	for _, path := range append(c.Place().Leftovers(), c.program()) {
+	for _, path := range slices.Concat(c.startMenuEntry(), c.Place().Leftovers(), []string{c.program()}) {
 		if _, err := os.Lstat(path); err == nil {
 			problems = append(problems, c.discard(path))
 		}
 	}
 	return errors.Join(problems...)
+}
+
+func (c Computer) startMenuEntry() []string {
+	if c.system != "windows" {
+		return nil
+	}
+	return []string{
+		filepath.Join(c.configs, "Microsoft", "Windows", "Start Menu", "Programs", "tsynapse.lnk"),
+		filepath.Join(c.programs, "tsynapse.ico"),
+	}
 }
 
 func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error {
