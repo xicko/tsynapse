@@ -55,6 +55,16 @@ pnpm verify           # everything the workflows run, the gate before a merge
 - **Errors carry context** and are handled once. Never log and return the same error.
 - **Never log** a PIN, password, token, notification body, shell input or agent prompt.
 
+## Convenience
+
+**A feature works without setup.** Addresses, ports, hubs, network cards, programs, folders and devices are found by the app, the node or the hub, never asked for first. This holds for every new feature:
+
+- **Find it, then offer it.** Look at what is already known: Tailscale, the node, ADB, the network beside a device, and what was used before. Ask only for what cannot be found.
+- **The found value is used right away** and says where it comes from. A value typed by hand always wins and can be taken back.
+- **It repairs itself.** When an address, a port or a network changes, it is found again without a press.
+- **The default is the useful choice.** A switch exists for what costs money, battery or privacy, or reaches further into a device.
+- **Convenience never weakens** a check in [docs/security.md](docs/security.md).
+
 ## Server
 
 - **REST is the source of truth.** Every route lives under `/api/v1`, is registered with Huma and appears in the OpenAPI document. A breaking change gets a new version, never an edit to v1.
