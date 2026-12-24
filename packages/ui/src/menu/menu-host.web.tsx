@@ -108,7 +108,7 @@ function useClosesWithTheWindow(): void {
   }, []);
 }
 
-function Menu({ items, x, y, leave }: OpenedMenu) {
+function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
   const box = useRef<HTMLElement>(null);
   const [place, setPlace] = useState({ left: x, top: y });
   useClosesWithTheWindow();
@@ -119,11 +119,11 @@ function Menu({ items, x, y, leave }: OpenedMenu) {
     const lowest = window.innerHeight - height - edge;
     setPlace({
       left: Math.max(edge, Math.min(x, window.innerWidth - width - edge)),
-      top: Math.max(edge, y > lowest ? Math.min(y - height, lowest) : y),
+      top: Math.max(edge, above || y > lowest ? Math.min(y - height, lowest) : y),
     });
     entriesOf(box.current)[0]?.focus({ preventScroll: true });
     return leave;
-  }, [x, y, leave]);
+  }, [x, y, leave, above]);
 
   return (
     <View

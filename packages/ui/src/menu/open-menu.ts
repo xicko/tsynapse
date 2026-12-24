@@ -14,6 +14,7 @@ export type OpenedMenu = {
   readonly items: readonly MenuItem[];
   readonly x: number;
   readonly y: number;
+  readonly above?: boolean;
   readonly leave: () => void;
 };
 
