@@ -680,6 +680,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/power': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves */
+    readonly post: operations['change-device-power'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/push-tests': {
     readonly parameters: {
       readonly query?: never;
@@ -1887,6 +1904,14 @@ export interface components {
       readonly title: string;
       readonly urgent?: boolean;
     };
+    readonly ChangePowerInputBody: {
+      /** @enum {string} */
+      readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
+      /** @description Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart */
+      readonly force?: boolean;
+      /** @description Needed for the computer that the hub runs on, because nothing answers after that */
+      readonly includingHub?: boolean;
+    };
     readonly ChangeSessionInputBody: {
       /** @description Keep the session and its output, however old they get */
       readonly kept?: boolean;
@@ -1986,6 +2011,8 @@ export interface components {
       /** @description The ADB port that was found automatically. It is used unless config.adbPort is set */
       readonly foundAdbPort?: components['schemas']['FoundADBPort'];
       readonly hostname: string;
+      /** @description True for the computer that the hub runs on */
+      readonly hostsHub?: boolean;
       /** @description Tailscale's stable node id */
       readonly id: string;
       /** @description The device left the tailnet, because its Tailscale key expired */
@@ -2003,6 +2030,10 @@ export interface components {
       readonly online: boolean;
       readonly os: string;
       readonly ownerLogin?: string;
+      /** @description What can be done with its power. Only while its node is connected and offers it */
+      readonly power?: components['schemas']['Power'];
+      /** @description The last request to sleep, shut down or restart, until it is back or for fifteen minutes */
+      readonly powerChange?: components['schemas']['PowerChange'];
       readonly tags: readonly string[];
     };
     readonly DeviceApp: {
@@ -2533,6 +2564,12 @@ export interface components {
       /** @enum {string} */
       readonly outcome: 'stored' | 'duplicate' | 'blocked';
     };
+    readonly MissingPower: {
+      /** @enum {string} */
+      readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
+      /** @description Why this computer cannot do it */
+      readonly reason: string;
+    };
     readonly NetworkCard: {
       /** Format: date-time */
       readonly lastSeenAt: string;
@@ -2551,7 +2588,15 @@ export interface components {
       readonly arch: string;
       /** @description What the hub uses this node for */
       readonly capabilities: readonly (
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications' | 'backup'
+        | 'battery'
+        | 'wake'
+        | 'power'
+        | 'adb'
+        | 'terminal'
+        | 'agent'
+        | 'files'
+        | 'notifications'
+        | 'backup'
       )[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -2777,6 +2822,33 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly Power: {
+      readonly actions: readonly ('sleep' | 'shut-down' | 'restart' | 'lock')[];
+      /** @description True when it can close programs that refuse to end */
+      readonly forces: boolean;
+      readonly missing: readonly components['schemas']['MissingPower'][];
+      /**
+       * @description Whether wake-on-LAN could bring it back: likely when another computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings
+       * @enum {string}
+       */
+      readonly wakeUp: 'likely' | 'unsure' | 'no-card' | 'no-node' | 'turned-off';
+    };
+    readonly PowerChange: {
+      /** @enum {string} */
+      readonly action: 'sleep' | 'shut-down' | 'restart';
+      /** @description True when a program or a person there stopped it, so that force may help */
+      readonly blocked?: boolean;
+      readonly forced: boolean;
+      /** @description What the computer said when it failed */
+      readonly reason?: string;
+      /** Format: date-time */
+      readonly startedAt: string;
+      /**
+       * @description leaving until the computer has left, gone until it is back, stayed when it is still there after a minute, failed when it said that it cannot
+       * @enum {string}
+       */
+      readonly state: 'leaving' | 'gone' | 'stayed' | 'failed';
+    };
     readonly Problem: {
       /** @description What to do about it */
       readonly action: string;
@@ -2994,7 +3066,15 @@ export interface components {
     readonly UnavailableCapability: {
       /** @enum {string} */
       readonly capability:
-        'battery' | 'wake' | 'adb' | 'terminal' | 'agent' | 'files' | 'notifications' | 'backup';
+        | 'battery'
+        | 'wake'
+        | 'power'
+        | 'adb'
+        | 'terminal'
+        | 'agent'
+        | 'files'
+        | 'notifications'
+        | 'backup';
       /** @description What the node said about it */
       readonly reason: string;
     };
@@ -3169,6 +3249,7 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
+export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -3215,6 +3296,7 @@ export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
 export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
+export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
@@ -3241,6 +3323,8 @@ export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
+export type Power = components['schemas']['Power'];
+export type PowerChange = components['schemas']['PowerChange'];
 export type Problem = components['schemas']['Problem'];
 export type ProblemKind = components['schemas']['ProblemKind'];
 export type ProblemList = components['schemas']['ProblemList'];
@@ -4665,6 +4749,39 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['MirrorBatchResult'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-device-power': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangePowerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

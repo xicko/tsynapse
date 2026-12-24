@@ -25,9 +25,10 @@ type changes struct {
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	var neighbours sync.WaitGroup
-	defer neighbours.Wait()
-	neighbours.Go(func() { s.followNeighbours(ctx) })
+	var watching sync.WaitGroup
+	defer watching.Wait()
+	watching.Go(func() { s.followNeighbours(ctx) })
+	watching.Go(func() { s.followPower(ctx) })
 	problem, wasOutdated := "", false
 	for ctx.Err() == nil {
 		problem = s.logProblem(ctx, problem, s.sync(ctx))
@@ -96,6 +97,7 @@ func (s *Service) keep(ctx context.Context, observed []store.Device) error {
 	for _, device := range found.updated {
 		s.publishUpdate(device.ID)
 	}
+	s.noteReturns(observed)
 	return nil
 }
 

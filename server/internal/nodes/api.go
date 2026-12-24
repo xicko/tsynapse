@@ -28,7 +28,7 @@ type Node struct {
 	Version        string                  `json:"version"`
 	OS             string                  `json:"os"`
 	Arch           string                  `json:"arch"`
-	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,adb,terminal,agent,files,notifications,backup" doc:"What the hub uses this node for"`
+	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,power,adb,terminal,agent,files,notifications,backup" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
 	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`

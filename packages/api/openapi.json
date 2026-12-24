@@ -951,6 +951,32 @@
         ],
         "type": "object"
       },
+      "ChangePowerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "sleep",
+              "shut-down",
+              "restart",
+              "lock"
+            ],
+            "type": "string"
+          },
+          "force": {
+            "description": "Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart",
+            "type": "boolean"
+          },
+          "includingHub": {
+            "description": "Needed for the computer that the hub runs on, because nothing answers after that",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
       "ChangeSessionInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1222,6 +1248,10 @@
           "hostname": {
             "type": "string"
           },
+          "hostsHub": {
+            "description": "True for the computer that the hub runs on",
+            "type": "boolean"
+          },
           "id": {
             "description": "Tailscale's stable node id",
             "type": "string"
@@ -1261,6 +1291,14 @@
           },
           "ownerLogin": {
             "type": "string"
+          },
+          "power": {
+            "$ref": "#/components/schemas/Power",
+            "description": "What can be done with its power. Only while its node is connected and offers it"
+          },
+          "powerChange": {
+            "$ref": "#/components/schemas/PowerChange",
+            "description": "The last request to sleep, shut down or restart, until it is back or for fifteen minutes"
           },
           "tags": {
             "items": {
@@ -2540,6 +2578,29 @@
         ],
         "type": "object"
       },
+      "MissingPower": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "sleep",
+              "shut-down",
+              "restart",
+              "lock"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why this computer cannot do it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
       "NetworkCard": {
         "additionalProperties": false,
         "properties": {
@@ -2591,6 +2652,7 @@
               "enum": [
                 "battery",
                 "wake",
+                "power",
                 "adb",
                 "terminal",
                 "agent",
@@ -3305,6 +3367,96 @@
         ],
         "type": "object"
       },
+      "Power": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "sleep",
+                "shut-down",
+                "restart",
+                "lock"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "forces": {
+            "description": "True when it can close programs that refuse to end",
+            "type": "boolean"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingPower"
+            },
+            "type": "array"
+          },
+          "wakeUp": {
+            "description": "Whether wake-on-LAN could bring it back: likely when another computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings",
+            "enum": [
+              "likely",
+              "unsure",
+              "no-card",
+              "no-node",
+              "turned-off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actions",
+          "missing",
+          "forces",
+          "wakeUp"
+        ],
+        "type": "object"
+      },
+      "PowerChange": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "sleep",
+              "shut-down",
+              "restart"
+            ],
+            "type": "string"
+          },
+          "blocked": {
+            "description": "True when a program or a person there stopped it, so that force may help",
+            "type": "boolean"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "What the computer said when it failed",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "leaving until the computer has left, gone until it is back, stayed when it is still there after a minute, failed when it said that it cannot",
+            "enum": [
+              "leaving",
+              "gone",
+              "stayed",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "forced",
+          "startedAt",
+          "state"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "additionalProperties": false,
         "properties": {
@@ -3930,6 +4082,7 @@
             "enum": [
               "battery",
               "wake",
+              "power",
               "adb",
               "terminal",
               "agent",
@@ -6353,6 +6506,51 @@
         "summary": "Mirror up to 100 notifications from the calling device",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/devices/{deviceId}/power": {
+      "post": {
+        "operationId": "change-device-power",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePowerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves",
+        "tags": [
+          "devices"
         ]
       }
     },

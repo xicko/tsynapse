@@ -17,6 +17,7 @@ var (
 		nodelink.CapabilityBattery,
 		nodelink.CapabilityFiles,
 		nodelink.CapabilityNotifications,
+		nodelink.CapabilityPower,
 		nodelink.CapabilityWake,
 	}
 	knownCapabilities = []nodelink.Capability{
@@ -26,6 +27,7 @@ var (
 		nodelink.CapabilityBattery,
 		nodelink.CapabilityFiles,
 		nodelink.CapabilityNotifications,
+		nodelink.CapabilityPower,
 		nodelink.CapabilityTerminal,
 		nodelink.CapabilityWake,
 	}

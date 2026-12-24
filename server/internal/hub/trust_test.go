@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -203,7 +204,7 @@ func (n tailnet) link(t *testing.T, caller identity.Caller, executor node.Execut
 	t.Fatalf("%s never linked", caller.DeviceName)
 }
 
-func startNode(t *testing.T, handler http.Handler, executor node.Executor) {
+func startNode(t *testing.T, handler http.Handler, executor node.Executor) (stop func()) {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -215,12 +216,14 @@ func startNode(t *testing.T, handler http.Handler, executor node.Executor) {
 	ctx, unlink := context.WithCancel(t.Context())
 	finished := make(chan error, 1)
 	go func() { finished <- linked.Run(ctx) }()
-	t.Cleanup(func() {
+	stop = sync.OnceFunc(func() {
 		unlink()
 		if err := <-finished; err != nil {
 			t.Error(err)
 		}
 	})
+	t.Cleanup(stop)
+	return stop
 }
 
 func (n tailnet) lists(t *testing.T, caller identity.Caller) bool {

@@ -24,6 +24,10 @@ type Service struct {
 	wakeStarted  chan struct{}
 	networks     nodeNetworks
 
+	power         powerChanges
+	powerInterval time.Duration
+	powerStarted  chan struct{}
+
 	answers        func(ctx context.Context, address netip.AddrPort) bool
 	portsCheckedAt time.Time
 	knownHubID     atomic.Pointer[string]
@@ -36,13 +40,15 @@ type Service struct {
 
 func New(dependencies core.Dependencies) *Service {
 	return &Service{
-		dependencies: dependencies,
-		queries:      store.New(dependencies.Database),
-		interval:     syncInterval,
-		wakeInterval: wakeCheckInterval,
-		wakeStarted:  make(chan struct{}, 1),
-		answers:      answersOnPort,
-		startedAt:    dependencies.Now(),
+		dependencies:  dependencies,
+		queries:       store.New(dependencies.Database),
+		interval:      syncInterval,
+		wakeInterval:  wakeCheckInterval,
+		wakeStarted:   make(chan struct{}, 1),
+		powerInterval: powerCheckInterval,
+		powerStarted:  make(chan struct{}, 1),
+		answers:       answersOnPort,
+		startedAt:     dependencies.Now(),
 	}
 }
 
@@ -51,7 +57,13 @@ func (s *Service) Find(ctx context.Context, deviceID string) (core.Device, error
 	if err != nil {
 		return core.Device{}, err
 	}
-	return toCoreDevice(row), nil
+	return s.toCore(row), nil
+}
+
+func (s *Service) toCore(row store.GetDeviceRow) core.Device {
+	device := toCoreDevice(row)
+	device.Online = device.Online && !s.power.isGone(device.ID)
+	return device
 }
 
 func (s *Service) List(ctx context.Context) ([]core.Device, error) {
@@ -61,7 +73,7 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 	}
 	devices := make([]core.Device, 0, len(rows))
 	for _, row := range rows {
-		device := toCoreDevice(store.GetDeviceRow(row))
+		device := s.toCore(store.GetDeviceRow(row))
 		device.HeardAt = s.heard.from(device.ID)
 		devices = append(devices, device)
 	}
@@ -85,6 +97,8 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodBatteryReport: s.batteryHandler(nodeID),
 		nodelink.MethodWakeCards:     s.cardsHandler(nodeID),
+		nodelink.MethodPowerOffer:    s.offerHandler(nodeID),
+		nodelink.MethodPowerFailed:   s.failureHandler(nodeID),
 	}
 }
 

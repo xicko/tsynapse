@@ -51,6 +51,9 @@ type Device struct {
 	Facts        *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
 	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
 	LastWake     *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
+	HostsHub     bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on"`
+	Power        *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it"`
+	PowerChange  *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 }
 
@@ -112,6 +115,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
 	huma.Register(api, core.Operation("report-facts", http.MethodPut, "/devices/{deviceId}/facts", tag, "Report what the calling device is", http.StatusNoContent), s.putFacts)
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
+	huma.Register(api, core.Operation("change-device-power", http.MethodPost, "/devices/{deviceId}/power", tag, "Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves", http.StatusAccepted), s.postPower)
 }
 
 func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], error) {
@@ -145,10 +149,14 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	for _, card := range found {
 		cards[card.DeviceID] = append(cards[card.DeviceID], card)
 	}
+	wakes, err := s.wakes(ctx)
+	if err != nil {
+		return nil, err
+	}
 	caller, _ := identity.FromContext(ctx)
 	body := DeviceList{Items: make([]Device, 0, len(rows))}
 	for _, row := range rows {
-		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller))
+		body.Items = append(body.Items, s.toDevice(store.GetDeviceRow(row), cards[row.Device.ID], caller, wakes))
 		if body.SyncedAt == nil || row.Device.SyncedAt.After(*body.SyncedAt) {
 			body.SyncedAt = &row.Device.SyncedAt
 		}
@@ -166,8 +174,12 @@ func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output
 	if err != nil {
 		return nil, err
 	}
+	wakes, err := s.wakes(ctx)
+	if err != nil {
+		return nil, err
+	}
 	caller, _ := identity.FromContext(ctx)
-	return &core.Output[Device]{Body: s.toDevice(row, cards, caller)}, nil
+	return &core.Output[Device]{Body: s.toDevice(row, cards, caller, wakes)}, nil
 }
 
 func (s *Service) updateConfig(ctx context.Context, input *UpdateDeviceConfigInput) (*core.Output[DeviceConfig], error) {
@@ -220,7 +232,7 @@ func toProblem(err error) error {
 	}
 }
 
-func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller) Device {
+func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, caller identity.Caller, wakes bool) Device {
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
@@ -230,7 +242,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, cal
 		OwnerLogin:   row.Device.OwnerLogin,
 		Addresses:    make([]string, 0, len(row.Device.Addresses)),
 		Tags:         row.Device.Tags,
-		Online:       row.Device.Online,
+		Online:       row.Device.Online && !s.power.isGone(row.Device.ID),
 		Current:      row.Device.ID == caller.DeviceID,
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,
@@ -239,6 +251,9 @@ func (s *Service) toDevice(row store.GetDeviceRow, cards []store.DeviceCard, cal
 		Facts:        toFacts(row),
 		FoundADBPort: toFoundADBPort(row),
 		LastWake:     toWake(row, s.dependencies.Now()),
+		HostsHub:     s.hostsHub(row.Device.ID),
+		Power:        s.toPower(row, cards, wakes),
+		PowerChange:  s.toPowerChange(row.Device.ID),
 		NetworkCards: toCards(cards),
 	}
 	for _, address := range row.Device.Addresses {

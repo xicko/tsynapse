@@ -53,22 +53,23 @@ func (s *Service) followWakes(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	arrived := slices.ContainsFunc(open, func(attempt store.DeviceWake) bool { return isOnline(observed, attempt.DeviceID) })
+	s.noteReturns(observed)
+	arrived := slices.ContainsFunc(open, func(attempt store.DeviceWake) bool { return s.isAwake(observed, attempt.DeviceID) })
 	if arrived {
 		if err := s.keep(ctx, observed); err != nil {
 			return err
 		}
 	}
 	for _, attempt := range open {
-		if err := s.followWake(ctx, attempt, isOnline(observed, attempt.DeviceID)); err != nil {
+		if err := s.followWake(ctx, attempt, s.isAwake(observed, attempt.DeviceID)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func isOnline(observed []store.Device, deviceID string) bool {
-	return slices.ContainsFunc(observed, func(device store.Device) bool { return device.ID == deviceID && device.Online })
+func (s *Service) isAwake(observed []store.Device, deviceID string) bool {
+	return !s.power.isGone(deviceID) && slices.ContainsFunc(observed, func(device store.Device) bool { return device.ID == deviceID && device.Online })
 }
 
 func (s *Service) followWake(ctx context.Context, attempt store.DeviceWake, online bool) error {
