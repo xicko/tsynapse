@@ -62,7 +62,15 @@
       "./modules/tsynapse-native/app.plugin.js",
       "./plugins/release-key.js",
       "expo-image",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow tsynapse to open your photos, so that you can send them to an agent.",
+          "cameraPermission": "Allow tsynapse to take photos that you send to an agent.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
