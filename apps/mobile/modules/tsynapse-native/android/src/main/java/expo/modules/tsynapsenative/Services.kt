@@ -27,6 +27,8 @@ import expo.modules.tsynapsenative.mirror.NotificationMirror
 import expo.modules.tsynapsenative.mirror.NotificationReader
 import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.mirror.RemovalReport
+import expo.modules.tsynapsenative.neighbours.LocalNetworks
+import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
@@ -154,6 +156,7 @@ internal class Services(
     codesCanBeHidden = oneTimeCodes.canBeHidden,
     repeat = schedule::keepUp,
   )
+  val neighbours = NeighbourReporter(settings, hub, root, LocalNetworks(context)::now)
   val adbReporter = AdbPortReporter(settings, hub, AdbPortCall(tailnetGuard), adbPort::look, wirelessDebugging::port)
   val watch = HubWatch(settings, hub, tailnet::connectUnlessUnwanted, notice)
   val mirror = NotificationMirror(

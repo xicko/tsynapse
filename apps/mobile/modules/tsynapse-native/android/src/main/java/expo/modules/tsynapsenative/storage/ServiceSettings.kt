@@ -15,6 +15,7 @@ import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
 import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
+import expo.modules.tsynapsenative.storage.SettingName.NEIGHBOURS_LOOKED
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_SHARE
@@ -47,6 +48,7 @@ private val perHub = listOf(
   LAST_MESSAGE,
   REPORT_SENT,
   FACTS_SENT,
+  NEIGHBOURS_LOOKED,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
@@ -114,6 +116,10 @@ internal class ServiceSettings(
     set(targets) {
       if (targets == null) database.writableDatabase.forgetSetting(SHARE_TARGETS) else write(SHARE_TARGETS, targets)
     }
+
+  var neighboursLookedAt: Long?
+    get() = database.readableDatabase.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()
+    set(lookedAt) = write(NEIGHBOURS_LOOKED, lookedAt.toString())
 
   val adbPort: Int?
     get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()

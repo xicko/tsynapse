@@ -45,6 +45,7 @@ internal object SettingName {
   const val ROOT_LOG = "root-log"
   const val ADB_WANTED = "adb-wanted"
   const val ADB_MODULE = "adb-module"
+  const val NEIGHBOURS_LOOKED = "neighbours-looked"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

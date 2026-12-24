@@ -44,6 +44,7 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
     if (reached) {
       services.deliver()
       services.inbox.look()
+      services.neighbours.report()
     }
     return reached
   }

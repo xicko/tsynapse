@@ -21,6 +21,11 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     whenMissing: JSONObject? = null,
   ): JSONObject? = api.read(hubUrl, listOf(path), query, whenMissing)
 
+  suspend fun soughtComputers(hubUrl: String): JSONObject? {
+    val deviceId = settings.deviceId ?: return null
+    return api.read(hubUrl, listOf("devices", deviceId, "neighbours"), emptyMap(), whenMissing = JSONObject())
+  }
+
   suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
     api.reportDelivery(hubUrl, fileId, problem)
 
