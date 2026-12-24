@@ -106,6 +106,9 @@ func (b *bench) storedAttachments() []string {
 	b.t.Helper()
 	var found []string
 	err := filepath.WalkDir(b.attachmentFolder(), func(path string, entry fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
 		if err != nil || entry.IsDir() {
 			return err
 		}

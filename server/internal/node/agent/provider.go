@@ -24,6 +24,7 @@ type provider interface {
 type conversation interface {
 	send(said prompt) error
 	receive(line []byte)
+	leave()
 }
 
 type launch struct {

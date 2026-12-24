@@ -192,6 +192,7 @@ func (s *session) follow(process *process, release func()) {
 	<-process.exited
 	process.stop()
 	process.drain()
+	s.conversation.leave()
 	s.cancel()
 	release()
 	s.conclude(process)

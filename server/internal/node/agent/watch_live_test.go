@@ -272,6 +272,29 @@ func wantStoppedTurn(t *testing.T, events []nodelink.AgentEvent) {
 	}
 }
 
+func TestAnAgentThatEndsLeavesItsHalfWrittenAnswer(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			request := b.request(name, b.computer.Folder("app"), "write Half an answer | never")
+			screen, leave := b.watch(b.linkToPeer(), request.SessionID)
+			defer leave()
+			id := b.start(request)
+			agenttest.Eventually(t, "the agent writes", func() bool { return screen.Text(livetext.Message) == "Half an answer " })
+			if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
+				t.Fatal(err)
+			}
+			events := b.waitFor(id, "the end", func(event nodelink.AgentEvent) bool { return event.State == stateStopped })
+			said, ended := slices.Index(outline(events), "message Half an answer "), slices.Index(outline(events), "state stopped")
+			if said < 0 || said > ended {
+				t.Fatalf("the half answer is not before the end: %q", outline(events))
+			}
+		})
+	}
+}
+
 func TestAnAgentThatIgnoresTheStopIsEnded(t *testing.T) {
 	t.Parallel()
 	for _, name := range names {

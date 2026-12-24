@@ -160,6 +160,14 @@ func (c *codexConversation) interrupt() error {
 	return nil
 }
 
+func (c *claudeConversation) leave() {
+	c.run.keeps(c.drafts.leave())
+}
+
+func (c *codexConversation) leave() {
+	c.leaveDrafts(true)
+}
+
 func (c *codexConversation) leaveDrafts(isInterrupted bool) {
 	left := c.drafts.leave()
 	if isInterrupted {

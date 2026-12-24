@@ -268,7 +268,7 @@ func (c *claudeConversation) finish(result claudeResult) {
 	c.spoke = false
 	hasFailed := result.IsError || result.Subtype != "success"
 	if hasFailed || result.isCutShort() {
-		c.run.keeps(c.drafts.leave())
+		c.leave()
 	}
 	if result.isCutShort() {
 		c.settleAll()
