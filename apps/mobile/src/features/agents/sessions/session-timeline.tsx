@@ -25,6 +25,7 @@ import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 
 const dayChangeCheck = 10 * 60_000;
+const earlierHeight = 76;
 const goingOn: readonly AgentSession['state'][] = ['working', 'waiting'];
 
 type SessionTimelineProps = { readonly session: AgentSession; readonly standsStill: boolean };
@@ -37,24 +38,22 @@ type OutputProps = SessionTimelineProps & {
 const keyOf = ({ key }: TimelineRow) => key;
 
 function EarlierHeader({ available, removed, loading, failed, load }: EarlierEvents) {
-  if (loading) return <Spinner p="$3" color="$color" />;
-  if (!available) {
-    return (
-      <Text text="center" fontSize="$1" color="$textMuted">
-        {removed
-          ? 'What happened before was removed because of its age'
-          : 'The start of the session'}
-      </Text>
-    );
-  }
   return (
-    <YStack items="center" gap="$2">
-      {failed ? (
+    <YStack minH={earlierHeight} items="center" justify="center" gap="$2">
+      {loading ? <Spinner color="$color" /> : null}
+      {failed && !loading ? (
         <Text role="alert" color="$dangerText">
           Could not load what happened before.
         </Text>
       ) : null}
-      <Button onPress={load}>Show earlier</Button>
+      {available && !loading ? <Button onPress={load}>Show earlier</Button> : null}
+      {available || loading ? null : (
+        <Text text="center" fontSize="$1" color="$textMuted">
+          {removed
+            ? 'What happened before was removed because of its age'
+            : 'The start of the session'}
+        </Text>
+      )}
     </YStack>
   );
 }
