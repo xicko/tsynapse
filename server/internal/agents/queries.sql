@@ -89,6 +89,8 @@ SET state = $2,
     worktree_directory = $26,
     worktree_branch = $27,
     settings_event = $28,
+    running_model = $29,
+    running_effort = $30,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -172,6 +173,50 @@ func TestTheRoomOfAConversationIsKept(t *testing.T) {
 	if b.startOne().Room != nil {
 		t.Fatal("a new session knows its room")
 	}
+}
+
+func runs(number, run int64, model, effort string) nodelink.AgentEvent {
+	return nodelink.AgentEvent{Number: number, Run: run, Kind: "state", Running: &nodelink.AgentRunning{Model: model, Effort: effort}}
+}
+
+func (b *bench) wantRunning(id, model, effort string) {
+	b.t.Helper()
+	if session := b.session(id); session.RunningModel != model || session.RunningEffort != effort {
+		b.t.Fatalf("the session runs %q with %q, want %q with %q", session.RunningModel, session.RunningEffort, model, effort)
+	}
+}
+
+func TestTheModelThatRunsIsKept(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.answerChanges(nil)
+	id := b.startOne().ID
+	b.wantRunning(id, "", "")
+	b.deliver(id, state(1, 1, "working"))
+	before := len(b.events(id))
+	b.deliver(id, runs(2, 1, "claude-fable-5-2", ""), runs(3, 1, "claude-opus-5-6", "xhigh"))
+	b.wantRunning(id, "claude-opus-5-6", "xhigh")
+	b.deliver(id, runs(4, 7, "claude-of-another-run", "low"), runs(5, 1, "", "low"), runs(6, 1, strings.Repeat("m", modelLimit+1), "low"))
+	b.wantRunning(id, "claude-opus-5-6", "xhigh")
+	if session := b.session(id); session.Model != "" || session.Effort != "" || session.State != "working" || len(b.events(id)) != before {
+		t.Fatalf("the session is %+v", session)
+	}
+	for _, change := range []struct {
+		wanted        map[string]any
+		model, effort string
+	}{
+		{map[string]any{"approvalPolicy": "edit"}, "claude-opus-5-6", "xhigh"},
+		{map[string]any{"effort": "low"}, "claude-opus-5-6", ""},
+		{map[string]any{"model": "sonnet"}, "", ""},
+	} {
+		status, _, _ := b.changeTo(id, change.wanted)
+		coretest.WantStatus(t, status, http.StatusOK)
+		b.wantRunning(id, change.model, change.effort)
+	}
+	b.deliver(id, runs(7, 1, "claude-sonnet-5-6", "low"), state(8, 1, "stopped"))
+	b.wantRunning(id, "claude-sonnet-5-6", "low")
+	b.deliver(id, runs(9, 1, "claude-too-late", "low"))
+	b.wantRunning(id, "claude-sonnet-5-6", "low")
 }
 
 func TestWhatAnAgentOffersIsPassedOn(t *testing.T) {

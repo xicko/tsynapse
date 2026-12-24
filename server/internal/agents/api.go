@@ -71,6 +71,9 @@ type AgentSession struct {
 	UpdatedAt      time.Time  `json:"updatedAt"`
 	EndedAt        *time.Time `json:"endedAt,omitempty"`
 
+	RunningModel  string `json:"runningModel,omitempty" doc:"The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen"`
+	RunningEffort string `json:"runningEffort,omitempty" doc:"How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it"`
+
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
 	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`

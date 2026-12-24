@@ -117,4 +117,6 @@ type AgentSession struct {
 	SettingsEvent     int64
 	RoomUsed          int64
 	RoomSize          int64
+	RunningModel      string
+	RunningEffort     string
 }

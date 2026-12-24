@@ -75,7 +75,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
 		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt) || c.session.Background != before.Background ||
 		settingsOf(c.session) != settingsOf(before) || c.session.RoomUsed != before.RoomUsed || c.session.RoomSize != before.RoomSize ||
-		c.session.WorktreeDirectory != before.WorktreeDirectory
+		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -106,6 +106,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		Plan:              c.session.Plan,
 		WorktreeDirectory: c.session.WorktreeDirectory,
 		WorktreeBranch:    c.session.WorktreeBranch,
+		RunningModel:      c.session.RunningModel,
+		RunningEffort:     c.session.RunningEffort,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)

@@ -363,6 +363,8 @@ func toSession(row store.AgentSession) AgentSession {
 		Effort:         row.Effort,
 		ApprovalPolicy: row.ApprovalPolicy,
 		BegunPolicy:    row.BegunPolicy,
+		RunningModel:   row.RunningModel,
+		RunningEffort:  row.RunningEffort,
 		Room:           roomOf(row),
 		State:          row.State,
 		Failure:        row.Failure,

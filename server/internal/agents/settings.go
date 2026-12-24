@@ -150,10 +150,26 @@ func (c *change) adjustTo(told settings) {
 	if len(words) == 0 {
 		return
 	}
+	c.forgetRunning(changed)
 	c.session.Model, c.session.Effort, c.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
 	c.add(store.CreateAgentEventsParams{
 		Kind: kindState, Body: c.session.State, Detail: oneLine("changed to "+strings.Join(words, ", "), detailLimit), At: c.now,
 	})
+}
+
+func (c *change) forgetRunning(changed settings) {
+	if changed.model != c.session.Model {
+		c.session.RunningModel, c.session.RunningEffort = "", ""
+	}
+	if changed.effort != c.session.Effort {
+		c.session.RunningEffort = ""
+	}
+}
+
+func (c *change) takeRunning(running *nodelink.AgentRunning) {
+	if running != nil && running.Model != "" && len(running.Model) <= modelLimit && len(running.Effort) <= effortLimit {
+		c.session.RunningModel, c.session.RunningEffort = storable(running.Model), storable(running.Effort)
+	}
 }
 
 func (c *change) takeRoom(room *nodelink.AgentRoom) {

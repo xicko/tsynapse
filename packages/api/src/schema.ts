@@ -2134,6 +2134,10 @@ export interface components {
       readonly removedThrough?: number;
       /** @description How full the conversation is. Missing until the agent told it */
       readonly room?: components['schemas']['AgentRoom'];
+      /** @description How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it */
+      readonly runningEffort?: string;
+      /** @description The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen */
+      readonly runningModel?: string;
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       readonly title: string;

@@ -102,6 +102,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		}
 		c.countBackground(event)
 		c.takeRoom(event.Room)
+		c.takeRunning(event.Running)
 		if told, isKnown := toldSettings(event.Settings); isKnown {
 			c.adjustThrough(event.Number, told)
 		}

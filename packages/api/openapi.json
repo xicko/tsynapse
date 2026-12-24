@@ -1075,6 +1075,14 @@
             "$ref": "#/components/schemas/AgentRoom",
             "description": "How full the conversation is. Missing until the agent told it"
           },
+          "runningEffort": {
+            "description": "How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it",
+            "type": "string"
+          },
+          "runningModel": {
+            "description": "The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen",
+            "type": "string"
+          },
           "state": {
             "enum": [
               "starting",

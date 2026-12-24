@@ -46,7 +46,10 @@ func TestAChangeOfTheSettingsOutlivesTheAgent(t *testing.T) {
 		}
 		coretest.WantStatus(t, s.say(id, "settings"), http.StatusAccepted)
 		s.waitForMessage(id, wanted)
-		s.waitForState(id, "idle")
+		agenttest.Eventually(t, provider+" names what it runs", func() bool {
+			session := s.waitForState(id, "idle")
+			return session.RunningModel == "opus" && session.RunningEffort == "high"
+		})
 		if !slices.ContainsFunc(s.timeline(id), func(event agents.AgentEvent) bool {
 			return event.Detail == "changed to opus, high effort, changes files on its own"
 		}) {
