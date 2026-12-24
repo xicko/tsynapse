@@ -9,7 +9,7 @@ function keepsItsOwnMenu(target: Element): boolean {
   return selection.getRangeAt(0).intersectsNode(target);
 }
 
-export function placeOf(event: MouseEvent, row: Element) {
+function placeOf(event: MouseEvent, row: Element) {
   if (event.clientX !== 0 || event.clientY !== 0) return { x: event.clientX, y: event.clientY };
   const { left, bottom } = row.getBoundingClientRect();
   return { x: left, y: bottom };
