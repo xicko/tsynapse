@@ -71,7 +71,7 @@ func (v *view) changeOver() {
 }
 
 func (v *view) changeOverLate() {
-	if v.next == nil || !v.next.hasPicture() || len(v.fingers) > 0 {
+	if v.next == nil || !v.next.hasPicture || len(v.fingers) > 0 {
 		return
 	}
 	v.changeOver()

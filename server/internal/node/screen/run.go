@@ -38,14 +38,15 @@ type size struct {
 }
 
 type run struct {
-	quality nodelink.ScreenQuality
-	session packet
-	config  packet
-	program net.Conn
-	video   net.Conn
-	control net.Conn
-	packets *bufio.Reader
-	ended   chan struct{}
+	quality    nodelink.ScreenQuality
+	session    packet
+	config     packet
+	hasPicture bool
+	program    net.Conn
+	video      net.Conn
+	control    net.Conn
+	packets    *bufio.Reader
+	ended      chan struct{}
 
 	clipboards chan []byte
 	answers    chan struct{}
@@ -164,12 +165,10 @@ func (r *run) remember(arrived packet) {
 		r.session, r.config = arrived, packet{}
 	case configPacket:
 		r.config = arrived
-	case keyPacket, deltaPacket:
+	case keyPacket:
+		r.hasPicture = true
+	case deltaPacket:
 	}
-}
-
-func (r *run) hasPicture() bool {
-	return r.session.data != nil
 }
 
 func (r *run) tell(message []byte) error {

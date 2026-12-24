@@ -106,6 +106,14 @@ func (v *viewer) sees(name string, packet []byte) {
 	}
 }
 
+func (v *viewer) seesTheStartOf(next *screentest.Run) {
+	v.t.Helper()
+	size, configuration, picture := next.Resize(288, 640), next.Config(), next.Key(200)
+	v.sees("size", size)
+	v.sees("configuration", configuration)
+	v.sees("picture", picture)
+}
+
 func (v *viewer) seesNothing() {
 	v.t.Helper()
 	ctx, cancel := context.WithTimeout(v.t.Context(), 200*time.Millisecond)

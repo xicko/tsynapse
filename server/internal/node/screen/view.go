@@ -114,9 +114,10 @@ func (v *view) take(source *run, arrived packet) {
 	v.mutex.Lock()
 	defer v.mutex.Unlock()
 	source.remember(arrived)
-	isNew := source == v.next && arrived.kind == sessionPacket && len(v.fingers) == 0
+	isNew := source == v.next && arrived.kind == keyPacket && len(v.fingers) == 0
 	if isNew {
 		v.changeOver()
+		v.introduce()
 	} else {
 		v.changeOverLate()
 	}
@@ -144,12 +145,16 @@ func (v *view) freshen() {
 
 func (v *view) restart() {
 	v.gate.shut()
+	v.introduce()
+	v.freshen()
+}
+
+func (v *view) introduce() {
 	for _, known := range []packet{v.current.session, v.current.config} {
 		if known.data != nil {
 			v.pass(known)
 		}
 	}
-	v.freshen()
 }
 
 func (v *view) put(output nodelink.ScreenOutput) {

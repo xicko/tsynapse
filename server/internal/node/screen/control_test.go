@@ -106,7 +106,7 @@ func TestTheDisplayStaysOffAlsoAfterAChange(t *testing.T) {
 	}
 	viewer.say(nodelink.ScreenInput{Quality: &low})
 	second := phone.Next()
-	viewer.sees("new size", second.Resize(288, 640))
+	viewer.seesTheStartOf(second)
 	if message := second.Told(); !bytes.Equal(message, displayPower(false)) {
 		t.Fatalf("the phone was told %v, want its display off again", message)
 	}

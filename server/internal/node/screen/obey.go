@@ -87,7 +87,7 @@ func (v *view) control(message []byte) {
 func (v *view) aim(kind controlKind, message []byte) (*run, []byte) {
 	v.mutex.Lock()
 	defer v.mutex.Unlock()
-	if position := positionIn(kind); position > 0 && v.current.hasPicture() {
+	if position := positionIn(kind); position > 0 && v.current.session.data != nil {
 		message = fitTo(v.current.session.size(), message, position)
 	}
 	if kind == controlTouch {

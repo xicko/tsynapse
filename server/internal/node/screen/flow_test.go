@@ -86,13 +86,15 @@ func TestAnotherQualityTakesOverWithoutAGap(t *testing.T) {
 	}
 	viewer.say(nodelink.ScreenInput{Quality: &low})
 	second := phone.Next()
+	size, configuration := second.Resize(288, 640), second.Config()
 	viewer.sees("picture meanwhile", first.Picture(100))
-	viewer.sees("new size", second.Resize(288, 640))
+	picture := second.Key(200)
+	viewer.sees("new size", size)
+	viewer.sees("new configuration", configuration)
+	viewer.sees("new picture", picture)
 	if word := first.LastWord(); word != keepAwake {
 		t.Fatalf("the first run ended with %q", word)
 	}
-	viewer.sees("new configuration", second.Config())
-	viewer.sees("new picture", second.Key(200))
 	viewer.say(nodelink.ScreenInput{Control: touch(touchDown, 288, 640, 576, 1280)})
 	if message := second.Told(); !bytes.Equal(message, touch(touchDown, 144, 320, 288, 640)) {
 		t.Fatalf("the phone was told %v, want the touch where it was meant", message)
@@ -130,5 +132,5 @@ func TestAQualityThatDoesNotStartChangesNothing(t *testing.T) {
 	phone.RefusePictures(false)
 	other := nodelink.ScreenQuality{LongestSide: 800, BitRate: 800_000, FramesPerSecond: 24}
 	viewer.say(nodelink.ScreenInput{Quality: &other})
-	viewer.sees("size of the next", phone.Next().Resize(360, 800))
+	viewer.seesTheStartOf(phone.Next())
 }

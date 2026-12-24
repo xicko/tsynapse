@@ -138,7 +138,7 @@ func TestOnlyAPhoneThatSleptGoesBackToSleep(t *testing.T) {
 	}
 	viewer.say(nodelink.ScreenInput{Quality: &low})
 	second := phone.Next()
-	viewer.sees("size of the second", second.Resize(288, 640))
+	viewer.seesTheStartOf(second)
 	if word := first.LastWord(); word != keepAwake {
 		t.Fatalf("the first run ended with %q, so the phone went dark under the second", word)
 	}
