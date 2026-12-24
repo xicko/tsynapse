@@ -226,6 +226,19 @@ func TestAFinishedReminderIsShownOnce(t *testing.T) {
 	d.reads()
 }
 
+func TestAQuestionAndAPlanAreAnnouncedWithoutWhatTheySay(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	d.hub.answers["/agent-approvals"] = `{"items":[` +
+		`{"id":"1","tool":"question","kind":"question","summary":"secret","questions":[{"text":"secret","choices":[],"multiple":false}]},` +
+		`{"id":"2","tool":"plan","kind":"plan","summary":"# secret"}]}`
+	d.reads(
+		Message{Title: "An agent needs your approval", Body: "It asks you something"},
+		Message{Title: "An agent needs your approval", Body: "It has a plan for you to read"},
+	)
+}
+
 func TestAnApprovalNamesTheToolAndNotWhatTheAgentWantsToRun(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)

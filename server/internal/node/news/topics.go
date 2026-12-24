@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -99,6 +100,20 @@ type approval struct {
 	ID        string `json:"id"`
 	SessionID string `json:"sessionId"`
 	Tool      string `json:"tool"`
+	Kind      string `json:"kind"`
+}
+
+func (a approval) waitsFor(computer string) string {
+	switch a.Kind {
+	case nodelink.AgentAsksQuestion:
+		return cmp.Or(computer, "It") + " asks you something"
+	case nodelink.AgentAsksPlan:
+		return cmp.Or(computer, "It") + " has a plan for you to read"
+	}
+	if computer == "" {
+		return "It wants to use " + a.Tool
+	}
+	return computer + " waits for your answer: " + a.Tool
 }
 
 type device struct {
@@ -356,15 +371,11 @@ func (r *reader) approvals() source {
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item approval) piece {
 				from := asking[item.SessionID]
-				message := Message{
+				return piece{urgent: true, Message: Message{
 					Title: cmp.Or(from.Title, "An agent needs your approval"),
-					Body:  "It wants to use " + item.Tool,
+					Body:  item.waitsFor(names[from.NodeID]),
 					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},
-				}
-				if computer := names[from.NodeID]; computer != "" {
-					message.Body = computer + " waits for your answer: " + item.Tool
-				}
-				return piece{Message: message, urgent: true}
+				}}
 			}), nil
 		},
 		repeats: true,
