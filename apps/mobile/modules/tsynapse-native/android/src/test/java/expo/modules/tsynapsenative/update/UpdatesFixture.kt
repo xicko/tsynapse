@@ -28,11 +28,13 @@ internal val releaseKey = "c".repeat(64)
 internal class FakeInstaller : Installer {
   override var isAllowed = true
   var problem: Exception? = null
+  var answer: Answer? = null
   val installed = mutableListOf<String>()
 
-  override fun install(apk: File, offer: OfferedApp) {
+  override suspend fun install(apk: File, offer: OfferedApp): Answer? {
     problem?.let { throw it }
     installed += apk.readText()
+    return answer
   }
 }
 

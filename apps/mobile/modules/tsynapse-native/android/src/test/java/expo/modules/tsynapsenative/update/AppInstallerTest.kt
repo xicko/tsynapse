@@ -10,7 +10,9 @@ import android.content.pm.SigningInfo
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.transfers.hex
 import expo.modules.tsynapsenative.transfers.sha256
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +29,7 @@ class AppInstallerTest {
 
   @Test
   fun `Android gets the app for this package and is asked not to disturb the owner`() {
-    AppInstaller(context).install(apk(), offer)
+    assertNull(runBlocking { AppInstaller(context).install(apk(), offer) })
     assertEquals(context.packageName, sessions.mySessions.single().appPackageName)
     val asked = sessionFor(context.packageName, offer.size)
     val field = { name: String -> SessionParams::class.java.getField(name).get(asked) }
@@ -39,13 +41,13 @@ class AppInstallerTest {
   @Test
   fun `a second try drops the session of the first one`() {
     val installer = AppInstaller(context)
-    repeat(2) { installer.install(apk(), offer) }
+    runBlocking { repeat(2) { installer.install(apk(), offer) } }
     assertEquals(1, sessions.mySessions.size)
   }
 
   @Test
   fun `the answer of Android names the release`() {
-    AppInstaller(context).install(apk(), offer)
+    assertNull(runBlocking { AppInstaller(context).install(apk(), offer) })
     val id = sessions.mySessions.single().sessionId
     shadowOf(sessions).setSessionFails(id)
     val told = shadowOf(context as Application).broadcastIntents.last()

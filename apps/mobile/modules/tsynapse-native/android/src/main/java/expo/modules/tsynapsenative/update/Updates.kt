@@ -41,7 +41,7 @@ internal class Updates(
   private val rest: Rest,
   private val mayMove: () -> Boolean,
   private val packages: Packages = PhonePackages(context),
-  private val installer: Installer = AppInstaller(context),
+  private val installer: Installer,
   private val phoneRuns: List<String> = Build.SUPPORTED_ABIS.toList(),
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -133,7 +133,7 @@ internal class Updates(
     else -> UpdateView(Step.HUB_AWAY, offer, shown.value.done)
   }
 
-  private fun installWhenAtRest(apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
+  private suspend fun installWhenAtRest(apk: File, offer: OfferedApp, own: AppIdentity): UpdateView? {
     if (!isTheOffered(packages.read(apk), offer, own)) {
       download.dropAllBut(null)
       return failed(Step.UNTRUSTED, offer.sha256, offer)
@@ -145,7 +145,7 @@ internal class Updates(
     shown.value = UpdateView(Step.INSTALLING, offer, offer.size)
     logInfo("Android gets version ${offer.release} of the app")
     return try {
-      installer.install(apk, offer)
+      installer.install(apk, offer)?.let(::androidAnswered)
       null
     } catch (failure: IOException) {
       logFailure("handing the new app to Android", failure)

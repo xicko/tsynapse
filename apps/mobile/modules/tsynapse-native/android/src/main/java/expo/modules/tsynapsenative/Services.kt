@@ -53,7 +53,9 @@ import expo.modules.tsynapsenative.transfers.Inbox
 import expo.modules.tsynapsenative.transfers.Transfers
 import expo.modules.tsynapsenative.transfers.WifiRule
 import expo.modules.tsynapsenative.update.AppDownload
+import expo.modules.tsynapsenative.update.AppInstaller
 import expo.modules.tsynapsenative.update.Rest
+import expo.modules.tsynapsenative.update.RootInstaller
 import expo.modules.tsynapsenative.update.UpdateMemory
 import expo.modules.tsynapsenative.update.Updates
 import expo.modules.tsynapsenative.upkeep.ListenerCare
@@ -187,6 +189,7 @@ internal class Services(
     hub = hub,
     download = AppDownload(context.cacheDir, FileApi(tailnetGuard)),
     memory = updateMemory,
+    installer = RootInstaller(thisApp, root, rootMemory, AppInstaller(context)),
     plans = schedule,
     rest = rest,
     mayMove = { !network.isMetered || settings.largeFilesOverMobileData },
