@@ -165,6 +165,8 @@ func (c *codexConversation) request(message codexMessage) {
 		}
 		tool, fields := c.describe(message.Method, request)
 		c.consult(message.ID, codexAsking(tool, request, fields, codexExtras(message.Params)))
+	case codexQuestion:
+		c.inquires(message)
 	case "item/permissions/requestApproval":
 		c.run.report.problem("codex asked for wider permissions, which are always denied")
 		c.respond(message.ID, map[string]any{"permissions": struct{}{}})
@@ -210,7 +212,7 @@ func codexExtras(params json.RawMessage) []field {
 }
 
 func (c *codexConversation) consult(id json.RawMessage, asked asking) {
-	if c.isReadOnly() {
+	if c.run.policy == policyReadOnly || c.run.isPlanning() {
 		c.respond(id, codexAnswer(nodelink.AgentDecision{}))
 		return
 	}

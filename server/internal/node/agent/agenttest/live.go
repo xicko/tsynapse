@@ -135,6 +135,10 @@ func (c *fakeClaude) obeys(line []byte) bool {
 		CancelQueued bool `json:"cancel_queued"`
 	}
 	must(json.Unmarshal(line, &control))
+	if control.Type == "control_response" {
+		c.hears(line)
+		return true
+	}
 	if control.Type != "control_request" {
 		return false
 	}

@@ -24,6 +24,9 @@ type asking struct {
 	tool    string
 	summary string
 	repeat  string
+
+	kind      string
+	questions []nodelink.AgentQuestion
 }
 
 func repeatKey(tool, folder string, fields []field) string {

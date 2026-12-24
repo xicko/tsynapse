@@ -25,6 +25,7 @@ var (
 type claudeStep struct {
 	step
 	input json.RawMessage
+	quiet bool
 }
 
 type claudeEdit struct {
@@ -48,6 +49,10 @@ type claudePatch struct {
 }
 
 func (c *claudeConversation) starts(block claudeBlock) {
+	if slices.Contains(claudeTalks, block.Name) {
+		c.tools[block.ID] = claudeStep{quiet: true}
+		return
+	}
 	action := claudeActions[block.Name]
 	if action == "" {
 		action = actionOther
@@ -64,6 +69,9 @@ func (c *claudeConversation) starts(block claudeBlock) {
 func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage) {
 	started, known := c.tools[block.ToolUseID]
 	delete(c.tools, block.ToolUseID)
+	if started.quiet {
+		return
+	}
 	if !known {
 		started.call = block.ToolUseID
 	}

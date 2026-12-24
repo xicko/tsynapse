@@ -60,6 +60,12 @@ func perform(actor actor, script string) {
 			perform(actor, actor.await())
 		case "open":
 			openListed(actor, script)
+		case "ask", "plan":
+			_, after, _ := strings.Cut(script, line)
+			consult(actor, verb, rest, after)
+			if verb == "plan" {
+				return
+			}
 		case "fail":
 			actor.fail(rest)
 			return

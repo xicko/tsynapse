@@ -124,6 +124,8 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 
 func (s *session) open(provider provider, program string, request nodelink.AgentStart, directory string, attached []attached) error {
 	s.remember(request.MessageID)
+	planning := &atomic.Bool{}
+	planning.Store(request.Plans)
 	settings := run{
 		sessionID:   s.id,
 		attachments: s.attachments.folderOf(s.id),
@@ -135,6 +137,8 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		resumeToken: request.ResumeToken,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
+		asks:        request.Asks || request.Plans,
+		planning:    planning,
 		report:      s,
 		live:        s,
 		limits:      s.limits,
@@ -428,6 +432,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	}
 	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
+		Kind: asked.kind, Questions: asked.questions,
 	})
 	if err == nil {
 		if decision.Expired {
@@ -445,5 +450,5 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	if turn.Err() != nil && s.context.Err() == nil {
 		return nodelink.AgentDecision{Reason: stoppedTurn, Expired: true}
 	}
-	return nodelink.AgentDecision{Reason: "no answer reached this computer", Expired: isSilence}
+	return nodelink.AgentDecision{Reason: "no answer reached this computer", Expired: isSilence || asked.kind == nodelink.AgentAsksPlan}
 }

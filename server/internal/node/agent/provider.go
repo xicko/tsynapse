@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"sync/atomic"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -46,11 +47,23 @@ type run struct {
 	resumeToken string
 	patience    time.Duration
 	goOn        bool
+	asks        bool
+	planning    *atomic.Bool
 	attachments string
 	report      reporter
 	live        liveText
 	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
+}
+
+func (r run) isPlanning() bool {
+	return r.planning != nil && r.planning.Load()
+}
+
+func (r run) mayChange() {
+	if r.planning != nil {
+		r.planning.Store(false)
+	}
 }
 
 type reporter interface {

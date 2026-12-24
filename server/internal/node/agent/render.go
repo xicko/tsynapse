@@ -84,8 +84,11 @@ func filled(fields ...field) []field {
 }
 
 func summarize(fields []field) string {
-	text := render(fields)
-	shown := cut(text, summaryLimit)
+	return shortened(render(fields), summaryLimit)
+}
+
+func shortened(text string, limit int) string {
+	shown := cut(text, limit)
 	if missing := utf8.RuneCountInString(text[len(shown):]); missing > 0 {
 		return fmt.Sprintf("%d characters at the end of this request are not shown.\n%s", missing, shown)
 	}

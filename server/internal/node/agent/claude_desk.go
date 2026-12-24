@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -110,7 +111,13 @@ func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
 		http.Error(response, "the request is not valid", http.StatusBadRequest)
 		return
 	}
-	decision := d.run.decide(received.Context(), claudeAsking(request))
+	if slices.Contains(claudeTalks, request.Tool) {
+		return
+	}
+	decision := nodelink.AgentDecision{Reason: unplanned}
+	if !d.run.isPlanning() {
+		decision = d.run.decide(received.Context(), claudeAsking(request))
+	}
 	response.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(response).Encode(answerFor(decision))
 }

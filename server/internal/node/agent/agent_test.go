@@ -4,6 +4,7 @@ package agent
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -182,7 +183,7 @@ func TestARequestSurvivesALostLink(t *testing.T) {
 	b.waitForState(id, stateIdle)
 	asked := b.hub.requests()
 	want := nodelink.AgentApproval{ID: asked[0].ID, SessionID: id, Run: 1, Tool: "Bash", Summary: "command: make all\ndescription: Build", Repeatable: true}
-	if len(asked) != 2 || asked[0] != want || asked[1] != want {
+	if len(asked) != 2 || !reflect.DeepEqual(asked, []nodelink.AgentApproval{want, want}) {
 		t.Fatalf("the node asked %+v", asked)
 	}
 	if !agenttest.Used(t, folder, "Bash") {

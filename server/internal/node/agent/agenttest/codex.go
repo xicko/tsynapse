@@ -34,7 +34,7 @@ type codexParams struct {
 
 	Input []codexInput `json:"input"`
 
-	codexDials
+	codexGuidance
 }
 
 type fakeCodex struct {
@@ -49,7 +49,7 @@ type fakeCodex struct {
 	resets   int64
 	turning  turning
 	trust    map[string]string
-	stiff    bool
+	planning codexPlanning
 }
 
 func runCodex(arguments []string) int {
@@ -117,6 +117,7 @@ func (c *fakeCodex) take(frame codexFrame) {
 			waiting <- frame.Result
 		}
 	case "initialize":
+		c.planning.experimental = params.Capabilities.Experimental
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
 	case "initialized":
 	case "account/rateLimits/read":
@@ -134,9 +135,16 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "thread/start", "thread/resume":
 		c.open(frame, params)
 	case "turn/start":
-		c.turnTo(params)
-		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.nextTurn(), "status": "inProgress"}}})
-		c.beginTurn(scriptIn(params.Input))
+		if err := c.guided(params); err != nil {
+			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": err.Error()}})
+			return
+		}
+		c.count++
+		c.turnID = fmt.Sprintf("turn_%d", c.count)
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
+		c.turning.begin()
+		go c.turn(c.turnID, scriptIn(params.Input))
 	case "turn/interrupt":
 		c.obey(frame, params)
 	case "turn/steer":
@@ -176,6 +184,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	must(os.MkdirAll(directory, 0o700))
 	c.trustProject(directory, params)
 	c.limits = params
+	c.planning.asks = string(params.Config["features.default_mode_request_user_input"]) == "true"
 	c.threadID = params.ThreadID
 	if frame.Method == "thread/resume" {
 		if _, err := os.Stat(filepath.Join(directory, c.threadID)); err != nil {
@@ -186,12 +195,15 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 		c.threadID = fmt.Sprintf("thr_%d", os.Getpid())
 		must(os.WriteFile(filepath.Join(directory, c.threadID), nil, 0o600))
 	}
-	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"thread": map[string]any{"id": c.threadID}}})
+	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{
+		"thread": map[string]any{"id": c.threadID}, "model": "gpt-fake", "reasoningEffort": "medium",
+		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]},
+	}})
 }
 
 func (c *fakeCodex) turn(turnID, script string) {
 	c.failure = ""
-	perform(c, script)
+	c.follows(script)
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	for len(c.steered) > 0 && c.failure == "" && !c.isInterrupted() {
@@ -301,20 +313,29 @@ func (c *fakeCodex) permitted(tool, itemID string, edits bool, command string) b
 	var answer struct {
 		Decision string `json:"decision"`
 	}
-	must(json.Unmarshal(c.ask(method, params), &answer))
+	must(json.Unmarshal(c.request(method, params), &answer))
 	if answer.Decision == "cancel" {
 		c.turning.stop("")
 	}
 	return strings.HasPrefix(answer.Decision, "accept")
 }
 
-func (c *fakeCodex) ask(method string, params map[string]any) json.RawMessage {
+func (c *fakeCodex) request(method string, params map[string]any) json.RawMessage {
 	answer := make(chan json.RawMessage, 1)
 	c.mutex.Lock()
 	c.count++
-	id := fmt.Sprintf("%d", 1000+c.count)
-	c.answers[id] = answer
-	c.emit(map[string]any{"id": json.RawMessage(id), "method": method, "params": params})
+	id := json.RawMessage(strconv.Itoa(1000 + c.count))
+	c.answers[string(id)] = answer
+	c.emit(map[string]any{"id": id, "method": method, "params": params})
 	c.mutex.Unlock()
-	return <-answer
+	if method != "item/tool/requestUserInput" {
+		return <-answer
+	}
+	select {
+	case reply := <-answer:
+		return reply
+	case <-c.turning.over.Done():
+		c.send(map[string]any{"method": "serverRequest/resolved", "params": map[string]any{"threadId": c.threadID, "requestId": id}})
+		return nil
+	}
 }

@@ -107,9 +107,11 @@ func (codex) converse(run run, write func(message any) error) conversation {
 	}
 	talk.mutex.Lock()
 	defer talk.mutex.Unlock()
-	talk.call("initialize", map[string]any{
-		"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()},
-	}, talk.initialized)
+	params := map[string]any{"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()}}
+	if run.isPlanning() {
+		params["capabilities"] = map[string]bool{"experimentalApi": true}
+	}
+	talk.call("initialize", params, talk.initialized)
 	return talk
 }
 
@@ -137,10 +139,7 @@ type codexConversation struct {
 	open     map[string]bool
 	behind   openWork
 	queue    []prompt
-	chosen   choices
-
-	hasNewPolicy bool
-	compacting   bool
+	plan     codexPlan
 }
 
 type codexMessage struct {
@@ -190,6 +189,9 @@ func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
 	if c.run.model != "" {
 		params["model"] = c.run.model
 	}
+	if c.run.asks {
+		params["config"] = map[string]bool{codexAsks: true}
+	}
 	method := "thread/start"
 	if c.run.resumeToken != "" {
 		method = "thread/resume"
@@ -215,6 +217,7 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 		c.run.report.fail("codex did not open the conversation: " + failure.Error())
 		return
 	}
+	c.plan.settings = c.planSettings(result)
 	c.threadID = answer.Thread.ID
 	c.run.report.resumeWith(c.threadID)
 	c.advance()
@@ -228,6 +231,7 @@ func (c *codexConversation) send(said prompt) error {
 	}
 	c.queue = append(c.queue, said)
 	c.run.report.working()
+	c.supersede()
 	c.advance()
 	return nil
 }
@@ -248,7 +252,7 @@ func (c *codexConversation) advance() {
 	c.busy = true
 	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said)}
 	if c.turnID == "" {
-		c.choose(params)
+		c.guide(params)
 		c.call("turn/start", params, c.started)
 		return
 	}
@@ -319,12 +323,15 @@ func (c *codexConversation) complete(turn codexTurn) {
 	if halted {
 		c.run.report.idle()
 	}
+	if turn.Status == "completed" && !halted {
+		c.presents()
+	}
 	c.advance()
 	c.rest()
 }
 
 func (c *codexConversation) rest() {
-	if c.turnID == "" && !c.busy && len(c.queue) == 0 {
+	if c.turnID == "" && !c.busy && len(c.queue) == 0 && c.plan.withdraw == nil {
 		c.stopping = false
 		c.behind.tell(len(c.open), c.run.report)
 		c.run.report.idle()
@@ -389,6 +396,7 @@ func (c *codexConversation) notice(message codexMessage) {
 		return
 	case "item/completed":
 		c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item) })
+		c.notePlan(params.ThreadID, params.Item)
 		return
 	case "error":
 		if !params.WillRetry && params.Error.Message != "" {

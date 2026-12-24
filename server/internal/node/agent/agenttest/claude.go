@@ -5,6 +5,7 @@ package agenttest
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -37,6 +38,9 @@ type fakeClaude struct {
 
 	answered []string
 	ended    bool
+
+	hosted  bool
+	replies map[string]chan claudeReplied
 }
 
 type claudeSettings struct {
@@ -96,6 +100,7 @@ func runClaude(arguments []string) int {
 	disallowed := flags.String("disallowedTools", "", "")
 	tools := flags.String("tools", "default", "")
 	partial := flags.Bool("include-partial-messages", false, "")
+	host := flags.String("permission-prompt-tool", "", "")
 	flags.String("append-system-prompt", "", "")
 	flags.Bool("strict-mcp-config", false, "")
 	model := flags.String("model", "", "")
@@ -111,7 +116,8 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
-	agent := &fakeClaude{dials: claudeDials{Mode: *mode, Model: *model, Effort: *effort}, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
+	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
+	agent.hosted, agent.replies = *host == "stdio", map[string]chan claudeReplied{}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
 	}
@@ -293,27 +299,15 @@ func (c *fakeClaude) permitted(tool string, input json.RawMessage) (bool, string
 	case mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
 		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
-	case mode == "plan":
+	case c.mode == "plan" && !c.hosted:
 		return false, "plan mode does not allow " + tool
 	}
-	groups := c.settings.Hooks["PermissionRequest"]
-	if len(groups) == 0 || len(groups[0].Hooks) == 0 {
-		return false, "nobody can answer"
-	}
-	decision, reason := c.askHook(groups[0].Hooks[0], tool, input)
-	if decision.Interrupt {
-		c.turning.stop("aborted_tools")
-	}
-	return decision.Behavior == "allow", reason
+	verdict := c.consult(tool, input)
+	return verdict.Behavior == "allow", verdict.Message
 }
 
-type hookDecision struct {
-	Behavior  string `json:"behavior"`
-	Message   string `json:"message"`
-	Interrupt bool   `json:"interrupt"`
-}
-
-func (c *fakeClaude) askHook(hook claudeHook, tool string, input json.RawMessage) (hookDecision, string) {
+func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, tool string, input json.RawMessage) claudeVerdict {
+	failed := claudeVerdict{Behavior: "deny", Message: "the hook failed"}
 	folder, err := os.Getwd()
 	must(err)
 	body, err := json.Marshal(map[string]any{
@@ -325,7 +319,7 @@ func (c *fakeClaude) askHook(hook claudeHook, tool string, input json.RawMessage
 		"tool_input":      input,
 	})
 	must(err)
-	request, err := http.NewRequestWithContext(c.turning.over, http.MethodPost, hook.URL, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, hook.URL, bytes.NewReader(body))
 	must(err)
 	request.Header.Set("Content-Type", "application/json")
 	for name, value := range hook.Headers {
@@ -337,21 +331,24 @@ func (c *fakeClaude) askHook(hook claudeHook, tool string, input json.RawMessage
 	client := http.Client{Timeout: time.Duration(hook.Timeout) * time.Second}
 	response, err := client.Do(request)
 	if err != nil {
-		return hookDecision{}, "the hook failed"
+		return failed
 	}
 	defer func() { _ = response.Body.Close() }()
 	content, err := io.ReadAll(response.Body)
 	if err != nil || response.StatusCode != http.StatusOK {
-		return hookDecision{}, "the hook failed"
+		return failed
+	}
+	if len(content) == 0 {
+		return claudeVerdict{}
 	}
 	var answer struct {
 		Output struct {
-			Event    string       `json:"hookEventName"`
-			Decision hookDecision `json:"decision"`
+			Event    string        `json:"hookEventName"`
+			Decision claudeVerdict `json:"decision"`
 		} `json:"hookSpecificOutput"`
 	}
 	if json.Unmarshal(content, &answer) != nil || answer.Output.Event != "PermissionRequest" {
-		return hookDecision{}, "the hook answered with something else"
+		return claudeVerdict{Behavior: "deny", Message: "the hook answered with something else"}
 	}
-	return answer.Output.Decision, answer.Output.Decision.Message
+	return answer.Output.Decision
 }

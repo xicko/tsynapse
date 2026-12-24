@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -20,7 +21,7 @@ const (
 var (
 	claudeModes = map[string]string{policyAsk: "default", policyEdit: "acceptEdits", policyReadOnly: "plan"}
 
-	claudeAlwaysOff     = []string{"AskUserQuestion", "EnterPlanMode", "ExitPlanMode"}
+	claudeAlwaysOff     = []string{"EnterPlanMode"}
 	claudeReadOnlyOff   = []string{"Bash", "PowerShell", "Monitor", "Edit", "Write", "NotebookEdit", "mcp__*"}
 	claudeReadOnlyTools = []string{"Read", "Glob", "Grep", "WebFetch", "WebSearch"}
 )
@@ -32,8 +33,7 @@ func (claude) name() string {
 }
 
 func (claude) launch(run run) (launch, error) {
-	mode, known := claudeModes[run.policy]
-	if !known {
+	if _, known := claudeModes[run.policy]; !known {
 		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
 	}
 	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1")
@@ -42,11 +42,8 @@ func (claude) launch(run run) (launch, error) {
 		"useAutoModeDuringPlan": false,
 		"permissions":           claudePermissions(run.attachments),
 	}
-	disallowed := claudeAlwaysOff
 	release := func() {}
-	if run.policy == policyReadOnly {
-		disallowed = append(disallowed[:len(disallowed):len(disallowed)], claudeReadOnlyOff...)
-	} else {
+	if run.policy != policyReadOnly {
 		desk, err := openDesk(run)
 		if err != nil {
 			return launch{}, err
@@ -57,6 +54,9 @@ func (claude) launch(run run) (launch, error) {
 	}
 	if run.goOn {
 		variables = append(variables, claudeWaits...)
+	}
+	if run.asks {
+		settings["disableAllHooks"] = false
 	}
 	encoded, err := json.Marshal(settings)
 	if err != nil {
@@ -69,13 +69,11 @@ func (claude) launch(run run) (launch, error) {
 		"--output-format", "stream-json",
 		"--setting-sources", "user",
 		"--settings", string(encoded),
-		"--permission-mode", mode,
-		"--disallowedTools", strings.Join(disallowed, ","),
+		"--permission-mode", run.claudeMode(),
+		"--disallowedTools", strings.Join(run.claudeOff(), ","),
 		"--append-system-prompt", claudeInstructions,
 	}
-	if run.policy == policyReadOnly {
-		arguments = append(arguments, "--tools", strings.Join(claudeReadOnlyTools, ","))
-	}
+	arguments = append(arguments, run.claudeOptions()...)
 	if run.model != "" {
 		arguments = append(arguments, "--model", run.model)
 	}
@@ -92,8 +90,8 @@ func (claude) launch(run run) (launch, error) {
 
 func (claude) converse(run run, write func(message any) error) conversation {
 	return &claudeConversation{
-		run: run, report: run.report, goOn: run.goOn, write: write, unanswered: map[string]bool{}, tools: map[string]claudeStep{}, drafts: claudeDrafts{live: run.live},
-		chosen: run.choices(), replies: map[string]claudeReply{},
+		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live},
+		unanswered: map[string]bool{}, tools: map[string]claudeStep{}, asked: map[string]context.CancelFunc{}, supersede: func() {},
 	}
 }
 
@@ -115,6 +113,8 @@ type claudeConversation struct {
 	unanswered  map[string]bool
 	sawResult   bool
 	sawIdleness bool
+	asked       map[string]context.CancelFunc
+	supersede   context.CancelFunc
 }
 
 type claudeInput struct {
@@ -143,8 +143,10 @@ func (c *claudeConversation) send(said prompt) error {
 	err = c.write(claudeInput{Type: "user", UUID: id, Message: claudeMessage{Role: "user", Content: content}})
 	if err != nil {
 		delete(c.unanswered, id)
+		return err
 	}
-	return err
+	c.supersede()
+	return nil
 }
 
 type claudeEvent struct {
@@ -195,6 +197,10 @@ func (c *claudeConversation) receive(line []byte) {
 		c.drafts.stream(line)
 	case "control_response":
 		c.controlled(line)
+	case "control_request":
+		c.hosts(line)
+	case "control_cancel_request":
+		c.withdraws(line)
 	case "system":
 		switch event.Subtype {
 		case "api_retry":

@@ -169,6 +169,9 @@ func (c *claudeConversation) leave() {
 
 func (c *codexConversation) leave() {
 	c.leaveDrafts(true)
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.supersede()
 }
 
 func (c *codexConversation) leaveDrafts(isInterrupted bool) {
