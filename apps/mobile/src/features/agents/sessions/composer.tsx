@@ -11,6 +11,7 @@ import { useAttachments } from '../attachments/use-attachments';
 import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
 import { SettingsLine } from '../steering/settings-line';
+import { useSuggestionField } from '../suggestions/suggestion-area';
 
 import { Failure } from './failure';
 import { useSendMessage } from './session-queries';
@@ -33,6 +34,7 @@ export function Composer({ session, computer }: ComposerProps) {
   });
   const ending = useEndingAgent(session, computer);
   const turn = useStoppedTurn(session, ending);
+  const { field, takesKey, onLayout } = useSuggestionField();
   const ended = hasEnded(session);
   const blank = text.trim() === '' && attachments.isEmpty;
   const isReady = !blank && attachments.isUploaded;
@@ -56,7 +58,7 @@ export function Composer({ session, computer }: ComposerProps) {
         onRemove={attachments.remove}
         onTryAgain={attachments.tryAgain}
       />
-      <YStack gap="$2">
+      <YStack gap="$2" onLayout={onLayout}>
         <XStack gap="$2" items="flex-end">
           <StopButton session={session} turn={turn} ending={ending} />
           <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
@@ -68,9 +70,11 @@ export function Composer({ session, computer }: ComposerProps) {
               value={text}
               onChangeText={setText}
               onSubmit={send}
+              takesKey={takesKey}
               maxLength={messageLimit}
               minH={44}
               tallest={160}
+              {...field}
             />
           </View>
           <SquareButton

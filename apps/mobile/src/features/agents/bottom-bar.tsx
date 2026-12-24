@@ -10,6 +10,8 @@ const edge = 12;
 
 const useRoomForSystemBar = () => Math.max(useSafeAreaInsets().bottom - edge, 0);
 
+export const useBelowBar = () => edge + useRoomForSystemBar();
+
 type PartsProps = { readonly children: ReactNode };
 
 export function PageWithBar({ children }: PartsProps) {
@@ -17,11 +19,11 @@ export function PageWithBar({ children }: PartsProps) {
 }
 
 export function BottomBar({ children }: PartsProps) {
-  const room = useRoomForSystemBar();
+  const below = useBelowBar();
   return (
     <YStack bg="$surface" borderTopWidth={1} borderColor="$borderColor">
       <SmoothHeight keeps="bottom">
-        <PageColumn kind="text" gap="$2" pt="$3" pb={edge + room}>
+        <PageColumn kind="text" gap="$2" pt="$3" pb={below}>
           {children}
         </PageColumn>
       </SmoothHeight>

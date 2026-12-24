@@ -16,6 +16,7 @@ type MultilineFieldProps = Omit<
   readonly hint?: string | undefined;
   readonly error?: string | undefined;
   readonly onSubmit?: () => void;
+  readonly takesKey?: (key: string) => boolean;
 };
 
 type KeyEvent = {
@@ -23,9 +24,20 @@ type KeyEvent = {
     readonly key: string;
     readonly metaKey?: boolean;
     readonly ctrlKey?: boolean;
+    readonly altKey?: boolean;
+    readonly shiftKey?: boolean;
+    readonly isComposing?: boolean;
+    readonly keyCode?: number;
   };
   readonly preventDefault: () => void;
 };
+
+const stillComposing = 229;
+
+function isPlain({ nativeEvent }: KeyEvent): boolean {
+  const { metaKey, ctrlKey, altKey, shiftKey, isComposing, keyCode } = nativeEvent;
+  return !(metaKey || ctrlKey || altKey || shiftKey || isComposing || keyCode === stillComposing);
+}
 
 export function MultilineField({
   label,
@@ -33,14 +45,19 @@ export function MultilineField({
   hint,
   error,
   onSubmit,
+  takesKey,
   value,
   tallest,
   ...input
 }: MultilineFieldProps) {
   const id = useId();
   const growing = useGrowingField(value, tallest);
-  const submitOnShortcut = (event: KeyEvent) => {
+  const onKeyPress = (event: KeyEvent) => {
     const { key, metaKey, ctrlKey } = event.nativeEvent;
+    if (isPlain(event) && takesKey?.(key)) {
+      event.preventDefault();
+      return;
+    }
     if (key !== 'Enter' || !(metaKey || ctrlKey)) return;
     event.preventDefault();
     onSubmit?.();
@@ -58,7 +75,7 @@ export function MultilineField({
         borderColor={error ? '$danger' : '$borderColor'}
         verticalAlign="top"
         placeholderTextColor="$textMuted"
-        onKeyPress={submitOnShortcut}
+        onKeyPress={onKeyPress}
         {...input}
         {...growing}
         value={value}
