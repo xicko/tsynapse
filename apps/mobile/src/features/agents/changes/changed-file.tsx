@@ -1,6 +1,7 @@
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ChevronDown, ChevronRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
+import { memo } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
@@ -9,7 +10,10 @@ import { DiffView, LineCounts, type LinePicking } from '../sessions/steps/diff-v
 import { revealHidden } from '../text/plain-text';
 
 import { useFileChange } from './change-queries';
+import type { PickedLine } from './comment-form';
+import { isSameLine } from './comment-store';
 import { nameAndFolder } from './counts';
+import { useComments } from './use-comments';
 
 const kinds: Readonly<Record<AgentChangedFile['kind'], string>> = {
   create: 'New',
@@ -26,11 +30,30 @@ const hiddenText: Readonly<Record<NonNullable<AgentChangedFile['hidden']>, strin
 type FileProps = {
   readonly sessionId: string;
   readonly file: AgentChangedFile;
-  readonly picking: LinePicking;
+  readonly picked: PickedLine | undefined;
+  readonly onPick: (line: PickedLine) => void;
 };
 
-function FileDiff({ sessionId, file, picking }: FileProps) {
+function useLinePicking({ sessionId, file, picked, onPick }: FileProps): LinePicking {
+  const { comments } = useComments(sessionId);
+  const { path } = file;
+  return {
+    markOf: ({ place }) => {
+      if (!place) return undefined;
+      const line = { path, ...place };
+      if (picked && isSameLine(picked, line)) return 'picked';
+      return comments.some((comment) => isSameLine(comment, line)) ? 'commented' : undefined;
+    },
+    onPick: ({ place, content }) => {
+      if (place) onPick({ path, content, ...place });
+    },
+  };
+}
+
+function FileDiff(props: FileProps) {
+  const { sessionId, file } = props;
   const query = useFileChange(sessionId, file);
+  const picking = useLinePicking(props);
   return (
     <QueryView
       query={query}
@@ -60,14 +83,15 @@ function FileDiff({ sessionId, file, picking }: FileProps) {
 type ChangedFileProps = FileProps & {
   readonly open: boolean;
   readonly comments: number;
-  readonly onToggle: () => void;
+  readonly onToggle: (path: string) => void;
 };
 
 function commentsText(count: number): string {
   return `${count} ${count === 1 ? 'comment' : 'comments'}`;
 }
 
-export function ChangedFile({ open, comments, onToggle, ...file }: ChangedFileProps) {
+export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {
+  const { open, comments, onToggle, ...file } = props;
   const { kind, path, added, removed, hidden } = file.file;
   const { name, folder } = nameAndFolder(path);
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -91,7 +115,7 @@ export function ChangedFile({ open, comments, onToggle, ...file }: ChangedFilePr
           .filter(Boolean)
           .join(', ')}
         aria-expanded={open}
-        onPress={onToggle}
+        onPress={() => onToggle(path)}
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
           <Chevron size={18} color="$textMuted" />
@@ -124,4 +148,4 @@ export function ChangedFile({ open, comments, onToggle, ...file }: ChangedFilePr
       </Reveal>
     </YStack>
   );
-}
+});

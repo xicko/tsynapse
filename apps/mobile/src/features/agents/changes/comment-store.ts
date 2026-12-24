@@ -66,6 +66,8 @@ export const useCommentStore = create<CommentState>((set) => ({
   },
 }));
 
-export function isSameLine(one: LineComment, other: LinePlace & Pick<LineComment, 'path'>) {
+type FileLine = LinePlace & Pick<LineComment, 'path'>;
+
+export function isSameLine(one: FileLine, other: FileLine) {
   return one.path === other.path && isSamePlace(one, other);
 }

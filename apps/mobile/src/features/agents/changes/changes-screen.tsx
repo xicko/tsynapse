@@ -20,7 +20,7 @@ import { folderName } from '../names';
 import { returnToSession } from '../open-agent';
 import { Composer } from '../sessions/composer';
 import { useSession } from '../sessions/session-queries';
-import { LineCounts, type LinePicking } from '../sessions/steps/diff-view';
+import { LineCounts } from '../sessions/steps/diff-view';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
@@ -99,18 +99,6 @@ function FileList({ session, changes, computer, refetch, picked, onPick }: FileL
       return next;
     });
 
-  const pickingIn = (path: string): LinePicking => ({
-    markOf: ({ place }) => {
-      if (!place) return undefined;
-      const line = { path, ...place };
-      if (picked && isSameLine({ ...picked, note: '' }, line)) return 'picked';
-      return comments.some((comment) => isSameLine(comment, line)) ? 'commented' : undefined;
-    },
-    onPick: ({ place, content }) => {
-      if (place) onPick({ path, content, ...place });
-    },
-  });
-
   const nothing = changes.obstacle
     ? obstacleText(changes.obstacle)
     : { title: 'Nothing is different', message: 'The folder is as it was when the session began.' };
@@ -128,10 +116,13 @@ function FileList({ session, changes, computer, refetch, picked, onPick }: FileL
           file={item}
           open={open.has(item.path)}
           comments={comments.filter(({ path }) => path === item.path).length}
-          picking={pickingIn(item.path)}
-          onToggle={() => toggle(item.path)}
+          picked={picked?.path === item.path ? picked : undefined}
+          onPick={onPick}
+          onToggle={toggle}
         />
       )}
+      initialNumToRender={12}
+      windowSize={11}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
         ...columnStyle('text'),
