@@ -89,6 +89,7 @@ type reporter interface {
 	fail(reason string)
 	room(used, size int64)
 	shortened()
+	runs(model, effort string)
 }
 
 func (r run) choices() choices {

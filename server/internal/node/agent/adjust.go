@@ -93,6 +93,9 @@ func (s *session) tellChange(before, now choices) (event int64) {
 	if isStricter(now.policy, before.policy) {
 		s.forgetRepeats()
 	}
+	if now.model != before.model || now.effort != before.effort {
+		s.forgetRunning()
+	}
 	settings := nodelink.AgentSettings{Model: now.model, Effort: now.effort, ApprovalPolicy: now.policy}
 	return s.add(nodelink.AgentEvent{Kind: "state", Settings: &settings}, true)
 }
@@ -267,7 +270,7 @@ func (c *codexConversation) adjust(_ context.Context, wanted choices) error {
 }
 
 func (c *codexConversation) choose(params map[string]any) {
-	if c.chosen.model != c.run.model {
+	if c.chosen.model != "" && c.chosen.model != c.uses.Model {
 		params["model"] = c.chosen.model
 	}
 	if c.chosen.effort != "" {

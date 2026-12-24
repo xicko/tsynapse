@@ -419,6 +419,7 @@ type AgentEvent struct {
 	Room    *AgentRoom    `json:"room,omitempty"`
 
 	Settings *AgentSettings `json:"settings,omitempty"`
+	Running  *AgentRunning  `json:"running,omitempty"`
 }
 
 type AgentEvents struct {

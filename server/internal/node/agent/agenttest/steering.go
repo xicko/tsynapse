@@ -136,6 +136,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		answer = map[string]any{"commands": claudeCommands()}
 	case order.Subtype == "get_usage":
 		answer = claudeUsage()
+	case order.Subtype == "get_settings" && !c.dials.stiff:
+		answer = c.dials.applied()
 	case c.dials.stiff:
 		refusal = "Unsupported control request subtype: " + order.Subtype
 	case order.Subtype == "set_model":
@@ -272,13 +274,13 @@ func codexEfforts(names ...string) []map[string]any {
 	return efforts
 }
 
-func modelUse(spent int64) map[string]any {
-	if spent == 0 {
+func (d claudeDials) use() map[string]any {
+	if d.spent == 0 {
 		return nil
 	}
 	return map[string]any{
-		claudeModel + "[1m]": map[string]any{"contextWindow": RoomSize},
-		"claude-helper":      map[string]any{"contextWindow": 1_000},
+		d.model() + "[1m]": map[string]any{"contextWindow": RoomSize},
+		helperModel:        map[string]any{"contextWindow": 1_000},
 	}
 }
 

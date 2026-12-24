@@ -141,6 +141,7 @@ type codexConversation struct {
 	queue    []prompt
 	plan     codexPlan
 	chosen   choices
+	uses     nodelink.AgentRunning
 
 	hasNewPolicy bool
 	compacting   bool
@@ -224,6 +225,7 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 	c.plan.settings = c.planSettings(result)
 	c.threadID = answer.Thread.ID
 	c.run.report.resumeWith(c.threadID)
+	c.opensWith(result)
 	c.advance()
 }
 
@@ -258,6 +260,7 @@ func (c *codexConversation) advance() {
 	if c.turnID == "" {
 		c.choose(params)
 		c.guide(params)
+		c.expects(params)
 		c.call("turn/start", params, c.started)
 		return
 	}
@@ -278,6 +281,7 @@ func (c *codexConversation) started(result json.RawMessage, failure error) {
 		c.run.report.fail("codex did not start the turn: " + failure.Error())
 		return
 	}
+	c.tellsRunning()
 	c.follow(answer.Turn.ID)
 }
 
@@ -429,6 +433,10 @@ func (c *codexConversation) notice(message codexMessage) {
 		c.rest()
 	case message.Method == "thread/tokenUsage/updated" && own:
 		c.spends(message.Params)
+	case message.Method == "thread/settings/updated" && own:
+		c.settled(message.Params)
+	case message.Method == "model/rerouted" && own:
+		c.rerouted(message.Params)
 	case message.Method == "serverRequest/resolved":
 		if withdraw := c.asked[string(params.RequestID)]; withdraw != nil {
 			withdraw()

@@ -60,8 +60,7 @@ func (r *claudeRoom) spend(model string, usage *claudeUsage) {
 
 func (r *claudeRoom) measure(models map[string]claudeModelUse) {
 	for name, use := range models {
-		plain, _, _ := strings.Cut(name, "[")
-		if use.Window > 0 && (len(models) == 1 || plain == r.model) {
+		if use.Window > 0 && (len(models) == 1 || withoutExtension(name) == r.model) {
 			r.size = use.Window
 		}
 	}

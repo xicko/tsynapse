@@ -4,6 +4,7 @@ package agenttest
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -137,12 +138,14 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "thread/start", "thread/resume":
 		c.open(frame, params)
 	case "turn/start":
+		before := c.limits.codexDials
 		if err := c.guided(params); err != nil {
 			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": err.Error()}})
 			return
 		}
 		c.turnTo(params)
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"turn": map[string]any{"id": c.nextTurn(), "status": "inProgress"}}})
+		c.tellSettings(before)
 		c.beginTurn(scriptIn(params.Input))
 	case "turn/interrupt":
 		c.obey(frame, params)
@@ -195,7 +198,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 		must(os.WriteFile(filepath.Join(directory, c.threadID), nil, 0o600))
 	}
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{
-		"thread": map[string]any{"id": c.threadID}, "model": "gpt-fake", "reasoningEffort": "medium",
+		"thread": map[string]any{"id": c.threadID}, "model": cmp.Or(params.Model, codexModel), "reasoningEffort": cmp.Or(params.Effort, codexEffort),
 		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]},
 	}})
 }

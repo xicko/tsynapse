@@ -153,6 +153,9 @@ func (n *notedReport) runsBehind(count int) {
 func (n *notedReport) room(used, size int64) {
 	n.noted = append(n.noted, fmt.Sprintf("room %d of %d", used, size))
 }
+func (n *notedReport) runs(model, effort string) {
+	n.noted = append(n.noted, strings.TrimSpace("runs "+model+" "+effort))
+}
 func (n *notedReport) shortened()      { n.noted = append(n.noted, "shortened") }
 func (n *notedReport) holds(time.Time) { n.noted = append(n.noted, "holds") }
 func (n *notedReport) rests(time.Time) { n.noted = append(n.noted, "rests") }

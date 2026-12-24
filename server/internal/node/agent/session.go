@@ -79,6 +79,7 @@ type session struct {
 	idleSince    time.Time
 	background   int64
 	told         nodelink.AgentRoom
+	running      nodelink.AgentRunning
 	repeats      map[string]bool
 	halted       string
 	haltTimer    *time.Timer

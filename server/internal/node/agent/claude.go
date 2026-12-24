@@ -109,6 +109,8 @@ type claudeConversation struct {
 	room   claudeRoom
 	chosen choices
 
+	running claudeRunning
+
 	mutex       sync.Mutex
 	hearings    map[string]claudeHearing
 	unanswered  map[string]bool
@@ -204,6 +206,8 @@ func (c *claudeConversation) receive(line []byte) {
 		c.withdraws(line)
 	case "system":
 		switch event.Subtype {
+		case "init":
+			c.begins(line)
 		case "api_retry":
 			c.retries(line)
 			return
@@ -261,6 +265,7 @@ func (c *claudeConversation) content(event claudeEvent) {
 		event.Told = nil
 	}
 	if event.Type == "assistant" && event.Parent == nil {
+		c.runsOn(message.Model)
 		c.room.spend(message.Model, message.Usage)
 		c.room.tell(c.report)
 	}

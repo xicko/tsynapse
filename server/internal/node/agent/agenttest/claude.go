@@ -211,7 +211,7 @@ func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.ended = false
 	c.turning.begin()
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
-	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode})
+	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model()})
 	perform(c, string(message.Message.Content))
 	if c.isInterrupted() && !c.ended {
 		c.result(map[string]any{"subtype": "error_during_execution", "is_error": true, "errors": []string{"[ede_diagnostic] stop_reason=tool_use"}, "terminal_reason": c.turning.reason})
@@ -229,7 +229,7 @@ func (c *fakeClaude) result(details map[string]any) {
 	details["type"] = "result"
 	details["user_message_uuid"] = c.answered[len(c.answered)-1]
 	details["user_message_uuids"] = c.answered
-	details["modelUsage"] = modelUse(c.dial().spent)
+	details["modelUsage"] = c.dial().use()
 	c.emit(details)
 }
 
@@ -242,7 +242,7 @@ func (c *fakeClaude) tell(text string) {
 }
 
 func (c *fakeClaude) assistant(block map[string]any) {
-	message := map[string]any{"role": "assistant", "content": []any{block}, "id": c.messageID(), "model": claudeModel}
+	message := map[string]any{"role": "assistant", "content": []any{block}, "id": c.messageID(), "model": c.dial().model()}
 	if usage := c.usage(); usage != nil {
 		message["usage"] = usage
 	}

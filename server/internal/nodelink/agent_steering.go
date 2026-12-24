@@ -15,6 +15,8 @@ const (
 	AgentOffersFiles    = "files"
 )
 
+const AgentWithoutEffort = "none"
+
 type AgentAdjust struct {
 	SessionID      string `json:"sessionId"`
 	Run            int64  `json:"run"`
@@ -31,6 +33,11 @@ type AgentSettings struct {
 
 type AgentAdjusted struct {
 	Event int64 `json:"event,omitempty"`
+}
+
+type AgentRunning struct {
+	Model  string `json:"model"`
+	Effort string `json:"effort,omitempty"`
 }
 
 type AgentRoom struct {

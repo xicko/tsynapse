@@ -98,13 +98,13 @@ func TestAWorkingAgentTakesWhatItCanTakeNow(t *testing.T) {
 	if err := b.adjust(id, choices{policy: policyReadOnly}); !errors.Is(err, errOnlyAtRest) {
 		t.Fatalf("a turn went on with more than the session may do: %v", err)
 	}
-	if err := b.adjust(id, choices{model: "gpt-fake", policy: policyEdit}); err != nil {
+	if err := b.adjust(id, choices{model: "gpt-other", policy: policyEdit}); err != nil {
 		t.Fatal(err)
 	}
 	b.say(id, "say the end")
 	b.waitForRests(id, 1)
 	b.say(id, "settings")
-	b.waitForMessage(id, "gpt-fake  on-request workspace-write")
+	b.waitForMessage(id, "gpt-other  on-request workspace-write")
 }
 
 func TestAnAgentThatCannotChangeStartsAgain(t *testing.T) {
