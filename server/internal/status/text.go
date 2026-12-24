@@ -34,6 +34,10 @@ func textOf(current HubStatus, now time.Time) string {
 	for _, table := range current.Database.LargestTables {
 		line("  %s %s", table.Name, size(table.SizeBytes))
 	}
+	line("what takes the room:")
+	for _, stored := range current.Storage {
+		line("  %s %s", stored.Kind, size(stored.SizeBytes))
+	}
 	line("last backup: %s", moment(current.LastBackupAt))
 	for _, way := range current.Push {
 		line("push over %s: %s", way.Name, wayTexts[core.WayState(way.State)])

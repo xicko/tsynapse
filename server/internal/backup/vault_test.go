@@ -72,6 +72,30 @@ func TestABackupCostsOnlyWhatChanged(t *testing.T) {
 	}
 }
 
+func TestTheSizeCountsOnlyContentsThatNobodyElseHas(t *testing.T) {
+	t.Parallel()
+	place := newKeptPlace(t)
+	content := strings.Repeat("a large video ", 100_000)
+	file := place.addFile(t, content)
+	made := place.keep(t, night(0), "")
+	size := func() int64 {
+		bytes, err := place.vault.Size(night(0))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return bytes
+	}
+	if got := size(); got != made.Size {
+		t.Fatalf("the backups take %d bytes, want %d", got, made.Size)
+	}
+	if err := os.Remove(filepath.Join(place.FilesDir, file.String())); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := size(), made.Size+int64(len(content)); got != want {
+		t.Fatalf("after the file is gone the backups take %d bytes, want %d", got, want)
+	}
+}
+
 func TestAFolderWithoutHardLinksGetsCopies(t *testing.T) {
 	t.Parallel()
 	place := newKeptPlace(t)

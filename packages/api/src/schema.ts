@@ -2700,9 +2700,34 @@ export interface components {
       readonly push: readonly components['schemas']['PushWay'][];
       /** Format: date-time */
       readonly startedAt: string;
+      /** @description What takes the room on the disk of the hub, the largest first */
+      readonly storage?: readonly components['schemas']['HubStorage'][];
       /** @description All of this to read or to pass on. It has the names of devices, and no address, login, note or notification */
       readonly text: string;
       readonly version: string;
+    };
+    readonly HubStorage: {
+      /**
+       * @description Files are their content, their thumbnails and what was attached for agents. Backups are what only a backup still holds. Changes are the log that the database writes before it changes a table. Database is everything else in it
+       * @enum {string}
+       */
+      readonly kind:
+        | 'files'
+        | 'backups'
+        | 'notifications'
+        | 'agents'
+        | 'jobs'
+        | 'notes'
+        | 'devices'
+        | 'audit'
+        | 'imports'
+        | 'changes'
+        | 'database';
+      /**
+       * Format: int64
+       * @description With the indexes
+       */
+      readonly sizeBytes: number;
     };
     readonly IntroduceInputBody: {
       /** @description The files that are sent together with this one. The computer puts them into one folder */
@@ -3670,6 +3695,7 @@ export type HubDatabase = components['schemas']['HubDatabase'];
 export type HubDevice = components['schemas']['HubDevice'];
 export type HubDisk = components['schemas']['HubDisk'];
 export type HubStatus = components['schemas']['HubStatus'];
+export type HubStorage = components['schemas']['HubStorage'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];

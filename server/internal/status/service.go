@@ -27,6 +27,7 @@ type Push interface {
 
 type Backups interface {
 	LastBackup(ctx context.Context) (time.Time, error)
+	StoredBytes(ctx context.Context) (int64, error)
 }
 
 type Sources struct {
@@ -62,7 +63,7 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[HubStatu
 		current.Disk = &HubDisk{FreeBytes: measured.Free, TotalBytes: measured.Total}
 	}
 	var err error
-	if current.Database, err = s.database(ctx); err != nil {
+	if current.Database, current.Storage, err = s.database(ctx); err != nil {
 		return nil, err
 	}
 	if last, err := s.sources.Backups.LastBackup(ctx); err == nil {
@@ -80,26 +81,30 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[HubStatu
 	return &core.Output[HubStatus]{Body: current}, nil
 }
 
-func (s *Service) database(ctx context.Context) (HubDatabase, error) {
+func (s *Service) database(ctx context.Context) (HubDatabase, []HubStorage, error) {
 	size, err := s.queries.MeasureDatabase(ctx)
 	if err != nil {
-		return HubDatabase{}, fmt.Errorf("measure the database: %w", err)
+		return HubDatabase{}, nil, fmt.Errorf("measure the database: %w", err)
 	}
-	rows, err := s.queries.ListLargestTables(ctx, largestTables)
+	tables, err := s.queries.ListTables(ctx)
 	if err != nil {
-		return HubDatabase{}, fmt.Errorf("measure the tables: %w", err)
+		return HubDatabase{}, nil, fmt.Errorf("measure the tables: %w", err)
 	}
-	tables := make([]DatabaseTable, 0, len(rows))
-	for _, row := range rows {
-		tables = append(tables, DatabaseTable{Name: row.Name, SizeBytes: row.SizeBytes})
+	storage, err := s.storage(ctx, size, tables)
+	if err != nil {
+		return HubDatabase{}, nil, err
+	}
+	largest := make([]DatabaseTable, 0, largestTables)
+	for _, table := range tables[:min(len(tables), largestTables)] {
+		largest = append(largest, DatabaseTable{Name: table.Name, SizeBytes: table.SizeBytes})
 	}
 	connections := s.dependencies.Database.Stat()
 	return HubDatabase{
 		SizeBytes:       size,
 		Connections:     connections.AcquiredConns(),
 		MostConnections: connections.MaxConns(),
-		LargestTables:   tables,
-	}, nil
+		LargestTables:   largest,
+	}, storage, nil
 }
 
 func (s *Service) push() []PushWay {

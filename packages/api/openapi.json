@@ -2676,6 +2676,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "storage": {
+            "description": "What takes the room on the disk of the hub, the largest first",
+            "items": {
+              "$ref": "#/components/schemas/HubStorage"
+            },
+            "type": "array"
+          },
           "text": {
             "description": "All of this to read or to pass on. It has the names of devices, and no address, login, note or notification",
             "type": "string"
@@ -2692,6 +2699,38 @@
           "computers",
           "devices",
           "text"
+        ],
+        "type": "object"
+      },
+      "HubStorage": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "Files are their content, their thumbnails and what was attached for agents. Backups are what only a backup still holds. Changes are the log that the database writes before it changes a table. Database is everything else in it",
+            "enum": [
+              "files",
+              "backups",
+              "notifications",
+              "agents",
+              "jobs",
+              "notes",
+              "devices",
+              "audit",
+              "imports",
+              "changes",
+              "database"
+            ],
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "With the indexes",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "sizeBytes"
         ],
         "type": "object"
       },

@@ -240,6 +240,17 @@ func (s *Service) setRunning(running bool) {
 	s.publish()
 }
 
+func (s *Service) StoredBytes(context.Context) (size int64, err error) {
+	err = s.withVault(func(vault *backup.Vault) error {
+		size, err = vault.Size(s.dependencies.Now())
+		return err
+	})
+	if errors.Is(err, errNoFolder) {
+		return 0, nil
+	}
+	return size, err
+}
+
 func (s *Service) Releasable(ctx context.Context) int64 {
 	var size int64
 	err := s.withVault(func(vault *backup.Vault) (err error) {

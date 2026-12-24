@@ -159,6 +159,24 @@ func (v *Vault) Releasable(now time.Time) (int64, error) {
 	return total, err
 }
 
+func (v *Vault) Size(now time.Time) (int64, error) {
+	kept, err := v.List(now)
+	if err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, one := range kept {
+		total += one.Size
+	}
+	err = v.eachContent(func(_ string, information fs.FileInfo) error {
+		if !isShared(information) {
+			total += information.Size()
+		}
+		return nil
+	})
+	return total, err
+}
+
 func (v *Vault) eachContent(visit func(name string, information fs.FileInfo) error) error {
 	entries, err := fs.ReadDir(v.folder.FS(), contentsFolder)
 	if err != nil {

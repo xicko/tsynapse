@@ -55,6 +55,28 @@ test('the page leads from the settings and says how the hub is doing', async () 
   expect(screen.getByText('Last request: none since the hub started')).toBeOnTheScreen();
 });
 
+test('the page says what takes the room, and an older hub leaves that out', async () => {
+  hub.answer('get', '/hub/status', {
+    ...status,
+    storage: [
+      { kind: 'files', sizeBytes: 435_000_000 },
+      { kind: 'changes', sizeBytes: 64_000_000 },
+    ],
+  });
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('What takes the room')).toBeOnTheScreen();
+  expect(screen.getByText('Files')).toBeOnTheScreen();
+  expect(screen.getByText('435 MB')).toBeOnTheScreen();
+  expect(screen.getByText('Change log of the database')).toBeOnTheScreen();
+  expect(screen.getByText('64 MB')).toBeOnTheScreen();
+  screen.unmount();
+
+  hub.answer('get', '/hub/status', status);
+  await openApp(hub, '/hub');
+  expect(await screen.findByText('Database')).toBeOnTheScreen();
+  expect(screen.queryByText('What takes the room')).toBeNull();
+});
+
 test('one button copies the text of the hub', async () => {
   const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
   await openApp(hub, '/hub');

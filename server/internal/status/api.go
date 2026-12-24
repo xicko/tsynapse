@@ -15,6 +15,7 @@ type HubStatus struct {
 	StartedAt    time.Time     `json:"startedAt"`
 	Disk         *HubDisk      `json:"disk,omitempty" doc:"The disk with the files. Absent when it cannot be measured"`
 	Database     HubDatabase   `json:"database"`
+	Storage      []HubStorage  `json:"storage,omitempty" nullable:"false" doc:"What takes the room on the disk of the hub, the largest first"`
 	LastBackupAt *time.Time    `json:"lastBackupAt,omitempty" doc:"Absent when the hub knows of no backup"`
 	Push         []PushWay     `json:"push" nullable:"false" doc:"The ways that are set up"`
 	Computers    []HubComputer `json:"computers" nullable:"false"`
@@ -37,6 +38,11 @@ type HubDatabase struct {
 type DatabaseTable struct {
 	Name      string `json:"name"`
 	SizeBytes int64  `json:"sizeBytes" doc:"With its indexes"`
+}
+
+type HubStorage struct {
+	Kind      string `json:"kind" enum:"files,backups,notifications,agents,jobs,notes,devices,audit,imports,changes,database" doc:"Files are their content, their thumbnails and what was attached for agents. Backups are what only a backup still holds. Changes are the log that the database writes before it changes a table. Database is everything else in it"`
+	SizeBytes int64  `json:"sizeBytes" doc:"With the indexes"`
 }
 
 type PushWay struct {

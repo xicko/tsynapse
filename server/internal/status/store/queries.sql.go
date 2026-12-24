@@ -9,29 +9,28 @@ import (
 	"context"
 )
 
-const listLargestTables = `-- name: ListLargestTables :many
+const listTables = `-- name: ListTables :many
 SELECT pg_class.relname::text AS name, pg_total_relation_size(pg_class.oid::regclass)::bigint AS size_bytes
 FROM pg_catalog.pg_class
 JOIN pg_catalog.pg_namespace ON pg_namespace.oid = pg_class.relnamespace
 WHERE pg_class.relkind = 'r' AND pg_namespace.nspname = current_schema()
 ORDER BY size_bytes DESC, name
-LIMIT $1
 `
 
-type ListLargestTablesRow struct {
+type ListTablesRow struct {
 	Name      string
 	SizeBytes int64
 }
 
-func (q *Queries) ListLargestTables(ctx context.Context, limit int32) ([]ListLargestTablesRow, error) {
-	rows, err := q.db.Query(ctx, listLargestTables, limit)
+func (q *Queries) ListTables(ctx context.Context) ([]ListTablesRow, error) {
+	rows, err := q.db.Query(ctx, listTables)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListLargestTablesRow{}
+	items := []ListTablesRow{}
 	for rows.Next() {
-		var i ListLargestTablesRow
+		var i ListTablesRow
 		if err := rows.Scan(&i.Name, &i.SizeBytes); err != nil {
 			return nil, err
 		}
@@ -41,6 +40,31 @@ func (q *Queries) ListLargestTables(ctx context.Context, limit int32) ([]ListLar
 		return nil, err
 	}
 	return items, nil
+}
+
+const measureChangeLog = `-- name: MeasureChangeLog :one
+SELECT coalesce(sum(size), 0)::bigint AS size_bytes FROM pg_catalog.pg_ls_waldir()
+`
+
+func (q *Queries) MeasureChangeLog(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, measureChangeLog)
+	var size_bytes int64
+	err := row.Scan(&size_bytes)
+	return size_bytes, err
+}
+
+const measureContents = `-- name: MeasureContents :one
+SELECT (
+    (SELECT coalesce(sum(received_bytes), 0) FROM files)
+    + (SELECT coalesce(sum(size_bytes), 0) FROM agent_attachments)
+)::bigint AS size_bytes
+`
+
+func (q *Queries) MeasureContents(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, measureContents)
+	var size_bytes int64
+	err := row.Scan(&size_bytes)
+	return size_bytes, err
 }
 
 const measureDatabase = `-- name: MeasureDatabase :one

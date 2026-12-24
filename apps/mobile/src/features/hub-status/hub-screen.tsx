@@ -13,7 +13,7 @@ import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { useHubStatus } from './hub-status-queries';
-import { deviceLines, wayText } from './status-facts';
+import { deviceLines, storedText, wayText } from './status-facts';
 
 function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly now: number }) {
   if (devices.length === 0) return null;
@@ -39,7 +39,8 @@ function DevicesTold({ devices, now }: Pick<HubStatus, 'devices'> & { readonly n
 
 function Report({ status }: { readonly status: HubStatus }) {
   const now = useNow();
-  const { version, startedAt, disk, database, lastBackupAt, push, computers, devices } = status;
+  const { version, startedAt, disk, storage, database, lastBackupAt, push } = status;
+  const { computers, devices } = status;
   return (
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
@@ -62,6 +63,17 @@ function Report({ status }: { readonly status: HubStatus }) {
             <FactRow key={way.name} label={`Push over ${way.name}`} value={wayText(way)} />
           ))}
         </FactSection>
+        {storage ? (
+          <FactSection title="What takes the room">
+            {storage.map((stored) => (
+              <FactRow
+                key={stored.kind}
+                label={storedText(stored)}
+                value={formatBytes(stored.sizeBytes)}
+              />
+            ))}
+          </FactSection>
+        ) : null}
         <FactSection title="Database">
           <FactRow label="Size" value={formatBytes(database.sizeBytes)} />
           {database.largestTables.map(({ name, sizeBytes }) => (
