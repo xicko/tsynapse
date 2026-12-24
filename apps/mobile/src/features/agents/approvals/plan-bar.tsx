@@ -11,7 +11,7 @@ import { FailedAnswer } from './failed-answer';
 import { reasonLimit } from './request';
 import { TimeLeft } from './time-left';
 
-const buttonWidth = 124;
+const buttonWidth = 112;
 
 type PlanBarProps = {
   readonly approval: AgentApproval;

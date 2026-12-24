@@ -7,7 +7,7 @@ import type { useDecide } from './approval-queries';
 import { FailedAnswer } from './failed-answer';
 import { TimeLeft } from './time-left';
 
-const buttonWidth = 124;
+const buttonWidth = 112;
 const barHeight = 44;
 
 type AnswerBarProps = {

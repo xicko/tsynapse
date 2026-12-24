@@ -27,5 +27,12 @@ export function whatWaits(approval: AgentApproval): string {
 
 export function previewOf(approval: AgentApproval): string {
   const { summary, questions = [] } = approval;
-  return kindOf(approval) === 'question' ? questions.map(({ text }) => text).join('\n') : summary;
+  switch (kindOf(approval)) {
+    case 'question':
+      return questions.map(({ text }) => text).join('\n');
+    case 'plan':
+      return summary.replace(/^#+\s+/gm, '').replace(/\n{2,}/g, '\n');
+    case 'permission':
+      return summary;
+  }
 }

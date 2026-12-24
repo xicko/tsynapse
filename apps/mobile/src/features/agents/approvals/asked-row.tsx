@@ -32,7 +32,7 @@ export function AskedRow({ asked, at, now }: AskedRowProps) {
   const label = isChange ? 'You asked for a change of the plan' : outcomes[kind][outcome];
   return (
     <YStack pl="$3" gap="$2" borderLeftWidth={2} borderColor="$borderStrong">
-      <AskedAnswers questions={questions} answers={answers} />
+      {questions.length > 0 ? <AskedAnswers questions={questions} answers={answers} /> : null}
       {reason ? <PlainText>{reason}</PlainText> : null}
       <Text fontSize="$1" color="$textMuted">
         {`${label} · ${clockTime(at, now)}`}

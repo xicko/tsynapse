@@ -64,6 +64,15 @@ test('a change of the plan is kept with what was asked for', async () => {
   expect(screen.getByText(/^You asked for a change of the plan · /)).toBeOnTheScreen();
 });
 
+test('the card of a plan shows its first words without the marks', async () => {
+  const session = agents.session({ state: 'waiting', planning: true });
+  const summary = '# Move the shop\n\nTo **Postgres**';
+  agents.approval(session, { kind: 'plan', tool: 'plan', summary });
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByRole('button', { name: /^Read a plan, desk/ })).toBeOnTheScreen();
+  expect(screen.getByText('Move the shop\nTo **Postgres**')).toBeOnTheScreen();
+});
+
 test('the session leads to the question that waits, and says that it plans', async () => {
   const session = agents.session({ state: 'waiting', planning: true });
   const approval = agents.approval(session, {
