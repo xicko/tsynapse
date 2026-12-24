@@ -1,0 +1,33 @@
+import type { Span } from '../markdown/inline';
+
+export type Look = {
+  readonly isStrong?: boolean;
+  readonly isEmphasis?: boolean;
+  readonly isDeleted?: boolean;
+};
+
+export type Run = Look & { readonly text: string; readonly isCode: boolean };
+
+export type RunGroup = { readonly target: string | undefined; readonly runs: readonly Run[] };
+
+const added = {
+  strong: { isStrong: true },
+  emphasis: { isEmphasis: true },
+  deleted: { isDeleted: true },
+} as const satisfies Record<string, Look>;
+
+function runsIn(spans: readonly Span[], look: Look): readonly Run[] {
+  return spans.flatMap((span) => {
+    if (span.kind === 'link') return runsIn(span.spans, look);
+    if ('spans' in span) return runsIn(span.spans, { ...look, ...added[span.kind] });
+    return [{ ...look, text: span.text, isCode: span.kind === 'code' }];
+  });
+}
+
+export function runGroups(spans: readonly Span[], look: Look = {}): readonly RunGroup[] {
+  return spans.flatMap((span) => {
+    if (span.kind === 'link') return [{ target: span.target, runs: runsIn(span.spans, look) }];
+    if ('spans' in span) return runGroups(span.spans, { ...look, ...added[span.kind] });
+    return [{ target: undefined, runs: runsIn([span], look) }];
+  });
+}

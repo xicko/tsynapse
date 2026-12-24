@@ -1,0 +1,113 @@
+import { Square, SquareCheck } from '@tamagui/lucide-icons';
+import { memo } from 'react';
+import { Text, View, XStack, YStack } from 'tamagui';
+
+import type { Block, Heading, List, ListItem } from '../markdown/blocks';
+
+import { CodeBlock } from './code-block';
+import { InlineText, type InlineSize } from './inline-text';
+import { TableBlock } from './table-block';
+
+const headingSizes: readonly InlineSize[] = ['normal', 'largest', 'large'];
+
+type HeadingProps = { readonly heading: Heading; readonly growing: boolean };
+
+function HeadingText({ heading: { level, text }, growing }: HeadingProps) {
+  return (
+    <InlineText level={level} size={headingSizes[level] ?? 'normal'} weight="700" growing={growing}>
+      {text}
+    </InlineText>
+  );
+}
+
+function TaskBox({ done }: { readonly done: boolean }) {
+  const Icon = done ? SquareCheck : Square;
+  return (
+    <View role="img" aria-label={done ? 'Done' : 'Not done'} height={24} justify="center">
+      <Icon size={18} color="$textMuted" />
+    </View>
+  );
+}
+
+type ItemProps = { readonly item: ListItem; readonly mark: string; readonly growing: boolean };
+
+const Item = memo(
+  function Item({ item: { done, blocks }, mark, growing }: ItemProps) {
+    return (
+      <XStack role="listitem" gap="$2">
+        <View minW={20} items="flex-end">
+          {done === undefined ? (
+            <Text select="none" fontSize="$4" lineHeight="$4" color="$textMuted">
+              {mark}
+            </Text>
+          ) : (
+            <TaskBox done={done} />
+          )}
+        </View>
+        <YStack flex={1} minW={0} gap="$2">
+          <Blocks blocks={blocks} growing={growing} />
+        </YStack>
+      </XStack>
+    );
+  },
+  (before, after) =>
+    before.mark === after.mark &&
+    before.growing === after.growing &&
+    before.item.done === after.item.done &&
+    before.item.source === after.item.source &&
+    (before.item.source !== '' || before.item === after.item),
+);
+
+type ListProps = { readonly list: List; readonly growing: boolean };
+
+function ListBlock({ list: { first, items }, growing }: ListProps) {
+  return (
+    <YStack role="list" gap="$1.5">
+      {items.map((item, index) => (
+        <Item
+          key={index}
+          item={item}
+          mark={first === undefined ? '•' : `${(first + index).toString()}.`}
+          growing={growing && index === items.length - 1}
+        />
+      ))}
+    </YStack>
+  );
+}
+
+type BlockProps = { readonly block: Block; readonly growing: boolean };
+
+const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
+  switch (block.kind) {
+    case 'paragraph':
+      return <InlineText growing={growing}>{block.text}</InlineText>;
+    case 'heading':
+      return <HeadingText heading={block} growing={growing} />;
+    case 'code':
+      return <CodeBlock language={block.language}>{block.text}</CodeBlock>;
+    case 'quote':
+      return (
+        <YStack pl="$3" gap="$2" borderLeftWidth={3} borderColor="$borderStrong">
+          <Blocks blocks={block.blocks} growing={growing} />
+        </YStack>
+      );
+    case 'list':
+      return <ListBlock list={block} growing={growing} />;
+    case 'table':
+      return <TableBlock table={block} />;
+    case 'rule':
+      return <View role="separator" height={1} my="$1" bg="$borderStrong" />;
+  }
+});
+
+type BlocksProps = { readonly blocks: readonly Block[]; readonly growing?: boolean };
+
+export function Blocks({ blocks, growing = false }: BlocksProps) {
+  return blocks.map((block, index) => (
+    <BlockView
+      key={`${block.start.toString()} ${block.kind}`}
+      block={block}
+      growing={growing && index === blocks.length - 1}
+    />
+  ));
+}
