@@ -23,7 +23,7 @@ export function useChangePower(): ChangePower {
   const { store } = useTransferEngine();
 
   return (device, action, force = false) => {
-    const { id, displayName, hostsHub } = device;
+    const { id, displayName } = device;
     if (queryClient.isMutating({ mutationKey: deviceKeys.power(id) }) > 0) return;
     runMutation(queryClient, {
       mutationKey: [...deviceKeys.power(id), action],
@@ -38,7 +38,6 @@ export function useChangePower(): ChangePower {
           body: {
             action,
             ...(force ? { force } : {}),
-            ...(hostsHub ? { includingHub: true } : {}),
           },
           fetch: hubFetchWithin(answerLimit),
         });

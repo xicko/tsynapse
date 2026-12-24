@@ -57,9 +57,10 @@ type ComputerProps = ControlsProps & { readonly hasPower: boolean };
 function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
   const macAddress = macAddressOf(device);
   const remoteDesktop = remoteDesktopOf(device);
+  const wakes = macAddress !== undefined && !device.current && !device.hostsHub;
   return (
     <>
-      {macAddress && !device.current && !hasPower ? <WakeButton device={device} /> : null}
+      {wakes && !hasPower ? <WakeButton device={device} /> : null}
       {remoteDesktop ? (
         <Row
           title="Open Remote Desktop"
@@ -67,13 +68,15 @@ function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
           onPress={() => void leave().then(() => openRemoteDesktop(remoteDesktop))}
         />
       ) : null}
-      <Row
-        title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
-        icon={IdCard}
-        onPress={() =>
-          void SheetManager.show('mac-address-sheet', { payload: { deviceId: device.id } })
-        }
-      />
+      {device.hostsHub ? null : (
+        <Row
+          title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
+          icon={IdCard}
+          onPress={() =>
+            void SheetManager.show('mac-address-sheet', { payload: { deviceId: device.id } })
+          }
+        />
+      )}
     </>
   );
 }
@@ -81,7 +84,8 @@ function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
 export function DeviceControls({ device, leave }: ControlsProps) {
   const address = mainAddress(device);
   const node = useNodes().data?.find(({ id }) => id === device.id);
-  const hasPower = isComputer(device) && (node !== undefined || device.power !== undefined);
+  const hasPower =
+    isComputer(device) && !device.hostsHub && (node !== undefined || device.power !== undefined);
   return (
     <YStack gap="$3">
       {hasPower ? <PowerSection device={device} node={node} /> : null}

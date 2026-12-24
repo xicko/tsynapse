@@ -93,6 +93,9 @@ func (s *Service) startWake(ctx context.Context, row store.GetDeviceRow) (core.O
 
 func (s *Service) planWake(ctx context.Context, row store.GetDeviceRow) (wakePlan, core.Outcome, error) {
 	plan := wakePlan{sleeper: sleeper{deviceID: row.Device.ID}}
+	if s.hostsHub(row.Device.ID) {
+		return plan, core.Refused, errHubStaysOn
+	}
 	settings, err := s.dependencies.Settings.Current(ctx)
 	if err != nil {
 		return plan, core.Failed, err

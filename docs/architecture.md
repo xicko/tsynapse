@@ -327,6 +327,7 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 | macOS   | `pmset sleepnow` | Missing. macOS asks on the screen of the Mac before a program may do it | The function of the login window behind Control-Command-Q, called through `osascript` |
 | Linux   | `Suspend` of systemd-logind | `PowerOff` and `Reboot` of systemd-logind, only when polkit allows them to this user without a password | `Lock` of the user's desktop sessions, until they say that they are locked |
 
+- **The computer of the hub has none of this.** It always stays on: the hub refuses with 409, sends neither `power` nor `wakeHelp` for it, and refuses to wake it.
 - **Nobody is logged in.** Sleep, shutdown and restart work all the same on Windows and Linux. A lock is missing then, because there is nothing to lock.
 - **A program with unsaved work may stop it.** Windows asks on its own screen and waits. On Linux, programs that hold a block at systemd-logind and those that tell a GNOME, Cinnamon or MATE session about unsaved work are asked before anything ends. Other Linux programs are not asked.
 - **Force is always a second request.** The app offers it only after the first one was stopped. On Windows a shutdown that already waits takes no second one, so the node then ends the programs in the session of its user, and the waiting shutdown goes on.

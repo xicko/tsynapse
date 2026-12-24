@@ -2300,7 +2300,10 @@ export interface components {
       readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
       /** @description Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart */
       readonly force?: boolean;
-      /** @description Needed for the computer that the hub runs on, because nothing answers after that */
+      /**
+       * @deprecated
+       * @description Changes nothing. The computer that the hub runs on always stays on
+       */
       readonly includingHub?: boolean;
     };
     readonly ChangeSessionInputBody: {
@@ -2417,7 +2420,7 @@ export interface components {
       /** @description The ADB port that was found automatically. It is used unless config.adbPort is set */
       readonly foundAdbPort?: components['schemas']['FoundADBPort'];
       readonly hostname: string;
-      /** @description True for the computer that the hub runs on */
+      /** @description True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off */
       readonly hostsHub?: boolean;
       /** @description Tailscale's stable node id */
       readonly id: string;
@@ -2445,12 +2448,12 @@ export interface components {
       readonly ownerLogin?: string;
       /** @description The real network it is on, or was on last while it is off. Only for a caller of its owner */
       readonly place?: components['schemas']['Place'];
-      /** @description What can be done with its power. Only while its node is connected and offers it */
+      /** @description What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on */
       readonly power?: components['schemas']['Power'];
       /** @description The last request to sleep, shut down or restart, until it is back or for fifteen minutes */
       readonly powerChange?: components['schemas']['PowerChange'];
       readonly tags: readonly string[];
-      /** @description Who would wake it now. Only for a computer */
+      /** @description Who would wake it now. Only for a computer, and not for the one that the hub runs on */
       readonly wakeHelp?: components['schemas']['WakeHelp'];
     };
     readonly DeviceApp: {

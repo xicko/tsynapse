@@ -74,9 +74,10 @@ export function deviceMenu(
     const run = () => void openRemoteDesktop(remoteDesktop);
     items.push({ name: 'screen', label: 'Open screen', icon: ScreenShare, blocked: offline, run });
   }
-  if (online && device.power) {
+  const staysOn = device.hostsHub === true;
+  if (online && device.power && !staysOn) {
     items.push(...possiblePower(device, changePower));
-  } else if (isComputer(device) && macAddressOf(device)) {
+  } else if (isComputer(device) && macAddressOf(device) && !staysOn) {
     const blocked = whyNotWaked(device, waking);
     items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
   }

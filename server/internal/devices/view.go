@@ -83,7 +83,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	} else {
 		help.Helpers = []string{}
 	}
-	if row.Device.Os != "" && !isPhone(row.Device.Os) {
+	if row.Device.Os != "" && !isPhone(row.Device.Os) && !device.HostsHub {
 		device.WakeHelp = &help
 	}
 	return device

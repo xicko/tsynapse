@@ -340,20 +340,31 @@ func TestALockLeavesNoState(t *testing.T) {
 	}
 }
 
-func TestTheComputerOfTheHubNeedsAnotherYes(t *testing.T) {
+func TestTheComputerOfTheHubAlwaysStaysOn(t *testing.T) {
 	t.Parallel()
 	bench := newPowerBench(t)
 	if !bench.device(laptopID).HostsHub || bench.device(serverID).HostsHub {
 		t.Fatal("the hub does not know on which computer it runs")
 	}
-	bench.ask(http.StatusConflict, laptopID, map[string]any{"action": "restart"})
+	offer := json.RawMessage(`{"actions":["sleep","shut-down","restart","lock"],"forces":true}`)
+	if _, err := bench.service.offerHandler(laptopID)(t.Context(), offer, nil); err != nil {
+		t.Fatal(err)
+	}
+	if shown := bench.device(laptopID); shown.Power != nil || shown.WakeHelp != nil {
+		t.Fatalf("the computer of the hub offers %+v and %+v", shown.Power, shown.WakeHelp)
+	}
+	for _, action := range nodelink.PowerActions {
+		bench.ask(http.StatusConflict, laptopID, map[string]any{"action": action})
+		bench.ask(http.StatusConflict, laptopID, map[string]any{"action": action, "includingHub": true})
+	}
+	for _, action := range []nodelink.PowerAction{nodelink.PowerShutDown, nodelink.PowerRestart} {
+		bench.ask(http.StatusConflict, laptopID, map[string]any{"action": action, "force": true, "includingHub": true})
+	}
 	if asked := bench.take(); len(asked) != 0 {
 		t.Fatalf("asked %+v", asked)
 	}
-	bench.ask(http.StatusAccepted, laptopID, map[string]any{"action": "lock"})
-	bench.ask(http.StatusAccepted, laptopID, map[string]any{"action": "restart", "includingHub": true})
-	if asked := bench.take(); len(asked) != 2 {
-		t.Fatalf("asked %+v", asked)
+	if answer := bench.api.Post("/devices/" + laptopID + "/wake"); answer.Code != http.StatusConflict {
+		t.Fatalf("waking the computer of the hub answered %d", answer.Code)
 	}
 }
 

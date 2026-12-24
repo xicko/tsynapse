@@ -23,12 +23,14 @@ const (
 	powerReasonLimit   = 300
 )
 
+var errHubStaysOn = huma.Error409Conflict("the hub runs on this computer, so it always stays on")
+
 type ChangePowerInput struct {
 	PathInput
 	Body struct {
 		Action       nodelink.PowerAction `json:"action" enum:"sleep,shut-down,restart,lock"`
 		Force        bool                 `json:"force,omitempty" doc:"Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart"`
-		IncludingHub bool                 `json:"includingHub,omitempty" doc:"Needed for the computer that the hub runs on, because nothing answers after that"`
+		IncludingHub bool                 `json:"includingHub,omitempty" deprecated:"true" doc:"Changes nothing. The computer that the hub runs on always stays on"`
 	}
 }
 
@@ -63,7 +65,7 @@ func (s *Service) postPower(ctx context.Context, input *ChangePowerInput) (*core
 		return nil, toProblem(err)
 	}
 	ctx = context.WithoutCancel(ctx)
-	outcome, err := s.changePower(ctx, row.Device.ID, request, input.Body.IncludingHub)
+	outcome, err := s.changePower(ctx, row.Device.ID, request)
 	action := powerAuditAction + string(request.Action)
 	if request.Force {
 		action += ".forced"
@@ -74,12 +76,12 @@ func (s *Service) postPower(ctx context.Context, input *ChangePowerInput) (*core
 	return &core.Empty{}, err
 }
 
-func (s *Service) changePower(ctx context.Context, deviceID string, request nodelink.PowerChange, includingHub bool) (core.Outcome, error) {
+func (s *Service) changePower(ctx context.Context, deviceID string, request nodelink.PowerChange) (core.Outcome, error) {
+	if s.hostsHub(deviceID) {
+		return core.Refused, errHubStaysOn
+	}
 	if request.Action == nodelink.PowerLock {
 		return s.lockScreen(ctx, deviceID, request)
-	}
-	if s.hostsHub(deviceID) && !includingHub {
-		return core.Refused, huma.Error409Conflict("the hub runs on this computer, so nothing in the app works after that. Confirm it to do it anyway")
 	}
 	undo, repeated := s.power.begin(deviceID, request, s.dependencies.Now())
 	if repeated {
@@ -222,7 +224,7 @@ func (s *Service) toPowerChange(deviceID string) *PowerChange {
 
 func (s *Service) toPower(deviceID string, wakeUp WakeUp) *Power {
 	offer, known := s.power.offerOf(deviceID)
-	if !known || !s.isPowerLinked(deviceID) {
+	if !known || s.hostsHub(deviceID) || !s.isPowerLinked(deviceID) {
 		return nil
 	}
 	power := &Power{

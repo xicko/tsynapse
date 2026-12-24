@@ -207,14 +207,12 @@ test('a lock acts at once, and what is missing says why', async () => {
   expect(sent()).toEqual([{ action: 'lock' }]);
 });
 
-test('the computer of the hub needs a clear yes, also for sleep', async () => {
+test('the computer of the hub can be neither turned off nor woken', async () => {
   await open({ ...on, hostsHub: true });
-  fireEvent.press(button(sleep));
-  expect(await screen.findByText('Sleep: desk?')).toBeOnTheScreen();
-  expect(screen.getByText(/^The hub runs on this computer\. Nothing in the app/)).toBeOnTheScreen();
-  expect(sent()).toEqual([]);
-  fireEvent.press(button('Sleep with the hub'));
-  await waitFor(() => expect(sent()).toEqual([{ action: 'sleep', includingHub: true }]));
+  expect(screen.getByRole('button', { name: 'Rename' })).toBeOnTheScreen();
+  for (const name of [/^Sleep/, /^Wake/, /^Turn on sleep/, /MAC address/, rest]) {
+    expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
+  }
 });
 
 test('a refusal says why and can be tried again', async () => {

@@ -1539,7 +1539,8 @@
             "type": "boolean"
           },
           "includingHub": {
-            "description": "Needed for the computer that the hub runs on, because nothing answers after that",
+            "deprecated": true,
+            "description": "Changes nothing. The computer that the hub runs on always stays on",
             "type": "boolean"
           }
         },
@@ -1859,7 +1860,7 @@
             "type": "string"
           },
           "hostsHub": {
-            "description": "True for the computer that the hub runs on",
+            "description": "True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off",
             "type": "boolean"
           },
           "id": {
@@ -1920,7 +1921,7 @@
           },
           "power": {
             "$ref": "#/components/schemas/Power",
-            "description": "What can be done with its power. Only while its node is connected and offers it"
+            "description": "What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"
           },
           "powerChange": {
             "$ref": "#/components/schemas/PowerChange",
@@ -1934,7 +1935,7 @@
           },
           "wakeHelp": {
             "$ref": "#/components/schemas/WakeHelp",
-            "description": "Who would wake it now. Only for a computer"
+            "description": "Who would wake it now. Only for a computer, and not for the one that the hub runs on"
           }
         },
         "required": [

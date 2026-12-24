@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
-import { actionNames, hubWarning, wakeWarnings, type PowerAction } from './power-words';
+import { actionNames, wakeWarnings, type PowerAction } from './power-words';
 import { sentenceAbout, type Ends } from './what-ends';
 
 type Question = {
@@ -10,9 +10,8 @@ type Question = {
   readonly force: boolean;
 };
 
-export function needsAYes({ device, action, force }: Question): boolean {
-  if (action === 'lock') return false;
-  return force || action !== 'sleep' || device.hostsHub === true;
+export function needsAYes({ action, force }: Question): boolean {
+  return force || action === 'shut-down' || action === 'restart';
 }
 
 function aboutPrograms({ action, force }: Question): string | undefined {
@@ -32,7 +31,6 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
   const name = actionNames[action];
   const label = force ? `${name} anyway` : name;
   const parts = [
-    device.hostsHub ? hubWarning : undefined,
     action === 'sleep' ? undefined : sentenceAbout(ends),
     aboutPrograms(question),
     aboutWaking(question),
@@ -40,7 +38,7 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
   return confirm({
     title: `${label}: ${device.displayName}?`,
     message: parts.filter(Boolean).join(' '),
-    confirmLabel: device.hostsHub ? `${label} with the hub` : label,
-    destroys: force || device.hostsHub === true,
+    confirmLabel: label,
+    destroys: force,
   });
 }

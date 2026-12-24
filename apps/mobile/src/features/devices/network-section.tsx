@@ -64,7 +64,7 @@ export function NetworkSection({ device, now }: NetworkProps) {
           value={adbAddress(device) ?? 'Not set'}
         />
       ) : null}
-      {isComputer(device) ? <MacAddress device={device} /> : null}
+      {isComputer(device) && !device.hostsHub ? <MacAddress device={device} /> : null}
     </FactSection>
   );
 }

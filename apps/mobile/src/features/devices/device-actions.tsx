@@ -37,7 +37,8 @@ function WakeAction({ device }: DeviceProps) {
 
 export function UsualAction({ device }: DeviceProps) {
   const { id, displayName, online, current } = device;
-  const sleeps = isComputer(device) && !online && !current && macAddressOf(device) !== undefined;
+  const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
+  const sleeps = mayWake && !online && !current;
   if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
     return <WakeAction device={device} />;
   }

@@ -51,6 +51,18 @@ test('a computer that sleeps can be waked, and one that is on says so', () => {
   });
 });
 
+test('the computer of the hub can be neither waked nor turned off', () => {
+  const power: Device['power'] = {
+    actions: ['sleep'],
+    missing: [],
+    forces: false,
+    wakeUp: 'likely',
+  };
+  const computer = { os: 'linux', config: withMac, hostsHub: true };
+  expect(menuOf({ ...computer, power })).toEqual(always);
+  expect(menuOf({ ...computer, online: false })).toEqual(always);
+});
+
 test('a computer that is on and offers it can sleep instead of being waked', () => {
   const power = {
     actions: ['sleep', 'lock'],

@@ -38,6 +38,3 @@ export const wakeWarnings: Readonly<Record<Power['wakeUp'], string | undefined>>
   'no-node': 'No other connected computer can wake it again.',
   'turned-off': 'Wake on LAN is turned off in the settings, so the app cannot turn it on again.',
 };
-
-export const hubWarning =
-  'The hub runs on this computer. Nothing in the app works after that, on any device, until it is on again.';

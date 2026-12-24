@@ -26,7 +26,8 @@ type WakeOfferProps = {
 export function WakeOffer({ computer, inGap }: WakeOfferProps) {
   const { data: devices } = useDevices();
   const device = devices?.find(({ id }) => id === computer?.id);
-  const sleeps = device && !computer?.connected && !device.online && macAddressOf(device);
+  const mayWake = device && !device.hostsHub && macAddressOf(device);
+  const sleeps = mayWake && !computer?.connected && !device.online;
   const offered = sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open);
   return (
     <Reveal open={Boolean(offered)} inGap={inGap}>

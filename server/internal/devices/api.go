@@ -51,14 +51,14 @@ type Device struct {
 	Facts        *DeviceFacts  `json:"facts,omitempty" doc:"What the device says about itself. Missing until it did"`
 	FoundADBPort *FoundADBPort `json:"foundAdbPort,omitempty" doc:"The ADB port that was found automatically. It is used unless config.adbPort is set"`
 	LastWake     *Wake         `json:"lastWake,omitempty" doc:"The last attempt to wake it, for an hour"`
-	HostsHub     bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on"`
-	Power        *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it"`
+	HostsHub     bool          `json:"hostsHub,omitempty" doc:"True for the computer that the hub runs on. It always stays on, so it can be neither woken nor turned off"`
+	Power        *Power        `json:"power,omitempty" doc:"What can be done with its power. Only while its node is connected and offers it, and never for the computer that the hub runs on"`
 	PowerChange  *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 
 	Place           *Place      `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
 	Connection      *Connection `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
-	WakeHelp        *WakeHelp   `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer"`
+	WakeHelp        *WakeHelp   `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer, and not for the one that the hub runs on"`
 	ExitNode        bool        `json:"exitNode,omitempty" doc:"Other devices may send all their traffic through it"`
 	OfferedNetworks []string    `json:"offeredNetworks,omitempty" nullable:"false" doc:"Networks that other devices reach through it"`
 	JoinedAt        *time.Time  `json:"joinedAt,omitempty" doc:"Since when it belongs to the tailnet"`

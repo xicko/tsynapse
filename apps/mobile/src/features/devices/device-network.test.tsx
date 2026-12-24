@@ -130,7 +130,9 @@ test('the computer of the hub is marked in the list and in its details', async (
   });
   expect(screen.getAllByText('Hub', { includeHiddenElements: true })).toHaveLength(1);
   fireEvent.press(row);
-  expect(await screen.findByText('The hub runs on this device')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('The hub runs on this device, so it always stays on'),
+  ).toBeOnTheScreen();
 });
 
 test('the list says who wakes a device, and offers no wake that nobody can send', async () => {
