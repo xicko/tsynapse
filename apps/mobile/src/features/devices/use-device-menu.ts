@@ -27,6 +27,7 @@ import { isRestarting } from './power/power-view';
 import { useChangePower, type ChangePower } from './power/use-power';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { useWake } from './use-wake';
+import { whyNobodyWakes } from './wake-help';
 
 export function openDevice({ id }: Pick<Device, 'id'>): void {
   if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
@@ -40,7 +41,7 @@ export function showControls({ id }: Pick<Device, 'id'>): void {
 function whyNotWaked(device: Device, waking: boolean): string | undefined {
   if (device.current || device.online) return 'It is on';
   if (isRestarting(device)) return 'It restarts now';
-  return waking ? 'It is waking' : undefined;
+  return waking ? 'It is waking' : whyNobodyWakes(device);
 }
 
 type Abilities = {

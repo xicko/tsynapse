@@ -251,3 +251,12 @@ test('a computer that is off keeps both places, also without a known card', asyn
   update({ ...off, powerChange: changed({ action: 'restart', state: 'gone' }).powerChange });
   expect(await screen.findByRole('button', { name: 'Restarting…' })).toBeBusy();
 });
+
+test('a computer that is off says who will wake it, or why nobody can', async () => {
+  await open({ ...off, wakeHelp: { chance: 'likely', helpers: [] } });
+  const wake = 'Wake on LAN, It is off. A computer on its network will wake it';
+  expect(button(wake)).toBeEnabled();
+  update({ ...off, wakeHelp: { chance: 'turned-off', helpers: [] } });
+  const refused = 'Wake on LAN, It is off. Waking is turned off in the settings';
+  expect(await screen.findByRole('button', { name: refused })).toBeDisabled();
+});

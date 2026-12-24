@@ -4,6 +4,8 @@ import { Button, Reveal } from '@tsynapse/ui';
 import { useDevices } from '@/features/devices/devices-queries';
 import { macAddressOf } from '@/features/devices/mac-address';
 import { useWake, type Sleeper } from '@/features/devices/use-wake';
+import { whyNobodyWakes } from '@/features/devices/wake-help';
+import { wakeResultOf } from '@/features/devices/wake-result';
 
 import type { FileTarget } from './use-recipients';
 
@@ -25,8 +27,9 @@ export function WakeOffer({ computer, inGap }: WakeOfferProps) {
   const { data: devices } = useDevices();
   const device = devices?.find(({ id }) => id === computer?.id);
   const sleeps = device && !computer?.connected && !device.online && macAddressOf(device);
+  const offered = sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open);
   return (
-    <Reveal open={Boolean(sleeps)} inGap={inGap}>
+    <Reveal open={Boolean(offered)} inGap={inGap}>
       {device ? <WakeButton device={device} /> : null}
     </Reveal>
   );

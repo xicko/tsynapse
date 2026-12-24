@@ -17,7 +17,7 @@ import { wakeResultOf } from './wake-result';
 
 const wakeLimit = 20_000;
 
-export type Sleeper = Pick<Device, 'id' | 'displayName' | 'lastWake'>;
+export type Sleeper = Pick<Device, 'id' | 'displayName' | 'lastWake' | 'wakeHelp'>;
 
 function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sleeper) {
   return {

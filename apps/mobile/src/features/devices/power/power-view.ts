@@ -4,6 +4,7 @@ import { sentence } from '@/features/nodes/capabilities';
 import { clockOf } from '@/time/format-time';
 
 import { macAddressOf } from '../mac-address';
+import { whyNobodyWakes } from '../wake-help';
 import { actionNames, failures, leavingNames, wakeHints, type LeavingAction } from './power-words';
 
 type Shown = {
@@ -59,19 +60,28 @@ function sleepRow(device: Device, allowed: boolean): FirstRow {
   return { ...row, detail: wakeHints[power.wakeUp] };
 }
 
-function wakeRow(device: Device, waking: boolean): FirstRow {
+function wakeRow(device: Device, waking: boolean, helper: string | undefined): FirstRow {
   const row = { does: 'wake', title: 'Wake on LAN' } as const;
   if (waking)
     return { ...row, title: 'Waking…', detail: 'It can take up to 3 minutes', busy: true };
   if (!macAddressOf(device)) {
     return { ...row, detail: 'No network card of it is known', disabled: true };
   }
-  const detail = isRestarting(device) ? 'It restarts now' : (powerStateOf(device) ?? 'It is off');
-  return { ...row, detail, disabled: isRestarting(device) };
+  if (isRestarting(device)) return { ...row, detail: 'It restarts now', disabled: true };
+  const detail = [powerStateOf(device) ?? 'It is off', helper].filter(Boolean).join('. ');
+  return { ...row, detail, disabled: whyNobodyWakes(device) !== undefined };
 }
 
-export function firstRowOf(device: Device, allowed: boolean, waking: boolean): FirstRow {
-  return device.online || device.current ? sleepRow(device, allowed) : wakeRow(device, waking);
+type Situation = {
+  readonly allowed: boolean;
+  readonly waking: boolean;
+  readonly helper: string | undefined;
+};
+
+export function firstRowOf(device: Device, { allowed, waking, helper }: Situation): FirstRow {
+  return device.online || device.current
+    ? sleepRow(device, allowed)
+    : wakeRow(device, waking, helper);
 }
 
 export function restRowOf(device: Device, allowed: boolean): RestRow {

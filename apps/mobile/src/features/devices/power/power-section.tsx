@@ -8,8 +8,10 @@ import { Text, YStack } from 'tamagui';
 import { failureMessage } from '@/hub/failure';
 
 import { CopyRow } from '../copy-button';
+import { useDevices } from '../devices-queries';
 import { deviceKeys } from '../keys';
 import { useWake } from '../use-wake';
+import { whoWakes } from '../wake-help';
 import { powerMenu } from './power-menu';
 import { firstRowOf, noticeOf, offersPower, restRowOf, type Notice } from './power-view';
 import { actionNames } from './power-words';
@@ -75,7 +77,9 @@ export function PowerSection({ device, node }: PowerSectionProps) {
   const askingToSleep = useIsMutating({ mutationKey: [...powerKey, 'sleep'] }) > 0;
   const [helps, setHelps] = useState(false);
   const allowed = offersPower(device, node);
-  const first = firstRowOf(device, allowed, waking.waking);
+  const { data: devices = [] } = useDevices();
+  const helper = whoWakes(device, devices);
+  const first = firstRowOf(device, { allowed, waking: waking.waking, helper });
   const rest = restRowOf(device, allowed);
   const wakes = first.does === 'wake';
   const isHelp = rest.does === 'help';

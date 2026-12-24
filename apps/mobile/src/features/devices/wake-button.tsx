@@ -5,17 +5,22 @@ import { YStack } from 'tamagui';
 import { failureMessage } from '@/hub/failure';
 
 import { Problem } from './problem';
+import { useDevices } from './devices-queries';
 import { useWake, type Sleeper } from './use-wake';
+import { whoWakes, whyNobodyWakes } from './wake-help';
 
 export function WakeButton({ device }: { readonly device: Sleeper }) {
   const { wake, sending, waking, result, error } = useWake(device);
+  const { data: devices = [] } = useDevices();
+  const before = [whoWakes(device, devices), result?.text].filter(Boolean).join('. ');
   return (
     <YStack>
       <Row
         title={waking ? 'Waking…' : 'Wake on LAN'}
-        detail={sending ? undefined : result?.text}
+        detail={sending ? undefined : waking ? result?.text : before}
         icon={Power}
         busy={waking}
+        disabled={!waking && whyNobodyWakes(device) !== undefined}
         trailing={null}
         onPress={wake}
       />

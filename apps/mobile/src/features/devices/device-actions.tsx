@@ -6,11 +6,14 @@ import type { ComponentProps } from 'react';
 import { openShell } from '@/features/remote/open-shell';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
+import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { isRestarting } from './power/power-view';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
 import { showControls } from './use-device-menu';
 import { useWake } from './use-wake';
+import { whoWakes, whyNobodyWakes } from './wake-help';
+import { wakeResultOf } from './wake-result';
 
 type DeviceProps = { readonly device: Device };
 
@@ -25,13 +28,17 @@ function IconButton({ label, ...rest }: IconButtonProps) {
 function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
   const restarting = isRestarting(device);
-  const label = `${restarting ? 'Restarting' : waking ? 'Waking' : 'Wake'} ${device.displayName}`;
+  const { data: devices = [] } = useDevices();
+  const action = `${restarting ? 'Restarting' : waking ? 'Waking' : 'Wake'} ${device.displayName}`;
+  const helper = restarting || waking ? undefined : whoWakes(device, devices);
+  const label = [action, helper].filter(Boolean).join('. ');
   return <IconButton label={label} icon={Power} busy={waking || restarting} onPress={wake} />;
 }
 
 export function UsualAction({ device }: DeviceProps) {
   const { id, displayName, online, current } = device;
-  if (isComputer(device) && !online && !current && macAddressOf(device)) {
+  const sleeps = isComputer(device) && !online && !current && macAddressOf(device) !== undefined;
+  if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
     return <WakeAction device={device} />;
   }
   if (isAndroid(device) && online && adbAddress(device)) {
