@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { TamaguiProvider } from 'tamagui';
 
 import { useThemeStore } from './theme-store';
+import { tintSystemParts } from './tint-system-parts';
 
 function navigationTheme(theme: ThemeName) {
   const base = theme === 'dark' ? DarkTheme : DefaultTheme;
@@ -37,6 +38,8 @@ export function AppTheme({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(background);
   }, [background]);
+
+  useEffect(() => tintSystemParts(theme), [theme]);
 
   return (
     <TamaguiProvider config={tamaguiConfig} defaultTheme={theme}>
