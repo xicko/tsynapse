@@ -353,6 +353,7 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 2. a computer at the same [place](#places) as the phone,
 3. any other.
 
+- The [screen of a phone](#the-screen-of-a-phone) takes the second one before the first, because its video is large.
 - Another one takes over while the first is off or fails. The better one is used again for the next command after it is back. A running command or live view stays where it is, because no connection is closed for this.
 - The hub waits at most a second for the answer of a better computer while another one is ready, and at most 4 seconds until a better one has connected. One that failed is left alone for 10 minutes.
 - A better computer that the phone has not allowed is not tried while another one works. So the phone shows no question for it.
@@ -439,6 +440,33 @@ A terminal ends when:
 - The arguments pass the same allowlist as a command, in the hub and in the node.
 - It ends an hour after the last look, whatever runs in it, because an open connection keeps the phone awake. While it is open, the node does not close the connection.
 - A computer with an older node answers `older-node`. The app then sends the command in the old way.
+
+### The screen of a phone
+
+`POST /screens` with `deviceId` and a `quality` shows the screen of a phone and lets the caller use it. The answer has an `id`, and `/screens/{id}/stream` is the WebSocket for the pictures and the touches.
+
+```
+phone                      node                              hub                     app
+scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket -->  features/remote/screen
+```
+
+- **On the phone** runs the server part of [scrcpy](https://github.com/Genymobile/scrcpy), which `tsyn` carries inside. The node writes it to `/data/local/tmp` for the time of the view. It ends when its ADB connection ends, for whatever reason, and takes its file with it. It changes no setting: it reports activity instead of a longer screen timeout. A phone that slept when the view began goes back to sleep.
+- **On the node** `node/screen` runs an ADB server of its own while somebody looks, passes the packets of scrcpy on without decoding them, and lets through only the messages that it knows: keys, text, touches, scrolling, back, paste and turning the screen.
+- **On the hub** `screens` keeps the view in memory only. A view waits 20 seconds for its first socket and 10 seconds for a lost one. A socket that closes by itself ends it at once. A login can look at 4 screens.
+- **In the app** the picture is a DOM component, as the terminal is. `player.ts` takes WebCodecs or Media Source Extensions and loads only the one that it needs.
+
+**One slow part slows nobody else.** The app acknowledges each byte that arrived. When more than about 0.6 seconds of video is under way, the node drops pictures instead of queueing them, says so with `{"skipped":true}`, and asks the phone for a full picture when there is room again. Nothing waits in the node or the hub, so what you see is never old.
+
+**The quality follows the line.** Each picture carries the time when it was made. The app compares it with the time when it arrives. When pictures come more than 250 ms later than the fastest ones for two seconds, or some were dropped, it asks for a quality that the line can carry. After 12 calm seconds it tries the next better one, and waits twice as long after each try that failed. It never asks for more pixels than its window has. **Quality** in the app sets it by hand.
+
+**A finger stays on its run.** A new quality starts a second run of scrcpy. The node changes over at its first picture, but not while a finger is down. It converts touches that were still meant for the old size.
+
+| Frame | From the app | From the hub |
+|---|---|---|
+| binary | one control message of scrcpy | one packet of scrcpy with its header. An empty one every 5 seconds says that the socket lives |
+| text | `acknowledged`, `quality`, `dark`, `again` for a full picture | `skipped`, or `problem` with the reason before the socket closes |
+
+The socket closes with 4001 when it was opened elsewhere and with 4004 when the view is over.
 
 ## Files
 
