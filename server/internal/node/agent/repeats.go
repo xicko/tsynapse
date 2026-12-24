@@ -74,6 +74,12 @@ func (s *session) mayRepeat(asked asking) bool {
 	return true
 }
 
+func (s *session) forgetRepeats() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.repeats = nil
+}
+
 func (s *session) allowRepeats(asked asking, decision nodelink.AgentDecision) {
 	if !decision.Allowed || !decision.ForSession || asked.repeat == "" {
 		return

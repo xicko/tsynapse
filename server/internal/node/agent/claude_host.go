@@ -156,10 +156,9 @@ func (c *claudeConversation) consults(ctx context.Context, withdraw func(), call
 		defer withdraw()
 		decision := c.run.decide(ctx, asked)
 		c.mutex.Lock()
-		_, stillWaits := c.asked[callID]
-		delete(c.asked, callID)
-		c.mutex.Unlock()
-		if stillWaits {
+		defer c.mutex.Unlock()
+		if _, stillWaits := c.asked[callID]; stillWaits {
+			delete(c.asked, callID)
 			c.rules(callID, judge(decision))
 		}
 	}()
@@ -225,7 +224,7 @@ func (c *claudeConversation) presents(call claudeCall) {
 		case decision.Allowed:
 			c.run.mayChange()
 			return claudeVerdict{Behavior: "allow", Input: call.Request.Input, Permissions: []claudePermission{
-				{Type: "setMode", Mode: c.run.claudeMode(), Destination: "session"},
+				{Type: "setMode", Mode: claudeModes[c.chosen.policy], Destination: "session"},
 			}}
 		case ctx.Err() != nil:
 			return claudeVerdict{Behavior: "deny", Message: superseded}

@@ -27,6 +27,7 @@ type conversation interface {
 	send(said prompt) error
 	interrupt() error
 	adjust(ctx context.Context, wanted choices) error
+	choices() choices
 	receive(line []byte)
 	leave()
 }

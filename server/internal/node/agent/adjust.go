@@ -76,11 +76,19 @@ func (s *session) adjust(ctx context.Context, wanted choices) error {
 	whileRunning, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(s.context, cancel)()
+	before := talk.choices()
 	err := talk.adjust(whileRunning, wanted)
+	if isStricter(talk.choices().policy, before.policy) {
+		s.forgetRepeats()
+	}
 	if errors.Is(err, errNeedsRestart) {
 		return s.leaveForChange(ctx)
 	}
 	return err
+}
+
+func isStricter(policy, than string) bool {
+	return slices.Index(policies, policy) < slices.Index(policies, than)
 }
 
 func (s *session) leaveForChange(ctx context.Context) error {
@@ -168,8 +176,30 @@ func (c *claudeConversation) demand(ctx context.Context, request map[string]any)
 	}
 }
 
+func (c *claudeConversation) choices() choices {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.chosen
+}
+
+func (c *claudeConversation) choose(change func(chosen *choices)) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	change(&c.chosen)
+}
+
+func (c *claudeConversation) keepsForThePlan(policy string) bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if !c.run.isPlanning() {
+		return false
+	}
+	c.chosen.policy = policy
+	return true
+}
+
 func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
-	now := c.chosen
+	now := c.choices()
 	isPolicyChange := wanted.policy != now.policy
 	switch {
 	case isPolicyChange && (wanted.policy == policyReadOnly || now.policy == policyReadOnly):
@@ -181,21 +211,21 @@ func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
 		if c.demand(ctx, map[string]any{"subtype": "set_model", "model": wanted.model}) != nil {
 			return errNeedsRestart
 		}
-		c.chosen.model = wanted.model
+		c.choose(func(chosen *choices) { chosen.model = wanted.model })
 	}
 	if wanted.effort != now.effort {
 		settings := map[string]any{"effortLevel": wanted.effort}
 		if c.demand(ctx, map[string]any{"subtype": "apply_flag_settings", "settings": settings}) != nil {
 			return errNeedsRestart
 		}
-		c.chosen.effort = wanted.effort
+		c.choose(func(chosen *choices) { chosen.effort = wanted.effort })
 	}
-	if isPolicyChange {
+	if isPolicyChange && !c.keepsForThePlan(wanted.policy) {
 		if c.demand(ctx, claudeModeRequest(wanted.policy)) != nil {
 			_ = c.ask(claudeModeRequest(now.policy), func(json.RawMessage, error) {})
 			return errNeedsRestart
 		}
-		c.chosen.policy = wanted.policy
+		c.choose(func(chosen *choices) { chosen.policy = wanted.policy })
 	}
 	return nil
 }
@@ -206,14 +236,19 @@ func claudeModeRequest(policy string) map[string]any {
 
 var codexSandboxes = map[string]string{"read-only": "readOnly", "workspace-write": "workspaceWrite"}
 
+func (c *codexConversation) choices() choices {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.chosen
+}
+
 func (c *codexConversation) adjust(_ context.Context, wanted choices) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if wanted.model == "" && c.chosen.model != "" || wanted.effort == "" && c.chosen.effort != "" {
 		return errNeedsRestart
 	}
-	isStricter := slices.Index(policies, wanted.policy) < slices.Index(policies, c.chosen.policy)
-	if isStricter && (c.busy || c.turnID != "") {
+	if isStricter(wanted.policy, c.chosen.policy) && (c.busy || c.turnID != "") && !c.run.isPlanning() {
 		return errOnlyAtRest
 	}
 	c.hasNewPolicy = c.hasNewPolicy || wanted.policy != c.chosen.policy
