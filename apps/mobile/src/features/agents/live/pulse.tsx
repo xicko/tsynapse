@@ -1,7 +1,7 @@
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { View } from 'tamagui';
 
-const breathing = { from: { opacity: 1 }, to: { opacity: 0.35 } };
+const breathing = css.keyframes({ from: { opacity: 1 }, to: { opacity: 0.35 } });
 const breath = 1_100;
 
 export function Pulse() {

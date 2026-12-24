@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
 import { motion, settle } from '../theme/motion';
 
 const curve = cubicBezier(...settle);
-const appearing = { from: { opacity: 0 }, to: { opacity: 1 } };
+const appearing = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 type FadeInProps = {
   readonly after?: number;

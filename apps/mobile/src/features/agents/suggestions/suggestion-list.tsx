@@ -1,6 +1,6 @@
 import { motion, settle } from '@tsynapse/ui';
 import { ScrollView } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
@@ -19,7 +19,7 @@ const inset = 4;
 const mostRows = 7;
 const gap = 8;
 const curve = cubicBezier(...settle);
-const appearing = { from: { opacity: 0 }, to: { opacity: 1 } };
+const appearing = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const untilItIsWorthANote = 250;
 
 type OptionProps = {
