@@ -2,9 +2,12 @@ use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
+
+const A_DAY: u64 = 24 * 60 * 60;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,8 +19,36 @@ pub enum Theme {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutOff {
+    release: String,
+    until: u64,
+}
+
+impl PutOff {
+    pub fn new(release: &str, now: SystemTime) -> Self {
+        Self {
+            release: release.into(),
+            until: seconds(now) + A_DAY,
+        }
+    }
+
+    pub fn holds(&self, release: &str, now: SystemTime) -> bool {
+        let left = self.until.saturating_sub(seconds(now));
+        self.release == release && (1..=A_DAY).contains(&left)
+    }
+}
+
+fn seconds(time: SystemTime) -> u64 {
+    time.duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub update_put_off: Option<PutOff>,
     pub hub: Option<String>,
     pub hub_device: Option<String>,
     pub theme: Theme,
@@ -37,6 +68,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            update_put_off: None,
             hub: None,
             hub_device: None,
             theme: Theme::default(),
@@ -131,7 +163,21 @@ impl SettingsFile {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
+
+    #[test]
+    fn later_is_one_day_for_one_version() {
+        let now = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        let after = |seconds| now + Duration::from_secs(seconds);
+        let put_off = PutOff::new("two", now);
+        assert!(put_off.holds("two", now));
+        assert!(put_off.holds("two", after(A_DAY - 1)));
+        assert!(!put_off.holds("two", after(A_DAY)));
+        assert!(!put_off.holds("three", now));
+        assert!(!put_off.holds("two", UNIX_EPOCH));
+    }
 
     fn chosen() -> Settings {
         Settings {

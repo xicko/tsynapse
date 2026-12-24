@@ -91,6 +91,11 @@ pub fn load_again(page: &tauri::Webview) {
     }
 }
 
+pub fn is_visible(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL)
+        .is_some_and(|window| window.is_visible().unwrap_or(true))
+}
+
 pub fn path_in_front(app: &AppHandle) -> Option<String> {
     let window = app.get_webview_window(LABEL)?;
     let in_front =

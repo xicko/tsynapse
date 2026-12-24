@@ -21,6 +21,9 @@ pub enum Step {
     OnHub {
         release: String,
     },
+    PutOff {
+        release: String,
+    },
     Downloading {
         release: String,
         percent: u8,
@@ -44,6 +47,7 @@ pub struct Pace {
     pub next_look: Duration,
     pub next_try: Duration,
     pub between_looks: Duration,
+    pub time_to_answer: Duration,
 }
 
 pub const PACE: Pace = Pace {
@@ -51,7 +55,9 @@ pub const PACE: Pace = Pace {
     next_look: Duration::from_secs(24 * 60 * 60),
     next_try: Duration::from_secs(60),
     between_looks: Duration::from_secs(60),
+    time_to_answer: Duration::from_secs(10 * 60),
 };
+const WAITS_FOR_AN_ANSWER: &str = "it asked whether to update";
 
 pub trait Source: Send + Sync + 'static {
     type Update: Send + Sync;
@@ -60,6 +66,9 @@ pub trait Source: Send + Sync + 'static {
     fn name(update: &Self::Update) -> String;
     fn download(&self, update: &Self::Update) -> impl Future<Output = Result<Vec<u8>>> + Send;
     fn installs_by_itself(&self) -> bool;
+    fn asks(&self, release: &str) -> bool;
+    fn is_put_off(&self, release: &str) -> bool;
+    fn put_off(&self, release: &str);
     fn obstacle(&self) -> impl Future<Output = Option<String>> + Send;
     fn install(
         &self,
@@ -75,6 +84,7 @@ enum Wish {
     Linked,
     Look,
     Install,
+    Later,
 }
 
 pub struct Follower {
@@ -98,6 +108,10 @@ impl Follower {
 
     pub fn install(&self) {
         self.wish(Wish::Install);
+    }
+
+    pub fn later(&self) {
+        self.wish(Wish::Later);
     }
 
     fn wish(&self, wish: Wish) {
@@ -126,6 +140,7 @@ struct Round<S: Source> {
     came_back: Option<Failure>,
     failed: Option<(Failure, Instant)>,
     looked_at: Option<Instant>,
+    asked: Option<(String, Instant)>,
     waits_for_rest: bool,
 }
 
@@ -141,6 +156,7 @@ impl<S: Source> Round<S> {
             came_back,
             failed: None,
             looked_at: None,
+            asked: None,
             waits_for_rest: false,
         }
     }
@@ -165,6 +181,10 @@ impl<S: Source> Round<S> {
     }
 
     async fn go(&mut self, wish: Option<Wish>) {
+        if wish == Some(Wish::Later) {
+            self.put_off();
+            return;
+        }
         let is_pressed = wish == Some(Wish::Install);
         if self.must_look(wish) && !self.look().await {
             self.waits_for_rest = false;
@@ -180,7 +200,7 @@ impl<S: Source> Round<S> {
         let looked_within = |time| self.looked_at.is_some_and(|at| at.elapsed() < time);
         match wish {
             Some(Wish::Install) => !self.waits_for_rest,
-            Some(Wish::Look) => true,
+            Some(Wish::Look | Wish::Later) => true,
             Some(Wish::Linked) => !looked_within(self.pace.between_looks),
             None => !self.waits_for_rest || !looked_within(self.pace.next_look),
         }
@@ -226,8 +246,15 @@ impl<S: Source> Round<S> {
                 self.source.tell(Step::Failed { release, reason });
                 return Some(found);
             }
+            if self.source.is_put_off(&release) {
+                self.source.tell(Step::PutOff { release });
+                return Some(found);
+            }
             if !self.source.installs_by_itself() {
-                self.source.tell(Step::OnHub { release });
+                self.source.tell(Step::OnHub {
+                    release: release.clone(),
+                });
+                self.waits_for_an_answer(&release);
                 return Some(found);
             }
         }
@@ -241,7 +268,7 @@ impl<S: Source> Round<S> {
                 }
             },
         };
-        if !is_pressed && let Some(reason) = self.source.obstacle().await {
+        if !is_pressed && let Some(reason) = self.reason_to_wait(&release).await {
             self.source.tell(Step::Ready { release, reason });
             self.waits_for_rest = true;
             found.content = Some(content);
@@ -255,6 +282,36 @@ impl<S: Source> Round<S> {
             self.fails(release, &error.to_string());
         }
         Some(found)
+    }
+
+    async fn reason_to_wait(&mut self, release: &str) -> Option<String> {
+        if self.waits_for_an_answer(release) {
+            return Some(WAITS_FOR_AN_ANSWER.into());
+        }
+        self.source.obstacle().await
+    }
+
+    fn waits_for_an_answer(&mut self, release: &str) -> bool {
+        if let Some((asked, at)) = &self.asked
+            && asked == release
+            && at.elapsed() < self.pace.next_look
+        {
+            return at.elapsed() < self.pace.time_to_answer;
+        }
+        let asks = self.source.asks(release);
+        if asks {
+            self.asked = Some((release.into(), Instant::now()));
+        }
+        asks
+    }
+
+    fn put_off(&mut self) {
+        let Some(found) = &self.found else { return };
+        let release = found.release.clone();
+        self.source.put_off(&release);
+        self.waits_for_rest = false;
+        self.asked = None;
+        self.source.tell(Step::PutOff { release });
     }
 
     fn failure_of(&self, release: &str) -> Option<Failure> {

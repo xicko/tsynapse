@@ -1,6 +1,7 @@
 mod follower;
 mod place;
 mod plugin;
+mod question;
 #[cfg(target_os = "macos")]
 mod trial;
 
@@ -57,6 +58,12 @@ impl Updates {
     pub fn install(&self) {
         if let Some(follower) = &self.0 {
             follower.install();
+        }
+    }
+
+    pub fn later(&self) {
+        if let Some(follower) = &self.0 {
+            follower.later();
         }
     }
 }

@@ -132,6 +132,7 @@ fn run() -> tauri::Result<()> {
             commands::set_update_by_itself,
             commands::check_for_update,
             commands::install_update,
+            commands::put_off_update,
         ])
         .setup(|app| Ok(set_up(app)?))
         .build(context)?

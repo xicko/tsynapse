@@ -8,9 +8,17 @@ use crate::{desktop::Desktop, errand::Errands, error::Result, node::About, windo
 const RECEIVED: &str = "received";
 
 #[cfg(not(target_os = "macos"))]
-pub use elsewhere::{listen, show};
+pub use elsewhere::{ask, listen, show};
 #[cfg(target_os = "macos")]
-pub use on_a_mac::{listen, show};
+pub use on_a_mac::{ask, listen, show};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Yes,
+    No,
+    Open,
+    Nothing,
+}
 
 pub fn open_receive_folder(app: &AppHandle) -> Result<()> {
     let folder = app.state::<Arc<Desktop>>().receive_folder()?;
@@ -37,14 +45,17 @@ fn is_a_received_file(about: &About) -> bool {
 
 #[cfg(target_os = "macos")]
 mod on_a_mac {
-    use notify_rust::{Notification, NotificationResponse, set_application};
+    use notify_rust::{
+        CloseReason, Notification, NotificationResponse, NsNotificationExt, set_application,
+    };
     use tauri::{AppHandle, Manager};
     use tokio::sync::Semaphore;
 
-    use super::open;
+    use super::{Answer, open};
     use crate::{error::Result, node::About, notify};
 
     const MOST: usize = 20;
+    const YES: &str = "yes";
     const WHILE_DEVELOPING: &str = "com.apple.Terminal";
 
     struct Places(Semaphore);
@@ -72,6 +83,33 @@ mod on_a_mac {
         Ok(())
     }
 
+    pub fn ask(app: &AppHandle, title: &str, body: &str, yes: &str, no: &str) -> Result<Answer> {
+        let places = app.state::<Places>();
+        let Ok(_place) = places.0.try_acquire() else {
+            notify::show(app, title, body)?;
+            return Ok(Answer::Nothing);
+        };
+        let (title, body) = notify::texts(title, body);
+        let mut answer = Answer::Nothing;
+        Notification::new()
+            .summary(&title)
+            .body(&body)
+            .action(YES, yes)
+            .close_button(no)
+            .show()?
+            .wait_for_response(|response: &NotificationResponse| answer = meaning_of(response))?;
+        Ok(answer)
+    }
+
+    fn meaning_of(response: &NotificationResponse) -> Answer {
+        match response {
+            NotificationResponse::Action(_) => Answer::Yes,
+            NotificationResponse::Closed(CloseReason::Dismissed) => Answer::No,
+            NotificationResponse::Default => Answer::Open,
+            _ => Answer::Nothing,
+        }
+    }
+
     fn is_clicked(title: &str, body: &str) -> Result<bool> {
         let (title, body) = notify::texts(title, body);
         let mut clicked = false;
@@ -84,6 +122,21 @@ mod on_a_mac {
             })?;
         Ok(clicked)
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn only_a_press_on_the_button_is_a_no() {
+            let action = NotificationResponse::Action(YES.into());
+            assert_eq!(meaning_of(&action), Answer::Yes);
+            assert_eq!(meaning_of(&NotificationResponse::Default), Answer::Open);
+            let closed = |reason| meaning_of(&NotificationResponse::Closed(reason));
+            assert_eq!(closed(CloseReason::Dismissed), Answer::No);
+            assert_eq!(closed(CloseReason::Expired), Answer::Nothing);
+        }
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -91,7 +144,7 @@ mod elsewhere {
     use tauri::AppHandle;
     use tauri_plugin_notification::NotificationExt;
 
-    use super::open;
+    use super::{Answer, open};
     use crate::{error::Result, node::About, notify};
 
     const ABOUT: &str = "about";
@@ -115,6 +168,11 @@ mod elsewhere {
             .extra(ABOUT, about)
             .show()?;
         Ok(())
+    }
+
+    pub fn ask(app: &AppHandle, title: &str, body: &str, _: &str, _: &str) -> Result<Answer> {
+        show(app, title, body, None)?;
+        Ok(Answer::Nothing)
     }
 }
 

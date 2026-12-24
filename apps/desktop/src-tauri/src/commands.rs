@@ -272,3 +272,8 @@ pub fn check_for_update(updates: State<'_, Updates>) {
 pub fn install_update(updates: State<'_, Updates>) {
     updates.install();
 }
+
+#[tauri::command]
+pub fn put_off_update(updates: State<'_, Updates>) {
+    updates.later();
+}

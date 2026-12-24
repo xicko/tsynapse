@@ -15,6 +15,7 @@ const QUICK: Pace = Pace {
     next_look: LATER,
     next_try: Duration::from_millis(20),
     between_looks: Duration::ZERO,
+    time_to_answer: Duration::ZERO,
 };
 
 #[derive(Default)]
@@ -27,6 +28,9 @@ struct Hub {
     obstacle: Mutex<Option<&'static str>>,
     downloads: AtomicUsize,
     installs: Mutex<Vec<(String, bool)>>,
+    window_is_closed: AtomicBool,
+    questions: Mutex<Vec<String>>,
+    put_off: Mutex<Option<String>>,
 }
 
 struct Shop {
@@ -58,6 +62,22 @@ impl Source for Shop {
 
     fn installs_by_itself(&self) -> bool {
         !self.hub.is_switched_off.load(SeqCst)
+    }
+
+    fn asks(&self, release: &str) -> bool {
+        let asks = self.hub.window_is_closed.load(SeqCst);
+        if asks {
+            self.hub.questions.lock().unwrap().push(release.into());
+        }
+        asks
+    }
+
+    fn is_put_off(&self, release: &str) -> bool {
+        self.hub.put_off.lock().unwrap().as_deref() == Some(release)
+    }
+
+    fn put_off(&self, release: &str) {
+        *self.hub.put_off.lock().unwrap() = Some(release.into());
     }
 
     async fn obstacle(&self) -> Option<String> {
@@ -126,6 +146,19 @@ impl Bench {
     }
 }
 
+fn waits_for_an_answer(release: &str) -> Step {
+    Step::Ready {
+        release: release.into(),
+        reason: WAITS_FOR_AN_ANSWER.into(),
+    }
+}
+
+fn put_off(release: &str) -> Step {
+    Step::PutOff {
+        release: release.into(),
+    }
+}
+
 fn installing(release: &str) -> Step {
     Step::Installing {
         release: release.into(),
@@ -167,6 +200,68 @@ fn a_press_does_not_wait() {
     assert_eq!(bench.next(), installing("two"));
     bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), true)]);
+}
+
+#[test]
+fn a_closed_window_asks_once_and_installs_after_some_time_without_an_answer() {
+    let pace = Pace {
+        time_to_answer: Duration::from_millis(200),
+        ..QUICK
+    };
+    let bench = Bench::new(Some("two"), None, pace);
+    bench.hub.window_is_closed.store(true, SeqCst);
+    bench.follower.look();
+    for _ in 0..3 {
+        assert_eq!(bench.next(), waits_for_an_answer("two"));
+    }
+    assert!(bench.installs().is_empty());
+    bench.until(&installing("two"));
+    assert_eq!(*bench.hub.questions.lock().unwrap(), ["two"]);
+    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+}
+
+#[test]
+fn later_holds_for_this_version_until_it_is_over_or_a_press() {
+    let pace = Pace {
+        time_to_answer: LATER,
+        ..QUICK
+    };
+    let bench = Bench::new(Some("two"), None, pace);
+    bench.hub.window_is_closed.store(true, SeqCst);
+    bench.follower.later();
+    bench.follower.look();
+    assert_eq!(bench.next(), waits_for_an_answer("two"));
+    bench.follower.later();
+    bench.until(&put_off("two"));
+    bench.nothing_more();
+    bench.follower.look();
+    assert_eq!(bench.next(), put_off("two"));
+    *bench.hub.put_off.lock().unwrap() = None;
+    bench.follower.look();
+    assert_eq!(bench.next(), waits_for_an_answer("two"));
+    assert_eq!(bench.hub.questions.lock().unwrap().len(), 2);
+    bench.follower.later();
+    bench.until(&put_off("two"));
+    bench.follower.install();
+    assert_eq!(bench.next(), installing("two"));
+    assert_eq!(bench.installs(), [("two".to_owned(), true)]);
+}
+
+#[test]
+fn with_the_switch_off_it_only_asks() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.is_switched_off.store(true, SeqCst);
+    bench.hub.window_is_closed.store(true, SeqCst);
+    for _ in 0..2 {
+        bench.follower.look();
+        let there = Step::OnHub {
+            release: "two".into(),
+        };
+        assert_eq!(bench.next(), there);
+    }
+    bench.nothing_more();
+    assert_eq!(*bench.hub.questions.lock().unwrap(), ["two"]);
+    assert!(bench.installs().is_empty());
 }
 
 #[test]

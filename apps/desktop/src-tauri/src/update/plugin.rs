@@ -3,7 +3,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use tauri::{AppHandle, Manager, Runtime};
@@ -12,14 +12,15 @@ use tokio::{sync::Notify, time::timeout};
 
 use super::{
     follower::{Source, Step},
-    place::{at_hub, is_safe, question},
-    system,
+    place::{at_hub, is_safe, question as question_for},
+    question, system,
 };
 use crate::{
     comeback::Comeback,
     desktop::Desktop,
     error::{Error, Result},
-    stage, tray,
+    settings::PutOff,
+    stage, tray, window,
 };
 
 const LONGEST_LOOK: Duration = Duration::from_secs(30);
@@ -32,7 +33,7 @@ async fn look<R: Runtime>(
     package: &str,
     before_exit: impl Fn() + Send + Sync + 'static,
 ) -> Result<Option<Update>> {
-    let question = question(hub, package)?;
+    let question = question_for(hub, package)?;
     if !is_safe(&question).await {
         return Err(Error::HubOutside);
     }
@@ -155,6 +156,30 @@ impl Source for Shop {
 
     fn installs_by_itself(&self) -> bool {
         self.desktop.settings().update_by_itself && system::works_by_itself()
+    }
+
+    fn asks(&self, release: &str) -> bool {
+        if !self.desktop.settings().notifications || window::is_visible(&self.app) {
+            return false;
+        }
+        question::ask(&self.app, release, self.installs_by_itself());
+        true
+    }
+
+    fn is_put_off(&self, release: &str) -> bool {
+        let put_off = self.desktop.settings().update_put_off;
+        put_off.is_some_and(|put_off| put_off.holds(release, SystemTime::now()))
+    }
+
+    fn put_off(&self, release: &str) {
+        let put_off = PutOff::new(release, SystemTime::now());
+        let saved = self.desktop.change(|settings| {
+            settings.update_put_off = Some(put_off);
+            Ok(())
+        });
+        if let Err(error) = saved {
+            log::error!("the update was not put off: {error}");
+        }
     }
 
     async fn obstacle(&self) -> Option<String> {

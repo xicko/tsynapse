@@ -26,6 +26,7 @@
     "allow-set-update-by-itself",
     "allow-check-for-update",
     "allow-install-update",
+    "allow-put-off-update",
     "notification:allow-is-permission-granted"
   ]
 }
