@@ -21,6 +21,7 @@ import {
   effortsFor,
   fittingEffort,
   goesBeyond,
+  policiesFor,
   questionBefore,
   settingsOf,
 } from './settings';
@@ -88,6 +89,7 @@ function SettingsForm({ session }: SettingsRequest) {
           ) : null}
           <PolicyChoice
             policy={wanted.policy}
+            offered={policiesFor(session)}
             onChange={(policy) => setWanted({ ...wanted, policy })}
           />
         </YStack>

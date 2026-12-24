@@ -42,6 +42,10 @@ export function changesTo(session: AgentSession, wanted: Settings): ChangeAgentS
   };
 }
 
+export function policiesFor({ planning = false }: AgentSession) {
+  return planning ? policies.filter(({ value }) => value !== 'read_only') : policies;
+}
+
 export function goesBeyond(policy: ApprovalPolicy, begun: ApprovalPolicy): boolean {
   return fromLeastToMost.indexOf(policy) > fromLeastToMost.indexOf(begun);
 }

@@ -266,3 +266,19 @@ func TestTheLastSettingsOfTheAgentCount(t *testing.T) {
 		})
 	}
 }
+
+func TestAnAgentThatPlansDoesNotBecomeReadOnly(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	asked := b.answerChanges(nil)
+	response := b.laptop.Post("/agent-sessions", map[string]any{"prompt": "fix it", "targets": []map[string]any{target(workshop)}, "planFirst": true})
+	id := coretest.Decode[AgentSessionList](t, response.Body.Bytes()).Items[0].ID
+	b.deliver(id, state(1, 1, "working"))
+	status, _, problem := b.changeTo(id, map[string]any{"approvalPolicy": "read_only"})
+	coretest.WantStatus(t, status, http.StatusConflict)
+	if len(*asked) != 0 || problem.Detail == "" {
+		t.Fatalf("the node was asked %+v", *asked)
+	}
+	status, _, _ = b.changeTo(id, map[string]any{"approvalPolicy": "edit"})
+	coretest.WantStatus(t, status, http.StatusOK)
+}

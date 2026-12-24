@@ -117,6 +117,18 @@ test('a refusal stays in the sheet and says what helps', async () => {
   expect(screen.getByText('Change this session')).toBeOnTheScreen();
 });
 
+test('an agent that still plans is not offered to only read', async () => {
+  offer();
+  await openSession({ planning: true });
+  fireEvent.press(await button(changeIt));
+  expect(await choice(/^Ask me first/)).toBeChecked();
+  expect(screen.queryByRole('radio', { name: /^Only read/ })).toBeNull();
+  fireEvent.press(await choice(/^Change files on its own/));
+  fireEvent.press(await button('Change'));
+  fireEvent.press(await button('Allow it'));
+  await waitFor(() => expect(sent('PATCH')).toEqual([{ approvalPolicy: 'edit' }]));
+});
+
 test('nothing changed is nothing sent', async () => {
   offer();
   await openSession();

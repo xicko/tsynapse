@@ -8,13 +8,14 @@ import { ChoiceRow } from './choice-row';
 type PolicyChoiceProps = {
   readonly policy: ApprovalPolicy;
   readonly onChange: (policy: ApprovalPolicy) => void;
+  readonly offered?: readonly (typeof policies)[number][];
 };
 
-export function PolicyChoice({ policy, onChange }: PolicyChoiceProps) {
+export function PolicyChoice({ policy, onChange, offered = policies }: PolicyChoiceProps) {
   return (
     <Section label="What it may do">
       <YStack role="radiogroup" aria-label="What it may do">
-        {policies.map(({ value, title, explanation }) => (
+        {offered.map(({ value, title, explanation }) => (
           <ChoiceRow
             key={value}
             kind="radio"

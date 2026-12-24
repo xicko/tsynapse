@@ -29,6 +29,8 @@ var (
 	errCannotAdjust = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot change a running session. Update it.")
 	errOnlyAtRest   = core.Problem(http.StatusConflict, onlyAtRest, "The agent takes this change only while it rests. Stop its turn, or wait until it is done.")
 
+	errStillPlans = huma.Error409Conflict("The agent changes nothing until you approve its plan. It can only become read-only after that.")
+
 	policyWords = map[string]string{"ask": "asks first", "edit": "changes files on its own", "read_only": "only reads"}
 )
 
@@ -112,6 +114,9 @@ func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settin
 	}
 	if !isActive(session.State) && session.ResumeToken == "" {
 		return store.AgentSession{}, errCannotContinue
+	}
+	if session.Plan == planWanted && changed.policy == readOnlyPolicy {
+		return store.AgentSession{}, errStillPlans
 	}
 	ctx = context.WithoutCancel(ctx)
 	var adjusted nodelink.AgentAdjusted
