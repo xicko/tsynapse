@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
 
 const viewport = { width: 1440, height: 700 };
+const patience = 5_000;
 const list = '[data-testid="feed-list"]';
 const bar = '[data-scrollbar="y"]:not([data-leaves])';
+
+async function settlesAt(thumb, place, message) {
+  const deadline = Date.now() + patience;
+  let distance;
+  do {
+    distance = Math.abs((await thumb()).y - place);
+    if (distance < 2) return;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } while (Date.now() < deadline);
+  assert.fail(`${message}, but it is ${Math.round(distance)} px away`);
+}
 
 async function openList(browser, origin, path, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
@@ -51,7 +63,7 @@ async function followsThePointer(browser, origin) {
   const { drag } = await takeThumb(opened);
   await drag(100);
   assert.ok((await position()) > before.position, 'a drag down scrolls down');
-  assert.ok(Math.abs((await thumb()).y - before.place - 100) < 2, 'the thumb follows the pointer');
+  await settlesAt(thumb, before.place + 100, 'the thumb follows the pointer');
   await page.mouse.up();
 
   const dragged = await position();
@@ -84,7 +96,7 @@ async function followsAMirroredList(browser, origin) {
   const { drag } = await takeThumb(opened);
   await drag(-100);
   assert.ok((await position()) > 0, 'a drag up shows older notes');
-  assert.ok(Math.abs((await thumb()).y - newest + 100) < 2, 'the thumb follows the pointer');
+  await settlesAt(thumb, newest - 100, 'the thumb follows the pointer');
 }
 
 async function leavesPhonesAlone(browser, origin) {
