@@ -35,6 +35,9 @@ var (
 	errUnknown      = huma.Error401Unauthorized("the caller is unknown")
 	errNotForCaller = huma.Error403Forbidden("only the device that the file is for can say whether it has it")
 	errNoAddress    = huma.Error503ServiceUnavailable("the computer has no address on the tailnet")
+	errNoLength     = huma.NewError(http.StatusLengthRequired, "say how long the content is")
+	errNoContent    = huma.Error422UnprocessableEntity("the content is empty")
+	errTooLarge     = huma.NewError(http.StatusRequestEntityTooLarge, "the content is larger than allowed")
 )
 
 func atOffset(problem error, offset int64) error {

@@ -72,6 +72,9 @@ func (s *Service) reconcile(ctx context.Context) error {
 	if err := s.forgetLostFiles(ctx, root); err != nil {
 		return err
 	}
+	if err := s.forgetLostContents(ctx, root); err != nil {
+		return err
+	}
 	return s.findViewTypes(ctx, root)
 }
 
@@ -96,9 +99,9 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	known, err := s.queries.HasFiles(ctx)
+	known, err := s.hasContents(ctx)
 	if err != nil {
-		return false, fmt.Errorf("look for files: %w", err)
+		return false, err
 	}
 	if known || len(stored) > 0 {
 		return false, nil
@@ -129,12 +132,12 @@ func (s *Service) removeOrphans(ctx context.Context, root *os.Root) error {
 func (s *Service) removeOrphansIn(ctx context.Context, root *os.Root, batch []uuid.UUID) error {
 	s.admission.Lock()
 	defer s.admission.Unlock()
-	known, err := s.queries.FindFileIDs(ctx, batch)
+	known, err := s.knownContents(ctx, batch)
 	if err != nil {
-		return fmt.Errorf("look up the stored files: %w", err)
+		return err
 	}
 	for _, id := range batch {
-		if slices.Contains(known, id) {
+		if slices.Contains(known, id) || s.receiving[id] {
 			continue
 		}
 		if err := removeContent(root, id); err != nil {

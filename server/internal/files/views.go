@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 )
 
@@ -60,7 +61,7 @@ func toLookAt(row store.File, content *os.File) (http.Header, error) {
 	}
 	header := http.Header{
 		"Cache-Control":       {askAgain},
-		"Content-Disposition": {named("inline", row.Name)},
+		"Content-Disposition": {filename.Disposition("inline", row.Name)},
 		"Content-Type":        {mediaType},
 		"Referrer-Policy":     {"no-referrer"},
 	}

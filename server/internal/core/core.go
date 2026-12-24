@@ -41,6 +41,7 @@ type Dependencies struct {
 	Settings Settings
 	Audit    Audit
 	Backups  Backups
+	Contents Contents
 	Phones   Phones
 	AppNames AppNames
 	Releases Releases

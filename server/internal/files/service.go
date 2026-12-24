@@ -36,6 +36,8 @@ type Service struct {
 	expiring     *gathering.Gatherer[undeliveredFiles]
 	expired      *gathering.Gatherer[undeliveredFiles]
 	admission    sync.Mutex
+	receiving    map[uuid.UUID]bool
+	owners       []core.ContentOwner
 	measure      func(directory string) (diskspace.Space, error)
 	idle         time.Duration
 	patience     time.Duration
@@ -51,6 +53,7 @@ func New(dependencies core.Dependencies) *Service {
 		disk:         disk{directory: dependencies.Config.FilesDir},
 		leases:       newLeases(),
 		drawing:      make(chan struct{}, 1),
+		receiving:    map[uuid.UUID]bool{},
 		measure:      diskspace.Measure,
 		idle:         idleTimeout,
 		patience:     idleTimeout + saveTimeout,

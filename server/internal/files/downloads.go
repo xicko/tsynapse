@@ -7,15 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"strconv"
-	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/deadline"
+	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 )
 
@@ -34,7 +33,7 @@ func (s *Service) getFileContent(ctx context.Context, input *ContentInput) (*hum
 
 func asAttachment(row store.File, _ *os.File) (http.Header, error) {
 	return http.Header{
-		"Content-Disposition": {named("attachment", row.Name)},
+		"Content-Disposition": {filename.Disposition("attachment", row.Name)},
 		"Content-Type":        {defaultMediaType},
 	}, nil
 }
@@ -116,15 +115,4 @@ func (s *Service) send(response huma.Context, content *os.File, selected section
 	case err != nil:
 		s.dependencies.Logger.Debug("a download ended early", "file", id, "error", err)
 	}
-}
-
-func named(disposition, name string) string {
-	plain := strings.Map(func(character rune) rune {
-		if character < ' ' || character > '~' || strings.ContainsRune(`"\/%`, character) {
-			return '_'
-		}
-		return character
-	}, name)
-	encoded := strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
-	return fmt.Sprintf(`%s; filename="%s"; filename*=UTF-8''%s`, disposition, plain, encoded)
 }

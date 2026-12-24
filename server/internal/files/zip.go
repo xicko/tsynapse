@@ -50,7 +50,7 @@ func (s *Service) getFileGroupContent(ctx context.Context, input *GroupPathInput
 		return nil, err
 	}
 	return &huma.StreamResponse{Body: func(response huma.Context) {
-		response.SetHeader("Content-Disposition", named("attachment", filename.Safe(group.Name)+zipExtension))
+		response.SetHeader("Content-Disposition", filename.Disposition("attachment", filename.Safe(group.Name)+zipExtension))
 		response.SetHeader("Content-Type", zipType)
 		response.SetHeader("Content-Length", strconv.FormatInt(length, 10))
 		response.SetHeader("X-Content-Type-Options", "nosniff")

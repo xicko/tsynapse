@@ -42,6 +42,7 @@ type Fixture struct {
 	Phones       *Phones
 	AppNames     AppNames
 	Releases     *Releases
+	Contents     *Contents
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -57,6 +58,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Phones:   &Phones{},
 		AppNames: AppNames{},
 		Releases: &Releases{},
+		Contents: &Contents{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -71,6 +73,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Phones:   fixture.Phones,
 		AppNames: fixture.AppNames,
 		Releases: fixture.Releases,
+		Contents: fixture.Contents,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}

@@ -90,6 +90,7 @@ type harness struct {
 	directory string
 	service   *Service
 	url       string
+	shelf     *shelf
 }
 
 func newHarness(t *testing.T) *harness {
@@ -113,6 +114,10 @@ func (h *harness) restart() {
 	h.service = New(h.fixture.Dependencies)
 	h.service.leases.quiet = slowPatience
 	h.setFree(1 << 40)
+	if h.shelf != nil {
+		h.shelf.contents = h.service
+		h.service.UseOwner(h.shelf)
+	}
 	h.callAs(coretest.Caller.DeviceID)
 }
 
@@ -126,13 +131,17 @@ func (h *harness) callAs(deviceID string) {
 }
 
 func (h *harness) handlerFor(caller identity.Caller) http.Handler {
+	modules := []core.Module{h.service}
+	if h.shelf != nil {
+		modules = append(modules, h.shelf)
+	}
 	handler, _ := httpx.NewRouter(httpx.Options{
 		Version:      "test",
 		Logger:       h.fixture.Dependencies.Logger,
 		Resolver:     identity.Fixed{Caller: caller},
 		Policy:       identity.Policy{Logins: []string{coretest.Caller.Login}},
 		AllowedHosts: []string{"127.0.0.1"},
-		Modules:      []core.Module{h.service},
+		Modules:      modules,
 	})
 	return handler
 }
