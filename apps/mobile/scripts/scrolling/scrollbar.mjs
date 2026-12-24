@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 const viewport = { width: 1440, height: 700 };
 const patience = 5_000;
+const quiet = 500;
 const exactly = 2;
 const whileHeightsAreEstimated = 8;
 const list = '[data-testid="feed-list"]';

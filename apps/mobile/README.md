@@ -114,6 +114,16 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
 - When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
 
+## Long lists on computers
+
+Every mounted row takes memory. `VirtualList` in `src/virtual-list` mounts only the rows within 1,500 px of what is seen. It is built on TanStack Virtual and used by the output of an agent and by `FeedList`. Phones use `FlatList` for the same lists.
+
+- Rows may have any height and may change it. What is read stays in its place when rows above it load or change.
+- A list that `opensAt="end"` has its newest row at the bottom and loads older ones at the top. It is not mirrored.
+- Rows are unmounted when they are far away. What must last, such as an unfolded text, belongs in a store.
+- **`pnpm check:scrolling`** also reads long lists. It fails when a row moves by anything else than the wheel, or when too many rows are mounted.
+- **`pnpm measure:memory`** measures the memory in WebKit. See [docs/macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
+
 ## Scrollbars
 
 Computers show the scrollbar of `packages/ui/src/scrollbar`. `ScrollbarHost` in `_layout.tsx` finds everything that scrolls by itself, so a new screen needs nothing. The browser still does the scrolling. Phones and tablets keep the scrollbar of their system.

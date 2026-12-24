@@ -53,6 +53,21 @@ A Mac on macOS 12 gets no security updates from Apple either.
 
 Tailscale itself matters most: from version 1.104 it needs macOS 13. A Mac on macOS 12 stays on 1.102, which speaks to a tailnet with newer versions.
 
+## How much memory the page takes
+
+An old Mac has 8 GB for everything, so the page may not keep what nobody looks at.
+
+- **Long lists** mount only the rows near the window: the output of an agent, notes and notifications. They use `VirtualList` in `apps/mobile/src/virtual-list`. Phones use `FlatList`.
+- **A tab that is not shown** stays mounted, so it opens where it was, but it is not drawn. `PageFrame` hides it after the fade.
+- **Earlier events of a session** go 5 minutes after the reader left the page or went back to its end. They load again on the way up.
+- **An animation in a row** takes its frames from `css.keyframes`, once for all rows. Frames written in the style insert a rule into the style sheet for each row that is mounted.
+
+`pnpm --filter @tsynapse/mobile measure:memory` measures the export in `dist` in WebKit with made-up data: the tabs 20 times, 4,000 events, an agent that writes 3,600 more, 1,000 notifications and 2,000 notes. Add a folder to measure another export, and a name such as `notes` to measure one part. It takes about 7 minutes, works only on a Mac and is not part of `pnpm verify`. The first time it needs `pnpm --filter @tsynapse/mobile exec playwright-core install webkit`.
+
+It fails when reading a list takes more than 400 MB, or when the page keeps 15 % more after 20 rounds through the tabs than after 2. The same build differs from run to run: the peak of notes was between 303 and 424 MB in seven runs. When a list is over the limit, run it again and look at the number of elements, which hardly changes.
+
+**Never force a collection before the last number.** After a forced collection the same reading took 580 to 950 MB instead of 300, in four runs out of four. We do not know why. That is why only the last line of each part is collected.
+
 ## Building the app for an Intel Mac
 
 Go 1.27 needs macOS 13, so the app cannot be built on the Mac with macOS 12. Build it on a newer one:
