@@ -90,7 +90,7 @@ export function DiffView({ id, change, isOnlyOne }: DiffViewProps) {
       {shown.length > 0 ? (
         <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" overflow="hidden">
           <ScrollView horizontal contentContainerStyle={inside}>
-            <YStack grow={1}>
+            <YStack grow={1} pb="$1.5">
               {shown.map((run, index) => (
                 <Run key={index} kind={run.kind} text={run.text} />
               ))}
