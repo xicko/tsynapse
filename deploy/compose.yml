@@ -6,7 +6,12 @@ services:
     restart: unless-stopped
     stop_grace_period: 1m
     network_mode: none
-    command: [postgres, -c, listen_addresses=]
+    command:
+      - postgres
+      - --listen-addresses=
+      - --max-wal-size=128MB
+      - --min-wal-size=32MB
+      - --wal-compression=zstd
     environment:
       POSTGRES_DB: tsynapse
       POSTGRES_USER: tsynapse
@@ -25,6 +30,7 @@ services:
       start_interval: 1s
     logging:
       driver: local
+      options: { max-size: 10m, max-file: '5' }
 
   hub:
     image: tsynapse-hub:${TSYNAPSE_VERSION:?use hub.sh to start the hub}
@@ -55,6 +61,7 @@ services:
       start_interval: 1s
     logging:
       driver: local
+      options: { max-size: 10m, max-file: '5' }
 
   once:
     extends:

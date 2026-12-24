@@ -12,7 +12,8 @@ test('nothing of the hub is reachable but the port it opens itself', () => {
     assert.equal(expose, undefined);
   }
   assert.equal(services.database.network_mode, 'none');
-  assert.deepEqual(services.database.command, ['postgres', '-c', 'listen_addresses=']);
+  assert.equal(services.database.command[0], 'postgres');
+  assert.ok(services.database.command.includes('--listen-addresses='));
   assert.equal(services.hub.network_mode, 'host');
 });
 
@@ -29,9 +30,20 @@ test('both services come back by themselves and say how they are', () => {
   for (const service of [services.database, services.hub]) {
     assert.equal(service.restart, 'unless-stopped');
     assert.ok(service.healthcheck.test);
-    assert.equal(service.logging.driver, 'local');
+    assert.deepEqual(service.logging, {
+      driver: 'local',
+      options: { 'max-size': '10m', 'max-file': '5' },
+    });
   }
   assert.equal(services.hub.depends_on.database.condition, 'service_healthy');
+});
+
+test('the log of changes of the database has a limit for a small disk', () => {
+  assert.deepEqual(services.database.command.slice(2), [
+    '--max-wal-size=128MB',
+    '--min-wal-size=32MB',
+    '--wal-compression=zstd',
+  ]);
 });
 
 test('the hub has no rights on its computer', () => {
