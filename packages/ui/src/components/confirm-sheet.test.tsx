@@ -10,7 +10,7 @@ async function ask() {
   renderThemed(<WithSheets />);
   const answers: boolean[] = [];
   act(() => {
-    void confirm(request).then((answer) => answers.push(answer));
+    void confirm({ ...request }).then((answer) => answers.push(answer));
   });
   expect(await screen.findByText('Its runs go too.')).toBeOnTheScreen();
   return answers;
@@ -29,4 +29,13 @@ test('dismissing the sheet answers false', async () => {
   const answers = await ask();
   fireEvent.press(screen.getByTestId('confirm-sheet-backdrop'));
   await waitFor(() => expect(answers).toEqual([false]));
+});
+
+test('a question that went away with its screen does not get the answer to the next one', async () => {
+  const lost = await ask();
+  screen.unmount();
+  const answers = await ask();
+  fireEvent.press(screen.getByText('Delete'));
+  await waitFor(() => expect(answers).toEqual([true]));
+  expect(lost).not.toContain(true);
 });
