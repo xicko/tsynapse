@@ -348,6 +348,8 @@ type AgentStart struct {
 	Plans          bool   `json:"plans,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty"`
+
+	Worktree *AgentWorktreeWish `json:"worktree,omitempty"`
 }
 
 type AgentAttachment struct {
@@ -359,7 +361,8 @@ type AgentAttachment struct {
 }
 
 type AgentStarted struct {
-	Instance string `json:"instance"`
+	Instance string         `json:"instance"`
+	Worktree *AgentWorktree `json:"worktree,omitempty"`
 }
 
 type AgentSend struct {

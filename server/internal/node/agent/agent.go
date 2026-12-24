@@ -48,6 +48,7 @@ type Executor struct {
 	fetch          fetcher
 	attachments    *attachments
 	tracker        *tracker
+	worktrees      *worktrees
 	gits           *answers[string]
 	beginPatience  time.Duration
 	locateGit      func(ctx context.Context) (string, error)
@@ -183,6 +184,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
+	trees, err := openWorktrees(state, e.stateDirectory, e.logger)
+	if err != nil {
+		return errors.Join(err, state.Close())
+	}
 	boxes, err := e.openLeft(state)
 	if err != nil {
 		for _, box := range boxes {
@@ -190,7 +195,7 @@ func (e *Executor) recover() error {
 		}
 		return errors.Join(err, state.Close())
 	}
-	e.state, e.boxes, e.attachments, e.tracker = state, boxes, kept, followed
+	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
 	return nil
 }
 
@@ -257,6 +262,10 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentChanges: e.changes,
 		nodelink.MethodAgentDiff:    e.diff,
 		nodelink.MethodAgentGone:    e.gone,
+
+		nodelink.MethodAgentBranches:       e.branches,
+		nodelink.MethodAgentStartWorktree:  e.start,
+		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
 	}
 }
 
@@ -312,7 +321,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
-	directory, err := e.openDirectory(request.Directory)
+	directory, worktree, err := e.workplace(ctx, request)
 	if err != nil {
 		return nil, err
 	}
@@ -338,7 +347,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 			e.release(opened)
 		}()
 	}
-	return nodelink.AgentStarted{Instance: e.instance}, nil
+	return nodelink.AgentStarted{Instance: e.instance, Worktree: worktree}, nil
 }
 
 func (e *Executor) providerFor(ctx context.Context, name string) (provider, string, error) {

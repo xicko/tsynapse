@@ -16,6 +16,8 @@ const (
 	ObstacleNotBegun     = "not_begun"
 	ObstacleNoFolder     = "no_folder"
 	ObstacleUnreadable   = "unreadable"
+	ObstacleAbove        = "above"
+	ObstacleNoCommit     = "no_commit"
 )
 
 type AgentChangesAsk struct {
@@ -55,4 +57,47 @@ type AgentDiff struct {
 
 type AgentGone struct {
 	SessionID string `json:"sessionId"`
+}
+
+const (
+	MethodAgentBranches       = "agent.branches"
+	MethodAgentStartWorktree  = "agent.startWorktree"
+	MethodAgentRemoveWorktree = "agent.removeWorktree"
+)
+
+type AgentBranchesAsk struct {
+	Directory string `json:"directory"`
+}
+
+type AgentBranches struct {
+	Obstacle string        `json:"obstacle,omitempty"`
+	Branches []AgentBranch `json:"branches,omitempty"`
+}
+
+type AgentBranch struct {
+	Name      string    `json:"name"`
+	Current   bool      `json:"current,omitempty"`
+	ChangedAt time.Time `json:"changedAt"`
+}
+
+type AgentWorktreeWish struct {
+	Name string `json:"name"`
+	From string `json:"from"`
+}
+
+type AgentWorktree struct {
+	Directory string `json:"directory"`
+	Branch    string `json:"branch"`
+}
+
+type AgentWorktreeRemoval struct {
+	SessionID string `json:"sessionId"`
+	Look      bool   `json:"look,omitempty"`
+	Force     bool   `json:"force,omitempty"`
+}
+
+type AgentWorktreeLeft struct {
+	Removed bool  `json:"removed"`
+	Files   int64 `json:"files,omitempty"`
+	Commits int64 `json:"commits,omitempty"`
 }

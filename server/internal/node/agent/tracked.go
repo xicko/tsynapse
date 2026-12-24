@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -177,7 +178,21 @@ func (e *Executor) gone(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if e.find(request.SessionID) != nil {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the agent still runs")
 	}
-	return nil, e.tracker.forget(ctx, request.SessionID)
+	return nil, e.leave(ctx, request.SessionID)
+}
+
+func (e *Executor) leave(ctx context.Context, sessionID string) error {
+	return errors.Join(e.tracker.forget(ctx, sessionID), e.leaveWorktree(ctx, sessionID))
+}
+
+func (e *Executor) followed() []string {
+	sessions := e.tracker.tracked()
+	for _, sessionID := range e.worktrees.sessions() {
+		if !slices.Contains(sessions, sessionID) {
+			sessions = append(sessions, sessionID)
+		}
+	}
+	return sessions
 }
 
 func (e *Executor) forgetGone(ctx context.Context, sessions []string) {
@@ -185,7 +200,7 @@ func (e *Executor) forgetGone(ctx context.Context, sessions []string) {
 		if e.find(sessionID) != nil {
 			continue
 		}
-		if err := e.tracker.forget(ctx, sessionID); err != nil {
+		if err := e.leave(ctx, sessionID); err != nil {
 			e.logger.Warn("the beginning of a session that the hub no longer has stays", "session", sessionID, "error", err)
 		}
 	}
