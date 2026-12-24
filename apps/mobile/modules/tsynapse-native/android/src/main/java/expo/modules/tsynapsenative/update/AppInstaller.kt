@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
+import android.content.pm.PackageManager
 import android.os.Build
 import expo.modules.tsynapsenative.logFailure
 import java.io.File
@@ -15,7 +16,7 @@ private const val APK = "tsynapse.apk"
 internal interface Installer {
   val isAllowed: Boolean
 
-  suspend fun install(apk: File, offer: OfferedApp): Answer?
+  suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer?
 }
 
 internal class AppInstaller(private val context: Context) : Installer {
@@ -25,9 +26,9 @@ internal class AppInstaller(private val context: Context) : Installer {
   override val isAllowed: Boolean
     get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
-  override suspend fun install(apk: File, offer: OfferedApp): Answer? {
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
     abandonEarlier()
-    val id = sessions.createSession(sessionFor(context.packageName, offer.size))
+    val id = sessions.createSession(sessionFor(context.packageName, offer.size, isAwaited))
     try {
       sessions.openSession(id).use { session ->
         session.openWrite(APK, 0, apk.length()).use { target ->
@@ -58,12 +59,13 @@ internal class AppInstaller(private val context: Context) : Installer {
   }
 }
 
-internal fun sessionFor(packageName: String, size: Long) =
+internal fun sessionFor(packageName: String, size: Long, isAwaited: Boolean) =
   SessionParams(SessionParams.MODE_FULL_INSTALL).apply {
     setAppPackageName(packageName)
     setSize(size)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       setRequireUserAction(SessionParams.USER_ACTION_NOT_REQUIRED)
+      if (isAwaited) setInstallScenario(PackageManager.INSTALL_SCENARIO_FAST)
     }
   }
 

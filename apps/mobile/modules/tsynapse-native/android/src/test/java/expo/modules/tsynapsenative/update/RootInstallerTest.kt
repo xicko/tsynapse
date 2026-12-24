@@ -52,7 +52,7 @@ class RootInstallerTest {
   @After
   fun close() = database.close()
 
-  private fun install() = runBlocking { installer.install(apk, offer) }
+  private fun install() = runBlocking { installer.install(apk, offer, false) }
 
   private fun pmCalls() = su.commands.filter { it.startsWith("pm ") }
 

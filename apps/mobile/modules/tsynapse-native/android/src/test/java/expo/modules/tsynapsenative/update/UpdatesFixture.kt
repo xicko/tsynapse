@@ -30,8 +30,10 @@ internal class FakeInstaller : Installer {
   var problem: Exception? = null
   var answer: Answer? = null
   val installed = mutableListOf<String>()
+  val awaited = mutableListOf<Boolean>()
 
-  override suspend fun install(apk: File, offer: OfferedApp): Answer? {
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
+    awaited += isAwaited
     problem?.let { throw it }
     installed += apk.readText()
     return answer
@@ -70,6 +72,10 @@ internal class UpdatesFixture : AutoCloseable {
   var freeSpace = Long.MAX_VALUE
   var now = 1_800_000_000_000
   var uptime = 5_000_000L
+  var openedAgain = 0
+
+  val digest: String
+    get() = sha256().apply { update(hub.app) }.hex()
 
   private val database = ServiceDatabase(context)
   private val settings = ServiceSettings(database)
@@ -95,6 +101,7 @@ internal class UpdatesFixture : AutoCloseable {
     mayMove = { !isMetered },
     packages = packages,
     installer = installer,
+    openAgain = { openedAgain += 1 },
     phoneRuns = listOf("arm64-v8a"),
     uptime = { uptime },
   )
@@ -108,7 +115,7 @@ internal class UpdatesFixture : AutoCloseable {
       .put("versionCode", 200)
       .put("certificate", releaseKey)
       .put("sizeBytes", hub.app.size)
-      .put("sha256", sha256().apply { update(hub.app) }.hex())
+      .put("sha256", digest)
       .apply(change)
     answers(JSONObject().put("version", "2026-12-24-ba9876543210").put("items", JSONArray()).put("apps", JSONArray().put(app)))
   }
@@ -130,9 +137,13 @@ internal class UpdatesFixture : AutoCloseable {
   fun asksToConfirm() =
     androidSays(PackageInstaller.STATUS_PENDING_USER_ACTION, confirmation = Intent("android.content.pm.action.CONFIRM"))
 
-  fun aDayPasses() {
-    now += TimeUnit.DAYS.toMillis(1)
-    uptime += TimeUnit.DAYS.toMillis(1)
+  fun aDayPasses() = pass(TimeUnit.DAYS.toMillis(1))
+
+  fun minutesPass(minutes: Long) = pass(TimeUnit.MINUTES.toMillis(minutes))
+
+  private fun pass(millis: Long) {
+    now += millis
+    uptime += millis
   }
 
   fun phoneIsFull() {

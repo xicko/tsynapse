@@ -86,6 +86,15 @@
   <string name="tsynapse_connection_refused_text">Check which accounts the hub allows.</string>
   <string name="tsynapse_lost_messages_title">Some messages did not reach this phone</string>
   <string name="tsynapse_lost_messages_text">Too many were waiting, or the phone was away for too long. Open tsynapse to see everything.</string>
+  <string name="tsynapse_update_ask_title">Do you want to update tsynapse?</string>
+  <string name="tsynapse_update_ask_text">Version %1$s is on your hub.</string>
+  <string name="tsynapse_update_ask_text_by_itself">Version %1$s is ready. Without an answer it is installed while you do not use tsynapse.</string>
+  <string name="tsynapse_update_now">Update now</string>
+  <string name="tsynapse_update_later">Later</string>
+  <string name="tsynapse_update_runs_title">tsynapse is being updated</string>
+  <string name="tsynapse_update_runs_text">Android checks and installs version %1$s. This can take a minute or two.</string>
+  <string name="tsynapse_update_failed_title">tsynapse was not updated</string>
+  <string name="tsynapse_update_failed_text">Press here to see why.</string>
   <string name="tsynapse_update_ready_title">A new version of tsynapse is ready</string>
   <string name="tsynapse_update_ready_text">Press here to install %1$s. It belongs to your hub.</string>
   <string name="tsynapse_update_done_title">tsynapse is updated</string>

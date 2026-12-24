@@ -16,14 +16,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 private const val LONGEST_INSTALL = 120_000L
+private val timeToAnswer = TimeUnit.MINUTES.toMillis(LEFT_ALONE_MINUTES)
 
 internal interface UpdatePlans {
   fun lookNow()
@@ -42,6 +45,7 @@ internal class Updates(
   private val mayMove: () -> Boolean,
   private val packages: Packages = PhonePackages(context),
   private val installer: Installer,
+  private val openAgain: () -> Unit = {},
   private val phoneRuns: List<String> = Build.SUPPORTED_ABIS.toList(),
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -53,12 +57,18 @@ internal class Updates(
   private var isPressed = false
 
   @Volatile
+  private var noticeWaits = false
+
+  @Volatile
   private var handedOverAt = 0L
 
   val view: StateFlow<UpdateView> = shown.asStateFlow()
 
   val mayInstall: Boolean
     get() = installer.isAllowed
+
+  val lastTook: Long?
+    get() = memory.lastTook
 
   var isByItself: Boolean
     get() = memory.isByItself
@@ -73,11 +83,30 @@ internal class Updates(
 
   fun installNow() {
     isPressed = true
+    memory.forgetPutOff()
     plans.lookNow()
+  }
+
+  fun installFromNotice(release: String) {
+    noticeWaits = true
+    notice.tellThatItRuns(release)
+    installNow()
+  }
+
+  fun later() {
+    shown.value.offer?.let { putOff(it.sha256) }
+  }
+
+  fun putOff(sha256: String) {
+    memory.putOff(sha256)
+    notice.hide()
+    shown.update { if (it.step in asks && it.offer?.sha256 == sha256) it.copy(step = Step.PUT_OFF) else it }
   }
 
   fun appIsInFront(inFront: Boolean) {
     rest.appIsInFront(inFront)
+    if (inFront && !noticeWaits) notice.hide()
+    if (isInstalling) memory.comesBack = inFront
     if (!inFront && shown.value.step == Step.WAITS_FOR_REST) plans.lookWhenLeftAlone()
   }
 
@@ -86,7 +115,7 @@ internal class Updates(
     withContext(Dispatchers.IO) {
       val found = step()
       if (found != null) {
-        shown.value = found
+        show(found)
         isPressed = false
       }
       found?.step != Step.HUB_AWAY
@@ -106,6 +135,11 @@ internal class Updates(
     if (offer == null || obstacle != null) return UpdateView(obstacle ?: Step.NOT_OFFERED, offer)
     val failed = memory.recentFailure(offer.sha256)
     if (failed != null && !isPressed) return UpdateView(failed.step, offer, detail = failed.detail)
+    if (!isPressed && memory.isPutOff(offer.sha256)) return UpdateView(Step.PUT_OFF, offer)
+    if (!isPressed && !memory.isByItself) {
+      if (!rest.isInFront) waitsForAnswer(offer)
+      return UpdateView(Step.SWITCHED_OFF, offer)
+    }
     return try {
       val apk = download.fetch(hubUrl, offer, { isPressed || mayMove() }) { reached ->
         shown.value = UpdateView(Step.DOWNLOADING, offer, reached)
@@ -122,7 +156,6 @@ internal class Updates(
     offer.versionCode <= own.versionCode -> Step.CURRENT
     own.isTestBuild -> Step.TEST_BUILD
     offer.certificate !in own.certificates -> Step.OTHER_KEY
-    !memory.isByItself && !isPressed -> Step.SWITCHED_OFF
     else -> null
   }
 
@@ -138,14 +171,15 @@ internal class Updates(
       download.dropAllBut(null)
       return failed(Step.UNTRUSTED, offer.sha256, offer)
     }
-    if (!isPressed && memory.askedRecently(offer.sha256)) return UpdateView(Step.CONFIRM, offer, offer.size)
-    if (!isPressed && !rest.isDeep) return UpdateView(Step.WAITS_FOR_REST, offer, offer.size)
+    if (!isPressed) whyNotYet(offer)?.let { return UpdateView(it, offer, offer.size) }
     memory.wasPressed = isPressed
+    memory.comesBack = rest.isInFront
+    memory.installBegins()
     handedOverAt = uptime()
     shown.value = UpdateView(Step.INSTALLING, offer, offer.size)
     logInfo("Android gets version ${offer.release} of the app")
     return try {
-      installer.install(apk, offer)?.let(::androidAnswered)
+      installer.install(apk, offer, isPressed)?.let(::androidAnswered)
       null
     } catch (failure: IOException) {
       logFailure("handing the new app to Android", failure)
@@ -154,6 +188,26 @@ internal class Updates(
       logFailure("handing the new app to Android", failure)
       failed(Step.REFUSED, offer.sha256, offer, failure.message)
     }
+  }
+
+  private fun whyNotYet(offer: OfferedApp): Step? = when {
+    memory.askedRecently(offer.sha256) -> Step.CONFIRM
+    rest.isInFront || waitsForAnswer(offer) || !rest.isDeep -> Step.WAITS_FOR_REST
+    else -> null
+  }
+
+  private fun waitsForAnswer(offer: OfferedApp): Boolean {
+    memory.toldAgo(offer.sha256)?.let { return it < timeToAnswer }
+    if (!notice.ask(offer, memory.isByItself)) return false
+    memory.rememberTold(offer.sha256)
+    if (memory.isByItself) plans.lookWhenLeftAlone()
+    return true
+  }
+
+  private fun show(view: UpdateView) {
+    shown.value = view
+    if (noticeWaits && view.step in failures) notice.tellThatItFailed()
+    noticeWaits = false
   }
 
   private fun isTheOffered(found: AppIdentity?, offer: OfferedApp, own: AppIdentity): Boolean =
@@ -171,8 +225,8 @@ internal class Updates(
       PackageInstaller.STATUS_SUCCESS -> return
       PackageInstaller.STATUS_PENDING_USER_ACTION -> ask(answer)
       PackageInstaller.STATUS_FAILURE_ABORTED -> memory.rememberAsked(answer.sha256)
-      PackageInstaller.STATUS_FAILURE_STORAGE -> shown.value = UpdateView(Step.PHONE_FULL, offer)
-      else -> shown.value = failed(Step.REFUSED, answer.sha256, offer, answer.message)
+      PackageInstaller.STATUS_FAILURE_STORAGE -> show(UpdateView(Step.PHONE_FULL, offer))
+      else -> show(failed(Step.REFUSED, answer.sha256, offer, answer.message))
     }
     if (answer.status in waitsForOwner) shown.value = UpdateView(Step.CONFIRM, offer, offer?.size ?: 0)
     isPressed = false
@@ -189,7 +243,14 @@ internal class Updates(
   }
 
   fun wasReplaced() {
-    if (memory.wasPressed) notice.tellThatItIsDone(packages.installed().versionName) else notice.hide()
+    memory.installEnded()
+    logInfo("the new app is in its place, after ${memory.lastTook} ms")
+    if (memory.wasPressed || memory.wasTold) {
+      notice.tellThatItIsDone(packages.installed().versionName)
+    } else {
+      notice.hide()
+    }
+    if (memory.comesBack) openAgain()
     memory.forgetAll()
     download.dropAllBut(null)
   }
@@ -199,5 +260,7 @@ internal class Updates(
   private companion object {
     val waitsForOwner =
       setOf(PackageInstaller.STATUS_PENDING_USER_ACTION, PackageInstaller.STATUS_FAILURE_ABORTED)
+    val asks = setOf(Step.SWITCHED_OFF, Step.WAITS_FOR_WIFI, Step.WAITS_FOR_REST, Step.CONFIRM)
+    val failures = setOf(Step.HUB_AWAY, Step.PHONE_FULL, Step.DAMAGED, Step.UNTRUSTED, Step.REFUSED)
   }
 }

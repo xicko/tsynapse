@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller.SessionParams
+import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.content.pm.SigningInfo
 import expo.modules.tsynapsenative.testing.context
@@ -29,9 +30,9 @@ class AppInstallerTest {
 
   @Test
   fun `Android gets the app for this package and is asked not to disturb the owner`() {
-    assertNull(runBlocking { AppInstaller(context).install(apk(), offer) })
+    assertNull(runBlocking { AppInstaller(context).install(apk(), offer, false) })
     assertEquals(context.packageName, sessions.mySessions.single().appPackageName)
-    val asked = sessionFor(context.packageName, offer.size)
+    val asked = sessionFor(context.packageName, offer.size, isAwaited = false)
     val field = { name: String -> SessionParams::class.java.getField(name).get(asked) }
     assertEquals(context.packageName, field("appPackageName"))
     assertEquals(offer.size, field("sizeBytes"))
@@ -39,15 +40,24 @@ class AppInstallerTest {
   }
 
   @Test
+  fun `Android hurries when somebody waits for the new app`() {
+    val scenarioOf = { isAwaited: Boolean ->
+      SessionParams::class.java.getField("installScenario").get(sessionFor(context.packageName, 6, isAwaited))
+    }
+    assertEquals(PackageManager.INSTALL_SCENARIO_FAST, scenarioOf(true))
+    assertEquals(PackageManager.INSTALL_SCENARIO_DEFAULT, scenarioOf(false))
+  }
+
+  @Test
   fun `a second try drops the session of the first one`() {
     val installer = AppInstaller(context)
-    runBlocking { repeat(2) { installer.install(apk(), offer) } }
+    runBlocking { repeat(2) { installer.install(apk(), offer, false) } }
     assertEquals(1, sessions.mySessions.size)
   }
 
   @Test
   fun `the answer of Android names the release`() {
-    assertNull(runBlocking { AppInstaller(context).install(apk(), offer) })
+    assertNull(runBlocking { AppInstaller(context).install(apk(), offer, false) })
     val id = sessions.mySessions.single().sessionId
     shadowOf(sessions).setSessionFails(id)
     val told = shadowOf(context as Application).broadcastIntents.last()

@@ -21,8 +21,8 @@ internal class RootInstaller(
   override val isAllowed: Boolean
     get() = root.isOn || withoutRoot.isAllowed
 
-  override suspend fun install(apk: File, offer: OfferedApp): Answer? {
-    if (!root.isOn) return withoutRoot.install(apk, offer)
+  override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
+    if (!root.isOn) return withoutRoot.install(apk, offer, isAwaited)
     val noted = memory.note(RootDeed.APP_INSTALLED, offer.release)
     val answer = root.run(RootCommand.install(app, apk, offer.size, offer.sha256))
     if (answer is RootAnswer.Finished && answer.code == 0) return null
@@ -30,7 +30,7 @@ internal class RootInstaller(
     val refusal = (answer as? RootAnswer.Finished)?.lines?.firstOrNull { it.startsWith("Failure") }
     if (refusal == null) {
       logInfo("root did not install the new app, so Android is asked")
-      return withoutRoot.install(apk, offer)
+      return withoutRoot.install(apk, offer, isAwaited)
     }
     return refusedWith(refusal, offer)
   }

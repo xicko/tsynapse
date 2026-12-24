@@ -8,6 +8,7 @@ internal enum class Step(val value: String) {
   TEST_BUILD("test-build"),
   OTHER_KEY("other-key"),
   SWITCHED_OFF("switched-off"),
+  PUT_OFF("put-off"),
   WAITS_FOR_WIFI("waits-for-wifi"),
   DOWNLOADING("downloading"),
   WAITS_FOR_REST("waits-for-rest"),

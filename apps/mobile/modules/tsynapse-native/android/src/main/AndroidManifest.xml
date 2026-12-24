@@ -69,6 +69,10 @@
       android:exported="false" />
 
     <receiver
+      android:name=".update.UpdateActions"
+      android:exported="false" />
+
+    <receiver
       android:name=".schedule.RestartReceiver"
       android:exported="false">
       <intent-filter>

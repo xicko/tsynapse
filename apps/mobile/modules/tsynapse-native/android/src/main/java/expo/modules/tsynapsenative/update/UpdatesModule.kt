@@ -34,6 +34,7 @@ class UpdatesModule : Module() {
     AsyncFunction("read") { state() }
     Function("look") { updates.look() }
     Function("installNow") { updates.installNow() }
+    Function("later") { updates.later() }
     Function("setByItself") { enabled: Boolean -> updates.isByItself = enabled }
     Function("setUnfinishedWork") { unfinished: Boolean -> Services.of(context).rest.hasUnfinishedWork = unfinished }
     Function("openInstallPermission") { SystemScreens(context).openInstallPermission() }
@@ -43,6 +44,7 @@ class UpdatesModule : Module() {
     "versionName" to updates.installed().versionName,
     "byItself" to updates.isByItself,
     "mayInstall" to updates.mayInstall,
+    "tookMillis" to updates.lastTook?.toDouble(),
   )
 
   @Synchronized

@@ -14,7 +14,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,11 +27,10 @@ class UpdatesTest {
   private val notifications = context.getSystemService(NotificationManager::class.java)
   private val app = String(test.hub.app)
 
-  @Before
-  fun allowNotifications() = application.grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-
   @After
   fun close() = test.close()
+
+  private fun allowNotifications() = application.grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
   private fun shownNotices() = notifications.activeNotifications.map { it.notification }
 
@@ -165,6 +163,9 @@ class UpdatesTest {
 
   @Test
   fun `one press is enough when Android wants to ask the owner`() {
+    test.memory.rememberTold(test.digest)
+    test.minutesPass(10)
+    allowNotifications()
     assertEquals(Step.INSTALLING, test.follow())
     test.asksToConfirm()
     val notice = shownNotices().single()
@@ -174,6 +175,8 @@ class UpdatesTest {
     assertEquals(1, test.installer.installed.size)
     assertNull(application.nextStartedActivity)
     test.aDayPasses()
+    assertEquals(Step.WAITS_FOR_REST, test.follow())
+    test.minutesPass(10)
     assertEquals(Step.INSTALLING, test.follow())
   }
 
@@ -232,6 +235,7 @@ class UpdatesTest {
   fun `after the update the file is gone, and only a press is answered with a notice`() {
     assertEquals(Step.INSTALLING, test.follow())
     test.asksToConfirm()
+    allowNotifications()
     test.updates.wasReplaced()
     assertTrue(shownNotices().isEmpty())
     assertFalse(context.cacheDir.resolve("update").list().orEmpty().any())

@@ -83,6 +83,9 @@ internal class RootCommand private constructor(
       return RootCommand(listOf("sh", "-c", INSTALL.trimIndent(), "sh") + words, LONGEST_INSTALL)
     }
 
+    fun openApp(app: AppOnPhone, screen: String) =
+      RootCommand(listOf("am", "start", "--user", app.user, "-n", app.ownComponent(screen)))
+
     fun wirelessAdb(script: ByteArray, words: List<String>) =
       RootCommand(listOf("sh", "-c", script.decodeToString(), "sh") + words, LONG_PATIENCE)
 

@@ -193,6 +193,7 @@ internal class Services(
     download = AppDownload(context.cacheDir, FileApi(tailnetGuard)),
     memory = updateMemory,
     installer = RootInstaller(thisApp, root, rootMemory, AppInstaller(context)),
+    openAgain = ::openAgain,
     plans = schedule,
     rest = rest,
     mayMove = { !network.isMetered || settings.largeFilesOverMobileData },
@@ -249,6 +250,11 @@ internal class Services(
     updates.phoneStarted()
     transfers.tellAgain()
     start()
+  }
+
+  private fun openAgain() {
+    val screen = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return
+    if (root.isOn) scope.launch { root.run(RootCommand.openApp(thisApp, screen.className)) }
   }
 
   fun useConnectionService(enabled: Boolean) {
