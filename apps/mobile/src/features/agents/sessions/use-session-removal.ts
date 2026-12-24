@@ -13,7 +13,7 @@ export const stopFirst = 'Stop the agent first';
 
 function filesText({ worktree }: AgentSession): string {
   return worktree?.directory && !worktree.removed
-    ? 'Its worktree is removed too, but only if nothing in it would be lost.'
+    ? `Its worktree goes too, unless something in it would be lost. Then it stays in ${revealHidden(worktree.directory)}.`
     : 'The files it changed stay as they are.';
 }
 

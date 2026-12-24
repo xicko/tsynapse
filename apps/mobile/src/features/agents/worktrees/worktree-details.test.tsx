@@ -38,7 +38,7 @@ function answerRemoval(session: AgentSession, left: Partial<AgentWorktreeRemoval
   hub.answer('post', '/agent-sessions/{sessionId}/remove-worktree', ({ body }) => {
     const removed = (body as { force: boolean }).force || Object.keys(left).length === 0;
     if (removed) agents.change(session, { worktree: { ...worktree, removed: true } });
-    return { files: 0, commits: 0, ...left, removed };
+    return { files: 0, commits: 0, ignored: [], ignoredCount: 0, ...left, removed };
   });
 }
 
@@ -58,7 +58,7 @@ test('a worktree with changes is removed only after a second yes', async () => {
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(2));
   expect(sure).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      message: 'It holds 2 files with changes that are not committed. Nobody can bring them back.',
+      message: 'It holds 2 files with changes that are not committed. This cannot be undone.',
     }),
   );
   expect(forced()).toEqual([false]);
@@ -88,8 +88,34 @@ test('an agent that works keeps its worktree', async () => {
   expect(screen.getByText('Stop the agent first to remove its worktree.')).toBeOnTheScreen();
 });
 
+const nothing = { removed: false, files: 0, commits: 0, ignored: [], ignoredCount: 0 };
+
+test('files that Git ignores are named when they look made by hand', () => {
+  const ignored = ['.env', 'certs/dev.key', 'a.pem', 'b.pem', 'c.pem', 'd.pem'];
+  expect(whatIsLost({ ...nothing, ignored: ['.env'], ignoredCount: 1 })).toBe(
+    'Git ignores .env, so it is in no commit. This cannot be undone.',
+  );
+  expect(whatIsLost({ ...nothing, files: 1, ignored, ignoredCount: 30 })).toBe(
+    'It holds 1 file with changes that are not committed. Git ignores .env, certs/dev.key, a.pem, b.pem, c.pem and 25 more, so they are in no commit. This cannot be undone.',
+  );
+});
+
+test('the question for deleting a session says where its worktree stays', async () => {
+  await openDetails({ state: 'idle', kept: false });
+  sure.mockResolvedValue(false);
+  fireEvent.press(button('Delete'));
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(sure).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: expect.stringContaining(
+        `Its worktree goes too, unless something in it would be lost. Then it stays in ${worktree.directory}.`,
+      ) as string,
+    }),
+  );
+});
+
 test('what would be lost is counted in words', () => {
-  expect(whatIsLost({ removed: false, files: 1, commits: 1_200 })).toBe(
-    'It holds 1 file with changes that are not committed and 1,200 commits that are on no branch. Nobody can bring them back.',
+  expect(whatIsLost({ ...nothing, files: 1, commits: 1_200 })).toBe(
+    'It holds 1 file with changes that are not committed and 1,200 commits that are on no branch. This cannot be undone.',
   );
 });
