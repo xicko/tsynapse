@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 
-import { effortOf, modelName, modelOf } from './running-model';
+import { effortOf, modelName, modelOf, namedModels } from './running-model';
 
 test.each([
   ['claude-opus-5-6', 'Opus 5.6'],
@@ -33,6 +33,25 @@ test('the name that the program offers wins, and nothing hidden stays hidden', (
   expect(modelName('gpt-5.5-codex', provider)).toBe('GPT-5.5-Codex');
   expect(modelName('gpt-5.5', provider)).toBe('GPT-5.5');
   expect(modelName('a\u202eb')).toBe('a\\u{202E}b');
+});
+
+test('a model that was only typed before is offered by its name, unless two share it', () => {
+  const typed = (id: string) => ({ id, name: id });
+  const offered = [
+    { id: 'opus', name: 'Opus' },
+    typed('claude-opus-5-6'),
+    typed('claude-haiku-4-5'),
+    typed('claude-haiku-4-5-20251001'),
+    typed('my-model'),
+  ];
+  expect(modelName('claude-opus-5-6', { models: offered })).toBe('Opus 5.6');
+  expect(namedModels(offered).map(({ name }) => name)).toEqual([
+    'Opus',
+    'Opus 5.6',
+    'claude-haiku-4-5',
+    'claude-haiku-4-5-20251001',
+    'my-model',
+  ]);
 });
 
 describe('a session', () => {

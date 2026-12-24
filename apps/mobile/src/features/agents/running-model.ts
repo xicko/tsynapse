@@ -34,12 +34,18 @@ function gptName(id: string): string | undefined {
 
 export function modelName(id: string, provider?: Offered): string {
   const offered = provider?.models?.find((model) => model.id === id)?.name;
-  if (offered) return revealHidden(offered);
+  if (offered && offered !== id) return revealHidden(offered);
   const plain = id.replace(extension, '');
   const name = claudeName(plain) ?? gptName(plain);
   const more = extension.exec(id)?.[1]?.toUpperCase();
   if (!name) return revealHidden(id);
   return more ? `${name} (${revealHidden(more)})` : name;
+}
+
+export function namedModels(models: NonNullable<AgentProvider['models']>) {
+  const named = models.map(({ id }) => ({ id, name: modelName(id, { models }) }));
+  const isClear = (wanted: string) => named.filter(({ name }) => name === wanted).length === 1;
+  return named.map(({ id, name }) => ({ id, name: isClear(name) ? name : revealHidden(id) }));
 }
 
 export function modelOf({ model, runningModel }: AgentSession, provider?: Offered): string {

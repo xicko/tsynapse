@@ -3,6 +3,8 @@ import { ChoiceGroup, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { namedModels } from '../running-model';
+
 type ModelChoiceProps = {
   readonly models: NonNullable<AgentProvider['models']>;
   readonly model: string;
@@ -13,7 +15,7 @@ type ModelChoiceProps = {
 const standard = { value: '', label: 'Default' };
 
 export function ModelChoice({ models, model, onChange, canBeDefault = true }: ModelChoiceProps) {
-  const named = models.map(({ id, name }) => ({ value: id, label: name }));
+  const named = namedModels(models).map(({ id, name }) => ({ value: id, label: name }));
   const known = canBeDefault ? [standard, ...named] : named;
   const [typed, setTyped] = useState(known.some(({ value }) => value === model) ? '' : model);
   const hasChoices = models.length > 0;
