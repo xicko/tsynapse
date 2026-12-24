@@ -167,7 +167,12 @@ func copyIndex(from, to string) error {
 	if err != nil {
 		return fmt.Errorf("look at the index of a repository: %w", err)
 	}
-	target, err := os.OpenFile(to, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	home, err := os.OpenRoot(filepath.Dir(to))
+	if err != nil {
+		return fmt.Errorf("open the folder of an index: %w", err)
+	}
+	defer func() { _ = home.Close() }()
+	target, err := home.OpenFile(filepath.Base(to), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return fmt.Errorf("make an index: %w", err)
 	}

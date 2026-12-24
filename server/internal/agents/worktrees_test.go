@@ -27,8 +27,8 @@ func (b *bench) makesWorktrees() *[]nodelink.AgentStart {
 	return &asked
 }
 
-func apart(nodeID string) map[string]any {
-	wanted := target(nodeID)
+func apart() map[string]any {
+	wanted := target(workshop)
 	wanted["worktreeFrom"] = "main"
 	return wanted
 }
@@ -46,7 +46,7 @@ func TestASessionInAWorktreeKeepsItsFolder(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	asked := b.makesWorktrees()
-	session := b.start(apart(workshop))[0]
+	session := b.start(apart())[0]
 	if session.Directory != "/work/app" || *session.Worktree != (AgentWorktree{From: "main", Directory: apartFolder, Branch: "agent-fix-12345678"}) {
 		t.Fatalf("the session is %+v in %+v", session, session.Worktree)
 	}
@@ -69,7 +69,7 @@ func TestAnOlderNodeNeverWorksInTheFolderInstead(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	b.answerWith(nodelink.MethodAgentStartWorktree, nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown"))
-	session := b.start(apart(workshop))[0]
+	session := b.start(apart())[0]
 	if session.State != stateFailed || session.Failure != errNoWorktrees.Error() || len(b.node.started) != 0 {
 		t.Fatalf("the session is %s (%s), and the node started %+v", session.State, session.Failure, b.node.started)
 	}
@@ -83,7 +83,7 @@ func TestTheSameStartWithAnotherBranchIsRefused(t *testing.T) {
 		from   string
 		status int
 	}{{"main", http.StatusCreated}, {"main", http.StatusCreated}, {"side", http.StatusConflict}} {
-		wanted := apart(workshop)
+		wanted := apart()
 		wanted["worktreeFrom"] = one.from
 		response := b.phone.Post("/agent-sessions", "Idempotency-Key: the-same-key", map[string]any{"prompt": "fix it", "targets": []any{wanted}})
 		if response.Code != one.status || len(*asked) != 1 {
@@ -96,7 +96,7 @@ func TestAWorktreeGoesOnlyWhenNothingIsLost(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	b.makesWorktrees()
-	id := b.start(apart(workshop))[0].ID
+	id := b.start(apart())[0].ID
 	left := nodelink.AgentWorktreeLeft{Files: 2, Commits: 1}
 	var asked []nodelink.AgentWorktreeRemoval
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentRemoveWorktree] = func(_ string, parameters any) (any, error) {

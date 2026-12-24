@@ -93,13 +93,18 @@ func (f *failure) says(words string) bool {
 	return strings.Contains(f.reason, words)
 }
 
-func (p Program) read(ctx context.Context, asked call) ([]byte, error) {
-	output, reason := &limitedBuffer{limit: outputLimit}, &limitedBuffer{limit: reasonLimit, cuts: true}
-	command := exec.CommandContext(ctx, p.path)
+func program(ctx context.Context, path string, arguments []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, path)
 	for _, setting := range harmless {
 		command.Args = append(command.Args, "-c", setting)
 	}
-	command.Args = append(command.Args, asked.arguments...)
+	command.Args = append(command.Args, arguments...)
+	return command
+}
+
+func (p Program) read(ctx context.Context, asked call) ([]byte, error) {
+	output, reason := &limitedBuffer{limit: outputLimit}, &limitedBuffer{limit: reasonLimit, cuts: true}
+	command := program(ctx, p.path, asked.arguments)
 	command.Dir = asked.folder
 	command.Env = slices.Concat(p.environment, calm, asked.variables)
 	command.Stdin = bytes.NewReader(asked.input)

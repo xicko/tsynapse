@@ -4,6 +4,7 @@ package agenttest
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,7 +12,8 @@ import (
 )
 
 func runCommand(text string) {
-	command := exec.CommandContext(context.Background(), "/bin/sh", "-c", text)
+	command := exec.CommandContext(context.Background(), "/bin/sh")
+	command.Args = append(command.Args, "-c", text)
 	command.Stderr = os.Stderr
 	must(command.Run())
 }
@@ -30,11 +32,8 @@ func (c *Computer) Repository(name string, files map[string]string) string {
 
 func (c *Computer) Git(folder string, arguments ...string) string {
 	c.t.Helper()
-	path, err := exec.LookPath("git")
-	if err != nil {
-		c.t.Skip("Git is not installed")
-	}
-	command := exec.CommandContext(c.t.Context(), path, arguments...)
+	command := exec.CommandContext(c.t.Context(), "git")
+	command.Args = append(command.Args, arguments...)
 	command.Dir = folder
 	command.Env = []string{
 		"HOME=" + c.Home, "PATH=" + os.Getenv("PATH"), "GIT_CONFIG_NOSYSTEM=1",
@@ -42,6 +41,9 @@ func (c *Computer) Git(folder string, arguments ...string) string {
 		"GIT_COMMITTER_NAME=Someone", "GIT_COMMITTER_EMAIL=someone@example.com",
 	}
 	output, err := command.CombinedOutput()
+	if errors.Is(err, exec.ErrNotFound) {
+		c.t.Skip("Git is not installed")
+	}
 	if err != nil {
 		c.t.Fatalf("git %v: %v\n%s", arguments, err, output)
 	}

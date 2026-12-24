@@ -5,6 +5,7 @@ package git
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -118,21 +119,11 @@ func (b *bench) beginIn(folder string) Baseline {
 }
 
 func explained(err error) string {
-	text := err.Error()
-	for inner := err; inner != nil; {
-		if failed, isFailure := inner.(*failure); isFailure {
-			return text + ": " + failed.reason
-		}
-		switch wrapped := inner.(type) {
-		case interface{ Unwrap() error }:
-			inner = wrapped.Unwrap()
-		case interface{ Unwrap() []error }:
-			inner = wrapped.Unwrap()[len(wrapped.Unwrap())-1]
-		default:
-			inner = nil
-		}
+	var failed *failure
+	if errors.As(err, &failed) {
+		return err.Error() + ": " + failed.reason
 	}
-	return text
+	return err.Error()
 }
 
 func (b *bench) changes(baseline Baseline) Changes {
