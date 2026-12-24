@@ -1,6 +1,7 @@
 import { X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, motion, Reveal, settle } from '@tsynapse/ui';
-import { ScrollView } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -92,11 +93,19 @@ type AttachedStripProps = {
 };
 
 export function AttachedStrip({ shown, onRemove, onTryAgain }: AttachedStripProps) {
+  const strip = useRef<ScrollViewInstance>(null);
+  const seen = useRef(shown.length);
+  const showNewest = () => {
+    if (shown.length > seen.current) strip.current?.scrollToEnd({ animated: true });
+    seen.current = shown.length;
+  };
   return (
     <Reveal open={shown.length > 0} follows inGap="$2">
       <YStack gap="$2">
         <ScrollView
+          ref={strip}
           horizontal
+          onContentSizeChange={showNewest}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ gap: 8 }}
