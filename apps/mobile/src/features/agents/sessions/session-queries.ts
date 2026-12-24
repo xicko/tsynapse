@@ -113,3 +113,13 @@ export function useStopSession(sessionId: string) {
       api.POST('/agent-sessions/{sessionId}/stop', { params: { path: { sessionId } } }),
   });
 }
+
+export function useInterruptTurn(sessionId: string) {
+  const { api } = useHub();
+  return useSessionChange<number>({
+    sessionId,
+    mutationKey: agentKeys.interrupt(sessionId),
+    mutationFn: () =>
+      api.POST('/agent-sessions/{sessionId}/interrupt', { params: { path: { sessionId } } }),
+  });
+}

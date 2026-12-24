@@ -23,6 +23,7 @@ export const agentKeys = {
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],
   keep: (sessionId: string) => ['agents', 'keep', sessionId],
   remove: (sessionId: string) => ['agents', 'remove', sessionId],
+  interrupt: (sessionId: string) => ['agents', 'interrupt', sessionId],
   stop: (sessionId: string) => ['agents', 'stop', sessionId],
   decide: (approvalId: string) => ['agents', 'decide', approvalId],
 } as const;

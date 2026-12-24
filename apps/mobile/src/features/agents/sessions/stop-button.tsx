@@ -1,0 +1,74 @@
+import { ApiError, type AgentSession } from '@tsynapse/api';
+import { RotateCcw, Square } from '@tamagui/lucide-icons';
+import { router } from 'expo-router';
+
+import { startHref } from '../agent-routes';
+import { isInTurn } from '../live/in-turn';
+import { hasEnded } from '../overview/arrange-sessions';
+
+import { useInterruptTurn } from './session-queries';
+import { SquareButton } from './square-button';
+import type { EndingAgent } from './use-ending-agent';
+
+const olderNode = 'urn:tsynapse:agents:older-node';
+
+function canOnlyEnd(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  return error.problem?.type === olderNode || error.status === 404 || error.status === 405;
+}
+
+export function useStoppedTurn(session: AgentSession, ending: EndingAgent) {
+  const interrupt = useInterruptTurn(session.id);
+  const { lastSequence } = session;
+  const isInside = isInTurn(session);
+  const wasTold = interrupt.isSuccess && interrupt.variables === lastSequence;
+  return {
+    error: isInside && !canOnlyEnd(interrupt.error) ? interrupt.error : undefined,
+    isInside,
+    isStopping: interrupt.isPending || (isInside && wasTold),
+    stop: () =>
+      interrupt.mutate(lastSequence, {
+        onError: (error) => {
+          if (canOnlyEnd(error)) void ending.askAndEnd('older');
+        },
+      }),
+  };
+}
+
+type StopButtonProps = {
+  readonly session: AgentSession;
+  readonly turn: ReturnType<typeof useStoppedTurn>;
+  readonly ending: EndingAgent;
+};
+
+export function StopButton({ session, turn, ending }: StopButtonProps) {
+  if (hasEnded(session)) {
+    return (
+      <SquareButton
+        label="Start again with the same settings"
+        icon={RotateCcw}
+        busy={false}
+        onPress={() => router.push(startHref(session.id))}
+      />
+    );
+  }
+  if (session.continues !== undefined) {
+    return (
+      <SquareButton
+        label="Do not wait"
+        icon={Square}
+        busy={ending.isPending}
+        onPress={() => void ending.askAndEnd('waits')}
+      />
+    );
+  }
+  return (
+    <SquareButton
+      label="Stop this turn"
+      icon={Square}
+      busy={turn.isStopping || ending.isPending}
+      disabled={!turn.isInside}
+      onPress={turn.stop}
+    />
+  );
+}

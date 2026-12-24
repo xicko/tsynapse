@@ -13,6 +13,7 @@ import { folderName, policyInShort, providerName } from '../names';
 import { SessionState, stateLabel } from '../session-state';
 import { useDeviceName } from '../use-computers';
 
+import { EndAgent } from './end-agent';
 import { SessionActions } from './session-actions';
 
 type SessionSummaryProps = {
@@ -36,6 +37,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
         <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
       </Facts>
+      <EndAgent session={session} computer={computer} />
       <SessionActions session={session} />
     </YStack>
   );

@@ -2,8 +2,6 @@ import type { AgentEvent, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { confirm } from '@tsynapse/ui';
-
 import { savedDrafts } from '@/drafts/draft-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { createGate } from '@/testing/gate';
@@ -14,12 +12,6 @@ import { installFakeAgents } from '../testing/fake-agents';
 
 import { catchUpSize, earlierSize, keptEvents, mostEvents, openingSize } from './timeline';
 
-jest.mock('@tsynapse/ui', () => ({
-  ...jest.requireActual<object>('@tsynapse/ui'),
-  confirm: jest.fn(),
-}));
-
-const sure = jest.mocked(confirm);
 const agents = installFakeAgents();
 const appState = installFakeAppState();
 const { hub } = agents;
@@ -464,28 +456,6 @@ describe('talking to a session', () => {
     hub.reachable = false;
     fireEvent.press(sendButton());
     expect(await screen.findByText('Message: not confirmed')).toBeOnTheScreen();
-  });
-
-  test('stops only after a second look', async () => {
-    const session = agents.session();
-    const stopPath = '/agent-sessions/{sessionId}/stop';
-    hub.answer('post', stopPath, () => {
-      agents.change(session, { state: 'stopped' });
-      return undefined;
-    });
-    await openSession(session.id);
-    const stop = await screen.findByRole('button', { name: 'Stop the agent' });
-    sure.mockResolvedValueOnce(false);
-    fireEvent.press(stop);
-    await agents.wait(1_000);
-    expect(sure).toHaveBeenCalledWith(expect.objectContaining({ title: 'Stop this agent?' }));
-    expect(hub.countOf('post', stopPath)).toBe(0);
-    sure.mockResolvedValueOnce(true);
-    fireEvent.press(stop);
-    expect(
-      await screen.findByRole('button', { name: 'Start again with the same settings' }),
-    ).toBeOnTheScreen();
-    expect(hub.countOf('post', stopPath)).toBe(1);
   });
 
   test('says when the computer of a running session is away', async () => {
