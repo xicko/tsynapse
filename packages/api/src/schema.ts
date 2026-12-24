@@ -626,6 +626,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/neighbours': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the computers whose network card the calling phone can look for */
+    readonly get: operations['list-sought-computers'];
+    /** Report the network cards that the calling phone found beside it */
+    readonly put: operations['report-neighbours'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/notification-removals': {
     readonly parameters: {
       readonly query?: never;
@@ -2296,6 +2314,14 @@ export interface components {
       /** @description True for the port of Android's Wireless debugging, where a computer has to be paired first */
       readonly wirelessDebugging: boolean;
     };
+    readonly FoundCard: {
+      /** @description Where it was found, with the size of the network, like 192.0.2.40/24 */
+      readonly address: string;
+      readonly deviceId: string;
+      readonly macAddress: string;
+      /** @description The hardware address of the router of that network */
+      readonly router?: string;
+    };
     readonly GivenTrust: {
       /** Format: date-time */
       readonly at?: string;
@@ -2996,6 +3022,9 @@ export interface components {
       /** @description Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file */
       readonly problem?: string;
     };
+    readonly ReportNeighboursInputBody: {
+      readonly items: readonly components['schemas']['FoundCard'][];
+    };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
@@ -3025,6 +3054,16 @@ export interface components {
       readonly updatedAt: string;
       /** @description Allow wake-on-LAN */
       readonly wakeEnabled: boolean;
+    };
+    readonly SoughtComputer: {
+      /** @description Its address on the tailnet */
+      readonly address: string;
+      readonly deviceId: string;
+      /** @description Where it told Tailscale it is on its own network, with the port of Tailscale. The phone may only believe a card at one of them while Tailscale reaches the computer there */
+      readonly endpoints: readonly string[];
+    };
+    readonly SoughtComputerList: {
+      readonly items: readonly components['schemas']['SoughtComputer'][];
     };
     readonly StartAgentsInputBody: {
       /**
@@ -3277,6 +3316,7 @@ export type FileGroup = components['schemas']['FileGroup'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
+export type FoundCard = components['schemas']['FoundCard'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
 export type HubComputer = components['schemas']['HubComputer'];
@@ -3339,9 +3379,12 @@ export type ReleasedApp = components['schemas']['ReleasedApp'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
+export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
+export type SoughtComputer = components['schemas']['SoughtComputer'];
+export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
@@ -4637,6 +4680,70 @@ export interface operations {
     readonly requestBody: {
       readonly content: {
         readonly 'application/json': components['schemas']['DeviceFacts'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-sought-computers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SoughtComputerList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-neighbours': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReportNeighboursInputBody'];
       };
     };
     readonly responses: {

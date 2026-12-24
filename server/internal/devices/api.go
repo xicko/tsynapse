@@ -114,6 +114,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("report-battery", http.MethodPut, "/devices/{deviceId}/battery", tag, "Report the calling device battery", http.StatusNoContent), s.putBattery)
 	huma.Register(api, core.Operation("report-adb-port", http.MethodPut, "/devices/{deviceId}/adb-port", tag, "Report the ADB port of the calling device", http.StatusNoContent), s.putADBPort)
 	huma.Register(api, core.Operation("report-facts", http.MethodPut, "/devices/{deviceId}/facts", tag, "Report what the calling device is", http.StatusNoContent), s.putFacts)
+	huma.Register(api, core.Operation("list-sought-computers", http.MethodGet, "/devices/{deviceId}/neighbours", tag, "List the computers whose network card the calling phone can look for", http.StatusOK), s.getNeighbours)
+	huma.Register(api, core.Operation("report-neighbours", http.MethodPut, "/devices/{deviceId}/neighbours", tag, "Report the network cards that the calling phone found beside it", http.StatusNoContent), s.putNeighbours)
 	huma.Register(api, core.Operation("wake-device", http.MethodPost, "/devices/{deviceId}/wake", tag, "Send wake-on-LAN packets, then watch in lastWake whether the device comes online", http.StatusAccepted), s.postWake)
 	huma.Register(api, core.Operation("change-device-power", http.MethodPost, "/devices/{deviceId}/power", tag, "Put a computer to sleep, shut it down, restart it or lock it, then watch in powerChange whether it leaves", http.StatusAccepted), s.postPower)
 }

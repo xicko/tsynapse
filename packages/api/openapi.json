@@ -1905,6 +1905,36 @@
         ],
         "type": "object"
       },
+      "FoundCard": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Where it was found, with the size of the network, like 192.0.2.40/24",
+            "maxLength": 18,
+            "type": "string"
+          },
+          "deviceId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "macAddress": {
+            "maxLength": 17,
+            "type": "string"
+          },
+          "router": {
+            "description": "The hardware address of the router of that network",
+            "maxLength": 17,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "macAddress",
+          "address"
+        ],
+        "type": "object"
+      },
       "GivenTrust": {
         "additionalProperties": false,
         "properties": {
@@ -3878,6 +3908,22 @@
         },
         "type": "object"
       },
+      "ReportNeighboursInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FoundCard"
+            },
+            "maxItems": 16,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "RunADBInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3950,6 +3996,46 @@
           "alertsEnabled",
           "wakeEnabled",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "SoughtComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Its address on the tailnet",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "endpoints": {
+            "description": "Where it told Tailscale it is on its own network, with the port of Tailscale. The phone may only believe a card at one of them while Tailscale reaches the computer there",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "deviceId",
+          "address",
+          "endpoints"
+        ],
+        "type": "object"
+      },
+      "SoughtComputerList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SoughtComputer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -6354,6 +6440,91 @@
           }
         },
         "summary": "Report what the calling device is",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/neighbours": {
+      "get": {
+        "operationId": "list-sought-computers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoughtComputerList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the computers whose network card the calling phone can look for",
+        "tags": [
+          "devices"
+        ]
+      },
+      "put": {
+        "operationId": "report-neighbours",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportNeighboursInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Report the network cards that the calling phone found beside it",
         "tags": [
           "devices"
         ]

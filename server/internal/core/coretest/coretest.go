@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"sync"
 	"testing"
@@ -14,7 +15,10 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"tailscale.com/client/local"
+	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/tailcfg"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -128,11 +132,24 @@ func (n AppNames) NamesOf(context.Context, []string) (map[string]string, error) 
 }
 
 type Tailnet struct {
-	Value *ipnstate.Status
+	Value     *ipnstate.Status
+	Endpoints map[string][]string
 }
 
 func (t *Tailnet) Status(context.Context) (*ipnstate.Status, error) {
 	return t.Value, nil
+}
+
+func (t *Tailnet) WhoIs(_ context.Context, remoteAddress string) (*apitype.WhoIsResponse, error) {
+	named, found := t.Endpoints[remoteAddress]
+	if !found {
+		return nil, local.ErrPeerNotFound
+	}
+	node := &tailcfg.Node{}
+	for _, endpoint := range named {
+		node.Endpoints = append(node.Endpoints, netip.MustParseAddrPort(endpoint))
+	}
+	return &apitype.WhoIsResponse{Node: node}, nil
 }
 
 type Events struct {

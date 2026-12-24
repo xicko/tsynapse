@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -58,6 +59,7 @@ func (d Dependencies) StillAllows(caller identity.Caller) bool {
 
 type Tailnet interface {
 	Status(ctx context.Context) (*ipnstate.Status, error)
+	WhoIs(ctx context.Context, remoteAddress string) (*apitype.WhoIsResponse, error)
 }
 
 type Nodes interface {

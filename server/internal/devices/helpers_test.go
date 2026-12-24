@@ -11,6 +11,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"tailscale.com/client/local"
+	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/key"
@@ -216,4 +218,8 @@ type tailnetFunc func(ctx context.Context) (*ipnstate.Status, error)
 
 func (f tailnetFunc) Status(ctx context.Context) (*ipnstate.Status, error) {
 	return f(ctx)
+}
+
+func (f tailnetFunc) WhoIs(context.Context, string) (*apitype.WhoIsResponse, error) {
+	return nil, local.ErrPeerNotFound
 }
