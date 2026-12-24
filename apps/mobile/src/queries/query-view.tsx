@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ErrorState, FadeIn, LoadingState, Reveal, SmoothHeight, StaleNotice } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
+import { getTokenValue } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { HubAway } from '@/events/hub-away';
@@ -25,8 +26,8 @@ type QueryViewProps<Data> = {
 };
 
 const frames = {
-  page: { flex: 1, minHeight: 0 },
-  content: { flexShrink: 1, minHeight: 0 },
+  page: () => ({ flex: 1, minHeight: 0 }),
+  content: () => ({ flexShrink: 1, minHeight: 0, gap: Number(getTokenValue('$4', 'space')) }),
 } as const;
 
 function QueryStates<Data>({
@@ -52,7 +53,7 @@ function QueryStates<Data>({
         <Reveal open={problem !== undefined && !(missing && away)}>
           <StaleNotice message={`${problem} Showing saved data.`} onRetry={retry} />
         </Reveal>
-        <FadeIn still={wasThere} style={frames[fits]}>
+        <FadeIn still={wasThere} style={frames[fits]()}>
           {children(data)}
         </FadeIn>
       </>
