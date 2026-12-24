@@ -78,7 +78,7 @@ func TestAPlanThatNobodyApprovesKeepsTheAgentPlanning(t *testing.T) {
 		for _, manner := range []string{"refused", "unanswered"} {
 			t.Run(name+" "+manner, func(t *testing.T) {
 				t.Parallel()
-				change := soon(300 * time.Millisecond)
+				change := soon(200 * time.Millisecond)
 				if manner == "refused" {
 					change = nil
 				}
@@ -137,13 +137,12 @@ func TestAStoppedTurnTakesItsPlanBack(t *testing.T) {
 			t.Parallel()
 			b := startBench(t, nil)
 			id := b.start(b.requestToPlan(name, b.computer.Folder("app"), policyAsk))
-			b.waitForRequests(1)
+			asked := b.waitForRequests(1)
 			if err := b.call(nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: id, Run: 1}, nil); err != nil {
 				t.Fatal(err)
 			}
-			events := b.waitForState(id, stateIdle)
-			if last := events[len(events)-1]; !last.Interrupted || slices.Contains(messagesOf(events), "done") {
-				t.Fatalf("the turn ended with %+v", last)
+			if said := messagesOf(b.waitForStop(id, asked[0])); slices.Contains(said, "done") {
+				t.Fatalf("the agent went on and said %q", said)
 			}
 		})
 	}

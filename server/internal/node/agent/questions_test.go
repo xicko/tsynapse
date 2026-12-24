@@ -115,7 +115,7 @@ func TestAQuestionWithoutAnAnswerStopsTheTurn(t *testing.T) {
 	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			b := startBench(t, soon(300*time.Millisecond))
+			b := startBench(t, soon(200*time.Millisecond))
 			id := b.start(b.requestThatAsks(name, b.computer.Folder("app"), "ask ["+storeQuestion+"]\nsay after"))
 			events := b.waitForState(id, stateIdle)
 			if last := events[len(events)-1]; last.Tool != "question" || last.Detail != unansweredDetail {
@@ -132,6 +132,12 @@ func TestAQuestionWithoutAnAnswerStopsTheTurn(t *testing.T) {
 	}
 }
 
+func (b *bench) waitForStop(id string, asked nodelink.AgentApproval) []nodelink.AgentEvent {
+	b.t.Helper()
+	b.waitFor(id, "the turn is stopped", func(event nodelink.AgentEvent) bool { return event.Interrupted && event.State == stateIdle })
+	return b.waitFor(id, "the request is taken back", func(event nodelink.AgentEvent) bool { return event.ApprovalID == asked.ID })
+}
+
 func TestAStoppedTurnTakesItsQuestionBack(t *testing.T) {
 	t.Parallel()
 	for _, name := range names {
@@ -143,12 +149,8 @@ func TestAStoppedTurnTakesItsQuestionBack(t *testing.T) {
 			if err := b.call(nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: id, Run: 1}, nil); err != nil {
 				t.Fatal(err)
 			}
-			events := b.waitForState(id, stateIdle)
-			if !slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.ApprovalID == asked[0].ID }) {
-				t.Fatalf("the question still waits: %+v", events)
-			}
-			if last := events[len(events)-1]; !last.Interrupted || slices.Contains(messagesOf(events), "after") {
-				t.Fatalf("the turn ended with %+v", last)
+			if said := messagesOf(b.waitForStop(id, asked[0])); len(said) != 0 {
+				t.Fatalf("the agent went on and said %q", said)
 			}
 		})
 	}

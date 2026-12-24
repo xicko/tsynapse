@@ -34,9 +34,9 @@ func (b *bench) request(sessionID, kind, summary string, questions ...nodelink.A
 	})
 }
 
-func (b *bench) reply(api humatest.TestAPI, approvalID, decision, reason string, answers ...map[string]any) int {
+func (b *bench) reply(api humatest.TestAPI, approvalID, decision string, answers ...map[string]any) int {
 	b.t.Helper()
-	return api.Post("/agent-approvals/"+approvalID+"/decision", map[string]any{"decision": decision, "reason": reason, "answers": append([]map[string]any{}, answers...)}).Code
+	return api.Post("/agent-approvals/"+approvalID+"/decision", map[string]any{"decision": decision, "answers": append([]map[string]any{}, answers...)}).Code
 }
 
 func picked(choices ...int) map[string]any {
@@ -77,17 +77,17 @@ func TestAQuestionIsAnsweredFromAnotherDevice(t *testing.T) {
 		"twice the same":    {picked(0), picked(1, 1)},
 		"a blank text":      {inWords("  "), picked(0)},
 	} {
-		if code := b.reply(b.phone, asked.id, "allow", "", answers...); code != http.StatusUnprocessableEntity {
+		if code := b.reply(b.phone, asked.id, "allow", answers...); code != http.StatusUnprocessableEntity {
 			t.Errorf("%s: status = %d", name, code)
 		}
 	}
-	coretest.WantStatus(t, b.reply(b.phone, asked.id, "deny", "", picked(0), picked(0)), http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, b.reply(b.phone, asked.id, "deny", picked(0), picked(0)), http.StatusUnprocessableEntity)
 	b.wantState(id, stateWaiting)
 
 	given := []map[string]any{inWords(" my own "), {"choices": []int{1, 0}, "text": "and Chrome"}}
-	coretest.WantStatus(t, b.reply(b.phone, asked.id, "allow", "", given...), http.StatusOK)
-	coretest.WantStatus(t, b.reply(b.laptop, asked.id, "allow", "", given...), http.StatusOK)
-	coretest.WantStatus(t, b.reply(b.laptop, asked.id, "allow", "", picked(0), picked(0)), http.StatusConflict)
+	coretest.WantStatus(t, b.reply(b.phone, asked.id, "allow", given...), http.StatusOK)
+	coretest.WantStatus(t, b.reply(b.laptop, asked.id, "allow", given...), http.StatusOK)
+	coretest.WantStatus(t, b.reply(b.laptop, asked.id, "allow", picked(0), picked(0)), http.StatusConflict)
 	decision := asked.wait(t)
 	if !decision.Allowed || len(decision.Answers) != 2 || decision.Answers[0].Text != "my own" || !slices.Equal(decision.Answers[1].Choices, []int64{0, 1}) || decision.Answers[1].Text != "and Chrome" {
 		t.Fatalf("the agent received %+v", decision)
@@ -135,7 +135,7 @@ func TestAQuestionCanEndWithoutAnAnswer(t *testing.T) {
 	if last := b.lastEvent(id); last.Asked == nil || last.Asked.Outcome != statusExpired || last.Detail != unansweredReason {
 		t.Fatalf("the timeline ends with %+v", last)
 	}
-	coretest.WantStatus(t, b.reply(b.phone, expired.id, "allow", "", picked(0), picked(0)), http.StatusConflict)
+	coretest.WantStatus(t, b.reply(b.phone, expired.id, "allow", picked(0), picked(0)), http.StatusConflict)
 }
 
 func TestAPermissionHasNoAnswers(t *testing.T) {
@@ -146,7 +146,7 @@ func TestAPermissionHasNoAnswers(t *testing.T) {
 	if shown := b.approval(asked.id); shown.Kind != kindPermission || shown.Questions != nil {
 		t.Fatalf("the phone shows %+v", shown)
 	}
-	coretest.WantStatus(t, b.reply(b.phone, asked.id, "allow", "", picked(0)), http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, b.reply(b.phone, asked.id, "allow", picked(0)), http.StatusUnprocessableEntity)
 	coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusOK)
 	asked.wait(t)
 	if last := b.lastEvent(id); last.Asked != nil {
