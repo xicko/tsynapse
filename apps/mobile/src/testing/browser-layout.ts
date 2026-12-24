@@ -1,4 +1,7 @@
-type Entry = { readonly target: Element };
+type Entry = {
+  readonly target: Element;
+  readonly borderBoxSize: readonly [{ readonly blockSize: number }];
+};
 
 export function layOutAt(width: number, height: number) {
   Element.prototype.scrollIntoView = () => undefined;
@@ -14,7 +17,8 @@ export function layOutAt(width: number, height: number) {
   window.ResizeObserver = class {
     constructor(private readonly tell: (entries: readonly Entry[]) => void) {}
     observe(target: Element) {
-      queueMicrotask(() => this.tell([{ target }]));
+      const blockSize = (target as HTMLElement).offsetHeight;
+      queueMicrotask(() => this.tell([{ target, borderBoxSize: [{ blockSize }] }]));
     }
     unobserve() {}
     disconnect() {}
