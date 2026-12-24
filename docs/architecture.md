@@ -202,8 +202,8 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 
 `notifications/announcer.go` decides which of the stored notifications ring on the other devices. The list has all of them.
 
-- **Fresh ones** are pushed one by one, 5 at once and one more every 3 seconds for each device they come from.
-- **Late ones,** shown more than 10 minutes before they reached the hub, and the fresh ones above that limit are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one without a sound. More become one quiet message with the number for each app. What follows within 10 minutes is counted on in the same message.
+- **Fresh ones** are pushed one by one, 3 at once and one more every 15 seconds for each device they come from. Fresh means that the device had to keep it for 30 seconds at most. A single one that comes without others may be up to 10 minutes old.
+- **What had to wait** longer, and the fresh ones above that limit, are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one. More become one message with the number for each app. What follows within 10 minutes is counted on in the same message. It names up to 3 apps and who wrote there. The first message rings once if something in it is newer than 10 minutes, and everything after it is quiet.
 - **One event on several devices** rings once. The same app and text within 2 minutes from another device is a copy: it is stored but not pushed or counted. For an app that did this in the last 7 days the first one waits 3 seconds, so the hub knows which devices show the original and leaves them out.
 - **What the owner had dismissed** on the device it came from is not pushed.
 - **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.

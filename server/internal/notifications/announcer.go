@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -20,9 +21,10 @@ const (
 	pushTextLimit = 500
 
 	tooLateToRing   = 10 * time.Minute
+	hadToWait       = 30 * time.Second
 	mostAlone       = 3
-	mostLiveAtOnce  = 5
-	betweenLive     = 3 * time.Second
+	mostLiveAtOnce  = 3
+	betweenLive     = 15 * time.Second
 	copyUsefulFor   = 4 * time.Hour
 	settleAfterLast = 5 * time.Second
 	settleBetween   = 30 * time.Second
@@ -38,6 +40,12 @@ type heldMessage struct {
 	event   *occurrence
 }
 
+type freshArrival struct {
+	arrival
+	appID string
+	event *occurrence
+}
+
 type announcer struct {
 	push    core.Push
 	devices core.Devices
@@ -50,12 +58,13 @@ type announcer struct {
 	events  *occurrences
 	chats   *conversations
 
-	mutex sync.Mutex
-	live  map[string]*rate.Limiter
+	mutex    sync.Mutex
+	live     map[string]*rate.Limiter
+	caughtUp map[string]time.Time
 }
 
 func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echoes *echoes, logger *slog.Logger, now func() time.Time) *announcer {
-	made := &announcer{push: push, devices: devices, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}}
+	made := &announcer{push: push, devices: devices, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}, caughtUp: map[string]time.Time{}}
 	made.events = newOccurrences(now)
 	made.chats = newConversations(now)
 	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
@@ -68,27 +77,14 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 	if sentAt.IsZero() {
 		sentAt = a.now()
 	}
-	var missed []arrival
-	for _, item := range arrived.items {
-		if item.dismissed || item.silent || item.isUpdate {
-			continue
+	fresh, waited := a.sortOut(arrived, sentAt)
+	missed := waited
+	for _, item := range fresh {
+		if a.hasTurn(arrived.sender.DeviceID) {
+			a.ring(ctx, arrived.sender, item)
+		} else {
+			missed = append(missed, item.arrival)
 		}
-		appID := a.aliases.appOf(item.content.Platform, item.content.AppID)
-		event, isCopy := a.events.note(arrived.sender.DeviceID, appID, item.content)
-		if isCopy {
-			continue
-		}
-		if sentAt.Sub(item.content.PostedAt) <= tooLateToRing && a.hasTurn(arrived.sender.DeviceID) {
-			alone := a.aloneMessage(ctx, arrived.sender, item)
-			alone.Urgent = true
-			if a.events.isOftenOnSeveralDevices(appID) {
-				a.hold(alone, event)
-			} else {
-				a.send(ctx, alone)
-			}
-			continue
-		}
-		missed = append(missed, item)
 	}
 	if len(missed) == 0 {
 		return
@@ -99,11 +95,63 @@ func (a *announcer) announce(ctx context.Context, arrived arrivals) {
 	}
 	a.missed.Add(arrived.sender.DeviceID, func(tally *catchUp) time.Duration {
 		tally.sender = arrived.sender
+		tally.rings = tally.rings || !tally.hasRung && slices.ContainsFunc(waited, func(item arrival) bool {
+			return sentAt.Sub(item.content.PostedAt) <= tooLateToRing
+		})
 		for _, item := range missed {
 			tally.add(item, a.aliases.appOf(item.content.Platform, item.content.AppID), sentAt)
 		}
 		return settle
 	})
+}
+
+func (a *announcer) sortOut(arrived arrivals, sentAt time.Time) (fresh []freshArrival, waited []arrival) {
+	var told []freshArrival
+	for _, item := range arrived.items {
+		if item.dismissed || item.silent || item.isUpdate {
+			continue
+		}
+		appID := a.aliases.appOf(item.content.Platform, item.content.AppID)
+		if event, isCopy := a.events.note(arrived.sender.DeviceID, appID, item.content); !isCopy {
+			told = append(told, freshArrival{arrival: item, appID: appID, event: event})
+		}
+	}
+	wasAway := arrived.remaining > 0 || len(told) > 1 || a.isCatchingUp(arrived.sender.DeviceID)
+	for _, item := range told {
+		age := sentAt.Sub(item.content.PostedAt)
+		if age > tooLateToRing || wasAway && age > hadToWait {
+			waited = append(waited, item.arrival)
+		} else {
+			fresh = append(fresh, item)
+		}
+	}
+	if len(waited) > 0 {
+		a.startCatchingUp(arrived.sender.DeviceID)
+	}
+	return fresh, waited
+}
+
+func (a *announcer) isCatchingUp(deviceID string) bool {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	last, isKnown := a.caughtUp[deviceID]
+	return isKnown && a.now().Sub(last) < catchUpPace.Keep
+}
+
+func (a *announcer) startCatchingUp(deviceID string) {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	a.caughtUp[deviceID] = a.now()
+}
+
+func (a *announcer) ring(ctx context.Context, sender identity.Caller, item freshArrival) {
+	alone := a.aloneMessage(ctx, sender, item.arrival)
+	alone.Urgent = true
+	if a.events.isOftenOnSeveralDevices(item.appID) {
+		a.hold(alone, item.event)
+	} else {
+		a.send(ctx, alone)
+	}
 }
 
 func (a *announcer) hold(message core.Message, event *occurrence) {
@@ -137,10 +185,11 @@ func (a *announcer) hasTurn(deviceID string) bool {
 func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 	ctx, cancel := context.WithTimeout(context.Background(), announceTimeout)
 	defer cancel()
+	rings := tally.takeRing()
 	if tally.fitsAlone() {
-		for _, item := range tally.takeAlone() {
+		for index, item := range tally.takeAlone() {
 			alone := a.aloneMessage(ctx, tally.sender, item)
-			alone.Quiet = true
+			alone.Quiet = !rings || index > 0
 			a.send(ctx, alone)
 		}
 		return
@@ -150,7 +199,7 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 		Body:            tally.text(),
 		Category:        pushCategory,
 		Key:             "catch-up:" + deviceID,
-		Quiet:           true,
+		Quiet:           !rings,
 		GivesWay:        true,
 		HappenedAt:      tally.last,
 		Data:            map[string]string{"deviceId": deviceID, "since": inMilliseconds(tally.first), "until": inMilliseconds(tally.last)},

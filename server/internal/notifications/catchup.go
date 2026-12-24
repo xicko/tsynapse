@@ -11,14 +11,36 @@ import (
 )
 
 const (
-	mostNamedApps = 3
-	appLabelLimit = 40
+	mostNamedApps   = 3
+	mostNamedTitles = 3
+	mostTitlesOfApp = 1000
+	appLabelLimit   = 40
+	appTitleLimit   = 40
+	appLineLimit    = 120
 )
 
 type appCount struct {
-	appID string
-	label string
-	count int
+	appID  string
+	label  string
+	count  int
+	titles []string
+}
+
+func (c *appCount) addTitle(title string) {
+	if title = shortened(strings.TrimSpace(title), appTitleLimit); title == "" || title == c.label {
+		return
+	}
+	c.titles = slices.DeleteFunc(c.titles, func(known string) bool { return known == title })
+	c.titles = slices.Insert(c.titles, 0, title)
+	c.titles = c.titles[:min(len(c.titles), mostTitlesOfApp)]
+}
+
+func (c *appCount) names() string {
+	named := c.titles[:min(len(c.titles), mostNamedTitles)]
+	if others := len(c.titles) - len(named); others > 0 {
+		return fmt.Sprintf("%s and %d more", strings.Join(named, ", "), others)
+	}
+	return joinedWords(named)
 }
 
 type catchUp struct {
@@ -28,6 +50,8 @@ type catchUp struct {
 	total      int
 	shownAlone int
 	late       bool
+	rings      bool
+	hasRung    bool
 	first      time.Time
 	last       time.Time
 }
@@ -49,10 +73,13 @@ func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 	for index := range c.apps {
 		if c.apps[index].appID == appID {
 			c.apps[index].count++
+			c.apps[index].addTitle(item.content.Title)
 			return
 		}
 	}
-	c.apps = append(c.apps, appCount{appID: appID, label: shortened(appLabel(item.content, appID), appLabelLimit), count: 1})
+	added := appCount{appID: appID, label: shortened(appLabel(item.content, appID), appLabelLimit), count: 1}
+	added.addTitle(item.content.Title)
+	c.apps = append(c.apps, added)
 }
 
 func (c *catchUp) fitsAlone() bool {
@@ -61,7 +88,14 @@ func (c *catchUp) fitsAlone() bool {
 
 func (c *catchUp) takeAlone() []arrival {
 	taken := c.alone
-	*c = catchUp{sender: c.sender, shownAlone: c.shownAlone + len(taken)}
+	*c = catchUp{sender: c.sender, shownAlone: c.shownAlone + len(taken), hasRung: c.hasRung}
+	return taken
+}
+
+func (c *catchUp) takeRing() bool {
+	taken := c.rings && !c.hasRung
+	c.hasRung = c.hasRung || taken
+	c.rings = false
 	return taken
 }
 
@@ -83,7 +117,11 @@ func (c *catchUp) text() string {
 	for _, app := range apps[:min(len(apps), mostNamedApps)] {
 		named = append(named, fmt.Sprintf("%s %d", app.label, app.count))
 	}
-	switch others := len(apps) - len(named); others {
+	return strings.Join(append([]string{countsOf(named, len(apps)-len(named))}, titlesOf(apps[:len(named)])...), "\n")
+}
+
+func countsOf(named []string, others int) string {
+	switch others {
 	case 0:
 		return joinedWords(named)
 	case 1:
@@ -91,6 +129,16 @@ func (c *catchUp) text() string {
 	default:
 		return fmt.Sprintf("%s and %d more apps", strings.Join(named, ", "), others)
 	}
+}
+
+func titlesOf(apps []appCount) []string {
+	var lines []string
+	for _, app := range apps {
+		if names := app.names(); names != "" {
+			lines = append(lines, shortened(app.label+": "+names, appLineLimit))
+		}
+	}
+	return lines
 }
 
 func joinedWords(words []string) string {
