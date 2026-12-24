@@ -23,6 +23,7 @@ import { gap } from './timeline-list-props';
 import { timelineRows, type StoredRow, type TimelineRow } from './timeline-rows';
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
+import { useForgetEarlier } from './use-forget-earlier';
 
 const dayChangeCheck = 10 * 60_000;
 const earlierHeight = 76;
@@ -123,6 +124,7 @@ function latestLabel(unseen: number, full: boolean): string {
 function Output({ session, standsStill, timeline, end }: OutputProps) {
   const { events, pageStarts, earlier, caughtUp, full } = timeline;
   const live = useLive(session, events);
+  useForgetEarlier(earlier, end);
   const { list, following, moved, held, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);

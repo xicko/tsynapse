@@ -18,6 +18,7 @@ export const catchUpSize = 500;
 export const mostEvents = 2_000;
 export const keptEvents = 1_000;
 const checkInterval = 5_000;
+const earlierKeptFor = 60_000;
 
 type Timeline = {
   readonly before: number;
@@ -114,12 +115,14 @@ function useEarlierEvents(sessionId: string, before: number, removed: number) {
     initialPageParam: before,
     getNextPageParam: (page) => (page.before > removed ? page.before : undefined),
     enabled: false,
+    gcTime: earlierKeptFor,
     staleTime: 'static',
     structuralSharing: false,
   });
 }
 
 export function useTimeline(sessionId: string, isFollowing: () => boolean) {
+  const queryClient = useQueryClient();
   const newest = useNewestEvents(sessionId, isFollowing);
   const { before = 0, removed = 0 } = newest.data ?? {};
   const earlier = useEarlierEvents(sessionId, before, removed);
@@ -135,7 +138,13 @@ export function useTimeline(sessionId: string, isFollowing: () => boolean) {
       removed: removed > 0,
       loading: earlier.isFetching,
       failed: earlier.isError,
+      loaded: earlier.data !== undefined,
       load: () => void earlier.fetchNextPage({ cancelRefetch: false }),
+      forget: () =>
+        void queryClient.resetQueries({
+          queryKey: agentKeys.earlierEvents(sessionId, before),
+          exact: true,
+        }),
     },
   };
 }
