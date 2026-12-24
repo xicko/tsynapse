@@ -118,7 +118,7 @@ func TestAQuestionWithoutAnAnswerStopsTheTurn(t *testing.T) {
 			b := startBench(t, soon(200*time.Millisecond))
 			id := b.start(b.requestThatAsks(name, b.computer.Folder("app"), "ask ["+storeQuestion+"]\nsay after"))
 			events := b.waitForState(id, stateIdle)
-			if last := events[len(events)-1]; last.Tool != "question" || last.Detail != unansweredDetail {
+			if last := latest(events); last.Tool != "question" || last.Detail != unansweredDetail {
 				t.Fatalf("the turn ended with %+v", last)
 			}
 			if said := messagesOf(events); len(said) != 0 {

@@ -270,6 +270,15 @@ func wantInOrder(t *testing.T, events []nodelink.AgentEvent) {
 	}
 }
 
+func latest(events []nodelink.AgentEvent) nodelink.AgentEvent {
+	for _, event := range slices.Backward(events) {
+		if event.Running == nil {
+			return event
+		}
+	}
+	return nodelink.AgentEvent{}
+}
+
 func outline(events []nodelink.AgentEvent) []string {
 	var lines []string
 	for _, event := range events {

@@ -89,7 +89,7 @@ func TestAPlanThatNobodyApprovesKeepsTheAgentPlanning(t *testing.T) {
 				}
 				id := b.start(b.requestToPlan(name, folder, policyEdit))
 				events := b.waitForState(id, stateIdle)
-				if last := events[len(events)-1]; (last.Detail == unansweredDetail) != (manner == "unanswered") {
+				if last := latest(events); (last.Detail == unansweredDetail) != (manner == "unanswered") {
 					t.Fatalf("the turn ended with %+v", last)
 				}
 				before := len(b.hub.requests())

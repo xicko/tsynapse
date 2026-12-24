@@ -86,7 +86,7 @@ func TestAnAgentThatMayNotGoOnFailsAtTheUsageLimit(t *testing.T) {
 			b := startBench(t, nil)
 			id := b.start(b.request(name, b.computer.Folder("app"), inHours(3)))
 			events := b.waitForState(id, stateFailed)
-			if last := events[len(events)-1]; last.Detail != "You've hit your session limit" || last.WaitsUntil != nil {
+			if last := latest(events); last.Detail != "You've hit your session limit" || last.WaitsUntil != nil {
 				t.Fatalf("the last event is %+v", last)
 			}
 		})

@@ -182,7 +182,7 @@ func TestTheRulesOfTheSessionHoldWithoutTheHook(t *testing.T) {
 			if !slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return event.Kind == "result" && event.Text == test.told }) {
 				t.Fatalf("the agent was not told %q: %q", test.told, outline(events))
 			}
-			if last := events[len(events)-1]; last.Detail != test.detail {
+			if last := latest(events); last.Detail != test.detail {
 				t.Fatalf("the turn ended with %+v", last)
 			}
 			asked := b.hub.requests()

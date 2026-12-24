@@ -61,7 +61,7 @@ func TestClosingTheNodeStopsItsAgents(t *testing.T) {
 	again.link()
 	events := again.waitForState(id, stateFailed)
 	wantInOrder(t, events)
-	if last := events[len(events)-1]; last.Detail != shutdownReason || !last.Interrupted {
+	if last := latest(events); last.Detail != shutdownReason || !last.Interrupted {
 		t.Fatalf("the last event is %+v", last)
 	}
 }

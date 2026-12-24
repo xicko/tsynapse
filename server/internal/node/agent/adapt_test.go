@@ -14,7 +14,7 @@ import (
 
 func (b *bench) lastDetail(sessionID string) string {
 	events := b.hub.received(sessionID)
-	return events[len(events)-1].Detail
+	return latest(events).Detail
 }
 
 func TestAnAgentSurvivesAnotherFolder(t *testing.T) {

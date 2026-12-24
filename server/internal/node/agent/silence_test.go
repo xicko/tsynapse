@@ -64,7 +64,7 @@ func TestAnAgentThatNobodyAnswersStops(t *testing.T) {
 				b.waitFor(id, "the next turn", func(event nodelink.AgentEvent) bool { return event.Text == "asked again" })
 				agenttest.Eventually(t, "a normal end of the next turn", func() bool {
 					events := b.hub.received(id)
-					last := events[len(events)-1]
+					last := latest(events)
 					return last.State == stateIdle && last.Tool == ""
 				})
 				if !agenttest.Used(t, folder, "Bash") {

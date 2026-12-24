@@ -34,7 +34,7 @@ func TestAMessageThatIsSentAgainArrivesOnce(t *testing.T) {
 			b.waitFor(id, "the last message", func(event nodelink.AgentEvent) bool { return event.Text == "done" })
 			agenttest.Eventually(t, "the end of the turn", func() bool {
 				events := b.hub.received(id)
-				return events[len(events)-1].State == stateIdle
+				return latest(events).State == stateIdle
 			})
 			prompts := slices.DeleteFunc(outline(b.hub.received(id)), func(line string) bool { return line[:min(6, len(line))] != "prompt" })
 			if !slices.Equal(prompts, []string{"prompt say ready\nawait", "prompt say steered", "prompt say done"}) {

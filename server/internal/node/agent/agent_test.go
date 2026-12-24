@@ -266,7 +266,7 @@ func TestAFailedTurnEndsTheSession(t *testing.T) {
 			b := startBench(t, nil)
 			id := b.start(b.request(name, b.computer.Folder("app"), "fail the account has no credit"))
 			events := b.waitForState(id, stateFailed)
-			if last := events[len(events)-1]; last.Detail != "the account has no credit" {
+			if last := latest(events); last.Detail != "the account has no credit" {
 				t.Fatalf("the last event is %+v", last)
 			}
 			agenttest.Eventually(t, "the session ends", func() bool { return b.executor.find(id) == nil })
@@ -283,7 +283,7 @@ func TestACrashShowsTheLastOutputButDoesNotLogIt(t *testing.T) {
 	if !slices.Contains(lines, "error secret trace") {
 		t.Fatalf("the output is missing: %q", lines)
 	}
-	if last := events[len(events)-1]; last.Detail != endedReason+", exit status 3" {
+	if last := latest(events); last.Detail != endedReason+", exit status 3" {
 		t.Fatalf("the last event is %+v", last)
 	}
 	for _, private := range []string{"private words", "secret trace"} {
@@ -304,7 +304,7 @@ func TestAnIdleAgentIsClosedAndCanContinue(t *testing.T) {
 	if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {
 		t.Fatalf("send after the close = %v", err)
 	}
-	if last := b.hub.received(id); len(last) != len(events) {
-		t.Fatalf("closing an idle agent added %q", outline(last[len(events):]))
+	if before, after := outline(events), outline(b.hub.received(id)); !slices.Equal(before, after) {
+		t.Fatalf("closing an idle agent added %q", after[len(before):])
 	}
 }
