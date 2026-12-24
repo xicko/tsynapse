@@ -166,7 +166,6 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
                 onSubmit={submit}
                 error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
                 maxLength={promptLimit}
-                rows={5}
                 minH={120}
               />
               <AttachedStrip

@@ -73,7 +73,7 @@ export function DecisionBar({
           onSubmit={deny}
           autoFocus={suggestedReason === ''}
           maxLength={reasonLimit}
-          rows={2}
+          minH={72}
         />
       ) : null}
       {blocked ? (

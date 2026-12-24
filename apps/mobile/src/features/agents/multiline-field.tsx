@@ -6,10 +6,11 @@ import { useGrowingField } from '@/components/use-growing-field';
 
 type MultilineFieldProps = Omit<
   ComponentProps<typeof TextArea>,
-  'id' | 'aria-label' | 'maxH' | 'value'
+  'id' | 'aria-label' | 'height' | 'maxH' | 'minH' | 'numberOfLines' | 'rows' | 'value'
 > & {
   readonly label: string;
   readonly value: string;
+  readonly minH: number;
   readonly tallest?: number;
   readonly labelShown?: boolean;
   readonly hint?: string | undefined;
@@ -52,6 +53,7 @@ export function MultilineField({
         </Text>
       ) : null}
       <TextArea
+        height="auto"
         borderWidth={1}
         borderColor={error ? '$danger' : '$borderColor'}
         verticalAlign="top"

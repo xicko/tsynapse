@@ -83,7 +83,6 @@ export function Composer({ session, computer }: ComposerProps) {
             maxLength={messageLimit}
             minH={44}
             tallest={160}
-            rows={1}
           />
         </View>
         <SquareButton
