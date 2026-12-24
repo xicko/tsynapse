@@ -23,13 +23,12 @@ func (b *bench) ran(id string) []string {
 	return told
 }
 
-func (b *bench) waitUntilItRuns(id, model string) []string {
+func (b *bench) waitUntilItRuns(id, model string) {
 	b.t.Helper()
 	agenttest.Eventually(b.t, "the agent runs "+model, func() bool {
 		told := b.ran(id)
 		return len(told) > 0 && told[len(told)-1] == model
 	})
-	return b.ran(id)
 }
 
 func TestTheModelThatRunsIsTold(t *testing.T) {
