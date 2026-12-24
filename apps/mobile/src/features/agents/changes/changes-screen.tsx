@@ -23,6 +23,7 @@ import { useSession } from '../sessions/session-queries';
 import { LineCounts, type LinePicking } from '../sessions/steps/diff-view';
 import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
+import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { useFolderChanges, whoIsOlder } from './change-queries';
 import { ChangedFile } from './changed-file';
@@ -239,6 +240,8 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
                 onClose={close}
                 comments={{ comments, put, remove }}
               />
+            ) : session.worktree?.removed ? (
+              <WorktreeGone session={session} />
             ) : (
               <Composer session={session} computer={name} />
             )}

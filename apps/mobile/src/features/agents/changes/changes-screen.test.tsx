@@ -44,6 +44,8 @@ const changes: AgentFolderChanges = {
 
 const diff = '@@ -4,2 +4,3 @@\n const a = 1;\n-old();\n+fresh();\n+more();';
 
+type Shown = ReturnType<typeof screen.getByText>;
+
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const fileRow = (name: RegExp) => screen.findByRole('button', { name });
 const requested = () => hub.requests.filter(({ path }) => path.endsWith('/changes/file'));
@@ -71,6 +73,13 @@ async function comment(line: RegExp, note: string) {
   fireEvent.changeText(await screen.findByLabelText('Comment on this line'), note);
   fireEvent.press(button('Add the comment'));
   await screen.findByLabelText('Message to the agent');
+}
+
+function measureAround(inside: Shown, outermost: Shown) {
+  const layout = { x: 0, y: 0, width: 300, height: 200 };
+  for (let view: Shown | null = inside; view && view !== outermost; view = view.parent) {
+    fireEvent(view, 'layout', { nativeEvent: { layout } });
+  }
 }
 
 const sent = () =>
@@ -212,6 +221,7 @@ test.each(['light', 'dark'] as const)('can be read in the %s theme', async (them
   fireEvent.press(await screen.findByRole('button', { name: /^Comment on line 6/ }));
   const list = await screen.findByTestId('changed-files');
   expect(within(list).getByText('1 comment')).toBeOnTheScreen();
+  measureAround(within(list).getByText('src/cart.ts'), list);
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'changed-files');
   expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['− old();', '+ more();']));
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);

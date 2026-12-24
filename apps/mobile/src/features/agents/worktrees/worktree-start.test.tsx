@@ -1,8 +1,6 @@
 import type { AgentBranch, StartAgentsInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { problem } from '@/testing/fake-hub';
-
 import { savedStarts } from '../start/last-start-store';
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -73,10 +71,10 @@ test('a folder without Git says so', async () => {
 });
 
 test.each([
-  ['hub', () => problem(404)],
-  ['computer', () => problem(409, { type: 'urn:tsynapse:agents:older-node' })],
-])('an older %s offers no worktree', async (_, answer) => {
-  hub.answer('get', '/agent-branches', answer);
+  ['hub', 404, {}],
+  ['computer', 409, { type: 'urn:tsynapse:agents:older-node' }],
+])('an older %s offers no worktree', async (_, status, details) => {
+  hub.fail('get', '/agent-branches', status, details);
   await openStart();
   pickComputer();
   await waitFor(() =>
