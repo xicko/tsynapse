@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-icons';
 import { PlatformIcon } from '@tsynapse/ui';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 
 import { kindOf, type DeviceKind } from './device-facts';
 
@@ -16,6 +16,26 @@ export const pictures: Readonly<Record<DeviceKind, typeof Monitor>> = {
 
 const size = 40;
 const systemSize = 14;
+
+function HubMark() {
+  return (
+    <View
+      aria-hidden
+      position="absolute"
+      t={-9}
+      l={-6}
+      px={5}
+      rounded="$round"
+      borderWidth={1}
+      borderColor="$borderStrong"
+      bg="$surface"
+    >
+      <Text fontSize={10} lineHeight={14} fontWeight="600" color="$textMuted">
+        Hub
+      </Text>
+    </View>
+  );
+}
 
 export function DeviceMark({ device }: { readonly device: Device }) {
   const Picture = pictures[kindOf(device)];
@@ -43,6 +63,7 @@ export function DeviceMark({ device }: { readonly device: Device }) {
       >
         <PlatformIcon platform={device.os} size={systemSize} />
       </View>
+      {device.hostsHub ? <HubMark /> : null}
     </View>
   );
 }

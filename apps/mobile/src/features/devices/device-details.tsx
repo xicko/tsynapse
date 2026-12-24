@@ -13,13 +13,14 @@ import { BatteryBar } from './battery-bar';
 import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { DeviceControls } from './device-controls';
-import { adbAddress, isAndroid, isComputer, ownerOf, systemOf } from './device-facts';
+import { ownerOf, systemOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
 import { FactRow, FactSection } from './fact-section';
-import { macAddressOf, originOfMacAddress } from './mac-address';
+import { NetworkSection } from './network-section';
 import { Problem } from './problem';
 import { SenderSection } from './sender-section';
+import { TailnetSection } from './tailnet-section';
 
 type DeviceProps = { readonly device: Device };
 
@@ -40,36 +41,16 @@ function RawDevice({ device }: DeviceProps) {
   );
 }
 
-function MacAddress({ device }: DeviceProps) {
-  const address = macAddressOf(device);
-  const origin = originOfMacAddress(device);
-  return (
-    <>
-      <FactRow
-        canCopy={address !== undefined}
-        label="MAC address"
-        value={address ?? 'Not known yet'}
-      />
-      {origin ? <FactRow label="MAC address from" value={origin} /> : null}
-    </>
-  );
-}
-
-function KeyExpiry({ device, now }: DeviceProps & { readonly now: number }) {
-  const { keyExpiresAt } = device;
+function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
   const warning = keyWarning(device, now);
+  if (!warning) return null;
   return (
-    <>
-      <FactRow label="Key expires" value={keyExpiresAt ? fullTime(keyExpiresAt, now) : 'Never'} />
-      {warning ? (
-        <>
-          <Problem
-            message={`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}
-          />
-          <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
-        </>
-      ) : null}
-    </>
+    <YStack gap="$2">
+      <Problem
+        message={`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}
+      />
+      <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
+    </YStack>
   );
 }
 
@@ -78,11 +59,14 @@ function Facts({ device }: DeviceProps) {
   const { config, battery, facts } = device;
   return (
     <YStack gap="$5">
+      <KeyWarning device={device} now={now} />
+      <NetworkSection device={device} now={now} />
       <FactSection title="Device">
         {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
         <FactRow label="System" value={systemOf(device)} />
         {facts?.chosenName ? <FactRow label="Calls itself" value={facts.chosenName} /> : null}
         {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
+        <FactRow label="Last seen" value={lastSeen(device, now)} />
       </FactSection>
       <FactSection title="Battery">
         {battery ? <BatteryBar battery={battery} now={now} /> : null}
@@ -92,35 +76,7 @@ function Facts({ device }: DeviceProps) {
         />
       </FactSection>
       <SenderSection device={device} now={now} />
-      <FactSection title="Identity">
-        <FactRow canCopy label="Tailscale name" value={device.name} />
-        <FactRow canCopy label="Hostname" value={device.hostname} />
-        <FactRow canCopy label="ID" value={device.id} />
-        <FactRow label="Owner" value={device.ownerLogin} />
-        {device.tags.length > 0 ? <FactRow label="Tags" value={device.tags.join(', ')} /> : null}
-      </FactSection>
-      <FactSection title="Network">
-        {device.addresses.map((address) => (
-          <FactRow
-            key={address}
-            canCopy
-            label={address.includes(':') ? 'IPv6' : 'IPv4'}
-            value={address}
-          />
-        ))}
-        {isAndroid(device) ? (
-          <FactRow
-            canCopy={adbAddress(device) !== undefined}
-            label="ADB"
-            value={adbAddress(device) ?? 'Not set'}
-          />
-        ) : null}
-        {isComputer(device) ? <MacAddress device={device} /> : null}
-      </FactSection>
-      <FactSection title="Status">
-        <FactRow label="Last seen" value={lastSeen(device, now)} />
-        <KeyExpiry device={device} now={now} />
-      </FactSection>
+      <TailnetSection device={device} now={now} />
     </YStack>
   );
 }
@@ -137,6 +93,11 @@ export function DeviceDetails({ device }: DeviceProps) {
             <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
               {ownerOf(device)}
             </Text>
+            {device.hostsHub ? (
+              <Text fontSize="$2" color="$textMuted">
+                The hub runs on this device
+              </Text>
+            ) : null}
           </YStack>
           <OnlineBadge online={device.online} />
         </XStack>

@@ -179,7 +179,7 @@ describe('details', () => {
     hub.answer('get', '/devices/{deviceId}', () => new Promise<never>(() => undefined));
     await openPhone();
     expect(screen.getByText('Network')).toBeOnTheScreen();
-    expect(screen.getByText('2001:db8::10')).toBeOnTheScreen();
+    expect(screen.getByText('192.0.2.10')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Copy ADB' })).toBeOnTheScreen();
     expect(screen.queryByText(/"displayName"/)).toBeNull();
 

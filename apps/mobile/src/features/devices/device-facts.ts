@@ -65,8 +65,9 @@ export function ownerOf({ ownerLogin, tags }: Pick<Device, 'ownerLogin' | 'tags'
   return ownerLogin || tags.join(', ') || 'No owner';
 }
 
-export function summaryOf({ displayName, online, battery }: Device): string {
+export function summaryOf({ displayName, online, battery, hostsHub }: Device): string {
   const facts = [displayName, online ? 'online' : 'offline'];
+  if (hostsHub) facts.push('runs the hub');
   if (battery) facts.push(`battery ${battery.level}%`);
   if (battery?.charging) facts.push('charging');
   return facts.join(', ');
