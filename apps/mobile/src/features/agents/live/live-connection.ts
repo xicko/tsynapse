@@ -1,9 +1,10 @@
+import { retryDelay } from '@/hub/retry-delay';
+
 import { parseLiveFrame, type LiveFrame } from './live-frames';
 
 const openTimeout = 10_000;
 const quietLimit = 75_000;
 const staleAfter = 35_000;
-const firstDelay = 1_000;
 const longestDelay = 60_000;
 
 const notShown = 4004;
@@ -22,11 +23,6 @@ export type LiveConnection = {
 };
 
 type State = 'idle' | 'connecting' | 'open' | 'waiting' | 'unavailable';
-
-function retryDelay(failures: number): number {
-  const delay = Math.min(longestDelay, firstDelay * 2 ** (failures - 1));
-  return delay * (0.5 + Math.random() / 2);
-}
 
 export function createLiveConnection(url: string, { onFrame, onLost }: Handlers): LiveConnection {
   let state: State = 'idle';
@@ -51,7 +47,7 @@ export function createLiveConnection(url: string, { onFrame, onLost }: Handlers)
   function lose() {
     leaveFor('waiting');
     failures += 1;
-    timer = setTimeout(connect, retryDelay(failures));
+    timer = setTimeout(connect, retryDelay(failures, longestDelay));
   }
 
   function hear() {

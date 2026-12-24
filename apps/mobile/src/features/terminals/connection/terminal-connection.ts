@@ -1,3 +1,5 @@
+import { retryDelay } from '@/hub/retry-delay';
+
 import type { Bytes } from './bytes';
 import { createInputQueue } from './input-queue';
 import { parseNotice, type Replay } from './notices';
@@ -5,8 +7,6 @@ import { parseNotice, type Replay } from './notices';
 const readyTimeout = 10_000;
 const quietLimit = 75_000;
 const staleAfter = 35_000;
-const firstDelay = 1_000;
-const longestDelay = 30_000;
 const redrawDelay = 150;
 const largestSide = 1000;
 
@@ -51,11 +51,6 @@ export type TerminalConnection = {
   readonly getState: () => ConnectionState;
   readonly subscribe: (listener: () => void) => () => void;
 };
-
-function retryDelay(failures: number): number {
-  const delay = Math.min(longestDelay, firstDelay * 2 ** (failures - 1));
-  return delay * (0.5 + Math.random() / 2);
-}
 
 function clampSide(side: number): number {
   return Math.max(1, Math.min(largestSide, Math.floor(side)));

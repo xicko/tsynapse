@@ -1,9 +1,9 @@
 import { isWorthRetrying } from '@/hub/failure';
+import { retryDelay } from '@/hub/retry-delay';
 
 import { throwIfAborted } from '../on-device/aborted';
 
-const firstDelay = 1_000;
-const longestDelay = 30_000;
+const shortDelay = 1_000;
 const mostRefusals = 8;
 const mostShortFailures = 3;
 
@@ -60,8 +60,7 @@ export function createPatience({ alarm, signal, onWaiting }: PatienceOptions): P
       if (!isWorthRetrying(error)) refusals += 1;
       if (refusals > mostRefusals) return false;
       onWaiting();
-      const delay = Math.min(longestDelay, firstDelay * 2 ** (failures - 1));
-      await alarm.sleep(delay * (0.5 + Math.random() / 2), signal);
+      await alarm.sleep(retryDelay(failures), signal);
       return true;
     },
   };
@@ -81,7 +80,7 @@ export function createShortPatience({ alarm, signal, onProgress }: ShortPatience
     canWaitAfter: async () => {
       failures += 1;
       if (failures >= mostShortFailures) return false;
-      await alarm.sleep(firstDelay * failures, signal);
+      await alarm.sleep(shortDelay * failures, signal);
       return true;
     },
   };

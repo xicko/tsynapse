@@ -1,9 +1,9 @@
 import { parseHubEvent, type HubEvent } from '@tsynapse/api';
 
+import { retryDelay } from '@/hub/retry-delay';
+
 const readyTimeout = 10_000;
 const quietLimit = 60_000;
-const firstDelay = 1_000;
-const longestDelay = 30_000;
 
 export type EventsStatus = 'stopped' | 'connecting' | 'open' | 'waiting';
 
@@ -26,11 +26,6 @@ export type EventsConnection = {
   readonly getStatus: () => EventsStatus;
   readonly subscribe: (listener: () => void) => () => void;
 };
-
-function retryDelay(failures: number): number {
-  const delay = Math.min(longestDelay, firstDelay * 2 ** (failures - 1));
-  return delay * (0.5 + Math.random() / 2);
-}
 
 export function createEventsConnection(url: string, handlers: Handlers): EventsConnection {
   const listeners = new Set<() => void>();
