@@ -295,6 +295,9 @@ type AgentProvider struct {
 	Version string       `json:"version"`
 	Problem string       `json:"problem,omitempty"`
 	Models  []AgentModel `json:"models,omitempty"`
+	Efforts []string     `json:"efforts,omitempty"`
+	Offers  []string     `json:"offers,omitempty"`
+	Limits  []AgentLimit `json:"limits,omitempty"`
 	Plans   bool         `json:"plans,omitempty"`
 }
 

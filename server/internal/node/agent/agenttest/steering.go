@@ -87,6 +87,12 @@ func (c *fakeClaude) current() string {
 	return strings.Join([]string{now.Model, now.Effort, now.Mode}, " ")
 }
 
+func (c *fakeClaude) turnMode(mode string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.dials.Mode = mode
+}
+
 func (c *fakeClaude) refuseChanges() {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -196,7 +202,7 @@ func (c *fakeCodex) turnTo(wanted codexParams) {
 	}
 	if sandbox := wanted.Policy; sandbox != nil {
 		c.limits.Sandbox = codexSandboxNames[sandbox.Type]
-		if c.limits.Sandbox == "" || wanted.Reviewer != "user" {
+		if c.limits.Sandbox == "" || wanted.Approval != "" && wanted.Reviewer != "user" {
 			must(errors.New("unexpected settings for a turn"))
 		}
 	}

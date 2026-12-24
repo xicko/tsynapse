@@ -140,6 +140,10 @@ type codexConversation struct {
 	behind   openWork
 	queue    []prompt
 	plan     codexPlan
+	chosen   choices
+
+	hasNewPolicy bool
+	compacting   bool
 }
 
 type codexMessage struct {
@@ -252,6 +256,7 @@ func (c *codexConversation) advance() {
 	c.busy = true
 	params := map[string]any{"threadId": c.threadID, "input": codexInputs(said)}
 	if c.turnID == "" {
+		c.choose(params)
 		c.guide(params)
 		c.call("turn/start", params, c.started)
 		return

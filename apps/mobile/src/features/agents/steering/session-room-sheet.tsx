@@ -60,7 +60,7 @@ function MakeRoom({ session }: RoomRequest) {
         icon={Shrink}
         busy={message.isPending}
         disabled={inTurn}
-        onPress={() => message.mutate({ text: makesRoom, attachments: [], key })}
+        onPress={() => message.mutate({ text: makesRoom, attachments: [], comments: [], key })}
       >
         Make room
       </Button>

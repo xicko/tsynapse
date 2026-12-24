@@ -212,7 +212,7 @@ func codexExtras(params json.RawMessage) []field {
 }
 
 func (c *codexConversation) consult(id json.RawMessage, asked asking) {
-	if c.run.policy == policyReadOnly || c.run.isPlanning() {
+	if c.isReadOnly() || c.run.isPlanning() {
 		c.respond(id, codexAnswer(nodelink.AgentDecision{}))
 		return
 	}

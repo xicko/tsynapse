@@ -7,7 +7,6 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { WakeOffer } from '@/features/files/wake-offer';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -15,7 +14,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { BottomBar } from '../bottom-bar';
+import { BottomBar, PageWithBar } from '../bottom-bar';
 import { folderName } from '../names';
 import { returnToSession } from '../open-agent';
 import { Composer } from '../sessions/composer';
@@ -186,7 +185,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   };
 
   return (
-    <KeyboardFrame>
+    <PageWithBar>
       <PageTitle>Changes</PageTitle>
       {problem ? (
         <View flex={1} items="center" pb={spaceBelow}>
@@ -239,7 +238,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
           </YStack>
         </Swap>
       </BottomBar>
-    </KeyboardFrame>
+    </PageWithBar>
   );
 }
 

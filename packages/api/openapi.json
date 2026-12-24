@@ -439,6 +439,60 @@
         ],
         "type": "object"
       },
+      "AgentChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "AgentCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "hint": {
+            "description": "What can follow it",
+            "type": "string"
+          },
+          "insert": {
+            "description": "What belongs into the message",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "insert"
+        ],
+        "type": "object"
+      },
+      "AgentCommandList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCommand"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentEvent": {
         "additionalProperties": false,
         "properties": {
@@ -788,6 +842,13 @@
           "nodeId": {
             "type": "string"
           },
+          "offers": {
+            "description": "What the computer can do for a running session: settings, room, commands and files. Missing for an older one",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "plans": {
             "description": "True when a session can start with a plan there",
             "type": "boolean"
@@ -872,6 +933,26 @@
           "text",
           "choices",
           "multiple"
+        ],
+        "type": "object"
+      },
+      "AgentRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "size": {
+            "description": "The tokens that fit",
+            "format": "int64",
+            "type": "integer"
+          },
+          "used": {
+            "description": "The tokens that the conversation takes",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "size"
         ],
         "type": "object"
       },
@@ -1439,6 +1520,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ChangePowerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "sleep",
+              "shut-down",
+              "restart",
+              "lock"
+            ],
+            "type": "string"
+          },
+          "force": {
+            "description": "Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart",
+            "type": "boolean"
+          },
+          "includingHub": {
+            "description": "Needed for the computer that the hub runs on, because nothing answers after that",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action"
+        ],
         "type": "object"
       },
       "ChangeSessionInputBody": {
@@ -6026,6 +6133,48 @@
         ]
       }
     },
+    "/agent-sessions/{sessionId}/commands": {
+      "get": {
+        "operationId": "list-agent-commands",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the commands and skills that the agent offers in the folder of a session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-sessions/{sessionId}/events": {
       "get": {
         "operationId": "list-agent-events",
@@ -6392,6 +6541,58 @@
           }
         },
         "summary": "Remove the worktree of an agent session that does not work, unless something in it would be lost",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/settings": {
+      "patch": {
+        "operationId": "change-agent-settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAgentSettingsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the model, the effort or the approval policy of an agent session",
         "tags": [
           "agents"
         ]

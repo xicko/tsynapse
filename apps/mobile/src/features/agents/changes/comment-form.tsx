@@ -91,7 +91,6 @@ export function CommentForm(props: CommentFormProps) {
         autoFocus={Platform.OS === 'web'}
         minH={44}
         tallest={160}
-        rows={1}
       />
       <XStack gap="$2" justify="flex-end">
         {before ? (

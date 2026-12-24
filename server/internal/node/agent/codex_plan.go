@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"strings"
@@ -26,20 +27,30 @@ func (c *codexConversation) planSettings(opened json.RawMessage) *codexSettings 
 	return &settings
 }
 
+func (s codexSettings) effortOr(chosen string) any {
+	if chosen != "" {
+		return chosen
+	}
+	return s.Effort
+}
+
 func (c *codexConversation) guide(params map[string]any) {
 	c.plan.text = ""
 	settings := c.plan.settings
 	if settings == nil {
 		return
 	}
-	mode, sandbox := "default", settings.Sandbox
-	if c.run.isPlanning() {
-		mode, sandbox = "plan", json.RawMessage(`{"type":"readOnly"}`)
+	mode := "default"
+	switch {
+	case c.run.isPlanning():
+		mode = "plan"
+		params["sandboxPolicy"] = map[string]string{"type": codexSandboxes["read-only"]}
+	case !c.hasNewPolicy:
+		params["sandboxPolicy"] = settings.Sandbox
 	}
 	params["collaborationMode"] = map[string]any{"mode": mode, "settings": map[string]any{
-		"model": settings.Model, "reasoning_effort": settings.Effort, "developer_instructions": nil,
+		"model": cmp.Or(c.chosen.model, settings.Model), "reasoning_effort": settings.effortOr(c.chosen.effort), "developer_instructions": nil,
 	}}
-	params["sandboxPolicy"] = sandbox
 }
 
 func (c *codexConversation) notePlan(threadID string, encoded json.RawMessage) {

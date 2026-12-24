@@ -59,7 +59,7 @@ export function PlanBar({
           onSubmit={sendChange}
           autoFocus={suggestedChange === ''}
           maxLength={reasonLimit}
-          rows={2}
+          minH={72}
         />
       ) : (
         <Text fontSize="$2" color="$color">

@@ -6,10 +6,9 @@ import { View, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
-import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { PageTitle } from '@/navigation/details/page-title';
 
-import { BottomBar } from '../bottom-bar';
+import { BottomBar, PageWithBar } from '../bottom-bar';
 import { returnToSession } from '../open-agent';
 
 import { wasAnsweredBefore, type useDecide } from './approval-queries';
@@ -40,7 +39,7 @@ export function RequestPage({
 }: RequestPageProps) {
   const pending = approval.status === 'pending';
   return (
-    <KeyboardFrame>
+    <PageWithBar>
       <PageTitle>{title}</PageTitle>
       <ScrollView
         {...scroller}
@@ -74,6 +73,6 @@ export function RequestPage({
           )}
         </Swap>
       </BottomBar>
-    </KeyboardFrame>
+    </PageWithBar>
   );
 }

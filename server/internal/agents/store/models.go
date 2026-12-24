@@ -105,6 +105,7 @@ type AgentSession struct {
 	ContinueTold      bool
 	Background        int64
 	Attachments       []uuid.UUID
+	Plan              string
 	WorktreeFrom      string
 	WorktreeDirectory string
 	WorktreeBranch    string

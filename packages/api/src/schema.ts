@@ -234,6 +234,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the commands and skills that the agent offers in the folder of a session */
+    readonly get: operations['list-agent-commands'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/events': {
     readonly parameters: {
       readonly query?: never;
@@ -335,6 +352,23 @@ export interface paths {
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Change the model, the effort or the approval policy of an agent session */
+    readonly patch: operations['change-agent-settings'];
     readonly trace?: never;
   };
   readonly '/agent-sessions/{sessionId}/stop': {
@@ -1820,6 +1854,21 @@ export interface components {
       /** @description Differs when the file changed again */
       readonly version: string;
     };
+    readonly AgentChoice: {
+      readonly description?: string;
+      readonly label: string;
+    };
+    readonly AgentCommand: {
+      readonly about?: string;
+      /** @description What can follow it */
+      readonly hint?: string;
+      /** @description What belongs into the message */
+      readonly insert: string;
+      readonly name: string;
+    };
+    readonly AgentCommandList: {
+      readonly items: readonly components['schemas']['AgentCommand'][];
+    };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
       readonly about?: string;
@@ -1945,6 +1994,8 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
+      /** @description What the computer can do for a running session: settings, room, commands and files. Missing for an older one */
+      readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
       /** @description Why the agent probably cannot work now, for example because nobody logged in to it */
@@ -1967,6 +2018,18 @@ export interface components {
       readonly text: string;
       /** @description A word or two about the question */
       readonly title?: string;
+    };
+    readonly AgentRoom: {
+      /**
+       * Format: int64
+       * @description The tokens that fit
+       */
+      readonly size: number;
+      /**
+       * Format: int64
+       * @description The tokens that the conversation takes
+       */
+      readonly used: number;
     };
     readonly AgentSession: {
       /** @enum {string} */
@@ -2197,6 +2260,14 @@ export interface components {
       /** @description One of the efforts that the agent offers */
       readonly effort?: string;
       readonly model?: string;
+    };
+    readonly ChangePowerInputBody: {
+      /** @enum {string} */
+      readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
+      /** @description Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart */
+      readonly force?: boolean;
+      /** @description Needed for the computer that the hub runs on, because nothing answers after that */
+      readonly includingHub?: boolean;
     };
     readonly ChangeSessionInputBody: {
       /** @description Keep the session and its output, however old they get */
@@ -3631,6 +3702,9 @@ export type AgentBranch = components['schemas']['AgentBranch'];
 export type AgentBranchList = components['schemas']['AgentBranchList'];
 export type AgentChange = components['schemas']['AgentChange'];
 export type AgentChangedFile = components['schemas']['AgentChangedFile'];
+export type AgentChoice = components['schemas']['AgentChoice'];
+export type AgentCommand = components['schemas']['AgentCommand'];
+export type AgentCommandList = components['schemas']['AgentCommandList'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentFile = components['schemas']['AgentFile'];
@@ -3645,6 +3719,7 @@ export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
+export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
@@ -3659,6 +3734,7 @@ export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
+export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type Connection = components['schemas']['Connection'];
@@ -4306,6 +4382,37 @@ export interface operations {
       };
     };
   };
+  readonly 'list-agent-commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentCommandList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-events': {
     readonly parameters: {
       readonly query?: {
@@ -4527,6 +4634,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentWorktreeRemoval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeAgentSettingsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
         };
       };
       /** @description Error */

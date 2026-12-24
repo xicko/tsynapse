@@ -42,6 +42,7 @@ export const agentKeys = {
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],
   keep: (sessionId: string) => ['agents', 'keep', sessionId],
   remove: (sessionId: string) => ['agents', 'remove', sessionId],
+  settings: (sessionId: string) => ['agents', 'settings', sessionId],
   removeWorktree: (sessionId: string) => ['agents', 'remove-worktree', sessionId],
   interrupt: (sessionId: string) => ['agents', 'interrupt', sessionId],
   stop: (sessionId: string) => ['agents', 'stop', sessionId],

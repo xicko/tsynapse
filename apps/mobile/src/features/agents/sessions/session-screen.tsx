@@ -44,30 +44,32 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
     <AttachArea draftName={draftOf(session.id)}>
       <PageWithBar>
         <PageTitle>{revealHidden(session.title)}</PageTitle>
-        <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
-        <View flex={1}>
-          <SessionTimeline session={session} standsStill={standstill !== undefined} />
-        </View>
-        <BottomBar>
-          {away ? (
-            <>
-              <Notice
-                title={`${name} is not connected`}
-                message="The agent may still work there. What it does shows up when the computer is back."
-              />
-              <WakeOffer computer={computer} inGap="$2" />
-            </>
-          ) : null}
-          <WaitingApproval sessionId={session.id} />
-          <AskAgain session={session} />
-          <WaitingMessages session={session} computer={name} />
-          {session.worktree?.removed ? (
-            <WorktreeGone session={session} />
-          ) : (
-            <Composer session={session} computer={name} />
-          )}
-        </BottomBar>
-      </KeyboardFrame>
+        <SuggestionArea session={session} draftName={draftOf(session.id)}>
+          <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
+          <View flex={1}>
+            <SessionTimeline session={session} standsStill={standstill !== undefined} />
+          </View>
+          <BottomBar>
+            {away ? (
+              <>
+                <Notice
+                  title={`${name} is not connected`}
+                  message="The agent may still work there. What it does shows up when the computer is back."
+                />
+                <WakeOffer computer={computer} inGap="$2" />
+              </>
+            ) : null}
+            <WaitingApproval sessionId={session.id} />
+            <AskAgain session={session} />
+            <WaitingMessages session={session} computer={name} />
+            {session.worktree?.removed ? (
+              <WorktreeGone session={session} />
+            ) : (
+              <Composer session={session} computer={name} />
+            )}
+          </BottomBar>
+        </SuggestionArea>
+      </PageWithBar>
     </AttachArea>
   );
 }

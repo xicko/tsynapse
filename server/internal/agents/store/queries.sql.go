@@ -228,6 +228,7 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.ContinueTold,
 		&i.Background,
 		&i.Attachments,
+		&i.Plan,
 		&i.WorktreeFrom,
 		&i.WorktreeDirectory,
 		&i.WorktreeBranch,
@@ -471,6 +472,7 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.ContinueTold,
 		&i.Background,
 		&i.Attachments,
+		&i.Plan,
 		&i.WorktreeFrom,
 		&i.WorktreeDirectory,
 		&i.WorktreeBranch,
@@ -639,6 +641,7 @@ func (q *Queries) KeepAgentSession(ctx context.Context, arg KeepAgentSessionPara
 		&i.ContinueTold,
 		&i.Background,
 		&i.Attachments,
+		&i.Plan,
 		&i.WorktreeFrom,
 		&i.WorktreeDirectory,
 		&i.WorktreeBranch,
@@ -892,6 +895,7 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.ContinueTold,
 			&i.Background,
 			&i.Attachments,
+			&i.Plan,
 			&i.WorktreeFrom,
 			&i.WorktreeDirectory,
 			&i.WorktreeBranch,
@@ -1312,6 +1316,7 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 			&i.ContinueTold,
 			&i.Background,
 			&i.Attachments,
+			&i.Plan,
 			&i.WorktreeFrom,
 			&i.WorktreeDirectory,
 			&i.WorktreeBranch,
@@ -1390,6 +1395,7 @@ func (q *Queries) ListRepeatedAgentSessions(ctx context.Context, arg ListRepeate
 			&i.ContinueTold,
 			&i.Background,
 			&i.Attachments,
+			&i.Plan,
 			&i.WorktreeFrom,
 			&i.WorktreeDirectory,
 			&i.WorktreeBranch,
@@ -1673,6 +1679,7 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 			&i.ContinueTold,
 			&i.Background,
 			&i.Attachments,
+			&i.Plan,
 			&i.WorktreeFrom,
 			&i.WorktreeDirectory,
 			&i.WorktreeBranch,
@@ -1750,6 +1757,7 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 		&i.ContinueTold,
 		&i.Background,
 		&i.Attachments,
+		&i.Plan,
 		&i.WorktreeFrom,
 		&i.WorktreeDirectory,
 		&i.WorktreeBranch,
@@ -1979,6 +1987,12 @@ type SaveAgentSessionParams struct {
 	ContinueAt        *time.Time
 	ContinueTold      bool
 	Background        int64
+	Model             string
+	Effort            string
+	ApprovalPolicy    string
+	RoomUsed          int64
+	RoomSize          int64
+	Plan              string
 	WorktreeDirectory string
 	WorktreeBranch    string
 	SettingsEvent     int64
@@ -2005,6 +2019,12 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		arg.ContinueAt,
 		arg.ContinueTold,
 		arg.Background,
+		arg.Model,
+		arg.Effort,
+		arg.ApprovalPolicy,
+		arg.RoomUsed,
+		arg.RoomSize,
+		arg.Plan,
 		arg.WorktreeDirectory,
 		arg.WorktreeBranch,
 		arg.SettingsEvent,
@@ -2046,6 +2066,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.ContinueTold,
 		&i.Background,
 		&i.Attachments,
+		&i.Plan,
 		&i.WorktreeFrom,
 		&i.WorktreeDirectory,
 		&i.WorktreeBranch,

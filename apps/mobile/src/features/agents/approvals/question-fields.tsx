@@ -47,7 +47,7 @@ function WordsField({ question, given, onChange, onSubmit }: FieldsProps) {
       onSubmit={onSubmit}
       autoFocus={!isOnly}
       maxLength={wordsLimit}
-      rows={2}
+      minH={72}
     />
   );
 }

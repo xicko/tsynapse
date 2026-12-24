@@ -126,17 +126,17 @@ func (s *session) leaveForChange(ctx context.Context) error {
 	}
 }
 
-type claudeReply func(answer json.RawMessage, failure error)
+type claudeHearing func(answer json.RawMessage, failure error)
 
-func (c *claudeConversation) ask(request map[string]any, reply claudeReply) error {
+func (c *claudeConversation) ask(request map[string]any, hear claudeHearing) error {
 	id := uuid.NewString()
 	c.mutex.Lock()
-	c.replies[id] = reply
+	c.hearings[id] = hear
 	c.mutex.Unlock()
 	err := c.write(claudeControl{Type: "control_request", ID: id, Request: request})
 	if err != nil {
 		c.mutex.Lock()
-		delete(c.replies, id)
+		delete(c.hearings, id)
 		c.mutex.Unlock()
 	}
 	return err
@@ -155,17 +155,17 @@ func (c *claudeConversation) replied(line []byte) bool {
 		return false
 	}
 	c.mutex.Lock()
-	reply, isAsked := c.replies[told.Response.ID]
-	delete(c.replies, told.Response.ID)
+	hear, isAsked := c.hearings[told.Response.ID]
+	delete(c.hearings, told.Response.ID)
 	c.mutex.Unlock()
 	if !isAsked {
 		return false
 	}
 	if told.Response.Subtype != "success" {
-		reply(nil, errors.New(told.Response.Error))
+		hear(nil, errors.New(told.Response.Error))
 		return true
 	}
-	reply(told.Response.Answer, nil)
+	hear(told.Response.Answer, nil)
 	return true
 }
 

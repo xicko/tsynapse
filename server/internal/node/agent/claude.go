@@ -90,8 +90,9 @@ func (claude) launch(run run) (launch, error) {
 
 func (claude) converse(run run, write func(message any) error) conversation {
 	return &claudeConversation{
-		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live},
+		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live}, chosen: run.choices(),
 		unanswered: map[string]bool{}, tools: map[string]claudeStep{}, asked: map[string]context.CancelFunc{}, supersede: func() {},
+		hearings: map[string]claudeHearing{},
 	}
 }
 
@@ -109,7 +110,7 @@ type claudeConversation struct {
 	chosen choices
 
 	mutex       sync.Mutex
-	replies     map[string]claudeReply
+	hearings    map[string]claudeHearing
 	unanswered  map[string]bool
 	sawResult   bool
 	sawIdleness bool

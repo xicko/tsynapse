@@ -20,6 +20,9 @@ type AgentProvider struct {
 	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
+	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands and files. Missing for an older one"`
+	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
 
@@ -69,6 +72,7 @@ type AgentSession struct {
 	EndedAt        *time.Time `json:"endedAt,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
+	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
 	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`
 }
 

@@ -41,6 +41,7 @@ type request struct {
 	attachments []uuid.UUID
 	carried     []nodelink.AgentAttachment
 	planning    bool
+	worktree    *nodelink.AgentWorktreeWish
 }
 
 type order struct {
@@ -121,6 +122,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				RequestKey:     requestKey,
 				Position:       int32(position),
 				Attachments:    order.attachments,
+				Plan:           plan,
 				WorktreeFrom:   storable(target.WorktreeFrom),
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -209,8 +211,12 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
-	method, timeout, worktree := howToStart(session)
-	err := s.callCarrying(ctx, timeout, session.NodeID, method, asked, nodelink.AgentStart{
+	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session)
+	timeout := startTimeout
+	if asked.worktree != nil {
+		timeout += makingTimeout
+	}
+	err := s.callCarrying(ctx, timeout, session.NodeID, nodelink.MethodAgentStart, asked, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
@@ -225,11 +231,10 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		MessageID:      asked.messageID,
 		GoOn:           s.agentsGoOn(ctx),
 		Attachments:    asked.carried,
-		Worktree:       worktree,
+		Asks:           true,
+		Plans:          asked.planning,
+		Worktree:       asked.worktree,
 	}, &started)
-	if worktree != nil && nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return session, errNoWorktrees
-	}
 	if err != nil {
 		if mayHaveStarted(err) {
 			s.stopRun(ctx, session)
@@ -256,11 +261,11 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	return current, nil
 }
 
-func howToStart(session store.AgentSession) (method string, timeout time.Duration, worktree *nodelink.AgentWorktreeWish) {
+func worktreeFor(session store.AgentSession) *nodelink.AgentWorktreeWish {
 	if session.WorktreeFrom == "" {
-		return nodelink.MethodAgentStart, startTimeout, nil
+		return nil
 	}
-	return nodelink.MethodAgentStartWorktree, startTimeout + makingTimeout, &nodelink.AgentWorktreeWish{Name: session.Title, From: session.WorktreeFrom}
+	return &nodelink.AgentWorktreeWish{Name: session.Title, From: session.WorktreeFrom}
 }
 
 func (s *Service) call(ctx context.Context, timeout time.Duration, nodeID, method string, parameters, result any) error {
@@ -285,7 +290,8 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
-	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved):
+	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"

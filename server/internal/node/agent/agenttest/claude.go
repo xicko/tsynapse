@@ -117,8 +117,10 @@ func runClaude(arguments []string) int {
 		fmt.Fprintln(os.Stderr, "error: unexpected combination of options")
 		return 1
 	}
-	agent := &fakeClaude{mode: *mode, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100), partial: *partial}
-	agent.hosted, agent.replies = *host == "stdio", map[string]chan claudeReplied{}
+	agent := &fakeClaude{
+		dials: claudeDials{Mode: *mode, Model: *model, Effort: *effort}, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100),
+		partial: *partial, hosted: *host == "stdio", replies: map[string]chan claudeReplied{},
+	}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
 	}
@@ -295,11 +297,12 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 }
 
 func (c *fakeClaude) permitted(asked claudeAsked) (bool, string) {
+	mode := c.dial().Mode
 	switch tool, input := asked.tool, asked.input; {
-	case c.mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
-		c.mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
+	case mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
+		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
-	case c.mode == "plan" && !c.hosted:
+	case mode == "plan" && !c.hosted:
 		return false, "plan mode does not allow " + tool
 	}
 	verdict := c.consult(asked)

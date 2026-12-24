@@ -150,7 +150,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
       {shown.length > 0 ? (
         <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" overflow="hidden">
           <ScrollView horizontal contentContainerStyle={inside}>
-            <YStack grow={1}>
+            <YStack grow={1} pb="$1.5">
               {shown.map((run, index) =>
                 picking && 'content' in run ? (
                   <Line key={index} line={run} mark={picking.markOf(run)} onPick={picking.onPick} />

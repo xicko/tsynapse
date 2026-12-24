@@ -34,6 +34,9 @@ func (s *Service) listProviders(ctx context.Context, _ *core.Empty) (*core.Outpu
 					Problem:     oneLine(provider.Problem, detailLimit),
 					Directories: append([]string{}, answer.Roots...),
 					Missing:     answer.Missing,
+					Efforts:     namesOf(provider.Efforts),
+					Offers:      namesOf(provider.Offers),
+					Limits:      limitsOf(provider.Limits),
 					Plans:       provider.Plans,
 				})
 			}

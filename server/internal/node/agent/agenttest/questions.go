@@ -98,12 +98,13 @@ func (c *fakeClaude) plan(text, after string) {
 		case !isOffered || c.isInterrupted():
 			return
 		case verdict.Behavior == "allow":
-			c.mode = "default"
+			mode := "default"
 			for _, permission := range verdict.Permissions {
 				if permission.Type == "setMode" && permission.Destination == "session" {
-					c.mode = permission.Mode
+					mode = permission.Mode
 				}
 			}
+			c.turnMode(mode)
 			perform(c, after)
 			return
 		}
@@ -123,12 +124,10 @@ type codexGuidance struct {
 	Collaboration *struct {
 		Mode     string `json:"mode"`
 		Settings struct {
-			Model string `json:"model"`
+			Model  string `json:"model"`
+			Effort string `json:"reasoning_effort"`
 		} `json:"settings"`
 	} `json:"collaborationMode"`
-	Policy *struct {
-		Type string `json:"type"`
-	} `json:"sandboxPolicy"`
 }
 
 type codexPlanning struct {
@@ -150,13 +149,7 @@ func (c *fakeCodex) guided(params codexParams) error {
 			return errors.New("the settings have no model")
 		}
 		c.planning.mode = params.Collaboration.Mode
-	}
-	if params.Policy != nil {
-		for sandbox, policy := range codexSandboxes {
-			if policy == params.Policy.Type {
-				c.limits.Sandbox = sandbox
-			}
-		}
+		c.limits.Model, c.limits.Effort = params.Collaboration.Settings.Model, params.Collaboration.Settings.Effort
 	}
 	return nil
 }

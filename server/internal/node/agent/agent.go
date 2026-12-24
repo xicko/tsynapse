@@ -288,7 +288,9 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 				e.logger.Warn("an agent is left out", "provider", provider.name(), "reason", err)
 				return
 			}
-			answer := &nodelink.AgentProvider{Name: provider.name(), Version: version, Plans: true}
+			answer := &nodelink.AgentProvider{
+				Name: provider.name(), Version: version, Plans: true, Offers: abilities, Limits: e.limits.of(provider.name()),
+			}
 			var details sync.WaitGroup
 			details.Go(func() { answer.Problem = e.loginProblem(ctx, provider, program, version) })
 			details.Go(func() {
@@ -376,10 +378,6 @@ func checkStart(request nodelink.AgentStart) error {
 		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	case strings.TrimSpace(request.Prompt) == "" && len(request.Attachments) == 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
-	case request.Model != "" && !modelPattern.MatchString(request.Model):
-		return nodelink.Errorf(nodelink.CodeInvalid, "the model name is not valid")
-	case !slices.Contains([]string{policyAsk, policyReadOnly, policyEdit}, request.ApprovalPolicy):
-		return nodelink.Errorf(nodelink.CodeInvalid, "the approval policy is not known")
 	case request.Plans && request.ApprovalPolicy == policyReadOnly:
 		return nodelink.Errorf(nodelink.CodeInvalid, "a session that may only read has no plan to approve")
 	}
