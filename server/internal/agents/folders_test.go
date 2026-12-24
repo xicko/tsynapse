@@ -2,6 +2,7 @@ package agents
 
 import (
 	"net/http"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -87,7 +88,7 @@ func TestModelsThatWereUsedAreOfferedAgain(t *testing.T) {
 	}
 	list := coretest.Decode[AgentProviderList](t, b.phone.Get("/agent-providers").Body.Bytes()).Items
 	want := []AgentModel{{ID: "opus", Name: "Opus"}, {ID: "haiku", Name: "haiku"}, {ID: "claude-special-1", Name: "claude-special-1"}}
-	if len(list) != 2 || !slices.Equal(list[0].Models, want) || len(list[1].Models) != 0 {
+	if len(list) != 2 || !reflect.DeepEqual(list[0].Models, want) || len(list[1].Models) != 0 {
 		t.Fatalf("the models are %+v", list)
 	}
 }

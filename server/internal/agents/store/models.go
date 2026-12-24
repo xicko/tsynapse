@@ -101,4 +101,9 @@ type AgentSession struct {
 	ContinueTold   bool
 	Background     int64
 	Attachments    []uuid.UUID
+	Effort         string
+	BegunModel     string
+	BegunPolicy    string
+	RoomUsed       int64
+	RoomSize       int64
 }

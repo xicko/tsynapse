@@ -183,6 +183,23 @@ export interface paths {
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the commands and skills that the agent offers in the folder of a session */
+    readonly get: operations['list-agent-commands'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/events': {
     readonly parameters: {
       readonly query?: never;
@@ -192,6 +209,23 @@ export interface paths {
     };
     /** List what an agent session did, oldest first */
     readonly get: operations['list-agent-events'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/files': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Find files by name in the folder of a session, without what Git ignores */
+    readonly get: operations['find-agent-files'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -250,6 +284,23 @@ export interface paths {
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Change the model, the effort or the approval policy of an agent session */
+    readonly patch: operations['change-agent-settings'];
     readonly trace?: never;
   };
   readonly '/agent-sessions/{sessionId}/stop': {
@@ -1668,6 +1719,17 @@ export interface components {
       /** Format: int64 */
       readonly removed: number;
     };
+    readonly AgentCommand: {
+      readonly about?: string;
+      /** @description What can follow it */
+      readonly hint?: string;
+      /** @description What belongs into the message */
+      readonly insert: string;
+      readonly name: string;
+    };
+    readonly AgentCommandList: {
+      readonly items: readonly components['schemas']['AgentCommand'][];
+    };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
       readonly about?: string;
@@ -1695,6 +1757,18 @@ export interface components {
     readonly AgentEventList: {
       readonly items: readonly components['schemas']['AgentEvent'][];
     };
+    readonly AgentFile: {
+      /** @description What belongs into the message */
+      readonly insert: string;
+      /** @description Relative to the folder of the session */
+      readonly path: string;
+    };
+    readonly AgentFileList: {
+      /** @description False when the folder has more files than the computer could look at */
+      readonly complete: boolean;
+      /** @description The closest first */
+      readonly items: readonly components['schemas']['AgentFile'][];
+    };
     readonly AgentFolder: {
       /**
        * Format: date-time
@@ -1714,6 +1788,17 @@ export interface components {
       /** @description The last used or changed first */
       readonly items: readonly components['schemas']['AgentFolder'][];
     };
+    readonly AgentLimit: {
+      /** @description For example 5 hours */
+      readonly name: string;
+      /** Format: date-time */
+      readonly resetsAt?: string;
+      /**
+       * Format: int64
+       * @description Percent
+       */
+      readonly used: number;
+    };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
       readonly attachments?: readonly string[];
@@ -1721,12 +1806,18 @@ export interface components {
       readonly text: string;
     };
     readonly AgentModel: {
+      /** @description How hard the agent can think with this model, the least first */
+      readonly efforts?: readonly string[];
       readonly id: string;
       readonly name: string;
     };
     readonly AgentProvider: {
       /** @description Where sessions may run on this node */
       readonly directories: readonly string[];
+      /** @description How hard the agent can think with its usual model, the least first */
+      readonly efforts?: readonly string[];
+      /** @description How much of the subscription is used, as far as the agent told it since its computer started */
+      readonly limits?: readonly components['schemas']['AgentLimit'][];
       /** @description The folders for agents that cannot be opened now, for example on a disk that is not connected */
       readonly missing?: readonly string[];
       /** @description What the agent offers there, and what earlier sessions used. Another name can work too */
@@ -1734,6 +1825,8 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
+      /** @description What the computer can do for a running session: settings, room, commands and files. Missing for an older one */
+      readonly offers?: readonly string[];
       /** @description Why the agent probably cannot work now, for example because nobody logged in to it */
       readonly problem?: string;
       readonly version: string;
@@ -1747,6 +1840,18 @@ export interface components {
       readonly message: string;
       readonly nodeId: string;
     };
+    readonly AgentRoom: {
+      /**
+       * Format: int64
+       * @description The tokens that fit
+       */
+      readonly size: number;
+      /**
+       * Format: int64
+       * @description The tokens that the conversation takes
+       */
+      readonly used: number;
+    };
     readonly AgentSession: {
       /** @enum {string} */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
@@ -1757,6 +1862,11 @@ export interface components {
        * @description How many tasks the agent still runs in the background
        */
       readonly background?: number;
+      /**
+       * @description The approval policy that the session started with
+       * @enum {string}
+       */
+      readonly begunPolicy?: 'ask' | 'read_only' | 'edit';
       /**
        * @description Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset
        * @enum {string}
@@ -1771,6 +1881,8 @@ export interface components {
       readonly createdAt: string;
       readonly createdBy: string;
       readonly directory: string;
+      /** @description How hard the agent thinks. Missing while the agent decides it */
+      readonly effort?: string;
       /** Format: date-time */
       readonly endedAt?: string;
       /** @description Why the session failed, or why it never started */
@@ -1805,6 +1917,8 @@ export interface components {
        * @description The events up to this sequence were removed, because the session did not change for a long time
        */
       readonly removedThrough?: number;
+      /** @description How full the conversation is. Missing until the agent told it */
+      readonly room?: components['schemas']['AgentRoom'];
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       readonly title: string;
@@ -1922,13 +2036,12 @@ export interface components {
       readonly title: string;
       readonly urgent?: boolean;
     };
-    readonly ChangePowerInputBody: {
+    readonly ChangeAgentSettingsInputBody: {
       /** @enum {string} */
-      readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
-      /** @description Closes programs that refuse to end. Unsaved work in them is lost. Only for shut-down and restart */
-      readonly force?: boolean;
-      /** @description Needed for the computer that the hub runs on, because nothing answers after that */
-      readonly includingHub?: boolean;
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      /** @description One of the efforts that the agent offers */
+      readonly effort?: string;
+      readonly model?: string;
     };
     readonly ChangeSessionInputBody: {
       /** @description Keep the session and its output, however old they get */
@@ -3268,15 +3381,21 @@ export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
 export type AgentChange = components['schemas']['AgentChange'];
+export type AgentCommand = components['schemas']['AgentCommand'];
+export type AgentCommandList = components['schemas']['AgentCommandList'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
+export type AgentFile = components['schemas']['AgentFile'];
+export type AgentFileList = components['schemas']['AgentFileList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
 export type AgentFolderList = components['schemas']['AgentFolderList'];
+export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
+export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
@@ -3288,7 +3407,7 @@ export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
-export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
+export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -3829,6 +3948,37 @@ export interface operations {
       };
     };
   };
+  readonly 'list-agent-commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentCommandList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-events': {
     readonly parameters: {
       readonly query?: {
@@ -3851,6 +4001,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentEventList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'find-agent-files': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description A part of the name or the path, or its letters in order */
+        readonly query?: string;
+        readonly limit?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentFileList'];
         };
       };
       /** @description Error */
@@ -3980,6 +4165,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-settings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeAgentSettingsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
+        };
       };
       /** @description Error */
       readonly default: {

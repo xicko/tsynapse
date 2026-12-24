@@ -1,0 +1,140 @@
+package agents
+
+import (
+	"context"
+	"net/http"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	settingsAction = "agent.settings"
+	onlyAtRest     = "agents:only-at-rest"
+)
+
+var (
+	errCannotAdjust = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot change a running session. Update it.")
+	errOnlyAtRest   = core.Problem(http.StatusConflict, onlyAtRest, "The agent takes this change only while it rests. Stop its turn, or wait until it is done.")
+
+	policyWords = map[string]string{"ask": "asks first", "edit": "changes files on its own", "read_only": "only reads"}
+)
+
+type AgentRoom struct {
+	Used int64 `json:"used" doc:"The tokens that the conversation takes"`
+	Size int64 `json:"size" doc:"The tokens that fit"`
+}
+
+type ChangeAgentSettingsInput struct {
+	PathInput
+	Body struct {
+		Model          string `json:"model,omitempty" minLength:"1" maxLength:"100"`
+		Effort         string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$" doc:"One of the efforts that the agent offers"`
+		ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit"`
+	}
+}
+
+type settings struct {
+	model  string
+	effort string
+	policy string
+}
+
+func settingsOf(session store.AgentSession) settings {
+	return settings{model: session.Model, effort: session.Effort, policy: session.ApprovalPolicy}
+}
+
+func (s settings) with(wanted settings) (changed settings, words []string) {
+	changed = s
+	if wanted.model != "" && wanted.model != s.model {
+		changed.model = wanted.model
+		words = append(words, wanted.model)
+	}
+	if wanted.effort != "" && wanted.effort != s.effort {
+		changed.effort = wanted.effort
+		words = append(words, wanted.effort+" effort")
+	}
+	if wanted.policy != "" && wanted.policy != s.policy {
+		changed.policy = wanted.policy
+		words = append(words, policyWords[wanted.policy])
+	}
+	return changed, words
+}
+
+func (s *Service) changeSettings(ctx context.Context, input *ChangeAgentSettingsInput) (*core.Output[AgentSession], error) {
+	if _, err := callerOf(ctx); err != nil {
+		return nil, err
+	}
+	sessionID, err := sessionIDFrom(&input.PathInput)
+	if err != nil {
+		return nil, err
+	}
+	session, err := s.adjust(ctx, sessionID, settings{model: storable(input.Body.Model), effort: input.Body.Effort, policy: input.Body.ApprovalPolicy})
+	s.recordOutcome(ctx, settingsAction, sessionID, err)
+	if err != nil {
+		return nil, problem(clientError(err))
+	}
+	return s.answerWith(ctx, session)
+}
+
+func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settings) (store.AgentSession, error) {
+	release, err := s.locks.acquire(ctx, sessionID)
+	if err != nil {
+		return store.AgentSession{}, err
+	}
+	defer release()
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return store.AgentSession{}, err
+	}
+	changed, words := settingsOf(session).with(wanted)
+	if len(words) == 0 {
+		return session, nil
+	}
+	if !isActive(session.State) && session.ResumeToken == "" {
+		return store.AgentSession{}, errCannotContinue
+	}
+	ctx = context.WithoutCancel(ctx)
+	err = s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentAdjust, nodelink.AgentAdjust{
+		SessionID: sessionID.String(), Run: session.Run, Model: changed.model, Effort: changed.effort, ApprovalPolicy: changed.policy,
+	}, nil)
+	switch {
+	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
+		return store.AgentSession{}, errCannotAdjust
+	case nodelink.HasCode(err, nodelink.CodeUnavailable):
+		return store.AgentSession{}, errOnlyAtRest
+	case err != nil && !nodelink.HasCode(err, nodelink.CodeNotFound):
+		return store.AgentSession{}, err
+	}
+	return s.change(ctx, sessionID, func(_ context.Context, made *change) error {
+		made.session.Model, made.session.Effort, made.session.ApprovalPolicy = changed.model, changed.effort, changed.policy
+		made.add(store.CreateAgentEventsParams{
+			Kind: kindState, Body: made.session.State, Detail: oneLine("changed to "+strings.Join(words, ", "), detailLimit), At: made.now,
+		})
+		return nil
+	})
+}
+
+func (c *change) takeRoom(room *nodelink.AgentRoom) {
+	if room != nil && room.Used >= 0 && room.Size > 0 {
+		c.session.RoomUsed, c.session.RoomSize = min(room.Used, room.Size), room.Size
+	}
+}
+
+func roomOf(row store.AgentSession) *AgentRoom {
+	if row.RoomSize == 0 {
+		return nil
+	}
+	return &AgentRoom{Used: row.RoomUsed, Size: row.RoomSize}
+}
+
+func (s *Service) registerSteering(api huma.API) {
+	huma.Register(api, core.Operation("change-agent-settings", http.MethodPatch, "/agent-sessions/{sessionId}/settings", tag, "Change the model, the effort or the approval policy of an agent session", http.StatusOK), s.changeSettings)
+	huma.Register(api, core.Operation("list-agent-commands", http.MethodGet, "/agent-sessions/{sessionId}/commands", tag, "List the commands and skills that the agent offers in the folder of a session", http.StatusOK), s.listCommands)
+	huma.Register(api, core.Operation("find-agent-files", http.MethodGet, "/agent-sessions/{sessionId}/files", tag, "Find files by name in the folder of a session, without what Git ignores", http.StatusOK), s.findFiles)
+}

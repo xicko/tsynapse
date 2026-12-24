@@ -141,8 +141,8 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
 		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
-			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model)
+			session.BegunPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
+			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model)
 	})
 	if !same {
 		return nil, errReused
@@ -200,6 +200,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Directory:      session.Directory,
 		Prompt:         asked.text,
 		Model:          session.Model,
+		Effort:         session.Effort,
 		ApprovalPolicy: session.ApprovalPolicy,
 		ResumeToken:    session.ResumeToken,
 		LastEvent:      session.NodeEvent,

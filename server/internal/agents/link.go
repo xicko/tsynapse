@@ -101,6 +101,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return nil
 		}
 		c.countBackground(event)
+		c.takeRoom(event.Room)
 		if event.State == "" && event.Detail != "" && event.Background == nil {
 			c.add(store.CreateAgentEventsParams{
 				Kind: kindState, Body: c.session.State, Tool: oneLine(event.Tool, toolLimit), Detail: oneLine(event.Detail, detailLimit), At: c.moment(event.At),

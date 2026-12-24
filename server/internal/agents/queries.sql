@@ -45,11 +45,11 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
-    request_key, position, attachments
+    request_key, position, attachments, begun_model, begun_policy
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
-    sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments')
+    sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('model'), sqlc.arg('approval_policy')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -79,6 +79,11 @@ SET state = $2,
     continue_at = $17,
     continue_told = $18,
     background = $19,
+    model = $20,
+    effort = $21,
+    approval_policy = $22,
+    room_used = $23,
+    room_size = $24,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;

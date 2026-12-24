@@ -20,11 +20,15 @@ type AgentProvider struct {
 	Problem     string       `json:"problem,omitempty" doc:"Why the agent probably cannot work now, for example because nobody logged in to it"`
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
+	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands and files. Missing for an older one"`
+	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 }
 
 type AgentModel struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Efforts []string `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with this model, the least first"`
 }
 
 type AgentProviderProblem struct {
@@ -46,7 +50,10 @@ type AgentSession struct {
 	Title          string     `json:"title"`
 	Prompt         string     `json:"prompt"`
 	Model          string     `json:"model,omitempty"`
+	Effort         string     `json:"effort,omitempty" doc:"How hard the agent thinks. Missing while the agent decides it"`
 	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
+	BegunPolicy    string     `json:"begunPolicy,omitempty" enum:"ask,read_only,edit" doc:"The approval policy that the session started with"`
+	Room           *AgentRoom `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
 	Unanswered     string     `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
@@ -207,6 +214,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("delete-agent-session", http.MethodDelete, "/agent-sessions/{sessionId}", tag, "Delete an agent session that does not work, with everything it did", http.StatusNoContent), s.deleteSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
+	s.registerSteering(api)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
 	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
