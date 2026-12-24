@@ -100,10 +100,12 @@ test('the tab shows on every screen how many requests wait, and follows changes'
   await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 1 request waits'));
   await hub.connect();
   agents.announceApproval(agents.approval(session));
-  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 2 requests wait'));
+  await waitFor(() =>
+    expect(agentsTab()).toHaveAccessibleName('Agents, 2 requests wait, 1 at work'),
+  );
   for (const approval of agents.known.approvals) agents.settle(approval, { status: 'denied' });
   agents.announceApproval(first);
-  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents'));
+  await waitFor(() => expect(agentsTab()).toHaveAccessibleName('Agents, 1 at work'));
 });
 
 test('an empty list says what to do and leads to the start', async () => {

@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { styled, Text, View, XStack } from 'tamagui';
 
+import { LiveMark, type Live } from './live-mark';
 import { NoticeMark, type Notice } from './notice-mark';
 
 const Frame = styled(XStack, {
@@ -41,6 +42,7 @@ type SidebarRowProps = {
   readonly role?: 'link' | 'button';
   readonly current?: boolean;
   readonly notice?: Notice | undefined;
+  readonly live?: Live;
   readonly hint?: string | undefined;
   readonly onPress: () => void;
 };
@@ -52,12 +54,13 @@ export function SidebarRow({
   role = 'link',
   current = false,
   notice,
+  live,
   hint,
   onPress,
 }: SidebarRowProps) {
   const duration = useReducedMotion() ? 0 : motion.standard;
   const Icon = typeof icon === 'function' ? icon : undefined;
-  const name = [title, notice?.text].filter(Boolean).join(', ');
+  const name = [title, notice?.text, live].filter(Boolean).join(', ');
   const tooltip = hint ? `${name} (${hint})` : name;
   return (
     <Frame
@@ -79,6 +82,7 @@ export function SidebarRow({
         ) : (
           (icon as ReactElement)
         )}
+        <LiveMark live={live} />
         <NoticeMark notice={notice} />
       </View>
       <Animated.View

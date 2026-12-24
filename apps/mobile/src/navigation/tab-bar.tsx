@@ -1,29 +1,28 @@
-import { motion, settle } from '@tsynapse/ui';
 import { router, type Tabs } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack } from 'tamagui';
 
 import { arrowKeys } from './arrow-keys';
 import { offsetToShow, placeWidth, sidesWithNotice } from './bar-places';
+import { Fading } from './fading';
 import { settingsPage } from './places';
 import { TabItem } from './tab-item';
 import { useTabOrder } from './tab-order-store';
 import { tabNamed } from './tabs';
+import { useLive } from './use-live';
 import { useNotices } from './use-notices';
 import { useRanking } from './use-ranking';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const curve = cubicBezier(...settle);
 const nothingBeside = { before: false, after: false };
 const arrange = () => void SheetManager.show('tab-order-sheet');
 
 function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: boolean }) {
-  const duration = useReducedMotion() ? 0 : motion.standard;
   return (
     <View
       position="absolute"
@@ -32,17 +31,9 @@ function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: 
       pointerEvents="none"
       aria-hidden
     >
-      <Animated.View
-        testID={shown ? 'notice-beside' : undefined}
-        style={{
-          opacity: shown ? 1 : 0,
-          transitionProperty: 'opacity',
-          transitionDuration: duration,
-          transitionTimingFunction: curve,
-        }}
-      >
+      <Fading shown={shown} testID="notice-beside">
         <View width={7} height={7} rounded={4} bg="$dangerText" />
-      </Animated.View>
+      </Fading>
     </View>
   );
 }
@@ -52,6 +43,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const isCalm = useReducedMotion();
   const notices = useNotices();
+  const live = useLive();
   const order = useTabOrder((store) => store.order);
   useRanking();
   const bar = useRef<ScrollViewInstance>(null);
@@ -134,6 +126,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
                 width={width}
                 active={name === activeName}
                 notice={notices[name]}
+                live={live[name]}
                 onPress={() => open(name)}
                 onLongPress={arrange}
               />

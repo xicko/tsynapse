@@ -17,6 +17,7 @@ import { useLayoutStore, useSidebar } from './layout-store';
 import { goTo, ownPages, placeOf, type PlaceName } from './places';
 import { SidebarRow } from './sidebar-row';
 import { dailyTabs, otherTabs, type TabName } from './tabs';
+import { useLive } from './use-live';
 import { useNotices } from './use-notices';
 
 const curve = cubicBezier(...settle);
@@ -44,6 +45,7 @@ export function Sidebar() {
   const search = usePaletteStore((state) => state.show);
   useShortcut('b', toggle, { enabled: canOpen });
   const notices = useNotices();
+  const live = useLive();
   const duration = useReducedMotion() ? 0 : motion.standard;
   const current = placeOf(pathname);
 
@@ -59,6 +61,7 @@ export function Sidebar() {
       open={open}
       current={place.name === current}
       notice={notices[place.name as TabName]}
+      live={live[place.name]}
       hint={open ? undefined : pageKeyLabel(place.name)}
       onPress={() => goTo(place.name, pathname)}
     />
