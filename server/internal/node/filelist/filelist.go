@@ -1,18 +1,13 @@
 package filelist
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
-	"time"
 )
 
 const (
@@ -20,27 +15,25 @@ const (
 	mostLooks = 400_000
 	mostDepth = 24
 	marker    = ".git"
-
-	separator   = "\x00"
-	appleShim   = "/usr/bin/git"
-	appleSelect = "/usr/bin/xcode-select"
 )
 
-var skipped = []string{marker, "node_modules", ".Trash", "Library"}
+var skipped = []string{marker, ".worktrees", "node_modules", ".Trash", "Library"}
 
 type Found struct {
 	Paths    []string
 	Complete bool
 }
 
+type Tracked func(ctx context.Context, directory string) ([]string, error)
+
 type search struct {
-	git   string
-	found Found
-	looks int
+	tracked Tracked
+	found   Found
+	looks   int
 }
 
-func Of(ctx context.Context, directory string) Found {
-	looking := &search{git: findGit(ctx), found: Found{Complete: true}}
+func Of(ctx context.Context, tracked Tracked, directory string) Found {
+	looking := &search{tracked: tracked, found: Found{Complete: true}}
 	if isInRepository(directory) && looking.listWithGit(ctx, directory, "") && (len(looking.found.Paths) > 0 || isRepository(directory)) {
 		return looking.found
 	}
@@ -76,62 +69,20 @@ func (s *search) add(file string) bool {
 	return true
 }
 
-func newCommand(ctx context.Context, program string, arguments ...string) *exec.Cmd {
-	command := exec.CommandContext(ctx, program)
-	command.Args = append(command.Args, arguments...)
-	return command
-}
-
 func (s *search) listWithGit(ctx context.Context, directory, prefix string) bool {
-	if s.git == "" {
+	if s.tracked == nil {
 		return false
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	command := newCommand(ctx, s.git,
-		"-c", "core.fsmonitor=false", "-c", "core.hooksPath="+os.DevNull, "-c", "core.quotePath=false",
-		"ls-files", "-z", "--cached", "--others", "--exclude-standard")
-	command.Dir = directory
-	command.Env = append(plainEnvironment(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
-	command.WaitDelay = time.Second
-	output, err := command.StdoutPipe()
-	if err != nil || command.Start() != nil {
+	files, err := s.tracked(ctx, directory)
+	if err != nil {
 		return false
 	}
-	before := len(s.found.Paths)
-	lines := bufio.NewScanner(output)
-	lines.Split(betweenZeros)
-	isFull := false
-	for lines.Scan() {
-		if file := lines.Text(); file != "" && !strings.HasSuffix(file, "/") && !s.add(path.Join(prefix, file)) {
-			isFull = true
+	for _, file := range files {
+		if !strings.HasSuffix(file, "/") && !s.add(path.Join(prefix, file)) {
 			break
 		}
 	}
-	if isFull {
-		cancel()
-		_ = command.Wait()
-		return true
-	}
-	if command.Wait() != nil {
-		s.found.Paths = s.found.Paths[:before]
-		return false
-	}
 	return true
-}
-
-func plainEnvironment() []string {
-	return slices.DeleteFunc(os.Environ(), func(entry string) bool { return strings.HasPrefix(strings.ToUpper(entry), "GIT_") })
-}
-
-func betweenZeros(data []byte, atEnd bool) (advance int, token []byte, err error) {
-	if place := bytes.Index(data, []byte(separator)); place >= 0 {
-		return place + 1, data[:place], nil
-	}
-	if atEnd {
-		return len(data), nil, nil
-	}
-	return 0, nil, nil
 }
 
 func (s *search) walk(ctx context.Context, directory string) {
@@ -176,15 +127,4 @@ func (s *search) enter(ctx context.Context, directory, place, name string) error
 		return fs.SkipDir
 	}
 	return nil
-}
-
-func findGit(ctx context.Context) string {
-	program, err := exec.LookPath("git")
-	if err != nil || !filepath.IsAbs(program) {
-		return ""
-	}
-	if runtime.GOOS == "darwin" && program == appleShim && exec.CommandContext(ctx, appleSelect, "--print-path").Run() != nil {
-		return ""
-	}
-	return program
 }

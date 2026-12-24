@@ -85,7 +85,6 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		logins:       newLogins(),
 		models:       newModels(),
 		offered:      newCommands(),
-		listed:       newFileLists(listFiles),
 		limits:       newLimitBoard(),
 		repositories: newRepositories(),
 		gits:         newGitFinder(),
@@ -98,6 +97,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		boxes:    map[string]*outbox{},
 	}
 	executor.locate, executor.locateGit = executor.findProgram, executor.findGit
+	executor.listed = newFileLists(executor.listFiles)
 	return executor
 }
 

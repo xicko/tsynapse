@@ -67,8 +67,12 @@ func (e *Executor) files(ctx context.Context, body json.RawMessage, _ *nodelink.
 	return answer, nil
 }
 
-func listFiles(ctx context.Context, directory string) folderFiles {
-	return indexed(filelist.Of(ctx, directory))
+func (e *Executor) listFiles(ctx context.Context, directory string) folderFiles {
+	program, err := e.git(ctx)
+	if err != nil {
+		return indexed(filelist.Of(ctx, nil, directory))
+	}
+	return indexed(filelist.Of(ctx, program.Files, directory))
 }
 
 func indexed(found filelist.Found) folderFiles {

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/git"
 )
 
 func place(t *testing.T, folder string, files map[string]string) {
@@ -21,15 +23,20 @@ func place(t *testing.T, folder string, files map[string]string) {
 	}
 }
 
-func git(t *testing.T, folder string, arguments ...string) {
+func tracked(t *testing.T) Tracked {
 	t.Helper()
-	program := findGit(t.Context())
-	if program == "" {
+	program, err := exec.LookPath("git")
+	if err != nil {
 		t.Skip("this computer has no git")
 	}
-	command := exec.CommandContext(t.Context(), program, arguments...)
+	return git.New(program, os.Environ()).Files
+}
+
+func run(t *testing.T, folder string, arguments ...string) {
+	t.Helper()
+	command := exec.CommandContext(t.Context(), "git", arguments...)
 	command.Dir = folder
-	command.Env = append(plainEnvironment(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull)
+	command.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_SYSTEM="+os.DevNull)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("git %v: %v\n%s", arguments, err, output)
 	}
@@ -37,7 +44,7 @@ func git(t *testing.T, folder string, arguments ...string) {
 
 func wantFiles(t *testing.T, folder string, want ...string) {
 	t.Helper()
-	found := Of(t.Context(), folder)
+	found := Of(t.Context(), tracked(t), folder)
 	slices.Sort(found.Paths)
 	if !found.Complete || !slices.Equal(found.Paths, want) {
 		t.Fatalf("found %q, complete %v, want %q", found.Paths, found.Complete, want)
@@ -46,11 +53,11 @@ func wantFiles(t *testing.T, folder string, want ...string) {
 
 func TestWhatGitIgnoresIsLeftOut(t *testing.T) {
 	folder := t.TempDir()
-	git(t, folder, "init", "--quiet")
+	run(t, folder, "init", "--quiet")
 	place(t, folder, map[string]string{
 		".gitignore": "build/\n*.log\n", "main.go": "", "build/out.js": "", "notes.log": "", "src/ünusual name.ts": "", "src/new.ts": "",
 	})
-	git(t, folder, "add", "main.go")
+	run(t, folder, "add", "main.go")
 	wantFiles(t, folder, ".gitignore", "main.go", "src/new.ts", "src/ünusual name.ts")
 	wantFiles(t, filepath.Join(folder, "src"), "new.ts", "ünusual name.ts")
 	wantFiles(t, filepath.Join(folder, "build"), "out.js")
@@ -58,19 +65,22 @@ func TestWhatGitIgnoresIsLeftOut(t *testing.T) {
 
 func TestAFolderWithRepositories(t *testing.T) {
 	folder := t.TempDir()
-	place(t, folder, map[string]string{"notes.md": "", "node_modules/x/index.js": "", "app/.gitignore": "dist\n", "app/dist/a.js": "", "app/a.ts": ""})
-	git(t, filepath.Join(folder, "app"), "init", "--quiet")
+	place(t, folder, map[string]string{"notes.md": "", "node_modules/x/index.js": "", ".worktrees/app-1/a.ts": "", "app/.gitignore": "dist\n", "app/dist/a.js": "", "app/a.ts": ""})
+	run(t, filepath.Join(folder, "app"), "init", "--quiet")
 	wantFiles(t, folder, "app/.gitignore", "app/a.ts", "notes.md")
+	if found := Of(t.Context(), nil, folder); !found.Complete || !slices.Contains(found.Paths, "app/dist/a.js") {
+		t.Fatalf("without git found %+v", found)
+	}
 }
 
 func TestARepositoryRunsNothing(t *testing.T) {
 	folder := t.TempDir()
-	git(t, folder, "init", "--quiet")
+	run(t, folder, "init", "--quiet")
 	place(t, folder, map[string]string{"a.txt": "", "watch.sh": "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\n"})
 	if err := os.Chmod(filepath.Join(folder, "watch.sh"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	git(t, folder, "config", "core.fsmonitor", filepath.Join(folder, "watch.sh"))
+	run(t, folder, "config", "core.fsmonitor", filepath.Join(folder, "watch.sh"))
 	wantFiles(t, folder, "a.txt", "watch.sh")
 }
 
@@ -85,7 +95,7 @@ func TestLinksAreNotFollowed(t *testing.T) {
 }
 
 func TestAFolderThatIsGoneIsNotComplete(t *testing.T) {
-	if found := Of(t.Context(), filepath.Join(t.TempDir(), "gone")); found.Complete || len(found.Paths) > 0 {
+	if found := Of(t.Context(), nil, filepath.Join(t.TempDir(), "gone")); found.Complete || len(found.Paths) > 0 {
 		t.Fatalf("found %+v", found)
 	}
 }
