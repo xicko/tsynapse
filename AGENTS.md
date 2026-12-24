@@ -73,6 +73,7 @@ pnpm verify           # everything the workflows run, the gate before a merge
 - All server access goes through `@tsynapse/api`. No hand-written `fetch` calls to the hub.
 - Server state lives in TanStack Query, client state in Zustand. A socket event only updates or invalidates a query that already has a REST source.
 - Every screen handles loading, empty, error and offline.
+- **On a rooted phone the Android app works with root.** Where root does something faster, more reliably or without a dialog, that is the way it goes, after one yes from the owner for all of it. Every such feature also has a way without root, for the other phones. A root command is fixed in the app: no text from the hub, a push message, a web page or an agent becomes part of one, except values that were checked. Root never changes other apps, other Magisk modules, partitions or SELinux. See [docs/security.md](docs/security.md#root-on-android).
 - Touch targets are at least 44 pt. Text meets WCAG 2.2 AA contrast.
 - Everything in the JavaScript bundle is public: no secrets, tokens or private addresses.
 

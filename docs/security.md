@@ -156,6 +156,16 @@ The same rule holds for the app on a phone and on a desktop: the hub hands out f
 - Postgres has no network at all, and its socket still needs the password. Nothing has a default password.
 - `~/tsynapse` can only be opened by its owner. Whoever may use Docker on that computer can read everything anyway.
 
+## Root on Android
+
+On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk. It uses root to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps.
+
+- **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value that comes from outside, such as a port or an address, is checked first and quoted for the shell.
+- **The hub can only name an action from a list,** such as restarting the phone. It has no call that takes a command.
+- **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. It never changes other apps, other Magisk modules, partitions or SELinux.
+- **One switch turns it off again.** The app then uses the ways that every phone has.
+- Whoever takes over this app on a rooted phone has root there. That is the price of the yes, and the app says so before it asks.
+
 ## Wireless ADB on a rooted phone
 
 ADB gives full control of a phone. The Android app can open it for the hub under **Settings > Background Services**, with root.
