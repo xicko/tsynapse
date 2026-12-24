@@ -136,15 +136,17 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
   const { shown, left } = firstRuns<DiffRun | NumberedLine>(all, linesAtOnce * shares);
   return (
     <YStack gap="$1.5">
-      <XStack gap="$2" items="center">
-        <Text fontSize="$1" color="$textMuted">
-          {kinds[kind]}
-        </Text>
-        <PlainText code flex={1} minW={0} fontSize="$1" color="$color">
-          {from ? `${from} → ${path}` : path}
-        </PlainText>
-        {isOnlyOne ? null : <LineCounts added={added} removed={removed} />}
-      </XStack>
+      {picking && !from ? null : (
+        <XStack gap="$2" items="center">
+          <Text fontSize="$1" color="$textMuted">
+            {kinds[kind]}
+          </Text>
+          <PlainText code flex={1} minW={0} fontSize="$1" color="$color">
+            {from ? `${from} → ${path}` : path}
+          </PlainText>
+          {isOnlyOne ? null : <LineCounts added={added} removed={removed} />}
+        </XStack>
+      )}
       {shown.length > 0 ? (
         <YStack rounded="$3" borderWidth={1} borderColor="$borderColor" overflow="hidden">
           <ScrollView horizontal contentContainerStyle={inside}>

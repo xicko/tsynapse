@@ -104,6 +104,26 @@ test('lists every file and loads a diff only when it is opened', async () => {
   expect(requested()).toHaveLength(1);
 });
 
+test('only a moved file says its path again, and where it was', async () => {
+  await openChanges({
+    ...changes,
+    files: [file('src/cart.ts'), file('src/till.ts', { kind: 'move' })],
+  });
+  fireEvent.press(await fileRow(/^src\/cart\.ts/));
+  await screen.findByText('+ fresh();');
+  expect(screen.queryByText('src/cart.ts')).toBeNull();
+  hub.answer('get', filePath, {
+    kind: 'move',
+    from: 'src/shop.ts',
+    path: 'src/till.ts',
+    added: 0,
+    removed: 0,
+  });
+  fireEvent.press(button(/^src\/till\.ts, Moved/));
+  expect(await screen.findByText('src/shop.ts → src/till.ts')).toBeOnTheScreen();
+  expect(screen.getByText('Its lines are the same.')).toBeOnTheScreen();
+});
+
 test('comments on several lines go to the agent in one message', async () => {
   await openChanges();
   fireEvent.press(await fileRow(/^src\/cart\.ts/));
@@ -221,7 +241,7 @@ test.each(['light', 'dark'] as const)('can be read in the %s theme', async (them
   fireEvent.press(await screen.findByRole('button', { name: /^Comment on line 6/ }));
   const list = await screen.findByTestId('changed-files');
   expect(within(list).getByText('1 comment')).toBeOnTheScreen();
-  measureAround(within(list).getByText('src/cart.ts'), list);
+  measureAround(within(list).getByText('+ more();'), list);
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'changed-files');
   expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining(['− old();', '+ more();']));
   expect(texts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
