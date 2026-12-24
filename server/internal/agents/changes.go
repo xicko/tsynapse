@@ -38,11 +38,11 @@ var (
 type AgentFolderChanges struct {
 	Obstacle string             `json:"obstacle,omitempty" enum:"no_git,no_repository,ignored,slow,not_begun,no_folder,unreadable" doc:"Why the changes cannot be shown"`
 	Since    *time.Time         `json:"since,omitempty" doc:"When the session began to follow its folder"`
-	Files    []AgentChangedFile `json:"files"`
+	Files    []AgentChangedFile `json:"files" nullable:"false"`
 	Unlisted int64              `json:"unlisted" doc:"How many changed files are not in the list"`
 	Added    int64              `json:"added" doc:"Lines in all files, also in those that are not in the list"`
 	Removed  int64              `json:"removed"`
-	Nested   []string           `json:"nested" doc:"Folders with a Git repository of their own, which are left out"`
+	Nested   []string           `json:"nested" nullable:"false" doc:"Folders with a Git repository of their own, which are left out"`
 }
 
 type AgentChangedFile struct {

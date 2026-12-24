@@ -69,7 +69,7 @@ type AgentSession struct {
 	EndedAt        *time.Time `json:"endedAt,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
-	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
+	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`
 }
 
 type AgentSessionList struct {
@@ -81,6 +81,8 @@ type AgentTarget struct {
 	Provider  string `json:"provider" minLength:"1" maxLength:"40"`
 	Directory string `json:"directory" minLength:"1" maxLength:"1000"`
 	Model     string `json:"model,omitempty" maxLength:"100"`
+
+	WorktreeFrom string `json:"worktreeFrom,omitempty" maxLength:"250" doc:"Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself"`
 }
 
 type StartAgentsInput struct {
@@ -228,6 +230,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	s.registerChanges(api)
+	s.registerWorktrees(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)
 	huma.Register(api, attachmentOperation(), s.getAttachmentContent)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)

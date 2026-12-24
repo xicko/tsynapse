@@ -120,7 +120,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				RequestKey:     requestKey,
 				Position:       int32(position),
 				Attachments:    order.attachments,
-				Plan:           plan,
+				WorktreeFrom:   storable(target.WorktreeFrom),
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -151,8 +151,9 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
 		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			session.ApprovalPolicy == order.policy && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
-			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model)
+			session.ApprovalPolicy == order.policy && session.NodeID == storable(target.NodeID) &&
+			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.Model == storable(target.Model) &&
+			session.WorktreeFrom == storable(target.WorktreeFrom)
 	})
 	if !same {
 		return nil, errReused
@@ -203,8 +204,8 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	var started nodelink.AgentStarted
-	asked.planning = session.Plan == planWanted
-	err := s.callCarrying(ctx, startTimeout, session.NodeID, nodelink.MethodAgentStart, asked, nodelink.AgentStart{
+	method, timeout, worktree := howToStart(session)
+	err := s.callCarrying(ctx, timeout, session.NodeID, method, asked, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
@@ -219,9 +220,11 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		MessageID:      asked.messageID,
 		GoOn:           s.agentsGoOn(ctx),
 		Attachments:    asked.carried,
-		Asks:           true,
-		Plans:          asked.planning,
+		Worktree:       worktree,
 	}, &started)
+	if worktree != nil && nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		return session, errNoWorktrees
+	}
 	if err != nil {
 		if mayHaveStarted(err) {
 			s.stopRun(ctx, session)
@@ -231,6 +234,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	current, err := s.change(ctx, session.ID, func(_ context.Context, made *change) error {
 		if made.session.Run == session.Run {
 			made.session.NodeInstance = started.Instance
+			made.worksIn(started.Worktree)
 			if asked.because != "" {
 				made.add(store.CreateAgentEventsParams{Kind: kindState, Body: stateStarting, Detail: asked.because, At: made.now})
 			}
@@ -245,6 +249,13 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		s.stopRun(ctx, session)
 	}
 	return current, nil
+}
+
+func howToStart(session store.AgentSession) (method string, timeout time.Duration, worktree *nodelink.AgentWorktreeWish) {
+	if session.WorktreeFrom == "" {
+		return nodelink.MethodAgentStart, startTimeout, nil
+	}
+	return nodelink.MethodAgentStartWorktree, startTimeout + makingTimeout, &nodelink.AgentWorktreeWish{Name: session.Title, From: session.WorktreeFrom}
 }
 
 func (s *Service) call(ctx context.Context, timeout time.Duration, nodeID, method string, parameters, result any) error {
@@ -269,7 +280,7 @@ func mayHaveStarted(err error) bool {
 func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
-	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan):
+	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
@@ -335,6 +346,9 @@ func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSes
 func (s *Service) resume(ctx context.Context, before store.AgentSession, asked request) error {
 	if before.ResumeToken == "" {
 		return errCannotContinue
+	}
+	if before.WorktreeRemoved {
+		return errWorktreeRemoved
 	}
 	restarted, err := s.change(ctx, before.ID, func(ctx context.Context, made *change) error {
 		if made.session.Run != before.Run || isActive(made.session.State) != isActive(before.State) {

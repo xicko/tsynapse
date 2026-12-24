@@ -112,6 +112,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-branches': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the branches that a worktree for an agent can begin from */
+    readonly get: operations['list-agent-branches'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-folders': {
     readonly parameters: {
       readonly query?: never;
@@ -303,7 +320,7 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/agent-sessions/{sessionId}/settings': {
+  readonly '/agent-sessions/{sessionId}/remove-worktree': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -312,12 +329,12 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    readonly post?: never;
+    /** Remove the worktree of an agent session that does not work, unless something in it would be lost */
+    readonly post: operations['remove-agent-worktree'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
-    /** Change the model, the effort or the approval policy of an agent session */
-    readonly patch: operations['change-agent-settings'];
+    readonly patch?: never;
     readonly trace?: never;
   };
   readonly '/agent-sessions/{sessionId}/stop': {
@@ -1742,6 +1759,26 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly AgentBranch: {
+      /**
+       * Format: date-time
+       * @description When its last commit was made
+       */
+      readonly changedAt: string;
+      /** @description The folder is on this branch */
+      readonly current: boolean;
+      readonly name: string;
+    };
+    readonly AgentBranchList: {
+      /** @description The last changed first */
+      readonly items: readonly components['schemas']['AgentBranch'][];
+      /**
+       * @description Why no worktree can begin here. The repository begins above the folders where agents may work, or it has no commit yet
+       * @enum {string}
+       */
+      readonly obstacle?:
+        'no_git' | 'no_repository' | 'slow' | 'above' | 'no_commit' | 'unreadable';
+    };
     readonly AgentChange: {
       /**
        * Format: int64
@@ -1843,9 +1880,9 @@ export interface components {
        * @description Lines in all files, also in those that are not in the list
        */
       readonly added: number;
-      readonly files: readonly components['schemas']['AgentChangedFile'][] | null;
+      readonly files: readonly components['schemas']['AgentChangedFile'][];
       /** @description Folders with a Git repository of their own, which are left out */
-      readonly nested: readonly string[] | null;
+      readonly nested: readonly string[];
       /**
        * @description Why the changes cannot be shown
        * @enum {string}
@@ -2007,6 +2044,8 @@ export interface components {
       readonly unanswered?: string;
       /** Format: date-time */
       readonly updatedAt: string;
+      /** @description The Git worktree of its own in which the agent works, instead of in the folder */
+      readonly worktree?: components['schemas']['AgentWorktree'];
     };
     readonly AgentSessionList: {
       readonly items: readonly components['schemas']['AgentSession'][];
@@ -2016,6 +2055,32 @@ export interface components {
       readonly model?: string;
       readonly nodeId: string;
       readonly provider: string;
+      /** @description Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself */
+      readonly worktreeFrom?: string;
+    };
+    readonly AgentWorktree: {
+      /** @description The new branch in it */
+      readonly branch?: string;
+      /** @description Where the agent works. Missing until the computer made it */
+      readonly directory?: string;
+      /** @description The branch that it began from */
+      readonly from: string;
+      /** @description It was removed, so the session cannot continue */
+      readonly removed?: boolean;
+    };
+    readonly AgentWorktreeRemoval: {
+      /**
+       * Format: int64
+       * @description Commits that are on no branch
+       */
+      readonly commits: number;
+      /**
+       * Format: int64
+       * @description Files with changes that are not committed
+       */
+      readonly files: number;
+      /** @description False when it holds something that would be lost, and nobody said yes to that */
+      readonly removed: boolean;
     };
     readonly ArrivedGroup: {
       /**
@@ -3205,6 +3270,10 @@ export interface components {
        */
       readonly sentAt: string;
     };
+    readonly RemoveWorktreeInputBody: {
+      /** @description Also throw away what is not committed or on no branch */
+      readonly force?: boolean;
+    };
     readonly ReportADBPortInputBody: {
       /**
        * Format: int32
@@ -3467,6 +3536,8 @@ export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentAsked = components['schemas']['AgentAsked'];
 export type AgentAttachment = components['schemas']['AgentAttachment'];
+export type AgentBranch = components['schemas']['AgentBranch'];
+export type AgentBranchList = components['schemas']['AgentBranchList'];
 export type AgentChange = components['schemas']['AgentChange'];
 export type AgentChangedFile = components['schemas']['AgentChangedFile'];
 export type AgentEvent = components['schemas']['AgentEvent'];
@@ -3486,6 +3557,8 @@ export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
+export type AgentWorktree = components['schemas']['AgentWorktree'];
+export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
@@ -3583,6 +3656,7 @@ export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
 export type ReleasedApp = components['schemas']['ReleasedApp'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
+export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
@@ -3793,6 +3867,39 @@ export interface operations {
         };
         content: {
           readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-branches': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+        readonly directory: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentBranchList'];
         };
       };
       /** @description Error */
@@ -4302,7 +4409,7 @@ export interface operations {
       };
     };
   };
-  readonly 'change-agent-settings': {
+  readonly 'remove-agent-worktree': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -4313,7 +4420,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['ChangeAgentSettingsInputBody'];
+        readonly 'application/json': components['schemas']['RemoveWorktreeInputBody'];
       };
     };
     readonly responses: {
@@ -4323,7 +4430,7 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['AgentSession'];
+          readonly 'application/json': components['schemas']['AgentWorktreeRemoval'];
         };
       };
       /** @description Error */

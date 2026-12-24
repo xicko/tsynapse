@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -117,10 +118,12 @@ func (r request) carryTime() time.Duration {
 }
 
 func (s *Service) callCarrying(ctx context.Context, timeout time.Duration, nodeID, method string, asked request, parameters, result any) error {
-	method, refusal := asked.methodFor(method)
-	err := s.call(ctx, timeout+asked.carryTime(), nodeID, method, parameters, result)
-	if refusal != nil && nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return refusal
+	if len(asked.carried) == 0 {
+		return s.call(ctx, timeout, nodeID, method, parameters, result)
+	}
+	err := s.call(ctx, timeout+asked.carryTime(), nodeID, cmp.Or(carryingMethods[method], method), parameters, result)
+	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+		return errOlderNode
 	}
 	return err
 }
