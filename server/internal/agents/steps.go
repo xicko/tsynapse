@@ -1,0 +1,116 @@
+package agents
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	callLimit   = 200
+	aboutLimit  = 1000
+	pathLimit   = 1100
+	diffLimit   = 17 << 10
+	diffsLimit  = 50 << 10
+	mostChanges = 200
+
+	otherAction = "other"
+	otherChange = "change"
+)
+
+var (
+	stepKinds   = []string{kindTool, "result"}
+	stepActions = []string{"run", "read", "edit", "search", "fetch", "task", otherAction}
+	changeKinds = []string{"create", otherChange, "delete", "move"}
+)
+
+type AgentChange struct {
+	Kind    string `json:"kind" enum:"create,change,delete,move"`
+	Path    string `json:"path" doc:"Relative to the folder of the session when the file is in it"`
+	From    string `json:"from,omitempty" doc:"The path before the file was moved"`
+	Added   int64  `json:"added" doc:"Lines in the whole change, also when the diff is cut"`
+	Removed int64  `json:"removed"`
+	Diff    string `json:"diff,omitempty" doc:"The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers"`
+	Omitted int64  `json:"omitted,omitempty" doc:"How many lines at the end of the diff are left out"`
+}
+
+func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEvent) error {
+	if !slices.Contains(stepKinds, event.Kind) {
+		return nil
+	}
+	if len(event.Call) <= callLimit {
+		entry.Call = storable(event.Call)
+	}
+	entry.Action = known(event.Action, stepActions, otherAction)
+	about, _, _ := strings.Cut(storable(event.About), "\n")
+	entry.About = shortened(about, aboutLimit)
+	if len(event.Changes) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(boundedChanges(event.Changes))
+	if err != nil {
+		return fmt.Errorf("encode the changes of an agent: %w", err)
+	}
+	entry.Changes = encoded
+	return nil
+}
+
+func known(name string, names []string, other string) string {
+	if name == "" || slices.Contains(names, name) {
+		return name
+	}
+	return other
+}
+
+func boundedChanges(changes []nodelink.AgentChange) []AgentChange {
+	changes = changes[:min(len(changes), mostChanges)]
+	bounded := make([]AgentChange, 0, len(changes))
+	room := diffsLimit
+	for _, change := range changes {
+		diff, omitted := storable(change.Diff), max(change.Omitted, 0)
+		if len(diff) > min(diffLimit, room) {
+			omitted += int64(strings.Count(diff, "\n")) + 1
+			diff = ""
+		}
+		room -= len(diff)
+		kind := known(change.Kind, changeKinds, otherChange)
+		if kind == "" {
+			kind = otherChange
+		}
+		bounded = append(bounded, AgentChange{
+			Kind:    kind,
+			Path:    shortened(storable(change.Path), pathLimit),
+			From:    shortened(storable(change.From), pathLimit),
+			Added:   max(change.Added, 0),
+			Removed: max(change.Removed, 0),
+			Diff:    diff,
+			Omitted: omitted,
+		})
+	}
+	return bounded
+}
+
+func toEvent(row store.AgentEvent) (AgentEvent, error) {
+	event := AgentEvent{
+		Sequence: row.Sequence,
+		Kind:     row.Kind,
+		Text:     row.Body,
+		Tool:     row.Tool,
+		Detail:   row.Detail,
+		Call:     row.Call,
+		Action:   row.Action,
+		About:    row.About,
+		At:       row.At,
+	}
+	if row.Changes == nil {
+		return event, nil
+	}
+	if err := json.Unmarshal(row.Changes, &event.Changes); err != nil {
+		return AgentEvent{}, fmt.Errorf("read the changes of an agent: %w", err)
+	}
+	return event, nil
+}

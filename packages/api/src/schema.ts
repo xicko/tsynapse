@@ -1562,9 +1562,42 @@ export interface components {
       readonly summary: string;
       readonly tool: string;
     };
+    readonly AgentChange: {
+      /**
+       * Format: int64
+       * @description Lines in the whole change, also when the diff is cut
+       */
+      readonly added: number;
+      /** @description The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers */
+      readonly diff?: string;
+      /** @description The path before the file was moved */
+      readonly from?: string;
+      /** @enum {string} */
+      readonly kind: 'create' | 'change' | 'delete' | 'move';
+      /**
+       * Format: int64
+       * @description How many lines at the end of the diff are left out
+       */
+      readonly omitted?: number;
+      /** @description Relative to the folder of the session when the file is in it */
+      readonly path: string;
+      /** Format: int64 */
+      readonly removed: number;
+    };
     readonly AgentEvent: {
+      /** @description One line: the command, the path in the folder of the session, or what was looked for */
+      readonly about?: string;
+      /**
+       * @description What the tool does. The result can know it better than the tool
+       * @enum {string}
+       */
+      readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
       /** Format: date-time */
       readonly at: string;
+      /** @description The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent */
+      readonly call?: string;
+      /** @description What a result changed in files */
+      readonly changes?: readonly components['schemas']['AgentChange'][];
       readonly detail?: string;
       /** @enum {string} */
       readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error';
@@ -3054,6 +3087,7 @@ export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentApproval = components['schemas']['AgentApproval'];
+export type AgentChange = components['schemas']['AgentChange'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentFolder = components['schemas']['AgentFolder'];

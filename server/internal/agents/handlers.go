@@ -198,7 +198,11 @@ func (s *Service) listEvents(ctx context.Context, input *EventsInput) (*core.Out
 	}
 	list := AgentEventList{Items: make([]AgentEvent, 0, len(rows))}
 	for _, row := range rows {
-		list.Items = append(list.Items, toEvent(row))
+		event, err := toEvent(row)
+		if err != nil {
+			return nil, err
+		}
+		list.Items = append(list.Items, event)
 	}
 	return &core.Output[AgentEventList]{Body: list}, nil
 }
@@ -333,10 +337,6 @@ func toSession(row store.AgentSession) AgentSession {
 		session.GroupID = row.GroupID.String()
 	}
 	return session
-}
-
-func toEvent(row store.AgentEvent) AgentEvent {
-	return AgentEvent{Sequence: row.Sequence, Kind: row.Kind, Text: row.Body, Tool: row.Tool, Detail: row.Detail, At: row.At}
 }
 
 func toApproval(row store.AgentApproval) AgentApproval {

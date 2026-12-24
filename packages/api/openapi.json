@@ -177,12 +177,87 @@
         ],
         "type": "object"
       },
+      "AgentChange": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "description": "Lines in the whole change, also when the diff is cut",
+            "format": "int64",
+            "type": "integer"
+          },
+          "diff": {
+            "description": "The hunks of a unified diff, without file names. A hunk that starts with @@ @@ has no known line numbers",
+            "type": "string"
+          },
+          "from": {
+            "description": "The path before the file was moved",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "create",
+              "change",
+              "delete",
+              "move"
+            ],
+            "type": "string"
+          },
+          "omitted": {
+            "description": "How many lines at the end of the diff are left out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "description": "Relative to the folder of the session when the file is in it",
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "added",
+          "removed"
+        ],
+        "type": "object"
+      },
       "AgentEvent": {
         "additionalProperties": false,
         "properties": {
+          "about": {
+            "description": "One line: the command, the path in the folder of the session, or what was looked for",
+            "type": "string"
+          },
+          "action": {
+            "description": "What the tool does. The result can know it better than the tool",
+            "enum": [
+              "run",
+              "read",
+              "edit",
+              "search",
+              "fetch",
+              "task",
+              "other"
+            ],
+            "type": "string"
+          },
           "at": {
             "format": "date-time",
             "type": "string"
+          },
+          "call": {
+            "description": "The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent",
+            "type": "string"
+          },
+          "changes": {
+            "description": "What a result changed in files",
+            "items": {
+              "$ref": "#/components/schemas/AgentChange"
+            },
+            "type": "array"
           },
           "detail": {
             "type": "string"

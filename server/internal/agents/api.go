@@ -132,12 +132,16 @@ type WaitingMessageInput struct {
 }
 
 type AgentEvent struct {
-	Sequence int64     `json:"sequence"`
-	Kind     string    `json:"kind" enum:"prompt,message,tool,result,state,error"`
-	Text     string    `json:"text,omitempty"`
-	Tool     string    `json:"tool,omitempty"`
-	Detail   string    `json:"detail,omitempty"`
-	At       time.Time `json:"at"`
+	Sequence int64         `json:"sequence"`
+	Kind     string        `json:"kind" enum:"prompt,message,tool,result,state,error"`
+	Text     string        `json:"text,omitempty"`
+	Tool     string        `json:"tool,omitempty"`
+	Detail   string        `json:"detail,omitempty"`
+	Call     string        `json:"call,omitempty" doc:"The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent"`
+	Action   string        `json:"action,omitempty" enum:"run,read,edit,search,fetch,task,other" doc:"What the tool does. The result can know it better than the tool"`
+	About    string        `json:"about,omitempty" doc:"One line: the command, the path in the folder of the session, or what was looked for"`
+	Changes  []AgentChange `json:"changes,omitempty" nullable:"false" doc:"What a result changed in files"`
+	At       time.Time     `json:"at"`
 }
 
 type AgentEventList struct {

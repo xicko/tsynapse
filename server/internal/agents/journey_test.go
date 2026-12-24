@@ -248,3 +248,36 @@ func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
 		t.Fatalf("messages = %q", got)
 	}
 }
+
+func TestAPhoneSeesWhatWasChanged(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	inputs := map[string]string{
+		"claude": `{"file_path":"private.txt","old_string":"one","new_string":"two"}`,
+		"codex":  `{"file_path":"private.txt","diff":"@@ -10,1 +10,1 @@\n-one\n+two\n"}`,
+	}
+	for provider, input := range inputs {
+		id := s.start("use Edit "+input, target("workshop", provider, computer.Folder(provider)))[0].ID
+		coretest.WantStatus(t, s.decide(s.pending(1)[0].ID, "allow"), http.StatusOK)
+		s.waitForState(id, "idle")
+		calls := map[string][]agents.AgentEvent{}
+		for _, event := range s.timeline(id) {
+			if event.Call != "" {
+				calls[event.Call] = append(calls[event.Call], event)
+			}
+		}
+		want := agents.AgentChange{Kind: "change", Path: "private.txt", Added: 1, Removed: 1, Diff: "@@ -10,1 +10,1 @@\n-one\n+two"}
+		for _, step := range calls {
+			if len(step) != 2 || step[0].About != "private.txt" || step[0].Action != "edit" || len(step[1].Changes) != 1 || step[1].Changes[0] != want {
+				t.Errorf("%s: the step is %+v", provider, step)
+			}
+		}
+		if len(calls) != 1 {
+			t.Errorf("%s: the timeline has %d steps, want 1", provider, len(calls))
+		}
+	}
+	if strings.Contains(s.log.String(), "private") {
+		t.Fatal("the log holds the name of a file")
+	}
+}

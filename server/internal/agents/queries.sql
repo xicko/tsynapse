@@ -138,8 +138,8 @@ UPDATE agent_sessions SET removed_through = $2 WHERE id = $1;
 DELETE FROM agent_approvals WHERE session_id = $1;
 
 -- name: CreateAgentEvents :copyfrom
-INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at)
-VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events

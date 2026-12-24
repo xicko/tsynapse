@@ -34,6 +34,10 @@ type AgentEvent struct {
 	Tool      string
 	Detail    string
 	At        time.Time
+	Call      string
+	Action    string
+	About     string
+	Changes   []byte
 }
 
 type AgentMessage struct {

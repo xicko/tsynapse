@@ -131,13 +131,17 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			detail = automaticPrompt
 		}
 	}
-	c.add(store.CreateAgentEventsParams{
+	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
 		Body:   clipped(storable(event.Text), limit),
 		Tool:   oneLine(event.Tool, toolLimit),
 		Detail: clipped(storable(detail), eventToolDetail),
 		At:     c.moment(event.At),
-	})
+	}
+	if err := describeStep(&entry, event); err != nil {
+		return err
+	}
+	c.add(entry)
 	return nil
 }
 
