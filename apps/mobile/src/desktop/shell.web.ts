@@ -35,6 +35,7 @@ const shell: DesktopShell = {
   setUpdateByItself: (on) => call('set_update_by_itself', { on }),
   checkForUpdate: () => call('check_for_update'),
   installUpdate: () => call('install_update'),
+  putOffUpdate: () => call('put_off_update'),
 };
 
 export function findShell(): DesktopShell | undefined {

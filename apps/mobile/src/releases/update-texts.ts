@@ -2,6 +2,23 @@ import type { AppUpdateState } from 'tsynapse-native';
 
 type Tone = '$textMuted' | '$warningText' | '$dangerText';
 
+const oneSecond = 1_000;
+const worthTelling = 15 * oneSecond;
+const oneMinute = 60 * oneSecond;
+
+export function lastTime(tookMillis: number | null | undefined): string {
+  if (!tookMillis || tookMillis < worthTelling) return '';
+  const minutes = Math.round(tookMillis / oneMinute);
+  const long =
+    tookMillis < 1.5 * oneMinute
+      ? `${Math.round(tookMillis / oneSecond)} seconds`
+      : `${minutes} minutes`;
+  return ` Last time this took ${long}.`;
+}
+
+export const whileAndroidInstalls = (tookMillis: number | null | undefined) =>
+  `Android checks and installs it, which can take a minute or two. You can go on using the app until it closes.${lastTime(tookMillis)}`;
+
 export type UpdateText = {
   readonly text: string;
   readonly tone: Tone;
@@ -47,6 +64,8 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
       );
     case 'switched-off':
       return quiet(`${next} is on the hub.`, true);
+    case 'put-off':
+      return quiet(`${next} waits, because you chose later. The app asks again tomorrow.`, true);
     case 'waits-for-wifi':
       return quiet(`${next} waits for Wi-Fi.`, true);
     case 'downloading':
@@ -57,7 +76,7 @@ export function updateText(state: AppUpdateState): UpdateText | undefined {
         true,
       );
     case 'installing':
-      return quiet(`${next} is being installed. This app closes for a moment.`);
+      return quiet(`${next} has arrived. ${whileAndroidInstalls(state.tookMillis)}`);
     case 'confirm':
       return warning(`${next} is ready. Android asks you before it installs it.`, true);
     case 'phone-full':

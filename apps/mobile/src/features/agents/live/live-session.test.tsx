@@ -1,7 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
 
 import { installFakeAppState } from '@/testing/fake-app-state';
 
@@ -247,11 +246,8 @@ describe('nobody is told to send more than what is read', () => {
 
   test('the socket ends while the app is in the background', async () => {
     const session = await openWatched();
-    const before = AppState.currentState;
-    AppState.currentState = 'background';
     appState.change('background');
     expect(liveSocket(session).closed).toBe(true);
-    AppState.currentState = before;
     appState.change('active');
     expect(liveSockets(session)).toHaveLength(2);
   });

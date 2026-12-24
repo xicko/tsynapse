@@ -51,6 +51,10 @@ function createShell(): jest.Mocked<DesktopShell> {
     setUpdateByItself: jest.fn((updateByItself: boolean) => show({ updateByItself })),
     checkForUpdate: jest.fn(() => Promise.resolve()),
     installUpdate: jest.fn(() => Promise.resolve()),
+    putOffUpdate: jest.fn(() => {
+      const release = 'release' in state.update ? state.update.release : '';
+      return show({ update: { step: 'put-off', release } });
+    }),
   };
 }
 

@@ -24,7 +24,7 @@ export type NodeReport = {
 export type DesktopUpdate =
   | { readonly step: 'unknown' | 'nothing-newer' }
   | { readonly step: 'hub-away'; readonly reason: string }
-  | { readonly step: 'on-hub' | 'installing'; readonly release: string }
+  | { readonly step: 'on-hub' | 'put-off' | 'installing'; readonly release: string }
   | { readonly step: 'downloading'; readonly release: string; readonly percent: number }
   | { readonly step: 'ready' | 'failed'; readonly release: string; readonly reason: string };
 
@@ -80,4 +80,5 @@ export type DesktopShell = {
   readonly setUpdateByItself: (on: boolean) => Promise<void>;
   readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;
+  readonly putOffUpdate: () => Promise<void>;
 };

@@ -5,6 +5,7 @@ type Listener = (state: AppStateStatus) => void;
 
 export function installFakeAppState() {
   const listeners = new Set<Listener>();
+  const atFirst = AppState.currentState;
 
   beforeEach(() => {
     listeners.clear();
@@ -14,11 +15,15 @@ export function installFakeAppState() {
       return { remove: () => listeners.delete(added) };
     });
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    AppState.currentState = atFirst;
+    jest.restoreAllMocks();
+  });
 
   return {
     change: (state: AppStateStatus) =>
       act(() => {
+        AppState.currentState = state;
         for (const listener of listeners) listener(state);
       }),
   };

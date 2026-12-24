@@ -1,4 +1,3 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ShieldCheck } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, Section, SwitchRow } from '@tsynapse/ui';
 import { useEffect } from 'react';
@@ -10,27 +9,8 @@ import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { openScreen } from '@/features/services/open-screen';
 import { ageText, compareReleases } from '@/releases/compare-releases';
 import { ownRelease } from '@/releases/own-release';
-
-import { updateText } from './update-texts';
-
-const updateKey = ['app-update'];
-
-function useAppUpdate(updates: AppUpdates) {
-  const queryClient = useQueryClient();
-  const { data } = useQuery({
-    queryKey: updateKey,
-    queryFn: () => updates.read(),
-    networkMode: 'always',
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
-  });
-  useEffect(
-    () => updates.onChanged((state) => queryClient.setQueryData(updateKey, state)),
-    [queryClient, updates],
-  );
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: updateKey });
-  return { state: data, refresh };
-}
+import { updateText } from '@/releases/update-texts';
+import { useAppUpdate } from '@/releases/use-app-update';
 
 function Versions({ own }: { readonly own: string | undefined }) {
   const hub = useHubStatus().data?.version;

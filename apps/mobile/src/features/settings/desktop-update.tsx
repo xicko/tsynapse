@@ -28,6 +28,8 @@ function progress(update: DesktopUpdate): string | undefined {
       return `No look for a new version: ${update.reason}.`;
     case 'on-hub':
       return `Version ${update.release} is on the hub.`;
+    case 'put-off':
+      return `Version ${update.release} waits, because you chose later. The app asks again tomorrow.`;
     case 'downloading':
       return `Version ${update.release} is downloading, ${update.percent}%.`;
     case 'ready':
@@ -40,7 +42,7 @@ function progress(update: DesktopUpdate): string | undefined {
 }
 
 const canBeInstalled = ({ step }: DesktopUpdate) =>
-  step === 'on-hub' || step === 'ready' || step === 'failed';
+  step === 'on-hub' || step === 'put-off' || step === 'ready' || step === 'failed';
 
 const isBusy = ({ step }: DesktopUpdate) => step === 'downloading' || step === 'installing';
 

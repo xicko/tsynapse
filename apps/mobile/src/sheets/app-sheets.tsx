@@ -30,6 +30,7 @@ import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-shee
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
 import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
 import { TabOrderSheet } from '@/navigation/tab-order-sheet';
+import { UpdateSheet } from '@/releases/update-sheet';
 
 export const sheets = {
   'adb-help-sheet': AdbHelpSheet,
@@ -62,6 +63,7 @@ export const sheets = {
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
+  'update-sheet': UpdateSheet,
   'upload-sheet': UploadSheet,
 };
 

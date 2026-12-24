@@ -65,6 +65,7 @@ const upToDate: AppUpdateState = {
   versionName: '2026-12-22-0123456789ab',
   byItself: true,
   mayInstall: true,
+  tookMillis: null,
 };
 
 const magiskAlone: Partial<WirelessAdbState> = { afterRestart: 'off' };
@@ -269,6 +270,10 @@ export const tsynapseNative: TsynapseNative = {
     },
     look: () => phone.updateCalls.push('look'),
     installNow: () => phone.updateCalls.push('install'),
+    later: () => {
+      phone.updateCalls.push('later');
+      changeUpdate({ step: 'put-off' });
+    },
     setByItself: (byItself) => {
       phone.update = { ...phone.update, byItself };
     },

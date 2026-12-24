@@ -1,0 +1,72 @@
+import { holdsTypedText, showToast } from '@tsynapse/ui';
+import { usePathname } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { getSheetStack, SheetManager } from 'react-native-actions-sheet';
+import { tsynapseNative, type AppUpdates } from 'tsynapse-native';
+
+import type { DesktopShell } from '@/desktop/desktop-shell';
+import { useDesktopStore } from '@/desktop/desktop-store';
+import { findShell } from '@/desktop/shell';
+import { useAppVisible } from '@/features/agents/sessions/use-app-visible';
+
+import { offerOnAndroid, offerOnDesktop, useUpdateOffer, type UpdateOffer } from './update-offer';
+import { updateSheet } from './update-sheet';
+import { useAppUpdate } from './use-app-update';
+
+const pagesWithAKeyboard = ['/terminal', '/shell'];
+
+function isBusyWithSomethingElse(pathname: string): boolean {
+  return pagesWithAKeyboard.includes(pathname) || holdsTypedText() || getSheetStack().length > 0;
+}
+
+async function ask() {
+  await SheetManager.show(updateSheet);
+  const { offer } = useUpdateOffer.getState();
+  if (offer?.phase === 'asks') offer.later();
+}
+
+function useQuestion(offer: UpdateOffer | undefined) {
+  const pathname = usePathname();
+  const isVisible = useAppVisible();
+  const asked = useRef<string>(undefined);
+  const release = offer?.phase === 'asks' ? offer.release : undefined;
+
+  useEffect(() => {
+    useUpdateOffer.setState({ offer });
+  }, [offer]);
+
+  useEffect(() => {
+    if (!release || !isVisible || asked.current === release) return;
+    if (isBusyWithSomethingElse(pathname)) return;
+    asked.current = release;
+    void ask();
+  }, [release, isVisible, pathname]);
+}
+
+function QuestionOnAndroid({ updates }: { readonly updates: AppUpdates }) {
+  useQuestion(offerOnAndroid(useAppUpdate(updates).state, updates));
+  return null;
+}
+
+function report(error: unknown) {
+  const message = error instanceof Error ? error.message : 'Try it again.';
+  showToast({ title: 'Update', message, tone: 'error' });
+}
+
+function QuestionOnDesktop({ shell }: { readonly shell: DesktopShell }) {
+  useQuestion(
+    offerOnDesktop(
+      useDesktopStore((store) => store.state),
+      shell,
+      report,
+    ),
+  );
+  return null;
+}
+
+export function UpdateQuestion() {
+  const shell = findShell();
+  if (shell) return <QuestionOnDesktop shell={shell} />;
+  const { updates } = tsynapseNative;
+  return updates ? <QuestionOnAndroid updates={updates} /> : null;
+}

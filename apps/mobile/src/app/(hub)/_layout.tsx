@@ -26,6 +26,7 @@ import { NewPageWatch } from '@/page/new-page-watch';
 import { Errands } from '@/palette/errands';
 import { PaletteHost } from '@/palette/palette-host';
 import { AppUpdateWatch } from '@/releases/app-update-watch';
+import { UpdateQuestion } from '@/releases/update-question';
 import { AppSheets } from '@/sheets/app-sheets';
 import { headerOptions } from '@/theme/app-theme';
 
@@ -104,6 +105,7 @@ export default function HubLayout() {
             <NewRequestWatch />
             <NewPageWatch />
             <AppUpdateWatch />
+            <UpdateQuestion />
             <OwnBattery />
           </SheetProvider>
         </WaitingChanges>

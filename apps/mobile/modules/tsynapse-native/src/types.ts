@@ -329,6 +329,7 @@ export type AppUpdateStep =
   | 'test-build'
   | 'other-key'
   | 'switched-off'
+  | 'put-off'
   | 'waits-for-wifi'
   | 'downloading'
   | 'waits-for-rest'
@@ -348,6 +349,7 @@ export type AppUpdateState = {
   readonly versionName: string;
   readonly byItself: boolean;
   readonly mayInstall: boolean;
+  readonly tookMillis: number | null;
 };
 
 export type AppUpdates = {
@@ -355,6 +357,7 @@ export type AppUpdates = {
   readonly onChanged: (listener: (state: AppUpdateState) => void) => () => void;
   readonly look: () => void;
   readonly installNow: () => void;
+  readonly later: () => void;
   readonly setByItself: (enabled: boolean) => void;
   readonly setUnfinishedWork: (unfinished: boolean) => void;
   readonly openInstallPermission: () => boolean;
