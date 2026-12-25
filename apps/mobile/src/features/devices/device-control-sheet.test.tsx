@@ -8,6 +8,8 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 
+import { wayToScreen } from './show-controls';
+
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
 const copy = jest.mocked(setStringAsync);
@@ -266,6 +268,56 @@ describe('remote desktop', () => {
     await openControls(createDevice({ os }));
     fireEvent.press(button('Open Remote Desktop'));
     await waitFor(() => expect(openUrl).toHaveBeenCalledWith(url));
+  });
+
+  describe('of a computer that is off', () => {
+    const startedAt = '2026-01-02T03:04:05Z';
+    const wakes = () =>
+      hub.respond('post', '/devices/{deviceId}/wake', () => {
+        device = { ...desk, lastWake: { startedAt, cameOnline: false, sure: true } };
+        return new Response(null, { status: 202 });
+      });
+    const comesOn = () => {
+      const lastWake = { startedAt, finishedAt: startedAt, cameOnline: true, sure: true };
+      device = { ...desk, online: true, lastWake };
+      hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
+    };
+
+    test('wakes it once, waits and opens the link when it is on', async () => {
+      const openUrl = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue();
+      wakes();
+      await openControls(desk);
+      await hub.connect();
+      fireEvent.press(button('Wake and open Remote Desktop'));
+      expect(await screen.findByText(/Then its screen opens by itself\.$/)).toBeOnTheScreen();
+      expect(openUrl).not.toHaveBeenCalled();
+      comesOn();
+      await waitFor(() => expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^rdp:/)));
+      expect(openUrl).toHaveBeenCalledTimes(1);
+      expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+    });
+
+    test('opens nothing after Cancel', async () => {
+      const openUrl = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue();
+      wakes();
+      await openControls(desk);
+      await hub.connect();
+      fireEvent.press(button('Wake and open Remote Desktop'));
+      fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
+      comesOn();
+      expect(await screen.findByRole('button', { name: 'Open Remote Desktop' })).toBeEnabled();
+      expect(openUrl).not.toHaveBeenCalled();
+    });
+
+    test('starts at once when the menu of the device asked for it', async () => {
+      wakes();
+      device = desk;
+      await openApp(hub, '/devices');
+      await screen.findByRole('button', { name: /^desk, / });
+      act(() => wayToScreen(desk)?.open());
+      expect(await screen.findByText(/Then its screen opens by itself\.$/)).toBeOnTheScreen();
+      expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+    });
   });
 
   test('without a client says what to install', async () => {

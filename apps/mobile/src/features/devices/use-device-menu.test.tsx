@@ -41,13 +41,14 @@ test('a computer that sleeps can be waked, and one that is on says so', () => {
   const computer = { os: 'windows', config: withMac };
   expect(menuOf({ ...computer, online: false })).toMatchObject({
     Wake: 'possible',
-    'Open screen': 'Offline',
+    'Wake and open screen': 'possible',
   });
   expect(menuOf(computer)).toMatchObject({ Wake: 'It is on', 'Open screen': 'possible' });
   expect(menuOf({ os: 'windows' })).not.toHaveProperty('Wake');
   const wakeHelp = { chance: 'no-node', helpers: [] } as const;
   expect(menuOf({ ...computer, online: false, wakeHelp })).toMatchObject({
     Wake: 'No other computer is on that can wake it',
+    'Open screen': 'Offline',
   });
 });
 

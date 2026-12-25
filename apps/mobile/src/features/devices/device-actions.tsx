@@ -11,7 +11,7 @@ import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { isRestarting } from './power/power-view';
 import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
-import { showControls } from './use-device-menu';
+import { showControls } from './show-controls';
 import { useWake } from './use-wake';
 import { whoWakes, whyNobodyWakes } from './wake-help';
 import { wakeResultOf } from './wake-result';

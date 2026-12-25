@@ -15,12 +15,13 @@ import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
-import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { RemoteDesktopRow } from './remote-desktop-row';
 import { WakeButton } from './wake-button';
 
 type ControlsProps = {
   readonly device: Device;
   readonly leave?: () => Promise<unknown>;
+  readonly opensScreen?: boolean;
 };
 
 const stay = () => Promise.resolve();
@@ -63,20 +64,13 @@ function PowerWithoutProgram({ device }: ControlsProps) {
 
 type ComputerProps = ControlsProps & { readonly hasPower: boolean };
 
-function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
+function ComputerControls({ device, leave = stay, opensScreen = false, hasPower }: ComputerProps) {
   const macAddress = macAddressOf(device);
-  const remoteDesktop = remoteDesktopOf(device);
   const isSomewhereElse = !device.current && !device.hostsHub;
   return (
     <>
       {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
-      {remoteDesktop ? (
-        <Row
-          title="Open Remote Desktop"
-          icon={ScreenShare}
-          onPress={() => void leave().then(() => openRemoteDesktop(remoteDesktop))}
-        />
-      ) : null}
+      <RemoteDesktopRow device={device} leave={leave} startsNow={opensScreen} />
       {device.hostsHub ? null : (
         <Row
           title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
@@ -90,7 +84,7 @@ function ComputerControls({ device, leave = stay, hasPower }: ComputerProps) {
   );
 }
 
-export function DeviceControls({ device, leave }: ControlsProps) {
+export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
   const address = mainAddress(device);
   const node = useNodes().data?.find(({ id }) => id === device.id);
   const hasPower =
@@ -123,7 +117,12 @@ export function DeviceControls({ device, leave }: ControlsProps) {
         />
         {isAndroid(device) ? <AndroidControls device={device} leave={leave} /> : null}
         {isComputer(device) ? (
-          <ComputerControls device={device} leave={leave} hasPower={hasPower} />
+          <ComputerControls
+            device={device}
+            leave={leave}
+            opensScreen={opensScreen}
+            hasPower={hasPower}
+          />
         ) : null}
       </Group>
       <ConfigSwitches device={device} />

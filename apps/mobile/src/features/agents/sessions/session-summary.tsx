@@ -6,7 +6,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
-import { openRemoteDesktop, remoteDesktopOf } from '@/features/devices/remote-desktop';
+import { wayToScreen } from '@/features/devices/show-controls';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -80,18 +80,22 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
 
 function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   const device = useNamedDevice(nodeId);
-  const screen = device && remoteDesktopOf(device);
+  const screen = device && wayToScreen(device);
   if (!device || !screen) return null;
   return (
     <Button
       look="ghost"
-      aria-label={`Open the screen of ${device.displayName}`}
+      aria-label={
+        screen.wakes
+          ? `Wake ${device.displayName} and open its screen`
+          : `Open the screen of ${device.displayName}`
+      }
       width={44}
       height={44}
       p={0}
       icon={<ScreenShare size={18} />}
-      disabled={!device.online}
-      onPress={() => void openRemoteDesktop(screen)}
+      disabled={screen.blocked !== undefined}
+      onPress={screen.open}
     />
   );
 }

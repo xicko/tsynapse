@@ -11,7 +11,7 @@ import { useDevice } from './devices-queries';
 const sheetId = 'device-control-sheet';
 const shareOfScreen = 0.7;
 
-type SheetPayload = { readonly deviceId: string };
+type SheetPayload = { readonly deviceId: string; readonly opensScreen?: boolean };
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -21,7 +21,7 @@ declare module 'react-native-actions-sheet' {
 
 const hide = () => SheetManager.hide(sheetId);
 
-function DeviceSheet({ deviceId }: SheetPayload) {
+function DeviceSheet({ deviceId, opensScreen = false }: SheetPayload) {
   const query = useDevice(deviceId);
   const device = query.data;
   return (
@@ -40,7 +40,7 @@ function DeviceSheet({ deviceId }: SheetPayload) {
           failed="Could not load the device"
           fits="content"
         >
-          {(loaded) => <DeviceControls device={loaded} leave={hide} />}
+          {(loaded) => <DeviceControls device={loaded} leave={hide} opensScreen={opensScreen} />}
         </QueryView>
       </SheetScroll>
     </BottomSheet>

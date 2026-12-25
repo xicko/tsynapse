@@ -11,7 +11,8 @@ import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
 import { powerStateOf } from './power/power-view';
-import { openDevice, showControls, useDeviceMenu } from './use-device-menu';
+import { showControls } from './show-controls';
+import { openDevice, useDeviceMenu } from './use-device-menu';
 
 type DeviceRowProps = {
   readonly device: Device;

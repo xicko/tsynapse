@@ -25,17 +25,13 @@ import { macAddressOf } from './mac-address';
 import { possiblePower } from './power/power-menu';
 import { isRestarting } from './power/power-view';
 import { useChangePower, type ChangePower } from './power/use-power';
-import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { showControls, wayToScreen } from './show-controls';
 import { useWake } from './use-wake';
 import { whyNobodyWakes } from './wake-help';
 
 export function openDevice({ id }: Pick<Device, 'id'>): void {
   if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
   else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
-}
-
-export function showControls({ id }: Pick<Device, 'id'>): void {
-  void SheetManager.show('device-control-sheet', { payload: { deviceId: id } });
 }
 
 function whyNotWaked(device: Device, waking: boolean): string | undefined {
@@ -57,7 +53,7 @@ export function deviceMenu(
 ): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
-  const remoteDesktop = remoteDesktopOf(device);
+  const screen = wayToScreen(device);
   const offline = online ? undefined : 'Offline';
   const items: MenuItem[] = [
     { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
@@ -70,9 +66,10 @@ export function deviceMenu(
     const run = () => openShell(id);
     items.push({ name: 'shell', label: 'Phone control', icon: Smartphone, blocked: offline, run });
   }
-  if (remoteDesktop) {
-    const run = () => void openRemoteDesktop(remoteDesktop);
-    items.push({ name: 'screen', label: 'Open screen', icon: ScreenShare, blocked: offline, run });
+  if (screen) {
+    const { wakes, blocked, open: run } = screen;
+    const label = wakes ? 'Wake and open screen' : 'Open screen';
+    items.push({ name: 'screen', label, icon: ScreenShare, blocked, run });
   }
   const staysOn = device.hostsHub === true;
   if (online && device.power && !staysOn) {
