@@ -2,6 +2,30 @@
 
 The hub can run commands on phones and computers. Treat every route as remote code execution until shown otherwise.
 
+## In short
+
+There are no accounts, passwords or tokens in tsynapse. Tailscale says who calls, and the hub answers only the logins that you allowed. **So your tailnet and the login behind it are the door.**
+
+| Who | Can do |
+| --- | --- |
+| A device with an allowed login | Everything in the app: read notes, files and notifications, turn computers off, and use the shell and agents of the computers that are trusted with them |
+| Any other device in the tailnet | Nothing, unless its tag is in `TSYN_ALLOWED_TAGS` |
+| Everybody outside of the tailnet | Nothing. The hub listens only on its Tailscale addresses |
+| The hub, on a computer with `tsyn` | What the computer offers. For ADB, a shell and agents you also have to allow it on another device |
+| A coding agent | What the user of that computer can do, within the policy of the session. No answer is a no |
+| Google and the ntfy server | Read the push messages that pass through them |
+| Whoever has a backup | Read everything in it. Backups are not encrypted |
+
+What this does not protect from:
+
+- **somebody who takes over your login at Tailscale,** or holds one of your devices unlocked. The app lock guards the app and not the hub,
+- **what an allowed command or agent does.** The folders for agents limit where one starts, not what a command can reach,
+- **somebody with root** on the computer of the hub or on a computer with `tsyn`.
+
+Worth doing: a second factor for the login of your tailnet, the app lock on phones, encrypted disks, and only the capabilities that you use. With several people on one hub, read [who may allow](#trust-from-the-app) first: each of them can run commands on your devices.
+
+The rest of this page is for whoever changes the code, or wants to know it exactly.
+
 ## Who may call
 
 - The hub listens on its Tailscale addresses, IPv4 and IPv6, or on loopback in development. Never on `0.0.0.0`. `TSYN_LISTEN=tailscale:<port>` finds the addresses by itself.
