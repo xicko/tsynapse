@@ -71,6 +71,18 @@ An Android phone from version 10 on can be chosen like a computer. The sender up
 - **For an agent it becomes a draft.** Text goes behind what is already written in the message field, or into the first prompt of a new agent, and files become attachments there. Words that another app sends together with a picture come along too, but not for the devices. When a share starts the app, it asks the hub for up to 1.5 seconds whether there are agents, and without an answer it goes the way without them, unless this device already started one.
 - **Up to 8 devices are in the top row** as sharing shortcuts, for pictures, videos, sound and documents. A press sends the files at once and opens the Files page, where the transfer can be stopped. The app renews the row when the devices change. Text is not offered there, because a note goes to every device.
 
+### Screenshots that go to a computer
+
+An Android phone can send every new screenshot to one computer, also while the app is closed. The switch is in Background services. It is off until somebody turns it on, and only what is taken after that is sent.
+
+- **The app reads one folder and no photos.** The picker of Android opens at the folder for screenshots, `Pictures/Screenshots` or `DCIM/Screenshots`, and gives the app only that one. The app takes no folder with another name, so neither the camera nor what tsynapse saved itself is ever sent.
+- **Android wakes a worker when a picture was added or changed** (`schedule/ScreenshotWorkers.kt`). That trigger needs no permission and says nothing about the picture. The worker looks into the folder, and starts another one that sends only if there is something new. The look every 15 minutes catches what the trigger missed.
+- **New is what was changed after the switch was turned on and is not in the list of sent ones.** The list has the name, the time and the size, so a screenshot that was cut afterwards goes once more, beside the first. A name that starts with a dot is a file that Android still writes.
+- **They go straight to the computer and never through the hub.** The hub only introduces the two, as for any other file. While the computer is off, the hub cannot be reached or more than 100 MB wait on a metered network, they stay on the phone, and the page says how many and why.
+- **They have a list of their own** (`screenshots/`) and are no transfers, so they take no lane from what somebody sends by hand, and "Stop" in the list of active apps does not pause them.
+- **A shelf on the computer.** The introduction names a `shelf` with the kind and the time. The node puts the file into `Screenshots/<phone>/<year-month>` in its folder for received files and gives it that time. It tells neither the owner nor the hub, so 200 screenshots make no 200 messages and no 200 rows. The answer has `shelved`. Without it the computer is too old, and the phone sends nothing.
+- **Nothing is deleted.** A screenshot that is deleted on the phone stays on the computer.
+
 ### Straight to a computer
 
 A file can be for one computer. If that computer runs a node with `files`, the sender gives it the content directly and the hub only introduces them.

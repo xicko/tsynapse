@@ -2488,6 +2488,9 @@
           "sha256": {
             "type": "string"
           },
+          "shelf": {
+            "$ref": "#/components/schemas/FileShelf"
+          },
           "sizeBytes": {
             "format": "int64",
             "type": "integer"
@@ -2521,6 +2524,9 @@
           },
           "senderKey": {
             "type": "string"
+          },
+          "shelved": {
+            "type": "boolean"
           },
           "uploadId": {
             "type": "string"
@@ -2597,6 +2603,23 @@
         },
         "required": [
           "query"
+        ],
+        "type": "object"
+      },
+      "FileShelf": {
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "takenAt"
         ],
         "type": "object"
       },
@@ -6692,6 +6715,7 @@
                   "repository",
                   "restart",
                   "room",
+                  "screenshot",
                   "server",
                   "settings",
                   "several",
