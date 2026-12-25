@@ -43,6 +43,20 @@ test('what this device showed at rest is told to the hub once', async () => {
   expect(told()).toEqual([3]);
 });
 
+test('an answer that takes its time counts, and leaving says nothing twice', async () => {
+  hub.respond('put', seenPath, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return new Response(null, { status: 204 });
+  });
+  const session = sessionWith(3, { state: 'idle' });
+  await open(session, 'event 3');
+  await agents.wait(tellsAtRestAfter + 100);
+  await agents.wait(1_000);
+  act(() => router.navigate('/agents'));
+  await agents.wait(1_000);
+  expect(told()).toEqual([3]);
+});
+
 test('an agent at work is told at most every ten seconds, and the rest on leaving', async () => {
   const session = sessionWith(1, { state: 'working' });
   await open(session, 'event 1');

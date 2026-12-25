@@ -2,7 +2,6 @@ import type { AgentSession } from '@tsynapse/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useHub } from '@/hub/hub-session';
-import { unwrap } from '@/hub/unwrap';
 
 import { useSeenStore } from '../overview/seen-store';
 
@@ -45,11 +44,9 @@ function useTelling({ id, state, seenThrough }: AgentSession, newest: number, lo
     latest.current = { known: sequence };
     setTold(sequence);
     const params = { path: { sessionId: id } };
-    unwrap(api.PUT('/agent-sessions/{sessionId}/seen', { params, body: { sequence } })).catch(
-      () => {
-        latest.current = { known: before };
-      },
-    );
+    api.PUT('/agent-sessions/{sessionId}/seen', { params, body: { sequence } }).catch(() => {
+      latest.current = { known: before };
+    });
   }, [api, hubUrl, id]);
 
   useEffect(() => {
