@@ -2641,6 +2641,39 @@
         ],
         "type": "object"
       },
+      "Bark": {
+        "additionalProperties": false,
+        "properties": {
+          "mirrored": {
+            "description": "Whether the device also gets copies of the notifications of other devices",
+            "type": "boolean"
+          },
+          "server": {
+            "description": "The host of the Bark server. The address itself is a secret and is never given back",
+            "type": "string"
+          },
+          "state": {
+            "description": "off: no address is stored. new: nothing was sent since the hub started. forgotten: the Bark server no longer knows this device, so a new address is needed",
+            "enum": [
+              "off",
+              "new",
+              "works",
+              "fails",
+              "forgotten"
+            ],
+            "type": "string"
+          },
+          "workedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "mirrored"
+        ],
+        "type": "object"
+      },
       "Battery": {
         "additionalProperties": false,
         "properties": {
@@ -5937,37 +5970,15 @@
         ],
         "type": "object"
       },
-      "PhoneUse": {
+      "PatchBarkInputBody": {
         "additionalProperties": false,
         "properties": {
-          "nodeId": {
-            "description": "The computer on which the session runs",
-            "type": "string"
-          },
-          "sessionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "since": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "title": {
-            "description": "The title of the session",
-            "type": "string"
-          },
-          "usedAt": {
-            "description": "When the agent did the last thing on the phone",
-            "format": "date-time",
-            "type": "string"
+          "mirrored": {
+            "type": "boolean"
           }
         },
         "required": [
-          "sessionId",
-          "nodeId",
-          "title",
-          "since",
-          "usedAt"
+          "mirrored"
         ],
         "type": "object"
       },
@@ -6377,6 +6388,22 @@
         "required": [
           "name",
           "state"
+        ],
+        "type": "object"
+      },
+      "PutBarkInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "As Bark shows it, also with the text of its example behind the key",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "address"
         ],
         "type": "object"
       },
@@ -11444,6 +11471,181 @@
         ]
       }
     },
+    "/devices/{deviceId}/bark": {
+      "delete": {
+        "operationId": "delete-bark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send nothing more to the calling device through Bark",
+        "tags": [
+          "push"
+        ]
+      },
+      "get": {
+        "operationId": "get-bark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bark"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read whether the calling device gets its messages through Bark",
+        "tags": [
+          "push"
+        ]
+      },
+      "patch": {
+        "operationId": "update-bark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBarkInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bark"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose what the calling device gets through Bark",
+        "tags": [
+          "push"
+        ]
+      },
+      "put": {
+        "operationId": "put-bark",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutBarkInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bark"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send the messages for the calling device through Bark",
+        "tags": [
+          "push"
+        ]
+      }
+    },
     "/devices/{deviceId}/battery": {
       "put": {
         "operationId": "report-battery",
@@ -11876,6 +12078,19 @@
             "required": true,
             "schema": {
               "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "default": "fcm",
+              "enum": [
+                "fcm",
+                "bark"
+              ],
               "type": "string"
             }
           }

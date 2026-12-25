@@ -12,6 +12,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const choosePushMirrored = `-- name: ChoosePushMirrored :execrows
+UPDATE push_tokens SET mirrored = $1, updated_at = now()
+WHERE device_id = $2 AND provider = $3
+`
+
+type ChoosePushMirroredParams struct {
+	Mirrored bool
+	DeviceID string
+	Provider string
+}
+
+func (q *Queries) ChoosePushMirrored(ctx context.Context, arg ChoosePushMirroredParams) (int64, error) {
+	result, err := q.db.Exec(ctx, choosePushMirrored, arg.Mirrored, arg.DeviceID, arg.Provider)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteAnnouncements = `-- name: DeleteAnnouncements :exec
 DELETE FROM push_announced WHERE key = ANY($1::text[]) OR expires_at <= $2
 `
@@ -143,31 +162,34 @@ func (q *Queries) ListAnnouncements(ctx context.Context, arg ListAnnouncementsPa
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
-SELECT device_id, token, accepts FROM push_tokens
-WHERE provider = $1
+SELECT device_id, provider, token, accepts, address, mirrored FROM push_tokens
+WHERE provider = ANY ($1::text[])
     AND device_id <> ALL (coalesce($2::text[], '{}'))
     AND ($3::text = '' OR device_id = $3)
     AND NOT EXISTS (
         SELECT 1 FROM devices
         WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
     )
-ORDER BY device_id
+ORDER BY device_id, provider
 `
 
 type ListPushTokensParams struct {
-	Provider          string
+	Providers         []string
 	ExcludedDeviceIds []string
 	OnlyDeviceID      string
 }
 
 type ListPushTokensRow struct {
 	DeviceID string
+	Provider string
 	Token    string
 	Accepts  string
+	Address  string
+	Mirrored bool
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
-	rows, err := q.db.Query(ctx, listPushTokens, arg.Provider, arg.ExcludedDeviceIds, arg.OnlyDeviceID)
+	rows, err := q.db.Query(ctx, listPushTokens, arg.Providers, arg.ExcludedDeviceIds, arg.OnlyDeviceID)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +197,14 @@ func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) 
 	items := []ListPushTokensRow{}
 	for rows.Next() {
 		var i ListPushTokensRow
-		if err := rows.Scan(&i.DeviceID, &i.Token, &i.Accepts); err != nil {
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Provider,
+			&i.Token,
+			&i.Accepts,
+			&i.Address,
+			&i.Mirrored,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -285,11 +314,12 @@ func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementPara
 }
 
 const savePushToken = `-- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token, accepts)
-VALUES ($1, $2, $3, $4)
+INSERT INTO push_tokens (device_id, provider, token, accepts, address)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
     accepts = excluded.accepts,
+    address = excluded.address,
     updated_at = now()
 `
 
@@ -298,6 +328,7 @@ type SavePushTokenParams struct {
 	Provider string
 	Token    string
 	Accepts  string
+	Address  string
 }
 
 func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) error {
@@ -306,6 +337,7 @@ func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) er
 		arg.Provider,
 		arg.Token,
 		arg.Accepts,
+		arg.Address,
 	)
 	return err
 }

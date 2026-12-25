@@ -1,8 +1,12 @@
 package push
 
-import "github.com/xicko/tsynapse/server/internal/core"
+import (
+	"context"
 
-func (s *Service) Ways() []core.PushWay {
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+func (s *Service) Ways(ctx context.Context) []core.PushWay {
 	settings := s.dependencies.Config
 	var ways []core.PushWay
 	if settings.FCMCredentialsFile != "" {
@@ -10,6 +14,13 @@ func (s *Service) Ways() []core.PushWay {
 	}
 	if settings.NtfyURL != "" && settings.NtfyTopic != "" {
 		ways = append(ways, s.outcomes.of(providerNtfy).asWay("ntfy"))
+	}
+	connected, err := s.barks(ctx, "")
+	if err != nil {
+		s.dependencies.Logger.WarnContext(ctx, "the state of the hub leaves out Bark", "error", err)
+	}
+	if len(connected) > 0 {
+		ways = append(ways, s.outcomes.of(providerBark).asWay("Bark"))
 	}
 	return ways
 }

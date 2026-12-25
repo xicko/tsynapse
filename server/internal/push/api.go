@@ -62,6 +62,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := discreetAPI{Group: huma.NewGroup(parent)}
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
+	s.registerBark(api)
 	huma.Register(api, core.Operation("read-messages", http.MethodPost, "/devices/{deviceId}/read-messages", tag, "Say which push messages were opened or removed on the calling device, so that they leave the others", http.StatusNoContent), s.read)
 	huma.Register(api, core.Operation("list-withdrawn-messages", http.MethodGet, "/withdrawn-messages", tag, "List which messages were read, answered or deleted in the last 7 days, so that a computer takes them away, newest first", http.StatusOK), s.listWithdrawn)
 	huma.Register(api, core.Operation("list-announcements", http.MethodGet, "/announcements", tag, "List the push messages that no other list has, such as device alerts and problems, so that a computer can show them, as long as they are useful, newest first", http.StatusOK), s.listAnnouncements)
@@ -121,7 +122,13 @@ func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Emp
 
 func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.Empty, error) {
 	if !s.configured() {
-		return nil, huma.Error503ServiceUnavailable("push messages are not set up on this hub")
+		connected, err := s.barks(ctx, "")
+		if err != nil {
+			return nil, err
+		}
+		if len(connected) == 0 {
+			return nil, huma.Error503ServiceUnavailable("push messages are not set up on this hub")
+		}
 	}
 	err := s.Send(ctx, core.Message{
 		Title:      input.Body.Title,

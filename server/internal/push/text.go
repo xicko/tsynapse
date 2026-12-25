@@ -14,10 +14,14 @@ const (
 )
 
 func shortened(text string, limit int) string {
+	return shortenedBy(encodedSize, text, limit)
+}
+
+func shortenedBy(sizeOf func(character rune) int, text string, limit int) string {
 	text = strings.ToValidUTF8(text, "")
 	size, end := 0, 0
 	for index, character := range text {
-		size += encodedSize(character)
+		size += sizeOf(character)
 		if size > limit {
 			return text[:end] + ellipsis
 		}

@@ -22,7 +22,7 @@ type Notifications interface {
 }
 
 type Push interface {
-	Ways() []core.PushWay
+	Ways(ctx context.Context) []core.PushWay
 }
 
 type Backups interface {
@@ -58,7 +58,7 @@ func New(dependencies core.Dependencies, sources Sources) *Service {
 func (s *Service) Run(context.Context) error { return nil }
 
 func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[HubStatus], error) {
-	current := HubStatus{Version: version.Current(), StartedAt: s.startedAt, Push: s.push()}
+	current := HubStatus{Version: version.Current(), StartedAt: s.startedAt, Push: s.push(ctx)}
 	if measured, err := s.measure(s.dependencies.Config.FilesDir); err == nil {
 		current.Disk = &HubDisk{FreeBytes: measured.Free, TotalBytes: measured.Total}
 	}
@@ -107,9 +107,9 @@ func (s *Service) database(ctx context.Context) (HubDatabase, []HubStorage, erro
 	}, storage, nil
 }
 
-func (s *Service) push() []PushWay {
+func (s *Service) push(ctx context.Context) []PushWay {
 	ways := []PushWay{}
-	for _, way := range s.sources.Push.Ways() {
+	for _, way := range s.sources.Push.Ways(ctx) {
 		ways = append(ways, PushWay{Name: way.Name, State: string(way.State), WorkedAt: known(way.WorkedAt)})
 	}
 	return ways

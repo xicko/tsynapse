@@ -1071,6 +1071,26 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/bark': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read whether the calling device gets its messages through Bark */
+    readonly get: operations['get-bark'];
+    /** Send the messages for the calling device through Bark */
+    readonly put: operations['put-bark'];
+    readonly post?: never;
+    /** Send nothing more to the calling device through Bark */
+    readonly delete: operations['delete-bark'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Choose what the calling device gets through Bark */
+    readonly patch: operations['update-bark'];
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/battery': {
     readonly parameters: {
       readonly query?: never;
@@ -3355,6 +3375,19 @@ export interface components {
       /** @description An IANA time zone, UTC until somebody chose an hour */
       readonly timeZone: string;
     };
+    readonly Bark: {
+      /** @description Whether the device also gets copies of the notifications of other devices */
+      readonly mirrored: boolean;
+      /** @description The host of the Bark server. The address itself is a secret and is never given back */
+      readonly server?: string;
+      /**
+       * @description off: no address is stored. new: nothing was sent since the hub started. forgotten: the Bark server no longer knows this device, so a new address is needed
+       * @enum {string}
+       */
+      readonly state: 'off' | 'new' | 'works' | 'fails' | 'forgotten';
+      /** Format: date-time */
+      readonly workedAt?: string;
+    };
     readonly Battery: {
       /** @description True while the device has power from outside, also when it is full or held at a limit */
       readonly charging: boolean;
@@ -4651,20 +4684,8 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
-    readonly PhoneUse: {
-      /** @description The computer on which the session runs */
-      readonly nodeId: string;
-      /** Format: uuid */
-      readonly sessionId: string;
-      /** Format: date-time */
-      readonly since: string;
-      /** @description The title of the session */
-      readonly title: string;
-      /**
-       * Format: date-time
-       * @description When the agent did the last thing on the phone
-       */
-      readonly usedAt: string;
+    readonly PatchBarkInputBody: {
+      readonly mirrored: boolean;
     };
     readonly Place: {
       /** @description Its address on that network */
@@ -4817,6 +4838,10 @@ export interface components {
        * @description Since the start of the hub
        */
       readonly workedAt?: string;
+    };
+    readonly PutBarkInputBody: {
+      /** @description As Bark shows it, also with the text of its example behind the key */
+      readonly address: string;
     };
     readonly ReadMessage: {
       /** @description Which message it was. One that is older than the newest with this key takes nothing back. Empty when the device names what it read, like note:<id>, as a computer does: a message that shows several such items leaves with the last of them */
@@ -5459,6 +5484,7 @@ export type BackupCopies = components['schemas']['BackupCopies'];
 export type BackupKeeper = components['schemas']['BackupKeeper'];
 export type BackupProblem = components['schemas']['BackupProblem'];
 export type BackupState = components['schemas']['BackupState'];
+export type Bark = components['schemas']['Bark'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
@@ -5561,7 +5587,7 @@ export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
-export type PhoneUse = components['schemas']['PhoneUse'];
+export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
@@ -5574,6 +5600,7 @@ export type ProgramList = components['schemas']['ProgramList'];
 export type Proof = components['schemas']['Proof'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type PushWay = components['schemas']['PushWay'];
+export type PutBarkInputBody = components['schemas']['PutBarkInputBody'];
 export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
 export type ReleasedApp = components['schemas']['ReleasedApp'];
@@ -7905,6 +7932,136 @@ export interface operations {
       };
     };
   };
+  readonly 'get-bark': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Bark'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'put-bark': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['PutBarkInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Bark'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-bark': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-bark': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['PatchBarkInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Bark'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'report-battery': {
     readonly parameters: {
       readonly query?: never;
@@ -8208,7 +8365,9 @@ export interface operations {
   };
   readonly 'test-push': {
     readonly parameters: {
-      readonly query?: never;
+      readonly query?: {
+        readonly provider?: 'fcm' | 'bark';
+      };
       readonly header?: never;
       readonly path: {
         readonly deviceId: string;

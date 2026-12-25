@@ -10,6 +10,10 @@ type target struct {
 	deviceID string
 }
 
+func phone(deviceID string) target {
+	return target{provider: providerFCM, deviceID: deviceID}
+}
+
 type lane struct {
 	line
 	alarm chan struct{}

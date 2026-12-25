@@ -16,7 +16,7 @@ const (
 type sentMessage struct {
 	id        string
 	at        time.Time
-	devices   map[string]struct{}
+	holders   map[target]struct{}
 	needless  map[string]struct{}
 	items     []string
 	isRequest bool
@@ -128,21 +128,21 @@ func (l *ledger) read(deviceID, key, id string) (isNewest bool) {
 	if found.id != id {
 		return false
 	}
-	delete(found.devices, deviceID)
+	delete(found.holders, phone(deviceID))
 	return true
 }
 
-func (l *ledger) begin(deviceID, key string) bool {
+func (l *ledger) begin(to target, key string) bool {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	if _, isWithdrawn := l.withdrawn[key]; isWithdrawn {
 		return false
 	}
 	started := l.entry(key)
-	if _, isNeedless := started.needless[deviceID]; isNeedless {
+	if _, isNeedless := started.needless[to.deviceID]; isNeedless {
 		return false
 	}
-	started.devices[deviceID] = struct{}{}
+	started.holders[to] = struct{}{}
 	return true
 }
 
@@ -154,8 +154,8 @@ func (l *ledger) spare(deviceID, key string) (mayHaveIt bool) {
 		return l.now().Sub(l.startedAt) < rememberSentFor
 	}
 	found.needless[deviceID] = struct{}{}
-	_, mayHaveIt = found.devices[deviceID]
-	delete(found.devices, deviceID)
+	_, mayHaveIt = found.holders[phone(deviceID)]
+	delete(found.holders, phone(deviceID))
 	return mayHaveIt
 }
 
@@ -168,17 +168,10 @@ func (l *ledger) withdraw(keys []string) {
 	}
 }
 
-func (l *ledger) isWithdrawn(key string) bool {
+func (l *ledger) holdersOf(keys []string) (holders map[target][]string, unknown []string) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	_, isWithdrawn := l.withdrawn[key]
-	return isWithdrawn
-}
-
-func (l *ledger) holdersOf(keys []string) (holders map[string][]string, unknown []string) {
-	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	holders = map[string][]string{}
+	holders = map[target][]string{}
 	for _, key := range keys {
 		if _, isWithdrawn := l.withdrawn[key]; !isWithdrawn {
 			continue
@@ -190,10 +183,10 @@ func (l *ledger) holdersOf(keys []string) (holders map[string][]string, unknown 
 			}
 			continue
 		}
-		for deviceID := range found.devices {
-			holders[deviceID] = append(holders[deviceID], key)
+		for holder := range found.holders {
+			holders[holder] = append(holders[holder], key)
 		}
-		clear(found.devices)
+		clear(found.holders)
 	}
 	return holders, unknown
 }
@@ -222,7 +215,7 @@ func (l *ledger) takenFrom(deviceID string) []string {
 func (l *ledger) entry(key string) *sentMessage {
 	found, known := l.sent[key]
 	if !known {
-		found = &sentMessage{devices: map[string]struct{}{}, needless: map[string]struct{}{}}
+		found = &sentMessage{holders: map[target]struct{}{}, needless: map[string]struct{}{}}
 		l.sent[key] = found
 	}
 	found.at = l.now()

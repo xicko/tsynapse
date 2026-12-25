@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -74,5 +75,5 @@ func (s *Service) goOn(ctx context.Context, courier *courier) {
 }
 
 func (c *courier) serves(provider string) bool {
-	return (provider == providerFCM && c.fcm != nil) || (provider == providerNtfy && c.ntfy != nil)
+	return slices.Contains(c.providers(), provider) || (provider == providerNtfy && c.ntfy != nil)
 }

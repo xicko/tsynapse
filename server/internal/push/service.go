@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
+	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
 const (
@@ -48,6 +50,8 @@ type Service struct {
 	outcomes     *outcomes
 	desks        desks
 	fcm          atomic.Pointer[fcmSender]
+	bark         atomic.Pointer[barkSender]
+	isRefused    func(netip.Addr) bool
 	keysProblem  error
 	withdrawing  sync.Mutex
 	mutex        sync.Mutex
@@ -72,14 +76,12 @@ func New(dependencies core.Dependencies) *Service {
 		arrived:      make(chan struct{}, 1),
 		ledger:       newLedger(dependencies.Now),
 		outcomes:     &outcomes{},
+		isRefused:    webaddress.IsRefused,
 		keysProblem:  err,
 	}
 }
 
 func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
-	if !s.configured() && !outgoing.OnlyPushed {
-		return nil
-	}
 	id, err := uuid.NewV7()
 	if err != nil {
 		return fmt.Errorf("name a push message: %w", err)
@@ -101,9 +103,6 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	}
 	if outgoing.OnlyPushed || (outgoing.OnComputers && !outgoing.GivesWay) {
 		s.announce(ctx, id, outgoing)
-	}
-	if !s.configured() {
-		return nil
 	}
 
 	s.mutex.Lock()
@@ -132,9 +131,6 @@ func (s *Service) Run(ctx context.Context) error {
 	courier, err := s.newCourier(work, ctx.Done())
 	if err != nil {
 		return err
-	}
-	if !s.configured() {
-		return nil
 	}
 	accepting, refuse := context.WithCancel(work)
 	defer refuse()
@@ -235,8 +231,11 @@ func (s *Service) configured() bool {
 func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*courier, error) {
 	settings := s.dependencies.Config
 	client := newClient(s.pace.timeout)
+	links := newPages(s.dependencies.Tailnet, settings.Listen)
 	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
 	made.outcomes = s.outcomes
+	made.bark = openBark(s.isRefused, s.pace.timeout, links)
+	s.bark.Store(made.bark)
 	if settings.FCMCredentialsFile != "" {
 		sender, err := openFCM(work, client, s.fcmAddress, settings.FCMCredentialsFile)
 		if err != nil {
@@ -246,7 +245,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 		s.fcm.Store(sender)
 	}
 	if settings.NtfyURL != "" || settings.NtfyTopic != "" {
-		sender, err := openNtfy(client, settings.NtfyURL, settings.NtfyTopic, settings.NtfyToken, newPages(s.dependencies.Tailnet, settings.Listen))
+		sender, err := openNtfy(client, settings.NtfyURL, settings.NtfyTopic, settings.NtfyToken, links)
 		if err != nil {
 			return nil, err
 		}

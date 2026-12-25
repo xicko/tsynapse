@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"log/slog"
+	"net/netip"
 	"slices"
 	"testing"
 	"time"
@@ -30,6 +31,7 @@ type harness struct {
 	*Service
 	fcm      *fakeFCM
 	ntfy     *fakeNtfy
+	bark     *fakeBark
 	logs     *logBuffer
 	cancel   context.CancelFunc
 	finished chan error
@@ -37,13 +39,14 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	made := &harness{fcm: newFakeFCM(t), ntfy: newFakeNtfy(t), logs: &logBuffer{}}
+	made := &harness{fcm: newFakeFCM(t), ntfy: newFakeNtfy(t), bark: newFakeBark(t), logs: &logBuffer{}}
 	fixture := coretest.New(databasetest.New(t))
 	fixture.Dependencies.Logger = slog.New(slog.NewJSONHandler(made.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	fixture.Dependencies.Config = config.Hub{FCMCredentialsFile: made.fcm.credentials(t, nil)}
 	made.Service = New(fixture.Dependencies)
 	made.fcmAddress = made.fcm.server.URL
 	made.pace = quickPace
+	made.isRefused = func(netip.Addr) bool { return false }
 	return made
 }
 

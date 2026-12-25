@@ -31,7 +31,7 @@ func (k fakeSources) LinkedComputers(context.Context) ([]core.LinkedComputer, er
 func (k fakeSources) LastReports(context.Context) (map[string]time.Time, error) {
 	return k.reports, nil
 }
-func (k fakeSources) Ways() []core.PushWay                          { return k.ways }
+func (k fakeSources) Ways(context.Context) []core.PushWay           { return k.ways }
 func (k fakeSources) LastBackup(context.Context) (time.Time, error) { return k.backup, nil }
 func (k fakeSources) StoredBytes(context.Context) (int64, error)    { return k.backupBytes, k.failure }
 

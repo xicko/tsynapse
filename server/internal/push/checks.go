@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
 const (
@@ -53,7 +55,40 @@ func (s *Service) lookAtDelivery(ctx context.Context) ([]core.Finding, error) {
 		}
 		findings = append(findings, finding)
 	}
-	return findings, nil
+	connected, err := s.barks(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	return append(findings, s.lookAtBark(ctx, connected)...), nil
+}
+
+func (s *Service) lookAtBark(ctx context.Context, connected []store.ListPushTokensRow) []core.Finding {
+	if len(connected) == 0 {
+		return nil
+	}
+	way := aboutWay(providerBark, "Bark", s.outcomes.of(providerBark), s.dependencies.Now())
+	way.Action = "Look whether the Bark server runs, and whether the hub reaches it."
+	if s.outcomes.of(providerBark).refused {
+		way.Detail = "The Bark server refuses the hub."
+		way.Action = "Look whether the Bark server asks for a password. The hub cannot give one."
+	}
+	findings := []core.Finding{way}
+	for _, row := range connected {
+		name := core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.DeviceID, DeviceName: "The iPhone"})
+		known := s.outcomes.of(barkOn(row.DeviceID))
+		finding := core.Finding{Subject: barkOn(row.DeviceID), DeviceID: row.DeviceID, Sure: true, Over: name + " gets push messages again."}
+		if known.at.IsZero() {
+			finding.Keeps = 1
+		}
+		if known.unknown {
+			finding.Level, finding.Keeps = 1, 1
+			finding.Title = name + " gets no push messages"
+			finding.Detail = "The Bark server does not know it any more, for example because Bark was installed again."
+			finding.Action = "Copy the address in Bark again, and paste it in the settings of tsynapse on that device."
+		}
+		findings = append(findings, finding)
+	}
+	return findings
 }
 
 func (s *Service) trySignIn(ctx context.Context) {

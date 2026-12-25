@@ -15,6 +15,7 @@ type outcome struct {
 	failures     int
 	refused      bool
 	atSignIn     bool
+	unknown      bool
 }
 
 type outcomes struct {
@@ -53,6 +54,23 @@ func (o *outcomes) note(provider string, err error, now time.Time) {
 	o.ways[provider] = known
 }
 
+func (o *outcomes) noteBark(deviceID string, err error, now time.Time) {
+	way := barkOn(deviceID)
+	o.note(way, err, now)
+	if !isUnknownToBark(err) {
+		return
+	}
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	o.ways[way] = outcome{at: now, unknown: true}
+}
+
+func (o *outcomes) forget(way string) {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	delete(o.ways, way)
+}
+
 type meaning int
 
 const (
@@ -71,7 +89,7 @@ func saidAboutTheWay(err error) (failure, meaning) {
 		return failure{}, saysNothing
 	}
 	switch {
-	case failed.code == fcmUnregistered:
+	case failed.code == fcmUnregistered, failed.code == barkUnknown:
 		return *failed, saysItWorks
 	case failed.code == fcmOtherProject:
 		return *failed, saysNothing

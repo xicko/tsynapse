@@ -3,6 +3,7 @@ package push
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -17,15 +18,27 @@ const (
 	trialKey      = "test"
 	trialFor      = 5 * time.Minute
 	trialPatience = 20 * time.Second
+	isStarting    = "The hub is just starting. Try again in a moment."
 )
 
 type PushTestInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
+	Provider string `query:"provider" enum:"fcm,bark" default:"fcm"`
 }
 
 func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, error) {
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
+	}
+	now := s.dependencies.Now()
+	outgoing, err := newTrial(now)
+	if err != nil {
+		return nil, err
+	}
+	limited, cancel := context.WithTimeout(ctx, trialPatience)
+	defer cancel()
+	if input.Provider == providerBark {
+		return nil, s.testBark(limited, input.DeviceID, outgoing)
 	}
 	switch {
 	case s.keysProblem != nil:
@@ -35,27 +48,27 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	}
 	sender := s.fcm.Load()
 	if sender == nil {
-		return nil, huma.Error503ServiceUnavailable("The hub is just starting. Try again in a moment.")
+		return nil, huma.Error503ServiceUnavailable(isStarting)
 	}
+	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, shelf: newShelf()}
+	err = direct.sendToDevice(limited, input.DeviceID, outgoing)
+	s.outcomes.note(providerFCM, err, now)
+	return nil, whyNotSent(err)
+}
+
+func newTrial(now time.Time) (message, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
-		return nil, err
+		return message{}, fmt.Errorf("name a test message: %w", err)
 	}
-	now := s.dependencies.Now()
-	outgoing := message{id: id.String(), Message: core.Message{
+	return message{id: id.String(), Message: core.Message{
 		Title:     "Test message",
 		Body:      "Messages of the hub reach this device.",
 		Category:  trialCategory,
 		Key:       trialKey,
 		Urgent:    true,
 		ExpiresAt: now.Add(trialFor),
-	}}
-	limited, cancel := context.WithTimeout(ctx, trialPatience)
-	defer cancel()
-	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, shelf: newShelf()}
-	err = direct.sendToDevice(limited, input.DeviceID, outgoing)
-	s.outcomes.note(providerFCM, err, now)
-	return nil, whyNotSent(err)
+	}}, nil
 }
 
 func whyNotSent(err error) error {

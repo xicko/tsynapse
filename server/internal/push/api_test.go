@@ -2,6 +2,7 @@ package push
 
 import (
 	"net/http"
+	"strconv"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -17,18 +18,21 @@ func TestNothingIsSentWithoutAProvider(t *testing.T) {
 
 	response := api.Post("/broadcasts", map[string]any{"title": "Hello", "body": "World"})
 	coretest.WantStatus(t, response.Code, http.StatusServiceUnavailable)
-	for range queueSize + 1 {
+	running.start(t)
+	for number := range queueSize + 1 {
 		running.push(t, core.Message{Title: "Hello"})
+		eventually(t, "message "+strconv.Itoa(number), func() bool { return !running.isWaiting() })
 	}
-	if _, waits := running.next(); waits {
-		t.Fatal("a message waits for nobody")
-	}
-	if err := running.Run(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	running.finish(t)
 	if logged := running.logs.String(); logged != "" {
 		t.Fatalf("logged %s", logged)
 	}
+}
+
+func (h *harness) isWaiting() bool {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	return len(h.waiting.first) > 0
 }
 
 func TestBroadcastReachesEveryDeviceAndNtfy(t *testing.T) {

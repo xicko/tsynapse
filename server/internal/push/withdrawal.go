@@ -27,6 +27,8 @@ const (
 	withdrawnSeparator  = " "
 )
 
+var mirroredKeys = []string{"notification:", "chat:", "catch-up:"}
+
 type withdrawals struct {
 	ledger   *ledger
 	settle   time.Duration
@@ -93,7 +95,7 @@ func (s *Service) WithdrawItems(items ...string) {
 func (s *Service) takeBack(keys, items []string) {
 	keys = usable(keys)
 	s.withdrawOnComputers(usable(slices.Concat(keys, items, s.ledger.itemsOf(keys))))
-	if len(keys) == 0 || !s.configured() {
+	if len(keys) == 0 {
 		return
 	}
 	s.mutex.Lock()
@@ -126,18 +128,37 @@ func (s *Service) takeWithdrawn() []string {
 
 func (c *courier) withdraw(ctx context.Context, keys []string) {
 	holders, unknown := c.withdrawals.ledger.holdersOf(keys)
-	if len(unknown) > 0 && c.fcm != nil {
-		registered, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM})
+	if len(unknown) > 0 {
+		registered, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: c.providers()})
 		if err != nil {
 			c.logger.Warn("some push messages stay on the phones after they were answered", "count", len(unknown), "error", err)
 		}
 		for _, row := range registered {
-			if row.Accepts == acceptsData {
-				holders[row.DeviceID] = append(holders[row.DeviceID], unknown...)
-			}
+			holder := target{provider: row.Provider, deviceID: row.DeviceID}
+			holders[holder] = append(holders[holder], mayBeOn(row, unknown)...)
 		}
 	}
-	for deviceID, held := range holders {
-		c.withdrawals.from(deviceID, held)
+	for holder, held := range holders {
+		switch holder.provider {
+		case providerFCM:
+			c.withdrawals.from(holder.deviceID, held)
+		case providerBark:
+			c.takeOffBark(holder, held)
+		}
 	}
+}
+
+func mayBeOn(row store.ListPushTokensRow, keys []string) []string {
+	switch {
+	case row.Provider == providerBark && !row.Mirrored:
+		return slices.DeleteFunc(slices.Clone(keys), isMirrored)
+	case row.Provider == providerBark, row.Accepts == acceptsData:
+		return keys
+	default:
+		return nil
+	}
+}
+
+func isMirrored(key string) bool {
+	return slices.ContainsFunc(mirroredKeys, func(start string) bool { return strings.HasPrefix(key, start) })
 }

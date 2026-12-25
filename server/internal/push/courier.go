@@ -26,6 +26,7 @@ var (
 type courier struct {
 	fcm      *fcmSender
 	ntfy     *ntfySender
+	bark     *barkSender
 	queries  *store.Queries
 	logger   *slog.Logger
 	now      func() time.Time
@@ -49,7 +50,7 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
 	toPhone := func(deviceID string, outgoing message) {
-		made.enqueue(target{provider: providerFCM, deviceID: deviceID}, outgoing)
+		made.enqueue(phone(deviceID), outgoing)
 	}
 	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, toPhone)
 	made.nudges = newNudges(pace.nudges, now, toPhone)
@@ -57,21 +58,28 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 }
 
 func (c *courier) dispatch(ctx context.Context, outgoing message) error {
-	var registered []store.ListPushTokensRow
-	if c.fcm != nil {
-		var err error
-		wanted := store.ListPushTokensParams{Provider: providerFCM, ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...)}
-		if registered, err = c.listTokens(ctx, wanted); err != nil {
-			return err
-		}
+	wanted := store.ListPushTokensParams{Providers: c.providers(), ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...)}
+	registered, err := c.listTokens(ctx, wanted)
+	if err != nil {
+		return err
 	}
 	if c.ntfy != nil && (!outgoing.GivesWay || c.mirrored.AllowN(c.now(), 1)) {
 		c.enqueue(target{provider: providerNtfy}, outgoing)
 	}
 	for _, row := range registered {
-		c.enqueue(target{provider: providerFCM, deviceID: row.DeviceID}, outgoing.on(row.DeviceID))
+		if row.Provider == providerBark && outgoing.GivesWay && !row.Mirrored {
+			continue
+		}
+		c.enqueue(target{provider: row.Provider, deviceID: row.DeviceID}, outgoing.on(row.DeviceID))
 	}
 	return nil
+}
+
+func (c *courier) providers() []string {
+	if c.fcm == nil {
+		return []string{providerBark}
+	}
+	return []string{providerFCM, providerBark}
 }
 
 func (c *courier) enqueue(key target, outgoing message) {
@@ -123,7 +131,7 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 }
 
 func (c *courier) mayBegin(key target, next message) bool {
-	return !next.isShown() || c.withdrawals.ledger.begin(key.deviceID, next.Key)
+	return !next.isShown() || c.withdrawals.ledger.begin(key, next.Key)
 }
 
 func (c *courier) leave(key target, outgoing message, err error) {
@@ -167,14 +175,18 @@ func (c *courier) pause(ctx context.Context, delay time.Duration, alarm <-chan s
 }
 
 func (c *courier) send(ctx context.Context, key target, outgoing message) error {
-	if key.provider == providerNtfy {
+	switch key.provider {
+	case providerNtfy:
 		return c.ntfy.send(ctx, outgoing)
+	case providerBark:
+		return c.sendToBark(ctx, key.deviceID, outgoing)
+	default:
+		return c.sendToDevice(ctx, key.deviceID, outgoing)
 	}
-	return c.sendToDevice(ctx, key.deviceID, outgoing)
 }
 
 func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing message) error {
-	current, err := c.listTokens(ctx, store.ListPushTokensParams{Provider: providerFCM, OnlyDeviceID: deviceID})
+	current, err := c.listTokens(ctx, store.ListPushTokensParams{Providers: []string{providerFCM}, OnlyDeviceID: deviceID})
 	if err != nil {
 		return &failure{provider: providerStore, cause: err}
 	}
