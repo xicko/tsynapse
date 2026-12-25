@@ -138,7 +138,7 @@ The folders for agents are opened anew for each list and start, so a disk that i
 
 1. It asks `GET /programs` for the signed list, checks the signature with the key in `node.env`, and picks the program for this system by the same rule as `install.sh`. `release.ProgramFor` has that rule, and a test runs `install.sh` against it for every system.
 2. It downloads to `tsyn.part-…`, goes on where a broken connection stopped, checks the SHA-256 and names the file `tsyn.next`. It needs the size of the file and 64 MiB free.
-3. It waits until nothing runs. `Node.Rest` asks every capability what it holds: an open terminal, an agent with an open session, a file or a copy on its way.
+3. It waits until nothing runs. `Node.Rest` asks every capability what it holds: an open terminal that [ends with the node](#a-shell-that-outlives-its-node), an agent with an open session, a file or a copy on its way.
 4. It closes its link and starts `tsyn.next node --settings … --trial` as its child. The service manager notices nothing. When the child was linked for a minute, the parent makes `tsyn` to `tsyn.previous` and `tsyn.next` to `tsyn`. Then both end, and the service manager starts the new program.
 5. If the child ends, hangs or does not link, the parent stops it after three starts or 5 minutes and goes on as before. Time in which the parent itself cannot reach the hub does not count. It tries again after an hour, three times for each release.
 
@@ -413,7 +413,7 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 | 1000       | the shell exited                                              | nothing                              |
 | 1008       | a text frame was not valid                                    | fixes the frame                      |
 | 4001       | the terminal is open on another socket                        | waits for the person to take it back |
-| 4004       | the terminal is gone: closed, left alone, or its node stopped | opens a new one                      |
+| 4004       | the terminal is gone: closed, left alone, or ended with its node | opens a new one                   |
 | any other  | the connection failed, also 1012 when the hub starts again    | connects again                       |
 
 ### A terminal lives on its computer
@@ -430,10 +430,34 @@ A terminal ends when:
 
 - somebody closes it. For a computer that is away this happens with its next link.
 - its shell ends. The exit code waits up to an hour for somebody to see it.
-- the node stops, or terminals are turned off on the computer or [taken back in the app](security.md#trust-from-the-app).
+- the node stops, unless the shell [runs in tmux](#a-shell-that-outlives-its-node).
+- terminals are turned off on the computer or [taken back in the app](security.md#trust-from-the-app).
 - nobody looked at it for an hour while the shell waits at its prompt, or for 24 hours while a program runs. A job in the background counts as a program. The node measures this with the clock on the wall, so the time in which a laptop sleeps counts. The hub gives up a terminal whose computer is away for 24 hours.
 
 **Older versions.** A node that does not know `keepAs` answers without `kept`. Its terminals end with the link and with the hub, and the hub closes them after 24 hours without a socket. A node that keeps terminals behaves like an older one when the hub does not send `keepAs`. If a hub goes back to a version that does not know `terminal.sync`, the node ends what it kept, because nobody could reach it any more.
+
+### A shell that outlives its node
+
+Where `tmux` 3.3 or newer is installed, a new shell runs in a `tmux` that belongs to tsynapse. It then goes on through a restart, an update and a crash of the node, with the same process id. The node decides this when the terminal opens. On Windows, without `tmux`, with an older one, with one whose version cannot be read, or when it does not start, the shell runs as before and ends with the node. So does one that is opened with `withoutTmux`, which is the switch **Go on when the node restarts** in the options of a terminal.
+
+- **A server of its own.** `node/tmux/keeper.go` starts it with the socket `terminals/tmux` in the settings folder and without a configuration. The owner's `tmux`, its settings and its list of sessions are not touched, and our sessions are not in that list. Each terminal is one session with one window, named by the id of the terminal. The server ends with its last session.
+- **It looks like no `tmux` at all.** The node uses the control mode (`tmux -C`). `tmux` then draws nothing and sends the bytes of the program as they are, so the app shows them as before: colours, links, mouse, titles and the text to scroll back to. There is no status line, and no key is taken. A slow reader still holds the program back.
+- **The shell gets the environment of a normal terminal.** `tmux` starts `tsyn terminal-shell`, which becomes the shell and gives it exactly those variables, so `TMUX` is not among them.
+- **One answer to a question.** A program can ask a terminal for its cursor, its name or its colours. `tmux` answers some of these, and the app would answer again. `questions.go` takes those questions out of the output. Which ones depends on the version of `tmux`. For the colours, `POST /terminals` carries `foreground` and `background`.
+- **After a restart** the node lists its sessions before it offers `terminal`, and takes them up. The output from before is gone with the memory of the node, so `restore.go` draws it again from the copy in `tmux`: up to 3,000 lines, the screen, the cursor and the modes. The place in the output is chosen so that the hub starts its replay again and the app answers no old question. Then `terminal.sync` compares the ids as after every new link.
+- **A shell that ended while no node ran** still tells its exit code, and what it left in the background is ended then.
+- **Without any node** the server ends each shell 24 hours after the last node was there. The node moves that time on every hour. It does so with a call of its own, because `tmux` forgets a delayed command together with the client that gave it.
+
+What differs from a shell without `tmux`:
+
+- After a restart of the node, text and colours are what `tmux` keeps of them. Links lose their address, pictures are gone, and a line that was wrapped is wrapped again. Without a restart nothing differs.
+- `tmux` drops the output that still waits for a slow reader when the shell itself ends. The node then compares the last 3,000 lines with what it got and adds the lines that are missing (`ending.go`). Older lines that did not arrive are gone.
+- On Linux, `tmux` does not read what is still in the terminal when the shell ends, so up to 64 KB can be missing after a command such as `cat large; exit`. A shell without `tmux` shows everything.
+- `tmux` on Debian and Ubuntu can miss that a shell ended, because its helper for the login records throws the signal away. The node looks every 2 seconds whether the shell still runs, and lets `tmux` start an empty command when it ended. `tmux` then collects both (`watch` in `guard.go`).
+- A program that asks which terminal this is hears `tmux`.
+- The colours are those of the app at the time the terminal opened. A later change of the theme is not told to the program. An app or a hub that does not send them leaves `tmux` 3.4 and newer to say that the background is black.
+- A shell whose variables are larger than 370 KiB together runs without `tmux`.
+- Not tested: macOS asks for access to folders such as Documents in the name of the program that is responsible for a process. While the node that started the shell runs, that should be the node. After a restart it may be `tmux`, and macOS may then ask once more.
 
 ### The tmux sessions of a computer
 
