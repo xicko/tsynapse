@@ -1,13 +1,13 @@
+import type { Api } from '@tsynapse/api';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { showToast } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { tsynapseNative, type SharedContent, type ShareTarget } from 'tsynapse-native';
 
-import { addToDraft } from '@/drafts/use-draft';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
 import { usualKeepSeconds } from '@/features/files/keep-for';
 import { rememberTarget } from '@/features/files/last-target';
-import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { sendFiles } from '@/features/files/send-files';
 import type { TransferEngine } from '@/features/files/transfers/engine';
 import { useTransferEngine } from '@/features/files/transfers/use-transfers';
@@ -16,7 +16,10 @@ import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
 import { openPage } from '@/navigation/places';
 
+import { hasAgents } from './has-agents';
 import { DirectTargets, recipientOf } from './direct-targets';
+import { giveToDevices, type Given } from './given';
+import { openShareSheet } from './share-sheet';
 
 function tellLeftOut(count: number) {
   showToast({
@@ -34,35 +37,51 @@ async function takeAll(share: ShareTarget): Promise<readonly SharedContent[]> {
   return shared ? [shared, ...(await takeAll(share))] : [];
 }
 
+function givenIn(shared: readonly SharedContent[]): Given {
+  const free = shared.filter(({ target }) => !target);
+  const textOf = (contents: readonly SharedContent[]) =>
+    contents.flatMap(({ text }) => text ?? []).join('\n');
+  return {
+    files: free.flatMap(({ files }) => files),
+    text: textOf(free.filter(({ files }) => files.length === 0)),
+    caption: textOf(free.filter(({ files }) => files.length > 0)),
+  };
+}
+
 type Receiver = {
   readonly share: ShareTarget;
+  readonly api: Api;
   readonly hubUrl: string;
   readonly engine: TransferEngine;
+  readonly queryClient: QueryClient;
 };
 
-async function receive({ share, hubUrl, engine }: Receiver) {
+async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const shared = await takeAll(share);
   const aimed = shared.flatMap(({ files, target }) => (target ? [{ files, target }] : []));
-  const files = shared.filter(({ target }) => !target).flatMap((content) => content.files);
-  const texts = shared.flatMap(({ text }) => text ?? []);
+  const given = givenIn(shared);
   const leftOut = shared.reduce((sum, content) => sum + content.leftOut, 0);
   if (leftOut > 0) tellLeftOut(leftOut);
-  for (const text of texts) addToDraft(hubUrl, 'note', text);
   for (const { files: sent, target } of aimed) {
     const recipient = recipientOf(target);
     rememberTarget(hubUrl, recipient);
     void sendFiles(engine, sent.map(chosenFrom), { keepSeconds: usualKeepSeconds, recipient });
   }
-  const hasFiles = shared.some((content) => content.files.length > 0);
-  if (!hasFiles && texts.length === 0) return;
+  const hasGiven = given.files.length > 0 || given.text !== '';
+  const isSending = aimed.some((content) => content.files.length > 0);
+  if (!hasGiven && !isSending) return;
+  const mayGoToAgents = hasGiven && (await hasAgents({ api, hubUrl, queryClient }));
   await closeSheets();
-  openPage(hasFiles ? '/storage' : '/message');
-  if (files.length > 0) openUploadSheet(files.map(chosenFrom));
+  if (isSending) openPage('/storage');
+  if (!hasGiven) return;
+  if (mayGoToAgents) openShareSheet(given);
+  else giveToDevices(hubUrl, given);
 }
 
 export function ShareReceiver() {
-  const { hubUrl } = useHub();
+  const { api, hubUrl } = useHub();
   const engine = useTransferEngine();
+  const queryClient = useQueryClient();
   const firstScreenIsOpen = usePathname() !== '/';
   const locked = useLockStore(isLocked);
 
@@ -71,11 +90,13 @@ export function ShareReceiver() {
     if (!share || !firstScreenIsOpen || locked) return;
     let receiving = Promise.resolve();
     const next = () => {
-      receiving = receiving.then(() => receive({ share, hubUrl, engine })).catch(tellFailure);
+      receiving = receiving
+        .then(() => receive({ share, api, hubUrl, engine, queryClient }))
+        .catch(tellFailure);
     };
     next();
     return share.onShared(next);
-  }, [hubUrl, engine, firstScreenIsOpen, locked]);
+  }, [api, hubUrl, engine, queryClient, firstScreenIsOpen, locked]);
 
   return tsynapseNative.share ? <DirectTargets share={tsynapseNative.share} /> : null;
 }

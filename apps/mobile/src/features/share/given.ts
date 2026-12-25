@@ -1,0 +1,54 @@
+import type { Api } from '@tsynapse/api';
+import { tsynapseNative, type PickedDocument } from 'tsynapse-native';
+
+import { addToDraft } from '@/drafts/use-draft';
+import { contentAt } from '@/features/agents/attachments/on-device/content';
+import type { Picked } from '@/features/agents/attachments/on-device/types';
+import { attach } from '@/features/agents/attachments/uploads';
+import { startHref } from '@/features/agents/agent-routes';
+import { openSession } from '@/features/agents/open-agent';
+import { draftOf } from '@/features/agents/sessions/composer';
+import { startDraft } from '@/features/agents/start/start-draft';
+import { chosenFrom } from '@/features/files/on-device/picked-file';
+import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { openPage } from '@/navigation/places';
+
+export type Given = {
+  readonly files: readonly PickedDocument[];
+  readonly text: string;
+  readonly caption: string;
+};
+
+type Hub = { readonly api: Api; readonly hubUrl: string };
+
+function pickedFrom({ uri, name, mediaType, sizeBytes }: PickedDocument): Picked {
+  return {
+    name,
+    content: {
+      ...contentAt(uri, mediaType ?? undefined),
+      sizeBytes,
+      discard: () => void tsynapseNative.documents?.putDown(uri),
+    },
+  };
+}
+
+export function discardGiven({ files }: Given): void {
+  for (const { uri } of files) void tsynapseNative.documents?.putDown(uri);
+}
+
+export function giveToDevices(hubUrl: string, { files, text }: Given): void {
+  if (text) addToDraft(hubUrl, 'note', text);
+  openPage(files.length > 0 ? '/storage' : '/message');
+  if (files.length > 0) openUploadSheet(files.map(chosenFrom));
+}
+
+export function giveToAgent({ api, hubUrl }: Hub, given: Given, sessionId?: string): void {
+  const draft = sessionId === undefined ? startDraft() : draftOf(sessionId);
+  const text = [given.text, given.caption].filter(Boolean).join('\n');
+  if (text) addToDraft(hubUrl, draft, text);
+  if (given.files.length > 0) {
+    attach({ api, draft: `${hubUrl}/${draft}`, initial: [] }, given.files.map(pickedFrom));
+  }
+  if (sessionId === undefined) openPage(startHref());
+  else openSession(sessionId);
+}

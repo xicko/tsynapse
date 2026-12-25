@@ -573,8 +573,9 @@ An Android phone from version 10 on can be chosen like a computer. The sender up
 
 ### The share sheet of Android
 
-- **Files of any type, text and links** can be shared to tsynapse. Files open the upload sheet with the device chosen last on top, text and links are added to the note that is being written. Nothing is sent before a press. The files wait until the app is unlocked and a hub is known.
+- **Files of any type, text and links** can be shared to tsynapse. Files open the upload sheet with the device chosen last on top, text and links are added to the note that is being written. Where there are agents, a sheet asks first (`features/share/share-sheet.tsx`): the files or the notes, a new agent, or one of the 8 agents that changed last. Nothing is sent before a press. The files wait until the app is unlocked and a hub is known.
 - **Files are read where they lie.** Android gives the app a permission for each address. Where it lasts, the upload goes on after a restart. Where the other app gives it only for now, the app makes a copy, as for the file picker.
+- **For an agent it becomes a draft.** Text goes behind what is already written in the message field, or into the first prompt of a new agent, and files become attachments there. Words that another app sends together with a picture come along too, but not for the devices. When a share starts the app, it asks the hub for up to 1.5 seconds whether there are agents, and without an answer it goes the way without them, unless this device already started one.
 - **Up to 8 devices are in the top row** as sharing shortcuts, for pictures, videos, sound and documents. A press sends the files at once and opens the Files page, where the transfer can be stopped. The app renews the row when the devices change. Text is not offered there, because a note goes to every device.
 
 ### Straight to a computer

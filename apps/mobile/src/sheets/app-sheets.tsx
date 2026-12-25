@@ -29,6 +29,7 @@ import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
+import { ShareSheet } from '@/features/share/share-sheet';
 import { ShortcutsSheet } from '@/keyboard/shortcuts-sheet';
 import { TabOrderSheet } from '@/navigation/tab-order-sheet';
 import { UpdateSheet } from '@/releases/update-sheet';
@@ -60,6 +61,7 @@ export const sheets = {
   'session-name-sheet': SessionNameSheet,
   'session-room-sheet': SessionRoomSheet,
   'session-settings-sheet': SessionSettingsSheet,
+  'share-sheet': ShareSheet,
   'shortcuts-sheet': ShortcutsSheet,
   'tab-order-sheet': TabOrderSheet,
   'terminal-folder-sheet': TerminalFolderSheet,

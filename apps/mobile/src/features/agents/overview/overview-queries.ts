@@ -1,3 +1,4 @@
+import type { Api } from '@tsynapse/api';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -35,16 +36,19 @@ export function useRunningSessions() {
   });
 }
 
+export const recentSessionsOptions = (api: Api) =>
+  pagedQueryOptions({
+    queryKey: agentKeys.recentSessions,
+    fetchPage: (cursor, signal) =>
+      unwrap(
+        api.GET('/agent-sessions', { params: { query: { order: 'updated', cursor } }, signal }),
+      ),
+  });
+
 export function useRecentSessions() {
   const { api } = useHub();
   return useInfiniteQuery({
-    ...pagedQueryOptions({
-      queryKey: agentKeys.recentSessions,
-      fetchPage: (cursor, signal) =>
-        unwrap(
-          api.GET('/agent-sessions', { params: { query: { order: 'updated', cursor } }, signal }),
-        ),
-    }),
+    ...recentSessionsOptions(api),
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }

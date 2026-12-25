@@ -11,6 +11,7 @@ import { useSession } from '../sessions/session-queries';
 
 import { choicesOf } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
+import { startDraft } from './start-draft';
 import { StartForm } from './start-form';
 import { useStartOptions } from './start-queries';
 
@@ -65,7 +66,7 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
     >
       {(session) => (
         <Start
-          draftName={`agent-start/${sessionId}`}
+          draftName={startDraft(sessionId)}
           prompt={session.prompt}
           attached={attachedFrom(session.attachments ?? [])}
           settings={settingsOf(session)}
@@ -78,7 +79,7 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
 function StartNew() {
   const { hubUrl } = useHub();
   const settings = useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen;
-  return <Start draftName="agent-start" settings={settings} />;
+  return <Start draftName={startDraft()} settings={settings} />;
 }
 
 export function StartScreen() {
