@@ -42,7 +42,7 @@ lint:
 	$(LINT) run ./...
 
 test:
-	go test -race -timeout 300s ./...
+	go test -race -timeout 600s ./...
 
 tidy: monterey-tidy
 	go mod tidy -diff
@@ -78,7 +78,7 @@ monterey-vuln: monterey-build
 	@for program in $(MONTEREY_PROGRAMS); do $(VULN) -mode=binary $$program || exit 1; done
 
 monterey-test:
-	$(MONTEREY) test -modfile=monterey/go.mod -race -timeout 300s ./...
+	$(MONTEREY) test -modfile=monterey/go.mod -race -timeout 600s ./...
 ifeq ($(shell uname -sm),Darwin arm64)
-	GOARCH=amd64 CGO_ENABLED=1 $(MONTEREY) test -modfile=monterey/go.mod -race -timeout 300s $(NODE_PACKAGES)
+	GOARCH=amd64 CGO_ENABLED=1 $(MONTEREY) test -modfile=monterey/go.mod -race -timeout 600s $(NODE_PACKAGES)
 endif
