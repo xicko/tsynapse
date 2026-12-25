@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, agent_policies, agent_policy_exceptions, morning_at, time_zone FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone FROM settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
@@ -25,6 +25,7 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
 		&i.AgentsGoOn,
+		&i.SumUpNotifications,
 		&i.AgentPolicies,
 		&i.AgentPolicyExceptions,
 		&i.MorningAt,
@@ -43,10 +44,11 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     agents_go_on = coalesce($6, agents_go_on),
     morning_at = coalesce($7, morning_at),
     time_zone = coalesce($8, time_zone),
-    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($9::jsonb, '{}')),
-    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($10::jsonb, '{}')),
+    sum_up_notifications = coalesce($9, sum_up_notifications),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($10::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($11::jsonb, '{}')),
     updated_at = now()
-RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, agent_policies, agent_policy_exceptions, morning_at, time_zone
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone
 `
 
 type UpdateSettingsParams struct {
@@ -58,6 +60,7 @@ type UpdateSettingsParams struct {
 	AgentsGoOn            *bool
 	MorningAt             *string
 	TimeZone              *string
+	SumUpNotifications    *bool
 	AgentPolicies         []byte
 	AgentPolicyExceptions []byte
 }
@@ -72,6 +75,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.AgentsGoOn,
 		arg.MorningAt,
 		arg.TimeZone,
+		arg.SumUpNotifications,
 		arg.AgentPolicies,
 		arg.AgentPolicyExceptions,
 	)
@@ -85,6 +89,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
 		&i.AgentsGoOn,
+		&i.SumUpNotifications,
 		&i.AgentPolicies,
 		&i.AgentPolicyExceptions,
 		&i.MorningAt,

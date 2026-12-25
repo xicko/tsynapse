@@ -12,6 +12,60 @@ import (
 	"github.com/google/uuid"
 )
 
+const chooseForSummary = `-- name: ChooseForSummary :exec
+INSERT INTO notification_summary_apps (platform, app_id, is_sent, changed_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (platform, app_id) DO UPDATE SET is_sent = excluded.is_sent, changed_at = excluded.changed_at
+`
+
+type ChooseForSummaryParams struct {
+	Platform  string
+	AppID     string
+	IsSent    bool
+	ChangedAt time.Time
+}
+
+func (q *Queries) ChooseForSummary(ctx context.Context, arg ChooseForSummaryParams) error {
+	_, err := q.db.Exec(ctx, chooseForSummary,
+		arg.Platform,
+		arg.AppID,
+		arg.IsSent,
+		arg.ChangedAt,
+	)
+	return err
+}
+
+const claimSummary = `-- name: ClaimSummary :execrows
+INSERT INTO notification_summaries (begun_at)
+SELECT $1::timestamptz
+WHERE (SELECT count(*) FROM notification_summaries WHERE begun_at > $2::timestamptz) < $3::bigint
+`
+
+type ClaimSummaryParams struct {
+	Now   time.Time
+	Since time.Time
+	Most  int64
+}
+
+func (q *Queries) ClaimSummary(ctx context.Context, arg ClaimSummaryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimSummary, arg.Now, arg.Since, arg.Most)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countSummaries = `-- name: CountSummaries :one
+SELECT count(*) FROM notification_summaries WHERE begun_at > $1::timestamptz
+`
+
+func (q *Queries) CountSummaries(ctx context.Context, since time.Time) (int64, error) {
+	row := q.db.QueryRow(ctx, countSummaries, since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createNotificationRule = `-- name: CreateNotificationRule :one
 INSERT INTO notification_rules (kind, pattern, device_id)
 VALUES ($1, $2, $3)
@@ -205,6 +259,15 @@ func (q *Queries) ForgetSharers(ctx context.Context, sharedBefore time.Time) err
 	return err
 }
 
+const forgetSummaries = `-- name: ForgetSummaries :exec
+DELETE FROM notification_summaries WHERE begun_at <= $1::timestamptz
+`
+
+func (q *Queries) ForgetSummaries(ctx context.Context, begunBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetSummaries, begunBefore)
+	return err
+}
+
 const forgetUnusedSources = `-- name: ForgetUnusedSources :exec
 DELETE FROM notification_sources
 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = notification_sources.id)
@@ -321,6 +384,57 @@ func (q *Queries) IsAppCurrent(ctx context.Context, arg IsAppCurrentParams) (boo
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const listAppsToSumUp = `-- name: ListAppsToSumUp :many
+SELECT DISTINCT
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.icon_url,
+    app_icons.category,
+    app_icons.recheck_at
+FROM notification_sources
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+ORDER BY notification_sources.platform, notification_sources.app_id, 3 DESC
+`
+
+type ListAppsToSumUpRow struct {
+	Platform  string
+	AppID     string
+	AppName   string
+	IconUrl   *string
+	Category  *string
+	RecheckAt *time.Time
+}
+
+func (q *Queries) ListAppsToSumUp(ctx context.Context, aliases []byte) ([]ListAppsToSumUpRow, error) {
+	rows, err := q.db.Query(ctx, listAppsToSumUp, aliases)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAppsToSumUpRow{}
+	for rows.Next() {
+		var i ListAppsToSumUpRow
+		if err := rows.Scan(
+			&i.Platform,
+			&i.AppID,
+			&i.AppName,
+			&i.IconUrl,
+			&i.Category,
+			&i.RecheckAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listNotificationRules = `-- name: ListNotificationRules :many
@@ -712,6 +826,101 @@ func (q *Queries) ListSilentSenders(ctx context.Context, arg ListSilentSendersPa
 	return items, nil
 }
 
+const listSummaryChoices = `-- name: ListSummaryChoices :many
+SELECT platform, app_id, is_sent, changed_at FROM notification_summary_apps
+`
+
+func (q *Queries) ListSummaryChoices(ctx context.Context) ([]NotificationSummaryApp, error) {
+	rows, err := q.db.Query(ctx, listSummaryChoices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotificationSummaryApp{}
+	for rows.Next() {
+		var i NotificationSummaryApp
+		if err := rows.Scan(
+			&i.Platform,
+			&i.AppID,
+			&i.IsSent,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTextsToSumUp = `-- name: ListTextsToSumUp :many
+SELECT
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.category,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+WHERE notifications.id = ANY($2::uuid[])
+  AND notifications.dismissed_at IS NULL
+  AND NOT notifications.silent
+ORDER BY notifications.posted_at DESC, notifications.id DESC
+`
+
+type ListTextsToSumUpParams struct {
+	Aliases []byte
+	Ids     []uuid.UUID
+}
+
+type ListTextsToSumUpRow struct {
+	Platform     string
+	AppID        string
+	AppName      string
+	Category     *string
+	Title        string
+	Body         string
+	Conversation string
+	PostedAt     time.Time
+}
+
+func (q *Queries) ListTextsToSumUp(ctx context.Context, arg ListTextsToSumUpParams) ([]ListTextsToSumUpRow, error) {
+	rows, err := q.db.Query(ctx, listTextsToSumUp, arg.Aliases, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTextsToSumUpRow{}
+	for rows.Next() {
+		var i ListTextsToSumUpRow
+		if err := rows.Scan(
+			&i.Platform,
+			&i.AppID,
+			&i.AppName,
+			&i.Category,
+			&i.Title,
+			&i.Body,
+			&i.Conversation,
+			&i.PostedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockNotificationSender = `-- name: LockNotificationSender :one
 SELECT device_id, state, state_since, told_at, waiting, waiting_since, left_out, left_out_since, last_left_out_at, last_shown_at, last_heard_at FROM notification_senders WHERE device_id = $1 FOR UPDATE
 `
@@ -850,11 +1059,12 @@ func (q *Queries) OpenMirrorQueue(ctx context.Context, arg OpenMirrorQueueParams
 }
 
 const saveApp = `-- name: SaveApp :exec
-INSERT INTO app_icons (app_id, app_name, icon_url, recheck_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO app_icons (app_id, app_name, icon_url, category, recheck_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (app_id) DO UPDATE
 SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
     icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
+    category = coalesce(nullif(excluded.category, ''), app_icons.category, excluded.category),
     recheck_at = excluded.recheck_at
 `
 
@@ -862,6 +1072,7 @@ type SaveAppParams struct {
 	AppID     string
 	AppName   string
 	IconUrl   *string
+	Category  *string
 	RecheckAt time.Time
 }
 
@@ -870,6 +1081,7 @@ func (q *Queries) SaveApp(ctx context.Context, arg SaveAppParams) error {
 		arg.AppID,
 		arg.AppName,
 		arg.IconUrl,
+		arg.Category,
 		arg.RecheckAt,
 	)
 	return err

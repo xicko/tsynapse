@@ -46,6 +46,8 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		MorningAt:       row.MorningAt,
 		TimeZone:        row.TimeZone,
 
+		SumUpNotifications: row.SumUpNotifications,
+
 		AgentPolicies:         plainPolicies(byAgent),
 		AgentPolicyExceptions: plainPolicies(byNode),
 	}, nil
@@ -66,6 +68,7 @@ func toSettings(row store.Setting) (Settings, error) {
 		MorningAt:          row.MorningAt,
 		TimeZone:           row.TimeZone,
 		UpdatedAt:          row.UpdatedAt,
+		SumUpNotifications: row.SumUpNotifications,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,

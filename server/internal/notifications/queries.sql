@@ -332,11 +332,12 @@ SELECT EXISTS (
 );
 
 -- name: SaveApp :exec
-INSERT INTO app_icons (app_id, app_name, icon_url, recheck_at)
-VALUES (sqlc.arg('app_id'), sqlc.arg('app_name'), sqlc.narg('icon_url'), sqlc.arg('recheck_at'))
+INSERT INTO app_icons (app_id, app_name, icon_url, category, recheck_at)
+VALUES (sqlc.arg('app_id'), sqlc.arg('app_name'), sqlc.narg('icon_url'), sqlc.narg('category'), sqlc.arg('recheck_at'))
 ON CONFLICT (app_id) DO UPDATE
 SET app_name = coalesce(nullif(excluded.app_name, ''), app_icons.app_name),
     icon_url = coalesce(excluded.icon_url, app_icons.icon_url),
+    category = coalesce(nullif(excluded.category, ''), app_icons.category, excluded.category),
     recheck_at = excluded.recheck_at;
 
 -- name: NameApps :many
@@ -352,3 +353,56 @@ LEFT JOIN (
     WHERE notification_sources.app_name <> ''
     ORDER BY lower(notification_sources.app_id), newest.posted_at DESC
 ) AS seen ON seen.app_id = lower(asked.app_id);
+
+-- name: ListTextsToSumUp :many
+SELECT
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.category,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+WHERE notifications.id = ANY(sqlc.arg('ids')::uuid[])
+  AND notifications.dismissed_at IS NULL
+  AND NOT notifications.silent
+ORDER BY notifications.posted_at DESC, notifications.id DESC;
+
+-- name: ListAppsToSumUp :many
+SELECT DISTINCT
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.icon_url,
+    app_icons.category,
+    app_icons.recheck_at
+FROM notification_sources
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+ORDER BY notification_sources.platform, notification_sources.app_id, 3 DESC;
+
+-- name: ListSummaryChoices :many
+SELECT * FROM notification_summary_apps;
+
+-- name: ChooseForSummary :exec
+INSERT INTO notification_summary_apps (platform, app_id, is_sent, changed_at)
+VALUES (sqlc.arg('platform'), sqlc.arg('app_id'), sqlc.arg('is_sent'), sqlc.arg('changed_at'))
+ON CONFLICT (platform, app_id) DO UPDATE SET is_sent = excluded.is_sent, changed_at = excluded.changed_at;
+
+-- name: ClaimSummary :execrows
+INSERT INTO notification_summaries (begun_at)
+SELECT sqlc.arg('now')::timestamptz
+WHERE (SELECT count(*) FROM notification_summaries WHERE begun_at > sqlc.arg('since')::timestamptz) < sqlc.arg('most')::bigint;
+
+-- name: CountSummaries :one
+SELECT count(*) FROM notification_summaries WHERE begun_at > sqlc.arg('since')::timestamptz;
+
+-- name: ForgetSummaries :exec
+DELETE FROM notification_summaries WHERE begun_at <= sqlc.arg('begun_before')::timestamptz;

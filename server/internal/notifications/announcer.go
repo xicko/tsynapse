@@ -53,6 +53,11 @@ type announcer struct {
 	memory  memory
 	chats   *conversations
 
+	summaries  summaries
+	summing    context.Context
+	stopAsking context.CancelFunc
+	asked      sync.WaitGroup
+
 	recalling  sync.Mutex
 	isRecalled bool
 
@@ -65,6 +70,8 @@ func newAnnouncer(push core.Push, devices core.Devices, aliases appAliases, echo
 	made := &announcer{push: push, devices: devices, aliases: aliases, echoes: echoes, logger: logger, now: now, live: map[string]*rate.Limiter{}, caughtUp: map[string]time.Time{}}
 	made.events = newOccurrences(now)
 	made.memory = noMemory{}
+	made.summaries = noSummaries{}
+	made.summing, made.stopAsking = context.WithCancel(context.Background())
 	made.chats = newConversations(now)
 	made.held = gathering.New(gathering.Pace{Longest: waitForOriginals}, made.release)
 	made.missed = gathering.New(catchUpPace, made.catchUp)
@@ -97,7 +104,7 @@ func (a *announcer) tell(ctx context.Context, arrived arrivals, news []arrival) 
 		settle = settleBetween
 	}
 	a.missed.Add(arrived.sender.DeviceID, func(tally *catchUp) time.Duration {
-		tally.sender = arrived.sender
+		tally.sender, tally.remaining, tally.isNews = arrived.sender, arrived.remaining, true
 		tally.rings = tally.rings || !tally.hasRung && slices.ContainsFunc(waited, func(item arrival) bool {
 			return sentAt.Sub(item.content.PostedAt) <= tooLateToRing
 		})
@@ -164,8 +171,10 @@ func (a *announcer) release(_ string, held *heldMessage) {
 }
 
 func (a *announcer) end() {
+	a.stopAsking()
 	a.held.End()
 	a.missed.End()
+	a.asked.Wait()
 }
 
 func (a *announcer) hasTurn(deviceID string) bool {
@@ -199,7 +208,12 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 		HappenedAt:      tally.last,
 		Data:            map[string]string{"deviceId": deviceID, "since": inMilliseconds(tally.first), "until": inMilliseconds(tally.last)},
 		ExcludeDeviceID: deviceID,
+		OnlyIfUnread:    !tally.isNews,
 	}, tally.events...)
+	tally.isNews = false
+	if tally.deservesSummary() {
+		a.sumUp(deviceID, tally)
+	}
 }
 
 func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {

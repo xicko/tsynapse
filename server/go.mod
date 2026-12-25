@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/caarlos0/env/v11 v11.4.2
+	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/creack/pty v1.1.25-0.20260601142114-9246436fffe8
@@ -25,6 +26,7 @@ require (
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0
 	golang.org/x/time v0.16.0
+	mvdan.cc/xurls/v2 v2.7.0
 	tailscale.com v1.106.7
 )
 

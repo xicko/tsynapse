@@ -48,6 +48,7 @@ func New(dependencies core.Dependencies) *Service {
 	echoes := newEchoes(dependencies.Config.NtfyURL, dependencies.Now)
 	announcer := newAnnouncer(dependencies.Push, dependencies.Devices, aliases, echoes, dependencies.Logger, dependencies.Now)
 	announcer.memory = databaseMemory{queries: queries}
+	announcer.summaries = newSummarizer(dependencies, queries, aliases)
 	return &Service{
 		database:  dependencies.Database,
 		queries:   queries,
@@ -131,6 +132,9 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ForgetNotificationSenders(ctx, now.Add(-rememberQueuesFor)); err != nil {
 		return fmt.Errorf("forget the state of devices that are gone: %w", err)
+	}
+	if err := s.queries.ForgetSummaries(ctx, now.Add(-summariesPer)); err != nil {
+		return fmt.Errorf("forget earlier summaries: %w", err)
 	}
 	return nil
 }

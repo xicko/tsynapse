@@ -1,0 +1,59 @@
+package notifications
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+type tallySummary struct {
+	summed
+	total  int
+	counts map[string]int
+}
+
+func (c *catchUp) deservesSummary() bool {
+	return c.late && c.remaining == 0 && c.summary.text == "" && c.total-c.askedAt >= fewestToSumUp
+}
+
+func (a *announcer) sumUp(deviceID string, tally *catchUp) {
+	if a.summing.Err() != nil {
+		return
+	}
+	tally.askedAt = tally.total
+	ids := slices.Clone(tally.ids)
+	made := tallySummary{total: tally.total, counts: map[string]int{}}
+	for _, app := range tally.apps {
+		made.counts[app.appID] = app.count
+	}
+	a.asked.Go(func() {
+		ctx, cancel := context.WithTimeout(a.summing, summaryPatience)
+		defer cancel()
+		answer, err := a.summaries.sumUp(ctx, ids)
+		if err != nil {
+			if !errors.Is(err, errNoSummaryWanted) && a.summing.Err() == nil {
+				a.logger.Warn("late notifications stay without a summary", "count", len(ids), "error", err)
+			}
+			return
+		}
+		made.summed = answer
+		a.missed.Amend(deviceID, func(tally *catchUp) { tally.summary = made })
+	})
+}
+
+func (s tallySummary) shown(tally *catchUp) string {
+	lines := []string{s.text, fmt.Sprintf("%s read %d of %d.", s.agent, s.texts, s.total)}
+	var newer []string
+	for _, app := range tally.apps {
+		if count := app.count - s.counts[app.appID]; count > 0 {
+			newer = append(newer, fmt.Sprintf("%s %d", app.label, count))
+		}
+	}
+	if len(newer) > 0 {
+		named := newer[:min(len(newer), mostNamedApps)]
+		lines = append(lines, "Since then: "+countsOf(named, len(newer)-len(named)))
+	}
+	return strings.Join(lines, "\n")
+}

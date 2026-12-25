@@ -156,6 +156,27 @@ type RulePathInput struct {
 	RuleID string `path:"ruleId" format:"uuid"`
 }
 
+type SummaryApp struct {
+	Platform   string `json:"platform" enum:"android,windows,macos,linux"`
+	AppID      string `json:"appId"`
+	AppName    string `json:"appName,omitempty"`
+	IconURL    string `json:"iconUrl,omitempty" format:"uri"`
+	Sent       bool   `json:"sent" doc:"True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same"`
+	LeftOutFor string `json:"leftOutFor,omitempty" enum:"money,unlisted" doc:"Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unlisted: an Android app that Google Play does not list, or that was not looked up yet"`
+}
+
+type SummaryAppList struct {
+	Items []SummaryApp `json:"items" nullable:"false"`
+}
+
+type ChooseSummaryAppInput struct {
+	Body struct {
+		Platform string `json:"platform" enum:"android,windows,macos,linux"`
+		AppID    string `json:"appId" minLength:"1" maxLength:"255"`
+		Sent     bool   `json:"sent"`
+	}
+}
+
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("mirror-notification", http.MethodPost, "/devices/{deviceId}/notifications", tag, "Mirror a notification from the calling device", http.StatusOK), s.mirror)
 	huma.Register(api, batchOperation(api), s.mirrorBatch)
@@ -168,6 +189,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-notification-rules", http.MethodGet, "/notification-rules", tag, "List the block rules", http.StatusOK), s.listRules)
 	huma.Register(api, core.Operation("create-notification-rule", http.MethodPost, "/notification-rules", tag, "Block an app or a text", http.StatusCreated), s.createRule)
 	huma.Register(api, core.Operation("delete-notification-rule", http.MethodDelete, "/notification-rules/{ruleId}", tag, "Delete a block rule", http.StatusNoContent), s.deleteRule)
+	huma.Register(api, core.Operation("list-notification-summary-apps", http.MethodGet, "/notification-summary-apps", tag, "List the apps that sent notifications, and which of them an agent may sum up", http.StatusOK), s.listSummaryApps)
+	huma.Register(api, core.Operation("choose-notification-summary-app", http.MethodPatch, "/notification-summary-apps", tag, "Choose whether an agent may sum up the notifications of an app", http.StatusNoContent), s.chooseSummaryApp)
 }
 
 func batchOperation(api huma.API) huma.Operation {

@@ -99,10 +99,12 @@ func (d *appDirectory) lookUp(ctx context.Context, appID string) error {
 	if errors.Is(findErr, errAppNotFound) {
 		findErr = nil
 	}
+	saved := store.SaveAppParams{AppID: appID, AppName: details.Name, Category: &details.Category}
 	if findErr != nil {
 		recheckAfter = appRetryAfter
+		saved.Category = nil
 	}
-	saved := store.SaveAppParams{AppID: appID, AppName: details.Name, RecheckAt: d.now().Add(recheckAfter)}
+	saved.RecheckAt = d.now().Add(recheckAfter)
 	if details.IconURL != "" {
 		saved.IconUrl = &details.IconURL
 	}

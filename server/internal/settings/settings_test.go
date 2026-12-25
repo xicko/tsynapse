@@ -140,3 +140,24 @@ func TestTheMorningHasATimeAndAZone(t *testing.T) {
 	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"morningAt": ""}).Code, http.StatusOK)
 	wantMorning("", "Asia/Tokyo")
 }
+
+func TestNoAgentSumsUpUntilTheOwnerSaysSo(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{false, true} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).SumUpNotifications
+		if shown != want || current.SumUpNotifications != want {
+			t.Fatalf("an agent sums up: shown %t, used %t, want %t", shown, current.SumUpNotifications, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"sumUpNotifications": true}).Code, http.StatusOK)
+	}
+	if entries := fixture.Audit.Entries(); len(entries) != 2 || entries[0].Action != summariesAction || entries[0].Target != "on" {
+		t.Fatalf("the audit log has %+v", entries)
+	}
+}

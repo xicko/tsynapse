@@ -23,8 +23,9 @@ const (
 var errAppNotFound = errors.New("the store does not list this app")
 
 type appDetails struct {
-	Name    string
-	IconURL string
+	Name     string
+	IconURL  string
+	Category string
 }
 
 type playStore struct {
@@ -101,8 +102,9 @@ func isListing(token html.Token) bool {
 
 func parseListing(document []byte) (appDetails, error) {
 	var listing struct {
-		Name  string `json:"name"`
-		Image string `json:"image"`
+		Name     string `json:"name"`
+		Image    string `json:"image"`
+		Category string `json:"applicationCategory"`
 	}
 	if err := json.Unmarshal(document, &listing); err != nil {
 		return appDetails{}, fmt.Errorf("parse the google play listing: %w", err)
@@ -111,5 +113,5 @@ func parseListing(document []byte) (appDetails, error) {
 	if err != nil || icon.Scheme != "https" || icon.Host == "" || listing.Name == "" {
 		return appDetails{}, errors.New("the google play listing is incomplete")
 	}
-	return appDetails{Name: storable(listing.Name), IconURL: listing.Image}, nil
+	return appDetails{Name: storable(listing.Name), IconURL: listing.Image, Category: storable(listing.Category)}, nil
 }

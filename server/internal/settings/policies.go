@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	policiesAction = "settings.agent_policies"
-	asDefault      = "default"
-	longestName    = 64
-	auditTimeout   = 5 * time.Second
+	policiesAction  = "settings.agent_policies"
+	summariesAction = "settings.sum_up_notifications"
+	asDefault       = "default"
+	longestName     = 64
+	auditTimeout    = 5 * time.Second
 )
 
 var policies = []any{"ask", "read_only", "edit", "auto"}
@@ -89,5 +90,18 @@ func (s *Service) recordPolicies(ctx context.Context, wanted ...map[string]Wante
 				s.logger.Error("record a changed approval policy", "error", err)
 			}
 		}
+	}
+}
+
+func (s *Service) recordSummaries(ctx context.Context, wanted *bool) {
+	if wanted == nil {
+		return
+	}
+	target := "off"
+	if *wanted {
+		target = "on"
+	}
+	if err := s.audit.Record(ctx, summariesAction, target, core.Succeeded); err != nil {
+		s.logger.Error("record a change of the summaries", "error", err)
 	}
 }

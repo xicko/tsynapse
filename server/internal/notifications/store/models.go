@@ -37,3 +37,10 @@ type NotificationSharer struct {
 	DeviceID     string
 	LastSharedAt time.Time
 }
+
+type NotificationSummaryApp struct {
+	Platform  string
+	AppID     string
+	IsSent    bool
+	ChangedAt time.Time
+}

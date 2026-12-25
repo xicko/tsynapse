@@ -1827,6 +1827,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/notification-summary-apps': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the apps that sent notifications, and which of them an agent may sum up */
+    readonly get: operations['list-notification-summary-apps'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Choose whether an agent may sum up the notifications of an app */
+    readonly patch: operations['choose-notification-summary-app'];
+    readonly trace?: never;
+  };
   readonly '/notifications': {
     readonly parameters: {
       readonly query?: never;
@@ -3365,6 +3383,12 @@ export interface components {
         readonly [key: string]: boolean;
       };
     };
+    readonly ChooseSummaryAppInputBody: {
+      readonly appId: string;
+      /** @enum {string} */
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly sent: boolean;
+    };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
       readonly unix: string;
@@ -4851,6 +4875,8 @@ export interface components {
       readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
       readonly quietWhileInUse?: boolean;
+      /** @description When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that */
+      readonly sumUpNotifications?: boolean;
       /** @description The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it */
       readonly timeZone?: string;
       /** Format: date-time */
@@ -4885,6 +4911,24 @@ export interface components {
       /** @description One session starts for each target */
       readonly targets: readonly components['schemas']['AgentTarget'][] | null;
       readonly title?: string;
+    };
+    readonly SummaryApp: {
+      readonly appId: string;
+      readonly appName?: string;
+      /** Format: uri */
+      readonly iconUrl?: string;
+      /**
+       * @description Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unlisted: an Android app that Google Play does not list, or that was not looked up yet
+       * @enum {string}
+       */
+      readonly leftOutFor?: 'money' | 'unlisted';
+      /** @enum {string} */
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      /** @description True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same */
+      readonly sent: boolean;
+    };
+    readonly SummaryAppList: {
+      readonly items: readonly components['schemas']['SummaryApp'][];
     };
     readonly Terminal: {
       /** @description The node is not connected, and the terminal waits there */
@@ -5062,6 +5106,7 @@ export interface components {
       readonly alertsEnabled?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
+      readonly sumUpNotifications?: boolean;
       readonly timeZone?: string;
       readonly wakeEnabled?: boolean;
     };
@@ -5300,6 +5345,7 @@ export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBo
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
+export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
@@ -5421,6 +5467,8 @@ export type Settings = components['schemas']['Settings'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
+export type SummaryApp = components['schemas']['SummaryApp'];
+export type SummaryAppList = components['schemas']['SummaryAppList'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
@@ -9522,6 +9570,66 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['NotificationSenderList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-notification-summary-apps': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SummaryAppList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'choose-notification-summary-app': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChooseSummaryAppInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

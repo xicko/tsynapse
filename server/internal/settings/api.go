@@ -24,6 +24,7 @@ type Settings struct {
 	MorningAt          string    `json:"morningAt" required:"false" doc:"When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never"`
 	TimeZone           string    `json:"timeZone" required:"false" doc:"The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it"`
 	UpdatedAt          time.Time `json:"updatedAt"`
+	SumUpNotifications bool      `json:"sumUpNotifications" required:"false" doc:"When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that"`
 
 	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
 	AgentPolicyExceptions map[string]AgentPolicy `json:"agentPolicyExceptions" required:"false" doc:"The same for all agents of a single computer, by the id of its node. It goes before agentPolicies"`
@@ -39,6 +40,7 @@ type UpdateSettingsInput struct {
 		AgentsGoOn         *bool   `json:"agentsGoOn,omitempty"`
 		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
+		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -83,6 +85,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		AgentsGoOn:         input.Body.AgentsGoOn,
 		MorningAt:          input.Body.MorningAt,
 		TimeZone:           input.Body.TimeZone,
+		SumUpNotifications: input.Body.SumUpNotifications,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,
@@ -91,6 +94,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		return nil, err
 	}
 	s.recordPolicies(ctx, input.Body.AgentPolicies, input.Body.AgentPolicyExceptions)
+	s.recordSummaries(ctx, input.Body.SumUpNotifications)
 	return &core.Output[Settings]{Body: updated}, nil
 }
 

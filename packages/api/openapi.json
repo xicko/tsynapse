@@ -2906,6 +2906,34 @@
         ],
         "type": "object"
       },
+      "ChooseSummaryAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
+            "type": "string"
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "platform",
+          "appId",
+          "sent"
+        ],
+        "type": "object"
+      },
       "Commands": {
         "additionalProperties": false,
         "properties": {
@@ -6689,6 +6717,10 @@
             "description": "While somebody works at a computer that shows a message too, it reaches the phones without a sound",
             "type": "boolean"
           },
+          "sumUpNotifications": {
+            "description": "When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that",
+            "type": "boolean"
+          },
           "timeZone": {
             "description": "The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it",
             "type": "string"
@@ -6804,6 +6836,63 @@
         "required": [
           "prompt",
           "targets"
+        ],
+        "type": "object"
+      },
+      "SummaryApp": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "type": "string"
+          },
+          "appName": {
+            "type": "string"
+          },
+          "iconUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "leftOutFor": {
+            "description": "Why it is left out unless the owner says otherwise. money: a bank or a wallet, which is never sent. unlisted: an Android app that Google Play does not list, or that was not looked up yet",
+            "enum": [
+              "money",
+              "unlisted"
+            ],
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
+            "type": "string"
+          },
+          "sent": {
+            "description": "True when an agent may read its notifications for a summary. One with a code, a password or news of money is left out all the same",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "platform",
+          "appId",
+          "sent"
+        ],
+        "type": "object"
+      },
+      "SummaryAppList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryApp"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -7299,6 +7388,9 @@
             "type": "string"
           },
           "quietWhileInUse": {
+            "type": "boolean"
+          },
+          "sumUpNotifications": {
             "type": "boolean"
           },
           "timeZone": {
@@ -13793,6 +13885,69 @@
           }
         },
         "summary": "List the devices that send their notifications, and whether they still can",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notification-summary-apps": {
+      "get": {
+        "operationId": "list-notification-summary-apps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryAppList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the apps that sent notifications, and which of them an agent may sum up",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "choose-notification-summary-app",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseSummaryAppInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose whether an agent may sum up the notifications of an app",
         "tags": [
           "notifications"
         ]

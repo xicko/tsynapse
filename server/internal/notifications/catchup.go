@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -55,11 +57,18 @@ type catchUp struct {
 	hasRung    bool
 	first      time.Time
 	last       time.Time
+	remaining  int
+	isNews     bool
+	ids        []uuid.UUID
+	askedAt    int
+	summary    tallySummary
 }
 
 func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 	c.total++
 	c.events = append(c.events, item.event)
+	c.ids = append(c.ids, item.id)
+	c.ids = c.ids[max(0, len(c.ids)-mostToSumUp):]
 	c.late = c.late || sentAt.Sub(item.content.PostedAt) > tooLateToRing
 	if c.first.IsZero() || item.content.PostedAt.Before(c.first) {
 		c.first = item.content.PostedAt
@@ -113,6 +122,9 @@ func (c *catchUp) title(sender string) string {
 }
 
 func (c *catchUp) text() string {
+	if c.summary.text != "" {
+		return c.summary.shown(c)
+	}
 	apps := slices.Clone(c.apps)
 	slices.SortStableFunc(apps, func(one, other appCount) int { return cmp.Compare(other.count, one.count) })
 	var named []string
