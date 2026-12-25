@@ -166,8 +166,10 @@ func TestTheScreenIsDrawnAgainAsItWas(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			keeper := newKeeper(t, time.Hour)
-			opened, shell := keeper.script(t, script+"; sleep 600")
+			written := filepath.Join(t.TempDir(), "written")
+			opened, shell := keeper.script(t, script+"; : > '"+written+"'; sleep 600")
 			go func() { _, _ = io.Copy(io.Discard, opened) }()
+			waitForFile(t, written)
 			target := exactly(shell.Name)
 			look := func(run func(...string) string, target string) string {
 				format := "#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{keypad_flag} #{keypad_cursor_flag} #{mouse_button_flag} #{mouse_sgr_flag} #{scroll_region_upper} #{scroll_region_lower} #{wrap_flag}"
@@ -194,13 +196,24 @@ func TestTheScreenIsDrawnAgainAsItWas(t *testing.T) {
 			if err := os.WriteFile(file, shown, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			copied := computer.Run("new-session", "-d", "-x", "80", "-y", "24", "-P", "-F", "#{session_id}", "stty raw; cat '"+file+"'; sleep 600")
+			copied := computer.Run("new-session", "-d", "-x", "80", "-y", "24", "-P", "-F", "#{session_id}", "stty raw; cat '"+file+"'; : > '"+file+".drawn'; sleep 600")
+			waitForFile(t, file+".drawn")
 			again := settled(look, computer.Run, copied)
 			if again != before {
 				t.Fatalf("drawn again it is\n%q\nand it was\n%q", again, before)
 			}
 		})
 	}
+}
+
+func waitForFile(t *testing.T, name string) {
+	t.Helper()
+	for began := time.Now(); time.Since(began) < 30*time.Second; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(name); err == nil {
+			return
+		}
+	}
+	t.Fatalf("%s did not come", filepath.Base(name))
 }
 
 func settled(look func(func(...string) string, string) string, run func(...string) string, target string) string {
