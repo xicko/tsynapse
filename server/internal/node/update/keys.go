@@ -19,7 +19,6 @@ func (u *Updater) knownKeys() (release.KeyList, error) {
 	learned, err := read[learnedKeys](u.options.LearnedKeys)
 	if err != nil {
 		u.options.Logger.Warn("the keys that this computer learned are lost", "error", err)
-		return first, nil
 	}
 	if learned.Installed != u.options.Key || learned.Validate() != nil {
 		return first, nil

@@ -13,10 +13,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/release/releasetest"
 )
 
-func (l *laptop) releaseBy(t *testing.T, key releasetest.Key, version string, builtAt int64, lists ...release.Signed) {
+func (l *laptop) releaseBy(t *testing.T, key releasetest.Key, lists ...release.Signed) {
 	t.Helper()
-	content := programThat(version, works)
-	l.hub.offer(t, offer{Signed: key.Sign(t, describe(version, builtAt, content)), Keys: lists}, content)
+	content := programThat(newRelease, works)
+	l.hub.offer(t, offer{Signed: key.Sign(t, describe(newRelease, oldTime+1, content)), Keys: lists}, content)
 }
 
 func (l *laptop) mustRefuse(t *testing.T, reason string) {
@@ -35,7 +35,7 @@ func TestAComputerFollowsTheKeysOfTheOwner(t *testing.T) {
 	t.Parallel()
 	laptop := newLaptop(t)
 	second := releasetest.NewKey(t)
-	laptop.releaseBy(t, second, newRelease, oldTime+1, laptop.key.SignKeys(t, 1, laptop.key, second), second.SignKeys(t, 2, second))
+	laptop.releaseBy(t, second, laptop.key.SignKeys(t, 1, laptop.key, second), second.SignKeys(t, 2, second))
 	laptop.Linked(nodelink.HubRelease{Version: newRelease})
 	laptop.mustLeave(t, laptop.care(t, nothingRuns))
 }
@@ -46,17 +46,17 @@ func TestADroppedKeyStaysDropped(t *testing.T) {
 	laptop := newLaptop(t)
 	second := releasetest.NewKey(t)
 	dropsFirst := laptop.key.SignKeys(t, 1, second)
-	laptop.releaseBy(t, laptop.key, newRelease, oldTime+1, dropsFirst)
+	laptop.releaseBy(t, laptop.key, dropsFirst)
 	laptop.Linked(nodelink.HubRelease{Version: newRelease})
 	laptop.mustRefuse(t, other)
 
 	laptop.startAgain(nil)
-	laptop.releaseBy(t, laptop.key, newRelease, oldTime+1)
+	laptop.releaseBy(t, laptop.key)
 	laptop.Linked(nodelink.HubRelease{Version: newRelease})
 	laptop.mustRefuse(t, other)
 
 	laptop.startAgain(nil)
-	laptop.releaseBy(t, second, newRelease, oldTime+1)
+	laptop.releaseBy(t, second)
 	laptop.Linked(nodelink.HubRelease{Version: newRelease})
 	laptop.mustLeave(t, laptop.care(t, nothingRuns))
 }
