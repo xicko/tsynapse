@@ -32,12 +32,12 @@ func (s *system) sessions() []agents.AgentSession {
 	return page.Items
 }
 
-func (s *system) waitForOver(jobID, over string) jobs.Job {
+func (s *system) waitForDone(jobID string) jobs.Job {
 	s.t.Helper()
 	var job jobs.Job
-	s.waitLonger("the job is over because of "+over, func() bool {
+	s.waitLonger("the job is done", func() bool {
 		coretest.WantStatus(s.t, s.get("/jobs/"+jobID, &job), http.StatusOK)
-		return job.Over == over
+		return job.Over == "done"
 	})
 	return job
 }
@@ -65,7 +65,7 @@ func TestAPromptForLaterStartsOnceThoughTheHubWasOff(t *testing.T) {
 	s.stopHub()
 	s.startHub()
 	s.waitForAgents("workshop")
-	done := s.waitForOver(job.ID, "done")
+	done := s.waitForDone(job.ID)
 	if done.LastRun == nil || done.LastRun.Status != "succeeded" || done.Parameters.Agent.Text != "" {
 		t.Fatalf("the job is %+v", done)
 	}
@@ -88,7 +88,7 @@ func TestAPromptForASessionThatWorksComesAfterItsTurn(t *testing.T) {
 	job := s.schedule(time.Second, map[string]any{"text": "say later", "sessionId": id})
 	agenttest.Eventually(t, "the prompt waits for the turn", func() bool { return len(s.queued(id).Items) == 1 })
 	coretest.WantStatus(t, s.say(id, "say done"), http.StatusAccepted)
-	s.waitForOver(job.ID, "done")
+	s.waitForDone(job.ID)
 	if said := messages(s.timeline(id)); !slices.Equal(said, []string{"ready", "done", "later"}) {
 		t.Fatalf("the agent said %q", said)
 	}
@@ -111,7 +111,7 @@ func TestAPromptWaitsUntilItsComputerIsBack(t *testing.T) {
 		t.Fatal("a session exists though its computer is off")
 	}
 	s.startNode("workshop", computer)
-	if done := s.waitForOver(job.ID, "done"); done.LastRun.Status != "succeeded" {
+	if done := s.waitForDone(job.ID); done.LastRun.Status != "succeeded" {
 		t.Fatalf("the run is %+v", done.LastRun)
 	}
 }

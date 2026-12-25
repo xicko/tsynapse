@@ -91,3 +91,47 @@ func TestAQueuedMessageKeepsAnAgentInAuto(t *testing.T) {
 	}
 	s.pending(0)
 }
+
+func TestAPlanInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	computer.Outdate("claude")
+	s.startNode("workshop", computer)
+	folder := computer.Folder("app")
+	job := s.schedule(time.Second, map[string]any{
+		"text": "use Bash {\"command\":\"make\"}\nsay done", "nodeId": "workshop", "provider": "claude", "directory": folder, "approvalPolicy": "auto",
+	})
+	approval := s.pending(1)[0]
+	session := s.waitForState(approval.SessionID, "waiting")
+	if session.ApprovalPolicy != "auto" || session.RunningPolicy != "ask" || session.WithoutAuto != "program" || agenttest.Used(t, folder, "Bash") {
+		t.Fatalf("the session is %+v", session)
+	}
+	coretest.WantStatus(t, s.decide(approval.ID, "allow"), http.StatusOK)
+	s.waitForDone(job.ID)
+	if !agenttest.Used(t, folder, "Bash") {
+		t.Fatal("the answer did not reach the agent")
+	}
+}
+
+func TestAHandOverInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
+	for from, next := range map[string]struct{ provider, runs string }{"claude": {"codex", "edit"}, "codex": {"claude", "ask"}} {
+		t.Run(from, func(t *testing.T) {
+			s := newSystem(t)
+			computer := agenttest.Install(t)
+			computer.Outdate(next.provider)
+			s.startNode("workshop", computer)
+			coretest.WantStatus(t, s.request(http.MethodPut, "/agent-hand-overs/"+from, map[string]any{"target": next.provider, "enabled": true}, nil), http.StatusOK)
+			first := s.startAuto("say begun\nlimit 36000", target("workshop", from, computer.Folder("app")))
+			s.waitLonger("the other agent went on", func() bool { return len(s.sessions()) == 2 })
+			first = s.waitForState(first.ID, "idle")
+			var second agents.AgentSession
+			s.waitLonger("the other agent says what it runs with", func() bool {
+				second = s.waitForState(first.HandOver.ToID, "idle")
+				return second.RunningPolicy != ""
+			})
+			if second.Provider != next.provider || second.ApprovalPolicy != "auto" || second.RunningPolicy != next.runs || second.WithoutAuto != "program" {
+				t.Fatalf("the second session is %+v", second)
+			}
+		})
+	}
+}
