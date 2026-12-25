@@ -15,6 +15,8 @@ export type StepsRow = {
   readonly isLast: boolean;
 };
 
+export type HelperStart = AgentEvent & { readonly helperId: string };
+
 type LiveRow = {
   readonly kind: 'live';
   readonly key: string;
@@ -32,6 +34,12 @@ export type StoredRow =
       readonly key: string;
       readonly events: readonly AgentEvent[];
       readonly part: AnswerPart;
+    }
+  | {
+      readonly kind: 'helper';
+      readonly key: string;
+      readonly events: readonly [HelperStart];
+      readonly isBelowAnother: boolean;
     }
   | StepsRow;
 
@@ -66,6 +74,10 @@ const news = { kind: 'news', key: 'news', events: [] } as const;
 const busyStates = ['waiting', 'working'];
 const toolWithoutResult = 'web search';
 
+function isOfHelper(event: AgentEvent): event is HelperStart {
+  return Boolean(event.helperId);
+}
+
 function isNote({ kind, tool, asked, text = '' }: AgentEvent): boolean {
   return kind === 'state' && !asked && Boolean(tool) && busyStates.includes(text);
 }
@@ -92,6 +104,7 @@ class RowBuilder {
   private group: OpenRow | undefined;
   private running: { readonly step: OpenStep; readonly row: OpenRow }[] = [];
   private readonly answers = new Map<string, number>();
+  private readonly helpers = new Set<string>();
   private pageStart: number | undefined;
   private newsAfter: number | undefined;
   private readonly live: Written | undefined;
@@ -105,7 +118,8 @@ class RowBuilder {
   add(event: AgentEvent) {
     if (announcesAsking(event)) return;
     this.passBorders(event.sequence);
-    if (event.kind === 'tool') this.addStep(event);
+    if (isOfHelper(event)) this.addHelper(event);
+    else if (event.kind === 'tool') this.addStep(event);
     else if (event.kind === 'result') this.end(event);
     else if (!isNote(event) || !this.note(event)) this.addOther(event);
   }
@@ -148,6 +162,14 @@ class RowBuilder {
       this.rows.push(this.group);
     }
     return this.group;
+  }
+
+  private addHelper(event: HelperStart) {
+    if (this.helpers.has(event.helperId)) return;
+    this.helpers.add(event.helperId);
+    this.group = undefined;
+    const isBelowAnother = this.rows.at(-1)?.kind === 'helper';
+    this.rows.push({ kind: 'helper', key: this.keyFor(event), events: [event], isBelowAnother });
   }
 
   private addStep(event: AgentEvent) {

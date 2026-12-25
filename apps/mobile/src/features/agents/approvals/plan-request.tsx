@@ -52,7 +52,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
         />
       }
     >
-      <RequestPlace session={session} computer={asker.name} />
+      <RequestPlace approval={approval} session={session} computer={asker.name} />
       {approval.status === 'pending' ? <AskerNotices asker={asker} /> : null}
       <AnswerText whole>{approval.summary}</AnswerText>
     </RequestPage>

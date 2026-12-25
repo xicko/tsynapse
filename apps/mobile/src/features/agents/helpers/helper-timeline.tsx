@@ -1,0 +1,142 @@
+import type { AgentHelper } from '@tsynapse/api';
+import { useEffect, useMemo } from 'react';
+import { View, XStack, YStack } from 'tamagui';
+
+import { QueryView } from '@/queries/query-view';
+import { useNow } from '@/time/use-now';
+
+import { Pulse } from '../live/pulse';
+import { EarlierHeader } from '../sessions/earlier-header';
+import { LatestButton } from '../sessions/latest-button';
+import { useTimeline, type LoadedTimeline } from '../sessions/timeline';
+import { TimelineList } from '../sessions/timeline-list';
+import { gap } from '../sessions/timeline-list-props';
+import { TimelineRowView } from '../sessions/timeline-row-view';
+import { timelineRows, type TimelineRow } from '../sessions/timeline-rows';
+import { eventsOfHelper } from '../sessions/timeline-sources';
+import { useFollowEnd } from '../sessions/use-follow-end';
+import { useForgetEarlier } from '../sessions/use-forget-earlier';
+import { PlainText } from '../text/plain-text-view';
+
+import type { Helpers } from './helper-queries';
+import { HelperTask } from './helper-task';
+import { endingOf } from './helper-words';
+
+const dayChangeCheck = 10 * 60_000;
+const roomBelow = 100;
+const lineHeight = 44;
+
+const keyOf = ({ key }: TimelineRow) => key;
+
+type HelperTimelineProps = {
+  readonly sessionId: string;
+  readonly helper: AgentHelper;
+  readonly task: string;
+  readonly helpers: Helpers | undefined;
+};
+
+type StepsProps = HelperTimelineProps & {
+  readonly timeline: LoadedTimeline;
+  readonly end: ReturnType<typeof useFollowEnd>;
+};
+
+function State({ helper }: { readonly helper: AgentHelper }) {
+  const works = helper.state === 'working';
+  return (
+    <XStack items="center" gap="$2" minH={lineHeight} mb={roomBelow}>
+      {works ? <Pulse /> : null}
+      <PlainText
+        flex={1}
+        minW={0}
+        fontSize="$2"
+        color={helper.state === 'failed' ? '$dangerText' : '$textMuted'}
+      >
+        {endingOf(helper) ?? 'Working'}
+      </PlainText>
+    </XStack>
+  );
+}
+
+function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) {
+  const { events, pageStarts, earlier } = timeline;
+  const { list, following, moved, held, resized, jumpToEnd } = end;
+  const now = useNow(dayChangeCheck);
+  useForgetEarlier(earlier, end);
+
+  const renderRow = (row: TimelineRow) => {
+    if (row.kind === 'live') return <View />;
+    const [event] = row.events;
+    return (
+      <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
+        {row.kind === 'event' && event?.kind === 'prompt' ? (
+          <HelperTask id={`${helper.id}:${event.sequence.toString()}`} title="Then asked to do">
+            {event.text ?? ''}
+          </HelperTask>
+        ) : (
+          <TimelineRowView
+            id={helper.id}
+            sessionId={sessionId}
+            row={row}
+            helpers={helpers}
+            isGoingOn={helper.state === 'working'}
+            now={now}
+          />
+        )}
+      </View>
+    );
+  };
+
+  return (
+    <View flex={1}>
+      <TimelineList<TimelineRow>
+        ref={list}
+        rows={timelineRows(events, { pageStarts })}
+        opensAt="end"
+        keyOf={keyOf}
+        renderRow={renderRow}
+        header={
+          <YStack>
+            <HelperTask id={`${helper.id}:task`} title="Asked by the agent to do">
+              {task}
+            </HelperTask>
+            <EarlierHeader
+              earlier={earlier}
+              start="The start of the helper"
+              removed="Its first steps were removed to save room"
+            />
+          </YStack>
+        }
+        footer={<State helper={helper} />}
+        onMoved={(place) => {
+          const movedUp = moved(place);
+          if (movedUp && place.offset < place.viewport && earlier.available && !earlier.failed) {
+            earlier.load();
+          }
+        }}
+        onHeld={held}
+        onResized={resized}
+      />
+      {following ? null : <LatestButton onPress={jumpToEnd}>Latest</LatestButton>}
+    </View>
+  );
+}
+
+export function HelperTimeline(props: HelperTimelineProps) {
+  const { sessionId, helper } = props;
+  const end = useFollowEnd();
+  const source = useMemo(() => eventsOfHelper(sessionId, helper.id), [sessionId, helper.id]);
+  const timeline = useTimeline(source, end.isFollowing);
+  const { newest, full } = timeline;
+  const { refetch } = newest;
+  const mayGoOn = end.following && full;
+
+  useEffect(() => {
+    if (mayGoOn) void refetch();
+  }, [mayGoOn, refetch]);
+
+  return (
+    <QueryView query={newest} loading="Loading its steps…" failed="Could not load its steps">
+      {() => <Steps {...props} timeline={timeline} end={end} />}
+    </QueryView>
+  );
+}

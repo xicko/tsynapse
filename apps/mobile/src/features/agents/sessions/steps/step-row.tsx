@@ -12,6 +12,7 @@ import {
 } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Reveal } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { codeStyle } from '../../text/monospace';
@@ -72,13 +73,19 @@ function StepMark({ step }: { readonly step: Step }) {
   }
 }
 
-export function TitleText({ word, about, isCode }: StepTitle) {
+const staysOnOneLine = Platform.OS === 'web' ? ({ whiteSpace: 'inherit' } as const) : {};
+
+type TitleTextProps = StepTitle & { readonly small?: boolean };
+
+export function TitleText({ word, about, isCode, small = false }: TitleTextProps) {
+  const size = small ? '$1' : '$2';
   return (
-    <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
+    <Text flex={1} minW={0} text="left" fontSize={size} color="$textMuted" numberOfLines={1}>
       {word}{' '}
       <Text
         color="$color"
-        {...(isCode ? { style: codeStyle, fontSize: '$1' } : { fontSize: '$2' })}
+        {...staysOnOneLine}
+        {...(isCode ? { style: codeStyle, fontSize: '$1' } : { fontSize: size })}
       >
         {revealHidden(about)}
       </Text>

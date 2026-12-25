@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { helpersWork } from '../helpers/helper-words';
 import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
@@ -20,6 +21,7 @@ const calmBefore = 300;
 
 type ActivityProps = {
   readonly state: AgentSession['state'];
+  readonly helpers: number;
   readonly standsStill: boolean;
   readonly live: { readonly blocks: LiveBlocks; readonly state: LiveState };
 };
@@ -59,9 +61,13 @@ function Caption({ children }: { readonly children: string }) {
   );
 }
 
-type ThinkingProps = { readonly isOpen: boolean; readonly onPress: () => void };
+type ThinkingProps = {
+  readonly caption: string;
+  readonly isOpen: boolean;
+  readonly onPress: () => void;
+};
 
-function Thinking({ isOpen, onPress }: ThinkingProps) {
+function Thinking({ caption, isOpen, onPress }: ThinkingProps) {
   const Chevron = isOpen ? ChevronUp : ChevronDown;
   return (
     <Button
@@ -74,7 +80,7 @@ function Thinking({ isOpen, onPress }: ThinkingProps) {
       aria-label={isOpen ? 'Hide what the agent thinks' : 'Show what the agent thinks'}
       onPress={onPress}
     >
-      <Caption>Thinking</Caption>
+      <Caption>{caption}</Caption>
       <Chevron size={16} color="$textMuted" />
     </Button>
   );
@@ -109,21 +115,32 @@ function LastOutput({ blocks, id }: TextOfProps) {
   );
 }
 
-export function Activity({ state, standsStill, live }: ActivityProps) {
+function captionOf(doing: string | undefined, helpers: number): string {
+  if (helpers === 0) return doing ?? '';
+  return [doing, helpersWork(helpers)].filter(Boolean).join(' · ');
+}
+
+export function Activity({ state, helpers, standsStill, live }: ActivityProps) {
   const [isOpen, setIsOpen] = useState(false);
   const thinking = openBlock(live.state, 'thinking');
   const output = openBlock(live.state, 'output');
   const isWriting = openBlock(live.state, 'message') !== undefined;
   const works = state === 'starting' || state === 'working';
-  const isShown = works && !standsStill && !isWriting;
+  const isShown = ((works && !isWriting) || helpers > 0) && !standsStill;
+  const usual = state === 'starting' ? 'Starting' : 'Working';
+  const caption = captionOf(works && !isWriting ? usual : undefined, helpers);
   return (
     <View pb={roomBelow}>
       <Line isShown={isShown}>
         <Swap at={thinking === undefined ? 'working' : 'thinking'}>
           {thinking === undefined ? (
-            <Caption>{state === 'starting' ? 'Starting' : 'Working'}</Caption>
+            <Caption>{caption}</Caption>
           ) : (
-            <Thinking isOpen={isOpen} onPress={() => setIsOpen(!isOpen)} />
+            <Thinking
+              caption={captionOf('Thinking', helpers)}
+              isOpen={isOpen}
+              onPress={() => setIsOpen(!isOpen)}
+            />
           )}
         </Swap>
       </Line>

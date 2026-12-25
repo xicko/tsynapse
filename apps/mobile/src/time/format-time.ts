@@ -136,14 +136,19 @@ export function timeHereAndIn(at: string, timeZone: string, now: number): string
 
 export function timeLeft(until: string, now: number): string | undefined {
   const seconds = Math.ceil((Date.parse(until) - now) / second);
-  if (seconds <= 0) return undefined;
-  if (seconds >= hour / second) {
-    const minutes = Math.floor(seconds / 60);
-    return [`${Math.floor(minutes / 60)} h`, minutes % 60 ? `${minutes % 60} min` : '']
-      .filter(Boolean)
-      .join(' ');
-  }
-  return stopwatch(seconds);
+  return seconds <= 0 ? undefined : lengthOf(seconds);
+}
+
+function lengthOf(seconds: number): string {
+  if (seconds < hour / second) return stopwatch(seconds);
+  const minutes = Math.floor(seconds / 60);
+  return [`${Math.floor(minutes / 60)} h`, minutes % 60 ? `${minutes % 60} min` : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function timeTaken(from: string, until: number): string {
+  return lengthOf(Math.max(0, Math.floor((until - Date.parse(from)) / second)));
 }
 
 function stopwatch(seconds: number): string {

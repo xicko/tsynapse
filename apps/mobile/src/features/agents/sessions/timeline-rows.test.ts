@@ -61,6 +61,40 @@ function texts(events: readonly Written[]) {
   };
 }
 
+describe('helpers in the timeline', () => {
+  const starts = (call: string, helperId = call) => tool('Agent', call, { helperId });
+  const returns = (call: string, helperId = call) => result('Agent', call, { helperId });
+
+  it('gives each helper one row, where the agent started it', () => {
+    const events = numbered([
+      tool('Bash', 'x'),
+      result('Bash', 'x'),
+      starts('a'),
+      starts('b'),
+      tool('Read', 'y'),
+      returns('b'),
+      result('Read', 'y'),
+      message,
+      returns('a'),
+    ]);
+    expect(outline(events)).toEqual([['1-2 done'], 'helper', 'helper', ['5-7 done'], 'answer']);
+    expect(
+      timelineRows(events).flatMap((row) => (row.kind === 'helper' ? [row.isBelowAnother] : [])),
+    ).toEqual([false, true]);
+  });
+
+  it('shows a helper whose start is on an earlier page at its answer, and only there', () => {
+    expect(outline([message, returns('a'), message])).toEqual(['answer', 'helper', 'answer']);
+    expect(outline([starts('a'), message, returns('a')])).toEqual(['helper', 'answer']);
+  });
+
+  it('keeps the helpers of an older hub as steps', () => {
+    expect(outline([tool('Agent', 'a'), tool('Bash', 'x'), result('Agent', 'a')])).toEqual([
+      ['1-3 done', '2-0 running'],
+    ]);
+  });
+});
+
 describe('steps in the timeline', () => {
   it('joins a tool and its result by their call, in any order', () => {
     expect(

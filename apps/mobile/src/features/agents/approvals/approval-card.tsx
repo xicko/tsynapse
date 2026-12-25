@@ -2,6 +2,7 @@ import type { AgentApproval } from '@tsynapse/api';
 import { Text, XStack } from 'tamagui';
 
 import { CardButton } from '../card-button';
+import { askingHelper } from '../helpers/helper-words';
 import { folderName, providerName } from '../names';
 import { openApproval } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
@@ -24,9 +25,12 @@ export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
   const { data: session } = useSession(approval.sessionId);
   const { nameOf } = useComputers();
   const place = session
-    ? [nameOf(session.nodeId), folderName(session.directory), providerName(session.provider)].join(
-        ' · ',
-      )
+    ? [
+        ...(approval.helper ? [askingHelper(approval.helper)] : []),
+        nameOf(session.nodeId),
+        folderName(session.directory),
+        providerName(session.provider),
+      ].join(' · ')
     : 'Loading where it asks…';
   const kind = kindOf(approval);
   const title = whatWaits(approval);
@@ -46,9 +50,9 @@ export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
         {fold(previewOf(approval), preview).shown}
       </PlainText>
       <XStack justify="space-between" items="center" gap="$3">
-        <Text fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1}>
+        <PlainText fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1} select="none">
           {place}
-        </Text>
+        </PlainText>
         <Text fontSize="$2" fontWeight="600" color="$warningText">
           {actions[kind]}
         </Text>

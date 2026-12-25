@@ -23,6 +23,7 @@ import { useNow } from '@/time/use-now';
 import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
+import { HelperPage } from '../helpers/helper-screen';
 import { ChangesPage } from '../changes/changes-screen';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
@@ -208,9 +209,11 @@ export function AgentsScreen() {
   const begin = useSeenStore((state) => state.begin);
   const requests = useShownItem('request');
   const changes = useShownItem('changes');
+  const helper = useShownItem('helper').shown;
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const changesKey = changes.shown && `changes ${changes.shown}`;
+  const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
@@ -222,11 +225,13 @@ export function AgentsScreen() {
   return (
     <>
       <ListAndDetails
-        shown={requests.shown ?? changesKey ?? sessions.shown}
+        shown={requests.shown ?? changesKey ?? helperKey ?? sessions.shown}
         nothing={noAgent}
         details={(id) => {
           if (id === requests.shown) return <ApprovalPage approvalId={id} />;
           if (id === changesKey) return <ChangesPage sessionId={id.slice('changes '.length)} />;
+          const [kind, sessionId = '', helperId = ''] = id.split(' ');
+          if (kind === 'helper') return <HelperPage sessionId={sessionId} helperId={helperId} />;
           return <SessionPage sessionId={id} />;
         }}
       >

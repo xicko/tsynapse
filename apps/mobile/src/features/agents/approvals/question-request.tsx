@@ -61,7 +61,7 @@ export function QuestionRequest({ approval, session }: RequestProps) {
         />
       }
     >
-      <RequestPlace session={session} computer={asker.name} />
+      <RequestPlace approval={approval} session={session} computer={asker.name} />
       {pending ? <AskerNotices asker={asker} /> : null}
       <Swap at={pending ? 'question' : 'outcome'}>
         {pending ? (

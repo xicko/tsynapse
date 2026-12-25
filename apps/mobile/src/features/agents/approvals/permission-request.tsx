@@ -1,6 +1,7 @@
 import { Text, YStack } from 'tamagui';
 
 import { Fact, Facts } from '../facts';
+import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';
 import { PlainText } from '../text/plain-text-view';
 import { useOpenFor } from '../use-open-for';
@@ -80,6 +81,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
         </Fact>
         <WorktreeFacts session={session} />
         <Fact label="Agent">{providerName(session.provider)}</Fact>
+        {approval.helper ? <Fact label="Helper">{nameOfAsker(approval.helper)}</Fact> : null}
         <Fact label="Session">{session.title}</Fact>
         <Fact label="Tool">{approval.tool}</Fact>
       </Facts>

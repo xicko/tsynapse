@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentSession, Api } from '@tsynapse/api';
+import type { AgentEvent, Api } from '@tsynapse/api';
 import {
   useInfiniteQuery,
   useQuery,
@@ -7,10 +7,11 @@ import {
 } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
-import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+
+import type { TimelineSource } from './timeline-sources';
 
 export const openingSize = 50;
 export const earlierSize = 200;
@@ -28,25 +29,18 @@ type Timeline = {
 
 type Reader = {
   readonly api: Api;
-  readonly sessionId: string;
+  readonly source: TimelineSource;
   readonly signal: AbortSignal;
   readonly from: number | undefined;
 };
 
-async function readEvents({ api, sessionId, signal }: Reader, after: number, limit: number) {
-  const { items } = await unwrap(
-    api.GET('/agent-sessions/{sessionId}/events', {
-      params: { path: { sessionId }, query: { after, limit } },
-      signal,
-    }),
-  );
+async function readEvents({ api, source, signal }: Reader, after: number, limit: number) {
+  const { items } = await source.read(api, { after, limit }, signal);
   return items;
 }
 
-function sessionOf({ api, sessionId, signal }: Reader): Promise<AgentSession> {
-  return unwrap(
-    api.GET('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, signal }),
-  );
+function lookAt({ api, source, signal }: Reader) {
+  return source.look(api, signal);
 }
 
 async function openAtTheEnd(reader: Reader): Promise<Timeline> {
@@ -54,7 +48,7 @@ async function openAtTheEnd(reader: Reader): Promise<Timeline> {
 }
 
 async function open(reader: Reader): Promise<Timeline> {
-  const { lastSequence, removedThrough: removed = 0 } = await sessionOf(reader);
+  const { lastSequence, removedThrough: removed = 0 } = await lookAt(reader);
   const { from = lastSequence - openingSize + 1 } = reader;
   const before = Math.max(removed, from - 1);
   return { before, removed, events: await readEvents(reader, before, catchUpSize) };
@@ -68,10 +62,6 @@ function isFull({ events }: Timeline, from: number | undefined): boolean {
   return events.length >= (from === undefined ? mostEvents : catchUpSize);
 }
 
-function keyOf(sessionId: string, from: number | undefined) {
-  return from === undefined ? agentKeys.events(sessionId) : agentKeys.eventsFrom(sessionId, from);
-}
-
 function newestOf({ before, removed, events }: Timeline): Timeline {
   const kept = events.slice(-keptEvents);
   return { before: before + events.length - kept.length, removed, events: kept };
@@ -82,7 +72,7 @@ async function catchUp(
   reader: Reader,
   isFollowing: () => boolean,
 ): Promise<Timeline> {
-  const queryKey = keyOf(reader.sessionId, reader.from);
+  const queryKey = reader.source.keyFrom(reader.from);
   let timeline = queryClient.getQueryData<Timeline>(queryKey);
   if (!timeline) {
     timeline = await open(reader);
@@ -93,7 +83,7 @@ async function catchUp(
     if (news.length > 0) timeline = { ...timeline, events: [...timeline.events, ...news] };
     if (isFollowing() && isFull(timeline, reader.from)) timeline = newestOf(timeline);
     if (news.length < catchUpSize) return timeline;
-    if (isFollowing() && (await sessionOf(reader)).lastSequence - endOf(timeline) > mostEvents) {
+    if (isFollowing() && (await lookAt(reader)).lastSequence - endOf(timeline) > mostEvents) {
       timeline = await openAtTheEnd(reader);
     }
     queryClient.setQueryData(queryKey, timeline);
@@ -101,26 +91,30 @@ async function catchUp(
   return timeline;
 }
 
-function useNewestEvents(sessionId: string, isFollowing: () => boolean, from: number | undefined) {
+function useNewestEvents(
+  source: TimelineSource,
+  isFollowing: () => boolean,
+  from: number | undefined,
+) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: keyOf(sessionId, from),
-    queryFn: ({ signal }) => catchUp(queryClient, { api, sessionId, signal, from }, isFollowing),
+    queryKey: source.keyFrom(from),
+    queryFn: ({ signal }) => catchUp(queryClient, { api, source, signal, from }, isFollowing),
     structuralSharing: false,
     refetchOnMount: 'always',
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }
 
-function useEarlierEvents(sessionId: string, before: number, removed: number) {
+function useEarlierEvents(source: TimelineSource, before: number, removed: number) {
   const { api } = useHub();
   return useInfiniteQuery({
-    queryKey: agentKeys.earlierEvents(sessionId, before),
+    queryKey: agentKeys.earlierEvents(source.id, before),
     queryFn: async ({ pageParam, signal }) => {
       const after = Math.max(removed, pageParam - earlierSize);
       const events = await readEvents(
-        { api, sessionId, signal, from: undefined },
+        { api, source, signal, from: undefined },
         after,
         pageParam - after,
       );
@@ -135,11 +129,11 @@ function useEarlierEvents(sessionId: string, before: number, removed: number) {
   });
 }
 
-export function useTimeline(sessionId: string, isFollowing: () => boolean, from?: number) {
+export function useTimeline(source: TimelineSource, isFollowing: () => boolean, from?: number) {
   const queryClient = useQueryClient();
-  const newest = useNewestEvents(sessionId, isFollowing, from);
+  const newest = useNewestEvents(source, isFollowing, from);
   const { before = 0, removed = 0 } = newest.data ?? {};
-  const earlier = useEarlierEvents(sessionId, before, removed);
+  const earlier = useEarlierEvents(source, before, removed);
   const pages = [...(earlier.data?.pages ?? [])].reverse();
   return {
     newest,
@@ -156,7 +150,7 @@ export function useTimeline(sessionId: string, isFollowing: () => boolean, from?
       load: () => void earlier.fetchNextPage({ cancelRefetch: false }),
       forget: () =>
         void queryClient.resetQueries({
-          queryKey: agentKeys.earlierEvents(sessionId, before),
+          queryKey: agentKeys.earlierEvents(source.id, before),
           exact: true,
         }),
     },

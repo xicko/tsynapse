@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AgentFolderChanges,
   AgentHandOverRule,
+  AgentHelper,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,
@@ -76,6 +77,7 @@ export function installFakeAgents() {
     sessions: [] as AgentSession[],
     approvals: [] as AgentApproval[],
     events: new Map<string, AgentEvent[]>(),
+    helpers: new Map<string, AgentHelper[]>(),
   };
 
   const sessionIn = ({ path }: FakeRequest) => {
@@ -88,6 +90,18 @@ export function installFakeAgents() {
     if (!approval) throw new Error(`No approval for ${path}`);
     return approval;
   };
+
+  const helpersIn = (request: FakeRequest) => known.helpers.get(sessionIn(request).id) ?? [];
+  const helperIn = (request: FakeRequest) => {
+    const helper = helpersIn(request).find(({ id }) => id === request.path.split('/')[4]);
+    if (!helper) throw new Error(`No helper for ${request.path}`);
+    return helper;
+  };
+  const eventsAfter = (id: string, { after = '0', limit = '200' }: Query) => ({
+    items: (known.events.get(id) ?? [])
+      .filter(({ sequence }) => sequence > Number(after))
+      .slice(0, Number(limit)),
+  });
 
   const agents = {
     hub,
@@ -146,6 +160,58 @@ export function installFakeAgents() {
       agents.change(session, { lastSequence: events.length, updatedAt: new Date().toISOString() });
     },
 
+    helper(session: AgentSession, fields: Partial<AgentHelper> = {}): AgentHelper {
+      count += 1;
+      const helpers = known.helpers.get(session.id) ?? [];
+      const helper: AgentHelper = {
+        id: idOf(count),
+        state: 'working',
+        steps: 0,
+        lastSequence: 0,
+        revision: Math.max(0, ...helpers.map(({ revision }) => revision)) + 1,
+        startedAt: new Date().toISOString(),
+        ...fields,
+      };
+      known.helpers.set(session.id, [...helpers.filter(({ id }) => id !== helper.id), helper]);
+      if (!known.events.has(helper.id)) known.events.set(helper.id, []);
+      return helper;
+    },
+
+    startHelper(session: AgentSession, fields: Partial<AgentHelper> = {}): AgentHelper {
+      const helper = agents.helper(session, fields);
+      const { id: helperId, description: about = '' } = helper;
+      agents.write(session, { kind: 'tool', tool: 'Agent', action: 'task', about, helperId });
+      return helper;
+    },
+
+    helperDoes(session: AgentSession, helper: AgentHelper, ...added: Partial<AgentEvent>[]) {
+      const events = known.events.get(helper.id) ?? [];
+      for (const event of added) {
+        const sequence = (events.at(-1)?.sequence ?? helper.removedThrough ?? 0) + 1;
+        events.push({ sequence, kind: 'message', at: new Date().toISOString(), ...event });
+      }
+      const current = known.helpers.get(session.id)?.find(({ id }) => id === helper.id) ?? helper;
+      const steps = events.filter(({ kind }) => kind === 'tool').length;
+      const newest = events.findLast(({ kind }) => kind === 'tool');
+      return agents.changeHelper(session, current, {
+        lastSequence: events.at(-1)?.sequence ?? 0,
+        steps,
+        ...(newest
+          ? { newest: { action: newest.action, tool: newest.tool, about: newest.about } }
+          : {}),
+      });
+    },
+
+    changeHelper(session: AgentSession, helper: AgentHelper, fields: Partial<AgentHelper>) {
+      const { revision: _, ...rest } = { ...helper, ...fields };
+      return agents.helper(session, rest);
+    },
+
+    announceHelpers(session: AgentSession) {
+      const revision = known.helpers.get(session.id)?.at(-1)?.revision ?? 0;
+      hub.publish({ type: 'agent.helper.updated', data: { sessionId: session.id, revision } });
+    },
+
     writeMany(session: AgentSession, added: number) {
       agents.write(session, ...Array.from({ length: added }, () => ({})));
     },
@@ -191,6 +257,7 @@ export function installFakeAgents() {
       sessions: [],
       approvals: [],
       events: new Map(),
+      helpers: new Map(),
     });
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
@@ -229,11 +296,19 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);
     hub.answer('get', '/agent-sessions/{sessionId}/turns', { items: [] });
-    hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
+    hub.answer('get', '/agent-sessions/{sessionId}/events', (request) =>
+      eventsAfter(sessionIn(request).id, request.query),
+    );
+    hub.answer('get', '/agent-sessions/{sessionId}/helpers', (request) => {
       const { after = '0', limit = '200' } = request.query;
-      const events = known.events.get(sessionIn(request).id) ?? [];
-      return { items: events.slice(Number(after), Number(after) + Number(limit)) };
+      const changed = helpersIn(request).filter(({ revision }) => revision > Number(after));
+      changed.sort((left, right) => left.revision - right.revision);
+      return { items: changed.slice(0, Number(limit)).map(({ task: _, ...helper }) => helper) };
     });
+    hub.answer('get', '/agent-sessions/{sessionId}/helpers/{helperId}', helperIn);
+    hub.answer('get', '/agent-sessions/{sessionId}/helpers/{helperId}/events', (request) =>
+      eventsAfter(helperIn(request).id, request.query),
+    );
     hub.answer('get', '/agent-approvals', ({ query }) =>
       pageOf(
         known.approvals.filter(({ status }) => !query['status'] || status === query['status']),

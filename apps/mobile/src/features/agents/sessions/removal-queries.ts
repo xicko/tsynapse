@@ -32,6 +32,7 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
       goOn?.();
       queryClient.removeQueries({ queryKey: agentKeys.session(sessionId) });
       queryClient.removeQueries({ queryKey: agentKeys.events(sessionId) });
+      queryClient.removeQueries({ queryKey: agentKeys.helpers(sessionId) });
       queryClient.removeQueries({ queryKey: agentKeys.changes(sessionId) });
     },
     onError: (error) => showFailure('The session was not deleted', error),
