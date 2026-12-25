@@ -3,6 +3,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { RestsWhen } from '../motion/awake';
 import { inTheme, renderThemed } from '../testing/render';
+import { tamaguiConfig } from '../theme/tamagui.config';
 import { RollingText } from './rolling-text';
 
 jest.mock<object>('react-native-reanimated', () => {
@@ -27,6 +28,16 @@ test('nothing moves until the words change', () => {
   renderThemed(<RollingText parts="Ran 1 command" />);
   expect(heard('Ran 1 command')).toHaveLength(1);
   expect(tokens()).toBe(1);
+});
+
+test('words at rest have the colour of those that roll', () => {
+  const { rerender } = renderThemed(<RollingText color="$textMuted" parts="Working" />);
+  const muted = { color: tamaguiConfig.themes.dark.textMuted.val };
+  expect(screen.getByText('Working')).toHaveStyle(muted);
+  rerender(inTheme(<RollingText color="$textMuted" parts="Thinking" />));
+  expect(rolling('Working')[0]).toHaveStyle(muted);
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(screen.getByText('Thinking')).toHaveStyle(muted);
 });
 
 test('a screen reader finds the new words at once and once, and the old ones not at all', () => {

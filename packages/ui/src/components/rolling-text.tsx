@@ -60,7 +60,14 @@ export function RollingText({
     <View shrink={1} minW={0}>
       <Text {...text} {...tabular} {...hidden} numberOfLines={lines}>
         {all.map((part, index) => (
-          <Text key={index} {...asAround} {...(part.look ? looks?.[part.look] : {})} {...hidden}>
+          <Text
+            key={index}
+            {...text}
+            {...tabular}
+            {...asAround}
+            {...(part.look ? looks?.[part.look] : {})}
+            {...hidden}
+          >
             {part.text}
           </Text>
         ))}
