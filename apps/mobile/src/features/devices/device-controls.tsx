@@ -7,6 +7,7 @@ import { YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { openScreen, openShell } from '@/features/remote/open-shell';
+import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
@@ -126,6 +127,7 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
         ) : null}
       </Group>
       <ConfigSwitches device={device} />
+      <TestPhoneSwitch device={device} />
     </YStack>
   );
 }

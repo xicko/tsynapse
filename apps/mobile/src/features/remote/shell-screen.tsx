@@ -8,6 +8,7 @@ import { SizableText, Tabs, View, XStack } from 'tamagui';
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { useDevices } from '@/features/devices/devices-queries';
+import { AgentOnPhone } from '@/features/test-phones/phone-in-use';
 import { PaneWidth, useHasDetails } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
@@ -220,6 +221,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   return (
     <>
       <PhoneHeader key={`${selected.id} ${adbAddress(selected)}`} device={selected} />
+      <AgentOnPhone key={selected.id} device={selected} />
       <RemotePanel device={selected} section={section} onSection={show} />
     </>
   );

@@ -5,6 +5,7 @@ import { View } from 'tamagui';
 import { givesWay } from '@/components/giving-way';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { PlannedPrompts } from '@/features/later/planned-prompts';
+import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -78,6 +79,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               urgent={<WaitingCard approval={approval} />}
               above={
                 <>
+                  <PhoneOfSession session={session} />
                   {away ? (
                     <Notice
                       title={`${name} is not connected`}
