@@ -1,5 +1,7 @@
 import type { Node } from '@tsynapse/api';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import * as picker from 'expo-document-picker';
+import type { DocumentPickerResult } from 'expo-document-picker';
 
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createDevice } from '@/testing/device-fixture';
@@ -291,6 +293,25 @@ test('wakes a computer that is off and sends once it is there', async () => {
   expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
   expect(hub.countOf('post', '/upload-introductions')).toBe(1);
   expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+});
+
+test('nothing goes while more files are being chosen, and a closed chooser lets it go on', async () => {
+  answerDevices();
+  hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  press('Wake attic and send');
+  await screen.findByRole('button', { name: 'Waking attic…' });
+  const chooser = Promise.withResolvers<DocumentPickerResult>();
+  jest.spyOn(picker, 'getDocumentAsync').mockReturnValueOnce(chooser.promise);
+  press('Choose more files');
+  answerDevices({ online: true });
+  hub.answer('get', '/nodes', { items: [nodeOf('desk'), nodeOf('attic'), nodeOf('phone')] });
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
+  expect(hub.countOf('post', '/upload-introductions')).toBe(0);
+  chooser.resolve({ canceled: true, assets: null });
+  expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
 });
 
 test('another recipient ends the wait, and nothing is sent by itself', async () => {
