@@ -13,8 +13,8 @@ import { adviceOn, ownFolder, prepareOwnFolder, signingKey } from './signing.mjs
 
 const releases = join(root, 'deploy', 'dist');
 const server = join(root, 'server');
-const scripts = ['hub.sh', 'backups.sh', 'macos.sh'];
-const shipped = ['compose.yml', 'Dockerfile', ...scripts];
+const scripts = ['hub.sh', 'backups.sh', 'image.sh', 'macos.sh'];
+const shipped = ['compose.yml', 'image.conf', ...scripts];
 
 function refuseUncommitted() {
   const changes = run('git', ['status', '--porcelain'], { read: true });

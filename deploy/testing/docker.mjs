@@ -1,4 +1,13 @@
-import { appendFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -119,16 +128,57 @@ async function compose() {
   }
 }
 
+function pack() {
+  if (state.fullDisk) stop('no space left on device');
+  process.stdout.write(optionAfter('--volume').replace(/:\/release:ro$/, ''));
+}
+
+async function importImage() {
+  const release = await text(process.stdin);
+  const id = randomBytes(32).toString('hex');
+  if (release) cpSync(join(release, 'programs'), programsOf(id), { recursive: true });
+  state.loose.push(id);
+  console.log(`sha256:${id}`);
+}
+
+function tagImage(id, version) {
+  state.loose = state.loose.filter((loose) => loose !== id);
+  if (state.images.includes(version)) state.loose.push(`replaced ${version}`);
+  else state.images.push(version);
+  rmSync(programsOf(version), { recursive: true, force: true });
+  renameSync(programsOf(id), programsOf(version));
+}
+
+function changeImages() {
+  const version = words.at(-1).split(':')[1];
+  if (action === 'prune') {
+    if (state.stuck.length > 0) stop('a prune operation is already running');
+    state.loose = [];
+  } else if (!state.images.includes(version)) {
+    stop(`no image ${version}`);
+  } else if (action === 'rm') {
+    if (state.stuck.includes(version)) stop('image is being used by a stopped container');
+    state.images = state.images.filter((image) => image !== version);
+  }
+}
+
 const [command, action] = words;
+if (command === 'run') {
+  pack();
+  process.exit();
+}
 if (command === 'info') {
   if (state.forbidden) stop('permission denied');
   console.log(words.at(-1).includes('Security') ? state.security : 'aarch64');
 } else if (command === 'version') {
   console.log(state.engine);
-} else if (command === 'build') {
-  const version = optionAfter('--tag').split(':')[1];
-  state.images.push(version);
-  cpSync(join(words.at(-1), 'programs'), programsOf(version), { recursive: true });
+} else if (command === 'import') {
+  await importImage();
+} else if (command === 'tag') {
+  tagImage(action.replace('sha256:', ''), words.at(-1).split(':')[1]);
+} else if (command === 'system') {
+  if (!state.room) stop('the daemon is busy');
+  console.log(state.room.join('\n'));
 } else if (command === 'create') {
   const version = action.split(':')[1];
   if (state.unreadable) stop(`no image ${version}`);
@@ -137,9 +187,8 @@ if (command === 'info') {
   const [container, path] = action.split(':');
   if (path !== '/usr/share/tsynapse/programs') stop(`no ${path}`);
   cpSync(programsOf(container.replace('container-', '')), words.at(-1), { recursive: true });
-} else if (command === 'image' && action === 'rm') {
-  const removed = words.at(-1).split(':')[1];
-  state.images = state.images.filter((image) => image !== removed);
+} else if (command === 'image') {
+  changeImages();
 } else if (command === 'compose' && action !== 'version') {
   await compose();
 }

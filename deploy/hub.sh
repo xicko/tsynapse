@@ -9,7 +9,8 @@ usage='The tsynapse hub of this computer.
                                In the folder of an app for Macs, add that app
   hub.sh start                 start the hub, also after a change in hub.env
   hub.sh stop                  stop the hub
-  hub.sh status                show what runs and how the hub is doing
+  hub.sh status                show what runs, how the hub is doing and how much
+                               room it takes in Docker
   hub.sh logs                  follow the log of the hub
   hub.sh computer              show how to add a computer
   hub.sh trust <what:device>   let the hub use adb, terminal or agent on a computer,
@@ -39,6 +40,7 @@ hub_settings=$home/hub.env
 functions=$here
 [ -f "$functions/macos.sh" ] || functions=$home
 . "$functions/backups.sh"
+. "$functions/image.sh"
 . "$functions/macos.sh"
 version=''
 kept=''
@@ -194,12 +196,12 @@ prepare_home() {
 unpack_release() {
   find_processor
   say "building tsynapse-hub:$1"
-  docker build --quiet --build-arg "PROCESSOR=$processor" --tag "tsynapse-hub:$1" "$here" >/dev/null || fail 'the image was not built'
+  make_image "$1" || fail 'the image was not built'
   mkdir -p "$home/releases/$1"
   cp "$here/compose.yml" "$home/releases/$1/compose.yml"
   cp "$here/programs/programs.json" "$home/releases/$1/programs.json"
   if [ "$here" != "$home" ]; then
-    for part in backups.sh macos.sh; do
+    for part in backups.sh image.sh macos.sh; do
       cp "$here/$part" "$home/$part.new"
       mv -f "$home/$part.new" "$home/$part"
     done
@@ -212,7 +214,7 @@ unpack_release() {
 install() {
   [ -f "$here/SHA256SUMS" ] || fail 'run install in the folder of a release'
   (cd "$here" && sha256sum -c SHA256SUMS >/dev/null) || fail 'the release is damaged, copy it again'
-  if [ ! -f "$here/Dockerfile" ]; then
+  if [ ! -f "$here/compose.yml" ]; then
     add_mac_app
     return
   fi
@@ -261,17 +263,6 @@ undo_update() {
     fi
   fi
   start_again
-}
-
-forget_old_releases() {
-  previous=$(value_in "$settings" TSYNAPSE_PREVIOUS_VERSION)
-  for folder in "$home"/releases/*; do
-    release=$(basename "$folder")
-    if [ "$release" != "$version" ] && [ "$release" != "$previous" ]; then
-      docker image rm "tsynapse-hub:$release" >/dev/null 2>&1 || true
-      rm -rf "$folder"
-    fi
-  done
 }
 
 explain_computer() {
@@ -377,7 +368,8 @@ remove() {
   for folder in "$home"/releases/*; do
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true
   done
-  for name in releases backups credentials macos macos.old hub.env hub.sh backups.sh macos.sh .env .lock; do
+  forget_loose_images
+  for name in releases backups credentials macos macos.old hub.env hub.sh backups.sh image.sh macos.sh .env .lock; do
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true
@@ -409,6 +401,7 @@ main() {
       say "version $version in $home"
       compose ps
       compose exec -T hub tsyn status || say "the hub does not answer. See why with: $home/hub.sh logs"
+      show_room
       ;;
     logs)
       open_hub

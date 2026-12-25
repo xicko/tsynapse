@@ -50,7 +50,7 @@ test('the hub has no rights on its computer', () => {
   const { read_only, cap_drop, privileged, user, cap_add } = services.hub;
   assert.deepEqual([read_only, cap_drop], [true, ['ALL']]);
   assert.deepEqual([privileged, user, cap_add], [undefined, undefined, undefined]);
-  assert.match(readFileSync(new URL('Dockerfile', import.meta.url), 'utf8'), /^USER 10001:10001$/m);
+  assert.match(readFileSync(new URL('image.conf', import.meta.url), 'utf8'), /^USER 10001:10001$/m);
   const written = services.hub.volumes.filter((volume) => !volume.endsWith(':ro'));
   assert.deepEqual(written, ['files:/var/lib/tsynapse/files']);
   assert.ok(!text.includes('docker.sock'));

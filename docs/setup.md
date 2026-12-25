@@ -287,7 +287,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 | `another computer answers at the address of the hub` | You moved the hub to [a new server](#a-new-server) without its data, or with a backup from an older version. Run the command from step 3 again. If you did not move it, somebody else uses its address |
 | `No copy of the backups for 7 days` | Turn on the computer that keeps them. If it is on, `node.log` there says why, for example that its disk is full |
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
-| Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status` |
+| Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status`, which also says how much room Docker takes for the hub |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
 | The app on the phone does not update | **Settings > Version** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |

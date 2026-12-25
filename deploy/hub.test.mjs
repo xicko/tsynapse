@@ -119,7 +119,7 @@ test('an update saves the data first and keeps the settings', async (t) => {
   assert.deepEqual(computer.backups(), []);
   const update = computer
     .calls()
-    .slice(computer.calls().findLastIndex((call) => /^build /.test(call)));
+    .slice(computer.calls().findLastIndex((call) => /^import /.test(call)));
   const stopped = update.findIndex((call) => call.endsWith(' stop hub'));
   const saved = update.findIndex((call) => call.endsWith(' once backup --keep before-update'));
   assert.ok(stopped >= 0 && stopped < saved, 'the backup misses the last changes');

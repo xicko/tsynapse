@@ -59,6 +59,8 @@ export class Computer {
     }
     this.docker = {
       images: [],
+      loose: [],
+      stuck: [],
       schemas: {},
       unfit: [],
       halfFit: [],
@@ -72,6 +74,10 @@ export class Computer {
       running: null,
       data: null,
     };
+  }
+
+  replaceTool(name, script) {
+    writeFileSync(join(this.tools, name), `#!/bin/sh\n${script(tools[name])}\n`);
   }
 
   get docker() {
@@ -91,18 +97,20 @@ export class Computer {
     this.change({ data: { ...data, notes: [...data.notes, note] } });
   }
 
-  writePrograms(folder, version, { signer = 'key', macApp } = {}) {
+  writePrograms(folder, version, { signer = 'key', macApp, files = {} } = {}) {
     const apps = macApp ? [{ name: macAppName, version: macApp }] : [];
     mkdirSync(join(folder, 'programs'), { recursive: true });
     const list = JSON.stringify({ version, programs: [], apps, publicKey: signer }, null, 2);
     writeFileSync(join(folder, 'programs', 'programs.json'), list);
     if (macApp) writeFileSync(join(folder, 'programs', macAppName), macApp);
+    for (const [name, content] of Object.entries(files))
+      writeFileSync(join(folder, 'programs', name), content);
   }
 
   async macApp(version, made) {
     const folder = join(this.folder, `tsynapse-macos-${version}`);
     this.writePrograms(folder, version, { macApp: version, ...made });
-    for (const file of ['hub.sh', 'backups.sh', 'macos.sh']) {
+    for (const file of ['hub.sh', 'backups.sh', 'image.sh', 'macos.sh']) {
       copyFileSync(join(deploy, file), join(folder, file));
     }
     writeFileSync(join(folder, 'VERSION'), `${version}\n`);
@@ -121,7 +129,14 @@ export class Computer {
     const folder = join(this.folder, `tsynapse-${version}`);
     this.writePrograms(folder, version, made);
     mkdirSync(join(folder, 'web'));
-    for (const file of ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh', 'macos.sh']) {
+    for (const file of [
+      'compose.yml',
+      'image.conf',
+      'hub.sh',
+      'backups.sh',
+      'image.sh',
+      'macos.sh',
+    ]) {
       copyFileSync(join(deploy, file), join(folder, file));
     }
     writeFileSync(join(folder, 'VERSION'), `${version}\n`);
