@@ -1,4 +1,4 @@
-use std::ffi::OsStr;
+use std::{ffi::OsStr, sync::Arc};
 
 use tauri::{
     AppHandle, Manager, RunEvent, Theme as WindowTheme, Url, WebviewUrl, WebviewWindow,
@@ -8,7 +8,8 @@ use tauri::{
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{
-    address::{Destination, destination},
+    address::{Destination, destination, is_page_of_agent},
+    desktop::Desktop,
     downloads::Downloads,
     error::Result,
     page::Page,
@@ -152,7 +153,16 @@ fn page_address(app: &AppHandle) -> Result<Url> {
     Ok(Url::parse(address).map_err(tauri::Error::InvalidUrl)?)
 }
 
+fn shows_page_of_agent(app: &AppHandle, url: &Url) -> bool {
+    app.try_state::<Arc<Desktop>>()
+        .and_then(|desktop| desktop.settings().hub)
+        .is_some_and(|hub| is_page_of_agent(url, &hub))
+}
+
 fn follow(app: &AppHandle, url: &Url, page: &Url) -> bool {
+    if shows_page_of_agent(app, url) {
+        return true;
+    }
     match destination(url, page) {
         Destination::App => true,
         Destination::Browser => {

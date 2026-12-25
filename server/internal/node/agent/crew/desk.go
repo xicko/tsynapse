@@ -47,7 +47,7 @@ func Open(offer Offer, ask Ask) (*Desk, error) {
 	if offer.Pages {
 		showingPages.offer(opened)
 	}
-	opened.Change(offer.Role)
+	opened.Offer(offer.Role)
 	served, err := loopback.Open(page, variable, mcp.NewStreamableHTTPHandler(
 		func(*http.Request) *mcp.Server { return opened.agents }, &mcp.StreamableHTTPOptions{MaxRequestBodyBytes: bodyLimit},
 	))
@@ -58,7 +58,7 @@ func Open(offer Offer, ask Ask) (*Desk, error) {
 	return opened, nil
 }
 
-func (d *Desk) Change(role string) {
+func (d *Desk) Offer(role string) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	if offer.Role != d.offered.Role {

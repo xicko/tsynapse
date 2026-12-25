@@ -46,6 +46,21 @@ pub fn destination(url: &Url, app: &Url) -> Destination {
     }
 }
 
+pub fn is_page_of_agent(url: &Url, hub: &str) -> bool {
+    let Ok(hub) = Url::parse(hub) else {
+        return false;
+    };
+    let parts: Vec<_> = url.path().split('/').collect();
+    let ["", "api", "v1", "agent-pages", id, "view" | "document"] = parts[..] else {
+        return false;
+    };
+    same_origin(url, &hub)
+        && !id.is_empty()
+        && id
+            .chars()
+            .all(|character| character.is_ascii_hexdigit() || character == '-')
+}
+
 fn same_origin(one: &Url, other: &Url) -> bool {
     one.scheme() == other.scheme() && one.host() == other.host() && one.port() == other.port()
 }
@@ -71,6 +86,70 @@ mod tests {
         ] {
             assert_eq!(hub_address(text).as_deref(), expected.as_deref(), "{text}");
         }
+    }
+
+    #[test]
+    fn only_a_locked_page_of_the_own_hub_is_shown_beside_the_app() {
+        let id = "019b51c4-7a7e-7c1f-8a54-0e6f0f6f1a11";
+        for (address, expected) in [
+            (
+                format!("http://hub.test:7420/api/v1/agent-pages/{id}/view?replies=true"),
+                true,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/agent-pages/{id}/document#second"),
+                true,
+            ),
+            (
+                format!("http://hub.test/api/v1/agent-pages/{id}/view"),
+                false,
+            ),
+            (
+                format!("https://hub.test:7420/api/v1/agent-pages/{id}/view"),
+                false,
+            ),
+            (
+                format!("http://evil.test:7420/api/v1/agent-pages/{id}/view"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420@evil.test/api/v1/agent-pages/{id}/view"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/agent-attachments/{id}/content"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/agent-pages/{id}/view/more"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/agent-pages/{id}"),
+                false,
+            ),
+            (
+                "http://hub.test:7420/api/v1/agent-pages//view".into(),
+                false,
+            ),
+            (
+                "http://hub.test:7420/api/v1/agent-pages/..%2f..%2fx/view".into(),
+                false,
+            ),
+            ("http://hub.test:7420/".into(), false),
+        ] {
+            let link = Url::parse(&address).unwrap();
+            assert_eq!(
+                is_page_of_agent(&link, "http://hub.test:7420"),
+                expected,
+                "{address}"
+            );
+        }
+        let link = Url::parse(&format!("http://hub.test/api/v1/agent-pages/{id}/view")).unwrap();
+        assert!(
+            !is_page_of_agent(&link, ""),
+            "without a hub there is no page of it"
+        );
     }
 
     #[test]

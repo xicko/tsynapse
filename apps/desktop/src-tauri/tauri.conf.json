@@ -38,6 +38,7 @@
         "img-src": "'self' data: blob: http: https:",
         "media-src": "'self' blob: http: https:",
         "connect-src": "'self' ipc: http://ipc.localhost http: https: ws: wss:",
+        "frame-src": "http: https:",
         "base-uri": "'none'",
         "form-action": "'none'",
         "frame-ancestors": "'none'"

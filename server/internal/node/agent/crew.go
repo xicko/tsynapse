@@ -53,7 +53,7 @@ func (s *session) offerCrew(offer crew.Offer) error {
 	if s.crew == nil {
 		return errNotRunning
 	}
-	s.crew.Change(role)
+	s.crew.Offer(role)
 	return nil
 }
 
