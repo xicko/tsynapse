@@ -59,6 +59,7 @@ type order struct {
 	asManager   bool
 	begunBy     string
 	runID       *uuid.UUID
+	manager     *uuid.UUID
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -253,6 +254,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
 		SkillsOff:      skillsOff,
+		Crew:           s.roleAtStart(ctx, session),
 	})
 	if err != nil {
 		if mayHaveStarted(err) && !isUnlaunched(session) {
@@ -437,9 +439,19 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 	return err
 }
 
+type halt struct {
+	detail    string
+	deviceID  string
+	byManager bool
+}
+
 func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
+	return s.endSession(ctx, sessionID, halt{detail: "stopped from " + core.CallerName(ctx, s.devices, caller), deviceID: caller.DeviceID})
+}
+
+func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted halt) error {
 	ctx = context.WithoutCancel(ctx)
-	ended, by := false, core.CallerName(ctx, s.devices, caller)
+	ended := false
 	session, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		if !isActive(made.session.State) && made.session.Continues == "" {
 			return nil
@@ -448,8 +460,8 @@ func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uu
 		if err := made.queries.DropWaitingAgentMessages(ctx, sessionID); err != nil {
 			return fmt.Errorf("drop waiting agent messages: %w", err)
 		}
-		err := made.end(ctx, stateStopped, "stopped from "+by)
-		made.outcome.deviceID = caller.DeviceID
+		err := made.end(ctx, stateStopped, wanted.detail)
+		made.outcome.deviceID, made.byManager = wanted.deviceID, wanted.byManager
 		return err
 	})
 	if err != nil {

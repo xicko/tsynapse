@@ -55,8 +55,9 @@ func (s *Service) handOverText(ctx context.Context, next store.AgentSession) (st
 	name := nameOf(before.Provider)
 	parts := []string{
 		handOverOpening + ", " + name + ". It stopped in the middle, because its usage limit is reached. What it did is in the files here, so look at them first and then finish what is open. A program put the rest of this message together from the earlier session.",
-		section("What the owner asked for first", s.firstPrompt(ctx, next, before)),
+		s.firstPrompt(ctx, next, before),
 		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
+		section("What the manager of the project, another agent, wrote later", strings.Join(lastWords(words, managerPrompt, requestsPassed), "\n\n")),
 		section("The last answers of "+name, strings.Join(lastWords(words, "message", answersPassed), "\n\n")),
 		section("The list of tasks of "+name, taskLines(keptTasks(before))),
 		section("Files that changed since "+name+" began", s.changedFiles(ctx, before)),
@@ -78,14 +79,27 @@ func (s *Service) firstPrompt(ctx context.Context, next, before store.AgentSessi
 			first = origin
 		}
 	}
-	return clipped(first.Prompt, firstTextLimit)
+	asked := "What the owner asked for first"
+	if crewSender(first.Prompt) != "" {
+		asked = "What the manager of the project, another agent, asked for first"
+	}
+	return section(asked, clipped(first.Prompt, firstTextLimit))
 }
 
-func lastWords(words []store.ListAgentWordsRow, kind string, count int) []string {
+func writerOf(said store.ListAgentWordsRow) string {
+	switch said.Detail {
+	case automaticPrompt, handOverPrompt, managerPrompt, crewPrompt:
+		return said.Detail
+	default:
+		return said.Kind
+	}
+}
+
+func lastWords(words []store.ListAgentWordsRow, writer string, count int) []string {
 	var found []string
 	for index, said := range words {
-		isFirst := kind == kindPrompt && index == 0
-		if said.Kind != kind || isFirst || said.Detail == automaticPrompt || said.Detail == handOverPrompt || strings.TrimSpace(said.Body) == "" {
+		isFirst := said.Kind == kindPrompt && index == 0
+		if writerOf(said) != writer || isFirst || strings.TrimSpace(said.Body) == "" {
 			continue
 		}
 		found = append(found, clipped(said.Body, laterTextLimit))

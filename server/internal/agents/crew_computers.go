@@ -1,0 +1,232 @@
+package agents
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type crewComputer struct {
+	nodeID    string
+	name      string
+	folder    string
+	kind      string
+	providers []nodelink.AgentProvider
+	isLinked  bool
+	isSilent  bool
+}
+
+func (c crewComputer) holdsRepository() bool {
+	return c.kind != nodelink.PlaceFolder
+}
+
+func (s *Service) crewComputers(ctx context.Context, asking seat) ([]crewComputer, error) {
+	places, err := s.queries.ListAgentProjectPlaces(ctx, asking.project.ID)
+	if err != nil {
+		return nil, fmt.Errorf("list the folders of a project: %w", err)
+	}
+	linked := s.nodes.WithCapability(nodelink.CapabilityAgent)
+	nodeIDs := slices.Clone(linked)
+	for _, place := range places {
+		if !slices.Contains(nodeIDs, place.NodeID) {
+			nodeIDs = append(nodeIDs, place.NodeID)
+		}
+	}
+	computers := make([]crewComputer, len(nodeIDs))
+	for index, nodeID := range nodeIDs {
+		computers[index] = crewComputer{nodeID: nodeID, name: s.computer(ctx, nodeID), isLinked: slices.Contains(linked, nodeID)}
+		for _, place := range places {
+			if place.NodeID == nodeID {
+				computers[index].folder, computers[index].kind = place.Main, place.Kind
+				break
+			}
+		}
+		if nodeID == asking.session.NodeID {
+			computers[index].prefer(places, asking.session.Directory)
+		}
+	}
+	slices.SortFunc(computers, func(left, right crewComputer) int {
+		return cmp.Or(strings.Compare(left.name, right.name), strings.Compare(left.nodeID, right.nodeID))
+	})
+	return computers, nil
+}
+
+func (c *crewComputer) prefer(places []store.ListAgentProjectPlacesRow, directory string) {
+	for _, place := range places {
+		ours, theirs := folderPath(directory), folderPath(place.Main)
+		if place.NodeID == c.nodeID && (ours == theirs || strings.HasPrefix(ours, theirs+"/")) {
+			c.folder, c.kind = place.Main, place.Kind
+			return
+		}
+	}
+}
+
+func (s *Service) lookAt(ctx context.Context, asking seat, computer *crewComputer) error {
+	var group sync.WaitGroup
+	var failure error
+	group.Go(func() {
+		var answer nodelink.AgentProviders
+		if s.call(ctx, listTimeout, computer.nodeID, nodelink.MethodAgentList, struct{}{}, &answer) != nil {
+			computer.isSilent = true
+			return
+		}
+		computer.providers = answer.Providers
+	})
+	if computer.folder == "" && asking.project.Repository != "" {
+		group.Go(func() { failure = s.findRepository(ctx, asking.project, computer) })
+	}
+	group.Wait()
+	return failure
+}
+
+func (s *Service) findRepository(ctx context.Context, project store.AgentProject, computer *crewComputer) error {
+	var known nodelink.AgentFolders
+	if s.call(ctx, listTimeout, computer.nodeID, nodelink.MethodAgentFolders, struct{}{}, &known) != nil {
+		return nil
+	}
+	var folders []string
+	for _, folder := range known.Folders[:min(len(known.Folders), mostFolders)] {
+		if folder.Path != "" && len(folder.Path) <= folderLimit {
+			folders = append(folders, folder.Path)
+		}
+	}
+	for batch := range slices.Chunk(folders, nodelink.MostAgentPlaces) {
+		sites, err := s.sitesOf(ctx, placesPatience, computer.nodeID, batch)
+		if err != nil {
+			return nil
+		}
+		found, isFound, err := s.siteIn(ctx, project, sites)
+		if err != nil || !isFound {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if err := s.settleAll(ctx, []site{found}); err != nil {
+			return err
+		}
+		computer.folder, computer.kind = found.main, found.kind
+		return nil
+	}
+	return nil
+}
+
+func (s *Service) siteIn(ctx context.Context, project store.AgentProject, sites []site) (site, bool, error) {
+	for _, found := range sites {
+		if found.kind != nodelink.PlaceRepository || found.remote == "" || found.isApart {
+			continue
+		}
+		owners, err := s.queries.FindAgentProjectKeys(ctx, found.keys()[:1])
+		if err != nil {
+			return site{}, false, fmt.Errorf("look for a project: %w", err)
+		}
+		if len(owners) == 1 && owners[0].ProjectID == project.ID {
+			return found, true, nil
+		}
+	}
+	return site{}, false, nil
+}
+
+func (s *Service) listCrewComputers(ctx context.Context, asking seat, _ struct{}) (string, error) {
+	computers, err := s.crewComputers(ctx, asking)
+	if err != nil {
+		return "", err
+	}
+	failures := make([]error, len(computers))
+	var group sync.WaitGroup
+	for index := range computers {
+		if computers[index].isLinked {
+			group.Go(func() { failures[index] = s.lookAt(ctx, asking, &computers[index]) })
+		}
+	}
+	group.Wait()
+	if err := errors.Join(failures...); err != nil {
+		return "", err
+	}
+	lines := []string{"Computers for the project " + projectName(asking.project) + ":"}
+	for _, computer := range computers {
+		line := "- " + computer.name
+		if computer.nodeID == asking.session.NodeID {
+			line += " (you work here)"
+		}
+		lines = append(lines, line+": "+s.computerSays(computer))
+	}
+	return strings.Join(lines, "\n"), nil
+}
+
+func (s *Service) computerSays(computer crewComputer) string {
+	switch {
+	case !computer.isLinked:
+		return "not connected, so no worker can start there now"
+	case computer.isSilent:
+		return "it does not answer at the moment"
+	case computer.folder == "":
+		return "no worker can start there, because this repository is not on it"
+	}
+	agents := make([]string, 0, len(computer.providers))
+	for _, provider := range computer.providers {
+		agents = append(agents, provider.Name+s.troubleOf(provider))
+	}
+	if len(agents) == 0 {
+		return "no agent is installed there"
+	}
+	said := "a worker can start there, in " + computer.folder + ". Agents: " + strings.Join(agents, ", ")
+	if !computer.holdsRepository() {
+		said += ". It has no Git repository, so only one worker can change files there at a time"
+	}
+	return said
+}
+
+func (s *Service) troubleOf(provider nodelink.AgentProvider) string {
+	if provider.Problem != "" {
+		return " (not usable: " + oneLine(provider.Problem, detailLimit) + ")"
+	}
+	for _, limit := range provider.Limits {
+		if limit.Used < fullyUsed {
+			continue
+		}
+		if limit.ResetsAt == nil {
+			return " (its usage limit is reached)"
+		}
+		if wait := limit.ResetsAt.Sub(s.now()); wait > 0 {
+			return " (its usage limit is reached, for about " + roughly(wait) + ")"
+		}
+	}
+	return ""
+}
+
+func (s *Service) computerNamed(ctx context.Context, asking seat, name string) (crewComputer, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return crewComputer{}, crewRefusal("Name the computer, as list_computers gives it.")
+	}
+	computers, err := s.crewComputers(ctx, asking)
+	if err != nil {
+		return crewComputer{}, err
+	}
+	found := slices.DeleteFunc(computers, func(computer crewComputer) bool {
+		return !strings.EqualFold(computer.name, name) && computer.nodeID != name
+	})
+	switch {
+	case len(found) == 0:
+		return crewComputer{}, crewRefusal("There is no such computer for this project. Look at list_computers.")
+	case len(found) > 1:
+		return crewComputer{}, crewRefusal("Several computers are called that. The owner can give them other names.")
+	case !found[0].isLinked:
+		return crewComputer{}, crewRefusal(found[0].name + " is not connected now.")
+	}
+	if err := s.lookAt(ctx, asking, &found[0]); err != nil {
+		return crewComputer{}, err
+	}
+	if found[0].isSilent || found[0].folder == "" {
+		return crewComputer{}, crewRefusal(found[0].name + ": " + s.computerSays(found[0]) + ".")
+	}
+	return found[0], nil
+}

@@ -127,7 +127,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			c.goOnAfterRestart(c.moment(event.At))
 		}
 		if event.Interrupted && event.State == stateIdle {
-			c.outcome = outcome{}
+			c.outcome, c.paused = outcome{}, true
 		}
 		c.holdQueue(event)
 		return nil
@@ -198,6 +198,7 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 	if isHandOver(event) {
 		sender = handOverPrompt
 	}
+	sender = cmp.Or(sender, crewSender(event.Text))
 	if attachments, err = c.attachedTo(ctx, event); err != nil {
 		return "", nil, err
 	}

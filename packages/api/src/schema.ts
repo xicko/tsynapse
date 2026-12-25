@@ -2826,10 +2826,10 @@ export interface components {
        */
       readonly background?: number;
       /**
-       * @description What started the session, when it was not the owner: a schedule, or another agent that stopped at its usage limit
+       * @description What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project
        * @enum {string}
        */
-      readonly begunBy?: 'schedule' | 'hand_over';
+      readonly begunBy?: 'schedule' | 'hand_over' | 'manager';
       /**
        * @description The approval policy that the session started with
        * @enum {string}

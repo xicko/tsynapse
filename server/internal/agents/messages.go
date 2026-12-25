@@ -370,6 +370,9 @@ func (s *Service) deliver(ctx context.Context) {
 		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("let interrupted agents go on", "error", err)
 		}
+		if err := errors.Join(s.tellRoles(ctx), s.tellManagers(ctx)); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("tell managers and workers what is new", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return

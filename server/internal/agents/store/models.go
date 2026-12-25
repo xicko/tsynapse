@@ -48,6 +48,15 @@ type AgentContinuation struct {
 	Result    string
 }
 
+type AgentCrewNote struct {
+	ID       uuid.UUID
+	WorkerID uuid.UUID
+	Kind     string
+	Body     string
+	At       time.Time
+	ToldAt   *time.Time
+}
+
 type AgentEvent struct {
 	SessionID   uuid.UUID
 	Sequence    int64

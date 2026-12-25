@@ -73,6 +73,9 @@ func (s *Service) rearrange(ctx context.Context) error {
 }
 
 func (s *Service) announceProjects(made *arrangement) {
+	if len(made.changed) > 0 {
+		s.expectDeliveries()
+	}
 	for id := range made.changed {
 		s.events.Publish(events.AgentProjectUpdated, events.AgentProjectData{ProjectID: id.String()})
 	}

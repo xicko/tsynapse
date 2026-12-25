@@ -1,0 +1,139 @@
+package agents
+
+import (
+	"fmt"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+)
+
+const (
+	managerPrompt = "manager"
+	crewPrompt    = "crew"
+
+	taskOpening    = "The manager of this project, another agent, gives you this task:"
+	messageOpening = "The manager of this project, another agent, writes:"
+	newsOpening    = "News of the workers of this project, put together by tsynapse. The owner did not write this."
+
+	crewTextLimit  = 50_000
+	crewSaidLimit  = 8_000
+	crewTotalLimit = 40_000
+	leastSaid      = 1_000
+
+	keptSigns = "\n\t\u200c\u200d"
+)
+
+var lineEnds = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+
+func crewSender(prompt string) string {
+	switch {
+	case strings.HasPrefix(prompt, taskOpening), strings.HasPrefix(prompt, messageOpening):
+		return managerPrompt
+	case strings.HasPrefix(prompt, newsOpening):
+		return crewPrompt
+	default:
+		return ""
+	}
+}
+
+func quoted(text string) string {
+	printable := strings.Map(func(character rune) rune {
+		if unicode.IsGraphic(character) || strings.ContainsRune(keptSigns, character) {
+			return character
+		}
+		return -1
+	}, lineEnds.Replace(storable(text)))
+	var written strings.Builder
+	for index, line := range strings.Split(strings.Trim(printable, "\n"), "\n") {
+		if index > 0 {
+			written.WriteByte('\n')
+		}
+		written.WriteString("> ")
+		written.WriteString(withoutMentions(line))
+	}
+	return written.String()
+}
+
+func withoutMentions(line string) string {
+	var written strings.Builder
+	before := ' '
+	for _, character := range line {
+		if character == '@' && unicode.IsSpace(before) {
+			written.WriteByte('\\')
+		}
+		written.WriteRune(character)
+		before = character
+	}
+	return written.String()
+}
+
+func fromManager(opening, text string) string {
+	return opening + "\n\n" + quoted(text)
+}
+
+func crewText(text, what string) (string, error) {
+	switch {
+	case strings.TrimSpace(text) == "":
+		return "", crewRefusal("Say " + what + ".")
+	case utf8.RuneCountInString(text) > crewTextLimit:
+		return "", crewRefusal(fmt.Sprintf("This is too long. Write at most %d characters, and put the rest into a file.", crewTextLimit))
+	default:
+		return storable(text), nil
+	}
+}
+
+func sentence(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	if size == 0 {
+		return text
+	}
+	return string(unicode.ToUpper(first)) + text[size:] + "."
+}
+
+func (s *Service) named(worker store.AgentSession, computer string) string {
+	return fmt.Sprintf("%s (%s) on %s", worker.Title, handleOf(worker), computer)
+}
+
+func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string {
+	since := roughly(s.now().Sub(worker.UpdatedAt))
+	switch {
+	case isUnlaunched(worker):
+		return "waits until its computer is ready"
+	case worker.Continues == continuesLimit && worker.ContinueAt != nil:
+		return "waits for its usage limit, and goes on by itself in about " + roughly(worker.ContinueAt.Sub(s.now()))
+	case worker.Continues == continuesRestart:
+		return "was interrupted by a restart of its computer, and goes on by itself"
+	case worker.State == stateStarting:
+		return "starts"
+	case worker.State == stateWorking && worker.LastTool != "":
+		return "works, and used " + worker.LastTool + " last"
+	case worker.State == stateWorking:
+		return "works"
+	case worker.State == stateWaiting:
+		return "waits for an answer of the owner"
+	case worker.State == stateIdle && worker.Unanswered != "":
+		return "stopped its turn " + since + " ago, because the owner did not answer a request"
+	case worker.State == stateIdle:
+		return "ended its turn " + since + " ago"
+	case worker.State == stateFailed:
+		return "failed " + since + " ago: " + oneLine(worker.Failure, detailLimit)
+	case stoppedByManager:
+		return "was stopped by you " + since + " ago"
+	default:
+		return "was stopped by the owner " + since + " ago"
+	}
+}
+
+func (s *Service) workerLine(worker store.AgentSession, computer string, stoppedByManager bool) string {
+	parts := []string{s.named(worker, computer) + ", " + nameOf(worker.Provider) + ": " + s.doing(worker, stoppedByManager)}
+	switch {
+	case worker.WorktreeRemoved:
+		parts = append(parts, "its worktree was removed, so it cannot go on")
+	case worker.WorktreeBranch != "":
+		parts = append(parts, "branch "+worker.WorktreeBranch)
+	}
+	parts = append(parts, policyWords[mostOf(worker)])
+	return strings.Join(parts, "; ")
+}

@@ -867,3 +867,96 @@ JOIN LATERAL (
     LIMIT 1
 ) AS said ON true
 WHERE session.id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListAgentWorkers :many
+SELECT * FROM agent_sessions
+WHERE project_id = sqlc.arg('project_id')::uuid AND is_worker AND NOT archived
+ORDER BY id;
+
+-- name: ListAgentProjectPlaces :many
+SELECT folder.node_id, folder.main, folder.kind
+FROM agent_project_folders AS folder
+LEFT JOIN agent_sessions AS session ON session.node_id = folder.node_id AND session.directory = folder.directory
+WHERE folder.project_id = sqlc.arg('project_id')::uuid AND folder.main <> ''
+GROUP BY folder.node_id, folder.main, folder.kind
+ORDER BY folder.kind = 'repository' DESC, max(session.updated_at) DESC NULLS LAST, folder.main;
+
+-- name: CountAgentCrew :one
+WITH since AS (
+    SELECT GREATEST(
+        sqlc.arg('earliest')::timestamptz,
+        CASE WHEN manager.begun_by = '' THEN manager.created_at END,
+        (
+            SELECT max(message.created_at) FROM agent_messages AS message
+            WHERE message.session_id = manager.id
+                AND NOT EXISTS (SELECT 1 FROM agent_continuations AS work WHERE work.run_id = message.id)
+        )
+    )::timestamptz AS moment
+    FROM agent_sessions AS manager WHERE manager.id = sqlc.arg('manager_id')
+), counted AS (
+    SELECT
+        count(*) FILTER (WHERE worker.begun_by = 'manager' AND worker.created_at >= since.moment AND worker.id <> sqlc.arg('starting')::uuid) AS starts,
+        count(*) FILTER (WHERE worker.is_worker AND (worker.state IN ('starting', 'working', 'waiting') OR worker.continues <> '')) AS at_work,
+        count(*) FILTER (WHERE worker.is_worker AND worker.state IN ('starting', 'working')) AS busy
+    FROM agent_sessions AS worker, since
+    WHERE worker.project_id = sqlc.arg('project_id')::uuid
+)
+SELECT
+    since.moment::timestamptz AS since,
+    counted.starts,
+    counted.at_work,
+    counted.busy,
+    (
+        SELECT count(*) FROM agent_crew_notes AS note
+        JOIN agent_sessions AS worker ON worker.id = note.worker_id
+        WHERE worker.project_id = sqlc.arg('project_id')::uuid AND note.kind IN ('message', 'sent') AND note.at >= since.moment
+    ) AS messages
+FROM since, counted;
+
+-- name: AddAgentCrewNote :exec
+INSERT INTO agent_crew_notes (id, worker_id, kind, body, at, told_at) VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: OvertakeAgentCrewNotes :exec
+UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = ''
+WHERE worker_id = sqlc.arg('worker_id') AND told_at IS NULL AND kind <> 'message';
+
+-- name: ListAgentCrewNews :many
+SELECT sqlc.embed(note), sqlc.embed(worker)
+FROM agent_crew_notes AS note
+JOIN agent_sessions AS worker ON worker.id = note.worker_id
+WHERE worker.project_id = sqlc.arg('project_id')::uuid AND worker.is_worker AND note.told_at IS NULL
+ORDER BY note.id
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: NoteToldAgentCrewNews :exec
+UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = '' WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: GetLastAgentCrewNote :one
+SELECT kind FROM agent_crew_notes
+WHERE worker_id = $1 AND kind NOT IN ('message', 'sent')
+ORDER BY at DESC, id DESC
+LIMIT 1;
+
+-- name: ListAgentManagersWithNews :many
+SELECT DISTINCT manager.id, manager.node_id
+FROM agent_crew_notes AS note
+JOIN agent_sessions AS worker ON worker.id = note.worker_id
+JOIN agent_projects AS project ON project.id = worker.project_id
+JOIN agent_sessions AS manager ON manager.id = project.manager_id
+WHERE note.told_at IS NULL AND worker.is_worker
+    AND manager.state = 'idle' AND manager.queue_held = '' AND manager.continues = '' AND manager.approval_policy <> 'read_only'
+ORDER BY manager.id;
+
+-- name: ListAgentCrewRoles :many
+SELECT sqlc.embed(session), project.kind AS project_kind, (project.manager_id IS NOT NULL AND project.manager_id = session.id)::boolean AS leads, (project.manager_id IS NOT NULL)::boolean AS is_led
+FROM agent_sessions AS session
+JOIN agent_projects AS project ON project.id = session.project_id
+WHERE session.node_instance <> '' AND (session.state IN ('starting', 'working', 'waiting') OR session.state = 'idle' AND (session.background > 0 OR session.updated_at > sqlc.arg('since')))
+ORDER BY session.id;
+
+-- name: WasAgentPromptedByCrew :one
+SELECT EXISTS (
+    SELECT 1 FROM (
+        SELECT detail FROM agent_events WHERE session_id = $1 AND kind = 'prompt' ORDER BY sequence DESC LIMIT 1
+    ) AS prompted WHERE prompted.detail = 'crew'
+);

@@ -114,6 +114,9 @@ func approvalKey(approval store.AgentApproval) string {
 }
 
 func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, ended outcome) {
+	if s.isHeardByManager(ctx, session) || s.goesOnWithWorkers(ctx, session, ended) {
+		return
+	}
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:            ended.on(computer),
@@ -136,7 +139,7 @@ func (s *Service) sendPush(ctx context.Context, session store.AgentSession, comp
 	if !allowed {
 		return
 	}
-	message.Title = oneLine(session.Title, pushLimit)
+	message.Title = oneLine(s.pushTitle(ctx, session), pushLimit)
 	message.Category = pushCategory
 	if err := s.push.Send(ctx, message); err != nil {
 		s.logger.Error("an agent session was not pushed", "session", session.ID, "error", err)
@@ -149,4 +152,15 @@ func (s *Service) computer(ctx context.Context, nodeID string) string {
 		return "a computer"
 	}
 	return shortened(device.DisplayName(), toolLimit)
+}
+
+func (s *Service) pushTitle(ctx context.Context, session store.AgentSession) string {
+	if !session.IsWorker || session.ProjectID == nil {
+		return session.Title
+	}
+	project, err := s.queries.GetAgentProject(ctx, *session.ProjectID)
+	if err != nil || projectName(project) == "" {
+		return session.Title
+	}
+	return projectName(project) + ": " + session.Title
 }

@@ -71,6 +71,7 @@ type Service struct {
 	queues        sync.Map
 	withheld      sync.Map
 	live          *liveViews
+	crew          *crewBoard
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
 }
@@ -97,6 +98,7 @@ func New(dependencies core.Dependencies) *Service {
 		promptsMoved:  make(chan struct{}, 1),
 		projectsMoved: make(chan struct{}, 1),
 		live:          newLiveViews(),
+		crew:          newCrewBoard(),
 		mayUse:        dependencies.StillAllows,
 	}
 }
@@ -140,6 +142,7 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 		nodelink.MethodAgentEvents:   link.events,
 		nodelink.MethodAgentApproval: link.approval,
 		nodelink.MethodAgentSync:     link.sync,
+		nodelink.MethodAgentCrew:     link.crew,
 	}
 }
 

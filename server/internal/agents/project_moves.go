@@ -58,6 +58,9 @@ func (a *arrangement) begin(ctx context.Context, session store.AgentSession, fou
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("read a new agent session: %w", err)
 	}
+	if order.manager != nil {
+		return a.hire(ctx, placed, *order.manager)
+	}
 	if placed.ProjectID == nil || order.begunBy == begunBySchedule {
 		return placed, nil
 	}

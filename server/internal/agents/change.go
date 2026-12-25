@@ -32,6 +32,9 @@ type change struct {
 	touched   bool
 	arrived   bool
 	scheduled bool
+	byManager bool
+	paused    bool
+	noted     bool
 	helpers   helperWork
 }
 
@@ -94,6 +97,9 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
 		c.session.Helpers != before.Helpers
 	if err := c.endScheduled(ctx, before); err != nil {
+		return err
+	}
+	if err := c.noteForManager(ctx); err != nil {
 		return err
 	}
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
@@ -231,6 +237,7 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.touched && made.session.ChainID != nil {
 		ring(s.projectsMoved)
 	}
+	s.announceCrew(made)
 	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
 	}
