@@ -1,6 +1,6 @@
 # Files
 
-How files are uploaded, kept, sent together and handed to a computer or a phone.
+How files are uploaded, kept, sent together and handed to a computer or a phone, and how files on the computers are found.
 
 ## On the hub
 
@@ -101,3 +101,25 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - **A delivered file stays on the hub** as long as the sender asked for, and other devices see it in the list. It sends no push message.
 - **The computer says what arrived.** Once a file has its final name, the node prints a message for the desktop app, such as "contract.pdf from phone". It waits 2 seconds for more, and sums up more than three. A node that runs as a service prints nothing. The app gives `TSYN_RECEIVE_DIR` to `tsyn news` as well, which then leaves these files to the node. When the installed node works instead, `tsyn news` tells these files itself: one through the hub as soon as the hub has it, and a direct one from the list below.
 - **The hub keeps a list of what computers and phones received**, for 30 days: name, size, sender, recipient, time, and which way it went. It has no content. For a file through the hub the report of the delivery adds the entry. For a direct one the node reports `files.received`, and keeps the report with its record of the file until the hub took it. A report that comes twice adds nothing. `GET /file-arrivals` lists them, and `DELETE /file-arrivals` clears the list.
+
+### The search on every computer
+
+`GET /file-search?nodeId=&query=` asks one computer for files by name. The app sends one request for each computer that is on, so a slow one holds nobody up. Nobody keeps an index for it: `node/filesearch` asks the list that the system has already, at the moment of the search, and the hub passes the answer on without storing it.
+
+| System | Asked | `source` | What it does not know |
+|---|---|---|---|
+| macOS | `mdfind`, with a query for the name | `spotlight` | |
+| Windows | the index of Windows, through `Search.CollatorDSO` in a fixed PowerShell script | `windows_search` | folders that Windows does not index |
+| Linux | `plocate`, or `locate` | `locate` | what is newer than the list, which is made once a day |
+| each one, when its list does not answer or finds nothing | a walk through the home folder, for at most 3 seconds | `walk` | everything outside the home folder |
+
+- **Every word must be in the name**, in any order, without regard to case and accents. The node checks this itself for each name it hears, so the systems only have to find candidates.
+- **The order** is the exact name, with or without its ending, then names that begin with the words, then the others. In each group the last changed comes first. At most 100 are answered. While it reads, the node keeps 500 names of each group from the home folder and 500 from elsewhere, so an exact name is not lost behind thousands of others.
+- **`complete` is false** when there are more, when time ran out or when a folder could not be read. The app says so, and also what the system does not know.
+- **Left out** are `.git`, `.worktrees`, `node_modules`, caches and the bin.
+- **The walk goes level by level**, so the folders near the top are seen first, and hidden folders last. It reads four folders at a time and follows no link.
+- **macOS must not ask in a window that nobody sees.** The walk skips the folders for which it would. Of files that Spotlight names there, the node does not read the size and the date.
+- **Time.** The node stops after 4.5 seconds and the hub after 5. When the app leaves the search or asks for other words, the request ends, and with it the program on the computer.
+- A node that is too old answers `outdated`, and the app says that `tsyn` there needs an update.
+
+In the app the page *Search all computers* asks after a pause of 400 ms. The search with ⌘K never asks a computer: its last entry opens this page with the same words.
