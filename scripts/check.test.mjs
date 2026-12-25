@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
+import { commentsIn } from './comments.mjs';
 import { scanCurly } from './scan-curly.mjs';
 
 const texts = (source, path) =>
@@ -32,6 +33,29 @@ test('reads Rust as Rust', () => {
     '\'outer: loop { break \'outer; } let i = "//";',
   ];
   for (const literal of literals) assert.deepEqual(texts(literal, 'x.rs'), [], literal);
+});
+
+const found = (path, source) => commentsIn(path, source).map(({ line, text }) => `${line} ${text}`);
+
+test('finds comments at the end of a line', () => {
+  assert.deepEqual(found('x.yml', 'a: b # why\nc: "d # e"'), ['1 # why']);
+  assert.deepEqual(found('x.sh', '#!/bin/sh\necho \'a # b\' "$#" ${c#d} # why'), ['2 # why']);
+  assert.deepEqual(found('Dockerfile', 'FROM a\nRUN b # why'), ['2 # why']);
+  assert.deepEqual(found('x.sql', "SELECT '--' -- why\nFROM a /* b */"), ['1 -- why', '2 /* b */']);
+});
+
+test('finds comments in pages, styles, PowerShell and programs without an ending', () => {
+  assert.deepEqual(found('x.xml', '<a>\n<!-- b\nc -->\n</a>'), ['2 <!-- b\nc -->']);
+  assert.deepEqual(found('x.html', '<style>/* a */</style>'), ['1 /* a */']);
+  assert.deepEqual(found('x.css', 'a { color: red; /* b */ }'), ['1 /* b */']);
+  assert.deepEqual(found('x.ps1', '$a = 1 # b\n<# c #>'), ['1 # b', '2 <# c #>']);
+  assert.deepEqual(found('bin/tool', '#!/bin/sh\n# a'), ['2 # a']);
+  assert.deepEqual(found('x.tsx', 'const a = <b>{/* c */}</b>;'), ['1 /* c */']);
+});
+
+test('lets instructions for tools pass', () => {
+  assert.deepEqual(found('x.sql', '-- +goose Up\n-- name: GetNote :one'), []);
+  assert.deepEqual(found('x.go', '//go:build linux'), []);
 });
 
 const title = (text) =>
