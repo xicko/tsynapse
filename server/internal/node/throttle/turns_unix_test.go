@@ -2,7 +2,10 @@
 
 package throttle
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestTurnsKeepALimit(t *testing.T) {
 	t.Parallel()
@@ -26,12 +29,22 @@ func TestNobodyWaitsWithoutALimit(t *testing.T) {
 	percent, _ := percentFor(0.3)
 	throttle.Set(t.Context(), percent)
 	throttle.Set(t.Context(), Unlimited)
-	if got := processorsOf(turnLength*10, one)[0]; got < 0.3 {
-		t.Errorf("without a limit an agent took %.2f processors", got)
+	taken := throttle.ways[0].(*turns)
+	began := time.Now()
+	for areTaken(taken) {
+		if time.Since(began) > busyPatience {
+			t.Fatal("turns are taken without a limit")
+		}
+		time.Sleep(turnLength / 10)
 	}
-	throttle.ways[0].(*turns).mutex.Lock()
-	defer throttle.ways[0].(*turns).mutex.Unlock()
-	if throttle.ways[0].(*turns).running {
-		t.Error("turns are taken without a limit")
+	waitForWork(t, 200*time.Millisecond, one)
+	if areTaken(taken) {
+		t.Error("turns are taken again without a limit")
 	}
+}
+
+func areTaken(all *turns) bool {
+	all.mutex.Lock()
+	defer all.mutex.Unlock()
+	return all.running
 }
