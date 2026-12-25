@@ -15,6 +15,7 @@ const (
 	PhoneList     = "list_phones"
 	PhoneTake     = "take_phone"
 	PhoneGiveBack = "give_back_phone"
+	PhoneInstall  = "install_app"
 	PhoneLook     = "look_at_phone"
 	PhoneOpen     = "open_app"
 	PhoneTap      = "tap"
@@ -24,7 +25,7 @@ const (
 	PhoneLog      = "read_app_log"
 )
 
-var phoneTools = []string{PhoneList, PhoneTake, PhoneGiveBack, PhoneLook, PhoneOpen, PhoneTap, PhoneType, PhoneSwipe, PhonePress, PhoneLog}
+var phoneTools = []string{PhoneList, PhoneTake, PhoneGiveBack, PhoneInstall, PhoneLook, PhoneOpen, PhoneTap, PhoneType, PhoneSwipe, PhonePress, PhoneLog}
 
 func IsPhoneTool(name string) bool {
 	return slices.Contains(phoneTools, name)
@@ -33,6 +34,10 @@ func IsPhoneTool(name string) bool {
 type PhoneTakeAsk struct {
 	Phone       string `json:"phone,omitempty" jsonschema:"the name of the phone, as list_phones gives it. Without it, one that is free"`
 	WaitSeconds int    `json:"wait_seconds,omitempty" jsonschema:"how long to wait at most when it is taken, up to 240"`
+}
+
+type PhoneInstallAsk struct {
+	File string `json:"file" jsonschema:"the path of the APK on your computer, in the folder of your session"`
 }
 
 type PhoneOpenAsk struct {

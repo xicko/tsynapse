@@ -68,6 +68,7 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodADBConnect: e.connect,
 		nodelink.MethodADBRun:     e.run,
 		nodelink.MethodADBLook:    e.look,
+		nodelink.MethodADBInstall: e.install,
 	}
 	for _, views := range e.live {
 		maps.Copy(handlers, views.Handlers(hub))

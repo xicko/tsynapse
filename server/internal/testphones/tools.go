@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -21,6 +22,7 @@ import (
 
 const (
 	longestText = 1000
+	longestPath = 4096
 	usualLines  = 100
 	mostLines   = 500
 	longestLog  = 24_000
@@ -41,6 +43,7 @@ const (
 	errUnknownTool  = core.AgentRefusal("The hub does not know this tool. It may run an older version of tsynapse.")
 	errBadArguments = core.AgentRefusal("The hub cannot read what you asked for.")
 	errBadApp       = core.AgentRefusal("Name the app by its package, such as com.example.app.")
+	errNoFile       = core.AgentRefusal("Name the APK by its path on your computer.")
 	errNoText       = core.AgentRefusal("Say what to type, up to 1,000 characters.")
 	errNotASCII     = core.AgentRefusal("Only letters, digits and signs of ASCII can be typed on a phone, such as a to z, 0 to 9 and punctuation.")
 	errUnknownKey   = core.AgentRefusal("This key is not known. There are back, home, recents, menu, enter, delete, tab, escape, up, down, left and right.")
@@ -57,9 +60,10 @@ var (
 )
 
 type hold struct {
-	deviceID string
-	name     string
-	grip     *grip
+	sessionID uuid.UUID
+	deviceID  string
+	name      string
+	grip      *grip
 }
 
 type tool struct {
@@ -68,13 +72,14 @@ type tool struct {
 }
 
 var tools = map[string]tool{
-	nodelink.PhoneLook:  {"look", asked((*Service).look)},
-	nodelink.PhoneOpen:  {"open", asked((*Service).open)},
-	nodelink.PhoneTap:   {"tap", asked((*Service).tap)},
-	nodelink.PhoneType:  {"type", asked((*Service).typeText)},
-	nodelink.PhoneSwipe: {"swipe", asked((*Service).swipe)},
-	nodelink.PhonePress: {"press", asked((*Service).press)},
-	nodelink.PhoneLog:   {"log", asked((*Service).readLog)},
+	nodelink.PhoneLook:    {"look", asked((*Service).look)},
+	nodelink.PhoneInstall: {"install", asked((*Service).install)},
+	nodelink.PhoneOpen:    {"open", asked((*Service).open)},
+	nodelink.PhoneTap:     {"tap", asked((*Service).tap)},
+	nodelink.PhoneType:    {"type", asked((*Service).typeText)},
+	nodelink.PhoneSwipe:   {"swipe", asked((*Service).swipe)},
+	nodelink.PhonePress:   {"press", asked((*Service).press)},
+	nodelink.PhoneLog:     {"log", asked((*Service).readLog)},
 }
 
 func asked[Asked any](use func(s *Service, ctx context.Context, held hold, wanted Asked) (core.PhoneAnswer, error)) func(*Service, context.Context, hold, json.RawMessage) (core.PhoneAnswer, error) {
@@ -134,7 +139,7 @@ func (s *Service) use(ctx context.Context, user core.PhoneUser, ask core.PhoneAs
 }
 
 func (s *Service) act(ctx context.Context, use store.TestPhoneUse, action string, do func(ctx context.Context, held hold) (core.PhoneAnswer, error)) (core.PhoneAnswer, error) {
-	held := hold{deviceID: use.DeviceID, name: s.nameOf(ctx, use.DeviceID), grip: s.grips.of(use.ID)}
+	held := hold{sessionID: use.SessionID, deviceID: use.DeviceID, name: s.nameOf(ctx, use.DeviceID), grip: s.grips.of(use.ID)}
 	holding, letGo, err := held.grip.hold(ctx)
 	if errors.Is(err, errNoPhone) {
 		return core.PhoneAnswer{}, s.whyNone(ctx, use.SessionID)
@@ -260,6 +265,21 @@ func (s *Service) open(ctx context.Context, held hold, wanted nodelink.PhoneOpen
 		return core.PhoneAnswer{}, err
 	}
 	return s.show(ctx, held, s.pace.afterOpen)
+}
+
+func (s *Service) install(ctx context.Context, held hold, wanted nodelink.PhoneInstallAsk) (core.PhoneAnswer, error) {
+	if strings.TrimSpace(wanted.File) == "" || len(wanted.File) > longestPath {
+		return core.PhoneAnswer{}, errNoFile
+	}
+	build, err := s.users.OpenBuild(ctx, held.sessionID, wanted.File)
+	if err != nil {
+		return core.PhoneAnswer{}, err
+	}
+	defer func() { _ = build.Content.Close() }()
+	if err := s.hands.InstallForAgent(ctx, held.deviceID, build); err != nil {
+		return core.PhoneAnswer{}, err
+	}
+	return core.PhoneAnswer{Text: "The build is on " + held.name + " now. Open it with open_app."}, nil
 }
 
 func (s *Service) touch(ctx context.Context, held hold, touches ...core.PhoneTouch) (core.PhoneAnswer, error) {

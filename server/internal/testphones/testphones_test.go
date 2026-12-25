@@ -3,6 +3,7 @@ package testphones
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 
@@ -83,6 +85,11 @@ func (h *fakeHands) OpenForAgent(ctx context.Context, _, app string) error {
 	return h.note(ctx, "open "+app)
 }
 
+func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build core.PhoneBuild) error {
+	content, _ := io.ReadAll(build.Content)
+	return h.note(ctx, "install "+string(content)+" on "+deviceID)
+}
+
 func (h *fakeHands) LogForAgent(ctx context.Context, _, app string, _ int) (string, error) {
 	return h.log, h.note(ctx, "log "+app)
 }
@@ -101,6 +108,14 @@ func (u *fakeUsers) PhoneUser(_ context.Context, sessionID uuid.UUID) (core.Phon
 		return user, core.ErrNotFound
 	}
 	return user, nil
+}
+
+func (u *fakeUsers) OpenBuild(_ context.Context, sessionID uuid.UUID, file string) (core.PhoneBuild, error) {
+	if file != "app.apk" {
+		return core.PhoneBuild{}, huma.Error404NotFound("there is no file at this path on your computer")
+	}
+	content := "the build of " + sessionID.String()
+	return core.PhoneBuild{SizeBytes: int64(len(content)), Content: io.NopCloser(strings.NewReader(content))}, nil
 }
 
 func (u *fakeUsers) PhonesChanged() {

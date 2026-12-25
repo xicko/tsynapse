@@ -96,6 +96,7 @@ The owner can mark a phone as **for tests by agents**. No phone is marked at fir
 | --- | --- |
 | `list_phones` | the phones for tests, and which session holds which |
 | `take_phone`, `give_back_phone` | begin and end the use of a phone. `take_phone` can wait up to 4 minutes for one that is taken |
+| `install_app` | puts an APK from the computer of the agent on the phone, over the build that is there |
 | `look_at_phone` | a picture of the screen and the elements on it |
 | `open_app`, `tap`, `type_text`, `swipe`, `press_key` | one step each. The answer is the screen after it |
 | `read_app_log` | the last lines in the log of one app |
@@ -105,6 +106,8 @@ The owner can mark a phone as **for tests by agents**. No phone is marked at fir
 - **The owner takes it back at once.** The call that runs is stopped. That session gets no phone until the owner writes to it, and the phone rests for 10 minutes, so that the next session does not take it out of the hand of the owner. The owner can let agents use it earlier.
 - **In the app** the switch is with the other settings of the phone, behind a warning and the lock of the device. A device that may not mark a phone shows why. The page of the phone and the session show that an agent uses it, each with a button that takes it back at once.
 - **A picture and names.** Each answer has a JPEG with 1,200 pixels on its longer side and the elements as lines, such as `e7 [button] "Save" #save at 270,1104`. A model taps `e7`, and the hub knows where that was in the last answer. This costs few tokens and hits better than coordinates read from a picture. Where an app names nothing, coordinates in the picture work too.
+- **How a build gets on the phone.** The agent names a file on its computer. That computer may be another one than the computer that reaches the phone, so the hub passes the file on in parts of 256 kB (`agent.readBuild`, `adb.install`), with at most 8 of them on the way. The hub stores nothing. The computer of the phone keeps the file in a private folder until `adb install -r -d -t` has ended. The data of the app stays. An APK may have up to 500 MB, and a bundle (`.aab`) is refused.
+- **When Android refuses a build,** the node sends only the code, such as `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, and the hub says in words what to do. No tool uninstalls an app, because its data would be lost.
 - **How the screen is read.** `uiautomator dump` fails while something on the screen moves. The node carries the snapshot helper of [agent-device](https://github.com/callstack/agent-device), an app of 57 kB that reads the tree of the accessibility service, and installs it on the phone the first time (`node/adb/look`). Without it a picture still comes, and no elements.
 - **Limits:** only letters, digits and signs of ASCII can be typed, because `input text` knows no others. There is no tool to unlock a phone with a PIN. A phone for tests should have none.
 - **Older versions:** an older node offers its agents no such tools. One that drives the phone and is older says that it needs an update.

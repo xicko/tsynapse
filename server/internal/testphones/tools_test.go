@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -65,6 +67,8 @@ func TestWhatIsNotClearDoesNotReachThePhone(t *testing.T) {
 		{nodelink.PhoneType, `{"text":"Ünal"}`, "ASCII"},
 		{nodelink.PhoneType, `{"text":"a\u001b[A"}`, "ASCII"},
 		{nodelink.PhoneOpen, `{"app":"com.example.shop; reboot"}`, "by its package"},
+		{nodelink.PhoneInstall, `{"file":" "}`, "Name the APK"},
+		{nodelink.PhoneInstall, `{"file":"gone.apk"}`, "There is no file at this path on your computer."},
 		{nodelink.PhoneLog, `{"app":"$(reboot)"}`, "by its package"},
 		{"run_shell", `{}`, "does not know this tool"},
 	} {
@@ -77,6 +81,37 @@ func TestWhatIsNotClearDoesNotReachThePhone(t *testing.T) {
 		if strings.Contains(entry.Action+entry.Target, "reboot") {
 			t.Fatalf("the audit log holds what the agent wrote: %+v", entry)
 		}
+	}
+}
+
+func TestABuildGoesToThePhoneOfTheSession(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.mark(bench, tablet)
+	session, other := r.session("Shop"), r.session("Other")
+	r.refuses(session, nodelink.PhoneInstall, `{"file":"app.apk"}`, "take_phone")
+	r.does(session, nodelink.PhoneTake, `{"phone":"tablet"}`)
+	r.does(other, nodelink.PhoneTake, "")
+	r.hands.steps()
+	if answer := r.does(session, nodelink.PhoneInstall, `{"file":"app.apk"}`); !strings.Contains(answer.Text, "open_app") || answer.Shown != "" {
+		t.Fatalf("the agent hears %+v", answer)
+	}
+	if got, want := r.hands.steps(), "install the build of "+session.String()+" on "+tablet; !slices.Equal(got, []string{want}) {
+		t.Fatalf("the phone did %q, want %q", got, want)
+	}
+	r.hands.set(func(hands *fakeHands) { hands.failure = huma.Error409Conflict("the build is not signed") })
+	r.refuses(session, nodelink.PhoneInstall, `{"file":"app.apk"}`, "The build is not signed.")
+	var kept []string
+	for _, entry := range r.fixture.Audit.Entries() {
+		if entry.Action == "test_phone.install" {
+			kept = append(kept, entry.Target)
+		}
+		if strings.Contains(entry.Action+entry.Target, "apk") {
+			t.Fatalf("the audit log holds the path: %+v", entry)
+		}
+	}
+	if !slices.Equal(kept, []string{tablet, tablet}) {
+		t.Fatalf("the audit log has the installations %q", kept)
 	}
 }
 

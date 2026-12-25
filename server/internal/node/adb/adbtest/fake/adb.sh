@@ -52,7 +52,7 @@ install)
     cat "$FAKE_PHONE/install-failure"
     exit 1
   fi
-  cat "$file" >"$FAKE_PHONE/helper"
+  cat "$file" >"$FAKE_PHONE/$(basename "$file" .apk)"
   echo "Performing Streamed Install"
   echo "Success"
   ;;

@@ -4,7 +4,11 @@ package agents_test
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -85,6 +89,24 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	agenttest.Eventually(t, "the phone is tapped", func() bool { return slices.Contains(phone.Inputs(), "[tap][540][2050]") })
 	answered("answered: This is the screen of phone.")
 
+	build := agenttest.Build(t, filepath.Join(folder, "out", "private-name.apk"))
+	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"out/private-name.apk"}`), http.StatusAccepted)
+	answered("answered: The build is on phone")
+	if phone.Read("build") != string(build) {
+		t.Fatal("the phone got another build")
+	}
+	calls := phone.Calls()
+	installed := calls[slices.IndexFunc(calls, func(call string) bool { return strings.HasSuffix(call, "build.apk") })]
+	agenttest.Eventually(t, "the computer of the phone keeps no build", func() bool {
+		_, err := os.Stat(installed[strings.LastIndex(installed, " ")+1:])
+		return errors.Is(err, fs.ErrNotExist)
+	})
+	phone.RefuseInstall("adb: failed to install /tmp/build.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.example.shop signatures do not match newer version; ignoring!]")
+	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"out/private-name.apk"}`), http.StatusAccepted)
+	answered("failed: A build of this app that was signed with another key is on the phone.")
+	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"/etc/hostname"}`), http.StatusAccepted)
+	answered("failed: This file is outside the folders where agents may work.")
+
 	coretest.WantStatus(t, s.request(http.MethodDelete, "/test-phones/phone/use", nil, nil), http.StatusNoContent)
 	if after := s.testPhone(); after.Use != nil || after.RestsUntil == nil {
 		t.Fatalf("after the owner took it back: %+v", after)
@@ -102,7 +124,7 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 			t.Fatalf("the audit log holds %+v", entry)
 		}
 	}
-	if strings.Contains(s.log.String(), "private bill") {
-		t.Fatal("the log holds what the phone shows")
+	if log := s.log.String(); strings.Contains(log, "private bill") || strings.Contains(log, "private-name") {
+		t.Fatal("the log holds what the phone shows or the path of a build")
 	}
 }

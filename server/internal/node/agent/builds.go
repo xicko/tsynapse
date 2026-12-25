@@ -1,0 +1,98 @@
+package agent
+
+import (
+	"archive/zip"
+	"context"
+	"encoding/json"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const manifestOfApp = "AndroidManifest.xml"
+
+var (
+	errNoBuild      = nodelink.Errorf(nodelink.CodeNotFound, "there is no file at this path on your computer")
+	errBuildOutside = nodelink.Errorf(nodelink.CodeForbidden, "this file is outside the folders where agents may work. Copy it into the folder of your session")
+	errNotABuild    = nodelink.Errorf(nodelink.CodeInvalid, "this file is not an APK. Build an APK, not a bundle (.aab) and no set of APKs")
+	errBuildTooBig  = nodelink.Errorf(nodelink.CodeInvalid, "this APK is larger than %d MB. Build it only for the processor of the phone", nodelink.LargestBuild>>20)
+)
+
+func (e *Executor) readBuild(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+	var request nodelink.AgentBuildAsk
+	if err := json.Unmarshal(body, &request); err != nil || request.File == "" {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the path is not valid")
+	}
+	running := e.find(request.SessionID)
+	if running == nil || running.run != request.Run {
+		return nil, errNotRunning
+	}
+	build, size, err := openBuild(slices.Concat(e.allowed(), []string{running.directory}), running.directory, request.File)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = build.Close() }()
+	return nil, nodelink.SendBuild(ctx, stream, build, size)
+}
+
+func openBuild(folders []string, directory, file string) (*os.File, int64, error) {
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(directory, file)
+	}
+	resolved, err := filepath.EvalSymlinks(file)
+	if err != nil {
+		return nil, 0, errNoBuild
+	}
+	within := slices.IndexFunc(folders, func(folder string) bool { return contains(folder, resolved) })
+	if within < 0 {
+		return nil, 0, errBuildOutside
+	}
+	build, err := openWithin(folders[within], resolved)
+	if err != nil {
+		return nil, 0, errNoBuild
+	}
+	size, err := checkBuild(build)
+	if err != nil {
+		_ = build.Close()
+		return nil, 0, err
+	}
+	return build, size, nil
+}
+
+func openWithin(folder, file string) (*os.File, error) {
+	relative, err := filepath.Rel(folder, file)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	details, err := root.Stat(relative)
+	if err != nil {
+		return nil, err
+	}
+	if !details.Mode().IsRegular() {
+		return nil, fs.ErrInvalid
+	}
+	return root.Open(relative)
+}
+
+func checkBuild(build *os.File) (int64, error) {
+	details, err := build.Stat()
+	switch {
+	case err != nil:
+		return 0, errNoBuild
+	case details.Size() > nodelink.LargestBuild:
+		return 0, errBuildTooBig
+	}
+	packed, err := zip.NewReader(build, details.Size())
+	if err != nil || !slices.ContainsFunc(packed.File, func(part *zip.File) bool { return part.Name == manifestOfApp }) {
+		return 0, errNotABuild
+	}
+	return details.Size(), nil
+}

@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"time"
 
 	"github.com/google/uuid"
@@ -45,11 +46,17 @@ type PhoneTouch struct {
 	Milliseconds int
 }
 
+type PhoneBuild struct {
+	SizeBytes int64
+	Content   io.ReadCloser
+}
+
 type PhoneHands interface {
 	WakeForAgent(ctx context.Context, deviceID string) error
 	LookForAgent(ctx context.Context, deviceID string) (nodelink.ADBLook, error)
 	TouchForAgent(ctx context.Context, deviceID string, touches ...PhoneTouch) error
 	OpenForAgent(ctx context.Context, deviceID, app string) error
+	InstallForAgent(ctx context.Context, deviceID string, build PhoneBuild) error
 	LogForAgent(ctx context.Context, deviceID, app string, lines int) (string, error)
 }
 
@@ -63,6 +70,7 @@ type PhoneUser struct {
 
 type PhoneUsers interface {
 	PhoneUser(ctx context.Context, sessionID uuid.UUID) (PhoneUser, error)
+	OpenBuild(ctx context.Context, sessionID uuid.UUID, file string) (PhoneBuild, error)
 	PhonesChanged()
 }
 
