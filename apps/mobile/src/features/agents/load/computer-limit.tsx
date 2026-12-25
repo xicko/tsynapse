@@ -1,6 +1,6 @@
 import type { HeldLimit } from '@tsynapse/api';
 import { Minus, Plus } from '@tamagui/lucide-icons';
-import { Button, FieldNote, Slider } from '@tsynapse/ui';
+import { Button, FieldNote, Reveal, Slider } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -24,34 +24,22 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
   const problem = useProblem(error);
 
   const chosen = wanted ?? limits?.items.find((limit) => limit.nodeId === nodeId);
-  const percent = slid ?? chosen?.percent ?? held.percent;
+  const settled = chosen?.percent ?? held.percent;
+  const percent = slid ?? settled;
   const isAutomatic = slid === undefined && chosen?.percent === undefined;
   const refused = told?.problem || held.problem;
 
   const lower = (Math.ceil(percent / limitStep) - 1) * limitStep;
   const higher = (Math.floor(percent / limitStep) + 1) * limitStep;
   return (
-    <YStack gap="$1" testID="computer-limit">
-      <XStack justify="space-between" items="center" gap="$3" minH={44}>
+    <YStack gap="$2" testID="computer-limit">
+      <XStack justify="space-between" items="baseline" gap="$3">
         <Text shrink={1} fontSize="$3" fontWeight="600">
           Limit for agents
         </Text>
-        <XStack items="center" gap="$2">
-          {isAutomatic ? null : (
-            <Button
-              look="ghost"
-              height={44}
-              px="$2"
-              aria-label={`Let ${name} choose the limit`}
-              onPress={() => choose({})}
-            >
-              Automatic
-            </Button>
-          )}
-          <Text fontSize="$5" fontWeight="600" fontVariant={['tabular-nums']}>
-            {limitShown(percent)}
-          </Text>
-        </XStack>
+        <Text fontSize="$5" fontWeight="600" fontVariant={['tabular-nums']}>
+          {limitShown(percent)}
+        </Text>
       </XStack>
       <XStack items="center" gap="$2">
         <Button
@@ -66,7 +54,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
         <View flex={1}>
           <Slider
             label={`Limit for the agents of ${name}`}
-            value={percent}
+            value={settled}
             shown={limitShown(percent)}
             step={limitStep}
             testID={`limit-${nodeId}`}
@@ -87,6 +75,18 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
       <Text fontSize="$2" color="$textMuted">
         {limitMeaning({ percent, held, isAutomatic })}
       </Text>
+      <Reveal open={!isAutomatic} inGap="$2">
+        <Button
+          look="ghost"
+          height={44}
+          px={0}
+          self="flex-start"
+          aria-label={`Back to automatic for ${name}`}
+          onPress={() => choose({})}
+        >
+          Back to automatic
+        </Button>
+      </Reveal>
       <FieldNote error={problem ?? (refused ? asSentence(refused) : undefined)} />
     </YStack>
   );

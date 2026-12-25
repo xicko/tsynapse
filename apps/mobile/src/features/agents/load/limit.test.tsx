@@ -62,7 +62,7 @@ test('a slider limits the agents of a computer and gives the choice back to it',
   await open();
   expect(await screen.findByText('No limit')).toBeOnTheScreen();
   expect(screen.getByText(/^Automatic: nobody uses this computer now/)).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Let desk choose the limit' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Back to automatic for desk' })).toBeNull();
   fireEvent(await slider(), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 224, height: 44 } },
   });
@@ -70,7 +70,7 @@ test('a slider limits the agents of a computer and gives the choice back to it',
   expect(await screen.findByText('50%')).toBeOnTheScreen();
   expect(screen.getByText(/^For all agents here together/)).toBeOnTheScreen();
   await waitFor(() => expect(chosen()).toEqual([{ percent: 50 }]));
-  fireEvent.press(await screen.findByRole('button', { name: 'Let desk choose the limit' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Back to automatic for desk' }));
   expect(await screen.findByText('70%')).toBeOnTheScreen();
   expect(screen.getByText(/^Automatic: this leaves room/)).toBeOnTheScreen();
   expect(chosen()).toEqual([{ percent: 50 }, {}]);
