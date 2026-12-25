@@ -118,15 +118,13 @@ test('the new session opens and links to the answer, and the old one links to it
   fireEvent.changeText(screen.getByLabelText('First message'), 'Try it another way');
   fireEvent.press(button('Start'));
   const origin = await screen.findByRole('button', {
-    name: 'Goes on from an answer in “Checkout”',
+    name: 'Goes on from “Checkout”',
   });
   expect(received.map(({ body }) => body)).toEqual([{ sequence: 5, prompt: 'Try it another way' }]);
   expect(screen.queryByText('Files are not taken back')).toBeNull();
 
   fireEvent.press(origin);
-  expect(
-    await screen.findByRole('button', { name: 'Went on from here in “Checkout”' }),
-  ).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Went on in “Checkout”' })).toBeOnTheScreen();
 });
 
 test('a session with a worktree says that the new one gets its own', async () => {

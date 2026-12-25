@@ -55,7 +55,7 @@ export function AnswerFooter({ copies, sequence, live = false }: AnswerFooterPro
           {goOn}
         </XStack>
       )}
-      {forks ? <ForksMade made={forks.made} inGap="$3" /> : null}
+      {forks ? <ForksMade made={forks.made} /> : null}
     </>
   );
 }

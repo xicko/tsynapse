@@ -1,5 +1,5 @@
 import type { AgentForkLink, AgentSession } from '@tsynapse/api';
-import { ArrowUpLeft } from '@tamagui/lucide-icons';
+import { ArrowUpLeft, ArrowUpRight } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
@@ -7,24 +7,38 @@ import { openSession } from '../open-agent';
 import { SessionLink } from '../session-link';
 import { revealHidden } from '../text/plain-text';
 
-const originWords = ({ title }: AgentForkLink) =>
-  `Goes on from an answer in “${revealHidden(title)}”`;
+const originWords = ({ title }: AgentForkLink) => `Goes on from “${revealHidden(title)}”`;
 
-type ForksMadeProps = {
-  readonly made: readonly AgentForkLink[];
-  readonly inGap: '$2' | '$3';
+const madeWords = ({ title }: AgentForkLink) => `Went on in “${revealHidden(title)}”`;
+
+type OutlinedLinkProps = {
+  readonly icon: typeof ArrowUpLeft;
+  readonly sessionId: string;
+  readonly sequence?: number;
+  readonly children: string;
 };
 
-export function ForksMade({ made, inGap }: ForksMadeProps) {
+function OutlinedLink({ icon, sessionId, sequence, children }: OutlinedLinkProps) {
   return (
-    <Reveal open={made.length > 0} inGap={inGap}>
-      <YStack>
-        {made.map(({ sessionId, title }) => (
-          <SessionLink
-            key={sessionId}
-            label={`Went on from here in “${revealHidden(title)}”`}
-            sessionId={sessionId}
-          />
+    <Button
+      look="outline"
+      icon={icon}
+      color="$textMuted"
+      onPress={() => openSession(sessionId, sequence)}
+    >
+      {children}
+    </Button>
+  );
+}
+
+export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] }) {
+  return (
+    <Reveal open={made.length > 0} inGap="$3">
+      <YStack items="flex-start" gap="$2">
+        {made.map((link) => (
+          <OutlinedLink key={link.sessionId} icon={ArrowUpRight} sessionId={link.sessionId}>
+            {madeWords(link)}
+          </OutlinedLink>
         ))}
       </YStack>
     </Reveal>
@@ -37,15 +51,16 @@ export function ForkOrigin({ session: { forkedFrom } }: SessionProps) {
   if (!forkedFrom) return null;
   const { sessionId, sequence } = forkedFrom;
   return (
-    <Button look="outline" icon={ArrowUpLeft} onPress={() => openSession(sessionId, sequence)}>
+    <OutlinedLink icon={ArrowUpLeft} sessionId={sessionId} sequence={sequence}>
       {originWords(forkedFrom)}
-    </Button>
+    </OutlinedLink>
   );
 }
 
 export function LinkedSessions({ session: { forkedFrom, forks = [] } }: SessionProps) {
+  if (!forkedFrom && forks.length === 0) return null;
   return (
-    <>
+    <YStack mx="$-2">
       {forkedFrom ? (
         <SessionLink
           label={originWords(forkedFrom)}
@@ -53,13 +68,9 @@ export function LinkedSessions({ session: { forkedFrom, forks = [] } }: SessionP
           sequence={forkedFrom.sequence}
         />
       ) : null}
-      {forks.map(({ sessionId, title }) => (
-        <SessionLink
-          key={sessionId}
-          label={`“${revealHidden(title)}” went on from an answer here`}
-          sessionId={sessionId}
-        />
+      {forks.map((link) => (
+        <SessionLink key={link.sessionId} label={madeWords(link)} sessionId={link.sessionId} />
       ))}
-    </>
+    </YStack>
   );
 }
