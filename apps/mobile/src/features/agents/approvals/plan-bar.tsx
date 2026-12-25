@@ -93,6 +93,7 @@ export function PlanBar({
             key={blocked === undefined ? 'approve' : 'approve later'}
             look="primary"
             width={buttonWidth}
+            px="$2"
             icon={Check}
             disabled={isPending || blocked !== undefined}
             busy={sending?.decision === 'allow'}
