@@ -13,15 +13,18 @@ import type { NotificationApp } from './notification-filter';
 import { textOf } from './notification-menu';
 import { appNameOf, conversationOf } from './notification-text';
 import { useDeleteNotification } from './notifications-queries';
+import { appIdsOf, devicesOf, dismissedAtOf, idsOfMessage } from './same-message';
 
 export function NotificationText({ notification }: { readonly notification: Notification }) {
-  const { body, appId, postedAt, dismissedAt } = notification;
+  const { body, appId, postedAt } = notification;
+  const dismissedAt = dismissedAtOf(notification);
+  const appIds = appIdsOf(notification);
   const now = useNow();
   const { nameOf } = useTailnetDevices();
   const conversation = conversationOf(notification);
   const facts = [
-    nameOf(notification.deviceId),
-    appNameOf(notification) === appId ? undefined : appId,
+    devicesOf(notification).map(nameOf).filter(Boolean).join(', '),
+    appNameOf(notification) === appId && appIds.length === 1 ? undefined : appIds.join(', '),
     `${fullTime(postedAt, now)} (${timeAgo(postedAt, now)})`,
     dismissedAt ? `Opened or removed there ${timeAgo(dismissedAt, now)}` : undefined,
   ];
@@ -58,7 +61,7 @@ export function NotificationActions({
   onDelete,
 }: NotificationActionsProps) {
   const { id, appId } = notification;
-  const remove = useDeleteNotification(id);
+  const remove = useDeleteNotification(id, idsOfMessage(notification));
   return (
     <>
       {remove.error ? (

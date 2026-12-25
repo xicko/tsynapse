@@ -61,7 +61,7 @@ export function NotificationsScreen() {
   };
   const goOnWithout = (notificationIds: readonly string[]) => {
     const leave = shown && notificationIds.includes(shown) ? leaveShown() : undefined;
-    putAway(notificationIds);
+    putAway(notificationIds, list.withCopies(notificationIds));
     leave?.();
   };
   useItemToOpen((notificationId) => void open(notificationId));

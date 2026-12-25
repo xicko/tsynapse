@@ -159,6 +159,8 @@ func (*brokenPush) Withdraw(...string) {}
 
 func (*brokenPush) WithdrawItems(...string) {}
 
+func (*brokenPush) WithdrawFrom(string, string) {}
+
 func (*brokenPush) Nudge(string) {}
 
 type brokenSettings struct{}

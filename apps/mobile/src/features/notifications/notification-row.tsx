@@ -20,6 +20,7 @@ import type { NotificationApp } from './notification-filter';
 import { notificationMenu, textOf } from './notification-menu';
 import { appNameOf, conversationOf, headingOf } from './notification-text';
 import { oneTimeCodeOf, spacedCode } from './one-time-code';
+import { dismissedAtOf } from './same-message';
 import { idsOf } from './use-notification-rows';
 
 const touchBeyond = { top: 4, bottom: 4 } as const;
@@ -69,7 +70,8 @@ export const NotificationRow = memo(function NotificationRow({
   onAway,
 }: NotificationRowProps) {
   const { notification, folded, unfolded, first, last } = row;
-  const { id, body, iconUrl, postedAt, dismissedAt } = notification;
+  const { id, body, iconUrl, postedAt } = notification;
+  const dismissedAt = dismissedAtOf(notification);
   const conversation = conversationOf(notification);
   const appName = appNameOf(notification);
   const code = oneTimeCodeOf(textOf(notification));

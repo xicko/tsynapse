@@ -17,6 +17,7 @@ type sentMessage struct {
 	id        string
 	at        time.Time
 	devices   map[string]struct{}
+	needless  map[string]struct{}
 	items     []string
 	isRequest bool
 }
@@ -58,6 +59,7 @@ func (l *ledger) expect(key, id string, items []string, isRequest bool) {
 	}
 	expected := l.entry(key)
 	expected.id, expected.isRequest = id, isRequest
+	clear(expected.needless)
 	expected.items = slices.DeleteFunc(slices.Clone(items), func(item string) bool {
 		_, isGone := l.gone[item]
 		return isGone
@@ -136,8 +138,25 @@ func (l *ledger) begin(deviceID, key string) bool {
 	if _, isWithdrawn := l.withdrawn[key]; isWithdrawn {
 		return false
 	}
-	l.entry(key).devices[deviceID] = struct{}{}
+	started := l.entry(key)
+	if _, isNeedless := started.needless[deviceID]; isNeedless {
+		return false
+	}
+	started.devices[deviceID] = struct{}{}
 	return true
+}
+
+func (l *ledger) spare(deviceID, key string) (mayHaveIt bool) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	found, isKnown := l.sent[key]
+	if !isKnown {
+		return l.now().Sub(l.startedAt) < rememberSentFor
+	}
+	found.needless[deviceID] = struct{}{}
+	_, mayHaveIt = found.devices[deviceID]
+	delete(found.devices, deviceID)
+	return mayHaveIt
 }
 
 func (l *ledger) withdraw(keys []string) {
@@ -196,7 +215,7 @@ func (l *ledger) takenFrom(deviceID string) []string {
 func (l *ledger) entry(key string) *sentMessage {
 	found, known := l.sent[key]
 	if !known {
-		found = &sentMessage{devices: map[string]struct{}{}}
+		found = &sentMessage{devices: map[string]struct{}{}, needless: map[string]struct{}{}}
 		l.sent[key] = found
 	}
 	found.at = l.now()

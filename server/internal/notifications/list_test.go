@@ -3,6 +3,7 @@ package notifications
 import (
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -161,7 +162,7 @@ func TestGetNotification(t *testing.T) {
 	response := h.serve(t, tablet).Get("/notifications/" + wanted.NotificationID)
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	found := coretest.Decode[Notification](t, response.Body.Bytes())
-	if listed := list(t, api, nil).Items[0]; found != listed || found.Body != "wanted" {
+	if listed := list(t, api, nil).Items[0]; !reflect.DeepEqual(found, listed) || found.Body != "wanted" {
 		t.Fatalf("read %+v, listed %+v", found, listed)
 	}
 	coretest.WantStatus(t, api.Get("/notifications/"+uuid.NewString()).Code, http.StatusNotFound)

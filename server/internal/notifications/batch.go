@@ -98,6 +98,9 @@ func (i MirrorBatchItem) content() (NotificationContent, error) {
 }
 
 func (s *Service) settle(ctx context.Context, sender identity.Caller, batch sentBatch) (MirrorBatchResult, error) {
+	if err := s.announcer.recall(ctx); err != nil {
+		return MirrorBatchResult{}, err
+	}
 	rules, err := s.rulesFor(ctx, sender.DeviceID)
 	if err != nil {
 		return MirrorBatchResult{}, err
@@ -128,7 +131,7 @@ func (s *Service) settle(ctx context.Context, sender identity.Caller, batch sent
 	if run.senderChanged {
 		s.publishSender(sender.DeviceID)
 	}
-	s.announce(ctx, arrivals{sender: sender, sentAt: run.now, remaining: batch.remaining, items: run.stored})
+	s.announce(ctx, arrivals{sender: sender, sentAt: run.now, remaining: batch.remaining, items: run.stored, blocked: run.blocked})
 	return run.result, nil
 }
 
@@ -144,6 +147,7 @@ type settlement struct {
 
 	result        MirrorBatchResult
 	stored        []arrival
+	blocked       []NotificationContent
 	lastShownAt   time.Time
 	senderChanged bool
 }
@@ -152,7 +156,7 @@ func (r *settlement) carryOut(ctx context.Context) func(transaction pgx.Tx) erro
 	return func(transaction pgx.Tx) error {
 		queries := r.service.queries.WithTx(transaction)
 		r.result = MirrorBatchResult{Results: slices.Clone(r.judged)}
-		r.stored, r.lastShownAt, r.senderChanged = nil, time.Time{}, false
+		r.stored, r.blocked, r.lastShownAt, r.senderChanged = nil, nil, time.Time{}, false
 		queue, err := queries.OpenMirrorQueue(ctx, store.OpenMirrorQueueParams{
 			DeviceID: r.deviceID, QueueID: r.batch.queueID, ReceivedAt: r.now,
 		})
@@ -187,11 +191,14 @@ func (r *settlement) fresh(last int64) (items []incoming, positions []int) {
 			continue
 		}
 		last = item.sequence
+		postedAt := item.content.PostedAt
+		item.content.PostedAt = hubTime(postedAt, r.batch.sentAt, r.now)
+		if r.judged[position].Outcome == outcomeBlocked {
+			r.blocked = append(r.blocked, item.content)
+		}
 		if r.judged[position].Outcome != outcomeStored {
 			continue
 		}
-		postedAt := item.content.PostedAt
-		item.content.PostedAt = hubTime(postedAt, r.batch.sentAt, r.now)
 		if item.content.PostedAt.After(r.lastShownAt) {
 			r.lastShownAt = item.content.PostedAt
 		}

@@ -69,7 +69,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 		c.enqueue(target{provider: providerNtfy}, outgoing)
 	}
 	for _, row := range registered {
-		c.enqueue(target{provider: providerFCM, deviceID: row.DeviceID}, outgoing)
+		c.enqueue(target{provider: providerFCM, deviceID: row.DeviceID}, outgoing.on(row.DeviceID))
 	}
 	return nil
 }

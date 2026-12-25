@@ -2,6 +2,8 @@ import type { Notification } from '@tsynapse/api';
 
 import { dayName } from '@/time/format-time';
 
+import { firstPlaceOf } from './same-message';
+
 type OneOrMore<Item> = readonly [Item, ...Item[]];
 
 export type DayRow = { readonly key: string; readonly day: string };
@@ -19,8 +21,9 @@ export type NotificationListRow = DayRow | EntryRow;
 
 type Entry = Omit<EntryRow, 'first' | 'last'>;
 
-function talkOf({ deviceId, appId, conversation, title }: Notification): string {
-  return JSON.stringify([deviceId, appId, conversation || title]);
+function talkOf(notification: Notification): string {
+  const { conversation, title } = notification;
+  return JSON.stringify([firstPlaceOf(notification), conversation || title]);
 }
 
 function neighbours(

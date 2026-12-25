@@ -57,6 +57,11 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 		s.refreshApp(row)
 	}
 	page := core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })
+	for index := range page.Items {
+		if page.Items[index].AlsoOn, err = copiesIn(rows[index].AlsoOn); err != nil {
+			return nil, err
+		}
+	}
 	return &core.Output[core.Page[Notification]]{Body: page}, nil
 }
 
@@ -78,7 +83,11 @@ func (s *Service) get(ctx context.Context, input *PathInput) (*core.Output[Notif
 	}
 	row := store.ListNotificationsRow(found)
 	s.refreshApp(row)
-	return &core.Output[Notification]{Body: toNotification(row)}, nil
+	notification := toNotification(row)
+	if notification.AlsoOn, err = copiesIn(row.AlsoOn); err != nil {
+		return nil, err
+	}
+	return &core.Output[Notification]{Body: notification}, nil
 }
 
 func (s *Service) refreshApp(row store.ListNotificationsRow) {
@@ -168,5 +177,16 @@ func toNotification(row store.ListNotificationsRow) Notification {
 	if row.IconUrl != nil {
 		notification.IconURL = *row.IconUrl
 	}
+	if row.CopyOf != nil {
+		notification.CopyOf = row.CopyOf.String()
+	}
 	return notification
+}
+
+func copiesIn(listed []byte) ([]NotificationCopy, error) {
+	var copies []NotificationCopy
+	if err := json.Unmarshal(listed, &copies); err != nil {
+		return nil, fmt.Errorf("read the copies of a notification: %w", err)
+	}
+	return copies, nil
 }

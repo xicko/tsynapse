@@ -47,6 +47,7 @@ type catchUp struct {
 	sender     identity.Caller
 	apps       []appCount
 	alone      []arrival
+	events     []*occurrence
 	total      int
 	shownAlone int
 	late       bool
@@ -58,6 +59,7 @@ type catchUp struct {
 
 func (c *catchUp) add(item arrival, appID string, sentAt time.Time) {
 	c.total++
+	c.events = append(c.events, item.event)
 	c.late = c.late || sentAt.Sub(item.content.PostedAt) > tooLateToRing
 	if c.first.IsZero() || item.content.PostedAt.Before(c.first) {
 		c.first = item.content.PostedAt

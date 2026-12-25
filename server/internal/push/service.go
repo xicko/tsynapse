@@ -53,6 +53,7 @@ type Service struct {
 	mutex        sync.Mutex
 	waiting      line
 	withdrawn    []string
+	needless     []needlessCopy
 	nudged       []string
 	stopped      bool
 }
@@ -148,6 +149,7 @@ func (s *Service) Run(ctx context.Context) error {
 	waitsForStore := false
 	for accepting.Err() == nil {
 		courier.withdraw(work, s.takeWithdrawn())
+		courier.withdrawFrom(s.takeNeedless())
 		courier.nudge(s.takeNudged())
 		next, found := s.next()
 		if !found {
@@ -172,6 +174,7 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	s.stop()
 	courier.withdraw(work, s.takeWithdrawn())
+	courier.withdrawFrom(s.takeNeedless())
 	courier.nudge(s.takeNudged())
 	for next, found := s.next(); found; next, found = s.next() {
 		if err := s.dispatchInTime(work, courier, next); err != nil {

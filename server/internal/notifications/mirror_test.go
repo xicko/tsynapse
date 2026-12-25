@@ -261,6 +261,8 @@ func (timedPush) Withdraw(...string) {}
 
 func (timedPush) WithdrawItems(...string) {}
 
+func (timedPush) WithdrawFrom(string, string) {}
+
 func (timedPush) Nudge(string) {}
 
 func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {

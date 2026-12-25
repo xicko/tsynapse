@@ -46,6 +46,8 @@ func New(dependencies core.Dependencies) *Service {
 	queries := store.New(dependencies.Database)
 	aliases := newAppAliases(dependencies.Config.AppAliases)
 	echoes := newEchoes(dependencies.Config.NtfyURL, dependencies.Now)
+	announcer := newAnnouncer(dependencies.Push, dependencies.Devices, aliases, echoes, dependencies.Logger, dependencies.Now)
+	announcer.memory = databaseMemory{queries: queries}
 	return &Service{
 		database:  dependencies.Database,
 		queries:   queries,
@@ -58,7 +60,7 @@ func New(dependencies core.Dependencies) *Service {
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   aliases,
 		echoes:    echoes,
-		announcer: newAnnouncer(dependencies.Push, dependencies.Devices, aliases, echoes, dependencies.Logger, dependencies.Now),
+		announcer: announcer,
 		singles:   newTurns(betweenTurns, mostAtOnce),
 		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,
@@ -120,6 +122,9 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	if err := s.queries.ForgetRecentNotifications(ctx, now.Add(-resendWindow)); err != nil {
 		return fmt.Errorf("forget notifications that may be sent again: %w", err)
+	}
+	if err := s.queries.ForgetSharers(ctx, now.Add(-rememberSharedFor)); err != nil {
+		return fmt.Errorf("forget which devices showed the same: %w", err)
 	}
 	if err := s.queries.ForgetMirrorQueues(ctx, now.Add(-rememberQueuesFor)); err != nil {
 		return fmt.Errorf("forget the queues of devices that are gone: %w", err)

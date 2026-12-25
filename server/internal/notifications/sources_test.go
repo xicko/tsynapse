@@ -89,12 +89,18 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := fs.ReadFile(migrations, "20261226000007_notifications_sources.sql")
-	if err != nil {
-		t.Fatal(err)
+	read := func(name string) (up, down string) {
+		content, err := fs.ReadFile(migrations, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		up, down, _ = strings.Cut(string(content), "-- +goose Down")
+		return up, down
 	}
-	up, down, _ := strings.Cut(string(content), "-- +goose Down")
+	up, down := read("20261226000007_notifications_sources.sql")
+	laterUp, laterDown := read("20261226000032_notifications_copies.sql")
 
+	h.apply(t, laterDown)
 	h.apply(t, down)
 	h.execute(t, `INSERT INTO notifications (device_id, platform, app_id, app_name, title, body, conversation, posted_at, shown_as, silent, dismissed_at)
 		SELECT 'phone' || number % 3, 'android', 'com.example.app' || number % 40, CASE WHEN number % 2 = 0 THEN 'App' ELSE '' END, 'Title ' || number,
@@ -112,10 +118,12 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 	if got := h.single(t, strings.Replace(old, "FROM notifications", "FROM (SELECT * FROM notifications JOIN notification_sources AS source (source, device_id, platform, app_id, app_name) ON source.source = notifications.source_id)", 1)); got != before {
 		t.Fatal("the update changed a notification")
 	}
+	h.apply(t, laterUp)
 	if page := list(t, h.serve(t, phone), nil); len(page.Items) == 0 || page.Items[0].Title != "Title 2000" {
 		t.Fatalf("listed %+v", page.Items)
 	}
 
+	h.apply(t, laterDown)
 	h.apply(t, down)
 	if got := h.single(t, old); got != before {
 		t.Fatal("the way back changed a notification")

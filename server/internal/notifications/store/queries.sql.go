@@ -196,6 +196,15 @@ func (q *Queries) ForgetRecentNotifications(ctx context.Context, storedBefore ti
 	return err
 }
 
+const forgetSharers = `-- name: ForgetSharers :exec
+DELETE FROM notification_sharers WHERE last_shared_at <= $1
+`
+
+func (q *Queries) ForgetSharers(ctx context.Context, sharedBefore time.Time) error {
+	_, err := q.db.Exec(ctx, forgetSharers, sharedBefore)
+	return err
+}
+
 const forgetUnusedSources = `-- name: ForgetUnusedSources :exec
 DELETE FROM notification_sources
 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = notification_sources.id)
@@ -221,7 +230,25 @@ SELECT
     notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
-    app_icons.recheck_at
+    app_icons.recheck_at,
+    notifications.copy_of,
+    (
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'id', others.id,
+            'deviceId', other_sources.device_id,
+            'appId', other_sources.app_id,
+            'dismissedAt', others.dismissed_at,
+            'silent', others.silent
+        ) ORDER BY others.id), '[]')::jsonb
+        FROM notifications AS others
+        JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
+        WHERE others.id <> notifications.id
+          AND (
+            others.copy_of = notifications.id
+            OR others.id = notifications.copy_of
+            OR others.copy_of = notifications.copy_of
+          )
+    ) AS also_on
 FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
@@ -250,6 +277,8 @@ type GetNotificationRow struct {
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
+	CopyOf       *uuid.UUID
+	AlsoOn       []byte
 }
 
 func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams) (GetNotificationRow, error) {
@@ -270,6 +299,8 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.KnownAppName,
 		&i.IconUrl,
 		&i.RecheckAt,
+		&i.CopyOf,
+		&i.AlsoOn,
 	)
 	return i, err
 }
@@ -381,7 +412,25 @@ SELECT
     notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
-    app_icons.recheck_at
+    app_icons.recheck_at,
+    notifications.copy_of,
+    (
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'id', others.id,
+            'deviceId', other_sources.device_id,
+            'appId', other_sources.app_id,
+            'dismissedAt', others.dismissed_at,
+            'silent', others.silent
+        ) ORDER BY others.id), '[]')::jsonb
+        FROM notifications AS others
+        JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
+        WHERE others.id <> notifications.id
+          AND (
+            others.copy_of = notifications.id
+            OR others.id = notifications.copy_of
+            OR others.copy_of = notifications.copy_of
+          )
+    ) AS also_on
 FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
@@ -447,6 +496,8 @@ type ListNotificationsRow struct {
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
+	CopyOf       *uuid.UUID
+	AlsoOn       []byte
 }
 
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error) {
@@ -486,6 +537,73 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.KnownAppName,
 			&i.IconUrl,
 			&i.RecheckAt,
+			&i.CopyOf,
+			&i.AlsoOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecentSightings = `-- name: ListRecentSightings :many
+SELECT
+    notifications.id,
+    notifications.copy_of,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notifications.title,
+    notifications.body,
+    notifications.posted_at,
+    notifications.silent
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.created_at >= $1
+ORDER BY notifications.created_at DESC, notifications.id DESC
+LIMIT $2::bigint
+`
+
+type ListRecentSightingsParams struct {
+	StoredSince time.Time
+	RowLimit    int64
+}
+
+type ListRecentSightingsRow struct {
+	ID       uuid.UUID
+	CopyOf   *uuid.UUID
+	DeviceID string
+	Platform string
+	AppID    string
+	Title    string
+	Body     string
+	PostedAt time.Time
+	Silent   bool
+}
+
+func (q *Queries) ListRecentSightings(ctx context.Context, arg ListRecentSightingsParams) ([]ListRecentSightingsRow, error) {
+	rows, err := q.db.Query(ctx, listRecentSightings, arg.StoredSince, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRecentSightingsRow{}
+	for rows.Next() {
+		var i ListRecentSightingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CopyOf,
+			&i.DeviceID,
+			&i.Platform,
+			&i.AppID,
+			&i.Title,
+			&i.Body,
+			&i.PostedAt,
+			&i.Silent,
 		); err != nil {
 			return nil, err
 		}
@@ -517,6 +635,30 @@ func (q *Queries) ListRulesForDevice(ctx context.Context, deviceID string) ([]Li
 	for rows.Next() {
 		var i ListRulesForDeviceRow
 		if err := rows.Scan(&i.Kind, &i.Pattern); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSharers = `-- name: ListSharers :many
+SELECT app, device_id, last_shared_at FROM notification_sharers WHERE last_shared_at > $1
+`
+
+func (q *Queries) ListSharers(ctx context.Context, sharedSince time.Time) ([]NotificationSharer, error) {
+	rows, err := q.db.Query(ctx, listSharers, sharedSince)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NotificationSharer{}
+	for rows.Next() {
+		var i NotificationSharer
+		if err := rows.Scan(&i.App, &i.DeviceID, &i.LastSharedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -599,6 +741,31 @@ LOCK TABLE notification_sources IN SHARE ROW EXCLUSIVE MODE
 
 func (q *Queries) LockNotificationSources(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, lockNotificationSources)
+	return err
+}
+
+const markCopies = `-- name: MarkCopies :exec
+WITH wanted AS (
+    SELECT unnest($1::uuid[]) AS id, unnest($2::uuid[]) AS original_id
+), found AS (
+    SELECT wanted.id, coalesce(originals.copy_of, originals.id) AS original_id
+    FROM wanted
+    JOIN notifications AS originals ON originals.id = wanted.original_id
+)
+UPDATE notifications SET copy_of = found.original_id
+FROM found
+WHERE notifications.id = found.id
+  AND notifications.id <> found.original_id
+  AND NOT EXISTS (SELECT 1 FROM notifications AS copies WHERE copies.copy_of = notifications.id)
+`
+
+type MarkCopiesParams struct {
+	Copies    []uuid.UUID
+	Originals []uuid.UUID
+}
+
+func (q *Queries) MarkCopies(ctx context.Context, arg MarkCopiesParams) error {
+	_, err := q.db.Exec(ctx, markCopies, arg.Copies, arg.Originals)
 	return err
 }
 
@@ -758,6 +925,23 @@ func (q *Queries) SaveNotificationSender(ctx context.Context, arg SaveNotificati
 		arg.LastShownAt,
 		arg.LastHeardAt,
 	)
+	return err
+}
+
+const saveSharers = `-- name: SaveSharers :exec
+INSERT INTO notification_sharers (app, device_id, last_shared_at)
+SELECT DISTINCT unnest($1::text[]), unnest($2::text[]), $3::timestamptz
+ON CONFLICT (app, device_id) DO UPDATE SET last_shared_at = excluded.last_shared_at
+`
+
+type SaveSharersParams struct {
+	Apps         []string
+	DeviceIds    []string
+	LastSharedAt time.Time
+}
+
+func (q *Queries) SaveSharers(ctx context.Context, arg SaveSharersParams) error {
+	_, err := q.db.Exec(ctx, saveSharers, arg.Apps, arg.DeviceIds, arg.LastSharedAt)
 	return err
 }
 

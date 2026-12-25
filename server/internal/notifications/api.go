@@ -22,6 +22,14 @@ type NotificationContent struct {
 	PostedAt     time.Time `json:"postedAt"`
 }
 
+type NotificationCopy struct {
+	ID          string     `json:"id" format:"uuid"`
+	DeviceID    string     `json:"deviceId"`
+	AppID       string     `json:"appId"`
+	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on that device"`
+	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on that device"`
+}
+
 type Notification struct {
 	NotificationContent
 	ID       string `json:"id" format:"uuid"`
@@ -30,6 +38,9 @@ type Notification struct {
 
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
 	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on its device, so that no other one shows a message for it"`
+
+	CopyOf string             `json:"copyOf,omitempty" format:"uuid" doc:"The first notification about the same message, when another device or another copy of the app showed it before"`
+	AlsoOn []NotificationCopy `json:"alsoOn,omitempty" doc:"The other notifications about the same message, on other devices or from another copy of the app"`
 }
 
 type MirrorInput struct {

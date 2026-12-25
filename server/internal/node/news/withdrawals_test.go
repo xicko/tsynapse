@@ -145,3 +145,23 @@ func TestWhatWasOpenedOnItsPhoneIsNotShownLater(t *testing.T) {
 		t.Fatalf("shown %v and failed %v", got, failed)
 	}
 }
+
+func TestAMessageOnSeveralPhonesIsShownOnce(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	d.hub.answers["/notifications"] = `{"items":[
+		{"id":"4","deviceId":"tablet","appId":"chat","title":"Ben","body":"Loud","copyOf":"3","alsoOn":[{"id":"3","deviceId":"phone","silent":true}]},
+		{"id":"3","deviceId":"phone","appId":"chat","title":"Ben","body":"Loud","silent":true,"alsoOn":[{"id":"4","deviceId":"tablet"}]},
+		{"id":"2","deviceId":"tablet","appId":"chat","title":"Kim","body":"Hello","copyOf":"1","alsoOn":[{"id":"1","deviceId":"phone"}]},
+		{"id":"1","deviceId":"phone","appId":"chat","title":"Kim","body":"Hello","alsoOn":[{"id":"2","deviceId":"tablet"}]}]}`
+	pieces, failed := d.reader.read(t.Context(), topics)
+	var bodies []string
+	for _, message := range texts(pieces) {
+		bodies = append(bodies, message.Body)
+	}
+	slices.Sort(bodies)
+	if len(failed) != 0 || !slices.Equal(bodies, []string{"Ben · Loud", "Kim · Hello"}) {
+		t.Fatalf("shown %q and failed %v", bodies, failed)
+	}
+}

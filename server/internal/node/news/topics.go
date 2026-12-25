@@ -41,6 +41,21 @@ type notification struct {
 
 	DismissedAt *time.Time `json:"dismissedAt"`
 	Silent      bool       `json:"silent"`
+
+	CopyOf string `json:"copyOf"`
+	AlsoOn []struct {
+		ID     string `json:"id"`
+		Silent bool   `json:"silent"`
+	} `json:"alsoOn"`
+}
+
+func (n notification) isShownAlready() bool {
+	for _, other := range n.AlsoOn {
+		if other.ID == n.CopyOf {
+			return !other.Silent
+		}
+	}
+	return false
 }
 
 type note struct {
@@ -133,7 +148,7 @@ func (r *reader) notifications() source {
 		},
 		idOf: func(item notification) string { return item.ID },
 		describe: func(ctx context.Context, items []notification) ([]piece, error) {
-			audible := slices.DeleteFunc(slices.Clone(items), func(item notification) bool { return item.Silent })
+			audible := slices.DeleteFunc(slices.Clone(items), func(item notification) bool { return item.Silent || item.isShownAlready() })
 			foreign, err := fromOthers(ctx, r, audible)
 			if err != nil || len(foreign) == 0 {
 				return nil, err

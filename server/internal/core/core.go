@@ -147,12 +147,14 @@ type Message struct {
 	Shows           []string
 	ExcludeDeviceID string
 	AlreadyShownOn  []string
+	QuietOn         []string
 }
 
 type Push interface {
 	Send(ctx context.Context, message Message) error
 	Withdraw(keys ...string)
 	WithdrawItems(items ...string)
+	WithdrawFrom(deviceID, key string)
 	Nudge(deviceID string)
 }
 

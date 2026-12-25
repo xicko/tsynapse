@@ -31,3 +31,9 @@ type NotificationSender struct {
 	LastShownAt   *time.Time
 	LastHeardAt   time.Time
 }
+
+type NotificationSharer struct {
+	App          string
+	DeviceID     string
+	LastSharedAt time.Time
+}

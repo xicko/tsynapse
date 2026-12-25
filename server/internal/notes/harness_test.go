@@ -62,6 +62,8 @@ func (pushFunc) Withdraw(...string) {}
 
 func (pushFunc) WithdrawItems(...string) {}
 
+func (pushFunc) WithdrawFrom(string, string) {}
+
 func (pushFunc) Nudge(string) {}
 
 type logBuffer struct {

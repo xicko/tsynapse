@@ -61,7 +61,7 @@ export function useOneNotification(notificationId: string) {
 
 export type OneNotification = ReturnType<typeof useOneNotification>;
 
-export function useDeleteNotification(notificationId: string) {
+export function useDeleteNotification(notificationId: string, everyCopy: readonly string[]) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   const reportLateFailure = useLateFailure('Notification not deleted');
@@ -69,12 +69,14 @@ export function useDeleteNotification(notificationId: string) {
     mutationKey: notificationKeys.remove(notificationId),
     mutationFn: () =>
       ignoreMissing(
-        api.DELETE('/notifications/{notificationId}', { params: { path: { notificationId } } }),
+        everyCopy.length > 1
+          ? api.POST('/notification-deletions', { body: { notificationIds: [...everyCopy] } })
+          : api.DELETE('/notifications/{notificationId}', { params: { path: { notificationId } } }),
       ),
     onSuccess: async () => {
       const lists = { queryKey: notificationKeys.lists };
       await queryClient.cancelQueries(lists);
-      queryClient.setQueriesData(lists, withoutItem(notificationId));
+      for (const id of everyCopy) queryClient.setQueriesData(lists, withoutItem(id));
     },
     onError: reportLateFailure,
     onSettled: () => void queryClient.invalidateQueries({ queryKey: notificationKeys.lists }),

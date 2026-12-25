@@ -73,6 +73,8 @@ func (*pushes) Withdraw(...string) {}
 
 func (*pushes) WithdrawItems(...string) {}
 
+func (*pushes) WithdrawFrom(string, string) {}
+
 func (*pushes) Nudge(string) {}
 
 func (p *pushes) failWith(err error) {

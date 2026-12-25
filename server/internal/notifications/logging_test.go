@@ -24,6 +24,8 @@ func (refusingPush) Withdraw(...string) {}
 
 func (refusingPush) WithdrawItems(...string) {}
 
+func (refusingPush) WithdrawFrom(string, string) {}
+
 func (refusingPush) Nudge(string) {}
 
 func TestAFailedPushIsExplained(t *testing.T) {

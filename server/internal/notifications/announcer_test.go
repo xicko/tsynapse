@@ -28,7 +28,7 @@ func inBubble(t *testing.T, check func(t *testing.T, a announced)) {
 }
 
 func arrived(app string, age time.Duration) arrival {
-	content := NotificationContent{Platform: "android", AppID: "com.example." + strings.ToLower(app), AppName: app, Title: "Ann", Body: "See you at six"}
+	content := NotificationContent{Platform: "android", AppID: "com.example." + strings.ToLower(app), AppName: app, Title: "Ann", Body: "See you at six in " + app}
 	content.PostedAt = time.Now().Add(-age)
 	return arrival{id: uuid.New(), content: content}
 }

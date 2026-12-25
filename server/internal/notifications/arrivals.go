@@ -16,6 +16,7 @@ type arrival struct {
 	appearance
 	id      uuid.UUID
 	content NotificationContent
+	event   *occurrence
 }
 
 type arrivals struct {
@@ -23,9 +24,11 @@ type arrivals struct {
 	sentAt    time.Time
 	remaining int
 	items     []arrival
+	blocked   []NotificationContent
 }
 
 func (s *Service) announce(ctx context.Context, arrived arrivals) {
+	news := s.announcer.recognise(ctx, arrived)
 	if len(arrived.items) > 0 {
 		newest := slices.MaxFunc(arrived.items, func(one, other arrival) int { return bytes.Compare(one.id[:], other.id[:]) })
 		s.events.Publish(events.NotificationCreated, events.NotificationData{
@@ -36,5 +39,5 @@ func (s *Service) announce(ctx context.Context, arrived arrivals) {
 	for _, item := range arrived.items {
 		s.apps.refresh(item.content.Platform, s.aliases.appOf(item.content.Platform, item.content.AppID))
 	}
-	s.announcer.announce(ctx, arrived)
+	s.announcer.tell(ctx, arrived, news)
 }

@@ -43,11 +43,18 @@ func (s *Service) accept(ctx context.Context, sender identity.Caller, content No
 	if err != nil {
 		return MirrorResult{}, err
 	}
+	if err := s.announcer.recall(ctx); err != nil {
+		return MirrorResult{}, err
+	}
 	rules, err := s.rulesFor(ctx, sender.DeviceID)
 	if err != nil {
 		return MirrorResult{}, err
 	}
-	if outcome := s.judge(rules, content); outcome != outcomeStored {
+	outcome := s.judge(rules, content)
+	if outcome == outcomeBlocked {
+		s.announcer.recognise(ctx, arrivals{sender: sender, blocked: []NotificationContent{content}})
+	}
+	if outcome != outcomeStored {
 		return MirrorResult{Outcome: outcome}, nil
 	}
 

@@ -4406,6 +4406,16 @@
       "Notification": {
         "additionalProperties": false,
         "properties": {
+          "alsoOn": {
+            "description": "The other notifications about the same message, on other devices or from another copy of the app",
+            "items": {
+              "$ref": "#/components/schemas/NotificationCopy"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "appId": {
             "maxLength": 255,
             "minLength": 1,
@@ -4421,6 +4431,11 @@
           },
           "conversation": {
             "maxLength": 1000,
+            "type": "string"
+          },
+          "copyOf": {
+            "description": "The first notification about the same message, when another device or another copy of the app showed it before",
+            "format": "uuid",
             "type": "string"
           },
           "deviceId": {
@@ -4512,6 +4527,36 @@
           "platform",
           "appId",
           "postedAt"
+        ],
+        "type": "object"
+      },
+      "NotificationCopy": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "dismissedAt": {
+            "description": "When it was opened or removed on that device",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "silent": {
+            "description": "True when it made no sound on that device",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "appId"
         ],
         "type": "object"
       },

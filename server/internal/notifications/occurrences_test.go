@@ -116,13 +116,13 @@ func TestAHeldMessageIsSentWhenTheHubStops(t *testing.T) {
 func TestOnlyRecentEventsAreRemembered(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		for number := range mostEvents + 10 {
-			a.events.note("phone1", "mail", mail(strconv.Itoa(number), 0).content)
+			a.events.note(a.sighting("phone1", mail(strconv.Itoa(number), 0).content, uuid.New(), true))
 		}
 		if remembered := len(a.events.recent); remembered != mostEvents {
 			t.Errorf("%d events are remembered", remembered)
 		}
 		time.Sleep(rememberEventFor + time.Second)
-		a.events.note("phone1", "mail", mail("new", 0).content)
+		a.events.note(a.sighting("phone1", mail("new", 0).content, uuid.New(), true))
 		if remembered := len(a.events.recent); remembered != 1 {
 			t.Errorf("%d events are remembered after a day", remembered)
 		}

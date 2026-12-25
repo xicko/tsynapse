@@ -3811,10 +3811,17 @@ export interface components {
       readonly id: string;
     };
     readonly Notification: {
+      /** @description The other notifications about the same message, on other devices or from another copy of the app */
+      readonly alsoOn?: readonly components['schemas']['NotificationCopy'][] | null;
       readonly appId: string;
       readonly appName?: string;
       readonly body?: string;
       readonly conversation?: string;
+      /**
+       * Format: uuid
+       * @description The first notification about the same message, when another device or another copy of the app showed it before
+       */
+      readonly copyOf?: string;
       readonly deviceId: string;
       /**
        * Format: date-time
@@ -3843,6 +3850,19 @@ export interface components {
       /** Format: date-time */
       readonly postedAt: string;
       readonly title?: string;
+    };
+    readonly NotificationCopy: {
+      readonly appId: string;
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When it was opened or removed on that device
+       */
+      readonly dismissedAt?: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description True when it made no sound on that device */
+      readonly silent?: boolean;
     };
     readonly NotificationDeletionInputBody: {
       /** @description One that does not exist any more is passed over */
@@ -4759,6 +4779,7 @@ export type NodeUpdate = components['schemas']['NodeUpdate'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationContent = components['schemas']['NotificationContent'];
+export type NotificationCopy = components['schemas']['NotificationCopy'];
 export type NotificationDeletionInputBody = components['schemas']['NotificationDeletionInputBody'];
 export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];

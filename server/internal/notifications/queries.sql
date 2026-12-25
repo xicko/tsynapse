@@ -92,6 +92,48 @@ SET last_sequence = sqlc.arg('last_sequence'),
     left_out = greatest(left_out, sqlc.arg('left_out')::bigint)
 WHERE device_id = sqlc.arg('device_id') AND queue_id = sqlc.arg('queue_id');
 
+-- name: ListRecentSightings :many
+SELECT
+    notifications.id,
+    notifications.copy_of,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    notifications.title,
+    notifications.body,
+    notifications.posted_at,
+    notifications.silent
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.created_at >= sqlc.arg('stored_since')
+ORDER BY notifications.created_at DESC, notifications.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: MarkCopies :exec
+WITH wanted AS (
+    SELECT unnest(sqlc.arg('copies')::uuid[]) AS id, unnest(sqlc.arg('originals')::uuid[]) AS original_id
+), found AS (
+    SELECT wanted.id, coalesce(originals.copy_of, originals.id) AS original_id
+    FROM wanted
+    JOIN notifications AS originals ON originals.id = wanted.original_id
+)
+UPDATE notifications SET copy_of = found.original_id
+FROM found
+WHERE notifications.id = found.id
+  AND notifications.id <> found.original_id
+  AND NOT EXISTS (SELECT 1 FROM notifications AS copies WHERE copies.copy_of = notifications.id);
+
+-- name: SaveSharers :exec
+INSERT INTO notification_sharers (app, device_id, last_shared_at)
+SELECT DISTINCT unnest(sqlc.arg('apps')::text[]), unnest(sqlc.arg('device_ids')::text[]), sqlc.arg('last_shared_at')::timestamptz
+ON CONFLICT (app, device_id) DO UPDATE SET last_shared_at = excluded.last_shared_at;
+
+-- name: ListSharers :many
+SELECT * FROM notification_sharers WHERE last_shared_at > sqlc.arg('shared_since');
+
+-- name: ForgetSharers :exec
+DELETE FROM notification_sharers WHERE last_shared_at <= sqlc.arg('shared_before');
+
 -- name: ForgetMirrorQueues :exec
 DELETE FROM mirror_queues WHERE last_received_at < sqlc.arg('received_before');
 
@@ -148,7 +190,25 @@ SELECT
     notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
-    app_icons.recheck_at
+    app_icons.recheck_at,
+    notifications.copy_of,
+    (
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'id', others.id,
+            'deviceId', other_sources.device_id,
+            'appId', other_sources.app_id,
+            'dismissedAt', others.dismissed_at,
+            'silent', others.silent
+        ) ORDER BY others.id), '[]')::jsonb
+        FROM notifications AS others
+        JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
+        WHERE others.id <> notifications.id
+          AND (
+            others.copy_of = notifications.id
+            OR others.id = notifications.copy_of
+            OR others.copy_of = notifications.copy_of
+          )
+    ) AS also_on
 FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons
@@ -171,7 +231,25 @@ SELECT
     notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
-    app_icons.recheck_at
+    app_icons.recheck_at,
+    notifications.copy_of,
+    (
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+            'id', others.id,
+            'deviceId', other_sources.device_id,
+            'appId', other_sources.app_id,
+            'dismissedAt', others.dismissed_at,
+            'silent', others.silent
+        ) ORDER BY others.id), '[]')::jsonb
+        FROM notifications AS others
+        JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
+        WHERE others.id <> notifications.id
+          AND (
+            others.copy_of = notifications.id
+            OR others.id = notifications.copy_of
+            OR others.copy_of = notifications.copy_of
+          )
+    ) AS also_on
 FROM notifications
 JOIN notification_sources ON notification_sources.id = notifications.source_id
 LEFT JOIN app_icons

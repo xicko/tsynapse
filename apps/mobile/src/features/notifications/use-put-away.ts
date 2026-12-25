@@ -108,7 +108,7 @@ export function usePutAway() {
     };
   }, [mutate]);
 
-  const putAway = (ids: Ids) => {
+  const putAway = (chosen: Ids, ids: Ids) => {
     setHidden((before) => new Set([...before, ...ids]));
     const timer = setTimeout(() => {
       waiting.current.delete(ids);
@@ -121,7 +121,7 @@ export function usePutAway() {
       clearTimeout(timer);
       bringBack(ids);
     };
-    showToast({ title: titleOf(ids), action: { label: 'Undo', onPress: undo } });
+    showToast({ title: titleOf(chosen), action: { label: 'Undo', onPress: undo } });
   };
 
   return { away, putAway };

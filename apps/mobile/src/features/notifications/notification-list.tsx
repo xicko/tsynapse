@@ -6,6 +6,7 @@ import type { Selection } from '@/selection/use-selection';
 
 import type { NotificationApp } from './notification-filter';
 import { NotificationRow } from './notification-row';
+import { devicesOf } from './same-message';
 import { idsOf, type NotificationRows } from './use-notification-rows';
 
 const nothingYet = {
@@ -83,7 +84,7 @@ export function NotificationList({
         ) : (
           <NotificationRow
             row={row}
-            deviceName={deviceName(row.notification.deviceId)}
+            deviceName={devicesOf(row.notification).map(deviceName).filter(Boolean).join(', ')}
             now={now}
             shown={selection.choosing ? undefined : isShown(row.notification.id)}
             chosen={selection.isChosen(idsOf(row))}
