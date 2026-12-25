@@ -67,6 +67,15 @@ mod tests {
     }
 
     #[test]
+    fn a_message_that_ended_at_once_proves_nothing_later() {
+        let closing = Closing::default();
+        let now = Instant::now();
+        assert!(!shown_for(&closing, now, 0));
+        let later = now + 2 * LASTING;
+        assert!(!shown_for(&closing, later, 1_000));
+    }
+
+    #[test]
     fn a_message_that_is_still_there_is_proof_enough() {
         let closing = Closing::default();
         let now = Instant::now();

@@ -106,12 +106,13 @@ mod on_a_mac {
         let since = Instant::now();
         closing.begin(since);
         let mut is_clicked = false;
-        message
-            .show()?
-            .wait_for_response(|response: &NotificationResponse| {
+        let ended = message.show().and_then(|shown| {
+            shown.wait_for_response(|response: &NotificationResponse| {
                 is_clicked = matches!(response, NotificationResponse::Default);
-            })?;
+            })
+        });
         let is_by_hand = closing.is_by_hand(since, Instant::now());
+        ended?;
         let was_still_there = app.state::<Shown>().end(card);
         if is_clicked {
             say_read(app, Reading::Opened(&card.name));
