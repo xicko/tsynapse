@@ -49,6 +49,7 @@ type Dependencies struct {
 	AppNames AppNames
 	Releases Releases
 	Prompts  AgentPrompts
+	Projects AgentProjects
 	Accounts AgentAccounts
 	Logger   *slog.Logger
 	Now      func() time.Time

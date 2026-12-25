@@ -8,6 +8,8 @@ import { unwrap } from '@/hub/unwrap';
 import { agentKeys } from '../keys';
 import { useAppVisible } from '../sessions/use-app-visible';
 
+export const listLookInterval = 10_000;
+
 type Look = { readonly every: number; readonly nodeId?: string; readonly enabled?: boolean };
 
 export function useAgentLoad({ every, nodeId, enabled = true }: Look) {

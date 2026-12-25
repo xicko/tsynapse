@@ -335,3 +335,15 @@ func (a *arrangement) setSessionsApart(ctx context.Context, nodeID, directory st
 	}
 	return nil
 }
+
+func (s *Service) ProjectsOf(ctx context.Context, sessionIDs []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	rows, err := s.queries.ListProjectsOfAgentSessions(ctx, sessionIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list the projects of sessions: %w", err)
+	}
+	projectIDs := make(map[uuid.UUID]uuid.UUID, len(rows))
+	for _, row := range rows {
+		projectIDs[row.ID] = row.ProjectID
+	}
+	return projectIDs, nil
+}

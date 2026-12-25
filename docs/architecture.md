@@ -811,7 +811,7 @@ The field above the list asks the hub (`features/agents/search`) once typing pau
 
 ### What agents take
 
-`GET /agent-load` asks the connected computers over `agent.load` what their agents take now. Nothing is stored, and no event tells of it: the app asks every 3 seconds while its page is open, and less often elsewhere. The code is in `node/processes`, `node/agent/load.go` and `load`.
+`GET /agent-load` asks the connected computers over `agent.load` what their agents take now, and names the project of each session. Nothing is stored, and no event tells of it: the app asks every 3 seconds while its page is open, and less often elsewhere. The code is in `node/processes`, `node/agent/load.go` and `load`.
 
 **What belongs to an agent.** The node starts each agent with its session in the environment (`AGENT_SESSION_ID`). A process counts when it carries that mark, when its parent counts, or when it is in a process group that counted before. So a build that left its group, or whose parent ended, still counts. On Windows a job holds all of them. What an agent asks another service to do, a container of Docker for example, belongs to that service and counts as everything else.
 
@@ -918,7 +918,7 @@ All changes of the arrangement run one after another in one transaction, so a pr
 - **An older app** knows no roles and shows all sessions in one list, as before.
 - **An older hub** answers 404, and the app shows a card for each session as before.
 
-**In the app** the code is in `features/agents/projects`. A tap on the card opens the manager, and a tap on the line with the computers opens the page of the project with its workers. A request of a worker is on the list, on that page and in the conversation of the manager. A worker that rests is no news, because its manager looks at it. `ProjectUsage` in the card shows what the project takes and draws nothing without numbers.
+**In the app** the code is in `features/agents/projects`. A tap on the card opens the manager, and a tap on the line with the computers opens the page of the project with its workers. A request of a worker is on the list, on that page and in the conversation of the manager. A worker that rests is no news, because its manager looks at it. `ProjectUsage` in the card and on the page shows what the sessions of the project take together. Shares of different computers are never added up: the card names the computers that are used most, and the page has a line for each. Without a running agent, or with an older hub, there is no line.
 
 ### The tools of a manager
 

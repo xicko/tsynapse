@@ -1,10 +1,13 @@
 package agents
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -30,6 +33,11 @@ func TestOneRepositoryOnTwoComputersIsOneProject(t *testing.T) {
 	}
 	if other := b.session(third.ID); other.ProjectID != project.ID || other.Role != "" {
 		t.Fatalf("the session on the other computer is %q in %s", other.Role, other.ProjectID)
+	}
+	unknown := uuid.New()
+	projectIDs, err := b.service.ProjectsOf(t.Context(), []uuid.UUID{uuid.MustParse(first.ID), uuid.MustParse(third.ID), unknown})
+	if id := uuid.MustParse(project.ID); err != nil || !maps.Equal(projectIDs, map[uuid.UUID]uuid.UUID{uuid.MustParse(first.ID): id, uuid.MustParse(third.ID): id}) {
+		t.Fatalf("the projects of the sessions are %v, %v", projectIDs, err)
 	}
 	b.ends(third.ID)
 	computers := b.onlyProject().Computers

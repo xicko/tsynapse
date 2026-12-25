@@ -3,12 +3,16 @@ package load
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -24,20 +28,22 @@ const (
 )
 
 type Service struct {
-	queries *store.Queries
-	nodes   core.Nodes
-	events  events.Publisher
-	logger  *slog.Logger
-	now     func() time.Time
+	queries  *store.Queries
+	nodes    core.Nodes
+	projects core.AgentProjects
+	events   events.Publisher
+	logger   *slog.Logger
+	now      func() time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
 	return &Service{
-		queries: store.New(dependencies.Database),
-		nodes:   dependencies.Nodes,
-		events:  dependencies.Events,
-		logger:  dependencies.Logger,
-		now:     dependencies.Now,
+		queries:  store.New(dependencies.Database),
+		nodes:    dependencies.Nodes,
+		projects: dependencies.Projects,
+		events:   dependencies.Events,
+		logger:   dependencies.Logger,
+		now:      dependencies.Now,
 	}
 }
 
@@ -65,9 +71,37 @@ func (s *Service) read(ctx context.Context, input *loadInput) (*core.Output[Agen
 		})
 	}
 	group.Wait()
+	if err := s.nameProjects(ctx, list.Items); err != nil {
+		return nil, err
+	}
 	slices.SortFunc(list.Items, func(a, b ComputerLoad) int { return strings.Compare(a.NodeID, b.NodeID) })
 	slices.SortFunc(list.Problems, func(a, b ComputerLoadProblem) int { return strings.Compare(a.NodeID, b.NodeID) })
 	return &core.Output[AgentLoadList]{Body: list}, nil
+}
+
+func (s *Service) nameProjects(ctx context.Context, computers []ComputerLoad) error {
+	measured := map[uuid.UUID][]*SessionLoad{}
+	for _, computer := range computers {
+		for place := range computer.Sessions {
+			session := &computer.Sessions[place]
+			if id, err := uuid.Parse(session.SessionID); err == nil {
+				measured[id] = append(measured[id], session)
+			}
+		}
+	}
+	if len(measured) == 0 {
+		return nil
+	}
+	projectIDs, err := s.projects.ProjectsOf(ctx, slices.Collect(maps.Keys(measured)))
+	if err != nil {
+		return fmt.Errorf("find the projects of the measured sessions: %w", err)
+	}
+	for id, projectID := range projectIDs {
+		for _, session := range measured[id] {
+			session.ProjectID = projectID.String()
+		}
+	}
+	return nil
 }
 
 func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.AgentLoad, err error) {
@@ -89,7 +123,9 @@ func (s *Service) describe(nodeID string, told nodelink.AgentLoad) ComputerLoad 
 	for _, session := range told.Sessions {
 		computer.Processor.Agents += session.Processor
 		computer.Memory.Agents += session.Memory
-		computer.Sessions = append(computer.Sessions, SessionLoad(session))
+		computer.Sessions = append(computer.Sessions, SessionLoad{
+			SessionID: session.SessionID, Processor: session.Processor, Memory: session.Memory, Processes: session.Processes,
+		})
 	}
 	if told.Limit != nil {
 		held := HeldLimit(*told.Limit)

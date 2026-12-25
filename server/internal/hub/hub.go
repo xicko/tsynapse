@@ -102,6 +102,7 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Contents = filesService
 	agentsService := agents.New(dependencies)
 	dependencies.Prompts = agentsService
+	dependencies.Projects = agentsService
 	filesService.UseOwner(agentsService)
 	accountsService := accounts.New(dependencies)
 	dependencies.Accounts = accountsService

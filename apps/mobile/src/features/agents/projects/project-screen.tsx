@@ -23,7 +23,7 @@ import { revealHidden } from '../text/plain-text';
 import { ProjectComputerRows } from './project-computer-rows';
 import { useProject, useProjectSessions } from './project-queries';
 import { ProjectSessionRow } from './project-session-row';
-import { ProjectUsage } from './project-usage';
+import { ProjectUsage, useProjectUsage } from './project-usage';
 import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
@@ -94,6 +94,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   const { refreshing, refresh } = useManualRefresh(() =>
     Promise.all([onRefresh(), query.refetch()]),
   );
+  const usage = useProjectUsage(project);
   const sessions = [...(query.data ?? [])].sort(workFirst);
   const managerId = project.manager?.id;
   const manager = sessions.find(({ id }) => id === managerId) ?? project.manager;
@@ -113,11 +114,15 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
       >
         <YStack gap="$5">
           {project.repository ? (
-            <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
-              {revealHidden(project.repository)}
-            </Text>
-          ) : null}
-          <ProjectUsage />
+            <YStack gap="$1">
+              <Text px="$1" fontSize="$2" color="$textMuted" numberOfLines={1}>
+                {revealHidden(project.repository)}
+              </Text>
+              <ProjectUsage px="$1" lines={usage.inFull} inGap="$1" />
+            </YStack>
+          ) : (
+            <ProjectUsage px="$1" lines={usage.inFull} inGap="$5" />
+          )}
           {approvals.length > 0 ? (
             <Section label="Needs your answer">
               <YStack gap="$3">

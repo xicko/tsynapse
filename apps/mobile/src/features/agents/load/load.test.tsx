@@ -1,26 +1,15 @@
-import type { AgentLoadList, ComputerLoad } from '@tsynapse/api';
+import type { AgentLoadList } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { clockTime } from '@/time/format-time';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
+import { gigabyte, loadOf } from '../testing/fake-load';
 
 import { memoryShown, percentShown, takenBy, takenShown } from './load-words';
 
 const agents = installFakeAgents();
 const { hub, known } = agents;
-
-const gigabyte = 1024 ** 3;
-
-const loadOf = (nodeId: string, fields: Partial<ComputerLoad> = {}): ComputerLoad => ({
-  nodeId,
-  measuredAt: new Date().toISOString(),
-  seconds: 3,
-  processor: { count: 16, agents: 0, others: 12 },
-  memory: { total: 16 * gigabyte, agents: 0, others: 6 * gigabyte },
-  sessions: [],
-  ...fields,
-});
 
 const answer = (fields: Partial<AgentLoadList>) =>
   hub.answer('get', '/agent-load', { items: [], problems: [], ...fields });
@@ -196,7 +185,7 @@ test('several sessions are added up for each computer', () => {
     loadOf('mini', { sessions: [session('e', 0.2)] }),
     loadOf('barn'),
   ];
-  expect(takenBy({ items }, (id) => id !== 'c' && id !== 'd')).toEqual([
+  expect(takenBy({ items }, ({ sessionId }) => sessionId !== 'c' && sessionId !== 'd')).toEqual([
     { nodeId: 'desk', processor: 12, memory: 20 },
     { nodeId: 'mini', processor: 0.2, memory: 10 },
   ]);

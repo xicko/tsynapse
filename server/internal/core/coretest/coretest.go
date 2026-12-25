@@ -14,6 +14,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"tailscale.com/client/local"
 	"tailscale.com/client/tailscale/apitype"
@@ -46,6 +47,7 @@ type Fixture struct {
 	Phones       *Phones
 	Places       *Places
 	AppNames     AppNames
+	Projects     AgentProjects
 	Releases     *Releases
 	Contents     *Contents
 	Accounts     *Accounts
@@ -64,6 +66,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Phones:   &Phones{},
 		Places:   &Places{},
 		AppNames: AppNames{},
+		Projects: AgentProjects{},
 		Releases: &Releases{},
 		Contents: &Contents{},
 		Accounts: &Accounts{},
@@ -81,6 +84,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Phones:   fixture.Phones,
 		Places:   fixture.Places,
 		AppNames: fixture.AppNames,
+		Projects: fixture.Projects,
 		Releases: fixture.Releases,
 		Contents: fixture.Contents,
 		Accounts: fixture.Accounts,
@@ -161,6 +165,12 @@ type AppNames map[string]string
 
 func (n AppNames) NamesOf(context.Context, []string) (map[string]string, error) {
 	return n, nil
+}
+
+type AgentProjects map[uuid.UUID]uuid.UUID
+
+func (p AgentProjects) ProjectsOf(context.Context, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	return p, nil
 }
 
 type Tailnet struct {

@@ -13,7 +13,7 @@ import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers, ProjectComputers } from './project-computers';
 import { ProjectState, projectStateLabel } from './project-state';
-import { ProjectUsage, type ProjectUsageNumbers } from './project-usage';
+import { ProjectUsage, useProjectUsage } from './project-usage';
 import { crewText, withoutMarks } from './project-words';
 import { useProjectMenu } from './use-project-menu';
 
@@ -25,7 +25,6 @@ type ProjectCardProps = {
   readonly news: boolean;
   readonly now: number;
   readonly shown?: 'manager' | 'project' | 'none' | undefined;
-  readonly usage?: ProjectUsageNumbers;
 };
 
 function doingOf({ manager, saying }: AgentProject): string {
@@ -33,14 +32,7 @@ function doingOf({ manager, saying }: AgentProject): string {
   return manager ? revealHidden(manager.prompt.slice(0, promptPreview).trim()) : '';
 }
 
-export function ProjectCard({
-  project,
-  standstill,
-  news,
-  now,
-  shown,
-  usage = {},
-}: ProjectCardProps) {
+export function ProjectCard({ project, standstill, news, now, shown }: ProjectCardProps) {
   const { manager, waiting = 0 } = project;
   const name = revealHidden(project.name);
   const computers = namedComputers(project.computers, useComputers());
@@ -51,11 +43,13 @@ export function ProjectCard({
   const doing = doingOf(project);
   const crew = crewText(project);
   const unseen = project.others.unseen ?? 0;
+  const { inShort: usage } = useProjectUsage(project);
   const label = [
     name,
     projectStateLabel({ project, standstill, now }),
     waiting > 0 && `${waiting} waiting for you`,
     progress,
+    usage && `takes ${usage}`,
     when,
     news && 'new',
     pinned && 'pinned',
@@ -95,7 +89,7 @@ export function ProjectCard({
               {doing}
             </Text>
           ) : null}
-          <ProjectUsage {...usage} />
+          <ProjectUsage lines={usage ? [usage] : []} inGap="$2" />
         </YStack>
       </RowButton>
       <RowButton

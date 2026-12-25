@@ -4845,6 +4845,11 @@ export interface components {
        * @description In percent of the whole computer, with everything that the agent started
        */
       readonly processor: number;
+      /**
+       * Format: uuid
+       * @description The project of the session. Missing when the hub does not know the session
+       */
+      readonly projectId?: string;
       /** Format: uuid */
       readonly sessionId: string;
     };

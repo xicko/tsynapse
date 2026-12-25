@@ -1,4 +1,6 @@
-import type { AgentLoadList, ComputerLoad } from '@tsynapse/api';
+import type { AgentLoadList, ComputerLoad, SessionLoad } from '@tsynapse/api';
+
+import { limitShown, paused, unlimited } from './limit-words';
 
 const memoryUnits = ['MB', 'GB', 'TB'] as const;
 const step = 1024;
@@ -36,23 +38,30 @@ export function memoryDivision({ memory: { total, agents, others } }: ComputerLo
   return { agents: part(agents), others: part(others), free: part(total - agents - others) };
 }
 
-type Taken = { readonly nodeId: string; readonly processor: number; readonly memory: number };
+export type Taken = {
+  readonly nodeId: string;
+  readonly processor: number;
+  readonly memory: number;
+  readonly limit?: number;
+};
 
 export function takenBy(
   { items }: Pick<AgentLoadList, 'items'>,
-  isMeant: (sessionId: string) => boolean = () => true,
+  isMeant: (session: SessionLoad) => boolean = () => true,
 ): readonly Taken[] {
-  return items.flatMap(({ nodeId, sessions }) => {
-    const meant = sessions.filter(({ sessionId }) => isMeant(sessionId));
+  const taken = items.flatMap(({ nodeId, sessions, limit }) => {
+    const meant = sessions.filter(isMeant);
     if (meant.length === 0) return [];
     return [
       {
         nodeId,
         processor: meant.reduce((sum, { processor }) => sum + processor, 0),
         memory: meant.reduce((sum, { memory }) => sum + memory, 0),
+        ...(limit && !limit.problem ? { limit: limit.percent } : {}),
       },
     ];
   });
+  return taken.sort((left, right) => right.processor - left.processor);
 }
 
 const namedAtMost = 2;
@@ -63,4 +72,16 @@ export function takenShown(taken: readonly Taken[], nameOf: (nodeId: string) => 
     .map(({ nodeId, processor }) => `${percentShown(processor)} of ${nameOf(nodeId)}`);
   const more = taken.length - named.length;
   return [...named, ...(more > 0 ? [`${more} more`] : [])].join(', ');
+}
+
+export function takenInFull(
+  { processor, memory, limit = unlimited }: Taken,
+  name?: string,
+): string {
+  const holds = limit > paused && limit < unlimited;
+  return [
+    name ? `${percentShown(processor)} of ${name}` : percentShown(processor),
+    memoryShown(memory),
+    ...(holds ? [`limit ${limitShown(limit)}`] : []),
+  ].join(' · ');
 }

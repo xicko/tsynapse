@@ -681,6 +681,10 @@ SELECT * FROM agent_project_keys WHERE key = ANY(sqlc.arg('keys')::text[]);
 INSERT INTO agent_project_keys (key, project_id) VALUES ($1, $2)
 ON CONFLICT (key) DO UPDATE SET project_id = excluded.project_id;
 
+-- name: ListProjectsOfAgentSessions :many
+SELECT id, project_id::uuid AS project_id FROM agent_sessions
+WHERE id = ANY(sqlc.arg('ids')::uuid[]) AND project_id IS NOT NULL;
+
 -- name: CountAgentProjectKeys :one
 SELECT count(*) FROM agent_project_keys WHERE project_id = $1;
 

@@ -83,6 +83,7 @@ type SessionLoad struct {
 	Processor float64 `json:"processor" doc:"In percent of the whole computer, with everything that the agent started"`
 	Memory    int64   `json:"memory" doc:"In bytes, with everything that the agent started"`
 	Processes int     `json:"processes"`
+	ProjectID string  `json:"projectId,omitempty" format:"uuid" doc:"The project of the session. Missing when the hub does not know the session"`
 }
 
 type ComputerLoadProblem struct {

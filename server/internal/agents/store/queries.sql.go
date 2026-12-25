@@ -3703,6 +3703,36 @@ func (q *Queries) ListPinnedAgentProjects(ctx context.Context, ids []uuid.UUID) 
 	return items, nil
 }
 
+const listProjectsOfAgentSessions = `-- name: ListProjectsOfAgentSessions :many
+SELECT id, project_id::uuid AS project_id FROM agent_sessions
+WHERE id = ANY($1::uuid[]) AND project_id IS NOT NULL
+`
+
+type ListProjectsOfAgentSessionsRow struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+}
+
+func (q *Queries) ListProjectsOfAgentSessions(ctx context.Context, ids []uuid.UUID) ([]ListProjectsOfAgentSessionsRow, error) {
+	rows, err := q.db.Query(ctx, listProjectsOfAgentSessions, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectsOfAgentSessionsRow{}
+	for rows.Next() {
+		var i ListProjectsOfAgentSessionsRow
+		if err := rows.Scan(&i.ID, &i.ProjectID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listQueuedAgentMessages = `-- name: ListQueuedAgentMessages :many
 SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments, after_turn, revision, edited_until FROM agent_messages
 WHERE session_id = ANY($1::uuid[]) AND status = 'waiting' AND after_turn

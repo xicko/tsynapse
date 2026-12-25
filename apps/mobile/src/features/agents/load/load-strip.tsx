@@ -6,13 +6,11 @@ import { Text, XStack } from 'tamagui';
 import { loadHref } from '../agent-routes';
 import { useComputers } from '../use-computers';
 
-import { useAgentLoad } from './load-queries';
+import { listLookInterval, useAgentLoad } from './load-queries';
 import { takenBy, takenShown } from './load-words';
 
-const lookInterval = 10_000;
-
 export function LoadStrip() {
-  const { data } = useAgentLoad({ every: lookInterval });
+  const { data } = useAgentLoad({ every: listLookInterval });
   const { nameOf } = useComputers();
   const taken = data ? takenBy(data) : [];
   const words = `Agents take ${takenShown(taken, nameOf)}`;

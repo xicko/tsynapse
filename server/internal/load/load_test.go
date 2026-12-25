@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -14,6 +16,10 @@ const (
 	workshop = "n7"
 	attic    = "n8"
 	cellar   = "n9"
+
+	build = "0197c0de-0000-7000-8000-000000000001"
+	chat  = "0197c0de-0000-7000-8000-000000000002"
+	shop  = "0197c0de-0000-7000-8000-0000000000aa"
 
 	gigabyte = 1 << 30
 )
@@ -24,6 +30,7 @@ func read(t *testing.T, path string, answers map[string]nodelink.AgentLoad, refu
 	t.Helper()
 	fixture := coretest.New(nil)
 	fixture.Dependencies.Now = func() time.Time { return now }
+	fixture.Projects[uuid.MustParse(build)] = uuid.MustParse(shop)
 	fixture.Nodes.Capable = map[nodelink.Capability][]string{nodelink.CapabilityAgent: {cellar, workshop, attic}}
 	fixture.Nodes.Handlers = map[string]coretest.NodeHandler{
 		nodelink.MethodAgentLoad: func(nodeID string, _ any) (any, error) {
@@ -41,7 +48,6 @@ func read(t *testing.T, path string, answers map[string]nodelink.AgentLoad, refu
 
 func TestEachComputerTellsWhatItsAgentsAndEverythingElseTake(t *testing.T) {
 	t.Parallel()
-	const build, chat = "0197c0de-0000-7000-8000-000000000001", "0197c0de-0000-7000-8000-000000000002"
 	list, _ := read(t, "/agent-load", map[string]nodelink.AgentLoad{
 		workshop: {
 			Processors: 10, OverMillis: 3000, Busy: 62.5, Memory: 16 * gigabyte, MemoryInUse: 9 * gigabyte,
@@ -63,8 +69,11 @@ func TestEachComputerTellsWhatItsAgentsAndEverythingElseTake(t *testing.T) {
 		busy.Memory != (MemoryLoad{Total: 16 * gigabyte, Agents: 4 * gigabyte, Others: 5 * gigabyte}) {
 		t.Fatalf("a busy computer is told as %+v", busy)
 	}
-	if want := (SessionLoad{SessionID: build, Processor: 40.3, Memory: 3 * gigabyte, Processes: 12}); busy.Sessions[0] != want {
-		t.Fatalf("a busy session is told as %+v", busy.Sessions[0])
+	if want := []SessionLoad{
+		{SessionID: build, ProjectID: shop, Processor: 40.3, Memory: 3 * gigabyte, Processes: 12},
+		{SessionID: chat, Processor: 0.4, Memory: gigabyte, Processes: 1},
+	}; !slices.Equal(busy.Sessions, want) {
+		t.Fatalf("the sessions are told as %+v", busy.Sessions)
 	}
 	if want := []HeavyWork{
 		{SessionID: build, Command: "make", State: "running", Since: now.Add(-time.Minute)},
