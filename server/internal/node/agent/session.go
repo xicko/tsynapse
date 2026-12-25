@@ -145,6 +145,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,
+		deviceID:    request.DeviceID,
 		planning:    planning,
 		report:      s,
 		live:        s,

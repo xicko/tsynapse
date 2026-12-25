@@ -241,6 +241,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Attachments:    asked.carried,
 		Asks:           true,
 		Plans:          asked.planning,
+		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
 	})
 	if err != nil {

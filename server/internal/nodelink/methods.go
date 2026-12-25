@@ -392,6 +392,7 @@ type AgentStart struct {
 	GoOn           bool   `json:"goOn,omitempty"`
 	Asks           bool   `json:"asks,omitempty"`
 	Plans          bool   `json:"plans,omitempty"`
+	DeviceID       string `json:"deviceId,omitempty"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty"`
 

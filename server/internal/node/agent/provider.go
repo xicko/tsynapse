@@ -50,6 +50,7 @@ type run struct {
 	patience    time.Duration
 	goOn        bool
 	asks        bool
+	deviceID    string
 	withoutAuto string
 	planning    *atomic.Bool
 	attachments string

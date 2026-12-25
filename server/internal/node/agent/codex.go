@@ -145,6 +145,8 @@ type codexConversation struct {
 	chosen   choices
 	uses     nodelink.AgentRunning
 
+	instructions string
+
 	hasNewPolicy bool
 	compacting   bool
 	review       codexReview
@@ -187,7 +189,7 @@ func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
 	}
-	c.openThread()
+	c.learnInstructions(c.openThread)
 }
 
 func (c *codexConversation) openThread() {
@@ -204,6 +206,9 @@ func (c *codexConversation) openThread() {
 	}
 	if c.run.asks {
 		params["config"] = map[string]bool{codexAsks: true}
+	}
+	if c.instructions != "" {
+		params["developerInstructions"] = c.instructions
 	}
 	method := "thread/start"
 	if c.run.resumeToken != "" {
