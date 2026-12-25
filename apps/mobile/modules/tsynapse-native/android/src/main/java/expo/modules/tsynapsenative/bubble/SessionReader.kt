@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.bubble
 
+import expo.modules.tsynapsenative.hub.HubReply
+
 private const val MOST_LINES = 12
 private const val FEW_LINES = 3
 private const val MOST_NEW = 200

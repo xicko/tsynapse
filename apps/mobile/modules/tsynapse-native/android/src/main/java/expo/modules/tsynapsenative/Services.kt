@@ -17,6 +17,7 @@ import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
 import expo.modules.tsynapsenative.documents.Documents
 import expo.modules.tsynapsenative.hub.HubApi
+import expo.modules.tsynapsenative.hub.HubCalls
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.NetworkNews
 import expo.modules.tsynapsenative.hub.NetworkWatch
@@ -61,6 +62,7 @@ import expo.modules.tsynapsenative.storage.SentReport
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
+import expo.modules.tsynapsenative.tags.TagApi
 import expo.modules.tsynapsenative.transfers.FileApi
 import expo.modules.tsynapsenative.transfers.Inbox
 import expo.modules.tsynapsenative.transfers.Transfers
@@ -91,6 +93,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+
+private const val TIME_FOR_A_TAP = 20_000L
 
 internal class Services(
   private val context: Context,
@@ -221,6 +225,7 @@ internal class Services(
     settleLater = schedule::settleBubblesLater,
     allowWithRoot = ::allowBubbles,
   )
+  val tags = TagApi(HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP))
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
     context = context,

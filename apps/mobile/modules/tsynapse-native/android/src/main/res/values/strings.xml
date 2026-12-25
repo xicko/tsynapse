@@ -173,4 +173,11 @@
   <string name="tsynapse_bubble_archived">This session is in the archive</string>
   <string name="tsynapse_bubble_locked">Unlock to read this session</string>
   <string name="tsynapse_bubble_unlock">Unlock</string>
+  <string name="tsynapse_tag_label">NFC tag</string>
+  <string name="tsynapse_tag_asking">Asking the hub</string>
+  <string name="tsynapse_tag_not_unlocked">Nothing was done. This needs your lock.</string>
+  <string name="tsynapse_tag_away">The hub did not answer. Nothing is kept for later.</string>
+  <string name="tsynapse_tag_old_hub">Your hub is too old for tags. Update it.</string>
+  <string name="tsynapse_tag_refused">Nothing was done</string>
+  <string name="tsynapse_tag_refused_because">Nothing was done: %1$s</string>
 </resources>

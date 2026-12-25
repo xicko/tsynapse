@@ -40,6 +40,7 @@ import { SessionSettingsSheet } from '@/features/agents/steering/session-setting
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
+import { TagSheet } from '@/features/tags/tag-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
 import { TerminalsSheet } from '@/features/terminals/terminals-sheet';
@@ -91,6 +92,7 @@ export const sheets = {
   'shortcuts-sheet': ShortcutsSheet,
   'summary-apps-sheet': SummaryAppsSheet,
   'tab-order-sheet': TabOrderSheet,
+  'tag-sheet': TagSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,

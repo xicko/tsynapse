@@ -1,0 +1,101 @@
+import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
+import { SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
+import { Text, View, YStack } from 'tamagui';
+import type { NfcTags } from 'tsynapse-native';
+
+import { NfcOff } from './nfc-off';
+import { useSticker, type StickerStep } from './use-sticker';
+
+type SayingProps = {
+  readonly icon: typeof Nfc;
+  readonly title: string;
+  readonly trouble?: string | undefined;
+  readonly children: ReactNode;
+};
+
+function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
+  return (
+    <YStack items="center" gap="$3" py="$3" role="status">
+      <View width={72} height={72} rounded={36} items="center" justify="center" bg="$accentSurface">
+        <Icon size={34} color="$accentText" />
+      </View>
+      <Text text="center" fontSize="$5" fontWeight="600">
+        {title}
+      </Text>
+      {trouble ? (
+        <Text role="alert" text="center" maxW={420} color="$dangerText">
+          {trouble}
+        </Text>
+      ) : null}
+      <Text text="center" maxW={420} color="$textMuted">
+        {children}
+      </Text>
+    </YStack>
+  );
+}
+
+function Step({ step }: { readonly step: StickerStep }) {
+  if (step.name === 'done') {
+    return (
+      <Saying icon={Check} title="The tag is ready">
+        Hold the unlocked phone on it to try it. The app can stay closed.
+      </Saying>
+    );
+  }
+  if (step.name === 'asks') {
+    return (
+      <Saying icon={Nfc} title="This sticker is in use">
+        {step.holdsTag
+          ? 'It belongs to another tag of tsynapse. That tag does nothing any more when you write over it.'
+          : 'Something else is stored on it, and it is gone when you write over it.'}
+      </Saying>
+    );
+  }
+  return (
+    <Saying icon={Nfc} title="Hold the phone on the sticker" trouble={step.trouble}>
+      Keep it still until the phone says that the tag is ready. Usual stickers do not work on metal.
+    </Saying>
+  );
+}
+
+type WriteStickerProps = {
+  readonly nfc: NfcTags;
+  readonly code: string;
+  readonly onWritten: () => void;
+  readonly onClose: () => void;
+};
+
+export function WriteSticker({ nfc, code, onWritten, onClose }: WriteStickerProps) {
+  const { step, go } = useSticker(nfc, code, onWritten);
+  return (
+    <YStack gap="$4">
+      <NfcOff />
+      <SmoothHeight>
+        <Swap at={step.name}>
+          <Step step={step} />
+        </Swap>
+      </SmoothHeight>
+      <SheetButtons>
+        {step.name === 'asks' ? (
+          <>
+            <SheetButton icon={Repeat} onPress={() => go(false)}>
+              Take another
+            </SheetButton>
+            <SheetButton look="danger" icon={PenLine} onPress={() => go(true)}>
+              Write over it
+            </SheetButton>
+          </>
+        ) : (
+          <SheetButton
+            look={step.name === 'done' ? 'primary' : 'secondary'}
+            icon={step.name === 'done' ? Check : ArrowLeft}
+            onPress={onClose}
+          >
+            {step.name === 'done' ? 'Done' : 'Cancel'}
+          </SheetButton>
+        )}
+      </SheetButtons>
+    </YStack>
+  );
+}

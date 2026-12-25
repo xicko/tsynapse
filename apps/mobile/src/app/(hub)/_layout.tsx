@@ -87,6 +87,7 @@ export default function HubLayout() {
                   <Stack.Screen name="settings" options={page('Settings')} />
                   <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
                   <Stack.Screen name="settings/skills" options={page('Skills')} />
+                  <Stack.Screen name="settings/tags" options={page('NFC tags')} />
                   <Stack.Screen
                     name="setup"
                     options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}

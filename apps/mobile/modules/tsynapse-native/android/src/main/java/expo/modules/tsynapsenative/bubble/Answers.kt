@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.bubble
 
+import expo.modules.tsynapsenative.hub.HubReply
+import expo.modules.tsynapsenative.hub.text
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.SettingName

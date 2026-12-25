@@ -363,6 +363,16 @@ export type SessionBubbles = {
   readonly useLock: (minutes: number | null) => void;
 };
 
+export type StickerResult =
+  'done' | 'holds-tag' | 'holds-other' | 'read-only' | 'too-small' | 'unusable' | 'moved';
+
+export type NfcTags = {
+  readonly readState: () => 'missing' | 'off' | 'on';
+  readonly write: (code: string, overwrite: boolean) => Promise<StickerResult | null>;
+  readonly stop: () => Promise<void>;
+  readonly openSettings: () => boolean;
+};
+
 export type AppUpdateStep =
   | 'unknown'
   | 'hub-away'
@@ -419,5 +429,6 @@ export type TsynapseNative = {
   readonly screenshots: Screenshots | null;
   readonly widgets: HomeWidgets | null;
   readonly bubbles: SessionBubbles | null;
+  readonly tags: NfcTags | null;
   readonly updates: AppUpdates | null;
 };

@@ -154,3 +154,14 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 - **A computer that is gone counts as offline at once**, although Tailscale needs some minutes to notice. It is back when its node links again, or when Tailscale saw it offline and then online. When Tailscale still sees it after 10 minutes, the hub believes Tailscale. A wake that starts in between does not take the late answer of Tailscale for a success.
 - **A departure that somebody asked for is not an alert.** The first time that Tailscale sees the computer offline, the hub notes whether a request is behind it, so a later departure is news again. `stayed`, `failed` and a restart of more than 10 minutes bring the alert back.
 - **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks and places they share. It is the same word as `wakeHelp.chance`.
+
+## NFC tags
+
+A person holds the unlocked phone on a sticker, and the hub wakes a computer or runs a job. The app stays closed.
+
+- **What is on the sticker:** a record of the type `application/vnd.tsynapse.tag` with the code, and the name of the app. Android opens the app for it without a question, and a phone without the app offers to look for it. Both need less than the 137 bytes of the smallest usual sticker, an NTAG213.
+- **Writing** (`tags/TagWriter.kt`): the tag is made in the hub first, because the code comes from there. The app then waits for a sticker, writes it, and reads it again. When the sheet is closed before that, the app deletes the tag.
+- **A tap** (`tags/TagActivity.kt`) opens a small window without React Native, because the app would need seconds to start. It sends `POST /tag-taps`, says what was done in the words of the hub, and closes by itself.
+- **With the app lock on** the window says that the lock is closed. The hub then answers `locked` for a job that sends a prompt, the phone asks for the finger or the PIN, and the window asks again. Before Android 11 there is no such question here, and the window says that nothing was done.
+- **What a tag does** is one of the actions in `core.Actions`. The same list is meant for everything else that acts by itself.
+- **An older hub** has no tags. The page and the window then say that it needs an update. An iPhone and the web can neither write nor tap, so they have no row for tags in the settings.

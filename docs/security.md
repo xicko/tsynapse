@@ -475,13 +475,15 @@ A file outside is refused with the same words whether it exists or not. Neither 
 `hub/hostile_page_test.go` opens a page in Chrome that tries about 60 ways out, and counts each connection, datagram and name lookup. It also opens the page without the lock, to prove that the test sees them. A change of the headers needs the same check in WebKit by hand.
 ## NFC tags
 
-A sticker holds a random code of 128 bits and nothing else: no name, no address and not what it does.
+A sticker holds a random code of 128 bits and the name of the Android app, so that no other app opens it. It has no name of its own, no address and not what it does.
 
 - **The code is no key.** `POST /tag-taps` asks who calls, like every other request. Somebody who reads a sticker has a code that only the owner's own devices can use.
 - **The hub keeps a SHA-256 hash of the code** and answers the code one time, when the tag is made. A copy of the database makes no sticker.
 - **A tap does only what a person can do in the app,** through the same checks: wake-on-LAN that is turned off stays off, and a job that runs already is not started again. Nothing that could lose work, such as a shutdown, is in the list.
 - **A tap counts now or never.** The hub keeps none for later. Taps of the same tag within 2 seconds count once.
 - **A job that sends a prompt to an agent asks for the app lock first,** because it costs money and changes files. The phone says whether its lock is closed, so this guards the phone and not the hub, like the lock itself. Waking a computer goes at once.
+- **Only Android opens the window of a tap.** Its activity asks for a permission that only the NFC part of the system has, so another app cannot send a code with it. While the phone is locked it does nothing.
+- **A sticker is written once and read again.** One that holds something is only written over after a yes. It stays writable, so somebody who can touch it can put something else on it. That can break the sticker, but it cannot make the hub do anything new.
 - **Kept:** the audit log has each tap as `tag.tap` with the id of the tag, or `unknown`, and never the code.
 
 ## Notifications that an agent sums up

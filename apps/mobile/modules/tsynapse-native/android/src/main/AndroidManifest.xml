@@ -12,6 +12,11 @@
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+  <uses-permission android:name="android.permission.NFC" />
+
+  <uses-feature
+    android:name="android.hardware.nfc"
+    android:required="false" />
 
   <queries>
     <package android:name="com.tailscale.ipn" />
@@ -85,6 +90,23 @@
     <receiver
       android:name=".bubble.QuickAnswer"
       android:exported="false" />
+
+    <activity
+      android:name=".tags.TagActivity"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:label="@string/tsynapse_tag_label"
+      android:launchMode="singleTop"
+      android:permission="android.permission.DISPATCH_NFC_MESSAGE"
+      android:taskAffinity=""
+      android:theme="@style/TsynapseTag">
+      <intent-filter>
+        <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="application/vnd.tsynapse.tag" />
+      </intent-filter>
+    </activity>
 
     <receiver
       android:name=".update.InstallAnswer"

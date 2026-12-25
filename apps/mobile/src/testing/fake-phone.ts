@@ -6,6 +6,7 @@ import type {
   RootState,
   ScreenshotState,
   ServiceState,
+  StickerResult,
   DirectTarget,
   SharedContent,
   TailnetState,
@@ -96,6 +97,9 @@ export const phone = {
   bubble: 'opened' as BubbleOutcome,
   bubbleCalls: [] as string[],
   bubbleLock: undefined as number | null | undefined,
+  nfc: 'missing' as 'missing' | 'off' | 'on',
+  sticker: [] as StickerResult[],
+  stickerCalls: [] as string[],
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
@@ -129,6 +133,9 @@ export function resetPhone() {
   phone.bubble = 'opened';
   phone.bubbleCalls = [];
   phone.bubbleLock = undefined;
+  phone.nfc = 'missing';
+  phone.sticker = [];
+  phone.stickerCalls = [];
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
@@ -305,6 +312,19 @@ export const tsynapseNative: TsynapseNative = {
     useLock: (minutes) => {
       phone.bubbleLock = minutes;
     },
+  },
+  tags: {
+    readState: () => phone.nfc,
+    write: (code, overwrite) => {
+      phone.stickerCalls.push(`write ${code}${overwrite ? ' over it' : ''}`);
+      const result = phone.sticker.shift();
+      return result ? Promise.resolve(result) : new Promise(() => undefined);
+    },
+    stop: () => {
+      phone.stickerCalls.push('stop');
+      return Promise.resolve();
+    },
+    openSettings: () => open('nfc settings'),
   },
   updates: {
     read: () => Promise.resolve(phone.update),

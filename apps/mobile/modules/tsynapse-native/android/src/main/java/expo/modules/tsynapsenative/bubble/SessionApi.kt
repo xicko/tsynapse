@@ -2,29 +2,19 @@ package expo.modules.tsynapsenative.bubble
 
 import android.util.JsonReader
 import android.util.JsonToken
+import expo.modules.tsynapsenative.hub.HubCalls
+import expo.modules.tsynapsenative.hub.HubReply
 import expo.modules.tsynapsenative.hub.TailnetGuard
-import expo.modules.tsynapsenative.hub.answerWith
+import expo.modules.tsynapsenative.hub.bodyOf
+import expo.modules.tsynapsenative.hub.readObject
 import expo.modules.tsynapsenative.hub.readTimestamp
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import org.json.JSONException
+import expo.modules.tsynapsenative.hub.text
 import org.json.JSONObject
 import java.io.IOException
-import java.net.Proxy
-import java.util.concurrent.TimeUnit
 
-private const val LONGEST_ANSWER = 1024L * 1024
-private const val LONGEST_PROBLEM = 64L * 1024
-private const val LONGEST_DETAIL = 300
 private const val LONGEST_TEXT = 4_000
 private const val MOST_REQUESTS = 50
 
-private val jsonType = "application/json".toMediaType()
 private val shownKinds = mapOf("message" to LineKind.AGENT, "error" to LineKind.PROBLEM)
 
 internal enum class LineKind { OWNER, HUB, AGENT, PROBLEM }
@@ -51,32 +41,23 @@ internal data class PendingRequest(
 
 internal class SessionApi(
   tailnetGuard: TailnetGuard,
-  private val hubUrl: () -> String?,
+  hubUrl: () -> String?,
   readMillis: Long = 10_000,
   sendMillis: Long = 20_000,
 ) {
-  private val reading = OkHttpClient.Builder()
-    .callTimeout(readMillis, TimeUnit.MILLISECONDS)
-    .followRedirects(false)
-    .proxy(Proxy.NO_PROXY)
-    .addNetworkInterceptor(tailnetGuard)
-    .build()
-  private val sending = reading.newBuilder()
-    .callTimeout(sendMillis, TimeUnit.MILLISECONDS)
-    .readTimeout(sendMillis, TimeUnit.MILLISECONDS)
-    .build()
+  private val reading = HubCalls(tailnetGuard, hubUrl, readMillis)
+  private val sending = reading.within(sendMillis)
 
   suspend fun session(sessionId: String): HubReply<SessionNow> =
-    ask(reading, listOf("agent-sessions", sessionId)) { readSession(readObject(it)) }
+    reading.ask(listOf("agent-sessions", sessionId)) { readSession(readObject(it)) }
 
-  suspend fun lines(sessionId: String, after: Long, most: Int): HubReply<List<SessionLine>> = ask(
-    reading,
+  suspend fun lines(sessionId: String, after: Long, most: Int): HubReply<List<SessionLine>> = reading.ask(
     listOf("agent-sessions", sessionId, "events"),
     mapOf("after" to after.toString(), "limit" to most.toString()),
   ) { response -> JsonReader(response.body?.charStream() ?: throw IOException("no events")).use(::readLines) }
 
   suspend fun requests(sessionId: String): HubReply<List<PendingRequest>> =
-    ask(reading, listOf("agent-approvals"), mapOf("status" to "pending", "limit" to MOST_REQUESTS.toString())) {
+    reading.ask(listOf("agent-approvals"), mapOf("status" to "pending", "limit" to MOST_REQUESTS.toString())) {
       val items = readObject(it).getJSONArray("items")
       List(items.length()) { index -> items.getJSONObject(index) }
         .filter { request -> request.getString("sessionId") == sessionId }
@@ -84,68 +65,19 @@ internal class SessionApi(
     }
 
   suspend fun answer(sessionId: String, text: String, key: String): HubReply<Boolean> =
-    ask(sending, listOf("agent-sessions", sessionId, "messages"), prepare = {
-      header("Idempotency-Key", key).post(json(JSONObject().put("text", text)))
+    sending.ask(listOf("agent-sessions", sessionId, "messages"), prepare = {
+      header("Idempotency-Key", key).post(bodyOf(JSONObject().put("text", text)))
     }) { readObject(it).optBoolean("queued") }
 
   suspend fun deny(requestId: String): HubReply<Unit> =
-    ask(sending, listOf("agent-approvals", requestId, "decision"), prepare = {
-      post(json(JSONObject().put("decision", "deny")))
+    sending.ask(listOf("agent-approvals", requestId, "decision"), prepare = {
+      post(bodyOf(JSONObject().put("decision", "deny")))
     }) { }
 
   suspend fun saw(sessionId: String, sequence: Long): HubReply<Unit> =
-    ask(reading, listOf("agent-sessions", sessionId, "seen"), prepare = {
-      put(json(JSONObject().put("sequence", sequence)))
+    reading.ask(listOf("agent-sessions", sessionId, "seen"), prepare = {
+      put(bodyOf(JSONObject().put("sequence", sequence)))
     }) { }
-
-  private fun json(body: JSONObject) = body.toString().toRequestBody(jsonType)
-
-  private suspend fun <T> ask(
-    client: OkHttpClient,
-    path: List<String>,
-    query: Map<String, String> = emptyMap(),
-    prepare: Request.Builder.() -> Request.Builder = { get() },
-    read: (Response) -> T,
-  ): HubReply<T> {
-    val address = address(path, query) ?: return HubReply.Away
-    return try {
-      client.newCall(Request.Builder().url(address).prepare().build()).answerWith { response ->
-        when {
-          response.isSuccessful && (response.code == 204 || typeOf(response) == "application/json") ->
-            HubReply.Given(understand(response, read))
-          response.code >= 400 && typeOf(response) == "application/problem+json" -> refusal(response)
-          else -> HubReply.Away
-        }
-      }
-    } catch (_: IOException) {
-      HubReply.Away
-    }
-  }
-
-  private fun <T> understand(response: Response, read: (Response) -> T): T = try {
-    read(response)
-  } catch (failure: JSONException) {
-    throw IOException("the answer is not from a hub", failure)
-  } catch (failure: IllegalStateException) {
-    throw IOException("the answer has another shape", failure)
-  }
-
-  private fun address(path: List<String>, query: Map<String, String>): HttpUrl? {
-    val address = hubUrl()?.toHttpUrlOrNull()?.newBuilder()?.addPathSegments("api/v1") ?: return null
-    path.forEach { address.addPathSegment(it) }
-    query.forEach { (name, value) -> address.addQueryParameter(name, value) }
-    return address.build()
-  }
-
-  private fun typeOf(response: Response): String? = response.body?.contentType()?.let { "${it.type}/${it.subtype}" }
-
-  private fun readObject(response: Response) = JSONObject(response.peekBody(LONGEST_ANSWER).string())
-
-  private fun refusal(response: Response): HubReply.Refused {
-    val problem = runCatching { JSONObject(response.peekBody(LONGEST_PROBLEM).string()) }.getOrDefault(JSONObject())
-    val detail = problem.optString("detail").ifBlank { problem.optString("title") }
-    return HubReply.Refused(response.code, detail.take(LONGEST_DETAIL).ifBlank { null })
-  }
 
   private fun readSession(session: JSONObject) = SessionNow(
     title = session.getString("title"),
@@ -217,5 +149,3 @@ internal class SessionApi(
     }
   }
 }
-
-internal fun JSONObject.text(name: String): String? = if (has(name) && !isNull(name)) getString(name) else null

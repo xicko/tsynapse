@@ -3,6 +3,7 @@ import {
   Bot,
   Globe,
   HeartPulse,
+  Nfc,
   PanelBottom,
   QrCode,
   Server,
@@ -17,6 +18,7 @@ import { tsynapseNative } from 'tsynapse-native';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { findShell } from '@/desktop/shell';
 import { NeedsAttention } from '@/features/problems/needs-attention';
+import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 import { useThemeStore } from '@/theme/theme-store';
@@ -75,6 +77,14 @@ export function SettingsScreen() {
                 title="Background Services"
                 icon={Activity}
                 onPress={() => router.push('/services')}
+              />
+            ) : null}
+            {canUseTags() ? (
+              <Row
+                title="NFC Tags"
+                detail="Hold the phone on a sticker to wake a computer or run a job"
+                icon={Nfc}
+                onPress={() => router.push('/settings/tags')}
               />
             ) : null}
             <PushMessagesRow />

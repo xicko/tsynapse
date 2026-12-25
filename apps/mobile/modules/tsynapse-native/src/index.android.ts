@@ -7,6 +7,7 @@ import type {
   EndedTransfer,
   NativeTransfer,
   NativeTransfers,
+  NfcTags,
   OpenedMessage,
   PhoneRoot,
   RootResult,
@@ -112,6 +113,13 @@ declare class BubbleModule extends NativeModule {
   useLock: SessionBubbles['useLock'];
 }
 
+declare class TagsModule extends NativeModule {
+  readState: NfcTags['readState'];
+  write: NfcTags['write'];
+  stop: NfcTags['stop'];
+  openSettings: NfcTags['openSettings'];
+}
+
 declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
   read: AppUpdates['read'];
   look: AppUpdates['look'];
@@ -129,6 +137,7 @@ const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
 const screenshots = requireNativeModule<ScreenshotsModule>('TsynapseScreenshots');
 const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
+const tags = requireNativeModule<TagsModule>('TsynapseTags');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
@@ -244,6 +253,12 @@ export const tsynapseNative: TsynapseNative = {
     remove: (sessionId, withDraft) => bubbles.remove(sessionId, withDraft),
     openSettings: () => bubbles.openSettings(),
     useLock: (minutes) => bubbles.useLock(minutes),
+  },
+  tags: {
+    readState: () => tags.readState(),
+    write: (code, overwrite) => tags.write(code, overwrite),
+    stop: () => tags.stop(),
+    openSettings: () => tags.openSettings(),
   },
   updates: {
     read: () => updates.read(),

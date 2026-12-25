@@ -1,9 +1,9 @@
-package expo.modules.tsynapsenative.bubble
+package expo.modules.tsynapsenative.hub
 
 internal sealed interface HubReply<out T> {
   data class Given<T>(val value: T) : HubReply<T>
 
-  data class Refused(val status: Int, val detail: String?) : HubReply<Nothing> {
+  data class Refused(val status: Int, val detail: String?, val kind: String? = null) : HubReply<Nothing> {
     val isMissing: Boolean
       get() = status == NOT_FOUND
 
