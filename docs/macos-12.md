@@ -64,13 +64,13 @@ An old Mac has 8 GB for everything, so the page may not keep what nobody looks a
 
 `pnpm --filter @tsynapse/mobile measure:memory` measures the export in `dist` in WebKit with made-up data: the tabs 20 times, 4,000 events, an agent that writes 3,600 more, 1,000 notifications and 2,000 notes. Add a folder to measure another export, and a name such as `notes` to measure one part. It takes about 7 minutes, works only on a Mac and is not part of `pnpm verify`. The first time it needs `pnpm --filter @tsynapse/mobile exec playwright-core install webkit`.
 
-It fails when reading a list takes more than 400 MB, or when the page keeps 15 % more after 20 rounds through the tabs than after 2. The same build differs from run to run: the peak of notes was between 303 and 424 MB in seven runs. When a list is over the limit, run it again and look at the number of elements, which hardly changes.
+It fails when reading a list takes more than 400 MB, or when the page keeps 15 % more after 20 rounds through the tabs than after 2. The peak of the same build differs by up to 40 % from run to run. When a list is over the limit, run it again and look at the number of elements, which hardly changes.
 
-**Never force a collection before the last number.** After a forced collection the same reading took 580 to 950 MB instead of 300, in four runs out of four. We do not know why. That is why only the last line of each part is collected.
+**Never force a collection before the last number.** After a forced one, the same reading takes two to three times as much. We do not know why. So only the last line of each part is collected.
 
 ## Building the app for an Intel Mac
 
-Go 1.27 needs macOS 13, so the app cannot be built on the Mac with macOS 12. Build it on a newer one:
+Go 1.27 needs macOS 13, so the app cannot be built on a Mac with macOS 12. Build it on a newer one:
 
 ```bash
 rustup target add x86_64-apple-darwin
@@ -79,15 +79,12 @@ pnpm --filter @tsynapse/desktop app --target x86_64-apple-darwin
 
 The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg`.
 
-## Trying it on the Mac
+## What nobody has tried yet
 
-No Mac with macOS 12 was at hand when this was built. On macOS 15, `tsyn news` by itself, also the Intel one, was quiet for 31 minutes and then showed a message once. After it was frozen for 10 minutes, it linked again and showed what it had missed once. The finished app was never seen closing its page after 10 minutes, or showing a message after 30, on any Mac. These steps are what is left to try:
+There was no Mac with macOS 12 when this was built. The programs were tried on macOS 15, also the ones for Intel. If you have such a Mac, please look at these and open an issue, also when all is well:
 
-1. Run the command from **Settings > Computers > Add a computer** in Terminal. It puts the app into Applications. Start it there. macOS should not ask whether to open it, because it did not come through a browser.
-2. Press **Connect to** and the name of the hub that the app found, or enter its address. The settings screen should say that the node is linked, and the devices should show.
-3. Look through every tab once in light and in dark, and send a note.
-4. Allow notifications when macOS asks. Hide the window with the red button, wait 30 minutes, and send a note from the phone. It should show once.
-5. Before step 4 ends, look in Activity Monitor: 10 minutes after the window was hidden, the web content process of the app should be gone. Then click the icon in the Dock. The app should open where it was.
-6. Close the lid for 10 minutes and open it again. Within 15 seconds after Tailscale is connected the node should be linked, and what came in between should show once.
-7. Switch on the shell and open a terminal to this Mac from the phone.
-8. Open the page of an Android phone and press **See the screen**. Safari 15.6 has no WebCodecs, so this is the other way to decode, `player/source-player.ts`. The picture should show within 3 seconds, move without jumps while you scroll, and end on the last picture. The WebKit 15.4 that we could run on macOS 15 took the video and played it without an error, but paints no video of this kind in a hidden window, so nobody has seen the picture there yet.
+1. **The start.** Run the command from **Settings > Computers > Add a computer** in Terminal and start the app from Applications. macOS should not ask whether to open it, because it did not come through a browser. The settings screen should say that the node is linked.
+2. **The look.** Every tab, once in light and once in dark.
+3. **Messages without a page.** Allow notifications and hide the window with the red button. After 10 minutes the web content process of the app should be gone from Activity Monitor. After 30, send a note from the phone: it should show once. A click on the icon in the Dock should open the app where it was.
+4. **After sleep.** Close the lid for 10 minutes and open it. Within 15 seconds after Tailscale is connected the node should be linked, and what came in between should show once.
+5. **The screen of a phone.** Open the page of an Android phone and press **See the screen**. Safari 15.6 has no WebCodecs, so `player/source-player.ts` decodes there. The picture should show within 3 seconds, move without jumps while you scroll, and end on the last picture.

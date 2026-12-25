@@ -2,6 +2,8 @@
 
 A self-hosted hub, mobile app and desktop app for every device on one person's tailnet.
 
+These are the rules for everybody who changes the code, people and coding agents.
+
 Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md](docs/decisions.md). Realtime work also needs [docs/realtime.md](docs/realtime.md), and anything that reaches a device needs [docs/security.md](docs/security.md).
 
 ## Layout
@@ -16,7 +18,7 @@ Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md
 | `apps/desktop/` | the Tauri shell around the web export, with `tsyn node` as a sidecar |
 | `scripts/` | the checks of the repository. `verify/plan.mjs` lists what `pnpm verify` runs |
 | `deploy/` | Docker Compose and deployment settings |
-| `docs/` | durable documents only |
+| `docs/` | what stays true: how the parts work, what is protected, why something was chosen. No plans and no measurements of one day |
 
 ## Commands
 
@@ -46,7 +48,7 @@ pnpm verify           # everything the workflows run, the gate before a merge
 
 ## Code
 
-- **No comments.** Not in Go, TypeScript, Kotlin, Swift, Rust, SQL, YAML or shell. They go stale and mislead later work. Tool directives (`//go:build`, `//go:embed`, `-- +goose`, `-- name:`, shebangs) are allowed. `pnpm check:comments` fails on anything else. The reason for a change goes in the commit body, the pull request or `docs/`. If code needs explaining, rename or split it.
+- **No comments.** Not in code, SQL, YAML, shell, styles, markup or settings files. They go stale and mislead later work. Tool directives (`//go:build`, `//go:embed`, `-- +goose`, `-- name:`, shebangs) are allowed. `pnpm check:comments` fails on anything else. The reason for a change goes in the commit body, the pull request or `docs/`. If code needs explaining, rename or split it.
 - **Libraries first.** Do not write by hand what a well-known, maintained library already does. Use what the repository has: TanStack Query for server state, Zustand for client state, Expo Router, Tamagui, Reanimated, Gesture Handler, Huma, sqlc, goose and pgx. For something new, look for the usual library before writing code, and check its license, its last release, its size and that it runs on Safari 15.6 and macOS 12. Own code for a solved problem needs a row in `docs/decisions.md` that names the library and what it cannot do.
 - **Standards first.** Where a published standard fits, follow it instead of inventing a format or a protocol.
 - **No suppressions.** Fix the finding instead of adding `nolint`, `eslint-disable`, `@ts-ignore` or `any`.

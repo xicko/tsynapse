@@ -39,6 +39,8 @@ The last one downloads build files of Microsoft and asks you to accept their lic
 
 **The build says first what will be missing,** and again at the end: an app whose tools are not there, with the command that brings them, and push messages without `google-services.json`. Stop it with Ctrl+C if you did not want that. A release without an app for a device leaves the app there as it is.
 
+**The desktop app has no certificate** from Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](#3-a-computer) fetches the app without a browser, so macOS opens it at once. On Windows nobody has tried that yet.
+
 **The app for macOS can only be built on a Mac.** After a release from Linux the hub goes on offering the last one that it has, and the Macs work with the new hub. A Mac adds a new one whenever it suits, from the same commit and with the same folder of keys:
 
 ```bash

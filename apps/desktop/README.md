@@ -107,42 +107,10 @@ The app follows its hub when it was built with `pnpm release --desktop`, or with
 
 ## Memory
 
-**The app does not use less memory than Electron.** On macOS the same page took more memory in this app than in a plain Electron window. The clear gain is the size on disk: 23 MB against 300 MB.
+The app does not take less memory than an Electron app with the same page. On a Mac it took a little more, and the page is most of it. So the app closes the page 10 minutes after its window was hidden. Without a page, the app and `tsyn news` take about 20 MB together, and `tsyn node` adds 8 MB. On the disk the app takes 23 MB, Electron alone about 300 MB.
 
-| Physical footprint | tsynapse, release build | Plain Electron 43.2.0 |
-|---|---|---|
-| App | 25 MB | 34 MB |
-| `tsyn node` | 8 MB | none |
-| Page | 126 MB | 58 MB |
-| Graphics | 20 MB | 44 MB |
-| Network | 7 MB | 8 MB |
-| Together after 90 seconds | 186 MB | 144 MB |
-| Together after 20 seconds, two runs | 180 and 186 MB | 167 and 167 MB |
-
-Measured on 2026-12-22 on a Mac with an Apple chip. Both showed the same web export in a window of 1100 by 760, connected to the same hub on this computer. The screen was locked and the computer had about 11 GB in swap. The page was the Devices tab while that was still an empty placeholder, so expect more once the screens are filled in. The physical footprint is what Activity Monitor shows. It includes compressed and swapped memory, which the resident size of `ps` leaves out.
-
-**tsync's own Electron app is not in this table.** It ran without a window during the test, so it had no page to compare. Plain Electron 43.2.0 is the version it uses, without tsync's code. It shows what Electron costs, not what tsync costs.
-
-### With the page closed
-
-Measured on 2026-12-22 on the same computer with a release build, after messages had moved to `tsyn news`. The Devices tab showed eight invented devices, and nobody had used the window yet.
-
-| Physical footprint | Window open | Started at login, no page |
-|---|---|---|
-| App | 27 MB | 13 MB |
-| `tsyn news` | 8 MB | 8 MB |
-| Page | 171 MB | none |
-| Graphics | 21 MB | none |
-| Network | 7 MB | none |
-| Together | 234 MB | 21 MB |
-
-`tsyn node` adds 8 MB to both when it is on. Hiding the window alone gives nothing back: three minutes later it was still 234 MB. After some minutes of use the page took between 310 and 440 MB while hidden.
-
-What the app takes after the page was closed at the 10 minute mark is not measured yet. A small Tauri program with the same export showed what to expect: the page's process ended within a second, the graphics process within two minutes, and the network process stayed with 7 MB.
-
-To compare with tsync itself, open the windows of both apps and close Safari and other apps that use WebKit. Then run:
+To measure it on a Mac, close Safari and other apps that use WebKit, and run:
 
 ```bash
 footprint -p tsynapse -p tsyn -p com.apple.WebKit.WebContent -p com.apple.WebKit.GPU -p com.apple.WebKit.Networking
-footprint -p tsync-electron -p "tsync-electron Helper" -p "tsync-electron Helper (Renderer)"
 ```
