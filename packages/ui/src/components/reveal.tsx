@@ -53,7 +53,37 @@ function afterTwoFrames(then: () => void): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
-function useFollowing(duration: number, onSettled: () => void) {
+function useOpening(open: boolean, openAtFirst: boolean, duration: number) {
+  const wasOpen = useRef(openAtFirst);
+  const isOpening = useRef(open && !openAtFirst);
+
+  useEffect(() => {
+    const opens = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!opens) return undefined;
+    isOpening.current = true;
+    const timer = setTimeout(
+      () => {
+        isOpening.current = false;
+      },
+      duration + 2 * twoFrames,
+    );
+    return () => {
+      clearTimeout(timer);
+      isOpening.current = false;
+    };
+  }, [open, duration]);
+
+  return isOpening;
+}
+
+type FollowingOptions = {
+  readonly isOpening: { readonly current: boolean };
+  readonly duration: number;
+  readonly onSettled: () => void;
+};
+
+function useFollowing({ isOpening, duration, onSettled }: FollowingOptions) {
   const tellAround = use(InsideMoves);
   const cancel = useRef<() => void>(undefined);
   const isMoving = useRef(false);
@@ -63,6 +93,7 @@ function useFollowing(duration: number, onSettled: () => void) {
 
   const follow = useCallback(() => {
     tellAround();
+    if (isOpening.current) return;
     cancel.current?.();
     isMoving.current = true;
     setFollowing(true);
@@ -75,7 +106,7 @@ function useFollowing(duration: number, onSettled: () => void) {
       cancel.current = afterTwoFrames(settle);
     }, duration + twoFrames);
     cancel.current = () => clearTimeout(timer);
-  }, [tellAround, duration, onSettled]);
+  }, [tellAround, isOpening, duration, onSettled]);
 
   return { following, isMoving, follow, tellAround };
 }
@@ -92,7 +123,11 @@ function useFoldHeight({ open, openAtFirst, isFree, duration }: FoldHeightOption
   const [free, setFree] = useState(isFree);
   const [measured, setMeasured] = useState<number>();
   const settle = useCallback(() => setMeasured(last.current), []);
-  const { following, isMoving, follow, tellAround } = useFollowing(duration, settle);
+  const { following, isMoving, follow, tellAround } = useFollowing({
+    isOpening: useOpening(open, openAtFirst, duration),
+    duration,
+    onSettled: settle,
+  });
 
   useLayoutEffect(() => {
     if (!open) tellAround();

@@ -128,3 +128,21 @@ test('a height that comes right after the end of a movement still counts', () =>
   });
   expect(outer()).toBe(60);
 });
+
+test('a frame that still opens goes on smoothly when something inside opens too', () => {
+  renderThemed(
+    <Reveal open appears>
+      <Note openAtFirst={false} />
+    </Reveal>,
+  );
+  expect(outer()).toBe(0);
+  measureOuter(20);
+  press();
+  measured(40);
+  expect(outer()).toBe(20);
+  measureOuter(60);
+  expect(outer()).toBe(60);
+  act(() => jest.advanceTimersByTime(1_000));
+  press();
+  expect(outer()).toBeUndefined();
+});
