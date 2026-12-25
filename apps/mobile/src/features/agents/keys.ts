@@ -16,13 +16,15 @@ export const agentKeys = {
     before,
   ],
   changes: (sessionId: string) => ['agents', 'changes', sessionId],
-  changesWhile: (sessionId: string, state: string) => [
+  changesWhile: (sessionId: string, state: string, range: string) => [
     'agents',
     'changes',
     sessionId,
     'files',
+    range,
     state,
   ],
+  turns: (sessionId: string, state: string) => ['agents', 'changes', sessionId, 'turns', state],
   change: (sessionId: string, path: string, version: string) => [
     'agents',
     'changes',

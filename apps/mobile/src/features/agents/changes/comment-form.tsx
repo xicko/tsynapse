@@ -7,18 +7,21 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
 import { SquareButton } from '../sessions/square-button';
-import { isSamePlace, lineName, numberedLines } from '../sessions/steps/numbered-lines';
+import { isSamePlace, numberedLines } from '../sessions/steps/numbered-lines';
 import { PlainText } from '../text/plain-text-view';
 
 import { useFileChange } from './change-queries';
 import type { LineComment } from './comment-store';
-import { noteLimit } from './comment-text';
+import { noteLimit, placeOf } from './comment-text';
 import { nameAndFolder } from './counts';
+import { viewOf, type Range } from './ranges';
 
 export type PickedLine = Omit<LineComment, 'note'>;
 
 type CommentFormProps = {
   readonly sessionId: string;
+  readonly range: Range;
+  readonly isOver: boolean;
   readonly file: AgentChangedFile | undefined;
   readonly picked: PickedLine;
   readonly before: LineComment | undefined;
@@ -28,14 +31,16 @@ type CommentFormProps = {
   readonly onClose: () => void;
 };
 
-type MovesProps = Pick<CommentFormProps, 'sessionId' | 'picked' | 'onMove'> & {
+type MovesProps = Pick<CommentFormProps, 'sessionId' | 'range' | 'isOver' | 'picked' | 'onMove'> & {
   readonly file: AgentChangedFile;
 };
 
-function Moves({ sessionId, file, picked, onMove }: MovesProps) {
-  const { data } = useFileChange(sessionId, file);
+function Moves({ sessionId, range, isOver, file, picked, onMove }: MovesProps) {
+  const { data } = useFileChange(sessionId, file, range);
   const lines = numberedLines(data?.diff ?? '').flatMap(({ place, content }) =>
-    place ? [{ ...place, path: picked.path, content }] : [],
+    place
+      ? [{ ...place, path: picked.path, content, view: viewOf(range, place.side, isOver) }]
+      : [],
   );
   const at = lines.findIndex((line) => isSamePlace(line, picked));
   const above = at > 0 ? lines[at - 1] : undefined;
@@ -61,7 +66,8 @@ function Moves({ sessionId, file, picked, onMove }: MovesProps) {
 }
 
 export function CommentForm(props: CommentFormProps) {
-  const { sessionId, file, picked, before, onMove, onSave, onRemove, onClose } = props;
+  const { sessionId, range, isOver, file, picked, before } = props;
+  const { onMove, onSave, onRemove, onClose } = props;
   const [note, setNote] = useState(before?.note ?? '');
   const isBlank = note.trim() === '';
   const save = () => {
@@ -72,13 +78,22 @@ export function CommentForm(props: CommentFormProps) {
       <XStack items="center" gap="$2">
         <YStack flex={1} minW={0}>
           <Text fontSize="$3" fontWeight="600" numberOfLines={1}>
-            {`${nameAndFolder(picked.path).name}, ${lineName(picked)}`}
+            {`${nameAndFolder(picked.path).name}, ${placeOf(picked)}`}
           </Text>
           <PlainText code fontSize="$1" color="$textMuted" numberOfLines={1}>
             {picked.content.trim() || 'An empty line'}
           </PlainText>
         </YStack>
-        {file ? <Moves sessionId={sessionId} file={file} picked={picked} onMove={onMove} /> : null}
+        {file ? (
+          <Moves
+            sessionId={sessionId}
+            range={range}
+            isOver={isOver}
+            file={file}
+            picked={picked}
+            onMove={onMove}
+          />
+        ) : null}
       </XStack>
       <MultilineField
         label="Comment on this line"

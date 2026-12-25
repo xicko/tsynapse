@@ -21,6 +21,7 @@ import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
+import { TurnsSheet } from '@/features/agents/changes/turns-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
@@ -68,7 +69,7 @@ export const sheets = {
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
-  'update-sheet': UpdateSheet,
+  'turns-sheet': TurnsSheet,
   'upload-sheet': UploadSheet,
 };
 

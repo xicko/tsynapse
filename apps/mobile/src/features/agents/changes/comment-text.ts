@@ -1,6 +1,8 @@
 import type { LineComment } from './comment-store';
 import { lineName } from '../sessions/steps/numbered-lines';
 
+import { turnOfView } from './ranges';
+
 export const mostComments = 50;
 export const noteLimit = 1_000;
 export const contentLimit = 300;
@@ -12,10 +14,13 @@ function quoted({ content }: LineComment): string {
   return `> ${text.length > contentLimit ? `${text.slice(0, contentLimit)}…` : text}`;
 }
 
+export function placeOf(comment: Omit<LineComment, 'note'>): string {
+  const turn = turnOfView(comment.view);
+  return turn ? `${lineName(comment)} in turn ${turn}` : lineName(comment);
+}
+
 function asText(comment: LineComment): string {
-  return [`${comment.path}, ${lineName(comment)}:`, quoted(comment), comment.note.trim()].join(
-    '\n',
-  );
+  return [`${comment.path}, ${placeOf(comment)}:`, quoted(comment), comment.note.trim()].join('\n');
 }
 
 export function withComments(text: string, comments: readonly LineComment[]): string {

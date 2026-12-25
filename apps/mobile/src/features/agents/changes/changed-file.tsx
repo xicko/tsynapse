@@ -13,6 +13,7 @@ import { useFileChange } from './change-queries';
 import type { PickedLine } from './comment-form';
 import { isSameLine } from './comment-store';
 import { nameAndFolder } from './counts';
+import { keyOf, viewOf, type Range } from './ranges';
 import { useComments } from './use-comments';
 
 const kinds: Readonly<Record<AgentChangedFile['kind'], string>> = {
@@ -29,30 +30,33 @@ const hiddenText: Readonly<Record<NonNullable<AgentChangedFile['hidden']>, strin
 
 type FileProps = {
   readonly sessionId: string;
+  readonly range: Range;
+  readonly isOver: boolean;
   readonly file: AgentChangedFile;
   readonly picked: PickedLine | undefined;
   readonly onPick: (line: PickedLine) => void;
 };
 
-function useLinePicking({ sessionId, file, picked, onPick }: FileProps): LinePicking {
+function useLinePicking(props: FileProps): LinePicking {
+  const { sessionId, range, isOver, file, picked, onPick } = props;
   const { comments } = useComments(sessionId);
   const { path } = file;
   return {
     markOf: ({ place }) => {
       if (!place) return undefined;
-      const line = { path, ...place };
+      const line = { path, ...place, view: viewOf(range, place.side, isOver) };
       if (picked && isSameLine(picked, line)) return 'picked';
       return comments.some((comment) => isSameLine(comment, line)) ? 'commented' : undefined;
     },
     onPick: ({ place, content }) => {
-      if (place) onPick({ path, content, ...place });
+      if (place) onPick({ path, content, ...place, view: viewOf(range, place.side, isOver) });
     },
   };
 }
 
 function FileDiff(props: FileProps) {
-  const { sessionId, file } = props;
-  const query = useFileChange(sessionId, file);
+  const { sessionId, range, file } = props;
+  const query = useFileChange(sessionId, file, range);
   const picking = useLinePicking(props);
   return (
     <QueryView
@@ -64,7 +68,7 @@ function FileDiff(props: FileProps) {
       {(change) => (
         <YStack gap="$2">
           <DiffView
-            id={`changes/${sessionId}/${file.path}`}
+            id={`changes/${sessionId}/${keyOf(range)}/${file.path}`}
             change={{ ...change, kind: file.kind }}
             isOnlyOne
             picking={picking}

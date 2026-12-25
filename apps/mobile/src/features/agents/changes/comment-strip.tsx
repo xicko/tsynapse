@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
-import { lineName } from '../sessions/steps/numbered-lines';
 import { PlainText } from '../text/plain-text-view';
 
 import type { LineComment } from './comment-store';
+import { placeOf } from './comment-text';
 import { nameAndFolder } from './counts';
 
 const tallest = 220;
@@ -20,7 +20,7 @@ type CommentStripProps = {
 type CommentRowProps = { readonly comment: LineComment; readonly onRemove: () => void };
 
 function CommentRow({ comment, onRemove }: CommentRowProps) {
-  const place = `${nameAndFolder(comment.path).name}, ${lineName(comment)}`;
+  const place = `${nameAndFolder(comment.path).name}, ${placeOf(comment)}`;
   return (
     <XStack items="center" gap="$2">
       <YStack flex={1} minW={0}>
@@ -66,7 +66,7 @@ export function CommentStrip({ comments, onRemove }: CommentStripProps) {
             <YStack px="$2" gap="$2">
               {comments.map((comment) => (
                 <CommentRow
-                  key={`${comment.path}\n${comment.side}\n${comment.line}`}
+                  key={[comment.path, comment.view, comment.side, comment.line].join('\n')}
                   comment={comment}
                   onRemove={() => onRemove(comment)}
                 />

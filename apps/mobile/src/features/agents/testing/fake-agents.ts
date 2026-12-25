@@ -14,6 +14,7 @@ import { openApp } from '@/testing/open-app';
 
 import { useLookedAtStore } from '../approvals/looked-at-store';
 import { savedComments, useCommentStore } from '../changes/comment-store';
+import { savedLooks, useLastLookStore } from '../changes/last-look-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedWhen, useWhenStore } from '../queue/when-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
@@ -185,6 +186,7 @@ export function installFakeAgents() {
     useLastStartStore.setState({ byHub: savedStarts() });
     useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
     useCommentStore.setState({ bySession: savedComments() });
+    useLastLookStore.setState({ looks: savedLooks() });
     useWhenStore.setState({ wanted: savedWhen() });
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
 
@@ -212,6 +214,7 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
     hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);
+    hub.answer('get', '/agent-sessions/{sessionId}/turns', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/events', (request) => {
       const { after = '0', limit = '200' } = request.query;
       const events = known.events.get(sessionIn(request).id) ?? [];

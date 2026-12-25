@@ -11,6 +11,7 @@ export type LineComment = LinePlace & {
   readonly path: string;
   readonly content: string;
   readonly note: string;
+  readonly view?: string | undefined;
 };
 
 type Comments = Readonly<Record<string, readonly LineComment[]>>;
@@ -22,11 +23,12 @@ type CommentState = {
 
 function isComment(value: unknown): value is LineComment {
   if (typeof value !== 'object' || value === null) return false;
-  const { path, side, line, content, note } = value as Partial<Record<string, unknown>>;
+  const { path, side, line, content, note, view } = value as Partial<Record<string, unknown>>;
   return (
     [path, content, note].every((text) => typeof text === 'string') &&
     (side === 'new' || side === 'old') &&
-    typeof line === 'number'
+    typeof line === 'number' &&
+    ['undefined', 'string'].includes(typeof view)
   );
 }
 
@@ -66,8 +68,8 @@ export const useCommentStore = create<CommentState>((set) => ({
   },
 }));
 
-type FileLine = LinePlace & Pick<LineComment, 'path'>;
+type FileLine = LinePlace & Pick<LineComment, 'path' | 'view'>;
 
 export function isSameLine(one: FileLine, other: FileLine) {
-  return one.path === other.path && isSamePlace(one, other);
+  return one.path === other.path && one.view === other.view && isSamePlace(one, other);
 }

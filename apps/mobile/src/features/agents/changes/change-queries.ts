@@ -7,33 +7,64 @@ import { unwrap } from '@/hub/unwrap';
 import { agentKeys } from '../keys';
 import { isRunning } from '../overview/arrange-sessions';
 
+import { everything, keyOf, queryOf, type Range } from './ranges';
+
 const lookAgainAfter = 15_000;
 const olderNode = 'urn:tsynapse:agents:older-node';
 
-export function useFolderChanges(session: AgentSession) {
+export function useTurns(session: AgentSession) {
   const { api } = useHub();
   const { id: sessionId, state } = session;
   return useQuery({
-    queryKey: agentKeys.changesWhile(sessionId, state),
+    queryKey: agentKeys.turns(sessionId, state),
     queryFn: ({ signal }) =>
       unwrap(
-        api.GET('/agent-sessions/{sessionId}/changes', { params: { path: { sessionId } }, signal }),
+        api.GET('/agent-sessions/{sessionId}/turns', { params: { path: { sessionId } }, signal }),
       ),
     placeholderData: keepPreviousData,
     refetchInterval: isRunning(session) ? lookAgainAfter : false,
+    staleTime: 0,
     retry: false,
   });
 }
 
-export function useFileChange(sessionId: string, file: AgentChangedFile) {
+export function useFolderChanges(session: AgentSession, range: Range = everything) {
+  const { api } = useHub();
+  const { id: sessionId, state } = session;
+  const key = agentKeys.changesWhile(sessionId, state, keyOf(range));
+  return useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/agent-sessions/{sessionId}/changes', {
+          params: { path: { sessionId }, query: queryOf(range) },
+          signal,
+        }),
+      ),
+    placeholderData: (before, query) =>
+      query?.queryKey.at(-2) === key.at(-2) ? before : undefined,
+    refetchInterval: isRunning(session) ? lookAgainAfter : false,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+export function useFileChange(sessionId: string, file: AgentChangedFile, range: Range) {
   const { api } = useHub();
   const { path, from, version, added, removed } = file;
   return useQuery({
-    queryKey: agentKeys.change(sessionId, path, [version, from, added, removed].join()),
+    queryKey: agentKeys.change(
+      sessionId,
+      path,
+      [keyOf(range), version, from, added, removed].join(),
+    ),
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/agent-sessions/{sessionId}/changes/file', {
-          params: { path: { sessionId }, query: { path, ...(from ? { from } : {}) } },
+          params: {
+            path: { sessionId },
+            query: { path, ...(from ? { from } : {}), ...queryOf(range) },
+          },
           signal,
         }),
       ),

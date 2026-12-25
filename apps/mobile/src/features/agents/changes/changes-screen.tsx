@@ -1,4 +1,4 @@
-import type { AgentChangedFile, AgentFolderChanges, AgentSession } from '@tsynapse/api';
+import type { AgentChangedFile, AgentFolderChanges, AgentSession, AgentTurn } from '@tsynapse/api';
 import { Button, EmptyState, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,7 +11,6 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
-import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BottomBar, PageWithBar } from '../bottom-bar';
@@ -25,26 +24,33 @@ import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
 
-import { useFolderChanges, whoIsOlder } from './change-queries';
+import { useFolderChanges, useTurns, whoIsOlder } from './change-queries';
 import { ChangedFile } from './changed-file';
 import { CommentForm, type PickedLine } from './comment-form';
-import { isSameLine } from './comment-store';
+import { isSameLine, type LineComment } from './comment-store';
 import { mostComments } from './comment-text';
 import { countOfFiles, filesText } from './counts';
 import { obstacleText } from './obstacles';
+import { RangeBar } from './range-bar';
+import { aboutRange, nothingIn } from './range-text';
+import { everything, keyOf, turnIn, viewOf, type Range } from './ranges';
 import { useComments } from './use-comments';
+import { useLastLook } from './use-last-look';
 
 const none: ReadonlySet<string> = new Set();
+const noTurns: readonly AgentTurn[] = [];
 
 type SummaryProps = {
   readonly session: AgentSession;
   readonly changes: AgentFolderChanges;
   readonly computer: string;
+  readonly range: Range;
+  readonly turns: readonly AgentTurn[];
 };
 
-function Summary({ session, changes, computer }: SummaryProps) {
+function Summary({ session, changes, computer, range, turns }: SummaryProps) {
   const now = useNow();
-  const { added, removed, since } = changes;
+  const { added, removed } = changes;
   return (
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
@@ -54,7 +60,7 @@ function Summary({ session, changes, computer }: SummaryProps) {
         <LineCounts added={added} removed={removed} />
       </XStack>
       <Text fontSize="$2" color="$textMuted">
-        {`Everything that is different since ${since ? fullTime(since, now) : 'the start'}, also what you or another program changed there. Press a line to comment on it.`}
+        {aboutRange(range, turns, changes, now)}
       </Text>
       <Button self="flex-start" mt="$1" onPress={() => returnToSession(session.id)}>
         Open the session
@@ -88,7 +94,8 @@ type FileListProps = SummaryProps & {
 
 const fileKey = ({ path }: AgentChangedFile) => path;
 
-function FileList({ session, changes, computer, refetch, picked, onPick }: FileListProps) {
+function FileList(props: FileListProps) {
+  const { session, changes, range, turns, refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);
   const [open, setOpen] = useState(none);
@@ -99,9 +106,9 @@ function FileList({ session, changes, computer, refetch, picked, onPick }: FileL
       return next;
     });
 
-  const nothing = changes.obstacle
-    ? obstacleText(changes.obstacle)
-    : { title: 'Nothing is different', message: 'The folder is as it was when the session began.' };
+  const nothing = changes.obstacle ? obstacleText(changes.obstacle) : nothingIn(range);
+  const isOver = turnIn(range, turns)?.endedAt !== undefined;
+  const isSeenHere = ({ side, view }: LineComment) => view === viewOf(range, side, isOver);
   const isEmpty = countOfFiles(changes) === 0;
 
   return (
@@ -113,9 +120,13 @@ function FileList({ session, changes, computer, refetch, picked, onPick }: FileL
       renderItem={({ item }) => (
         <ChangedFile
           sessionId={session.id}
+          range={range}
+          isOver={isOver}
           file={item}
           open={open.has(item.path)}
-          comments={comments.filter(({ path }) => path === item.path).length}
+          comments={
+            comments.filter((comment) => comment.path === item.path && isSeenHere(comment)).length
+          }
           picked={picked?.path === item.path ? picked : undefined}
           onPick={onPick}
           onToggle={toggle}
@@ -131,19 +142,22 @@ function FileList({ session, changes, computer, refetch, picked, onPick }: FileL
         paddingBottom: spaceBelow,
       }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={
-        isEmpty ? undefined : <Summary session={session} changes={changes} computer={computer} />
-      }
+      ListHeaderComponent={isEmpty ? undefined : <Summary {...props} />}
       ListEmptyComponent={isEmpty ? <EmptyState {...nothing} /> : undefined}
       ListFooterComponent={<LeftOut {...changes} />}
     />
   );
 }
 
-type ProblemProps = { readonly error: unknown; readonly computer: string; readonly away: boolean };
+type ProblemProps = {
+  readonly error: unknown;
+  readonly range: Range;
+  readonly computer: string;
+  readonly away: boolean;
+};
 
-function problemText({ error, computer, away }: ProblemProps) {
-  switch (whoIsOlder(error)) {
+function problemText({ error, range, computer, away }: ProblemProps) {
+  switch (range.name === 'everything' ? whoIsOlder(error) : undefined) {
     case 'hub':
       return {
         title: 'The hub is older than this app',
@@ -168,17 +182,26 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const computers = useComputers();
   const computer = computers.get(session.nodeId);
   const name = computers.nameOf(session.nodeId);
-  const query = useFolderChanges(session);
+  const [range, setRange] = useState(everything);
+  const query = useFolderChanges(session, range);
+  const known = useTurns(session);
+  const turns = known.data?.items ?? noTurns;
+  const lastLook = useLastLook(session.id, known.data);
   const { comments, put, remove } = useComments(session.id);
   const [picked, setPicked] = useState<PickedLine>();
   const [editing, setEditing] = useState(0);
   const away = computer?.connected === false;
   const problem = query.data
     ? undefined
-    : problemText({ error: query.error, computer: name, away });
+    : problemText({ error: query.error, range, computer: name, away });
   const close = () => setPicked(undefined);
   const before = picked && comments.find((comment) => isSameLine(comment, picked));
   const isFull = comments.length >= mostComments && !before;
+
+  const choose = (chosen: Range) => {
+    setRange(chosen);
+    setPicked(undefined);
+  };
 
   const pick = (line: PickedLine) => {
     setPicked(line);
@@ -188,6 +211,15 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   return (
     <PageWithBar>
       <PageTitle>Changes</PageTitle>
+      <RangeBar
+        session={session}
+        computer={name}
+        turns={turns}
+        problem={query.data && !known.data ? known.error : undefined}
+        range={range}
+        lastLook={lastLook}
+        onChoose={choose}
+      />
       {problem ? (
         <View flex={1} items="center" pb={spaceBelow}>
           <EmptyState {...problem} />
@@ -201,9 +233,12 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
         >
           {(changes) => (
             <FileList
+              key={keyOf(range)}
               session={session}
               changes={changes}
               computer={name}
+              range={range}
+              turns={turns}
               refetch={query.refetch}
               picked={picked}
               onPick={pick}
@@ -225,6 +260,8 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
               <EditedComment
                 key={editing}
                 sessionId={session.id}
+                range={range}
+                isOver={turnIn(range, turns)?.endedAt !== undefined}
                 file={query.data?.files.find(({ path }) => path === picked.path)}
                 picked={picked}
                 onMove={setPicked}
