@@ -17,6 +17,7 @@ import {
   type MarkName,
   type RingState,
 } from '../motion/ring-marks';
+import { useTurnInStep } from '../motion/turn-in-step';
 import { cooling, useDrawnState } from '../motion/use-drawn-state';
 import { motion, settle } from '../theme/motion';
 
@@ -80,7 +81,10 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   const part = useRef<ComponentRef<typeof View>>(null);
   const isInView = useInView(part, turns && !rests);
   const isAwake = useAwake();
+  const turningPart = useRef<ComponentRef<typeof Animated.View>>(null);
   const turnDelay = useTurnDelay(turns);
+  const isRunning = isInView && isAwake && !rests;
+  useTurnInStep({ part: turningPart, delay: turnDelay, isRunning: turns && isRunning });
   const mark = markOf(state);
   const [lastMark, setLastMark] = useState<MarkName>(mark ?? 'done');
   if (mark && mark !== lastMark) setLastMark(mark);
@@ -91,6 +95,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   return (
     <View ref={part} aria-hidden style={{ width: size, height: size }}>
       <Animated.View
+        ref={turningPart}
         style={[
           over,
           turns
@@ -100,7 +105,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
                 animationDelay: turnDelay,
                 animationIterationCount: 'infinite',
                 animationTimingFunction: 'linear',
-                animationPlayState: isInView && isAwake && !rests ? 'running' : 'paused',
+                animationPlayState: isRunning ? 'running' : 'paused',
               }
             : {},
         ]}
