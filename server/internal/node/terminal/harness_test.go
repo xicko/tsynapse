@@ -281,7 +281,12 @@ func tail(text string) string {
 
 const mostNeverRead = 64 << 10
 
-var numberInALine = regexp.MustCompile(`\d{5,}`)
+const redrawn = "\x1bc"
+
+var (
+	numberInALine = regexp.MustCompile(`\d{5,}`)
+	anySequence   = regexp.MustCompile(`\x1b(\[[0-9;?]*[@-~]|[()].|[=>])`)
+)
 
 func wantAll(t *testing.T, executor *Executor, got, want string, inTime, last int) {
 	t.Helper()
@@ -296,8 +301,11 @@ func wantAll(t *testing.T, executor *Executor, got, want string, inTime, last in
 	if same < inTime {
 		t.Fatalf("the output is wrong after %d bytes, and %d arrived before the reader was slow", same, inTime)
 	}
-	wantNoOtherGap(t, got[same:])
-	wantAlmostTheEnd(t, got, last, len(strconv.Itoa(last))+1)
+	read := anySequence.ReplaceAllString(got[same:], "")
+	for inOnePiece := range strings.SplitSeq(read, redrawn) {
+		wantNoOtherGap(t, inOnePiece)
+	}
+	wantAlmostTheEnd(t, got[:same]+read, last, len(strconv.Itoa(last))+1)
 }
 
 func wantNoOtherGap(t *testing.T, afterTheGap string) {
