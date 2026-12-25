@@ -752,7 +752,7 @@ A helper is one row of its own (`features/agents/helpers`), with its newest step
 
 What moves on the page of an agent is told by its data and stops by itself:
 
-- **One sign for a state.** `StateRing` in `packages/ui` turns while something works, closes when it ends and gets a check, a cross or a square in the same drawing. After a second and a half it is a plain picture.
+- **One sign for a state.** `StateRing` in `packages/ui` turns while something works, closes when it ends and gets a check, a cross or a square in the same drawing. Rings that turn at the same time turn in step. After a second and a half it is a plain picture.
 - **Words and numbers roll in their line** (`RollingText`). The new text is in the line at once, for a screen reader and for the layout. Only pictures of the old and the new words move above it.
 - **The line at the end** (`live/use-work.ts`) says what the agent does, from the state of the session, the live text and the newest step that runs. At the end of a turn it says how long the turn took, from the events of the turn. A session that ended before it was opened has no line.
 - **A row at the end opens its height only while you look** (`sessions/arrivals.ts`). Rows of a page that loads, and more than three rows at once, are drawn at once.
