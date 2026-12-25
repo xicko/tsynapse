@@ -41,12 +41,19 @@ func (e mirroringExecutor) Run(ctx context.Context, hub node.Caller) error {
 		case <-ctx.Done():
 			return nil
 		case content := <-e.sent:
-			e.answers <- hub.Call(ctx, nodelink.MethodNotificationsMirror, content, nil)
+			tell(ctx, e.answers, hub.Call(ctx, nodelink.MethodNotificationsMirror, content, nil))
 		case batch := <-e.batches:
 			var receipt nodelink.MirrorReceipt
-			e.answers <- hub.Call(ctx, nodelink.MethodNotificationsMirrorBatch, batch, &receipt)
-			e.receipt <- receipt
+			tell(ctx, e.answers, hub.Call(ctx, nodelink.MethodNotificationsMirrorBatch, batch, &receipt))
+			tell(ctx, e.receipt, receipt)
 		}
+	}
+}
+
+func tell[T any](ctx context.Context, listener chan<- T, news T) {
+	select {
+	case listener <- news:
+	case <-ctx.Done():
 	}
 }
 
