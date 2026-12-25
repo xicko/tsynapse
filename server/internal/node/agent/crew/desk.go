@@ -25,6 +25,11 @@ const (
 
 type Ask func(ctx context.Context, tool string, arguments any) (nodelink.AgentCrewAnswer, error)
 
+type Offer struct {
+	Role  string
+	Pages bool
+}
+
 type Desk struct {
 	ask    Ask
 	agents *mcp.Server
@@ -34,24 +39,15 @@ type Desk struct {
 	offered Offer
 }
 
-type Offer struct {
-	Role   string
-	Phones bool
-}
-
-func (o Offer) words() string {
-	if !o.Phones {
-		return words[o.Role]
-	}
-	return strings.TrimSpace(words[o.Role] + "\n\n" + phoneWords)
-}
-
 func Open(offer Offer, ask Ask) (*Desk, error) {
 	opened := &Desk{ask: ask, agents: mcp.NewServer(
 		&mcp.Implementation{Name: Name, Version: version.Current()},
-		&mcp.ServerOptions{Instructions: offer.words(), Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
+		&mcp.ServerOptions{Instructions: words[offer.Role], Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
 	)}
-	opened.Offer(offer)
+	if offer.Pages {
+		showingPages.offer(opened)
+	}
+	opened.Change(offer.Role)
 	served, err := loopback.Open(page, variable, mcp.NewStreamableHTTPHandler(
 		func(*http.Request) *mcp.Server { return opened.agents }, &mcp.StreamableHTTPOptions{MaxRequestBodyBytes: bodyLimit},
 	))
@@ -62,7 +58,7 @@ func Open(offer Offer, ask Ask) (*Desk, error) {
 	return opened, nil
 }
 
-func (d *Desk) Offer(offer Offer) {
+func (d *Desk) Change(role string) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	if offer.Role != d.offered.Role {

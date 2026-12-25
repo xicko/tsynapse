@@ -56,6 +56,8 @@ type session struct {
 	skills        givenSkills
 	limit         *limitKeeper
 	queueProgram  string
+	upload        uploader
+	pageShelves   func() []string
 
 	box     *outbox
 	hub     *hubLink

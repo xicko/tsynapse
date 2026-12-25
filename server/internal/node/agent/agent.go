@@ -49,6 +49,8 @@ type Executor struct {
 	live           *liveBoards
 	settings       config.Node
 	fetch          fetcher
+	upload         uploader
+	pageShelves    func() []string
 	attachments    *attachments
 	tracker        *tracker
 	worktrees      *worktrees
@@ -108,6 +110,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		gits:         newGitFinder(),
 		gitHubs:      newGitFinder(),
 		skillPlaces:  skills.UsualPlaces,
+		pageShelves:  skillPages,
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),
 		meter:        &processes.Meter{},
@@ -208,7 +211,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return fmt.Errorf("open the folder for agent events: %w", err)
 	}
-	kept, err := e.openAttachments(state)
+	if err := e.openHub(); err != nil {
+		return errors.Join(err, state.Close())
+	}
+	kept, err := openAttachments(state, e.stateDirectory, e.fetch, e.logger)
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
@@ -238,16 +244,21 @@ func (e *Executor) recover() error {
 	return nil
 }
 
-func (e *Executor) openAttachments(state *os.Root) (*attachments, error) {
-	fetch := e.fetch
-	if fetch == nil {
-		requests, err := node.NewHubRequests(e.settings)
-		if err != nil {
-			return nil, err
-		}
-		fetch = requests.AgentAttachment
+func (e *Executor) openHub() error {
+	if e.fetch != nil && e.upload != nil {
+		return nil
 	}
-	return openAttachments(state, e.stateDirectory, fetch, e.logger)
+	requests, err := node.NewHubRequests(e.settings)
+	if err != nil {
+		return err
+	}
+	if e.fetch == nil {
+		e.fetch = requests.AgentAttachment
+	}
+	if e.upload == nil {
+		e.upload = requests.AddAgentAttachment
+	}
+	return nil
 }
 
 func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
@@ -277,6 +288,46 @@ func (e *Executor) tell() {
 	select {
 	case e.news <- struct{}{}:
 	default:
+	}
+}
+
+func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
+		nodelink.MethodAgentList:      e.list,
+		nodelink.MethodAgentFolders:   e.folders,
+		nodelink.MethodAgentPlaces:    e.places,
+		nodelink.MethodAgentStart:     e.start,
+		nodelink.MethodAgentSend:      e.send,
+		nodelink.MethodAgentStop:      e.stop,
+		nodelink.MethodAgentWatch:     e.watch,
+		nodelink.MethodAgentInterrupt: e.interrupt,
+		nodelink.MethodAgentAdjust:    e.adjust,
+		nodelink.MethodAgentCommands:  e.commands,
+		nodelink.MethodAgentFiles:     e.files,
+		nodelink.MethodAgentAccounts:  e.listAccounts,
+		nodelink.MethodAgentSkills:    e.skills,
+		nodelink.MethodAgentLoad:      e.load,
+		nodelink.MethodAgentLimit:     e.setLimit,
+		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
+		nodelink.MethodAgentPage:      e.page,
+
+		nodelink.MethodAgentStartAttached: e.start,
+		nodelink.MethodAgentSendAttached:  e.send,
+		nodelink.MethodAgentSendNext:      e.sendNext,
+		nodelink.MethodAgentStartPlanned:  e.start,
+		nodelink.MethodAgentForget:        e.forget,
+
+		nodelink.MethodAgentChanges: e.changes,
+		nodelink.MethodAgentDiff:    e.diff,
+		nodelink.MethodAgentGone:    e.gone,
+
+		nodelink.MethodAgentTurns:       e.turns,
+		nodelink.MethodAgentTurnChanges: e.turnChanges,
+		nodelink.MethodAgentTurnDiff:    e.turnDiff,
+
+		nodelink.MethodAgentBranches:       e.branches,
+		nodelink.MethodAgentStartWorktree:  e.start,
+		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
 	}
 }
 

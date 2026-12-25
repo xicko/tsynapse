@@ -393,8 +393,8 @@ type AgentStart struct {
 
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
-	Crew   string `json:"crew,omitempty"`
-	Phones bool   `json:"phones,omitempty"`
+	Crew  string `json:"crew,omitempty"`
+	Pages bool   `json:"pages,omitempty"`
 }
 
 type AgentAttachment struct {

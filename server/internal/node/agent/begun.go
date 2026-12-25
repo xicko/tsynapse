@@ -62,6 +62,7 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	opened.directory, opened.tracker = directory, e.tracker
 	opened.answerSeconds = request.AnswerSeconds
 	opened.queueProgram = e.queueProgram
+	opened.upload, opened.pageShelves = e.upload, e.pageShelves
 	board, leave := e.live.join(request.SessionID)
 	opened.live = board
 	go func() {

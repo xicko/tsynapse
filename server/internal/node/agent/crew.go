@@ -24,12 +24,12 @@ var (
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
-	if request.Crew == "" || request.ApprovalPolicy == policyReadOnly {
+	if request.Crew == "" && !request.Pages || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
-	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones}, s.askCrew)
+	opened, err := crew.Open(crew.Offer{Role: request.Crew, Pages: request.Pages}, s.askCrew)
 	if err != nil {
-		s.logger.Warn("an agent starts without the tools of its project", "session", s.id, "error", err)
+		s.logger.Warn("an agent starts without the tools of tsynapse", "session", s.id, "error", err)
 		return nil
 	}
 	s.mutex.Lock()
@@ -53,11 +53,18 @@ func (s *session) offerCrew(offer crew.Offer) error {
 	if s.crew == nil {
 		return errNotRunning
 	}
-	s.crew.Offer(offer)
+	s.crew.Change(role)
 	return nil
 }
 
 func (s *session) askCrew(ctx context.Context, tool string, arguments any) (nodelink.AgentCrewAnswer, error) {
+	if page, isPage := arguments.(nodelink.ShowPageAsk); isPage {
+		return s.showPage(ctx, page)
+	}
+	return s.askHub(ctx, tool, arguments)
+}
+
+func (s *session) askHub(ctx context.Context, tool string, arguments any) (nodelink.AgentCrewAnswer, error) {
 	encoded, err := json.Marshal(arguments)
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, fmt.Errorf("read what the agent wants: %w", err)

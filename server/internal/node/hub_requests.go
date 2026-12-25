@@ -1,6 +1,7 @@
 package node
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -54,6 +55,22 @@ func (h *HubRequests) AgentAttachment(ctx context.Context, attachmentID string) 
 	address := *h.address
 	address.Path += "/agent-attachments/" + id.String() + "/content"
 	return h.get(ctx, address, http.Header{})
+}
+
+func (h *HubRequests) AddAgentAttachment(ctx context.Context, name string, content []byte) (*http.Response, error) {
+	address := *h.address
+	address.Path += "/agent-attachments"
+	address.RawQuery = url.Values{"name": {name}}.Encode()
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address.String(), bytes.NewReader(content))
+	if err != nil {
+		return nil, fmt.Errorf("send a file to the hub: %w", err)
+	}
+	request.Header.Set("Content-Type", "application/octet-stream")
+	response, err := h.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("send a file to the hub: %w", err)
+	}
+	return response, nil
 }
 
 func (h *HubRequests) Rest(ctx context.Context, path string, offset int64) (*http.Response, error) {
