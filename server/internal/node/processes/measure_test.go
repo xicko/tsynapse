@@ -116,6 +116,7 @@ func TestReadingTwiceLooksOnce(t *testing.T) {
 	if share := first.Shares["one"]; share.Processor <= 0 || first.Busy <= 0 || first.Over < firstLook {
 		t.Fatalf("the first reading is %+v", first)
 	}
+	meter.last.at = time.Now()
 	again, err := meter.Read(t.Context(), trees)
 	if err != nil || again.Over != first.Over || again.Shares["one"] != first.Shares["one"] {
 		t.Fatalf("a second reading right after it is %+v, %v", again, err)
