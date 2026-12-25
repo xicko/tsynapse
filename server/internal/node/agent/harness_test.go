@@ -178,6 +178,7 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 		return path, nil
 	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
+	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
 	hub := newStandInHub()
 	executor.fetch = hub.contents.fetch
 	if change != nil {

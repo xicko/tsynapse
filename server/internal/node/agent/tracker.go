@@ -41,6 +41,7 @@ type tracker struct {
 	base     string
 	program  func(ctx context.Context) (git.Program, error)
 	patience time.Duration
+	limits   turnLimits
 	logger   *slog.Logger
 	lanes    chan struct{}
 
@@ -55,7 +56,7 @@ type tracker struct {
 	closed bool
 }
 
-func openTracker(state *os.Root, directory string, program func(ctx context.Context) (git.Program, error), patience time.Duration, logger *slog.Logger) (*tracker, error) {
+func openTracker(state *os.Root, directory string, program func(ctx context.Context) (git.Program, error), patience time.Duration, limits turnLimits, logger *slog.Logger) (*tracker, error) {
 	if err := state.MkdirAll(trackedFolder, 0o700); err != nil {
 		return nil, fmt.Errorf("create the folder for changes: %w", err)
 	}
@@ -65,7 +66,7 @@ func openTracker(state *os.Root, directory string, program func(ctx context.Cont
 	}
 	background, cancel := context.WithCancel(context.Background())
 	return &tracker{
-		state: state, base: base, program: program, patience: patience, logger: logger,
+		state: state, base: base, program: program, patience: patience, limits: limits, logger: logger,
 		lanes: make(chan struct{}, comparedAtOnce), background: background, cancel: cancel,
 		held: map[string]chan struct{}{}, noting: map[string]chan struct{}{}, paces: map[string]pace{},
 	}, nil

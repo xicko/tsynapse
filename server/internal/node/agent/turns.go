@@ -22,14 +22,14 @@ const (
 	turnPromptLimit = 160
 	turnsStored     = 64 << 20
 
-	promptPatience   = time.Second
 	snapshotPatience = 10 * time.Second
 	prunePatience    = 30 * time.Second
 	closePatience    = 2 * time.Second
-	slowSnapshot     = 500 * time.Millisecond
 	snapshotShare    = 20
 	stillFresh       = time.Second
 )
+
+var usualTurnLimits = turnLimits{prompt: time.Second, snapshot: 500 * time.Millisecond}
 
 var errNoTurn = nodelink.Errorf(nodelink.CodeNotFound, "this turn is no longer known")
 
@@ -61,8 +61,13 @@ type pace struct {
 	took     time.Duration
 }
 
-func (p pace) isResting() bool {
-	return p.took > slowSnapshot && time.Since(p.finished) < snapshotShare*p.took
+type turnLimits struct {
+	prompt   time.Duration
+	snapshot time.Duration
+}
+
+func (t *tracker) isResting(last pace) bool {
+	return last.took > t.limits.snapshot && time.Since(last.finished) < snapshotShare*last.took
 }
 
 type notes struct {
@@ -90,7 +95,7 @@ func (t *tracker) turnBegins(sessionID, prompt string, waits bool) {
 	if !waits {
 		return
 	}
-	patience := time.NewTimer(promptPatience)
+	patience := time.NewTimer(t.limits.prompt)
 	defer patience.Stop()
 	select {
 	case <-noted:
@@ -185,8 +190,8 @@ func (n *notes) begin(ctx context.Context, prompt string, began time.Time, isRel
 	var now *git.Snapshot
 	switch {
 	case from.Tree != "" && !isOpen && time.Since(pace.finished) < stillFresh:
-	case pace.isResting():
-	case from.Tree != "" && !isOpen && (isReleased.Load() || pace.took > promptPatience):
+	case n.tracker.isResting(pace):
+	case from.Tree != "" && !isOpen && (isReleased.Load() || pace.took > n.tracker.limits.prompt):
 	default:
 		now = n.snapshot(ctx)
 	}
@@ -217,7 +222,7 @@ func (n *notes) end(ctx context.Context, ended time.Time) {
 		return
 	}
 	last.Ended = ended
-	if n.tracker.paceOf(n.sessionID).isResting() {
+	if n.tracker.isResting(n.tracker.paceOf(n.sessionID)) {
 		return
 	}
 	if now := n.snapshot(ctx); now != nil {

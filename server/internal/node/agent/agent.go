@@ -51,6 +51,7 @@ type Executor struct {
 	worktrees      *worktrees
 	gits           *answers[string]
 	beginPatience  time.Duration
+	turnLimits     turnLimits
 	locateGit      func(ctx context.Context) (string, error)
 	versions       versions
 	logins         *answers[string]
@@ -91,6 +92,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		gits:         newGitFinder(),
 
 		beginPatience: beginPatience,
+		turnLimits:    usualTurnLimits,
 
 		chosen:   map[string]string{claudeName: settings.ClaudePath, codexName: settings.CodexPath},
 		news:     make(chan struct{}, 1),
@@ -181,7 +183,7 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
-	followed, err := openTracker(state, e.stateDirectory, e.git, e.beginPatience, e.logger)
+	followed, err := openTracker(state, e.stateDirectory, e.git, e.beginPatience, e.turnLimits, e.logger)
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
