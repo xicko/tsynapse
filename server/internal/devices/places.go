@@ -78,7 +78,10 @@ func (s *Service) locate(ctx context.Context) error {
 	case len(moved) == 1:
 		s.publishUpdate(moved[0])
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return s.keepPresence(ctx, now)
 }
 
 func (s *Service) askWhere(ctx context.Context, rows []store.ListDevicesRow, now time.Time) error {

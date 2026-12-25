@@ -1971,6 +1971,24 @@ export interface paths {
     readonly patch: operations['update-place'];
     readonly trace?: never;
   };
+  readonly '/presence': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read whether the owner is at home */
+    readonly get: operations['get-presence'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Say which phone the owner carries */
+    readonly patch: operations['update-presence'];
+    readonly trace?: never;
+  };
   readonly '/problem-kinds/{kind}': {
     readonly parameters: {
       readonly query?: never;
@@ -4874,6 +4892,19 @@ export interface components {
        */
       readonly state: 'leaving' | 'gone' | 'stayed' | 'failed';
     };
+    readonly Presence: {
+      /** @description The owner said which phone it is. Otherwise the hub takes the one that last came or went */
+      readonly deviceChosen?: boolean;
+      /** @description The phone that the owner carries. Missing until the hub knows it */
+      readonly deviceId?: string;
+      /** Format: date-time */
+      readonly since?: string;
+      /**
+       * @description Where the phone is that the owner carries. Unknown also for a caller who does not own it
+       * @enum {string}
+       */
+      readonly state: 'home' | 'away' | 'unknown';
+    };
     readonly Problem: {
       /** @description What to do about it */
       readonly action: string;
@@ -5375,6 +5406,10 @@ export interface components {
       /** @description An empty string removes it */
       readonly name?: string;
     };
+    readonly UpdatePresenceInputBody: {
+      /** @description An empty string lets the hub find it out again */
+      readonly deviceId: string;
+    };
     readonly UpdateProblemKindInputBody: {
       readonly muted: boolean;
     };
@@ -5737,6 +5772,7 @@ export type PhoneUse = components['schemas']['PhoneUse'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
+export type Presence = components['schemas']['Presence'];
 export type Problem = components['schemas']['Problem'];
 export type ProblemKind = components['schemas']['ProblemKind'];
 export type ProblemList = components['schemas']['ProblemList'];
@@ -5785,6 +5821,7 @@ export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupS
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody'];
+export type UpdatePresenceInputBody = components['schemas']['UpdatePresenceInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
@@ -10295,6 +10332,66 @@ export interface operations {
     readonly requestBody: {
       readonly content: {
         readonly 'application/json': components['schemas']['UpdatePlaceInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-presence': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Presence'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-presence': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdatePresenceInputBody'];
       };
     };
     readonly responses: {

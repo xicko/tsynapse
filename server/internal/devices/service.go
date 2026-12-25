@@ -24,6 +24,7 @@ type Service struct {
 	wakeStarted  chan struct{}
 	networks     nodeNetworks
 	places       places
+	signs        signs
 	connections  atomic.Pointer[map[string]Connection]
 
 	power         powerChanges

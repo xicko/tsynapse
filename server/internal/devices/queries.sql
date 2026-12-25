@@ -344,3 +344,58 @@ VALUES (@id, @is_home, @home_chosen)
 ON CONFLICT (id) DO UPDATE
 SET is_home = excluded.is_home,
     home_chosen = excluded.home_chosen;
+
+-- name: ListWhereabouts :many
+SELECT devices.id AS device_id,
+    devices.os,
+    devices.online,
+    devices.last_seen_at,
+    device_places.place_id,
+    device_places.address,
+    coalesce(places.is_home, false)::boolean AS is_home,
+    coalesce(device_facts.kind, '')::text AS kind,
+    (devices.owner_login = '' OR coalesce(hub.owner_login, '') IN ('', devices.owner_login))::boolean AS is_own,
+    EXISTS (
+        SELECT 1
+        FROM place_addresses
+        JOIN places AS homes ON homes.id = place_addresses.place_id AND homes.is_home
+        WHERE place_addresses.device_id = devices.id AND place_addresses.address = device_places.address
+    ) AS has_home_address
+FROM devices
+LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
+LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN devices AS hub ON hub.id = @hub_device
+WHERE devices.removed_at IS NULL
+ORDER BY devices.id;
+
+-- name: ListPresence :many
+SELECT * FROM device_presence ORDER BY device_id;
+
+-- name: StorePresence :exec
+INSERT INTO device_presence (device_id, state, since)
+VALUES (@device_id, @state, @since)
+ON CONFLICT (device_id) DO UPDATE
+SET state = excluded.state,
+    since = excluded.since;
+
+-- name: GetCarriedDevice :one
+SELECT sqlc.embed(devices), sqlc.embed(device_presence)
+FROM device_presence
+JOIN devices ON devices.id = device_presence.device_id
+WHERE device_presence.is_carried AND devices.removed_at IS NULL;
+
+-- name: LeaveCarriedDevice :exec
+UPDATE device_presence SET is_carried = false, is_chosen = false WHERE is_carried;
+
+-- name: StoreCarriedDevice :exec
+INSERT INTO device_presence (device_id, state, since, is_carried, is_chosen)
+VALUES (@device_id, 'unknown', @now, true, @is_chosen)
+ON CONFLICT (device_id) DO UPDATE
+SET is_carried = true,
+    is_chosen = excluded.is_chosen;
+
+-- name: ForgetPresence :exec
+DELETE FROM device_presence
+USING devices
+WHERE devices.id = device_presence.device_id AND devices.removed_at IS NOT NULL;

@@ -45,6 +45,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
         terminalKeys.list,
         settingsKeys.backups,
       ];
+    case 'presence.updated':
+      return [deviceKeys.presence];
     case 'notification.created':
       return [notificationKeys.lists, notificationKeys.senders];
     case 'notification.dismissed':

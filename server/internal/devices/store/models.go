@@ -51,6 +51,14 @@ type DevicePlace struct {
 	SeenAt   time.Time
 }
 
+type DevicePresence struct {
+	DeviceID  string
+	State     string
+	Since     time.Time
+	IsCarried bool
+	IsChosen  bool
+}
+
 type DeviceWake struct {
 	DeviceID    string
 	AttemptedAt time.Time

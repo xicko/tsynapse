@@ -64,6 +64,7 @@ const everyKey = {
   backups: settingsKeys.backups,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
+  presence: deviceKeys.presence,
 } satisfies Record<string, QueryKey>;
 
 const sessionLists = [
@@ -89,6 +90,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
     'terminals',
     'backups',
   ],
+  'presence.updated': ['presence'],
   'notification.created': ['notifications', 'senders'],
   'notification.deleted': ['notifications', 'notification'],
   'notification.dismissed': ['notifications', 'notification'],

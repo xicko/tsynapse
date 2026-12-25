@@ -153,6 +153,17 @@ func (q *Queries) ForgetPlaces(ctx context.Context, arg ForgetPlacesParams) erro
 	return err
 }
 
+const forgetPresence = `-- name: ForgetPresence :exec
+DELETE FROM device_presence
+USING devices
+WHERE devices.id = device_presence.device_id AND devices.removed_at IS NOT NULL
+`
+
+func (q *Queries) ForgetPresence(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetPresence)
+	return err
+}
+
 const forgetTypedADBPort = `-- name: ForgetTypedADBPort :execrows
 UPDATE device_configs SET adb_port = NULL, updated_at = now()
 WHERE device_id = $1 AND adb_port = $2::integer
@@ -169,6 +180,48 @@ func (q *Queries) ForgetTypedADBPort(ctx context.Context, arg ForgetTypedADBPort
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const getCarriedDevice = `-- name: GetCarriedDevice :one
+SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks, device_presence.device_id, device_presence.state, device_presence.since, device_presence.is_carried, device_presence.is_chosen
+FROM device_presence
+JOIN devices ON devices.id = device_presence.device_id
+WHERE device_presence.is_carried AND devices.removed_at IS NULL
+`
+
+type GetCarriedDeviceRow struct {
+	Device         Device
+	DevicePresence DevicePresence
+}
+
+func (q *Queries) GetCarriedDevice(ctx context.Context) (GetCarriedDeviceRow, error) {
+	row := q.db.QueryRow(ctx, getCarriedDevice)
+	var i GetCarriedDeviceRow
+	err := row.Scan(
+		&i.Device.ID,
+		&i.Device.Name,
+		&i.Device.Hostname,
+		&i.Device.Os,
+		&i.Device.OwnerLogin,
+		&i.Device.Addresses,
+		&i.Device.Tags,
+		&i.Device.Online,
+		&i.Device.LastSeenAt,
+		&i.Device.KeyExpiresAt,
+		&i.Device.FirstSyncedAt,
+		&i.Device.SyncedAt,
+		&i.Device.RemovedAt,
+		&i.Device.KeyExpired,
+		&i.Device.JoinedAt,
+		&i.Device.IsExitNode,
+		&i.Device.OfferedNetworks,
+		&i.DevicePresence.DeviceID,
+		&i.DevicePresence.State,
+		&i.DevicePresence.Since,
+		&i.DevicePresence.IsCarried,
+		&i.DevicePresence.IsChosen,
+	)
+	return i, err
 }
 
 const getDevice = `-- name: GetDevice :one
@@ -306,6 +359,15 @@ func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const leaveCarriedDevice = `-- name: LeaveCarriedDevice :exec
+UPDATE device_presence SET is_carried = false, is_chosen = false WHERE is_carried
+`
+
+func (q *Queries) LeaveCarriedDevice(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, leaveCarriedDevice)
+	return err
 }
 
 const leaveFoundHome = `-- name: LeaveFoundHome :exec
@@ -712,6 +774,36 @@ func (q *Queries) ListPlaces(ctx context.Context) ([]DevicePlace, error) {
 	return items, nil
 }
 
+const listPresence = `-- name: ListPresence :many
+SELECT device_id, state, since, is_carried, is_chosen FROM device_presence ORDER BY device_id
+`
+
+func (q *Queries) ListPresence(ctx context.Context) ([]DevicePresence, error) {
+	rows, err := q.db.Query(ctx, listPresence)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DevicePresence{}
+	for rows.Next() {
+		var i DevicePresence
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.State,
+			&i.Since,
+			&i.IsCarried,
+			&i.IsChosen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSyncedDevices = `-- name: ListSyncedDevices :many
 SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks FROM devices WHERE removed_at IS NULL
 `
@@ -768,6 +860,75 @@ func (q *Queries) ListWakeReadiness(ctx context.Context) ([]DeviceWakeReadiness,
 	for rows.Next() {
 		var i DeviceWakeReadiness
 		if err := rows.Scan(&i.DeviceID, &i.Checks, &i.ReadAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWhereabouts = `-- name: ListWhereabouts :many
+SELECT devices.id AS device_id,
+    devices.os,
+    devices.online,
+    devices.last_seen_at,
+    device_places.place_id,
+    device_places.address,
+    coalesce(places.is_home, false)::boolean AS is_home,
+    coalesce(device_facts.kind, '')::text AS kind,
+    (devices.owner_login = '' OR coalesce(hub.owner_login, '') IN ('', devices.owner_login))::boolean AS is_own,
+    EXISTS (
+        SELECT 1
+        FROM place_addresses
+        JOIN places AS homes ON homes.id = place_addresses.place_id AND homes.is_home
+        WHERE place_addresses.device_id = devices.id AND place_addresses.address = device_places.address
+    ) AS has_home_address
+FROM devices
+LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
+LEFT JOIN device_facts ON device_facts.device_id = devices.id
+LEFT JOIN devices AS hub ON hub.id = $1
+WHERE devices.removed_at IS NULL
+ORDER BY devices.id
+`
+
+type ListWhereaboutsRow struct {
+	DeviceID       string
+	Os             string
+	Online         bool
+	LastSeenAt     *time.Time
+	PlaceID        *uuid.UUID
+	Address        *netip.Addr
+	IsHome         bool
+	Kind           string
+	IsOwn          bool
+	HasHomeAddress bool
+}
+
+func (q *Queries) ListWhereabouts(ctx context.Context, hubDevice string) ([]ListWhereaboutsRow, error) {
+	rows, err := q.db.Query(ctx, listWhereabouts, hubDevice)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWhereaboutsRow{}
+	for rows.Next() {
+		var i ListWhereaboutsRow
+		if err := rows.Scan(
+			&i.DeviceID,
+			&i.Os,
+			&i.Online,
+			&i.LastSeenAt,
+			&i.PlaceID,
+			&i.Address,
+			&i.IsHome,
+			&i.Kind,
+			&i.IsOwn,
+			&i.HasHomeAddress,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -986,6 +1147,25 @@ func (q *Queries) StoreCard(ctx context.Context, arg StoreCardParams) error {
 	return err
 }
 
+const storeCarriedDevice = `-- name: StoreCarriedDevice :exec
+INSERT INTO device_presence (device_id, state, since, is_carried, is_chosen)
+VALUES ($1, 'unknown', $2, true, $3)
+ON CONFLICT (device_id) DO UPDATE
+SET is_carried = true,
+    is_chosen = excluded.is_chosen
+`
+
+type StoreCarriedDeviceParams struct {
+	DeviceID string
+	Now      time.Time
+	IsChosen bool
+}
+
+func (q *Queries) StoreCarriedDevice(ctx context.Context, arg StoreCarriedDeviceParams) error {
+	_, err := q.db.Exec(ctx, storeCarriedDevice, arg.DeviceID, arg.Now, arg.IsChosen)
+	return err
+}
+
 const storeChosenHome = `-- name: StoreChosenHome :exec
 INSERT INTO places (id, is_home, home_chosen)
 VALUES ($1, $2, $3)
@@ -1197,6 +1377,25 @@ type StorePlaceNameParams struct {
 
 func (q *Queries) StorePlaceName(ctx context.Context, arg StorePlaceNameParams) error {
 	_, err := q.db.Exec(ctx, storePlaceName, arg.ID, arg.Name)
+	return err
+}
+
+const storePresence = `-- name: StorePresence :exec
+INSERT INTO device_presence (device_id, state, since)
+VALUES ($1, $2, $3)
+ON CONFLICT (device_id) DO UPDATE
+SET state = excluded.state,
+    since = excluded.since
+`
+
+type StorePresenceParams struct {
+	DeviceID string
+	State    string
+	Since    time.Time
+}
+
+func (q *Queries) StorePresence(ctx context.Context, arg StorePresenceParams) error {
+	_, err := q.db.Exec(ctx, storePresence, arg.DeviceID, arg.State, arg.Since)
 	return err
 }
 

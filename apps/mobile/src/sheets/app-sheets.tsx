@@ -8,6 +8,7 @@ import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { PlaceSheet } from '@/features/devices/place-sheet';
+import { PresenceSheet } from '@/features/devices/presence-sheet';
 import { ArrivalsSheet } from '@/features/files/arrivals-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
 import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
@@ -76,6 +77,7 @@ export const sheets = {
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'place-sheet': PlaceSheet,
+  'presence-sheet': PresenceSheet,
   'project-name-sheet': ProjectNameSheet,
   'publish-sheet': PublishSheet,
   'queued-message-sheet': QueuedMessageSheet,

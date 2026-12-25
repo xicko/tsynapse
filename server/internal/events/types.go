@@ -8,6 +8,7 @@ const (
 	DeviceUpdated         Type = "device.updated"
 	DevicesSynced         Type = "devices.synced"
 	NodeUpdated           Type = "node.updated"
+	PresenceUpdated       Type = "presence.updated"
 	NotificationCreated   Type = "notification.created"
 	NotificationDeleted   Type = "notification.deleted"
 	NotificationDismissed Type = "notification.dismissed"

@@ -10,6 +10,7 @@ type EventPayloads = {
   'device.updated': { readonly deviceId: string };
   'devices.synced': undefined;
   'node.updated': { readonly nodeId: string };
+  'presence.updated': undefined;
   'notification.created': { readonly notificationId: string; readonly deviceId: string };
   'notification.deleted': { readonly notificationId: string };
   'notification.dismissed': { readonly deviceId: string };
@@ -57,6 +58,7 @@ const eventTypes: Record<HubEventType, true> = {
   'device.updated': true,
   'devices.synced': true,
   'node.updated': true,
+  'presence.updated': true,
   'notification.created': true,
   'notification.deleted': true,
   'notification.dismissed': true,

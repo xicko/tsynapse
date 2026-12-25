@@ -6305,6 +6305,36 @@
         ],
         "type": "object"
       },
+      "Presence": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceChosen": {
+            "description": "The owner said which phone it is. Otherwise the hub takes the one that last came or went",
+            "type": "boolean"
+          },
+          "deviceId": {
+            "description": "The phone that the owner carries. Missing until the hub knows it",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "Where the phone is that the owner carries. Unknown also for a caller who does not own it",
+            "enum": [
+              "home",
+              "away",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "additionalProperties": false,
         "properties": {
@@ -7663,6 +7693,20 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdatePresenceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "An empty string lets the hub find it out again",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId"
+        ],
         "type": "object"
       },
       "UpdateProblemKindInputBody": {
@@ -14918,6 +14962,69 @@
           }
         },
         "summary": "Name a place, or say whether it is home",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/presence": {
+      "get": {
+        "operationId": "get-presence",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Presence"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read whether the owner is at home",
+        "tags": [
+          "devices"
+        ]
+      },
+      "patch": {
+        "operationId": "update-presence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePresenceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say which phone the owner carries",
         "tags": [
           "devices"
         ]

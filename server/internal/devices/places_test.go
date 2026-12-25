@@ -13,6 +13,7 @@ import (
 	"tailscale.com/ipn/ipnstate"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -142,7 +143,7 @@ func TestDevicesOnOneNetworkAreAtOnePlace(t *testing.T) {
 	town.wantApart(laptopID, serverID)
 	town.wantApart(laptopID, tvID)
 	town.wantAddress(phoneID, "192.168.7.23")
-	town.wantEvents(synced(), synced())
+	town.wantEvents(synced(), synced(), published{kind: events.PresenceUpdated})
 
 	place := town.placeOf(laptopID)
 	town.look()

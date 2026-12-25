@@ -10,6 +10,7 @@ import { useNow } from '@/time/use-now';
 
 import { ownDevices } from './device-groups';
 import { useOutdatedSince } from './devices-queries';
+import { PresenceButton } from './presence-button';
 
 type DevicesHeaderProps = {
   readonly devices: readonly Device[];
@@ -23,7 +24,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
   const outdatedSince = useOutdatedSince();
   const now = useNow();
   return (
-    <PageColumn kind="list" flexDirection="row" items="center" justify="space-between" minH={32}>
+    <PageColumn kind="list" flexDirection="row" items="center" justify="space-between" minH={44}>
       <YStack flex={1} role="status" px="$1">
         <Text fontSize="$2" color="$textMuted">
           {`${online} online · ${own.length - online} offline`}
@@ -34,6 +35,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
           </Text>
         ) : null}
       </YStack>
+      <PresenceButton devices={devices} />
       {Platform.OS === 'web' ? (
         <Button
           look="ghost"
