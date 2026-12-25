@@ -120,4 +120,5 @@ type AgentSession struct {
 	RunningModel      string
 	RunningEffort     string
 	Archived          bool
+	Tasks             []byte
 }

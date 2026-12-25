@@ -37,7 +37,7 @@ func TestClaudeStepsSayWhatTheyAreAbout(t *testing.T) {
 		"a search on the web":     {"WebSearch", `{"query":"go diff"}`, actionSearch, "go diff"},
 		"a helper":                {"Agent", `{"prompt":"long","description":"Look for tests"}`, actionTask, "Look for tests"},
 		"a tool of a server":      {"mcp__db__ask", `{"limit":1,"query":"select 1"}`, actionOther, "select 1"},
-		"a tool without words":    {"TodoWrite", `{"todos":[]}`, actionOther, ""},
+		"a tool without words":    {"SomethingNew", `{"todos":[]}`, actionOther, ""},
 		"a blank command":         {"Bash", `{"command":"  "}`, actionRun, ""},
 		"input that is no object": {"Bash", `["ls"]`, actionRun, ""},
 	}

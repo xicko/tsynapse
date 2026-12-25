@@ -156,6 +156,9 @@ func (n *notedReport) room(used, size int64) {
 func (n *notedReport) runs(model, effort string) {
 	n.noted = append(n.noted, strings.TrimSpace("runs "+model+" "+effort))
 }
+func (n *notedReport) tasks(told nodelink.AgentTasks) {
+	n.noted = append(n.noted, fmt.Sprintf("tasks %v", told.Items))
+}
 func (n *notedReport) shortened()      { n.noted = append(n.noted, "shortened") }
 func (n *notedReport) holds(time.Time) { n.noted = append(n.noted, "holds") }
 func (n *notedReport) rests(time.Time) { n.noted = append(n.noted, "rests") }

@@ -108,6 +108,8 @@ func perform(actor actor, script string) {
 			}
 		case "settings", "spend", "stiff", compactPrompt:
 			steer(actor, verb, rest)
+		case "tasks":
+			listTasks(actor, json.RawMessage(rest))
 		case "switch", "helper":
 			replace(actor, verb, rest)
 		case "think", "write", "print", "clock", "abandon":

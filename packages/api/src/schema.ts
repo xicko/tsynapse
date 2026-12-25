@@ -2247,6 +2247,8 @@ export interface components {
       readonly runningModel?: string;
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
+      /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
+      readonly tasks?: components['schemas']['AgentTasks'];
       readonly title: string;
       /** @description The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again */
       readonly unanswered?: string;
@@ -2267,6 +2269,24 @@ export interface components {
       readonly provider: string;
       /** @description Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself */
       readonly worktreeFrom?: string;
+    };
+    readonly AgentTask: {
+      /** @enum {string} */
+      readonly state: 'pending' | 'working' | 'done';
+      readonly text: string;
+    };
+    readonly AgentTasks: {
+      /**
+       * Format: int64
+       * @description How many tasks are done
+       */
+      readonly done: number;
+      /** @description In the order of the agent. Only when one session is read */
+      readonly items?: readonly components['schemas']['AgentTask'][];
+      /** @description The task that the agent works on */
+      readonly now?: string;
+      /** Format: int64 */
+      readonly total: number;
     };
     readonly AgentWorktree: {
       /** @description The new branch in it */
@@ -4002,6 +4022,8 @@ export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
+export type AgentTask = components['schemas']['AgentTask'];
+export type AgentTasks = components['schemas']['AgentTasks'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];

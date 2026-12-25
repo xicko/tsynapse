@@ -48,7 +48,7 @@ type claudePatch struct {
 	Hunks   *[]hunk `json:"structuredPatch"`
 }
 
-func (c *claudeConversation) starts(block claudeBlock) {
+func (c *claudeConversation) starts(block claudeBlock, isHelper bool) {
 	if slices.Contains(claudeTalks, block.Name) {
 		c.tools[block.ID] = claudeStep{quiet: true}
 		return
@@ -59,7 +59,8 @@ func (c *claudeConversation) starts(block claudeBlock) {
 	}
 	fields := fieldsOf(block.Input)
 	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields)}
-	if slices.Contains(claudeEditors, block.Name) {
+	started.isTask = slices.Contains(claudeTaskTools, block.Name) && !(isHelper && block.Name == claudeTodos)
+	if started.isTask || slices.Contains(claudeEditors, block.Name) {
 		started.input = block.Input
 	}
 	c.tools[block.ID] = started
@@ -80,6 +81,9 @@ func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage) {
 		done.changes = c.run.claudeChanges(started.input, told, done.output)
 	}
 	c.run.report.result(started.step, done)
+	if started.isTask && !done.failed {
+		c.notesTasks(started, told, done.output)
+	}
 }
 
 func (r run) claudeChanges(input, told json.RawMessage, output string) []nodelink.AgentChange {

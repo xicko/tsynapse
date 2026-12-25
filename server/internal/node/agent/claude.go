@@ -275,7 +275,7 @@ func (c *claudeConversation) content(event claudeEvent) {
 			c.spoke = true
 			c.run.lands(c.drafts.take(message.ID), func() { c.report.message(block.Text) })
 		case block.Type == "tool_use":
-			c.starts(block)
+			c.starts(block, event.Parent != nil)
 		case block.Type == "tool_result":
 			c.ends(block, event.Told)
 		}

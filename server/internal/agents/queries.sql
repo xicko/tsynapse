@@ -93,6 +93,7 @@ SET state = $2,
     settings_event = $28,
     running_model = $29,
     running_effort = $30,
+    tasks = $31,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1

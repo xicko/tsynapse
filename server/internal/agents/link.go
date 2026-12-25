@@ -103,6 +103,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.countBackground(event)
 		c.takeRoom(event.Room)
 		c.takeRunning(event.Running)
+		if err := c.takeTasks(event.Tasks); err != nil {
+			return err
+		}
 		if told, isKnown := toldSettings(event.Settings); isKnown {
 			c.adjustThrough(event.Number, told)
 		}
@@ -123,7 +126,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		}
 		return nil
 	}
-	if !slices.Contains(eventKinds, event.Kind) {
+	if !slices.Contains(eventKinds, event.Kind) || event.IsTask {
 		return nil
 	}
 	if event.Kind == kindTool && current {

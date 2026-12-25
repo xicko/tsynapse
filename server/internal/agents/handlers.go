@@ -109,7 +109,9 @@ func (s *Service) answerWith(ctx context.Context, session store.AgentSession) (*
 	if err != nil {
 		return nil, err
 	}
-	return &core.Output[AgentSession]{Body: known.session(session)}, nil
+	shown := known.session(session)
+	shown.Tasks = tasksOf(session, true)
+	return &core.Output[AgentSession]{Body: shown}, nil
 }
 
 func (s *Service) deleteSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
@@ -369,6 +371,7 @@ func toSession(row store.AgentSession) AgentSession {
 		EndedAt:        row.EndedAt,
 		Planning:       row.Plan == planWanted,
 		Worktree:       toWorktree(row),
+		Tasks:          tasksOf(row, false),
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

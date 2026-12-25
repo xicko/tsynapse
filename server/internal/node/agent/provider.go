@@ -90,6 +90,7 @@ type reporter interface {
 	room(used, size int64)
 	shortened()
 	runs(model, effort string)
+	tasks(told nodelink.AgentTasks)
 }
 
 func (r run) choices() choices {

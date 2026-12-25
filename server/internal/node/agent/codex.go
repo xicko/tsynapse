@@ -435,6 +435,8 @@ func (c *codexConversation) notice(message codexMessage) {
 		c.spends(message.Params)
 	case message.Method == "thread/settings/updated" && own:
 		c.settled(message.Params)
+	case message.Method == "turn/plan/updated" && own:
+		c.lists(message.Params)
 	case message.Method == "model/rerouted" && own:
 		c.rerouted(message.Params)
 	case message.Method == "serverRequest/resolved":

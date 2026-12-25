@@ -32,6 +32,8 @@ type fakeClaude struct {
 	mutex sync.Mutex
 	used  int
 
+	listed int
+
 	partial bool
 	spoken  int
 	turning turning
@@ -285,6 +287,9 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 	result := map[string]any{"type": "tool_result", "tool_use_id": id, "content": tool + " finished"}
 	if allowed {
 		recordUse(tool)
+		if told := c.taskTold(tool, input); told != "" {
+			result["content"] = told
+		}
 	} else {
 		result["content"] = []any{map[string]any{"type": "text", "text": reason}}
 		result["is_error"] = true
@@ -299,7 +304,7 @@ func (c *fakeClaude) use(tool string, input json.RawMessage) {
 func (c *fakeClaude) permitted(asked claudeAsked) (bool, string) {
 	mode := c.dial().Mode
 	switch tool, input := asked.tool, asked.input; {
-	case mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
+	case slices.Contains(taskTools, tool), mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
 		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
 	case mode == "plan" && !c.hosted:

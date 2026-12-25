@@ -39,6 +39,7 @@ type step struct {
 	tool   string
 	action string
 	about  string
+	isTask bool
 }
 
 type stepResult struct {
@@ -101,5 +102,5 @@ func (s step) event(kind string) nodelink.AgentEvent {
 	if len(call) > nameLimit {
 		call = ""
 	}
-	return nodelink.AgentEvent{Kind: kind, Tool: cut(s.tool, nameLimit), Call: call, Action: s.action, About: s.about}
+	return nodelink.AgentEvent{Kind: kind, Tool: cut(s.tool, nameLimit), Call: call, Action: s.action, About: s.about, IsTask: s.isTask}
 }

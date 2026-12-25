@@ -1153,6 +1153,10 @@
             ],
             "type": "string"
           },
+          "tasks": {
+            "$ref": "#/components/schemas/AgentTasks",
+            "description": "The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn"
+          },
           "title": {
             "type": "string"
           },
@@ -1237,6 +1241,57 @@
           "nodeId",
           "provider",
           "directory"
+        ],
+        "type": "object"
+      },
+      "AgentTask": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "pending",
+              "working",
+              "done"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "state"
+        ],
+        "type": "object"
+      },
+      "AgentTasks": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "description": "How many tasks are done",
+            "format": "int64",
+            "type": "integer"
+          },
+          "items": {
+            "description": "In the order of the agent. Only when one session is read",
+            "items": {
+              "$ref": "#/components/schemas/AgentTask"
+            },
+            "type": "array"
+          },
+          "now": {
+            "description": "The task that the agent works on",
+            "type": "string"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
         ],
         "type": "object"
       },
