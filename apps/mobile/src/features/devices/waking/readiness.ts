@@ -1,0 +1,101 @@
+import type { Device, WakeCheck } from '@tsynapse/api';
+
+import { sentence } from '@/features/nodes/capabilities';
+
+export type Fix = {
+  readonly title: string;
+  readonly help: string;
+  readonly command?: string;
+};
+
+type System = 'mac' | 'windows' | 'linux' | 'other';
+
+function systemOf({ os }: Pick<Device, 'os'>): System {
+  const name = os.toLowerCase();
+  if (name.startsWith('mac') || name === 'darwin') return 'mac';
+  if (name.startsWith('win')) return 'windows';
+  return name === 'linux' ? 'linux' : 'other';
+}
+
+const cardOf = ({ card }: WakeCheck) => card ?? 'the network card';
+const plainName = /^[\w.:-]+$/;
+
+const inDeviceManager = (card: string) =>
+  `Open Device Manager > Network adapters and the properties of ${card}.`;
+
+const magicPacket: Partial<Record<System, (check: WakeCheck) => Fix>> = {
+  windows: (check) => ({
+    title: `${cardOf(check)} does not listen for the wake packet`,
+    help: `${inDeviceManager(cardOf(check))} Under Advanced, set "Wake on Magic Packet" to Enabled. On a computer with Modern Standby it is "Wake on magic packet when system is in the S0ix power state".`,
+  }),
+  linux: (check) => ({
+    title: `Wake on LAN is off for ${cardOf(check)}`,
+    help: 'This command turns it on until the next start. To keep it, set "wakeonlan: true" for the card in netplan, or "802-3-ethernet.wake-on-lan magic" for its connection in NetworkManager.',
+    ...(check.card && plainName.test(check.card)
+      ? { command: `sudo ethtool -s ${check.card} wol g` }
+      : {}),
+  }),
+};
+
+const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix | undefined>> = {
+  cable: (check, system) =>
+    system === 'mac'
+      ? {
+          title: 'It is on Wi-Fi',
+          help: 'A Mac can wake over Wi-Fi, but not with every access point. A cable is safer.',
+        }
+      : {
+          title: 'It has no network cable',
+          help: `It uses ${check.card ?? 'Wi-Fi'}. Connect it to the router with a cable, because waking over Wi-Fi rarely works.`,
+        },
+  'network-access': () => ({
+    title: 'Wake for network access is off',
+    help: 'Open System Settings > Energy, or System Settings > Battery > Options on a MacBook, and turn on "Wake for network access". Or run this command.',
+    command: 'sudo pmset -c womp 1',
+  }),
+  'magic-packet': (check, system) => magicPacket[system]?.(check),
+  'may-wake': (check) => ({
+    title: `${cardOf(check)} may not wake the computer`,
+    help: `${inDeviceManager(cardOf(check))} Under Power Management, turn on "Allow this device to wake the computer".`,
+  }),
+  'fast-startup': () => ({
+    title: 'Fast Startup is on',
+    help: 'After a normal shutdown the network card stays off then. Open Control Panel > Power Options > "Choose what the power buttons do" and turn off "Turn on fast startup". Sleep is not affected.',
+  }),
+  battery: () => ({
+    title: 'It wakes only with the power adapter',
+    help: 'Keep the adapter connected when you leave, or choose "Always" for "Wake for network access" in System Settings > Battery > Options.',
+  }),
+};
+
+function unknownFix({ name, state }: WakeCheck): Fix {
+  const title = sentence(name.replaceAll('-', ' ')).slice(0, -1);
+  return {
+    title,
+    help: state === 'missing' ? 'This is not set up for waking.' : 'Update the app to read more.',
+  };
+}
+
+export function fixOf(check: WakeCheck, device: Pick<Device, 'os'>): Fix {
+  return fixes[check.name]?.(check, systemOf(device)) ?? unknownFix(check);
+}
+
+const unreadNames: Readonly<Record<string, string>> = {
+  cable: 'how it is connected to the network',
+  'network-access': '"Wake for network access"',
+  'magic-packet': 'whether its network card listens for the wake packet',
+  'may-wake': 'whether its network card may wake it',
+  'fast-startup': 'Fast Startup',
+  battery: 'what holds on battery',
+};
+
+export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {
+  return checks
+    .filter(({ state }) => state === 'unknown')
+    .map(({ name }) => unreadNames[name] ?? name.replaceAll('-', ' '));
+}
+
+export function doubtAbout(device: Pick<Device, 'os' | 'wakeReadiness'>): string | undefined {
+  const missing = device.wakeReadiness?.checks.find(({ state }) => state === 'missing');
+  return missing && `It may not hear it: ${fixOf(missing, device).title}`;
+}

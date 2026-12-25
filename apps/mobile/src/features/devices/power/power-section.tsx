@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
+import { useNow } from '@/time/use-now';
 
 import { CopyRow } from '../copy-button';
 import { useDevices } from '../devices-queries';
@@ -78,7 +79,8 @@ export function PowerSection({ device, node }: PowerSectionProps) {
   const [helps, setHelps] = useState(false);
   const allowed = offersPower(device, node);
   const { data: devices = [] } = useDevices();
-  const helper = whoWakes(device, devices);
+  const now = useNow();
+  const helper = whoWakes(device, devices, now);
   const first = firstRowOf(device, { allowed, waking: waking.waking, helper });
   const rest = restRowOf(device, allowed);
   const wakes = first.does === 'wake';

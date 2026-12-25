@@ -55,3 +55,11 @@ export function obstacleTo(
   const lack = lackOf(node, capability);
   return lack ? { title: 'Not available now', help: sentence(lack.reason) } : notOffered;
 }
+
+export function offersOnceOn(
+  { connected, capabilities, withheldCapabilities }: Node,
+  capability: WithheldCapability['capability'],
+): boolean {
+  const isWithheld = withheldCapabilities.some((withheld) => withheld.capability === capability);
+  return !connected && !isWithheld && capabilities.includes(capability);
+}

@@ -3,6 +3,7 @@ import { Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
+import { useNow } from '@/time/use-now';
 
 import { Problem } from './problem';
 import { useDevices } from './devices-queries';
@@ -12,7 +13,8 @@ import { whoWakes, whyNobodyWakes } from './wake-help';
 export function WakeButton({ device }: { readonly device: Sleeper }) {
   const { wake, sending, waking, result, error } = useWake(device);
   const { data: devices = [] } = useDevices();
-  const before = [whoWakes(device, devices), result?.text].filter(Boolean).join('. ');
+  const now = useNow();
+  const before = [whoWakes(device, devices, now), result?.text].filter(Boolean).join('. ');
   return (
     <YStack>
       <Row

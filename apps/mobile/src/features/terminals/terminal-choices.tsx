@@ -2,6 +2,7 @@ import type { Terminal } from '@tsynapse/api';
 import { EmptyState, Section } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
 
+import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
@@ -19,6 +20,7 @@ type TerminalChoicesProps = {
   readonly titles: TerminalTitles;
   readonly activeId?: string | undefined;
   readonly openingOn?: string | undefined;
+  readonly here: boolean;
   readonly tmuxSessions: readonly SeenTmuxSession[];
   readonly openingTmux?: string | undefined;
   readonly onShow: (terminalId: string) => void;
@@ -33,6 +35,7 @@ export function TerminalChoices({
   titles,
   activeId,
   openingOn,
+  here,
   tmuxSessions,
   openingTmux,
   onShow,
@@ -42,6 +45,7 @@ export function TerminalChoices({
   onOpenTmux,
 }: TerminalChoicesProps) {
   const nameOfPlace = usePlaceName();
+  const sleepers = useSleepers();
   const shown = new Set(terminals.map(({ tmux }) => tmux?.sessionId));
   const notShown = tmuxSessions.filter(({ id }) => !shown.has(id));
   return (
@@ -75,11 +79,13 @@ export function TerminalChoices({
             />
           ) : (
             <Section label="Open a new one on">
-              {hostsOf(nodes).map((host) => (
+              {hostsOf(nodes, sleepers.mayWake).map((host) => (
                 <View key={host.node.id}>
                   <StartRow
                     host={host}
                     busy={openingOn === host.node.id}
+                    here={here}
+                    outlook={sleepers.outlookOf(host.node.id)}
                     onOpen={() => onOpen(host.node.id)}
                     onChooseFolder={() => onChooseFolder(host.node.id)}
                   />

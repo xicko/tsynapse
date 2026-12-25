@@ -38,6 +38,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
     <BottomSheet id={sheetId} title="Terminals">
       <SheetScroll>
         <TerminalChoices
+          here
           terminals={terminals}
           tmuxSessions={tmuxSessions}
           titles={payload?.titles ?? {}}

@@ -84,7 +84,8 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const refresh = useRefreshTerminals();
   const opening = open.isPending ? open.variables : undefined;
   const openingOn = opening && 'nodeId' in opening && !opening.tmux ? opening.nodeId : undefined;
-  const tmuxSessions = useTmuxSessions(useIsFocused());
+  const isFocused = useIsFocused();
+  const tmuxSessions = useTmuxSessions(isFocused);
   const { open: openTmux, openingId: openingTmux } = useOpenTmux();
 
   if (leaving !== undefined && leaving !== activeId) setLeaving(undefined);
@@ -200,6 +201,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               terminals={terminals}
               titles={titles}
               openingOn={openingOn}
+              here={isFocused}
               tmuxSessions={tmuxSessions}
               openingTmux={openingTmux}
               onShow={showTerminal}

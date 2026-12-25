@@ -19,7 +19,7 @@ const wakeLimit = 20_000;
 
 export type Sleeper = Pick<Device, 'id' | 'displayName' | 'lastWake' | 'wakeHelp'>;
 
-function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sleeper) {
+function quietWakeOptions(api: Api, queryClient: QueryClient, id: string) {
   return {
     mutationKey: deviceKeys.wake(id),
     mutationFn: async () => {
@@ -28,12 +28,21 @@ function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sl
         fetch: hubFetchWithin(wakeLimit),
       });
     },
-    onSuccess: () => {
-      showToast({ title: `Waking ${displayName}`, message: 'It can take up to 3 minutes.' });
-      return Promise.all([
+    onSuccess: () =>
+      Promise.all([
         queryClient.invalidateQueries({ queryKey: deviceKeys.detail(id) }),
         queryClient.invalidateQueries({ queryKey: deviceKeys.list }),
-      ]);
+      ]),
+  };
+}
+
+function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sleeper) {
+  const quiet = quietWakeOptions(api, queryClient, id);
+  return {
+    ...quiet,
+    onSuccess: () => {
+      showToast({ title: `Waking ${displayName}`, message: 'It can take up to 3 minutes.' });
+      return quiet.onSuccess();
     },
     onError: (failure: Error) => {
       showToast({
@@ -43,6 +52,13 @@ function wakeOptions(api: Api, queryClient: QueryClient, { id, displayName }: Sl
       });
     },
   };
+}
+
+export function useQuietWaker() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return (deviceId: string, onError: (failure: Error) => void) =>
+    runMutation(queryClient, { ...quietWakeOptions(api, queryClient, deviceId), onError });
 }
 
 export function useWaker() {

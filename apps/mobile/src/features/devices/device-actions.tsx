@@ -4,6 +4,7 @@ import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
 import { openShell } from '@/features/remote/open-shell';
+import { useNow } from '@/time/use-now';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
 import { useDevices } from './devices-queries';
@@ -29,8 +30,9 @@ function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);
   const restarting = isRestarting(device);
   const { data: devices = [] } = useDevices();
+  const now = useNow();
   const action = `${restarting ? 'Restarting' : waking ? 'Waking' : 'Wake'} ${device.displayName}`;
-  const helper = restarting || waking ? undefined : whoWakes(device, devices);
+  const helper = restarting || waking ? undefined : whoWakes(device, devices, now);
   const label = [action, helper].filter(Boolean).join('. ');
   return <IconButton label={label} icon={Power} busy={waking || restarting} onPress={wake} />;
 }

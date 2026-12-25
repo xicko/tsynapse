@@ -1,15 +1,20 @@
 import { FolderOpen } from '@tamagui/lucide-icons';
-import { Button, Card, PlatformIcon } from '@tsynapse/ui';
+import { Button, Card, PlatformIcon, SmoothHeight, Swap } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
+import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
+import { WakingNote } from '@/features/devices/waking/waking-note';
 import type { Obstacle } from '@/features/nodes/capabilities';
 
 import type { Host } from './hosts';
 
-type UnusableHostProps = Pick<Host, 'node'> & { readonly obstacle: Obstacle };
+type OffHostProps = Pick<Host, 'node'> & { readonly outlook: string | undefined };
+type UnusableHostProps = OffHostProps & { readonly obstacle: Obstacle };
+type SleepingHostProps = OffHostProps & { readonly waking: Waking };
 
-function UnusableHost({ node, obstacle }: UnusableHostProps) {
+function UnusableHost({ node, obstacle, outlook }: UnusableHostProps) {
   return (
     <Card p="$3">
       <XStack gap="$3" items="center">
@@ -24,8 +29,33 @@ function UnusableHost({ node, obstacle }: UnusableHostProps) {
         </YStack>
       </XStack>
       <PlainText fontSize="$2" color="$textMuted">
-        {obstacle.help}
+        {outlook ? `${obstacle.help} ${outlook}.` : obstacle.help}
       </PlainText>
+    </Card>
+  );
+}
+
+function SleepingHost({ node, outlook, waking }: SleepingHostProps) {
+  return (
+    <Card p="$3">
+      <XStack gap="$3" items="center">
+        <PlatformIcon platform={node.os} />
+        <YStack flex={1} minW={0}>
+          <Text fontWeight="600" numberOfLines={1}>
+            {node.displayName}
+          </Text>
+          <Text fontSize="$2" color="$textMuted">
+            {['Off', outlook].filter(Boolean).join('. ')}
+          </Text>
+        </YStack>
+      </XStack>
+      <WakeThenButton
+        waking={waking}
+        wake="Wake and open"
+        join="Open when it is on"
+        label={node.displayName}
+      />
+      <WakingNote waking={waking} />
     </Card>
   );
 }
@@ -33,13 +63,15 @@ function UnusableHost({ node, obstacle }: UnusableHostProps) {
 type StartRowProps = {
   readonly host: Host;
   readonly busy: boolean;
+  readonly here: boolean;
+  readonly outlook: string | undefined;
   readonly onOpen: () => void;
   readonly onChooseFolder: () => void;
 };
 
-export function StartRow({ host, busy, onOpen, onChooseFolder }: StartRowProps) {
-  const { node, obstacle } = host;
-  if (obstacle) return <UnusableHost node={node} obstacle={obstacle} />;
+type UsableHostProps = Omit<StartRowProps, 'here' | 'outlook'>;
+
+function UsableHost({ host: { node }, busy, onOpen, onChooseFolder }: UsableHostProps) {
   const name = node.displayName;
   return (
     <XStack gap="$2">
@@ -69,5 +101,32 @@ export function StartRow({ host, busy, onOpen, onChooseFolder }: StartRowProps) 
         onPress={onChooseFolder}
       />
     </XStack>
+  );
+}
+
+export function StartRow({ here, outlook, ...rest }: StartRowProps) {
+  const { node, obstacle, sleeps = false } = rest.host;
+  const waking = useWakeThen({
+    computers: [node.id],
+    isReady: () => obstacle === undefined,
+    about: node.id,
+    here,
+    then: 'Then the terminal opens by itself.',
+    go: rest.onOpen,
+  });
+  const shown = waking.waiting || sleeps ? 'asleep' : obstacle ? 'unusable' : 'usable';
+  return (
+    <SmoothHeight>
+      <Swap at={shown}>
+        {shown === 'asleep' ? (
+          <SleepingHost node={node} outlook={outlook} waking={waking} />
+        ) : obstacle ? (
+          <UnusableHost node={node} obstacle={obstacle} outlook={outlook} />
+        ) : (
+          <UsableHost {...rest} />
+        )}
+      </Swap>
+      {shown === 'asleep' ? null : <WakingNote waking={waking} />}
+    </SmoothHeight>
   );
 }

@@ -143,7 +143,15 @@ export function timeLeft(until: string, now: number): string | undefined {
       .filter(Boolean)
       .join(' ');
   }
+  return stopwatch(seconds);
+}
+
+function stopwatch(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${twoDigits(seconds % 60)}`;
+}
+
+export function timePassed(since: number, now: number): string {
+  return stopwatch(Math.max(0, Math.floor((now - since) / second)));
 }
 
 export function deviceTimeZone(): string {
