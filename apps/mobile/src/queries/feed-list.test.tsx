@@ -38,9 +38,10 @@ function pageOf({ query }: FakeRequest) {
 type FeedProps = {
   readonly itemsComeLate?: boolean;
   readonly rowsOf?: (items: readonly Note[]) => readonly Note[];
+  readonly isHeading?: (row: Note) => boolean;
 };
 
-function Feed({ itemsComeLate = false, rowsOf = (items) => items }: FeedProps) {
+function Feed({ itemsComeLate = false, rowsOf = (items) => items, isHeading }: FeedProps) {
   const { api } = useHub();
   const feed = useFeed<Note>({
     itemsComeLate,
@@ -57,6 +58,7 @@ function Feed({ itemsComeLate = false, rowsOf = (items) => items }: FeedProps) {
       countNew={(waiting, late) => (late > 0 ? `${waiting} new, ${late} older` : `${waiting} new`)}
       gap={2}
       rowsOf={rowsOf}
+      isHeading={isHeading}
       keyOf={({ id }) => id}
       renderRow={({ id }) => <Text testID="row">{id}</Text>}
     />
@@ -254,6 +256,20 @@ test('a failed refresh keeps the rows that are on the screen', async () => {
   announce('j');
   await settle();
   expect(shown()).toBe('ihg');
+});
+
+test('clips rows the same way with and without a heading, because Android loses rows when that changes', async () => {
+  stored = [];
+  renderWithHub(hub, <Feed isHeading={({ id }) => id === 'a'} />);
+  expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+  const drawn = () => screen.UNSAFE_getByType(FlatList).props;
+  expect(drawn()).toHaveProperty('removeClippedSubviews', false);
+  await hub.connect();
+  stored = ['a'];
+  announce('a');
+  await waitFor(() => expect(shown()).toBe('a'));
+  expect(drawn()).toHaveProperty('stickyHeaderIndices', [0]);
+  expect(drawn()).toHaveProperty('removeClippedSubviews', false);
 });
 
 test('says so when there is nothing', async () => {

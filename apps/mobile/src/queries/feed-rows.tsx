@@ -30,6 +30,7 @@ export function FeedRows<Row>({
       keyExtractor={({ key }) => key}
       renderItem={({ item }) => renderRow(item)}
       stickyHeaderIndices={[...headings]}
+      removeClippedSubviews={false}
       style={{ flex: 1 }}
       contentContainerStyle={{
         ...(column ? columnStyle(column) : {}),
