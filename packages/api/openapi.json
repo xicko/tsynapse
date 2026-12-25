@@ -5978,9 +5978,21 @@
             "description": "Its address on that network",
             "type": "string"
           },
+          "homeChosen": {
+            "description": "The owner said whether it is home, and that wins over what the hub finds",
+            "type": "boolean"
+          },
           "id": {
             "description": "Devices with the same id are on the same real network",
             "format": "uuid",
+            "type": "string"
+          },
+          "isHome": {
+            "description": "True at home. The hub finds that out by itself until the owner says it",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Given by the owner",
             "type": "string"
           },
           "seenAt": {
@@ -7404,6 +7416,26 @@
             "type": "string"
           },
           "timeZone": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePlaceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "home": {
+            "description": "Whether it is home. With automatic the hub finds that out by itself",
+            "enum": [
+              "automatic",
+              "yes",
+              "no"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "An empty string removes it",
             "maxLength": 64,
             "type": "string"
           }
@@ -14248,6 +14280,51 @@
         "summary": "Read a mirrored notification",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/places/{placeId}": {
+      "patch": {
+        "operationId": "update-place",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "placeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlaceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Name a place, or say whether it is home",
+        "tags": [
+          "devices"
         ]
       }
     },

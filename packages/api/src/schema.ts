@@ -1880,6 +1880,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/places/{placeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Name a place, or say whether it is home */
+    readonly patch: operations['update-place'];
+    readonly trace?: never;
+  };
   readonly '/problem-kinds/{kind}': {
     readonly parameters: {
       readonly query?: never;
@@ -4652,11 +4669,17 @@ export interface components {
     readonly Place: {
       /** @description Its address on that network */
       readonly address: string;
+      /** @description The owner said whether it is home, and that wins over what the hub finds */
+      readonly homeChosen?: boolean;
       /**
        * Format: uuid
        * @description Devices with the same id are on the same real network
        */
       readonly id: string;
+      /** @description True at home. The hub finds that out by itself until the owner says it */
+      readonly isHome?: boolean;
+      /** @description Given by the owner */
+      readonly name?: string;
       /**
        * Format: date-time
        * @description When it was last there
@@ -5178,6 +5201,15 @@ export interface components {
       readonly schedule?: string;
       readonly timeZone?: string;
     };
+    readonly UpdatePlaceInputBody: {
+      /**
+       * @description Whether it is home. With automatic the hub finds that out by itself
+       * @enum {string}
+       */
+      readonly home?: 'automatic' | 'yes' | 'no';
+      /** @description An empty string removes it */
+      readonly name?: string;
+    };
     readonly UpdateProblemKindInputBody: {
       readonly muted: boolean;
     };
@@ -5579,6 +5611,7 @@ export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody
 export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
+export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type Upload = components['schemas']['Upload'];
@@ -9820,6 +9853,39 @@ export interface operations {
       readonly cookie?: never;
     };
     readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-place': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly placeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdatePlaceInputBody'];
+      };
+    };
     readonly responses: {
       /** @description No Content */
       readonly 204: {

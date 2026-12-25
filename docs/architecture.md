@@ -310,6 +310,14 @@ Two devices are at the same place when they are on the same real network, like t
 - **A new public address changes nothing.** Providers change it often. A device that keeps its private address keeps its place, and the others that are there follow. Two groups that claim the same place for 5 minutes, both online, are two places with the same numbers, and the larger one keeps the id.
 - **A device that is off keeps its last place**, for 90 days. Its endpoints can be older than what the hub saw itself, so they never replace that. A device that is on and at no known place has none, like a phone on mobile data or a server in a data centre.
 
+**Home is one of these places.** The hub finds out which one, and `place` of each device there has `isHome`. Nobody has to say it.
+
+- **Home is where the hub and a phone are together.** A hub runs on a computer that always stays on, at home or in a data centre, and a phone is never in a data centre. This is found again within a minute when the router changes.
+- **For a hub elsewhere** it is the place with a phone and the most computers, on a tie the older one. It stays home while the owner is away, until all devices were gone from it for 90 days.
+- **What the owner says wins.** `PATCH /places/{placeId}` gives a place a name and says whether it is home: `yes`, `no`, or `automatic` to give that back to the hub. More than one place can be home, for a guest Wi-Fi or a second router. While a place that the owner chose is in use, the hub looks for no other.
+- **A place that all devices left is recognised** when a device comes back to the address that it had there. The hub remembers these addresses only for home and for places with a name or a choice of the owner. Any other place gets a new id.
+- **Devices of another login** say nothing about where the home of the hub is.
+
 **What it cannot tell apart:** two homes of the same owner behind one shared public address, with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place after 5 minutes, because its public address is then the one of the VPN. A device that is itself the router has an address that ends in `.1` and is not found without a node.
 
 ## Batteries

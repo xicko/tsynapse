@@ -110,6 +110,28 @@ func (q *Queries) ForgetCards(ctx context.Context, arg ForgetCardsParams) error 
 	return err
 }
 
+const forgetKeptPlaces = `-- name: ForgetKeptPlaces :exec
+DELETE FROM places
+WHERE empty_since < $1::timestamptz
+    OR (NOT is_home AND NOT home_chosen AND name IS NULL)
+`
+
+func (q *Queries) ForgetKeptPlaces(ctx context.Context, forgottenAt time.Time) error {
+	_, err := q.db.Exec(ctx, forgetKeptPlaces, forgottenAt)
+	return err
+}
+
+const forgetPlaceAddresses = `-- name: ForgetPlaceAddresses :exec
+DELETE FROM place_addresses
+USING devices
+WHERE devices.id = place_addresses.device_id AND devices.removed_at IS NOT NULL
+`
+
+func (q *Queries) ForgetPlaceAddresses(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetPlaceAddresses)
+	return err
+}
+
 const forgetPlaces = `-- name: ForgetPlaces :exec
 DELETE FROM device_places
 USING devices
@@ -175,7 +197,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     device_places.place_id,
     device_places.address AS place_address,
-    device_places.seen_at AS place_seen_at
+    device_places.seen_at AS place_seen_at,
+    places.name AS place_name,
+    coalesce(places.is_home, false)::boolean AS place_is_home,
+    coalesce(places.home_chosen, false)::boolean AS place_home_chosen
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -183,6 +208,7 @@ LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
 LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
 WHERE devices.id = $1 AND devices.removed_at IS NULL
 `
 
@@ -213,6 +239,9 @@ type GetDeviceRow struct {
 	PlaceID            *uuid.UUID
 	PlaceAddress       *netip.Addr
 	PlaceSeenAt        *time.Time
+	PlaceName          *string
+	PlaceIsHome        bool
+	PlaceHomeChosen    bool
 }
 
 func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error) {
@@ -261,6 +290,9 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.PlaceID,
 		&i.PlaceAddress,
 		&i.PlaceSeenAt,
+		&i.PlaceName,
+		&i.PlaceIsHome,
+		&i.PlaceHomeChosen,
 	)
 	return i, err
 }
@@ -274,6 +306,51 @@ func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const leaveFoundHome = `-- name: LeaveFoundHome :exec
+UPDATE places SET is_home = false WHERE is_home AND NOT home_chosen
+`
+
+func (q *Queries) LeaveFoundHome(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, leaveFoundHome)
+	return err
+}
+
+const listAtPlaces = `-- name: ListAtPlaces :many
+SELECT device_places.place_id, devices.id AS device_id, devices.os
+FROM device_places
+JOIN devices ON devices.id = device_places.device_id
+LEFT JOIN devices AS hub ON hub.id = $1
+WHERE devices.removed_at IS NULL
+    AND (devices.owner_login = '' OR coalesce(hub.owner_login, '') IN ('', devices.owner_login))
+ORDER BY device_places.place_id, devices.id
+`
+
+type ListAtPlacesRow struct {
+	PlaceID  uuid.UUID
+	DeviceID string
+	Os       string
+}
+
+func (q *Queries) ListAtPlaces(ctx context.Context, hubDevice string) ([]ListAtPlacesRow, error) {
+	rows, err := q.db.Query(ctx, listAtPlaces, hubDevice)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAtPlacesRow{}
+	for rows.Next() {
+		var i ListAtPlacesRow
+		if err := rows.Scan(&i.PlaceID, &i.DeviceID, &i.Os); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBeside = `-- name: ListBeside :many
@@ -366,7 +443,10 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     device_places.place_id,
     device_places.address AS place_address,
-    device_places.seen_at AS place_seen_at
+    device_places.seen_at AS place_seen_at,
+    places.name AS place_name,
+    coalesce(places.is_home, false)::boolean AS place_is_home,
+    coalesce(places.home_chosen, false)::boolean AS place_home_chosen
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -374,6 +454,7 @@ LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
 LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id
 `
@@ -405,6 +486,9 @@ type ListDevicesRow struct {
 	PlaceID            *uuid.UUID
 	PlaceAddress       *netip.Addr
 	PlaceSeenAt        *time.Time
+	PlaceName          *string
+	PlaceIsHome        bool
+	PlaceHomeChosen    bool
 }
 
 func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
@@ -459,6 +543,39 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.PlaceID,
 			&i.PlaceAddress,
 			&i.PlaceSeenAt,
+			&i.PlaceName,
+			&i.PlaceIsHome,
+			&i.PlaceHomeChosen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKeptPlaces = `-- name: ListKeptPlaces :many
+SELECT id, name, is_home, home_chosen, empty_since FROM places ORDER BY id
+`
+
+func (q *Queries) ListKeptPlaces(ctx context.Context) ([]Place, error) {
+	rows, err := q.db.Query(ctx, listKeptPlaces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Place{}
+	for rows.Next() {
+		var i Place
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.IsHome,
+			&i.HomeChosen,
+			&i.EmptySince,
 		); err != nil {
 			return nil, err
 		}
@@ -532,6 +649,30 @@ func (q *Queries) ListOpenWakes(ctx context.Context) ([]DeviceWake, error) {
 			&i.CameOnline,
 			&i.Sure,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPlaceAddresses = `-- name: ListPlaceAddresses :many
+SELECT place_id, device_id, address FROM place_addresses ORDER BY place_id, device_id
+`
+
+func (q *Queries) ListPlaceAddresses(ctx context.Context) ([]PlaceAddress, error) {
+	rows, err := q.db.Query(ctx, listPlaceAddresses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlaceAddress{}
+	for rows.Next() {
+		var i PlaceAddress
+		if err := rows.Scan(&i.PlaceID, &i.DeviceID, &i.Address); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -661,6 +802,17 @@ func (q *Queries) MarkDevicesSynced(ctx context.Context, syncedAt time.Time) err
 	return err
 }
 
+const markEmptyPlaces = `-- name: MarkEmptyPlaces :exec
+UPDATE places
+SET empty_since = CASE WHEN places.empty_since IS NULL THEN $1::timestamptz END
+WHERE (places.empty_since IS NULL) <> EXISTS (SELECT 1 FROM device_places WHERE device_places.place_id = places.id)
+`
+
+func (q *Queries) MarkEmptyPlaces(ctx context.Context, now time.Time) error {
+	_, err := q.db.Exec(ctx, markEmptyPlaces, now)
+	return err
+}
+
 const markWakeSure = `-- name: MarkWakeSure :exec
 UPDATE device_wakes SET sure = true
 WHERE device_id = $1 AND attempted_at = $2
@@ -687,6 +839,21 @@ type ReleaseWakeParams struct {
 
 func (q *Queries) ReleaseWake(ctx context.Context, arg ReleaseWakeParams) error {
 	_, err := q.db.Exec(ctx, releaseWake, arg.DeviceID, arg.AttemptedAt)
+	return err
+}
+
+const rememberPlaceAddresses = `-- name: RememberPlaceAddresses :exec
+INSERT INTO place_addresses (place_id, device_id, address)
+SELECT device_places.place_id, device_places.device_id, device_places.address
+FROM device_places
+JOIN places ON places.id = device_places.place_id
+ON CONFLICT (place_id, device_id) DO UPDATE
+SET address = excluded.address
+WHERE place_addresses.address <> excluded.address
+`
+
+func (q *Queries) RememberPlaceAddresses(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, rememberPlaceAddresses)
 	return err
 }
 
@@ -816,6 +983,25 @@ func (q *Queries) StoreCard(ctx context.Context, arg StoreCardParams) error {
 		arg.RouterMacAddress,
 		arg.LastSeenAt,
 	)
+	return err
+}
+
+const storeChosenHome = `-- name: StoreChosenHome :exec
+INSERT INTO places (id, is_home, home_chosen)
+VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE
+SET is_home = excluded.is_home,
+    home_chosen = excluded.home_chosen
+`
+
+type StoreChosenHomeParams struct {
+	ID         uuid.UUID
+	IsHome     bool
+	HomeChosen bool
+}
+
+func (q *Queries) StoreChosenHome(ctx context.Context, arg StoreChosenHomeParams) error {
+	_, err := q.db.Exec(ctx, storeChosenHome, arg.ID, arg.IsHome, arg.HomeChosen)
 	return err
 }
 
@@ -955,6 +1141,22 @@ func (q *Queries) StoreFacts(ctx context.Context, arg StoreFactsParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const storeFoundHome = `-- name: StoreFoundHome :execrows
+INSERT INTO places (id, is_home)
+VALUES ($1, true)
+ON CONFLICT (id) DO UPDATE
+SET is_home = true
+WHERE NOT places.home_chosen
+`
+
+func (q *Queries) StoreFoundHome(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, storeFoundHome, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const storePlace = `-- name: StorePlace :exec
 INSERT INTO device_places (device_id, place_id, address, seen_at)
 VALUES ($1, $2, $3, $4)
@@ -978,6 +1180,23 @@ func (q *Queries) StorePlace(ctx context.Context, arg StorePlaceParams) error {
 		arg.Address,
 		arg.SeenAt,
 	)
+	return err
+}
+
+const storePlaceName = `-- name: StorePlaceName :exec
+INSERT INTO places (id, name)
+VALUES ($1, $2)
+ON CONFLICT (id) DO UPDATE
+SET name = excluded.name
+`
+
+type StorePlaceNameParams struct {
+	ID   uuid.UUID
+	Name *string
+}
+
+func (q *Queries) StorePlaceName(ctx context.Context, arg StorePlaceNameParams) error {
+	_, err := q.db.Exec(ctx, storePlaceName, arg.ID, arg.Name)
 	return err
 }
 

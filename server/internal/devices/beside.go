@@ -15,6 +15,8 @@ type spot struct {
 	stored   bool
 	placeID  uuid.UUID
 	address  netip.Addr
+
+	recognised []uuid.UUID
 }
 
 func (s spot) claims() bool {

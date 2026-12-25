@@ -24,7 +24,10 @@ SELECT sqlc.embed(devices),
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     device_places.place_id,
     device_places.address AS place_address,
-    device_places.seen_at AS place_seen_at
+    device_places.seen_at AS place_seen_at,
+    places.name AS place_name,
+    coalesce(places.is_home, false)::boolean AS place_is_home,
+    coalesce(places.home_chosen, false)::boolean AS place_home_chosen
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -32,6 +35,7 @@ LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
 LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
 
@@ -64,7 +68,10 @@ SELECT sqlc.embed(devices),
     coalesce(device_facts.receives_files, false)::boolean AS receives_files,
     device_places.place_id,
     device_places.address AS place_address,
-    device_places.seen_at AS place_seen_at
+    device_places.seen_at AS place_seen_at,
+    places.name AS place_name,
+    coalesce(places.is_home, false)::boolean AS place_is_home,
+    coalesce(places.home_chosen, false)::boolean AS place_home_chosen
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 LEFT JOIN device_batteries ON device_batteries.device_id = devices.id
@@ -72,6 +79,7 @@ LEFT JOIN device_wakes ON device_wakes.device_id = devices.id
 LEFT JOIN device_adb_ports ON device_adb_ports.device_id = devices.id
 LEFT JOIN device_facts ON device_facts.device_id = devices.id
 LEFT JOIN device_places ON device_places.device_id = devices.id
+LEFT JOIN places ON places.id = device_places.place_id
 WHERE devices.id = @id AND devices.removed_at IS NULL;
 
 -- name: ListSyncedDevices :many
@@ -274,3 +282,65 @@ WHERE devices.id = device_places.device_id
         OR devices.removed_at IS NOT NULL
         OR (NOT devices.online AND device_places.seen_at < @forgotten_at)
     );
+
+-- name: ListKeptPlaces :many
+SELECT * FROM places ORDER BY id;
+
+-- name: ListAtPlaces :many
+SELECT device_places.place_id, devices.id AS device_id, devices.os
+FROM device_places
+JOIN devices ON devices.id = device_places.device_id
+LEFT JOIN devices AS hub ON hub.id = @hub_device
+WHERE devices.removed_at IS NULL
+    AND (devices.owner_login = '' OR coalesce(hub.owner_login, '') IN ('', devices.owner_login))
+ORDER BY device_places.place_id, devices.id;
+
+-- name: ListPlaceAddresses :many
+SELECT * FROM place_addresses ORDER BY place_id, device_id;
+
+-- name: RememberPlaceAddresses :exec
+INSERT INTO place_addresses (place_id, device_id, address)
+SELECT device_places.place_id, device_places.device_id, device_places.address
+FROM device_places
+JOIN places ON places.id = device_places.place_id
+ON CONFLICT (place_id, device_id) DO UPDATE
+SET address = excluded.address
+WHERE place_addresses.address <> excluded.address;
+
+-- name: ForgetPlaceAddresses :exec
+DELETE FROM place_addresses
+USING devices
+WHERE devices.id = place_addresses.device_id AND devices.removed_at IS NOT NULL;
+
+-- name: MarkEmptyPlaces :exec
+UPDATE places
+SET empty_since = CASE WHEN places.empty_since IS NULL THEN @now::timestamptz END
+WHERE (places.empty_since IS NULL) <> EXISTS (SELECT 1 FROM device_places WHERE device_places.place_id = places.id);
+
+-- name: ForgetKeptPlaces :exec
+DELETE FROM places
+WHERE empty_since < @forgotten_at::timestamptz
+    OR (NOT is_home AND NOT home_chosen AND name IS NULL);
+
+-- name: LeaveFoundHome :exec
+UPDATE places SET is_home = false WHERE is_home AND NOT home_chosen;
+
+-- name: StoreFoundHome :execrows
+INSERT INTO places (id, is_home)
+VALUES (@id, true)
+ON CONFLICT (id) DO UPDATE
+SET is_home = true
+WHERE NOT places.home_chosen;
+
+-- name: StorePlaceName :exec
+INSERT INTO places (id, name)
+VALUES (@id, @name)
+ON CONFLICT (id) DO UPDATE
+SET name = excluded.name;
+
+-- name: StoreChosenHome :exec
+INSERT INTO places (id, is_home, home_chosen)
+VALUES (@id, @is_home, @home_chosen)
+ON CONFLICT (id) DO UPDATE
+SET is_home = excluded.is_home,
+    home_chosen = excluded.home_chosen;

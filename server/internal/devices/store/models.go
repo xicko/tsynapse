@@ -64,3 +64,17 @@ type DeviceWakeReadiness struct {
 	Checks   []byte
 	ReadAt   time.Time
 }
+
+type Place struct {
+	ID         uuid.UUID
+	Name       *string
+	IsHome     bool
+	HomeChosen bool
+	EmptySince *time.Time
+}
+
+type PlaceAddress struct {
+	PlaceID  uuid.UUID
+	DeviceID string
+	Address  netip.Addr
+}

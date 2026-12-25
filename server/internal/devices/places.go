@@ -26,6 +26,10 @@ type Place struct {
 	ID      string    `json:"id" format:"uuid" doc:"Devices with the same id are on the same real network"`
 	Address string    `json:"address" doc:"Its address on that network"`
 	SeenAt  time.Time `json:"seenAt" doc:"When it was last there"`
+
+	Name       string `json:"name,omitempty" doc:"Given by the owner"`
+	IsHome     bool   `json:"isHome" required:"false" doc:"True at home. The hub finds that out by itself until the owner says it"`
+	HomeChosen bool   `json:"homeChosen,omitempty" doc:"The owner said whether it is home, and that wins over what the hub finds"`
 }
 
 type toldEndpoints struct {
@@ -50,16 +54,31 @@ func (s *Service) locate(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("list the network cards: %w", err)
 	}
+	remembered, err := s.queries.ListPlaceAddresses(ctx)
+	if err != nil {
+		return fmt.Errorf("read which addresses devices had at a place: %w", err)
+	}
 	now := s.dependencies.Now()
 	if err := s.askWhere(ctx, rows, now); err != nil {
 		return err
 	}
-	spots := s.places.spots(rows, cards, now)
+	spots := s.places.spots(rows, cards, remembered, now)
 	settled, err := s.places.settle(spots, now)
 	if err != nil {
 		return fmt.Errorf("name a place: %w", err)
 	}
-	return s.keepPlaces(ctx, rows, spots, settled, now)
+	moved, err := s.keepPlaces(ctx, rows, spots, settled, now)
+	if err != nil {
+		return err
+	}
+	isNewHome, err := s.keepHome(ctx, now)
+	switch {
+	case isNewHome || len(moved) > 1:
+		s.dependencies.Events.Publish(events.DevicesSynced, nil)
+	case len(moved) == 1:
+		s.publishUpdate(moved[0])
+	}
+	return err
 }
 
 func (s *Service) askWhere(ctx context.Context, rows []store.ListDevicesRow, now time.Time) error {
@@ -82,7 +101,7 @@ func (s *Service) askWhere(ctx context.Context, rows []store.ListDevicesRow, now
 	return nil
 }
 
-func (p *places) spots(rows []store.ListDevicesRow, cards []store.DeviceCard, now time.Time) []spot {
+func (p *places) spots(rows []store.ListDevicesRow, cards []store.DeviceCard, remembered []store.PlaceAddress, now time.Time) []spot {
 	cardsOf := byDevice(cards)
 	var spots []spot
 	for _, row := range rows {
@@ -102,6 +121,9 @@ func (p *places) spots(rows []store.ListDevicesRow, cards []store.DeviceCard, no
 		}
 		if isLastPlaceKnown(row) && !found.claims() {
 			continue
+		}
+		if device.Online && !found.claims() {
+			found.recognised = recognisedBy(found, remembered)
 		}
 		spots = append(spots, found)
 	}
@@ -181,6 +203,9 @@ func claimsOf(spots []spot, group []int) []uuid.UUID {
 		if spots[member].claims() {
 			votes[spots[member].placeID]++
 		}
+		for _, placeID := range spots[member].recognised {
+			votes[placeID]++
+		}
 	}
 	return slices.SortedFunc(maps.Keys(votes), func(first, second uuid.UUID) int {
 		return cmp.Or(cmp.Compare(votes[second], votes[first]), slices.Compare(first[:], second[:]))
@@ -200,15 +225,15 @@ func addressAmong(spots []spot, group []int, member int) (netip.Addr, bool) {
 	return homes[max(shared, 0)].address, true
 }
 
-func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) error {
-	var changed, left []string
+func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, spots []spot, settled map[string]settledPlace, now time.Time) (moved []string, err error) {
+	var left []string
 	for _, found := range spots {
 		if _, isSettled := settled[found.deviceID]; !isSettled && found.stored && found.online {
 			left = append(left, found.deviceID)
 		}
 	}
 	if err := s.queries.ForgetPlaces(ctx, store.ForgetPlacesParams{Ids: left, ForgottenAt: now.Add(-placeMemory)}); err != nil {
-		return fmt.Errorf("forget where devices were: %w", err)
+		return nil, fmt.Errorf("forget where devices were: %w", err)
 	}
 	for _, row := range rows {
 		place, isSettled := settled[row.Device.ID]
@@ -222,18 +247,11 @@ func (s *Service) keepPlaces(ctx context.Context, rows []store.ListDevicesRow, s
 		}
 		stored := store.StorePlaceParams{DeviceID: row.Device.ID, PlaceID: place.id, Address: place.address, SeenAt: seenAt}
 		if err := s.queries.StorePlace(ctx, stored); err != nil {
-			return fmt.Errorf("store where a device is: %w", err)
+			return nil, fmt.Errorf("store where a device is: %w", err)
 		}
-		changed = append(changed, row.Device.ID)
+		moved = append(moved, row.Device.ID)
 	}
-	switch changed = append(changed, left...); len(changed) {
-	case 0:
-	case 1:
-		s.publishUpdate(changed[0])
-	default:
-		s.dependencies.Events.Publish(events.DevicesSynced, nil)
-	}
-	return nil
+	return append(moved, left...), nil
 }
 
 func lastThere(row store.ListDevicesRow, now time.Time) time.Time {
@@ -281,7 +299,16 @@ func toPlace(row store.GetDeviceRow) *Place {
 	if row.PlaceID == nil || row.PlaceAddress == nil || row.PlaceSeenAt == nil {
 		return nil
 	}
-	place := &Place{ID: row.PlaceID.String(), Address: row.PlaceAddress.String(), SeenAt: *row.PlaceSeenAt}
+	place := &Place{
+		ID:         row.PlaceID.String(),
+		Address:    row.PlaceAddress.String(),
+		SeenAt:     *row.PlaceSeenAt,
+		IsHome:     row.PlaceIsHome,
+		HomeChosen: row.PlaceHomeChosen,
+	}
+	if row.PlaceName != nil {
+		place.Name = *row.PlaceName
+	}
 	if row.Device.Online && row.Device.LastSeenAt != nil {
 		place.SeenAt = *row.Device.LastSeenAt
 	}
