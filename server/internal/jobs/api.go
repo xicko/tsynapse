@@ -16,30 +16,37 @@ type JobParameters struct {
 	Message string `json:"message,omitempty" maxLength:"500" doc:"For reminder and day_count"`
 	Since   string `json:"since,omitempty" format:"date" doc:"For day_count, the day to count from"`
 	URL     string `json:"url,omitempty" format:"uri" maxLength:"2000" doc:"For health_check"`
+
+	Agent *AgentPrompt `json:"agent,omitempty" doc:"For agent_prompt"`
 }
 
 type JobRun struct {
 	ID            string     `json:"id" format:"uuid"`
 	Trigger       string     `json:"trigger" enum:"schedule,manual"`
-	Status        string     `json:"status" enum:"running,succeeded,failed"`
-	Message       string     `json:"message,omitempty"`
+	Status        string     `json:"status" enum:"running,succeeded,failed,skipped" doc:"skipped only for agent_prompt: the prompt did not go out"`
+	Message       string     `json:"message,omitempty" doc:"The result, or what a prompt that did not go out yet waits for"`
 	StartedAt     time.Time  `json:"startedAt"`
 	FinishedAt    *time.Time `json:"finishedAt,omitempty"`
 	Count         int32      `json:"count,omitempty" doc:"Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run"`
 	LastStartedAt *time.Time `json:"lastStartedAt,omitempty" doc:"When the last of these runs started. Absent for a single run"`
+	SessionID     string     `json:"sessionId,omitempty" format:"uuid" doc:"The session of an agent that got the prompt. Absent for several runs in one entry"`
 }
 
 type Job struct {
 	ID         string        `json:"id" format:"uuid"`
 	Name       string        `json:"name"`
-	Kind       string        `json:"kind" enum:"reminder,day_count,health_check"`
-	Schedule   string        `json:"schedule"`
+	Kind       string        `json:"kind" enum:"reminder,day_count,health_check,agent_prompt"`
+	Schedule   string        `json:"schedule" doc:"Empty for a prompt that goes out one time, at runAt"`
 	TimeZone   string        `json:"timeZone"`
+	RunAt      *time.Time    `json:"runAt,omitempty" doc:"When a prompt goes out that is sent one time"`
+	Limits     *JobLimits    `json:"limits,omitempty"`
 	Parameters JobParameters `json:"parameters"`
 	Enabled    bool          `json:"enabled"`
 	NextRunAt  *time.Time    `json:"nextRunAt,omitempty"`
 	LastRun    *JobRun       `json:"lastRun,omitempty"`
 	Healthy    *bool         `json:"healthy,omitempty" doc:"What a health check found last. Absent before the first check and for other kinds"`
+	RunsMade   int32         `json:"runsMade,omitempty" doc:"How often an agent got the prompt since the schedule was turned on"`
+	Over       string        `json:"over,omitempty" enum:"done,ended,runs,failures,gone" doc:"Why no more prompts go out: the only one had its time, the end time or the number of runs is reached, 3 runs in a row failed, or the session was deleted"`
 	CreatedAt  time.Time     `json:"createdAt"`
 	UpdatedAt  time.Time     `json:"updatedAt"`
 }
@@ -50,9 +57,11 @@ type PathInput struct {
 
 type CreateJobInput struct {
 	Body struct {
-		Name       string        `json:"name" minLength:"1" maxLength:"100"`
-		Kind       string        `json:"kind" enum:"reminder,day_count,health_check"`
-		Schedule   string        `json:"schedule" minLength:"9" maxLength:"100" doc:"A five-field cron expression"`
+		Name       string        `json:"name,omitempty" maxLength:"100" doc:"Only agent_prompt works without one. It is then named after the session or the folder"`
+		Kind       string        `json:"kind" enum:"reminder,day_count,health_check,agent_prompt"`
+		Schedule   string        `json:"schedule,omitempty" minLength:"9" maxLength:"100" doc:"A five-field cron expression. Needed unless runAt is given"`
+		RunAt      *time.Time    `json:"runAt,omitempty" doc:"Send the prompt one time, instead of a schedule. Only for agent_prompt"`
+		Limits     *JobLimits    `json:"limits,omitempty" doc:"Only for agent_prompt with a schedule"`
 		TimeZone   string        `json:"timeZone,omitempty" maxLength:"64" default:"UTC" doc:"An IANA time zone"`
 		Parameters JobParameters `json:"parameters"`
 		Enabled    *bool         `json:"enabled,omitempty" default:"true"`
@@ -63,7 +72,9 @@ type UpdateJobInput struct {
 	PathInput
 	Body struct {
 		Name       *string        `json:"name,omitempty" minLength:"1" maxLength:"100"`
-		Schedule   *string        `json:"schedule,omitempty" minLength:"9" maxLength:"100"`
+		Schedule   *string        `json:"schedule,omitempty" minLength:"9" maxLength:"100" doc:"Takes the place of runAt"`
+		RunAt      *time.Time     `json:"runAt,omitempty" doc:"Takes the place of the schedule"`
+		Limits     *JobLimits     `json:"limits,omitempty" doc:"Takes the place of all limits, so an empty one removes them"`
 		TimeZone   *string        `json:"timeZone,omitempty" maxLength:"64"`
 		Parameters *JobParameters `json:"parameters,omitempty"`
 		Enabled    *bool          `json:"enabled,omitempty"`

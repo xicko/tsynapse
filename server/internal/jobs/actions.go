@@ -15,6 +15,7 @@ var usefulFor = map[string]time.Duration{
 	kindReminder:    12 * time.Hour,
 	kindDayCount:    12 * time.Hour,
 	kindHealthCheck: 24 * time.Hour,
+	kindAgentPrompt: 24 * time.Hour,
 }
 
 const unsentMessage = "the push message could not be sent"

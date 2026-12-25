@@ -35,6 +35,7 @@ type Service struct {
 	changed      chan struct{}
 	requests     chan startRequest
 	stopped      chan struct{}
+	prompted     chan struct{}
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -48,6 +49,7 @@ func New(dependencies core.Dependencies) *Service {
 		changed:      make(chan struct{}, 1),
 		requests:     make(chan startRequest),
 		stopped:      make(chan struct{}),
+		prompted:     make(chan struct{}, 1),
 	}
 }
 
@@ -63,6 +65,7 @@ func (s *Service) Run(ctx context.Context) error {
 	if err := s.failInterruptedRuns(ctx); err != nil {
 		return err
 	}
+	running.Go(func() { s.runPrompts(ctx) })
 	var scheduled timetable
 	handled := s.dependencies.Now()
 	for {
@@ -133,6 +136,7 @@ func (s *Service) announceChange(jobID uuid.UUID) {
 	case s.changed <- struct{}{}:
 	default:
 	}
+	s.expectPrompts()
 	s.publish(jobID)
 }
 

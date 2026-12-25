@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -160,6 +161,7 @@ type harness struct {
 	events       *recorder
 	push         *pushes
 	site         *site
+	agents       *agentsStandIn
 	service      *Service
 	api          humatest.TestAPI
 	cancel       context.CancelFunc
@@ -181,12 +183,14 @@ func newHarness(t *testing.T, start string) *harness {
 	t.Helper()
 	fixture := coretest.New(databasetest.New(t))
 	hub := &harness{t: t, events: &recorder{}, push: &pushes{}, site: &site{}}
+	hub.agents = &agentsStandIn{known: map[uuid.UUID]core.PromptProgress{}}
 	hub.site.set(true, "answered 200 OK")
 	hub.jump(time.Until(parseTime(t, start)))
 	hub.dependencies = fixture.Dependencies
 	hub.dependencies.Now = func() time.Time { return time.Now().Add(time.Duration(hub.offset.Load())) }
 	hub.dependencies.Events = hub.events
 	hub.dependencies.Push = hub.push
+	hub.dependencies.Prompts = hub.agents
 	t.Cleanup(hub.stop)
 	return hub
 }

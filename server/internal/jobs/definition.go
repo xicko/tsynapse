@@ -21,6 +21,7 @@ const (
 	kindReminder    = "reminder"
 	kindDayCount    = "day_count"
 	kindHealthCheck = "health_check"
+	kindAgentPrompt = "agent_prompt"
 )
 
 const secondsPerDay = 24 * 60 * 60
@@ -34,6 +35,8 @@ type definition struct {
 	timeZone   string
 	parameters JobParameters
 	enabled    bool
+	runAt      *time.Time
+	limits     JobLimits
 }
 
 func definitionOf(row store.Job) (definition, error) {
@@ -48,6 +51,8 @@ func definitionOf(row store.Job) (definition, error) {
 		timeZone:   row.TimeZone,
 		parameters: parameters,
 		enabled:    row.Enabled,
+		runAt:      row.RunAt,
+		limits:     JobLimits{EndsAt: row.EndsAt, MostRuns: row.MostRuns},
 	}, nil
 }
 
@@ -88,11 +93,16 @@ func (p *problems) result() error {
 func (d definition) checked(now time.Time) (definition, error) {
 	var found problems
 	d.name = strings.TrimSpace(d.name)
-	found.add("name", refuseBlank(d.name))
-	d.schedule = strings.Join(strings.Fields(d.schedule), " ")
-	if _, err := cron.Parse(d.schedule); err != nil {
-		found.add("schedule", err.Error())
+	if d.name != "" || d.kind != kindAgentPrompt {
+		found.add("name", refuseBlank(d.name))
 	}
+	d.schedule = strings.Join(strings.Fields(d.schedule), " ")
+	if d.runAt == nil {
+		if _, err := cron.Parse(d.schedule); err != nil {
+			found.add("schedule", err.Error())
+		}
+	}
+	d.checkTimes(&found)
 	location, err := loadZone(d.timeZone)
 	if err != nil {
 		found.add("timeZone", err.Error())
@@ -105,6 +115,13 @@ func (d definition) checked(now time.Time) (definition, error) {
 func (d definition) checkParameters(found *problems, now time.Time) {
 	const message, since, address = "parameters.message", "parameters.since", "parameters.url"
 	given := d.parameters
+	if d.kind == kindAgentPrompt {
+		d.checkPrompt(found)
+		return
+	}
+	if given.Agent != nil {
+		found.add("parameters.agent", "this kind of job does not use it")
+	}
 	switch d.kind {
 	case kindReminder:
 		found.add(message, refuseBlank(given.Message))

@@ -55,8 +55,18 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 		Parameters: parameters,
 		Enabled:    row.Enabled,
 		Healthy:    row.Healthy,
+		RunAt:      row.RunAt,
+		RunsMade:   row.RunsMade,
+		Over:       row.Over,
 		CreatedAt:  row.CreatedAt,
 		UpdatedAt:  row.UpdatedAt,
+	}
+	if row.EndsAt != nil || row.MostRuns != nil {
+		job.Limits = &JobLimits{EndsAt: row.EndsAt, MostRuns: row.MostRuns}
+	}
+	if row.Kind == kindAgentPrompt {
+		job.NextRunAt = row.DueAt
+		return job, nil
 	}
 	if row.Enabled {
 		if entry, err := newTiming(row.ID, row.Schedule, row.TimeZone); err == nil {
@@ -75,6 +85,7 @@ func presentRun(row store.JobRun) JobRun {
 		Message:    row.Message,
 		StartedAt:  row.StartedAt,
 		FinishedAt: row.FinishedAt,
+		SessionID:  row.SessionID,
 	}
 	if row.RunCount > 1 {
 		run.Count, run.LastStartedAt = row.RunCount, row.LastStartedAt

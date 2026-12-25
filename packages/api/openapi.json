@@ -840,6 +840,83 @@
         ],
         "type": "object"
       },
+      "AgentPrompt": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "For a new session, ask without it. A session that exists keeps its own",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
+            "type": "string"
+          },
+          "directory": {
+            "description": "For a new session",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "effort": {
+            "description": "For a new session. Without it the agent decides",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "model": {
+            "description": "For a new session. Without it the agent decides",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "For a new session",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "planFirst": {
+            "description": "For a new session: the agent changes nothing before its plan is approved. Not together with read_only",
+            "type": "boolean"
+          },
+          "provider": {
+            "description": "For a new session",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "Send the prompt to this session, after its turn. Without it each run starts a new session",
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "description": "Empty once a prompt that is sent one time went out. The session has it",
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "waitHours": {
+            "description": "How long the prompt can wait for its computer or for another agent in its folder, 12 without it",
+            "format": "int32",
+            "maximum": 48,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "whenAway": {
+            "description": "What happens when the computer is off at the time. wait without it: the prompt goes out when the computer is back",
+            "enum": [
+              "wait",
+              "skip"
+            ],
+            "type": "string"
+          },
+          "worktreeFrom": {
+            "description": "For a new session: make a Git worktree with a new branch for each run, which begins from this branch",
+            "maxLength": 250,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "AgentProvider": {
         "additionalProperties": false,
         "properties": {
@@ -1043,6 +1120,14 @@
             "description": "How many tasks the agent still runs in the background",
             "format": "int64",
             "type": "integer"
+          },
+          "begunBy": {
+            "description": "What started the session, when it was not the owner: a schedule, or another agent that stopped at its usage limit",
+            "enum": [
+              "schedule",
+              "hand_over"
+            ],
+            "type": "string"
           },
           "begunPolicy": {
             "description": "The approval policy that the session started with",
@@ -1881,20 +1966,30 @@
             "enum": [
               "reminder",
               "day_count",
-              "health_check"
+              "health_check",
+              "agent_prompt"
             ],
             "type": "string"
           },
+          "limits": {
+            "$ref": "#/components/schemas/JobLimits",
+            "description": "Only for agent_prompt with a schedule"
+          },
           "name": {
+            "description": "Only agent_prompt works without one. It is then named after the session or the folder",
             "maxLength": 100,
-            "minLength": 1,
             "type": "string"
           },
           "parameters": {
             "$ref": "#/components/schemas/JobParameters"
           },
+          "runAt": {
+            "description": "Send the prompt one time, instead of a schedule. Only for agent_prompt",
+            "format": "date-time",
+            "type": "string"
+          },
           "schedule": {
-            "description": "A five-field cron expression",
+            "description": "A five-field cron expression. Needed unless runAt is given",
             "maxLength": 100,
             "minLength": 9,
             "type": "string"
@@ -1907,9 +2002,7 @@
           }
         },
         "required": [
-          "name",
           "kind",
-          "schedule",
           "parameters"
         ],
         "type": "object"
@@ -3240,12 +3333,16 @@
             "enum": [
               "reminder",
               "day_count",
-              "health_check"
+              "health_check",
+              "agent_prompt"
             ],
             "type": "string"
           },
           "lastRun": {
             "$ref": "#/components/schemas/JobRun"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/JobLimits"
           },
           "name": {
             "type": "string"
@@ -3254,10 +3351,32 @@
             "format": "date-time",
             "type": "string"
           },
+          "over": {
+            "description": "Why no more prompts go out: the only one had its time, the end time or the number of runs is reached, 3 runs in a row failed, or the session was deleted",
+            "enum": [
+              "done",
+              "ended",
+              "runs",
+              "failures",
+              "gone"
+            ],
+            "type": "string"
+          },
           "parameters": {
             "$ref": "#/components/schemas/JobParameters"
           },
+          "runAt": {
+            "description": "When a prompt goes out that is sent one time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "runsMade": {
+            "description": "How often an agent got the prompt since the schedule was turned on",
+            "format": "int32",
+            "type": "integer"
+          },
           "schedule": {
+            "description": "Empty for a prompt that goes out one time, at runAt",
             "type": "string"
           },
           "timeZone": {
@@ -3281,9 +3400,31 @@
         ],
         "type": "object"
       },
+      "JobLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "endsAt": {
+            "description": "No prompt goes out after this time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "mostRuns": {
+            "description": "How often the prompt goes out at most",
+            "format": "int32",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "JobParameters": {
         "additionalProperties": false,
         "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/AgentPrompt",
+            "description": "For agent_prompt"
+          },
           "message": {
             "description": "For reminder and day_count",
             "maxLength": 500,
@@ -3325,6 +3466,12 @@
             "type": "string"
           },
           "message": {
+            "description": "The result, or what a prompt that did not go out yet waits for",
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "The session of an agent that got the prompt. Absent for several runs in one entry",
+            "format": "uuid",
             "type": "string"
           },
           "startedAt": {
@@ -3332,10 +3479,12 @@
             "type": "string"
           },
           "status": {
+            "description": "skipped only for agent_prompt: the prompt did not go out",
             "enum": [
               "running",
               "succeeded",
-              "failed"
+              "failed",
+              "skipped"
             ],
             "type": "string"
           },
@@ -5664,6 +5813,10 @@
           "enabled": {
             "type": "boolean"
           },
+          "limits": {
+            "$ref": "#/components/schemas/JobLimits",
+            "description": "Takes the place of all limits, so an empty one removes them"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
@@ -5672,7 +5825,13 @@
           "parameters": {
             "$ref": "#/components/schemas/JobParameters"
           },
+          "runAt": {
+            "description": "Takes the place of the schedule",
+            "format": "date-time",
+            "type": "string"
+          },
           "schedule": {
+            "description": "Takes the place of runAt",
             "maxLength": 100,
             "minLength": 9,
             "type": "string"

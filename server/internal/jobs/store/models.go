@@ -11,16 +11,27 @@ import (
 )
 
 type Job struct {
-	ID         uuid.UUID
-	Name       string
-	Kind       string
-	Schedule   string
-	TimeZone   string
-	Parameters []byte
-	Enabled    bool
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	Healthy    *bool
+	ID            uuid.UUID
+	Name          string
+	Kind          string
+	Schedule      string
+	TimeZone      string
+	Parameters    []byte
+	Enabled       bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	Healthy       *bool
+	RunAt         *time.Time
+	DueAt         *time.Time
+	EndsAt        *time.Time
+	MostRuns      *int32
+	RunsMade      int32
+	FailuresInRow int32
+	Over          string
+	OverAt        *time.Time
+	CreatedBy     string
+	Login         string
+	Tags          []string
 }
 
 type JobRun struct {
@@ -33,4 +44,6 @@ type JobRun struct {
 	FinishedAt    *time.Time
 	RunCount      int32
 	LastStartedAt *time.Time
+	SessionID     string
+	WaitUntil     *time.Time
 }

@@ -1,0 +1,214 @@
+package jobs
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/jobs/cron"
+	"github.com/xicko/tsynapse/server/internal/jobs/store"
+)
+
+const (
+	defaultPolicy    = "ask"
+	whenAwayWait     = "wait"
+	whenAwaySkip     = "skip"
+	defaultWaitHours = 12
+
+	promptAction = "agent.schedule"
+	nameLimit    = 100
+)
+
+type planned struct {
+	dueAt      *time.Time
+	maker      identity.Caller
+	beginsAnew bool
+}
+
+func limitsFrom(given *JobLimits) JobLimits {
+	if given == nil {
+		return JobLimits{}
+	}
+	return *given
+}
+
+func (d *definition) replaceTimes(input *UpdateJobInput) {
+	if input.Body.Schedule != nil {
+		d.runAt = nil
+	}
+	if input.Body.RunAt != nil {
+		d.runAt = input.Body.RunAt
+		d.limits = JobLimits{}
+		if input.Body.Schedule == nil {
+			d.schedule = ""
+		}
+	}
+	replace(&d.limits, input.Body.Limits)
+}
+
+func (d definition) checkTimes(found *problems) {
+	const runAt, limits = "runAt", "limits"
+	hasLimits := d.limits.EndsAt != nil || d.limits.MostRuns != nil
+	switch {
+	case d.kind != kindAgentPrompt && d.runAt != nil:
+		found.add(runAt, "this kind of job does not use it")
+	case d.kind != kindAgentPrompt && hasLimits:
+		found.add(limits, "this kind of job does not use it")
+	case d.runAt != nil && d.schedule != "":
+		found.add(runAt, "expected either a schedule or one time")
+	case d.runAt != nil && hasLimits:
+		found.add(limits, "a prompt that is sent one time needs no limits")
+	}
+}
+
+func (d definition) checkPrompt(found *problems) {
+	const agent = "parameters.agent"
+	given := d.parameters
+	found.add("parameters.message", refuseUnused(given.Message))
+	found.add("parameters.since", refuseUnused(given.Since))
+	found.add("parameters.url", refuseUnused(given.URL))
+	if given.Agent == nil {
+		found.add(agent, "expected a prompt")
+		return
+	}
+	if d.enabled {
+		found.add(agent+".text", refuseBlank(given.Agent.Text))
+	}
+	if given.Agent.SessionID != "" && given.Agent.isForNew() {
+		found.add(agent+".sessionId", "expected either a session or what a new one needs")
+	}
+}
+
+func (p AgentPrompt) isForNew() bool {
+	return p.PlanFirst || p.NodeID+p.Provider+p.Directory+p.Model+p.Effort+p.ApprovalPolicy+p.WorktreeFrom != ""
+}
+
+func (p AgentPrompt) withDefaults() *AgentPrompt {
+	if p.SessionID == "" && p.ApprovalPolicy == "" {
+		p.ApprovalPolicy = defaultPolicy
+	}
+	if p.WhenAway == "" {
+		p.WhenAway = whenAwayWait
+	}
+	if p.WaitHours == 0 {
+		p.WaitHours = defaultWaitHours
+	}
+	return &p
+}
+
+func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time) (planned, error) {
+	if wanted.kind != kindAgentPrompt {
+		return planned{}, nil
+	}
+	maker, found := identity.FromContext(ctx)
+	if !found {
+		return planned{}, errors.New("nobody is known who makes this job")
+	}
+	plan := planned{maker: maker}
+	wanted.parameters.Agent = wanted.parameters.Agent.withDefaults()
+	about, err := s.dependencies.Prompts.CheckPrompt(ctx, promptOf(*wanted, uuid.UUID{}, maker))
+	var refused *core.RefusedPrompt
+	if errors.As(err, &refused) {
+		var found problems
+		found.add("parameters.agent."+refused.Field, refused.Reason)
+		return planned{}, found.result()
+	}
+	if err != nil {
+		return planned{}, fmt.Errorf("check a prompt for an agent: %w", err)
+	}
+	if wanted.name == "" {
+		wanted.name = shortName(about)
+	}
+	if !wanted.enabled {
+		return plan, nil
+	}
+	plan.dueAt, err = wanted.nextDue(now)
+	if err != nil {
+		return planned{}, err
+	}
+	return plan, nil
+}
+
+func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current store.Job, input *UpdateJobInput, now time.Time) (planned, error) {
+	if wanted.kind != kindAgentPrompt {
+		return planned{maker: identity.Caller{DeviceID: current.CreatedBy, Login: current.Login, Tags: current.Tags}}, nil
+	}
+	plan, err := s.planned(ctx, wanted, now)
+	if err != nil {
+		return plan, err
+	}
+	plan.beginsAnew = wanted.enabled && !current.Enabled
+	if most := wanted.limits.MostRuns; most != nil && !plan.beginsAnew && current.RunsMade >= *most {
+		var found problems
+		found.add("limits.mostRuns", "it ran "+times(current.RunsMade)+" already")
+		return plan, found.result()
+	}
+	body := input.Body
+	if current.Enabled == wanted.enabled && body.Schedule == nil && body.RunAt == nil && body.TimeZone == nil && body.Limits == nil {
+		plan.dueAt = current.DueAt
+	}
+	return plan, nil
+}
+
+func (d definition) nextDue(now time.Time) (*time.Time, error) {
+	var found problems
+	next := d.next(now)
+	switch {
+	case d.runAt != nil && d.runAt.Before(now.Add(-time.Minute)):
+		found.add("runAt", "expected a time that is not over yet")
+	case next == nil:
+		found.add("limits.endsAt", "the schedule ends before its first time")
+	}
+	return next, found.result()
+}
+
+func (d definition) next(after time.Time) *time.Time {
+	if d.runAt != nil {
+		return d.runAt
+	}
+	schedule, err := cron.Parse(d.schedule)
+	if err != nil {
+		return nil
+	}
+	location, err := loadZone(d.timeZone)
+	if err != nil {
+		return nil
+	}
+	next := schedule.Next(after, location).UTC()
+	if d.limits.EndsAt != nil && next.After(*d.limits.EndsAt) {
+		return nil
+	}
+	return &next
+}
+
+func promptOf(wanted definition, runID uuid.UUID, maker identity.Caller) core.ScheduledPrompt {
+	agent := wanted.parameters.Agent
+	return core.ScheduledPrompt{
+		RunID: runID, Maker: maker, Text: agent.Text, Title: wanted.name, SessionID: agent.SessionID,
+		NodeID: agent.NodeID, Provider: agent.Provider, Directory: agent.Directory, Model: agent.Model, Effort: agent.Effort,
+		ApprovalPolicy: agent.ApprovalPolicy, WorktreeFrom: agent.WorktreeFrom, PlanFirst: agent.PlanFirst,
+	}
+}
+
+func shortName(about string) string {
+	characters := []rune(strings.TrimSpace(printable(about)))
+	if len(characters) > nameLimit {
+		characters = append(characters[:nameLimit-1], '…')
+	}
+	return string(characters)
+}
+
+func (s *Service) recordPrompt(ctx context.Context, row store.Job) {
+	if row.Kind != kindAgentPrompt {
+		return
+	}
+	if err := s.dependencies.Audit.Record(ctx, promptAction, row.ID.String(), core.Succeeded); err != nil {
+		s.dependencies.Logger.Error("record a schedule for an agent", "job", row.ID, "error", err)
+	}
+}

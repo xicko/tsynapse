@@ -46,7 +46,13 @@ func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Crea
 		timeZone:   input.Body.TimeZone,
 		parameters: input.Body.Parameters,
 		enabled:    *input.Body.Enabled,
+		runAt:      input.Body.RunAt,
+		limits:     limitsFrom(input.Body.Limits),
 	}.checked(now)
+	if err != nil {
+		return nil, err
+	}
+	planned, err := s.planned(ctx, &wanted, now)
 	if err != nil {
 		return nil, err
 	}
@@ -69,10 +75,18 @@ func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Crea
 		Parameters: parameters,
 		Enabled:    wanted.enabled,
 		At:         now,
+		RunAt:      wanted.runAt,
+		DueAt:      planned.dueAt,
+		EndsAt:     wanted.limits.EndsAt,
+		MostRuns:   wanted.limits.MostRuns,
+		CreatedBy:  planned.maker.DeviceID,
+		Login:      planned.maker.Login,
+		Tags:       planned.maker.Tags,
 	})
 	if err != nil {
 		return nil, storeProblem("create a job", err)
 	}
+	s.recordPrompt(ctx, row)
 	s.announceChange(row.ID)
 	items, err := s.present(ctx, row)
 	if err != nil {
@@ -107,6 +121,7 @@ func (s *Service) update(ctx context.Context, input *UpdateJobInput) (*core.Outp
 	if err != nil {
 		return nil, storeProblem("change a job", err)
 	}
+	s.recordPrompt(ctx, row)
 	s.announceChange(row.ID)
 	return s.answer(ctx, row)
 }
@@ -121,8 +136,13 @@ func (s *Service) applyChanges(ctx context.Context, queries *store.Queries, curr
 	replace(&wanted.timeZone, input.Body.TimeZone)
 	replace(&wanted.parameters, input.Body.Parameters)
 	replace(&wanted.enabled, input.Body.Enabled)
+	wanted.replaceTimes(input)
 	now := s.dependencies.Now()
 	if wanted, err = wanted.checked(now); err != nil {
+		return store.Job{}, err
+	}
+	planned, err := s.plannedAgain(ctx, &wanted, current, input, now)
+	if err != nil {
 		return store.Job{}, err
 	}
 	parameters, err := json.Marshal(wanted.parameters)
@@ -137,12 +157,24 @@ func (s *Service) applyChanges(ctx context.Context, queries *store.Queries, curr
 		Parameters: parameters,
 		Enabled:    wanted.enabled,
 		At:         now,
+		RunAt:      wanted.runAt,
+		DueAt:      planned.dueAt,
+		EndsAt:     wanted.limits.EndsAt,
+		MostRuns:   wanted.limits.MostRuns,
+		BeginsAnew: planned.beginsAnew,
+		CreatedBy:  planned.maker.DeviceID,
+		Login:      planned.maker.Login,
+		Tags:       planned.maker.Tags,
 	})
 }
 
 func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, error) {
 	jobID, err := parseID(input.JobID)
 	if err != nil {
+		return nil, err
+	}
+	open, _, err := s.openPrompt(ctx, jobID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
 	count, err := s.queries.DeleteJob(ctx, jobID)
@@ -154,6 +186,9 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 	}
 	s.active.cancelDeleted(jobID)
 	s.announceChange(jobID)
+	if open.ID != uuid.Nil {
+		return &core.Empty{}, s.callOffDeleted(ctx, open.ID)
+	}
 	return &core.Empty{}, nil
 }
 
@@ -179,11 +214,11 @@ func (s *Service) runNow(ctx context.Context, input *PathInput) (*core.Output[Jo
 	if err != nil {
 		return nil, err
 	}
-	run, err := s.startManually(ctx, jobID)
+	run, err := s.startByHand(ctx, jobID)
 	switch {
 	case errors.Is(err, core.ErrNotFound):
 		return nil, notFound()
-	case errors.Is(err, errAlreadyRunning):
+	case errors.Is(err, errAlreadyRunning), errors.Is(err, errSentAlready):
 		return nil, huma.Error409Conflict(err.Error())
 	case errors.Is(err, context.Canceled):
 		return nil, huma.Error503ServiceUnavailable("the hub is stopping")

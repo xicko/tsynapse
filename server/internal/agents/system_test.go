@@ -27,6 +27,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/jobs"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agent"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -115,7 +116,8 @@ func (s *system) startHub() {
 	fixture.Dependencies.Config.AllowedLogins = []string{owner}
 	service := agents.New(fixture.Dependencies)
 	agents.AnswerWithin(service, s.window)
-	modules := []core.Module{nodes.New(fixture.Dependencies, registry, []core.LinkModule{service}), service}
+	fixture.Dependencies.Prompts = service
+	modules := []core.Module{nodes.New(fixture.Dependencies, registry, []core.LinkModule{service}), service, jobs.New(fixture.Dependencies)}
 	ctx, cancel := context.WithCancel(context.Background())
 	var group sync.WaitGroup
 	for _, module := range modules {

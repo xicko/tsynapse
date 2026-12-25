@@ -2,7 +2,7 @@
 SELECT * FROM jobs WHERE id < sqlc.arg('before') ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListEnabledJobs :many
-SELECT id, schedule, time_zone FROM jobs WHERE enabled;
+SELECT id, schedule, time_zone FROM jobs WHERE enabled AND kind <> 'agent_prompt';
 
 -- name: GetJob :one
 SELECT * FROM jobs WHERE id = $1;
@@ -14,15 +14,19 @@ SELECT * FROM jobs WHERE id = $1 FOR SHARE;
 SELECT * FROM jobs WHERE id = $1 FOR UPDATE;
 
 -- name: CreateJob :one
-INSERT INTO jobs (name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at)
-VALUES (
+INSERT INTO jobs (
+    name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at,
+    run_at, due_at, ends_at, most_runs, created_by, login, tags
+) VALUES (
     sqlc.arg('name'), sqlc.arg('kind'), sqlc.arg('schedule'), sqlc.arg('time_zone'),
-    sqlc.arg('parameters'), sqlc.arg('enabled'), sqlc.arg('at'), sqlc.arg('at')
+    sqlc.arg('parameters'), sqlc.arg('enabled'), sqlc.arg('at'), sqlc.arg('at'),
+    sqlc.narg('run_at'), sqlc.narg('due_at'), sqlc.narg('ends_at'), sqlc.narg('most_runs'),
+    sqlc.arg('created_by'), sqlc.arg('login'), coalesce(sqlc.arg('tags')::text[], '{}')
 )
 RETURNING *;
 
 -- name: CountJobs :one
-SELECT count(*) FROM jobs;
+SELECT count(*) FROM jobs WHERE over = '';
 
 -- name: UpdateJob :one
 UPDATE jobs
@@ -32,7 +36,18 @@ SET name = sqlc.arg('name'),
     healthy = CASE WHEN parameters = sqlc.arg('parameters') THEN healthy END,
     parameters = sqlc.arg('parameters'),
     enabled = sqlc.arg('enabled'),
-    updated_at = sqlc.arg('at')
+    updated_at = sqlc.arg('at'),
+    run_at = sqlc.narg('run_at'),
+    due_at = sqlc.narg('due_at'),
+    ends_at = sqlc.narg('ends_at'),
+    most_runs = sqlc.narg('most_runs'),
+    runs_made = CASE WHEN sqlc.arg('begins_anew')::boolean THEN 0 ELSE runs_made END,
+    failures_in_row = CASE WHEN sqlc.arg('begins_anew')::boolean THEN 0 ELSE failures_in_row END,
+    over = CASE WHEN sqlc.arg('begins_anew')::boolean THEN '' ELSE over END,
+    over_at = CASE WHEN sqlc.arg('begins_anew')::boolean THEN NULL ELSE over_at END,
+    created_by = sqlc.arg('created_by'),
+    login = sqlc.arg('login'),
+    tags = coalesce(sqlc.arg('tags')::text[], '{}')
 WHERE id = sqlc.arg('id')
 RETURNING *;
 
@@ -77,7 +92,7 @@ WITH leaving AS (
     WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.later_id
 )
 UPDATE job_runs
-SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at
+SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at, session_id = ''
 FROM repeated
 WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.earlier_id;
 
@@ -99,4 +114,58 @@ WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running'
 UPDATE job_runs
 SET status = 'failed', message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz
 WHERE status = 'running' AND job_id = coalesce(sqlc.narg('job_id'), job_id)
+    AND job_id IN (SELECT id FROM jobs WHERE kind <> 'agent_prompt')
 RETURNING job_id;
+
+-- name: ListDuePrompts :many
+SELECT id FROM jobs WHERE enabled AND due_at <= sqlc.arg('now')::timestamptz ORDER BY due_at;
+
+-- name: NextDuePrompt :one
+SELECT due_at FROM jobs WHERE enabled AND due_at IS NOT NULL ORDER BY due_at LIMIT 1;
+
+-- name: SetJobDue :exec
+UPDATE jobs SET due_at = sqlc.narg('due_at') WHERE id = sqlc.arg('id');
+
+-- name: ListOpenPromptRuns :many
+SELECT job_runs.* FROM job_runs
+JOIN jobs ON jobs.id = job_runs.job_id
+WHERE job_runs.status = 'running' AND jobs.kind = 'agent_prompt'
+ORDER BY job_runs.id;
+
+-- name: GetOpenRun :one
+SELECT * FROM job_runs WHERE job_id = $1 AND status = 'running';
+
+-- name: StartPromptRun :one
+INSERT INTO job_runs (job_id, trigger, status, started_at, wait_until)
+VALUES (sqlc.arg('job_id'), sqlc.arg('trigger'), 'running', sqlc.arg('at'), sqlc.arg('wait_until')::timestamptz)
+RETURNING *;
+
+-- name: NoteRunProgress :execrows
+UPDATE job_runs SET session_id = sqlc.arg('session_id'), message = sqlc.arg('message')
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running'
+    AND (session_id, message) <> (sqlc.arg('session_id'), sqlc.arg('message'));
+
+-- name: FinishPromptRun :execrows
+UPDATE job_runs
+SET status = sqlc.arg('status'), message = sqlc.arg('message'), session_id = sqlc.arg('session_id'), finished_at = sqlc.arg('at')::timestamptz
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running';
+
+-- name: SettleJob :exec
+UPDATE jobs
+SET runs_made = sqlc.arg('runs_made'),
+    failures_in_row = sqlc.arg('failures_in_row'),
+    parameters = sqlc.arg('parameters'),
+    over = sqlc.arg('over'),
+    over_at = CASE WHEN sqlc.arg('over') <> '' THEN sqlc.arg('at')::timestamptz END,
+    enabled = enabled AND sqlc.arg('over') = '',
+    due_at = CASE WHEN sqlc.arg('over') = '' THEN due_at END
+WHERE id = sqlc.arg('id');
+
+-- name: DeleteDoneJobs :many
+DELETE FROM jobs WHERE over = 'done' AND over_at < sqlc.arg('before') RETURNING id;
+
+
+-- name: GetOpenPromptRun :one
+SELECT job_runs.* FROM job_runs
+JOIN jobs ON jobs.id = job_runs.job_id
+WHERE job_runs.job_id = $1 AND job_runs.status = 'running' AND jobs.kind = 'agent_prompt';

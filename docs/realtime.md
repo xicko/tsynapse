@@ -53,7 +53,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `problem.updated`        | none                         | the hub finds a problem, one changes or is over, or a kind is muted                                   | refetches the problems                                              |
 | `terminals.updated`      | none                         | a terminal opens, ends or is closed, or its computer goes away or comes back. It says nothing more, because a terminal belongs to one person | refetches the list of the own terminals                             |
 
-A run of a job that starts has no event. The app asks every 2 seconds while a run it knows is not finished.
+A run of a job that starts has no event, except a prompt for an agent, which tells each step. While a run that the app knows is not finished, it asks every 2 seconds in the first minute and every 30 seconds after that, because a prompt can wait for hours.
 
 ## Adding an event
 

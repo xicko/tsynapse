@@ -2169,6 +2169,44 @@ export interface components {
       readonly id: string;
       readonly name: string;
     };
+    readonly AgentPrompt: {
+      /**
+       * @description For a new session, ask without it. A session that exists keeps its own
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      /** @description For a new session */
+      readonly directory?: string;
+      /** @description For a new session. Without it the agent decides */
+      readonly effort?: string;
+      /** @description For a new session. Without it the agent decides */
+      readonly model?: string;
+      /** @description For a new session */
+      readonly nodeId?: string;
+      /** @description For a new session: the agent changes nothing before its plan is approved. Not together with read_only */
+      readonly planFirst?: boolean;
+      /** @description For a new session */
+      readonly provider?: string;
+      /**
+       * Format: uuid
+       * @description Send the prompt to this session, after its turn. Without it each run starts a new session
+       */
+      readonly sessionId?: string;
+      /** @description Empty once a prompt that is sent one time went out. The session has it */
+      readonly text: string;
+      /**
+       * Format: int32
+       * @description How long the prompt can wait for its computer or for another agent in its folder, 12 without it
+       */
+      readonly waitHours?: number;
+      /**
+       * @description What happens when the computer is off at the time. wait without it: the prompt goes out when the computer is back
+       * @enum {string}
+       */
+      readonly whenAway?: 'wait' | 'skip';
+      /** @description For a new session: make a Git worktree with a new branch for each run, which begins from this branch */
+      readonly worktreeFrom?: string;
+    };
     readonly AgentProvider: {
       /** @description Where sessions may run on this node */
       readonly directories: readonly string[];
@@ -2240,6 +2278,11 @@ export interface components {
        * @description How many tasks the agent still runs in the background
        */
       readonly background?: number;
+      /**
+       * @description What started the session, when it was not the owner: a schedule, or another agent that stopped at its usage limit
+       * @enum {string}
+       */
+      readonly begunBy?: 'schedule' | 'hand_over';
       /**
        * @description The approval policy that the session started with
        * @enum {string}
@@ -2593,11 +2636,19 @@ export interface components {
       /** @default true */
       readonly enabled: boolean;
       /** @enum {string} */
-      readonly kind: 'reminder' | 'day_count' | 'health_check';
-      readonly name: string;
+      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt';
+      /** @description Only for agent_prompt with a schedule */
+      readonly limits?: components['schemas']['JobLimits'];
+      /** @description Only agent_prompt works without one. It is then named after the session or the folder */
+      readonly name?: string;
       readonly parameters: components['schemas']['JobParameters'];
-      /** @description A five-field cron expression */
-      readonly schedule: string;
+      /**
+       * Format: date-time
+       * @description Send the prompt one time, instead of a schedule. Only for agent_prompt
+       */
+      readonly runAt?: string;
+      /** @description A five-field cron expression. Needed unless runAt is given */
+      readonly schedule?: string;
       /**
        * @description An IANA time zone
        * @default UTC
@@ -3152,18 +3203,49 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       /** @enum {string} */
-      readonly kind: 'reminder' | 'day_count' | 'health_check';
+      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt';
       readonly lastRun?: components['schemas']['JobRun'];
+      readonly limits?: components['schemas']['JobLimits'];
       readonly name: string;
       /** Format: date-time */
       readonly nextRunAt?: string;
+      /**
+       * @description Why no more prompts go out: the only one had its time, the end time or the number of runs is reached, 3 runs in a row failed, or the session was deleted
+       * @enum {string}
+       */
+      readonly over?: 'done' | 'ended' | 'runs' | 'failures' | 'gone';
       readonly parameters: components['schemas']['JobParameters'];
+      /**
+       * Format: date-time
+       * @description When a prompt goes out that is sent one time
+       */
+      readonly runAt?: string;
+      /**
+       * Format: int32
+       * @description How often an agent got the prompt since the schedule was turned on
+       */
+      readonly runsMade?: number;
+      /** @description Empty for a prompt that goes out one time, at runAt */
       readonly schedule: string;
       readonly timeZone: string;
       /** Format: date-time */
       readonly updatedAt: string;
     };
+    readonly JobLimits: {
+      /**
+       * Format: date-time
+       * @description No prompt goes out after this time
+       */
+      readonly endsAt?: string;
+      /**
+       * Format: int32
+       * @description How often the prompt goes out at most
+       */
+      readonly mostRuns?: number;
+    };
     readonly JobParameters: {
+      /** @description For agent_prompt */
+      readonly agent?: components['schemas']['AgentPrompt'];
       /** @description For reminder and day_count */
       readonly message?: string;
       /**
@@ -3192,11 +3274,20 @@ export interface components {
        * @description When the last of these runs started. Absent for a single run
        */
       readonly lastStartedAt?: string;
+      /** @description The result, or what a prompt that did not go out yet waits for */
       readonly message?: string;
+      /**
+       * Format: uuid
+       * @description The session of an agent that got the prompt. Absent for several runs in one entry
+       */
+      readonly sessionId?: string;
       /** Format: date-time */
       readonly startedAt: string;
-      /** @enum {string} */
-      readonly status: 'running' | 'succeeded' | 'failed';
+      /**
+       * @description skipped only for agent_prompt: the prompt did not go out
+       * @enum {string}
+       */
+      readonly status: 'running' | 'succeeded' | 'failed' | 'skipped';
       /** @enum {string} */
       readonly trigger: 'schedule' | 'manual';
     };
@@ -4014,8 +4105,16 @@ export interface components {
     };
     readonly UpdateJobInputBody: {
       readonly enabled?: boolean;
+      /** @description Takes the place of all limits, so an empty one removes them */
+      readonly limits?: components['schemas']['JobLimits'];
       readonly name?: string;
       readonly parameters?: components['schemas']['JobParameters'];
+      /**
+       * Format: date-time
+       * @description Takes the place of the schedule
+       */
+      readonly runAt?: string;
+      /** @description Takes the place of runAt */
       readonly schedule?: string;
       readonly timeZone?: string;
     };
@@ -4185,6 +4284,7 @@ export type AgentFolderList = components['schemas']['AgentFolderList'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
+export type AgentPrompt = components['schemas']['AgentPrompt'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
@@ -4252,6 +4352,7 @@ export type HubStorage = components['schemas']['HubStorage'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
+export type JobLimits = components['schemas']['JobLimits'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
