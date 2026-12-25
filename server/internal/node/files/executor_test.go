@@ -37,24 +37,26 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 				t.Fatalf("asked %d times, want %d", hub.asked, asked)
 			}
 		}
-		want(2)
+		const nudges = 3
+		lanes := len(executor.lanes)
+		want(lanes)
 		look := executor.Handlers(hub)[nodelink.MethodFilesLook]
-		for range 3 {
+		for range nudges {
 			if _, err := look(t.Context(), nil, nil); err != nil {
 				t.Fatal(err)
 			}
 		}
 		synctest.Wait()
 		asked := hub.asked
-		if asked < 4 || asked > 6 {
-			t.Fatalf("asked %d times after a nudge", asked)
+		if fewest, most := 2*lanes, (1+nudges)*lanes; asked < fewest || asked > most {
+			t.Fatalf("asked %d times after %d nudges, want %d to %d", asked, nudges, fewest, most)
 		}
 		hub.fail(errors.New("the hub is busy"))
 		time.Sleep(lookInterval)
 		synctest.Wait()
 		hub.fail(nil)
 		time.Sleep(lookInterval)
-		want(asked + 2)
+		want(asked + lanes)
 		stop()
 		if err := <-finished; err != nil {
 			t.Fatalf("Run() = %v, which would drop the hub link", err)
