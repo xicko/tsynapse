@@ -121,4 +121,5 @@ type AgentSession struct {
 	RunningEffort     string
 	Archived          bool
 	Tasks             []byte
+	SeenThrough       int64
 }

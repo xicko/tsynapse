@@ -1142,6 +1142,11 @@
             "description": "The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen",
             "type": "string"
           },
+          "seenThrough": {
+            "description": "The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device",
+            "format": "int64",
+            "type": "integer"
+          },
           "state": {
             "enum": [
               "starting",
@@ -4926,6 +4931,21 @@
         ],
         "type": "object"
       },
+      "SeeSessionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "sequence": {
+            "description": "The newest event that the device showed",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sequence"
+        ],
+        "type": "object"
+      },
       "SentMessage": {
         "additionalProperties": false,
         "properties": {
@@ -7262,6 +7282,51 @@
           }
         },
         "summary": "Remove the worktree of an agent session that does not work, unless something in it would be lost",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/seen": {
+      "put": {
+        "operationId": "see-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeeSessionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tell how far the owner has read a session, for all devices",
         "tags": [
           "agents"
         ]

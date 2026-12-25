@@ -363,6 +363,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Pinned:         row.Pinned,
 		Archived:       row.Archived,
 		Kept:           row.Pinned,
+		SeenThrough:    row.SeenThrough,
 		RemovedThrough: row.RemovedThrough,
 		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,

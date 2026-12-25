@@ -405,6 +405,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/seen': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Tell how far the owner has read a session, for all devices */
+    readonly put: operations['see-agent-session'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/settings': {
     readonly parameters: {
       readonly query?: never;
@@ -2245,6 +2262,11 @@ export interface components {
       readonly runningEffort?: string;
       /** @description The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen */
       readonly runningModel?: string;
+      /**
+       * Format: int64
+       * @description The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device
+       */
+      readonly seenThrough?: number;
       /** @enum {string} */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
@@ -3668,6 +3690,13 @@ export interface components {
        */
       readonly longestSide: number;
     };
+    readonly SeeSessionInputBody: {
+      /**
+       * Format: int64
+       * @description The newest event that the device showed
+       */
+      readonly sequence: number;
+    };
     readonly SentMessage: {
       /** @description The message waits in the hub until the computer is back */
       readonly queued: boolean;
@@ -4137,6 +4166,7 @@ export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursI
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
+export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type Settings = components['schemas']['Settings'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
@@ -5056,6 +5086,39 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentWorktreeRemoval'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'see-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['SeeSessionInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

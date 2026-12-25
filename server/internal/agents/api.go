@@ -67,6 +67,7 @@ type AgentSession struct {
 	Pinned         bool       `json:"pinned" required:"false" doc:"On top of the list and never removed because of its age"`
 	Archived       bool       `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
 	Kept           bool       `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
+	SeenThrough    int64      `json:"seenThrough" required:"false" doc:"The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device"`
 	RemovedThrough int64      `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
@@ -232,6 +233,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
 	s.registerSteering(api)
 	s.registerSearch(api)
+	s.registerSeen(api)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
 	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)

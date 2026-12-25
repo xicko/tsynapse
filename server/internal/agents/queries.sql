@@ -114,6 +114,10 @@ WHERE session_id = $1 AND reason = $2 AND at > sqlc.arg('after');
 -- name: OrganizeAgentSession :one
 UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 RETURNING *;
 
+-- name: SeeAgentSession :execrows
+UPDATE agent_sessions SET seen_through = LEAST(sqlc.arg('sequence')::bigint, last_sequence)
+WHERE id = sqlc.arg('id') AND seen_through < LEAST(sqlc.arg('sequence')::bigint, last_sequence);
+
 -- name: NoteRemovedAgentWorktree :exec
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
 
