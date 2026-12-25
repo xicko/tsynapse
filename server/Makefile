@@ -41,7 +41,7 @@ hub:
 	go run ./cmd/tsyn hub
 
 lint:
-	$(LINT) run ./...
+	$(LINT) run --allow-parallel-runners ./...
 
 define test-and-repeat
 @mkdir -p $(dir $(2)) && rm -f $(2)
