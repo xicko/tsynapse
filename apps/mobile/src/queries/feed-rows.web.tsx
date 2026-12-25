@@ -26,6 +26,7 @@ export function FeedRows<Row>({
 }: FeedRowsProps<Row>) {
   const shown = useRef<VirtualListHandle>(null);
   const atNewest = useRef(true);
+  const place = useRef(0);
   const scrollToNewest = () =>
     upwards ? shown.current?.scrollToEnd() : shown.current?.scrollToStart();
   const stayAtNewest = () => {
@@ -72,7 +73,10 @@ export function FeedRows<Row>({
         const offset = upwards
           ? contentSize.height - layoutMeasurement.height - contentOffset.y
           : contentOffset.y;
-        atNewest.current = offset <= endZone;
+        const movedUp = contentOffset.y < place.current - 1;
+        place.current = contentOffset.y;
+        if (offset <= endZone) atNewest.current = true;
+        else if (movedUp) atNewest.current = false;
         followScroll(offset);
       }}
       onContentSizeChange={stayAtNewest}
