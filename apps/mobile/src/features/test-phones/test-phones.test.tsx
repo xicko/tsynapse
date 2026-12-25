@@ -136,7 +136,7 @@ describe('an agent on a phone', () => {
       return undefined;
     });
     await openShellTab(hub, 'Actions');
-    expect(await screen.findByText('Try the new checkout')).toBeOnTheScreen();
+    expect(await screen.findByText(/: Try the new checkout$/)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', stopButton));
     expect(await screen.findByText('Taken back from the agents')).toBeOnTheScreen();
     expect(sure).not.toHaveBeenCalled();
