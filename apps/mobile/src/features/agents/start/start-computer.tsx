@@ -6,12 +6,14 @@ import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
 import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
 import { WakingNote } from '@/features/devices/waking/waking-note';
+import { useHub } from '@/hub/hub-session';
 
 import { providerName } from '../names';
 
 import { ChoiceRow } from './choice-row';
 import { choicesOf, firstChoice, type ComputerChoice } from './choices';
 import { ComputerCard } from './computer-card';
+import { useLastStartStore } from './last-start-store';
 import { recentFolders } from './recent-folders';
 import type { StartOption } from './start-options';
 
@@ -123,6 +125,8 @@ function NeverUsed({
 export function StartComputer(props: StartComputerProps) {
   const { option, sessions, choice, awaited, here, onChange } = props;
   const { id } = option.node;
+  const { hubUrl } = useHub();
+  const remembered = useLastStartStore(({ byHub }) => byHub[hubUrl]?.choices[id]);
   const outlook = useSleepers().outlookOf(id);
   const waking = useWakeThen({
     computers: [id],
@@ -134,7 +138,7 @@ export function StartComputer(props: StartComputerProps) {
   });
   const recent = recentFolders(sessions, id);
   const newest = sessions.find(({ nodeId, state }) => nodeId === id && state !== 'failed');
-  const last = choice ?? (newest && choicesOf([newest])[id]);
+  const last = choice ?? remembered ?? (newest && choicesOf([newest])[id]);
   const state = ['Off', outlook].filter(Boolean).join('. ');
   const isOff = option.sleeps === true || awaited || waking.waiting;
   return (

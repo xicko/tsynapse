@@ -161,6 +161,19 @@ test('the folders of earlier sessions can be chosen while the computer is off', 
   expect(button('Wake and start')).toBeEnabled();
 });
 
+test('a computer of the last start can be left out and chosen again', async () => {
+  lastTime({ desk: onDesk });
+  await openStart();
+  const box = () => screen.getByRole('checkbox', { name: /^desk\. Off/ });
+  await screen.findByRole('checkbox', { name: /^desk\. Off/ });
+  fireEvent.press(box());
+  expect(box()).not.toBeChecked();
+  expect(button('Start')).toBeOnTheScreen();
+  fireEvent.press(box());
+  expect(box()).toBeChecked();
+  expect(button('Wake and start')).toBeOnTheScreen();
+});
+
 test('leaving the page starts nothing and keeps the task', async () => {
   lastTime({ desk: onDesk });
   await openStart();
