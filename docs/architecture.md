@@ -64,6 +64,8 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
 | `gathering`                       | joins what arrives together, so that one message can tell it                  |
+| `notifications/summary`           | what an agent may read of notifications, and what is taken from its answer    |
+| `secrecy`                         | finds one-time codes and passwords in a text, for every feature that sends one |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
@@ -218,6 +220,22 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **The list has all of them.** A copy names the first one in `copyOf`, and each names the others in `alsoOn`. The app shows one row with all devices and deletes all of them together, and `tsyn news` shows one message.
 - **What the owner had dismissed** on the device it came from is not pushed.
 - **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
+
+### A summary by an agent
+
+When the owner turned on `sumUpNotifications`, an agent on one of their computers sums up what came while a device was away. `notifications/summed.go` joins it to the message, `notifications/summarizing.go` asks for it, and `notifications/summary` holds the rules for texts, which touch neither the database nor the network.
+
+- **The plain message comes at once.** The summary takes the place of its text later, with the same key and without a sound. When nobody answers within a minute, the plain text stays. When the message was read or swiped away in the meantime, `OnlyIfUnread` in `core.Message` keeps the summary from bringing it back.
+- **When:** the device has nothing more to send, something is older than 10 minutes, and at least 10 texts may be sent. At most 4 summaries begin in 24 hours, for all devices together. `notification_summaries` counts them before a text leaves, so a failed one counts, too.
+- **Who:** `accounts.WithRoom` asks the connected computers for their limits and names the accounts that have used at most 80 percent of each limit, the emptiest first. A limit for a single model does not count. An account without limits, for example with an API key, is not used, because each question would cost money. When one agent fails, the next one is asked, up to three.
+- **What:** the newest texts that were not dismissed, at most 150 and 16 KB, one JSON object in each line with the app, the sender, the chat, the text and the time. [What is never sent](security.md#notifications-that-an-agent-sums-up) is decided on the hub.
+- **The answer** is cut to three sentences and 400 characters. The line below it says which agent read how many of them, and what came since.
+- **Apps:** `GET /notification-summary-apps` lists the apps that sent something and why one is left out. `PATCH` changes one. The category of an Android app comes from the page of Google Play that the hub reads for its name and icon.
+
+On the computer this is `agent.aside`: one text, one answer, one at a time and 45 seconds at most. It is no session. It is in no list, and nothing of it is stored.
+
+- **Claude Code** runs with the model `haiku`, low effort and its own system prompt. The node reads the `init` event and takes no answer from a process that has a tool.
+- **Codex** needs 0.179.0. The thread is started with `isolatedDynamicTools` and no environment, and the node sends the text only after Codex has confirmed that. It takes the smallest model that the account offers, by the names nano, mini and luna, or the usual one.
 
 ## Problems
 
