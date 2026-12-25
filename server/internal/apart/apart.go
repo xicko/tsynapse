@@ -26,13 +26,7 @@ func Ran(t *testing.T) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	command := exec.CommandContext(t.Context(), program)
-	command.Args = append(command.Args, "-test.run=^"+regexp.QuoteMeta(t.Name())+"$", "-test.v")
-	if deadline, limited := t.Deadline(); limited {
-		command.Args = append(command.Args, "-test.timeout="+max(time.Until(deadline)-lastWords, lastWords).String())
-	}
-	command.Env = append(os.Environ(), marker+"="+t.Name())
-	output, err := command.CombinedOutput()
+	output, err := runAlone(t, program)
 	if bytes.Contains(output, []byte(raceWarning)) {
 		fmt.Println(raceWarning)
 	}
@@ -46,4 +40,15 @@ func Ran(t *testing.T) bool {
 		t.Fatalf("the test did not run in a process of its own:\n%s", shown)
 	}
 	return true
+}
+
+func runAlone(t *testing.T, program string) ([]byte, error) {
+	t.Helper()
+	command := exec.CommandContext(t.Context(), program)
+	command.Args = append(command.Args, "-test.run=^"+regexp.QuoteMeta(t.Name())+"$", "-test.v")
+	if deadline, limited := t.Deadline(); limited {
+		command.Args = append(command.Args, "-test.timeout="+max(time.Until(deadline)-lastWords, lastWords).String())
+	}
+	command.Env = append(os.Environ(), marker+"="+t.Name())
+	return command.CombinedOutput()
 }
