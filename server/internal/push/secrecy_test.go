@@ -34,12 +34,13 @@ func TestSecretsAndMessagesNeverReachTheLog(t *testing.T) {
 			running.fcm.signIn = func(int) reply { return reply{status: http.StatusBadRequest, body: echo} }
 		},
 		"unreachable": func(running *harness) {
-			running.fcm.server.Close()
-			running.ntfy.server.Close()
-			address, _ := url.Parse(running.ntfy.server.URL)
-			address.User = url.UserPassword("me", "password-secret")
-			address.RawQuery = "auth=query-secret"
-			running.dependencies.Config.NtfyURL = address.String()
+			nowhere := url.URL{Scheme: "http", Host: "127.0.0.1:1"}
+			running.fcmAddress = nowhere.String()
+			signIn := map[string]string{"token_uri": nowhere.JoinPath("token").String()}
+			running.dependencies.Config.FCMCredentialsFile = running.fcm.credentials(t, signIn)
+			nowhere.User = url.UserPassword("me", "password-secret")
+			nowhere.RawQuery = "auth=query-secret"
+			running.dependencies.Config.NtfyURL = nowhere.String()
 		},
 		"redirected": func(running *harness) {
 			running.ntfy.answer = func(int) reply { return reply{status: http.StatusMovedPermanently} }
