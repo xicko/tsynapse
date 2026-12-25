@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 
 import { RecognitionError } from './recognition-error';
 import { bitsPerSecond, fileOf } from './recording-files';
+import { openSession } from './session';
 import type { Readiness, Trouble } from './types';
 
 const english = 'en-US';
@@ -14,11 +15,9 @@ const answersWithin = 3_000;
 const pcm16 = 2;
 const leastMillisPerSecond = 80;
 const patience = 30_000;
-const endsWithin = 2_000;
 
 const spoken = {
   lang: english,
-  interimResults: false,
   maxAlternatives: 1,
   requiresOnDeviceRecognition: true,
   addsPunctuation: true,
@@ -38,6 +37,8 @@ const troubles: Partial<Record<ExpoSpeechRecognitionErrorCode, Trouble>> = {
   'too-many-requests': 'busy',
   'language-not-supported': 'no_english',
 };
+
+const troubleOf = (code: ExpoSpeechRecognitionErrorCode) => troubles[code] ?? 'failed';
 
 const isEnglish = (locale: string) => locale.replace('_', '-') === english;
 
@@ -73,51 +74,28 @@ export async function getEnglish(): Promise<'ready' | 'later'> {
   return status === 'download_success' ? 'ready' : 'later';
 }
 
-export function recognize(name: string, signal: AbortSignal): Promise<string> {
+export async function recognize(name: string, signal: AbortSignal): Promise<string> {
   const { uri, size } = fileOf(name);
   const seconds = (size * 8) / bitsPerSecond;
   const startedAt = performance.now();
   const said: string[] = [];
-  let trouble: Trouble | undefined;
+  const session = openSession(
+    { ...spoken, interimResults: false, audioSource: { ...sound, uri } },
+    (words, areSettled) => {
+      if (areSettled) said.push(words);
+    },
+  );
+  const timer = setTimeout(session.abort, patience + seconds * 1_000);
+  signal.addEventListener('abort', session.abort);
+  const failure = await session.ended;
+  clearTimeout(timer);
+  signal.removeEventListener('abort', session.abort);
 
-  return new Promise((resolve, reject) => {
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const wait = (duration: number, then: () => void) => timers.add(setTimeout(then, duration));
-
-    const finish = () => {
-      for (const listener of listeners) listener.remove();
-      for (const timer of timers) clearTimeout(timer);
-      signal.removeEventListener('abort', giveUp);
-      const text = said.join(' ');
-      const isEarly = performance.now() - startedAt < seconds * leastMillisPerSecond;
-      if (trouble && !(trouble === 'wordless' && text)) reject(new RecognitionError(trouble));
-      else if (text === '') reject(new RecognitionError('wordless'));
-      else if (isEarly) reject(new RecognitionError('cut'));
-      else resolve(text);
-    };
-    const giveUp = () => {
-      trouble = 'failed';
-      wait(endsWithin, finish);
-      ExpoSpeechRecognitionModule.abort();
-    };
-
-    const listeners = [
-      ExpoSpeechRecognitionModule.addListener('result', ({ results, isFinal }) => {
-        const words = results[0]?.transcript.trim();
-        if (isFinal && words) said.push(words);
-      }),
-      ExpoSpeechRecognitionModule.addListener('error', ({ error }) => {
-        trouble ??= troubles[error] ?? 'failed';
-      }),
-      ExpoSpeechRecognitionModule.addListener('end', finish),
-    ];
-    signal.addEventListener('abort', giveUp);
-    wait(patience + seconds * 1_000, giveUp);
-    try {
-      ExpoSpeechRecognitionModule.start({ ...spoken, audioSource: { ...sound, uri } });
-    } catch {
-      trouble = 'failed';
-      finish();
-    }
-  });
+  const text = said.join(' ');
+  const trouble = failure && troubleOf(failure);
+  if (trouble && !(trouble === 'wordless' && text)) throw new RecognitionError(trouble);
+  if (text === '') throw new RecognitionError('wordless');
+  const isEarly = performance.now() - startedAt < seconds * leastMillisPerSecond;
+  if (isEarly) throw new RecognitionError('cut');
+  return text;
 }
