@@ -1,6 +1,7 @@
 import type {
   AgentEvent,
   AgentFolderChanges,
+  AgentProject,
   AgentSession,
   BackupState,
   Device,
@@ -70,6 +71,22 @@ const session: AgentSession = {
   updatedAt: at,
 };
 
+const project: AgentProject = {
+  id: idOf(2),
+  kind: 'repository',
+  name: 'shop',
+  repository: 'git.example.com/team/shop',
+  manager: session,
+  saying: words.repeat(3),
+  computers: [
+    { nodeId: 'laptop', agents: 1, atWork: 0, folders: ['/projects/shop'], updatedAt: at },
+    { nodeId: 'server', agents: 2, atWork: 1, folders: ['/srv/shop'], updatedAt: at },
+  ],
+  workers: { total: 2, atWork: 1 },
+  others: { total: 0, atWork: 0 },
+  updatedAt: at,
+};
+
 const texts = [words.repeat(6), `\`\`\`ts\n${longCode}\n\`\`\``, table];
 
 const events: readonly AgentEvent[] = many(30, (index) => ({
@@ -111,6 +128,7 @@ export const answers = {
   '/devices/phone': devices[0],
   '/notes': { items: notes },
   '/notifications': { items: notifications },
+  '/agent-projects': { items: [project] },
   '/agent-sessions': { items: [session] },
   [`/agent-sessions/${sessionId}`]: session,
   [`/agent-sessions/${sessionId}/events`]: { items: events },

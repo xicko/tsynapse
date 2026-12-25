@@ -6,7 +6,7 @@ CREATE TABLE agent_projects (
     title text NOT NULL DEFAULT '',
     repository text NOT NULL DEFAULT '',
     hidden boolean NOT NULL DEFAULT false,
-    manager_id uuid REFERENCES agent_sessions (id) ON DELETE SET NULL,
+    manager_id uuid,
     manager_chosen boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now()
 );
