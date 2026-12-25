@@ -19,7 +19,7 @@ type Internals = {
 
 const internalsOf = (terminal: Terminal) => Reflect.get(terminal, '_core') as Internals;
 
-export function clearCaches(terminal: Terminal) {
+function clearCaches(terminal: Terminal) {
   const { _renderService: rendering, _themeService: theme } = internalsOf(terminal);
   theme.colors.contrastCache.clear();
   theme.colors.halfContrastCache.clear();

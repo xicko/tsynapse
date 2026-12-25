@@ -14,7 +14,7 @@ const partOfAFence = /^(?:`+|~+)$/;
 const partOfADelimiter = /^[\s|:-]*$/;
 const inlineMarks = '*_~`';
 
-export function deepestLast(blocks: readonly Block[]): Block | undefined {
+function deepestLast(blocks: readonly Block[]): Block | undefined {
   const last = blocks.at(-1);
   if (last?.kind === 'quote') return deepestLast(last.blocks) ?? last;
   if (last?.kind === 'list') return deepestLast(last.items.at(-1)?.blocks ?? []) ?? last;

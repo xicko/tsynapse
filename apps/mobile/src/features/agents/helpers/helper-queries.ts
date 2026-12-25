@@ -7,7 +7,7 @@ import { unwrap } from '@/hub/unwrap';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
 
-export const helpersAtOnce = 500;
+const helpersAtOnce = 500;
 const checkInterval = 5_000;
 
 export type Helpers = {

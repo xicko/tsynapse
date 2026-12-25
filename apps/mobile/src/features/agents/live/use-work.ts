@@ -23,7 +23,7 @@ const endings = {
 
 type Ending = (typeof endings)[keyof typeof endings];
 
-export type WorkShown = {
+type WorkShown = {
   readonly sign: 'waiting' | 'working' | Ending['sign'];
   readonly caption: string;
 };

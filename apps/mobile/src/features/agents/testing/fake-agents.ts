@@ -37,7 +37,7 @@ export const noChanges: AgentFolderChanges = {
   nested: [],
 };
 
-export const usualRules: readonly AgentHandOverRule[] = [
+const usualRules: readonly AgentHandOverRule[] = [
   { provider: 'claude', target: 'codex', enabled: false },
   { provider: 'codex', target: 'claude', enabled: false },
 ];

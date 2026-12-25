@@ -30,7 +30,7 @@ function daysUntil(time: Date, now: number): number {
   return Math.round((to - from) / day);
 }
 
-export function dayWords(time: Date, now: number): string {
+function dayWords(time: Date, now: number): string {
   const ahead = daysUntil(time, now);
   if (ahead === 0) return 'Today';
   if (ahead === 1) return 'Tomorrow';

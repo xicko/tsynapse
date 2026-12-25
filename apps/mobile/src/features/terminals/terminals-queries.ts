@@ -15,7 +15,7 @@ import { withTerminal } from './with-terminal';
 
 const listLastsFor = 15_000;
 
-export type OnTmux = {
+type OnTmux = {
   readonly sessionId: string;
   readonly windowId?: string | undefined;
   readonly fits?: boolean | undefined;

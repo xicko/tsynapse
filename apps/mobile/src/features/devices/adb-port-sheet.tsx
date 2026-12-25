@@ -23,7 +23,7 @@ function parse(input: string) {
   return { adbPort };
 }
 
-export function portsInUse(
+function portsInUse(
   device: Pick<Device, 'addresses' | 'config' | 'foundAdbPort'>,
   connections: readonly Pick<AdbConnection, 'serial'>[],
 ): readonly number[] {

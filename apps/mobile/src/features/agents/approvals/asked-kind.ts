@@ -2,7 +2,7 @@ import type { AgentApproval } from '@tsynapse/api';
 
 type Kind = NonNullable<AgentApproval['kind']>;
 
-export const askedTools = ['question', 'plan'] as const satisfies readonly Kind[];
+const askedTools = ['question', 'plan'] as const satisfies readonly Kind[];
 
 export function kindOf({ kind, questions = [] }: AgentApproval): Kind {
   if (kind === 'plan') return 'plan';

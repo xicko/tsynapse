@@ -42,7 +42,7 @@ export function savedOrder(): SavedOrder {
   return { order: completeOrder(names), byUse: byUse !== false };
 }
 
-export function rankedAtStart(now: number): SavedOrder {
+function rankedAtStart(now: number): SavedOrder {
   const { order, byUse } = savedOrder();
   return { order: byUse ? rankTabs(order, savedUse(), now) : order, byUse };
 }

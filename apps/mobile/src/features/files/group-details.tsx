@@ -26,7 +26,7 @@ import { useTransfers } from './transfers/use-transfers';
 import { openFile } from './use-entry-menu';
 import { FileThumbnail } from './view/file-thumbnail';
 
-export type ContentsList = Pick<
+type ContentsList = Pick<
   FlatListProps<GroupedRow<HubFile>>,
   'data' | 'keyExtractor' | 'renderItem'
 > & { readonly ListHeaderComponent: ReactElement };

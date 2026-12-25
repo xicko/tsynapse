@@ -1,6 +1,6 @@
 import type { X } from '@tamagui/lucide-icons';
 
-export type EntryKind =
+type EntryKind =
   | 'Page'
   | 'Action'
   | 'Device'

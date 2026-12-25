@@ -94,9 +94,6 @@ internal data class Transfer(
   val isRunnable: Boolean
     get() = state == State.RUNNABLE
 
-  val hasWork: Boolean
-    get() = isRunnable || state == State.CANCELLED
-
   val mayBeOnHub: Boolean
     get() = uploadId != null || idempotencyKey != null
 

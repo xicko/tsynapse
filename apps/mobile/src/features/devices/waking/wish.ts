@@ -50,7 +50,7 @@ export function makeWish(
   return { since: now, about, ids, earlier: Object.fromEntries(earlier) };
 }
 
-export function absentOf(
+function absentOf(
   { ids }: Pick<Wish, 'ids'>,
   { devices, isReady }: Pick<Seen, 'devices' | 'isReady'>,
 ): readonly Device[] {

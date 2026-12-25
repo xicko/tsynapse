@@ -31,7 +31,7 @@ export function isBlank(line: string): boolean {
   return line.trim() === '';
 }
 
-export function countOf(line: string, mark: string, from = 0): number {
+function countOf(line: string, mark: string, from = 0): number {
   let end = from;
   while (line[end] === mark) end += 1;
   return end - from;

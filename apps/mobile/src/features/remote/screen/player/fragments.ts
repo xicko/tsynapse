@@ -2,7 +2,7 @@ import type { Configuration } from './h264';
 
 type Bytes = Uint8Array | readonly number[];
 
-export const timescale = 1000;
+const timescale = 1000;
 
 const headerBytes = 8;
 const undetermined = 0x55c4;

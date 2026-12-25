@@ -30,7 +30,7 @@ export function describeMovement(record: TransferRecord): string {
   return record.recipientId ? `Uploading to the hub for ${recipientOf(record)}` : 'Uploading';
 }
 
-export function describeArrival(record: UploadRecord): string {
+function describeArrival(record: UploadRecord): string {
   const name = recipientOf(record);
   if (record.way === 'direct') return `Arrived on ${name}. It went straight there.`;
   const triedDirectly = record.triedDirectly ?? record.directKey !== undefined;

@@ -25,7 +25,7 @@ export type UpdateText = {
   readonly canPress: boolean;
 };
 
-export const howToMove =
+const howToMove =
   'To move once: take what you need out of this app, uninstall it, open the hub in the browser of this phone, and get the Android app under Settings. After that it updates by itself.';
 
 const quiet = (text: string, canPress = false): UpdateText => ({

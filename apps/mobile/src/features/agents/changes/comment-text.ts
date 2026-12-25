@@ -5,7 +5,7 @@ import { turnOfView } from './ranges';
 
 export const mostComments = 50;
 export const noteLimit = 1_000;
-export const contentLimit = 300;
+const contentLimit = 300;
 
 const heading = 'Comments on the changes:';
 

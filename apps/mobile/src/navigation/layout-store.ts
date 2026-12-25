@@ -4,9 +4,9 @@ import { create } from 'zustand';
 
 import { storage, storageKeys } from '@/storage/storage';
 
-export const sidebarFrom = 700;
-export const namesFrom = 1080;
-export const detailsFrom = 1080;
+const sidebarFrom = 700;
+const namesFrom = 1080;
+const detailsFrom = 1080;
 export const railWidth = 64;
 export const sidebarWidth = 232;
 

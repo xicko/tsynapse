@@ -149,5 +149,3 @@ export function createPace(now: () => number = Date.now) {
     },
   };
 }
-
-export type Pace = ReturnType<typeof createPace>;

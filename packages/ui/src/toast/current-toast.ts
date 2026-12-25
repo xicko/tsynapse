@@ -1,6 +1,6 @@
 import { useEffect, useId, useSyncExternalStore } from 'react';
 
-export type ToastTone = 'info' | 'error';
+type ToastTone = 'info' | 'error';
 
 export type ToastRequest = {
   readonly title: string;

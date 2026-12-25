@@ -14,7 +14,7 @@ export type DownloadableFile = Pick<
   readonly folder?: string | undefined;
 };
 
-export type PlaceInGroup = {
+type PlaceInGroup = {
   readonly group: SentGroup;
   readonly folder?: string | undefined;
 };

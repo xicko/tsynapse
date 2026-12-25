@@ -47,7 +47,7 @@ const changed: Readonly<Record<AgentChange['kind'], string>> = {
 
 const exitCode = /(?:^exit code \d+|\nexit code \d+$)/i;
 
-export function hasRun(step: Step): boolean {
+function hasRun(step: Step): boolean {
   const { action } = describe(step);
   return action === 'run' && exitCode.test(step.ended?.text ?? '');
 }

@@ -7,7 +7,7 @@ import { withoutControls } from '../emulator/inserted-text';
 const largestPaste = 512 * 1024;
 const preview = { lines: 4, characters: 300 };
 
-export function cleanPaste(text: string): string {
+function cleanPaste(text: string): string {
   return withoutControls(text.replace(/\r\n?/g, '\n'));
 }
 

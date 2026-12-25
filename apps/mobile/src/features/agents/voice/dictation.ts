@@ -56,7 +56,7 @@ function change(draft: string, fields: Partial<Recording>): void {
   if (recording) keep(draft, { ...recording, ...fields });
 }
 
-export function drop(draft: string): void {
+function drop(draft: string): void {
   const { byDraft, forget } = stateOf();
   const recording = byDraft[draft];
   clearTimeout(removals.get(draft));

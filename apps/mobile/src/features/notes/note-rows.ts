@@ -6,13 +6,13 @@ import type { WaitingNote } from './waiting/waiting-store';
 
 const longestPause = 30 * 60 * 1_000;
 
-export type DayRow = { readonly key: string; readonly day: string };
+type DayRow = { readonly key: string; readonly day: string };
 export type WaitingNoteRow = {
   readonly key: string;
   readonly waiting: WaitingNote;
   readonly endsRun: boolean;
 };
-export type StoredNoteRow = {
+type StoredNoteRow = {
   readonly key: string;
   readonly note: Note;
   readonly startsRun: boolean;

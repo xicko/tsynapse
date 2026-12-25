@@ -7,7 +7,7 @@ export type BadgeTone = Tone | 'neutral';
 
 const plain = { text: '$textMuted', surface: '$control', dot: '$borderStrong' } as const;
 
-export function toneOf(tone: BadgeTone) {
+function toneOf(tone: BadgeTone) {
   if (tone === 'neutral') return plain;
   return { text: `$${tone}Text`, surface: `$${tone}Surface`, dot: `$${tone}` } as const;
 }

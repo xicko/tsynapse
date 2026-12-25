@@ -51,10 +51,6 @@ func Operation(id, method, path, tag, summary string, status int) huma.Operation
 	}
 }
 
-func NotImplemented[I, O any](context.Context, *I) (*O, error) {
-	return nil, huma.Error501NotImplemented("this operation is not implemented yet")
-}
-
 func Problem(status int, kind, detail string) error {
 	return &huma.ErrorModel{Type: problemPrefix + kind, Status: status, Title: http.StatusText(status), Detail: detail}
 }

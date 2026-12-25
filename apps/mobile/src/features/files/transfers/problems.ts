@@ -34,7 +34,7 @@ export function isGone(error: unknown): boolean {
   return statusOf(error) === 404;
 }
 
-export function isGroupDeleted(error: unknown): boolean {
+function isGroupDeleted(error: unknown): boolean {
   return statusOf(error) === 410;
 }
 

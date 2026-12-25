@@ -29,7 +29,7 @@ function alignmentOf(cell: string): Alignment | undefined {
   return isRight ? 'right' : 'left';
 }
 
-export function alignmentsOf(line: string | undefined): readonly Alignment[] | undefined {
+function alignmentsOf(line: string | undefined): readonly Alignment[] | undefined {
   if (line === undefined || !line.includes('-') || !/^[\s|:-]+$/.test(line)) return undefined;
   if (!line.includes('|') && !line.includes(':')) return undefined;
   const alignments = cellsOf(line).map(alignmentOf);

@@ -8,9 +8,9 @@ const fullPressure = 0xffff;
 const scrollRange = 16;
 const largestShare = 0x7fff;
 
-export const actions = { down: 0, up: 1, move: 2 } as const;
+const actions = { down: 0, up: 1, move: 2 } as const;
 
-export const keyCodes = {
+const keyCodes = {
   home: 3,
   back: 4,
   up: 19,

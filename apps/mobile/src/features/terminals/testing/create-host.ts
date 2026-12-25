@@ -14,7 +14,7 @@ function define(name: 'offsetWidth' | 'offsetHeight' | 'clientWidth' | 'clientHe
   });
 }
 
-export class FakeResizeObserver {
+class FakeResizeObserver {
   static resize: () => void = () => undefined;
 
   constructor(callback: () => void) {

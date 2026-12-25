@@ -2,7 +2,7 @@ export type Readiness = 'ready' | 'needs_english' | 'impossible';
 export type MicrophoneAnswer = 'granted' | 'refused' | 'blocked';
 export type Trouble = 'wordless' | 'cut' | 'busy' | 'no_english' | 'failed';
 
-export type Heard = { readonly millis: number; readonly loudness: number };
+type Heard = { readonly millis: number; readonly loudness: number };
 
 export type Microphone = {
   readonly hear: () => Heard;

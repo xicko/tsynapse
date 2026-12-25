@@ -35,7 +35,7 @@ const Run = memo(function Run({ kind, text }: Pick<DiffRun, 'kind' | 'text'>) {
   );
 });
 
-export type LineMark = 'picked' | 'commented' | undefined;
+type LineMark = 'picked' | 'commented' | undefined;
 
 export type LinePicking = {
   readonly markOf: (line: NumberedLine) => LineMark;

@@ -37,7 +37,7 @@ export type ScheduleDraft = {
   readonly expression: string;
 };
 
-export type ScheduleProblem = { readonly field: ScheduleField; readonly message: string };
+type ScheduleProblem = { readonly field: ScheduleField; readonly message: string };
 type Result = { readonly expression: string } | { readonly problem: ScheduleProblem };
 
 export const defaultSchedule: ScheduleDraft = {

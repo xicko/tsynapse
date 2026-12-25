@@ -6,7 +6,7 @@ import { firstPlaceOf } from './same-message';
 
 type OneOrMore<Item> = readonly [Item, ...Item[]];
 
-export type DayRow = { readonly key: string; readonly day: string };
+type DayRow = { readonly key: string; readonly day: string };
 
 export type EntryRow = {
   readonly key: string;

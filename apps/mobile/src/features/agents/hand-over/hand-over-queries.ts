@@ -9,7 +9,7 @@ import { useProviders } from '../use-providers';
 
 const providersLast = 5 * 60_000;
 
-export function useHandOverRules(): readonly AgentHandOverRule[] {
+function useHandOverRules(): readonly AgentHandOverRule[] {
   const { api } = useHub();
   const { data } = useQuery({
     queryKey: agentKeys.handOvers,

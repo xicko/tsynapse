@@ -12,7 +12,7 @@ const listInterval = 15_000;
 
 const isOlderHub = (error: unknown) => error instanceof ApiError && error.status === 404;
 
-export function useAccounts() {
+function useAccounts() {
   const { api } = useHub();
   return useQuery({
     queryKey: agentKeys.accounts,
@@ -21,7 +21,7 @@ export function useAccounts() {
   });
 }
 
-export function useAccountCheck(looks: boolean) {
+function useAccountCheck(looks: boolean) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({

@@ -13,7 +13,7 @@ import {
   useTerminalEntries,
 } from './work-entries';
 
-export type EntryGroup = { readonly title?: string; readonly entries: readonly Entry[] };
+type EntryGroup = { readonly title?: string; readonly entries: readonly Entry[] };
 
 export function useEntryGroups(typed: string) {
   const wanted = typed.trim();
