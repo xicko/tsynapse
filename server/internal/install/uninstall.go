@@ -15,7 +15,12 @@ import (
 
 const closingTimeout = 5 * time.Second
 
-func (c Computer) Uninstall(ctx context.Context, output io.Writer, discardUnfinished func() error) error {
+type Remains struct {
+	EndTerminals      func()
+	DiscardUnfinished func() error
+}
+
+func (c Computer) Uninstall(ctx context.Context, output io.Writer, remains Remains) error {
 	say := reporterTo(output)
 	if err := c.checkAccount(); err != nil {
 		return err
@@ -30,17 +35,18 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, discardUnfini
 	if err := c.removeProgram(); err != nil {
 		return err
 	}
-	if err := c.removeFolder(say, filesName); err != nil {
+	if err := c.removeFolder(say, filesName, terminalsName); err != nil {
 		return err
 	}
 	if err := services.stop(ctx); err != nil {
 		return fmt.Errorf("stop the node: %w", err)
 	}
+	remains.EndTerminals()
 	if err := c.removeProgram(); err != nil {
 		return err
 	}
 	if !c.hasDesktopApp() {
-		if err := discardUnfinished(); err != nil {
+		if err := remains.DiscardUnfinished(); err != nil {
 			return fmt.Errorf("remove the unfinished files: %w", err)
 		}
 	}
@@ -77,7 +83,7 @@ func (c Computer) startMenuEntry() []string {
 func (c Computer) removeFolder(say reporter, neededUntilItStops ...string) error {
 	var shared []string
 	if c.hasDesktopApp() {
-		shared = []string{agentsName, filesName}
+		shared = []string{agentsName, filesName, terminalsName}
 	}
 	hasCopies := c.hasCopies()
 	if len(shared)+len(neededUntilItStops) == 0 && !hasCopies {

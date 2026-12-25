@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"tailscale.com/client/local"
+
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 )
 
 const (
@@ -20,6 +22,7 @@ const (
 	logName           = "node.log"
 	agentsName        = "agents"
 	filesName         = "files"
+	terminalsName     = tmux.OwnFolder
 	copiesName        = "backups"
 	desktopFolderName = "com.xicko.tsynapse.desktop"
 	cacheName         = "tsynapse-node"

@@ -34,6 +34,7 @@ type machine struct {
 	answers   map[string]func() (string, error)
 	log       string
 	discarded int
+	ended     int
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -126,13 +127,22 @@ func (m *machine) mustUninstall(t *testing.T) string {
 	t.Helper()
 	m.commands = nil
 	var output bytes.Buffer
-	m.discarded = 0
-	discardUnfinished := func() error {
-		states, err := filepath.Glob(filepath.Join(m.folder(), filesName, "*"))
-		m.discarded += len(states)
-		return err
+	m.discarded, m.ended = 0, 0
+	remains := Remains{
+		EndTerminals: func() {
+			sockets, err := filepath.Glob(filepath.Join(m.folder(), terminalsName, "*"))
+			if err != nil {
+				t.Error(err)
+			}
+			m.ended += len(sockets)
+		},
+		DiscardUnfinished: func() error {
+			states, err := filepath.Glob(filepath.Join(m.folder(), filesName, "*"))
+			m.discarded += len(states)
+			return err
+		},
 	}
-	if err := m.Uninstall(t.Context(), &output, discardUnfinished); err != nil {
+	if err := m.Uninstall(t.Context(), &output, remains); err != nil {
 		t.Fatalf("%v\n%s", err, output.String())
 	}
 	return output.String()
