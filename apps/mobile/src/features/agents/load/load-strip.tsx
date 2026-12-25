@@ -19,7 +19,7 @@ export function LoadStrip() {
   const words = isPaused ? 'All agents are paused' : `Agents take ${takenShown(taken, nameOf)}`;
   return (
     <Reveal open={isPaused || taken.length > 0}>
-      <XStack items="center" gap="$2">
+      <XStack items="center" gap="$2" pt="$2">
         <Button
           look="ghost"
           flex={1}
