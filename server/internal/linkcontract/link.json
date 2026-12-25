@@ -1413,6 +1413,52 @@
         ],
         "type": "object"
       },
+      "AgentPageFound": {
+        "additionalProperties": true,
+        "properties": {
+          "attachmentId": {
+            "type": "string"
+          },
+          "unchanged": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AgentPageShown": {
+        "additionalProperties": true,
+        "properties": {
+          "attachmentId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachmentId"
+        ],
+        "type": "object"
+      },
+      "AgentPageWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "directory": {
+            "type": "string"
+          },
+          "known": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory",
+          "address"
+        ],
+        "type": "object"
+      },
       "AgentPlace": {
         "additionalProperties": true,
         "properties": {
@@ -1919,6 +1965,9 @@
           },
           "model": {
             "type": "string"
+          },
+          "pages": {
+            "type": "boolean"
           },
           "phones": {
             "type": "boolean"
@@ -5042,6 +5091,32 @@
         }
       }
     },
+    "/agent.crew/show_page": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPageShown"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/start_worker": {
       "post": {
         "requestBody": {
@@ -5502,6 +5577,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentLoad"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.page": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPageWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPageFound"
                 }
               }
             },
@@ -7013,6 +7114,7 @@
                   "server",
                   "settings",
                   "several",
+                  "show_page",
                   "shut-down",
                   "signed_out",
                   "sleep",

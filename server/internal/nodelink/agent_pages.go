@@ -19,12 +19,6 @@ type AgentPageFound struct {
 	Unchanged    bool   `json:"unchanged,omitempty"`
 }
 
-type ShowPageAsk struct {
-	Title string `json:"title,omitempty" jsonschema:"what the card in the chat says. Without it, the title of the page"`
-	Path  string `json:"path,omitempty" jsonschema:"an HTML file in the folder of this session"`
-	HTML  string `json:"html,omitempty" jsonschema:"the whole page, instead of a path"`
-}
-
 type AgentPageShown struct {
 	Title        string `json:"title,omitempty"`
 	AttachmentID string `json:"attachmentId"`

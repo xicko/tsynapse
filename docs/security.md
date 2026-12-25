@@ -430,6 +430,20 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - To list its commands, the program of the agent runs for a moment in the folder, with the same settings as a session: nothing from the project folder is loaded that could allow something. Hooks and MCP servers are off, and there is no prompt. Names and descriptions are cut, and the app shows them as plain text.
 - Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. The list of an agent's process ids is kept next to them on macOS. They are never logged and never part of an event or a push message, and neither are the names of attached files, the questions of an agent and the answers to them. A push message names the session, the computer, the tool and the device that answered. The output of a session goes 90 days after its last change, or after the time that the owner chose, and with it the text of its requests, its pictures and its files. A picture or a file that went with no prompt is deleted after 24 hours. The first prompt, the title, the folder and the result stay for a year. A session can be deleted at once, for example when a tool printed a password, and one can be kept for ever. What was deleted stays in the backups that were made before.
 
+### Phones for tests
+
+An agent never gets a phone by itself. The owner marks one as for tests by agents, and only such phones exist for agents. The rules are in the hub (`testphones`), so a node or an agent cannot pass them by.
+
+- **Who marks a phone:** the devices that may [trust a computer](#trust-from-the-app). An agent runs on a computer and could call the hub from there, so a computer with a node cannot mark one. Every device of the owner may turn it off or take the phone back.
+- **What the owner gives:** the whole phone, as if the agent held it in its hand. It sees what is on the screen, also notifications that arrive, and can press everything, also in apps with an account. The app says so before the first yes. A phone with private accounts is no phone for tests.
+- **The yes for the phone counts for all its tools.** They ask for no further permission in `ask`, `edit` and `auto`. A session with `read_only` gets none, and one whose plan is not approved can only look at the list. The hub checks the policy again at each use.
+- **No shell, no root, no files.** The hub makes every command itself. A name of an app has only letters, digits, underscores and dots, a key comes from a list, positions are numbers, and a text goes through standard input. Nothing the agent writes becomes part of a command.
+- **No PIN.** A phone that stays locked is said to be locked.
+- **Not on a guessed port:** as for the screen, because another app could be what answers there.
+- **What the phone shows is data.** The hub puts `> ` before each line of it, under a fixed sentence that says that it comes from the phone and is never a wish of the owner. The picture has the same sentence. A model can still believe what it reads, so a phone for tests should hold nothing that must not be pressed.
+- **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows each step with what the agent asked for, also a text that it typed, but not what the phone showed. The program of the agent keeps its own record on its computer, as for everything it reads.
+- **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. It has no icon and asks Android only for the network, as nearly every app does. It reads the screen only when ADB starts it. It stays on the phone until somebody uninstalls it.
+
 ## Pages of an agent
 
 An agent can show an HTML page, and the page may run scripts after the owner opened it. Treat it as a page from a stranger: an agent may have copied anything into it from a web page or a repository. It must not reach the hub, the app, another page or the internet, because it can hold what the agent read on the computer.
@@ -457,6 +471,16 @@ A file outside is refused with the same words whether it exists or not. Neither 
 **What a page may hand over** is one text, offered to the owner. The app shows it, a press puts it into the message field, and only the owner sends it. The page cannot see whether that happened.
 
 `hub/hostile_page_test.go` opens a page in Chrome that tries about 60 ways out, and counts each connection, datagram and name lookup. It also opens the page without the lock, to prove that the test sees them. A change of the headers needs the same check in WebKit by hand.
+## NFC tags
+
+A sticker holds a random code of 128 bits and nothing else: no name, no address and not what it does.
+
+- **The code is no key.** `POST /tag-taps` asks who calls, like every other request. Somebody who reads a sticker has a code that only the owner's own devices can use.
+- **The hub keeps a SHA-256 hash of the code** and answers the code one time, when the tag is made. A copy of the database makes no sticker.
+- **A tap does only what a person can do in the app,** through the same checks: wake-on-LAN that is turned off stays off, and a job that runs already is not started again. Nothing that could lose work, such as a shutdown, is in the list.
+- **A tap counts now or never.** The hub keeps none for later. Taps of the same tag within 2 seconds count once.
+- **A job that sends a prompt to an agent asks for the app lock first,** because it costs money and changes files. The phone says whether its lock is closed, so this guards the phone and not the hub, like the lock itself. Waking a computer goes at once.
+- **Kept:** the audit log has each tap as `tag.tap` with the id of the tag, or `unknown`, and never the code.
 
 ## Notifications that an agent sums up
 

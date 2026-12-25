@@ -9690,6 +9690,66 @@
         ]
       }
     },
+    "/agent-pause": {
+      "delete": {
+        "operationId": "resume-all-agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the agents go on that were paused together, each computer with the limit it had before",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "pause-all-agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-projects": {
       "get": {
         "operationId": "list-agent-projects",

@@ -248,34 +248,6 @@ type WakeFound struct {
 	Card *WakeCard `json:"card,omitempty"`
 }
 
-type ADBDevice struct {
-	Serial string `json:"serial"`
-	State  string `json:"state"`
-	Model  string `json:"model,omitempty"`
-}
-
-type ADBDevices struct {
-	Devices []ADBDevice `json:"devices"`
-}
-
-type ADBConnect struct {
-	Serial string `json:"serial"`
-}
-
-type ADBRun struct {
-	Serial    string   `json:"serial"`
-	Arguments []string `json:"arguments"`
-	Input     string   `json:"input,omitempty"`
-	TimeoutMS int64    `json:"timeoutMs,omitempty"`
-}
-
-type ADBResult struct {
-	ExitCode  int    `json:"exitCode"`
-	Output    string `json:"output"`
-	Truncated bool   `json:"truncated"`
-	TimedOut  bool   `json:"timedOut,omitempty"`
-}
-
 type TerminalOpen struct {
 	Serial    string   `json:"serial,omitempty"`
 	Command   []string `json:"command,omitempty"`
@@ -393,8 +365,9 @@ type AgentStart struct {
 
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
-	Crew  string `json:"crew,omitempty"`
-	Pages bool   `json:"pages,omitempty"`
+	Crew   string `json:"crew,omitempty"`
+	Phones bool   `json:"phones,omitempty"`
+	Pages  bool   `json:"pages,omitempty"`
 }
 
 type AgentAttachment struct {

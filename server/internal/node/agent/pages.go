@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -76,7 +77,7 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	return nodelink.AgentPageFound{AttachmentID: id}, nil
 }
 
-func (s *session) showPage(ctx context.Context, asked nodelink.ShowPageAsk) (nodelink.AgentCrewAnswer, error) {
+func (s *session) showPage(ctx context.Context, asked crew.PageAsk) (nodelink.AgentCrewAnswer, error) {
 	content, err := s.pageMeant(asked)
 	if err != nil {
 		return refusedPage(err)
@@ -89,7 +90,7 @@ func (s *session) showPage(ctx context.Context, asked nodelink.ShowPageAsk) (nod
 	return s.askHub(ctx, nodelink.ShowPage, nodelink.AgentPageShown{Title: asked.Title, AttachmentID: id})
 }
 
-func (s *session) pageMeant(asked nodelink.ShowPageAsk) ([]byte, error) {
+func (s *session) pageMeant(asked crew.PageAsk) ([]byte, error) {
 	if (asked.Path == "") == (asked.HTML == "") || len(asked.Path) > addressLimit {
 		return nil, errOnePage
 	}

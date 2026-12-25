@@ -91,6 +91,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentStartWorktree: call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
 	nodelink.MethodAgentStartForked:   call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
 	nodelink.MethodAgentCheckFork:     call(nodelink.AgentForkCheck{}, nodelink.AgentForkChecked{}),
+	nodelink.MethodAgentPage:          call(nodelink.AgentPageWanted{}, nodelink.AgentPageFound{}),
 	nodelink.MethodAgentSend:          call(nodelink.AgentSend{}, nothing{}),
 	nodelink.MethodAgentSendAttached:  call(nodelink.AgentSend{}, nothing{}),
 	nodelink.MethodAgentSendNext:      call(nodelink.AgentSend{}, nothing{}),
@@ -139,6 +140,8 @@ var parts = map[string]exchange{
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewWaitForWorkers: {asks: nodelink.CrewWait{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewStopWorker:     {asks: nodelink.CrewStop{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewMessageManager: {asks: nodelink.CrewReport{}, answers: nothing{}},
+
+	nodelink.MethodAgentCrew + "/" + nodelink.ShowPage: {asks: nodelink.AgentPageShown{}, answers: nothing{}},
 
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTake:  {asks: nodelink.PhoneTakeAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneOpen:  {asks: nodelink.PhoneOpenAsk{}, answers: nothing{}},

@@ -1796,6 +1796,25 @@ func (q *Queries) IsAddressInAnswer(ctx context.Context, arg IsAddressInAnswerPa
 	return is_named, err
 }
 
+const isLastAgentAnswer = `-- name: IsLastAgentAnswer :one
+SELECT NOT EXISTS (
+    SELECT 1 FROM agent_events
+    WHERE session_id = $1 AND sequence > $2 AND kind IN ('prompt', 'message', 'tool', 'result')
+)
+`
+
+type IsLastAgentAnswerParams struct {
+	SessionID uuid.UUID
+	After     int64
+}
+
+func (q *Queries) IsLastAgentAnswer(ctx context.Context, arg IsLastAgentAnswerParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isLastAgentAnswer, arg.SessionID, arg.After)
+	var not_exists bool
+	err := row.Scan(&not_exists)
+	return not_exists, err
+}
+
 const keepAgentMessage = `-- name: KeepAgentMessage :one
 INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at, attachments, after_turn)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
