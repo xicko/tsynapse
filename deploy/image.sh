@@ -20,6 +20,17 @@ database_image() {
   sed -n 's/^ *image: *\(postgres:.*\)$/\1/p' "$1/compose.yml"
 }
 
+postgres_of() {
+  database_image "$1" | sed -n 's/^postgres:\([0-9]*\).*/\1/p'
+}
+
+keep_postgres() {
+  [ -f "$1/compose.yml" ] || return 0
+  present=$(postgres_of "$1")
+  wanted=$(postgres_of "$2")
+  [ "$present" = "$wanted" ] || fail "version $3 uses Postgres $wanted, and the data here belongs to Postgres $present. The hub would start empty, so nothing was changed"
+}
+
 pack() {
   docker run --rm --init --quiet --log-driver none --network none \
     --security-opt label=disable --volume "$here:/release:ro" \

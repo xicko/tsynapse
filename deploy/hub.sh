@@ -221,8 +221,9 @@ install() {
   check_computer
   new=$(cat "$here/VERSION")
   prepare_home "${1:-}"
-  unpack_release "$new"
   old=$(value_in "$settings" TSYNAPSE_VERSION)
+  [ -z "$old" ] || keep_postgres "$home/releases/$old" "$here" "$new"
+  unpack_release "$new"
   if [ -n "$old" ] && [ "$old" != "$new" ]; then
     keep_mac_app "$old"
     version=$old
@@ -332,6 +333,7 @@ back() {
   previous=$(value_in "$settings" TSYNAPSE_PREVIOUS_VERSION)
   before=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
   [ -n "$previous" ] || fail 'there is no version to go back to'
+  keep_postgres "$home/releases/$version" "$home/releases/$previous" "$previous"
   newer=$version
   recovery=stay_with_newer
   compose stop hub

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { writeChecksums } from './release/contents.mjs';
 import { Computer, computerWith, login, refused, succeeded } from './testing/computer.mjs';
 
 test('one command installs a hub that belongs to one login', async (t) => {
@@ -174,6 +175,38 @@ test('an older release does not replace a newer one that changed the database', 
   computer.change({ schemas: { v2: 2 } });
   succeeded(await computer.install('v2', login));
   refused(await computer.install('v1'), /v2 runs again/);
+  assert.equal(computer.docker.running, 'v2');
+});
+
+function usePostgres(folder, version) {
+  const file = join(folder, 'compose.yml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/postgres:\d+/, `postgres:${version}`));
+}
+
+test('another version of Postgres does not start with an empty database', async (t) => {
+  const computer = await computerWith(t, 'v1');
+  computer.write('a note');
+  const folder = await computer.release('v2');
+  usePostgres(folder, 99);
+  await writeChecksums(folder);
+  const before = computer.calls().length;
+  refused(computer.run(join(folder, 'hub.sh'), ['install']), /Postgres 99, .* nothing was changed/);
+  assert.equal(computer.docker.running, 'v1');
+  assert.equal(computer.setting('TSYNAPSE_VERSION'), 'v1');
+  assert.deepEqual(computer.docker.data.notes, ['a note']);
+  assert.ok(
+    !computer
+      .calls()
+      .slice(before)
+      .some((call) => / (stop|up|import) /.test(call)),
+  );
+});
+
+test('going back to another version of Postgres is refused', async (t) => {
+  const computer = await computerWith(t, 'v1', 'v2');
+  usePostgres(join(computer.home, 'releases', 'v1'), 17);
+  refused(computer.hub('back'), /v1 uses Postgres 17, .* nothing was changed/);
+  refused(computer.hub('back', '--restore'), /nothing was changed/);
   assert.equal(computer.docker.running, 'v2');
 });
 
