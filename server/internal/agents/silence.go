@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -34,7 +35,7 @@ type presences struct {
 	looked time.Time
 }
 
-func (p *presences) look(nodeIDs, linked []string, now time.Time) {
+func (p *presences) look(nodeIDs, linked, paused []string, now time.Time) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
 	if now.Sub(p.looked) > missedLooks {
@@ -49,6 +50,9 @@ func (p *presences) look(nodeIDs, linked []string, now time.Time) {
 		}
 		if current.linked {
 			current.seen = now
+			if slices.Contains(paused, nodeID) {
+				current.since = now
+			}
 		}
 		seen[nodeID] = current
 	}
@@ -88,6 +92,21 @@ func (p *presences) silenceOf(session store.AgentSession, now time.Time) (silenc
 	return silence{since: heard}, session.QuietSince == nil && now.Sub(heard) >= quietAfter
 }
 
+func (s *Service) UsePauses(pauses core.Pauses) {
+	s.pauses = pauses
+}
+
+func (s *Service) pausedNodes(ctx context.Context) []string {
+	if s.pauses == nil {
+		return nil
+	}
+	paused, err := s.pauses.PausedNodes(ctx)
+	if err != nil {
+		s.logger.Error("find the computers whose agents are paused", "error", err)
+	}
+	return paused
+}
+
 func (s *Service) tellOfSilence(ctx context.Context) error {
 	sessions, err := s.queries.ListWorkingAgentSessions(ctx)
 	if err != nil {
@@ -98,7 +117,7 @@ func (s *Service) tellOfSilence(ctx context.Context) error {
 		nodeIDs = append(nodeIDs, session.NodeID)
 	}
 	now := s.now().Round(0)
-	s.presences.look(nodeIDs, s.nodes.WithCapability(nodelink.CapabilityAgent), now)
+	s.presences.look(nodeIDs, s.nodes.WithCapability(nodelink.CapabilityAgent), s.pausedNodes(ctx), now)
 	var failures []error
 	for _, session := range sessions {
 		if _, silent := s.presences.silenceOf(session, now); !silent {

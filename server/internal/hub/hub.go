@@ -100,12 +100,14 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Prompts = agentsService
 	filesService.UseOwner(agentsService)
 	accountsService := accounts.New(dependencies)
+	loadService := load.New(dependencies)
+	agentsService.UsePauses(loadService)
 	notificationsService := notifications.New(dependencies)
 	dependencies.AppNames = notificationsService
 	adbService := adb.New(dependencies)
 	dependencies.Phones = adbService
 	terminalsService := terminals.New(dependencies)
-	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, filesService, notificationsService, terminalsService, backupsService})
+	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService})
 	backupsService.UseTrust(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(),
@@ -127,7 +129,7 @@ func (h *Hub) buildModules() []core.Module {
 		screens.New(dependencies),
 		agentsService,
 		accountsService,
-		load.New(dependencies),
+		loadService,
 		programsService,
 		backupsService,
 		h.care,

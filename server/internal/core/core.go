@@ -71,6 +71,10 @@ type Nodes interface {
 	Open(ctx context.Context, nodeID, method string, parameters any) (*nodelink.Stream, error)
 }
 
+type Pauses interface {
+	PausedNodes(ctx context.Context) ([]string, error)
+}
+
 type TrustedNode struct {
 	ID          string
 	Name        string

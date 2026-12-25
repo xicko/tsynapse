@@ -74,6 +74,7 @@ type Service struct {
 	crew          *crewBoard
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
+	pauses        core.Pauses
 }
 
 func New(dependencies core.Dependencies) *Service {

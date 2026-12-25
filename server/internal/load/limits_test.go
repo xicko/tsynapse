@@ -1,0 +1,132 @@
+package load
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2/humatest"
+
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type limitBench struct {
+	t       *testing.T
+	fixture *coretest.Fixture
+	service *Service
+	api     humatest.TestAPI
+	told    []nodelink.AgentLimitChoice
+	answer  func() (any, error)
+}
+
+func newLimitBench(t *testing.T, nodes ...string) *limitBench {
+	t.Helper()
+	database := databasetest.New(t)
+	for _, node := range nodes {
+		_, err := database.Exec(t.Context(), "INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at) VALUES ($1, $1, '1', 'linux', 'amd64', '{agent}', now())", node)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := &limitBench{t: t, fixture: coretest.New(database)}
+	b.fixture.Dependencies.Now = func() time.Time { return now }
+	b.fixture.Nodes.Handlers = map[string]coretest.NodeHandler{
+		nodelink.MethodAgentLimit: func(_ string, parameters any) (any, error) {
+			choice, _ := parameters.(nodelink.AgentLimitChoice)
+			b.told = append(b.told, choice)
+			if b.answer != nil {
+				return b.answer()
+			}
+			return nodelink.AgentLimitState{Percent: 100, Automatic: choice.Percent == nil}, nil
+		},
+	}
+	b.service = New(b.fixture.Dependencies)
+	b.api = coretest.Serve(t, b.service, coretest.Caller)
+	return b
+}
+
+func (b *limitBench) set(node string, body map[string]any) ChangedAgentLoadLimit {
+	b.t.Helper()
+	response := b.api.Put("/agent-load-limits/"+node, body)
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[ChangedAgentLoadLimit](b.t, response.Body.Bytes())
+}
+
+func (b *limitBench) wanted(node string) nodelink.AgentLimitChoice {
+	b.t.Helper()
+	told, err := b.service.LinkHandlers(node)[nodelink.MethodAgentLimitWanted](context.Background(), nil, nil)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	choice, _ := told.(nodelink.AgentLimitChoice)
+	return choice
+}
+
+func (b *limitBench) list() []AgentLoadLimit {
+	b.t.Helper()
+	response := b.api.Get("/agent-load-limits")
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[AgentLoadLimitList](b.t, response.Body.Bytes()).Items
+}
+
+func TestALimitIsKeptAndToldToItsComputer(t *testing.T) {
+	t.Parallel()
+	b := newLimitBench(t, workshop, attic)
+	if b.wanted(workshop).Percent != nil || len(b.list()) != 0 {
+		t.Fatal("without a choice there is a limit")
+	}
+	if changed := b.set(workshop, map[string]any{"percent": 40}); !changed.Holds || *changed.Percent != 40 || !changed.ChangedAt.Equal(now) {
+		t.Fatalf("the answer is %+v", changed)
+	}
+	if len(b.told) != 1 || *b.told[0].Percent != 40 || *b.wanted(workshop).Percent != 40 || b.wanted(attic).Percent != nil {
+		t.Fatalf("the computer was told %+v", b.told)
+	}
+	if !slices.Contains(b.fixture.Events.Published(), events.AgentLimitsUpdated) {
+		t.Fatal("no app hears of the limit")
+	}
+	if paused, err := b.service.PausedNodes(t.Context()); err != nil || len(paused) != 0 {
+		t.Fatalf("PausedNodes() = %v, %v", paused, err)
+	}
+	b.set(attic, map[string]any{"percent": 0})
+	if paused, err := b.service.PausedNodes(t.Context()); err != nil || !slices.Equal(paused, []string{attic}) {
+		t.Fatalf("PausedNodes() = %v, %v", paused, err)
+	}
+	if limits := b.list(); len(limits) != 2 || limits[0].NodeID != workshop || *limits[1].Percent != 0 {
+		t.Fatalf("the limits are %+v", limits)
+	}
+	if changed := b.set(attic, map[string]any{}); changed.Percent != nil || b.wanted(attic).Percent != nil || len(b.list()) != 1 {
+		t.Fatalf("back to automatic the answer is %+v", changed)
+	}
+}
+
+func TestALimitThatDoesNotHoldSaysWhy(t *testing.T) {
+	t.Parallel()
+	b := newLimitBench(t, workshop)
+	for name, test := range map[string]struct {
+		answer func() (any, error)
+		want   string
+	}{
+		"away":    {func() (any, error) { return nil, nodelink.ErrDisconnected }, ""},
+		"old":     {func() (any, error) { return nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown") }, "tsynapse on this computer is too old to limit agents"},
+		"off":     {func() (any, error) { return nil, nil }, "limits for agents are turned off on this computer"},
+		"refused": {func() (any, error) { return nodelink.AgentLimitState{Problem: "no"}, nil }, "no"},
+		"broken":  {func() (any, error) { return nil, nodelink.Errorf(nodelink.CodeInternal, "secret") }, "the computer did not take the limit"},
+	} {
+		b.answer = test.answer
+		if changed := b.set(workshop, map[string]any{"percent": 30}); changed.Holds || changed.Problem != test.want || *changed.Percent != 30 {
+			t.Errorf("%s: %+v", name, changed)
+		}
+	}
+	for path, want := range map[string]int{"/agent-load-limits/" + cellar: http.StatusNotFound, "/agent-load-limits/" + workshop: http.StatusUnprocessableEntity} {
+		percent := 30
+		if want == http.StatusUnprocessableEntity {
+			percent = 101
+		}
+		coretest.WantStatus(t, b.api.Put(path, map[string]any{"percent": percent}).Code, want)
+	}
+}

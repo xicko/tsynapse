@@ -265,6 +265,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-load-limits': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List how much agents may take of each computer */
+    readonly get: operations['list-agent-load-limits'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-load-limits/{nodeId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Choose how much all agents of a computer may take of its processors together */
+    readonly put: operations['set-agent-load-limit'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-morning': {
     readonly parameters: {
       readonly query?: never;
@@ -2633,6 +2667,20 @@ export interface components {
        */
       readonly used: number;
     };
+    readonly AgentLoadLimit: {
+      /** Format: date-time */
+      readonly changedAt: string;
+      readonly nodeId: string;
+      /**
+       * Format: int32
+       * @description Missing when the computer chooses by itself
+       */
+      readonly percent?: number;
+    };
+    readonly AgentLoadLimitList: {
+      /** @description The computers for which somebody chose a limit */
+      readonly items: readonly components['schemas']['AgentLoadLimit'][];
+    };
     readonly AgentLoadList: {
       /** @description The connected computers that offer agents and answered */
       readonly items: readonly components['schemas']['ComputerLoad'][];
@@ -3297,6 +3345,20 @@ export interface components {
       /** @description Only for a terminal that shows a tmux session */
       readonly tmux: components['schemas']['TmuxStruct'];
     };
+    readonly ChangedAgentLoadLimit: {
+      /** Format: date-time */
+      readonly changedAt: string;
+      /** @description True when the computer took it at once. Otherwise it holds as soon as the computer connects */
+      readonly holds: boolean;
+      readonly nodeId: string;
+      /**
+       * Format: int32
+       * @description Missing when the computer chooses by itself
+       */
+      readonly percent?: number;
+      /** @description Why the computer did not take it */
+      readonly problem?: string;
+    };
     readonly ChooseAgentSkillsInputBody: {
       /** @description Changes only the skills that it names, by their id. It counts from the next start of an agent */
       readonly enabled: {
@@ -3310,6 +3372,8 @@ export interface components {
       readonly windows: string;
     };
     readonly ComputerLoad: {
+      /** @description What holds there now. Missing when that computer does not limit agents */
+      readonly limit?: components['schemas']['HeldLimit'];
       /** Format: date-time */
       readonly measuredAt: string;
       readonly memory: components['schemas']['MemoryLoad'];
@@ -3786,6 +3850,21 @@ export interface components {
       /** @description The same for every file of the group */
       readonly name: string;
     };
+    readonly HeldLimit: {
+      /** @description True when the system has no exact limit, so agents work in short turns */
+      readonly approximate: boolean;
+      /** @description True when nobody chose it, so the computer did */
+      readonly automatic: boolean;
+      /** @description True when an automatic limit leaves room for the person who uses the computer now */
+      readonly inUse: boolean;
+      /**
+       * Format: int64
+       * @description What all agents of the computer may take together of its processors. 100 is no limit, at 0 they are paused
+       */
+      readonly percent: number;
+      /** @description Why the limit does not hold */
+      readonly problem?: string;
+    };
     readonly HubComputer: {
       readonly deviceId: string;
       readonly linked: boolean;
@@ -4018,6 +4097,13 @@ export interface components {
       readonly seenAt: string;
       /** @description It is on and there, but its node cannot send the packets */
       readonly stillThere: boolean;
+    };
+    readonly LimitInputBody: {
+      /**
+       * Format: int32
+       * @description Without it the computer chooses by itself
+       */
+      readonly percent?: number;
     };
     readonly Me: {
       readonly deviceId: string;
@@ -5144,6 +5230,8 @@ export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
 export type AgentLimit = components['schemas']['AgentLimit'];
+export type AgentLoadLimit = components['schemas']['AgentLoadLimit'];
+export type AgentLoadLimitList = components['schemas']['AgentLoadLimitList'];
 export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
@@ -5183,6 +5271,7 @@ export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody']
 export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
+export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
@@ -5217,6 +5306,7 @@ export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
+export type HeldLimit = components['schemas']['HeldLimit'];
 export type HubComputer = components['schemas']['HubComputer'];
 export type HubDatabase = components['schemas']['HubDatabase'];
 export type HubDevice = components['schemas']['HubDevice'];
@@ -5231,6 +5321,7 @@ export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
+export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
@@ -5802,6 +5893,70 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentLoadList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-load-limits': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentLoadLimitList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'set-agent-load-limit': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['LimitInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ChangedAgentLoadLimit'];
         };
       };
       /** @description Error */

@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"testing"
@@ -163,4 +164,23 @@ func TestOnlyAWorkingAgentIsQuiet(t *testing.T) {
 	if after := b.pushed(); !slices.Equal(before, after) {
 		t.Fatalf("pushed %q", after[len(before):])
 	}
+}
+
+type pausedNodes []string
+
+func (p *pausedNodes) PausedNodes(context.Context) ([]string, error) { return *p, nil }
+
+func TestAPausedAgentIsNotSilent(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	paused := pausedNodes{workshop}
+	b.service.UsePauses(&paused)
+	b.work()
+	b.watch(3 * quietAfter)
+	b.wantPushed()
+	paused = nil
+	b.watch(quietAfter - silenceInterval)
+	b.wantPushed()
+	b.watch(2 * silenceInterval)
+	b.wantPushed(quietBody)
 }

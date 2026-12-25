@@ -28,7 +28,7 @@ const (
 	AgentHelperUpdated    Type = "agent.helper.updated"
 	AgentApprovalUpdated  Type = "agent.approval.updated"
 	AgentAccountsUpdated  Type = "agent.accounts.updated"
-	AgentProjectUpdated   Type = "agent.project.updated"
+	AgentLimitsUpdated    Type = "agent.limits.updated"
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"

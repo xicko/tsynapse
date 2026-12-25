@@ -3,6 +3,7 @@ package load
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"math"
 	"slices"
 	"strings"
@@ -10,18 +11,29 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/load/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const askTimeout = 6 * time.Second
 
 type Service struct {
-	nodes core.Nodes
-	now   func() time.Time
+	queries *store.Queries
+	nodes   core.Nodes
+	events  events.Publisher
+	logger  *slog.Logger
+	now     func() time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{nodes: dependencies.Nodes, now: dependencies.Now}
+	return &Service{
+		queries: store.New(dependencies.Database),
+		nodes:   dependencies.Nodes,
+		events:  dependencies.Events,
+		logger:  dependencies.Logger,
+		now:     dependencies.Now,
+	}
 }
 
 func (s *Service) Run(context.Context) error {
@@ -73,6 +85,10 @@ func (s *Service) describe(nodeID string, told nodelink.AgentLoad) ComputerLoad 
 		computer.Processor.Agents += session.Processor
 		computer.Memory.Agents += session.Memory
 		computer.Sessions = append(computer.Sessions, SessionLoad(session))
+	}
+	if told.Limit != nil {
+		held := HeldLimit(*told.Limit)
+		computer.Limit = &held
 	}
 	computer.Processor.Agents = tenths(min(100, computer.Processor.Agents))
 	computer.Processor.Others = tenths(min(100-computer.Processor.Agents, max(0, told.Busy-computer.Processor.Agents)))

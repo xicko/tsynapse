@@ -1259,6 +1259,44 @@
         ],
         "type": "object"
       },
+      "AgentLoadLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "percent": {
+            "description": "Missing when the computer chooses by itself",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodeId",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentLoadLimitList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The computers for which somebody chose a limit",
+            "items": {
+              "$ref": "#/components/schemas/AgentLoadLimit"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentLoadList": {
         "additionalProperties": false,
         "properties": {
@@ -2819,6 +2857,37 @@
         ],
         "type": "object"
       },
+      "ChangedAgentLoadLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "holds": {
+            "description": "True when the computer took it at once. Otherwise it holds as soon as the computer connects",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "percent": {
+            "description": "Missing when the computer chooses by itself",
+            "format": "int32",
+            "type": "integer"
+          },
+          "problem": {
+            "description": "Why the computer did not take it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holds",
+          "nodeId",
+          "changedAt"
+        ],
+        "type": "object"
+      },
       "ChooseAgentSkillsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2858,6 +2927,10 @@
       "ComputerLoad": {
         "additionalProperties": false,
         "properties": {
+          "limit": {
+            "$ref": "#/components/schemas/HeldLimit",
+            "description": "What holds there now. Missing when that computer does not limit agents"
+          },
           "measuredAt": {
             "format": "date-time",
             "type": "string"
@@ -4017,6 +4090,39 @@
         ],
         "type": "object"
       },
+      "HeldLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "approximate": {
+            "description": "True when the system has no exact limit, so agents work in short turns",
+            "type": "boolean"
+          },
+          "automatic": {
+            "description": "True when nobody chose it, so the computer did",
+            "type": "boolean"
+          },
+          "inUse": {
+            "description": "True when an automatic limit leaves room for the person who uses the computer now",
+            "type": "boolean"
+          },
+          "percent": {
+            "description": "What all agents of the computer may take together of its processors. 100 is no limit, at 0 they are paused",
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "description": "Why the limit does not hold",
+            "type": "string"
+          }
+        },
+        "required": [
+          "percent",
+          "automatic",
+          "inUse",
+          "approximate"
+        ],
+        "type": "object"
+      },
       "HubComputer": {
         "additionalProperties": false,
         "properties": {
@@ -4534,6 +4640,19 @@
           "seenAt",
           "stillThere"
         ],
+        "type": "object"
+      },
+      "LimitInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "percent": {
+            "description": "Without it the computer chooses by itself",
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "Me": {
@@ -8248,6 +8367,89 @@
           }
         },
         "summary": "Ask the connected computers what their agents take of the processor and the memory now",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-load-limits": {
+      "get": {
+        "operationId": "list-agent-load-limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentLoadLimitList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List how much agents may take of each computer",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-load-limits/{nodeId}": {
+      "put": {
+        "operationId": "set-agent-load-limit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedAgentLoadLimit"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose how much all agents of a computer may take of its processors together",
         "tags": [
           "agents"
         ]
