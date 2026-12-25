@@ -96,6 +96,35 @@ func TestAChangeBeforeTheStartBeginsOnce(t *testing.T) {
 	})
 }
 
+type examined struct {
+	fakeExecutor
+	examine func()
+}
+
+func (e *examined) Available(ctx context.Context) error {
+	e.examine()
+	return e.fakeExecutor.Available(ctx)
+}
+
+func TestWhatIsTurnedOnIsKnownBeforeItIsExamined(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := follow(t, &fakeHub{})
+		for range 50 {
+			isKnown := false
+			files := &examined{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityFiles}}
+			files.examine = func() { isKnown = b.node.find(nodelink.CapabilityFiles) != nil }
+			b.node.Adapt(config.Node{Capabilities: []string{"files"}}, []Executor{files})
+			synctest.Wait()
+			if !isKnown {
+				t.Fatal("the hub is told before the node knows what is new")
+			}
+			b.hub.wantLast(t, len(b.hub.heard()), nodelink.MethodOffer, offers(nodelink.CapabilityFiles))
+			b.node.Adapt(config.Node{}, []Executor{files})
+			synctest.Wait()
+		}
+	})
+}
+
 type openEnded struct{ fakeExecutor }
 
 func (e *openEnded) Handlers(Caller) map[string]nodelink.Handler {

@@ -83,6 +83,9 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		}
 	}
 	for _, offer := range node.offers {
+		offer.first = offer.check()
+	}
+	for _, offer := range node.offers {
 		<-offer.first.decided
 	}
 	return node, nil
@@ -91,7 +94,6 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 func (n *Node) offer(executor Executor, isNew bool) *offer {
 	made := newOffer(n.context, executor, n.logger, n.tell)
 	made.isNew = isNew
-	made.first = made.check()
 	return made
 }
 

@@ -77,6 +77,7 @@ func (n *Node) add(executor Executor) {
 	n.mutex.Lock()
 	n.offers = append(slices.Clone(n.offers), made)
 	n.mutex.Unlock()
+	made.first = made.check()
 	if n.begun {
 		made.begin()
 	}
