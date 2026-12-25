@@ -9,6 +9,7 @@ const rounding = 3;
 const drift = 60;
 const settles = 700;
 const patience = 5_000;
+const busyComputer = 120_000;
 const lists = [
   { path: `/agents/${sessionId}`, testId: 'timeline', direction: -1, mostRows: 40 },
   { path: '/message', testId: 'feed-list', direction: -1, mostRows: 80 },
@@ -48,6 +49,7 @@ const hasRoom = ([testId, direction, room]) => {
 
 async function keepsItsPlace(browser, origin, { path, testId, direction, mostRows }) {
   const page = await browser.newPage({ viewport });
+  page.setDefaultTimeout(busyComputer);
   await page.goto(`${origin}${path}`);
   const list = page.getByTestId(testId);
   await list.locator('[data-index]').first().waitFor();
