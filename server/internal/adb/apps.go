@@ -31,7 +31,7 @@ var (
 	appSection     = regexp.MustCompile(`^== (launcher|installed|used)$`)
 	launcherLine   = regexp.MustCompile(`^\s*([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)/\S+$`)
 	installedLine  = regexp.MustCompile(`^package:([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)$`)
-	lastUsedLine   = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (\S+)$`)
+	lastUsedLine   = regexp.MustCompile(`^(\S+) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})$`)
 	problemsOfApps = map[int]error{
 		exitNotInstalled:  huma.Error404NotFound("This app is not on the phone anymore."),
 		exitNothingToOpen: huma.Error409Conflict("This app has nothing to open."),
@@ -108,8 +108,8 @@ func parseApps(output string) []installedApp {
 				installed[app[1]] = true
 			}
 		case "used":
-			if use := lastUsedLine.FindStringSubmatch(line); use != nil && use[1] > neverUsed {
-				used[use[2]] = max(used[use[2]], use[1])
+			if use := lastUsedLine.FindStringSubmatch(line); use != nil && use[2] > neverUsed {
+				used[use[1]] = max(used[use[1]], use[2])
 			}
 		}
 	}
