@@ -143,6 +143,7 @@ type Message struct {
 	ExpiresAt       time.Time
 	EndsAt          time.Time
 	Data            map[string]string
+	Shows           []string
 	ExcludeDeviceID string
 	AlreadyShownOn  []string
 }
@@ -150,6 +151,7 @@ type Message struct {
 type Push interface {
 	Send(ctx context.Context, message Message) error
 	Withdraw(keys ...string)
+	WithdrawItems(items ...string)
 	Nudge(deviceID string)
 }
 

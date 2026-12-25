@@ -69,7 +69,7 @@ func TestAChatIsOneMessageUntilItIsRead(t *testing.T) {
 	}
 	h.removedAt(t, api, phone, time.Second, familyChat, "something else")
 	h.removedAt(t, api, phone, time.Second, familyChat)
-	if taken := h.Push.Withdrawn(); !slices.Equal(taken, []string{keyOf(first, 0)}) {
+	if taken := h.Push.Withdrawn(); len(taken) != 3 || taken[0] != keyOf(first, 0) || !slices.Equal(taken, h.Push.Sent()[2].Shows) {
 		t.Fatalf("took back %v", taken)
 	}
 	if published := h.Events.Published(); published[len(published)-1] != events.NotificationDismissed || len(published)-h.changes() != 3 {
@@ -174,7 +174,8 @@ func TestALongChatKeepsItsNewestLines(t *testing.T) {
 	now := time.Now()
 	chats := newConversations(func() time.Time { return now })
 	add := func(body string) (key, text string) {
-		return chats.add("phone", arrival{id: uuid.New(), appearance: appearance{shownAs: familyChat, distinct: true}, content: NotificationContent{Title: "Ann", Body: body}})
+		key, text, _ = chats.add("phone", arrival{id: uuid.New(), appearance: appearance{shownAs: familyChat, distinct: true}, content: NotificationContent{Title: "Ann", Body: body}})
+		return key, text
 	}
 	first, _ := add("one")
 	for _, body := range []string{"two", "three", "four", "five", "six"} {

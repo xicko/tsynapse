@@ -41,3 +41,19 @@ WITH taken AS (
 )
 SELECT id, provider, device_id, content, expires_at FROM taken
 ORDER BY id, provider, device_id;
+
+-- name: SaveWithdrawnMessages :exec
+INSERT INTO push_withdrawn (key, withdrawn_at)
+SELECT DISTINCT unnest(@keys::text[]), @withdrawn_at::timestamptz
+ON CONFLICT (key) DO UPDATE
+SET id = uuidv7(),
+    withdrawn_at = excluded.withdrawn_at;
+
+-- name: ForgetWithdrawnMessages :exec
+DELETE FROM push_withdrawn WHERE withdrawn_at < @before;
+
+-- name: ListWithdrawnMessages :many
+SELECT * FROM push_withdrawn
+WHERE id < @before
+ORDER BY id DESC
+LIMIT @row_limit::bigint;

@@ -30,6 +30,7 @@ const (
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"
+	MessageWithdrawn      Type = "message.withdrawn"
 )
 
 type ReadyData struct {

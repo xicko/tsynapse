@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,11 +66,11 @@ func (s *Service) copiesOf(deviceID string, dismissed []store.DismissNotificatio
 		groups[row.ShownAs] = append(groups[row.ShownAs], row.ID)
 	}
 	for _, shownAs := range places {
-		oldest := pushKey(groups[shownAs][0])
-		keys = append(keys, oldest)
-		if key, wasOpen := s.announcer.chats.end(deviceID, shownAs, groups[shownAs]); wasOpen && key != oldest {
-			keys = append(keys, key)
+		shown := s.announcer.chats.end(deviceID, shownAs, groups[shownAs])
+		if oldest := pushKey(groups[shownAs][0]); !slices.Contains(shown, oldest) {
+			keys = append(keys, oldest)
 		}
+		keys = append(keys, shown...)
 	}
 	return keys
 }

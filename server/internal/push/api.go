@@ -18,6 +18,7 @@ import (
 const (
 	tag               = "push"
 	broadcastCategory = "broadcast"
+	approvalData      = "approvalId"
 
 	acceptsNotification = "notification"
 	acceptsData         = "data"
@@ -47,7 +48,7 @@ type BroadcastInput struct {
 
 type ReadMessage struct {
 	Key string `json:"key" minLength:"1" maxLength:"200"`
-	ID  string `json:"id" maxLength:"200" doc:"Which message it was. One that is older than the newest with this key takes nothing back"`
+	ID  string `json:"id" maxLength:"200" doc:"Which message it was. One that is older than the newest with this key takes nothing back. Empty when the device names what it read, like note:<id>, as a computer does: a message that shows several such items leaves with the last of them"`
 }
 
 type ReadMessagesInput struct {
@@ -62,6 +63,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("put-push-token", http.MethodPut, "/devices/{deviceId}/push-tokens/{provider}", tag, "Store the calling device push token", http.StatusNoContent), s.putToken)
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
 	huma.Register(api, core.Operation("read-messages", http.MethodPost, "/devices/{deviceId}/read-messages", tag, "Say which push messages were opened or removed on the calling device, so that they leave the others", http.StatusNoContent), s.read)
+	huma.Register(api, core.Operation("list-withdrawn-messages", http.MethodGet, "/withdrawn-messages", tag, "List which messages were read, answered or deleted in the last 7 days, so that a computer takes them away, newest first", http.StatusOK), s.listWithdrawn)
 	huma.Register(api, core.Operation("put-activity", http.MethodPut, "/devices/{deviceId}/activity", tag, "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows", http.StatusNoContent), s.noteActivity)
 	huma.Register(api, core.Operation("test-push", http.MethodPost, "/devices/{deviceId}/push-tests", tag, "Send a test message to the calling device, and say why when that fails", http.StatusNoContent), s.test)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
@@ -101,13 +103,18 @@ func (s *Service) read(ctx context.Context, input *ReadMessagesInput) (*core.Emp
 	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	var keys []string
+	var keys, items []string
 	for _, item := range input.Body.Items {
-		if s.ledger.read(input.DeviceID, item.Key, item.ID) {
+		switch {
+		case s.ledger.asks(item.Key):
+		case item.ID == "":
+			items = append(items, item.Key)
+		case s.ledger.read(input.DeviceID, item.Key, item.ID):
 			keys = append(keys, item.Key)
 		}
 	}
-	s.Withdraw(keys...)
+	s.takeBack(keys, nil)
+	s.Withdraw(items...)
 	return nil, nil
 }
 

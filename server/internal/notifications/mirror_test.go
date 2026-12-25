@@ -259,6 +259,8 @@ func (p timedPush) Send(ctx context.Context, _ core.Message) error {
 
 func (timedPush) Withdraw(...string) {}
 
+func (timedPush) WithdrawItems(...string) {}
+
 func (timedPush) Nudge(string) {}
 
 func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {

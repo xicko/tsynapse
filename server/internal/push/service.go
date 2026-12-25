@@ -49,6 +49,7 @@ type Service struct {
 	desks        desks
 	fcm          atomic.Pointer[fcmSender]
 	keysProblem  error
+	withdrawing  sync.Mutex
 	mutex        sync.Mutex
 	waiting      line
 	withdrawn    []string
@@ -103,7 +104,7 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	if s.stopped {
 		return errStopped
 	}
-	s.ledger.expect(outgoing.Key, id.String())
+	s.ledger.expect(outgoing.Key, id.String(), outgoing.Shows, outgoing.Data[approvalData] != "")
 	pushedOut, accepted := s.waiting.add(message{Message: outgoing, id: id.String()})
 	for _, left := range pushedOut {
 		logDropped(s.dependencies.Logger, target{}, left, errPushedOut)

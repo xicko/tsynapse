@@ -209,7 +209,7 @@ func (a *announcer) catchUp(deviceID string, tally *catchUp) {
 
 func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, item arrival) core.Message {
 	app := appLabel(item.content, a.aliases.appOf(item.content.Platform, item.content.AppID))
-	key, text := a.chats.add(sender.DeviceID, item)
+	key, text, shows := a.chats.add(sender.DeviceID, item)
 	return core.Message{
 		Title:           core.CallerName(ctx, a.devices, sender) + ": " + app,
 		Body:            text,
@@ -220,12 +220,21 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		HappenedAt:      item.content.PostedAt,
 		ExpiresAt:       a.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": item.id.String(), "deviceId": sender.DeviceID},
+		Shows:           shows,
 		ExcludeDeviceID: sender.DeviceID,
 	}
 }
 
 func pushKey(id uuid.UUID) string {
 	return "notification:" + id.String()
+}
+
+func pushKeys(ids []uuid.UUID) []string {
+	keys := make([]string, 0, len(ids))
+	for _, id := range ids {
+		keys = append(keys, pushKey(id))
+	}
+	return keys
 }
 
 func (a *announcer) send(ctx context.Context, message core.Message) {

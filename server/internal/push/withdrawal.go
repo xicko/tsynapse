@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/google/uuid"
 	"golang.org/x/time/rate"
@@ -80,9 +81,18 @@ func (w *withdrawals) paceOf(deviceID string) *rate.Limiter {
 }
 
 func (s *Service) Withdraw(keys ...string) {
-	keys = slices.DeleteFunc(slices.Clone(keys), func(key string) bool {
-		return key == "" || strings.Contains(key, withdrawnSeparator)
-	})
+	over, unknown := s.ledger.finish(keys)
+	s.takeBack(slices.Concat(over, unknown), keys)
+}
+
+func (s *Service) WithdrawItems(items ...string) {
+	over, _ := s.ledger.finish(items)
+	s.takeBack(over, items)
+}
+
+func (s *Service) takeBack(keys, items []string) {
+	keys = usable(keys)
+	s.withdrawOnComputers(usable(slices.Concat(keys, items, s.ledger.itemsOf(keys))))
 	if len(keys) == 0 || !s.configured() {
 		return
 	}
@@ -95,6 +105,15 @@ func (s *Service) Withdraw(keys ...string) {
 	s.waiting.remove(keys)
 	s.withdrawn = append(s.withdrawn, keys...)
 	signal(s.arrived)
+}
+
+func usable(keys []string) []string {
+	seen := map[string]bool{"": true}
+	return slices.DeleteFunc(slices.Clone(keys), func(key string) bool {
+		isLeftOut := seen[key] || strings.ContainsFunc(key, unicode.IsControl) || strings.Contains(key, withdrawnSeparator)
+		seen[key] = true
+		return isLeftOut
+	})
 }
 
 func (s *Service) takeWithdrawn() []string {

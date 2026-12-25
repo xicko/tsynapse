@@ -3,3 +3,15 @@
 //   sqlc v1.31.1
 
 package store
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type PushWithdrawn struct {
+	Key         string
+	ID          uuid.UUID
+	WithdrawnAt time.Time
+}

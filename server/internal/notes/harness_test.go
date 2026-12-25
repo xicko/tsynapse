@@ -60,6 +60,8 @@ func (f pushFunc) Send(ctx context.Context, message core.Message) error {
 
 func (pushFunc) Withdraw(...string) {}
 
+func (pushFunc) WithdrawItems(...string) {}
+
 func (pushFunc) Nudge(string) {}
 
 type logBuffer struct {

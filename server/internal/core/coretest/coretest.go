@@ -333,6 +333,10 @@ func (p *Push) Withdraw(keys ...string) {
 	p.withdrawn = append(p.withdrawn, keys...)
 }
 
+func (p *Push) WithdrawItems(items ...string) {
+	p.Withdraw(items...)
+}
+
 func (p *Push) Withdrawn() []string {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()

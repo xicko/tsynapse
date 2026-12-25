@@ -1967,6 +1967,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/withdrawn-messages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List which messages were read, answered or deleted in the last 7 days, so that a computer takes them away, newest first */
+    readonly get: operations['list-withdrawn-messages'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3947,6 +3964,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageWithdrawnMessage: {
+      readonly items: readonly components['schemas']['WithdrawnMessage'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly Place: {
       /** @description Its address on that network */
       readonly address: string;
@@ -4077,7 +4099,7 @@ export interface components {
       readonly workedAt?: string;
     };
     readonly ReadMessage: {
-      /** @description Which message it was. One that is older than the newest with this key takes nothing back */
+      /** @description Which message it was. One that is older than the newest with this key takes nothing back. Empty when the device names what it read, like note:<id>, as a computer does: a message that shows several such items leaves with the last of them */
       readonly id: string;
       readonly key: string;
     };
@@ -4548,6 +4570,17 @@ export interface components {
        */
       readonly state: 'ready' | 'not-ready' | 'unknown';
     };
+    readonly WithdrawnMessage: {
+      /**
+       * Format: uuid
+       * @description A new one each time that the same key is withdrawn
+       */
+      readonly id: string;
+      /** @description The message, or the item that it showed, like note:<id> */
+      readonly key: string;
+      /** Format: date-time */
+      readonly withdrawnAt: string;
+    };
     readonly WithheldCapability: {
       /** @enum {string} */
       readonly capability: 'adb' | 'terminal' | 'agent';
@@ -4705,6 +4738,7 @@ export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
+export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
@@ -4758,6 +4792,7 @@ export type Wake = components['schemas']['Wake'];
 export type WakeCheck = components['schemas']['WakeCheck'];
 export type WakeHelp = components['schemas']['WakeHelp'];
 export type WakeReadiness = components['schemas']['WakeReadiness'];
+export type WithdrawnMessage = components['schemas']['WithdrawnMessage'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {
@@ -9209,6 +9244,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['PageWaitingFile'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-withdrawn-messages': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageWithdrawnMessage'];
         };
       };
       /** @description Error */

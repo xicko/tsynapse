@@ -22,6 +22,8 @@ func (refusingPush) Send(context.Context, core.Message) error {
 
 func (refusingPush) Withdraw(...string) {}
 
+func (refusingPush) WithdrawItems(...string) {}
+
 func (refusingPush) Nudge(string) {}
 
 func TestAFailedPushIsExplained(t *testing.T) {

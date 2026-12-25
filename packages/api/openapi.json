@@ -4948,6 +4948,25 @@
         ],
         "type": "object"
       },
+      "PageWithdrawnMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WithdrawnMessage"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "Place": {
         "additionalProperties": false,
         "properties": {
@@ -5323,7 +5342,7 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "description": "Which message it was. One that is older than the newest with this key takes nothing back",
+            "description": "Which message it was. One that is older than the newest with this key takes nothing back. Empty when the device names what it read, like note:\u003cid\u003e, as a computer does: a message that shows several such items leaves with the last of them",
             "maxLength": 200,
             "type": "string"
           },
@@ -6593,6 +6612,30 @@
           "state",
           "checks",
           "readAt"
+        ],
+        "type": "object"
+      },
+      "WithdrawnMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "A new one each time that the same key is withdrawn",
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "description": "The message, or the item that it showed, like note:\u003cid\u003e",
+            "type": "string"
+          },
+          "withdrawnAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "withdrawnAt"
         ],
         "type": "object"
       },
@@ -13275,6 +13318,64 @@
         "summary": "List the files that wait for the calling device, oldest first",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/withdrawn-messages": {
+      "get": {
+        "operationId": "list-withdrawn-messages",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageWithdrawnMessage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List which messages were read, answered or deleted in the last 7 days, so that a computer takes them away, newest first",
+        "tags": [
+          "push"
         ]
       }
     }

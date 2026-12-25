@@ -14,9 +14,11 @@ const (
 )
 
 type sentMessage struct {
-	id      string
-	at      time.Time
-	devices map[string]struct{}
+	id        string
+	at        time.Time
+	devices   map[string]struct{}
+	items     []string
+	isRequest bool
 }
 
 type withdrawnMessage struct {
@@ -31,6 +33,7 @@ type ledger struct {
 	mutex     sync.Mutex
 	sent      map[string]*sentMessage
 	withdrawn map[string]time.Time
+	gone      map[string]time.Time
 	taken     map[string][]withdrawnMessage
 }
 
@@ -40,11 +43,12 @@ func newLedger(now func() time.Time) *ledger {
 		startedAt: now(),
 		sent:      map[string]*sentMessage{},
 		withdrawn: map[string]time.Time{},
+		gone:      map[string]time.Time{},
 		taken:     map[string][]withdrawnMessage{},
 	}
 }
 
-func (l *ledger) expect(key, id string) {
+func (l *ledger) expect(key, id string, items []string, isRequest bool) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	l.forgetOld()
@@ -52,7 +56,64 @@ func (l *ledger) expect(key, id string) {
 	for deviceID, keys := range l.taken {
 		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return one.key == key })
 	}
-	l.entry(key).id = id
+	expected := l.entry(key)
+	expected.id, expected.isRequest = id, isRequest
+	expected.items = slices.DeleteFunc(slices.Clone(items), func(item string) bool {
+		_, isGone := l.gone[item]
+		return isGone
+	})
+}
+
+func (l *ledger) itemsOf(keys []string) []string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	var items []string
+	for _, key := range keys {
+		if found, known := l.sent[key]; known {
+			items = append(items, found.items...)
+			found.items = nil
+		}
+	}
+	for _, item := range items {
+		l.gone[item] = l.now()
+	}
+	return items
+}
+
+func (l *ledger) finish(keys []string) (over, unknown []string) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	shownBy := map[string]string{}
+	for key, one := range l.sent {
+		for _, item := range one.items {
+			shownBy[item] = key
+		}
+	}
+	for _, key := range keys {
+		l.gone[key] = l.now()
+		if message, isItem := shownBy[key]; isItem {
+			one := l.sent[message]
+			one.items = slices.DeleteFunc(one.items, func(item string) bool { return item == key })
+			if len(one.items) == 0 {
+				over = append(over, message)
+			}
+			continue
+		}
+		found, isKnown := l.sent[key]
+		if !isKnown {
+			unknown = append(unknown, key)
+		} else if len(found.items) == 0 {
+			over = append(over, key)
+		}
+	}
+	return over, unknown
+}
+
+func (l *ledger) asks(key string) bool {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	found, known := l.sent[key]
+	return known && found.isRequest
 }
 
 func (l *ledger) read(deviceID, key, id string) (isNewest bool) {
@@ -146,6 +207,7 @@ func (l *ledger) forgetOld() {
 	now := l.now()
 	maps.DeleteFunc(l.sent, func(_ string, one *sentMessage) bool { return now.Sub(one.at) >= rememberSentFor })
 	maps.DeleteFunc(l.withdrawn, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
+	maps.DeleteFunc(l.gone, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
 	for deviceID, keys := range l.taken {
 		l.taken[deviceID] = slices.DeleteFunc(keys, func(one withdrawnMessage) bool { return now.Sub(one.at) >= rememberWithdrawnFor })
 	}

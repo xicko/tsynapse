@@ -26,6 +26,7 @@ type EventPayloads = {
   'backups.updated': undefined;
   'problem.updated': undefined;
   'terminals.updated': undefined;
+  'message.withdrawn': undefined;
 };
 
 export type HubEventType = keyof EventPayloads;
@@ -67,6 +68,7 @@ const eventTypes: Record<HubEventType, true> = {
   'backups.updated': true,
   'problem.updated': true,
   'terminals.updated': true,
+  'message.withdrawn': true,
 };
 
 export const hubEventTypes = Object.keys(eventTypes) as readonly HubEventType[];

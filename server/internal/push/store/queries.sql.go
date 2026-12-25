@@ -43,6 +43,15 @@ func (q *Queries) ForgetPushToken(ctx context.Context, arg ForgetPushTokenParams
 	return result.RowsAffected(), nil
 }
 
+const forgetWithdrawnMessages = `-- name: ForgetWithdrawnMessages :exec
+DELETE FROM push_withdrawn WHERE withdrawn_at < $1
+`
+
+func (q *Queries) ForgetWithdrawnMessages(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, forgetWithdrawnMessages, before)
+	return err
+}
+
 const keepPushMessage = `-- name: KeepPushMessage :exec
 INSERT INTO push_kept (id, provider, device_id, content, expires_at)
 VALUES ($1, $2, $3, $4, $5)
@@ -112,6 +121,38 @@ func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) 
 	return items, nil
 }
 
+const listWithdrawnMessages = `-- name: ListWithdrawnMessages :many
+SELECT key, id, withdrawn_at FROM push_withdrawn
+WHERE id < $1
+ORDER BY id DESC
+LIMIT $2::bigint
+`
+
+type ListWithdrawnMessagesParams struct {
+	Before   uuid.UUID
+	RowLimit int64
+}
+
+func (q *Queries) ListWithdrawnMessages(ctx context.Context, arg ListWithdrawnMessagesParams) ([]PushWithdrawn, error) {
+	rows, err := q.db.Query(ctx, listWithdrawnMessages, arg.Before, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PushWithdrawn{}
+	for rows.Next() {
+		var i PushWithdrawn
+		if err := rows.Scan(&i.Key, &i.ID, &i.WithdrawnAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockPushTokens = `-- name: LockPushTokens :exec
 LOCK TABLE push_tokens IN SHARE ROW EXCLUSIVE MODE
 `
@@ -160,6 +201,24 @@ func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) er
 		arg.Token,
 		arg.Accepts,
 	)
+	return err
+}
+
+const saveWithdrawnMessages = `-- name: SaveWithdrawnMessages :exec
+INSERT INTO push_withdrawn (key, withdrawn_at)
+SELECT DISTINCT unnest($1::text[]), $2::timestamptz
+ON CONFLICT (key) DO UPDATE
+SET id = uuidv7(),
+    withdrawn_at = excluded.withdrawn_at
+`
+
+type SaveWithdrawnMessagesParams struct {
+	Keys        []string
+	WithdrawnAt time.Time
+}
+
+func (q *Queries) SaveWithdrawnMessages(ctx context.Context, arg SaveWithdrawnMessagesParams) error {
+	_, err := q.db.Exec(ctx, saveWithdrawnMessages, arg.Keys, arg.WithdrawnAt)
 	return err
 }
 
