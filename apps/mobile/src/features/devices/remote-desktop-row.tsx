@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { ScreenShare } from '@tamagui/lucide-icons';
-import { Row } from '@tsynapse/ui';
+import { Reveal, Row } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 import { YStack } from 'tamagui';
 
@@ -51,9 +51,11 @@ export function RemoteDesktopRow({ device, leave, startsNow }: RemoteDesktopRowP
         busy={waking.waiting}
         onPress={sleeps ? waking.begin : open}
       />
-      <YStack bg="$surface" px="$4">
-        <WakingNote waking={waking} />
-      </YStack>
+      <Reveal open={waking.note !== undefined}>
+        <YStack bg="$surface" px="$4" pb="$3">
+          <WakingNote waking={waking} />
+        </YStack>
+      </Reveal>
     </YStack>
   );
 }
