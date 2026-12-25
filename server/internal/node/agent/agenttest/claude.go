@@ -107,6 +107,7 @@ func runClaude(arguments []string) int {
 	host := flags.String("permission-prompt-tool", "", "")
 	flags.String("append-system-prompt", "", "")
 	flags.Bool("strict-mcp-config", false, "")
+	flags.String("mcp-config", "", "")
 	model := flags.String("model", "", "")
 	effort := flags.String("effort", "", "")
 	unsaved := flags.Bool("no-session-persistence", false, "")

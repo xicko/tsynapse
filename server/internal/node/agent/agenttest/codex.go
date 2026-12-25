@@ -68,7 +68,7 @@ func runCodex(arguments []string) int {
 		}
 		fmt.Fprintln(os.Stderr, "Logged in using ChatGPT")
 		return 0
-	case len(arguments) != 3 || arguments[0] != "app-server" || arguments[1] != "--config":
+	case len(arguments) < 3 || arguments[0] != "app-server" || !areSettings(arguments[1:]):
 		fmt.Fprintln(os.Stderr, "error: unexpected argument")
 		return 2
 	}
@@ -355,4 +355,13 @@ func (c *fakeCodex) request(method string, params map[string]any) json.RawMessag
 		c.send(map[string]any{"method": "serverRequest/resolved", "params": map[string]any{"threadId": c.threadID, "requestId": id}})
 		return nil
 	}
+}
+
+func areSettings(arguments []string) bool {
+	for pair := range slices.Chunk(arguments, 2) {
+		if len(pair) != 2 || pair[0] != "--config" {
+			return false
+		}
+	}
+	return true
 }

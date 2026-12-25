@@ -53,11 +53,16 @@ func (codex) launch(run run) (launch, error) {
 	if err != nil {
 		return launch{}, err
 	}
-	return launch{
+	launched := launch{
 		arguments:   []string{"app-server", "--config", distrust},
 		environment: environment(os.Environ(), run.program),
 		close:       func() {},
-	}, nil
+	}
+	if run.crew != nil {
+		launched.arguments = append(launched.arguments, run.codexCrew()...)
+		launched.environment = append(launched.environment, run.crew.Environment())
+	}
+	return launched, nil
 }
 
 func (codex) converse(run run, write func(message any) error) conversation {

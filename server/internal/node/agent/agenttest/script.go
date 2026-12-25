@@ -112,6 +112,8 @@ func perform(actor actor, script string) {
 			listTasks(actor, json.RawMessage(rest))
 		case "skills":
 			reciteSkills(actor)
+		case "crew":
+			useCrew(actor, rest)
 		case "delegate":
 			delegate(actor)
 		case "switch", "helper":

@@ -39,7 +39,7 @@ func (claude) launch(run run) (launch, error) {
 	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1", claudeForwards)
 	settings := map[string]any{
 		"useAutoModeDuringPlan": false,
-		"permissions":           claudePermissions(run.attachments),
+		"permissions":           run.claudePermissions(),
 	}
 	if run.isClaudeAuto() {
 		variables = append(variables, claudeUnchecked)
@@ -62,6 +62,9 @@ func (claude) launch(run run) (launch, error) {
 	if run.asks {
 		settings["disableAllHooks"] = false
 	}
+	if run.crew != nil {
+		variables = append(variables, run.crew.Environment())
+	}
 	encoded, err := json.Marshal(settings)
 	if err != nil {
 		release()
@@ -77,6 +80,7 @@ func (claude) launch(run run) (launch, error) {
 		"--disallowedTools", strings.Join(run.claudeOff(), ","),
 		"--append-system-prompt", joined(claudeInstructions, run.aboutComputers()),
 	}
+	arguments = append(arguments, run.claudeCrew()...)
 	arguments = append(arguments, run.claudeOptions()...)
 	if run.model != "" {
 		arguments = append(arguments, "--model", run.model)

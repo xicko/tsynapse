@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -78,6 +79,7 @@ type session struct {
 	interrupted  bool
 	limited      time.Time
 	process      *process
+	crew         *crew.Desk
 	conversation conversation
 	idleTimer    *time.Timer
 	idleSince    time.Time
@@ -155,11 +157,16 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		limits:      s.limits,
 		skills:      s.skills,
 		decide:      s.decide,
+		crew:        s.openCrew(request),
+	}
+	release := func() {
+		s.closeCrew()
+		s.skills.giveBack()
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	launched, err := provider.launch(settings)
 	if err != nil {
-		s.skills.giveBack()
+		release()
 		s.cancel()
 		close(s.done)
 		return fmt.Errorf("prepare the agent: %w", err)
@@ -177,7 +184,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	})
 	if err != nil {
 		launched.close()
-		s.skills.giveBack()
+		release()
 		s.cancel()
 		close(s.done)
 		return err
@@ -190,7 +197,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	relay.connect(talk)
 	go s.follow(process, func() {
 		launched.close()
-		s.skills.giveBack()
+		release()
 	})
 	if err != nil {
 		s.end(stateFailed, "the agent did not take the prompt")

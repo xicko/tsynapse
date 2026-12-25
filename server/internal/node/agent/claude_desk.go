@@ -1,19 +1,14 @@
 package agent
 
 import (
-	"context"
-	"crypto/rand"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
-	"net"
 	"net/http"
 	"slices"
-	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/loopback"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -25,40 +20,33 @@ const (
 )
 
 type desk struct {
-	run    run
-	token  string
-	server *http.Server
-	host   string
+	run  run
+	page *loopback.Page
 }
 
 func openDesk(run run) (*desk, error) {
-	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	opened := &desk{run: run}
+	page, err := loopback.Open(deskPath, deskVariable, http.HandlerFunc(opened.serve))
 	if err != nil {
-		return nil, fmt.Errorf("listen for permission requests: %w", err)
+		return nil, fmt.Errorf("take permission requests: %w", err)
 	}
-	opened := &desk{run: run, token: rand.Text(), host: listener.Addr().String()}
-	opened.server = &http.Server{
-		Handler:           http.HandlerFunc(opened.serve),
-		ReadHeaderTimeout: 10 * time.Second,
-		ErrorLog:          slog.NewLogLogger(slog.DiscardHandler, slog.LevelError),
-	}
-	go func() { _ = opened.server.Serve(listener) }()
+	opened.page = page
 	return opened, nil
 }
 
 func (d *desk) close() {
-	_ = d.server.Close()
+	d.page.Close()
 	d.run.requests.close()
 }
 
 func (d *desk) variable() string {
-	return deskVariable + "=" + d.token
+	return d.page.Environment()
 }
 
 func (d *desk) hooks() map[string]any {
 	return map[string]any{permissionEvent: []any{map[string]any{"hooks": []any{map[string]any{
 		"type":           "http",
-		"url":            "http://" + d.host + deskPath,
+		"url":            d.page.Address(),
 		"timeout":        int((d.run.patience + answerMargin).Seconds()),
 		"headers":        map[string]string{"Authorization": "Bearer $" + deskVariable},
 		"allowedEnvVars": []string{deskVariable},
@@ -94,13 +82,7 @@ type permissionDecision struct {
 }
 
 func (d *desk) serve(response http.ResponseWriter, received *http.Request) {
-	given := received.Header.Get("Authorization")
-	known := subtle.ConstantTimeCompare([]byte(given), []byte("Bearer "+d.token)) == 1
-	if !known || received.Host != d.host || received.Header.Get("Origin") != "" {
-		http.Error(response, "forbidden", http.StatusForbidden)
-		return
-	}
-	if received.Method != http.MethodPost || received.URL.Path != deskPath {
+	if received.Method != http.MethodPost {
 		http.NotFound(response, received)
 		return
 	}

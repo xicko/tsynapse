@@ -1,0 +1,84 @@
+package nodelink
+
+import (
+	"encoding/json"
+	"time"
+)
+
+const (
+	MethodAgentCrew     = "agent.crew"
+	MethodAgentCrewRole = "agent.crewRole"
+)
+
+const (
+	CrewNone    = "none"
+	CrewManager = "manager"
+	CrewWorker  = "worker"
+)
+
+const (
+	CrewListComputers  = "list_computers"
+	CrewListWorkers    = "list_workers"
+	CrewStartWorker    = "start_worker"
+	CrewMessageWorker  = "message_worker"
+	CrewReadWorker     = "read_worker"
+	CrewWaitForWorkers = "wait_for_workers"
+	CrewStopWorker     = "stop_worker"
+	CrewMessageManager = "message_manager"
+)
+
+const (
+	LongestCrewWait = 4 * time.Minute
+	LongestCrewCall = LongestCrewWait + time.Minute
+)
+
+type AgentCrewAsk struct {
+	SessionID string          `json:"sessionId"`
+	Run       int64           `json:"run"`
+	Tool      string          `json:"tool"`
+	Arguments json.RawMessage `json:"arguments,omitempty"`
+}
+
+type AgentCrewAnswer struct {
+	Text   string `json:"text"`
+	Failed bool   `json:"failed,omitempty"`
+}
+
+type AgentCrewRole struct {
+	SessionID string `json:"sessionId"`
+	Run       int64  `json:"run"`
+	Role      string `json:"role"`
+}
+
+type CrewStart struct {
+	Computer    string `json:"computer" jsonschema:"the name of the computer, as list_computers gives it"`
+	Task        string `json:"task" jsonschema:"the whole task: the worker knows nothing of this conversation"`
+	Name        string `json:"name" jsonschema:"a short name for the worker, such as login page"`
+	Agent       string `json:"agent,omitempty" jsonschema:"claude or codex. Without it, the same as you"`
+	Branch      string `json:"branch,omitempty" jsonschema:"the branch that its worktree begins from. Without it, the branch that the main folder is on"`
+	Model       string `json:"model,omitempty" jsonschema:"only when the owner asked for a certain model"`
+	Effort      string `json:"effort,omitempty" jsonschema:"only when the owner asked for a certain effort"`
+	Permissions string `json:"permissions,omitempty" jsonschema:"read_only, ask, edit or auto. It never gets more than you have"`
+}
+
+type CrewMessage struct {
+	Worker string `json:"worker" jsonschema:"the id or the name of the worker"`
+	Text   string `json:"text" jsonschema:"what you want to tell it"`
+}
+
+type CrewRead struct {
+	Worker   string `json:"worker" jsonschema:"the id or the name of the worker"`
+	Messages int    `json:"messages,omitempty" jsonschema:"how many of its last messages, 1 to 20. Without it, only the last one"`
+}
+
+type CrewWait struct {
+	Seconds int `json:"seconds,omitempty" jsonschema:"how long to wait at most, up to 240"`
+}
+
+type CrewStop struct {
+	Worker string `json:"worker" jsonschema:"the id or the name of the worker"`
+}
+
+type CrewReport struct {
+	Text string `json:"text" jsonschema:"your question or what the manager should know"`
+}

@@ -90,10 +90,17 @@ func codexInputs(said prompt) []map[string]string {
 	return append([]map[string]string{{"type": "text", "text": text}}, pictures...)
 }
 
-func claudePermissions(folder string) map[string]any {
+func (r run) claudePermissions() map[string]any {
+	var allowed []string
+	if rule := claudeReadRule(r.attachments); rule != "" {
+		allowed = append(allowed, rule)
+	}
+	if r.crew != nil {
+		allowed = append(allowed, claudeCrewRule)
+	}
 	permissions := map[string]any{"disableBypassPermissionsMode": "disable"}
-	if rule := claudeReadRule(folder); rule != "" {
-		permissions["allow"] = []string{rule}
+	if len(allowed) > 0 {
+		permissions["allow"] = allowed
 	}
 	return permissions
 }

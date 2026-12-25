@@ -86,11 +86,11 @@ func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 	}
 	client := &http.Client{Transport: &http.Transport{}}
 	for name, test := range tests {
-		request, err := http.NewRequestWithContext(t.Context(), test.method, "http://"+opened.host+test.path, strings.NewReader(test.body))
+		request, err := http.NewRequestWithContext(t.Context(), test.method, strings.TrimSuffix(opened.page.Address(), deskPath)+test.path, strings.NewReader(test.body))
 		if err != nil {
 			t.Fatal(err)
 		}
-		request.Header.Set("Authorization", "Bearer "+opened.token)
+		request.Header.Set("Authorization", "Bearer "+opened.page.Token())
 		if test.change != nil {
 			test.change(request)
 		}

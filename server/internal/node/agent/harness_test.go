@@ -38,6 +38,7 @@ type standInHub struct {
 	contents  contentServer
 	accounts  chan nodelink.AgentAccounts
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
+	crew      func(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error)
 	failing   error
 	forgetful bool
 	untrusted bool
@@ -80,6 +81,15 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 			return err
 		}
 		return convert(decision, result)
+	case nodelink.AgentCrewAsk:
+		if h.crew == nil {
+			break
+		}
+		answer, err := h.crew(ctx, request)
+		if err != nil {
+			return err
+		}
+		return convert(answer, result)
 	case nodelink.AgentSync:
 		h.mutex.Lock()
 		defer h.mutex.Unlock()

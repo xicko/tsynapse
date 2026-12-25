@@ -399,6 +399,8 @@ type AgentStart struct {
 	Worktree *AgentWorktreeWish `json:"worktree,omitempty"`
 
 	SkillsOff []string `json:"skillsOff,omitempty"`
+
+	Crew string `json:"crew,omitempty"`
 }
 
 type AgentAttachment struct {

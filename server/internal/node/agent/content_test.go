@@ -114,7 +114,7 @@ func TestClaudeMayReadOneFolderAndNothingElse(t *testing.T) {
 			t.Errorf("claudeReadRule(%q) = %q, want %q", folder, got, want)
 		}
 	}
-	permissions := claudePermissions("/state/attachments/one")
+	permissions := run{attachments: "/state/attachments/one"}.claudePermissions()
 	if allowed, _ := permissions["allow"].([]string); !slices.Equal(allowed, []string{"Read(//state/attachments/one/**)"}) || permissions["disableBypassPermissionsMode"] != "disable" {
 		t.Fatalf("the permissions are %v", permissions)
 	}

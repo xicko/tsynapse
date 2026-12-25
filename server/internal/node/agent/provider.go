@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -62,6 +63,7 @@ type run struct {
 	limits      *limitBoard
 	decide      func(ctx context.Context, asked asking) nodelink.AgentDecision
 	requests    *claudeRequests
+	crew        *crew.Desk
 }
 
 func (r run) isPlanning() bool {
