@@ -8,7 +8,7 @@ const pages = [
   { path: '/devices/phone', shows: 'phone', opens: ['Rename'] },
   { path: '/notifications', shows: 'Message 0', opens: ['Filter'] },
   { path: '/message', shows: 'Some words', opens: ['Delete note'] },
-  { path: '/agents', shows: 'Fix the checkout', opens: [] },
+  { path: '/agents', shows: 'shop', opens: [] },
   {
     path: `/agents/${sessionId}`,
     shows: 'What it does',
