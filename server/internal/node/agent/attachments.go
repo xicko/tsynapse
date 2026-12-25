@@ -48,8 +48,10 @@ type attached struct {
 }
 
 type prompt struct {
-	text     string
-	attached []attached
+	text      string
+	attached  []attached
+	messageID string
+	afterTurn bool
 }
 
 func (p prompt) ids() []string {

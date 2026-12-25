@@ -421,6 +421,7 @@ type AgentEvent struct {
 	WaitsUntil  *time.Time `json:"waitsUntil,omitempty"`
 	Background  *int64     `json:"background,omitempty"`
 	Attachments []string   `json:"attachments,omitempty"`
+	MessageID   string     `json:"messageId,omitempty"`
 	At          time.Time  `json:"at"`
 
 	Call    string        `json:"call,omitempty"`
@@ -476,6 +477,7 @@ type AgentSync struct {
 	Instance      string     `json:"instance"`
 	Running       []AgentRun `json:"running"`
 	KnowsMessages bool       `json:"knowsMessages,omitempty"`
+	KnowsQueue    bool       `json:"knowsQueue,omitempty"`
 
 	Kept []string `json:"kept,omitempty"`
 

@@ -256,6 +256,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
+		nodelink.MethodAgentSendNext:      e.sendNext,
 		nodelink.MethodAgentStartPlanned:  e.start,
 		nodelink.MethodAgentForget:        e.forget,
 
@@ -467,15 +468,15 @@ func (e *Executor) find(sessionID string) *session {
 }
 
 func (e *Executor) send(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-	var request nodelink.AgentSend
-	if err := json.Unmarshal(body, &request); err != nil || (strings.TrimSpace(request.Text) == "" && len(request.Attachments) == 0) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the message is not valid")
+	request, err := readMessage(body)
+	if err != nil {
+		return nil, err
 	}
 	running := e.find(request.SessionID)
 	if running == nil || running.run != request.Run {
-		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the agent is not running")
+		return nil, errNotRunning
 	}
-	return nil, running.take(ctx, request)
+	return nil, running.take(ctx, request, false)
 }
 
 func (e *Executor) forget(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {

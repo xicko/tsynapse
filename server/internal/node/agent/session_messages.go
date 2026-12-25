@@ -2,17 +2,56 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (s *session) take(ctx context.Context, request nodelink.AgentSend) error {
+var (
+	errWorking = nodelink.Errorf(nodelink.CodeUnavailable, "the agent still works on its turn")
+	errUntold  = nodelink.Errorf(nodelink.CodeUnavailable, "the hub does not know yet what the agent did last")
+)
+
+func (e *Executor) sendNext(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	request, err := readMessage(body)
+	if err != nil {
+		return nil, err
+	}
+	if running := e.find(request.SessionID); running != nil && running.run == request.Run {
+		return nil, running.take(ctx, request, true)
+	}
+	if e.isUntold(request.SessionID) {
+		return nil, errUntold
+	}
+	return nil, errNotRunning
+}
+
+func readMessage(body json.RawMessage) (nodelink.AgentSend, error) {
+	var request nodelink.AgentSend
+	if err := json.Unmarshal(body, &request); err != nil || (strings.TrimSpace(request.Text) == "" && len(request.Attachments) == 0) {
+		return request, nodelink.Errorf(nodelink.CodeInvalid, "the message is not valid")
+	}
+	return request, nil
+}
+
+func (e *Executor) isUntold(sessionID string) bool {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	box := e.boxes[sessionID]
+	return box != nil && !box.isEmpty()
+}
+
+func (s *session) take(ctx context.Context, request nodelink.AgentSend, afterTurn bool) error {
 	s.taking.Lock()
 	defer s.taking.Unlock()
 	if request.MessageID != "" && slices.Contains(s.taken, request.MessageID) {
 		return nil
+	}
+	if afterTurn && !s.isResting() {
+		return errWorking
 	}
 	if err := s.awaitRest(); err != nil {
 		return err
@@ -21,8 +60,8 @@ func (s *session) take(ctx context.Context, request nodelink.AgentSend) error {
 	if err != nil {
 		return err
 	}
-	if err := s.send(prompt{text: request.Text, attached: attached}); err != nil {
-		if !errors.Is(err, errHalting) && !errors.Is(err, errStopping) {
+	if err := s.send(prompt{text: request.Text, attached: attached, messageID: request.MessageID, afterTurn: afterTurn}); err != nil {
+		if !errors.Is(err, errHalting) && !errors.Is(err, errStopping) && !errors.Is(err, errWorking) {
 			s.problem("the agent did not take the last message")
 		}
 		return err
@@ -48,6 +87,16 @@ func (s *session) remember(messageID string) {
 	}
 }
 
+func (s *session) isResting() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.isAtRest()
+}
+
+func (s *session) isAtRest() bool {
+	return s.state == stateIdle && len(s.asking) == 0
+}
+
 func (s *session) send(said prompt) error {
 	s.mutex.Lock()
 	if s.ending != "" || s.conversation == nil {
@@ -62,8 +111,12 @@ func (s *session) send(said prompt) error {
 		s.mutex.Unlock()
 		return errStopping
 	}
+	if said.afterTurn && !s.isAtRest() {
+		s.mutex.Unlock()
+		return errWorking
+	}
 	talk := s.conversation
-	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids()}, true)
+	s.add(nodelink.AgentEvent{Kind: "prompt", Text: said.text, Attachments: said.ids(), MessageID: said.messageID}, true)
 	s.enter(stateWorking)
 	s.mutex.Unlock()
 	return talk.send(said)

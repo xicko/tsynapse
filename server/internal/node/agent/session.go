@@ -174,7 +174,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	s.mutex.Lock()
 	s.process, s.conversation = process, talk
 	s.mutex.Unlock()
-	err = s.send(prompt{text: request.Prompt, attached: attached})
+	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID})
 	relay.connect(talk)
 	go s.follow(process, launched.close)
 	if err != nil {
