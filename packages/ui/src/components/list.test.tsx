@@ -1,4 +1,5 @@
 import { screen, userEvent } from '@testing-library/react-native';
+import { Text } from 'react-native';
 
 import { renderThemed } from '../testing/render';
 import { Group, Row, SwitchRow } from './list';
@@ -38,4 +39,14 @@ test('a switch without a known value cannot be used and says so', async () => {
   expect(screen.getByText('No data')).toBeOnTheScreen();
   await userEvent.press(toggle());
   expect(change).not.toHaveBeenCalled();
+});
+
+test('a switch can cut a long hint and show marks below it', () => {
+  renderThemed(
+    <SwitchRow label="Alerts" hint="Something long" hintLines={3} value onChange={jest.fn()}>
+      <Text>Has scripts</Text>
+    </SwitchRow>,
+  );
+  expect(screen.getByText('Something long')).toHaveProp('numberOfLines', 3);
+  expect(screen.getByText('Has scripts')).toBeOnTheScreen();
 });

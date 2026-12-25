@@ -119,11 +119,21 @@ type RowTextProps = {
   readonly title: string;
   readonly titleLines?: number | undefined;
   readonly detail?: string | undefined;
+  readonly detailLines?: number | undefined;
   readonly problem?: string | undefined;
   readonly danger?: boolean;
+  readonly children?: ReactNode;
 };
 
-function RowText({ title, titleLines, detail, problem, danger = false }: RowTextProps) {
+function RowText({
+  title,
+  titleLines,
+  detail,
+  detailLines,
+  problem,
+  danger = false,
+  children,
+}: RowTextProps) {
   return (
     <YStack flex={1} minW={0} gap="$0.5">
       <Text
@@ -141,10 +151,16 @@ function RowText({ title, titleLines, detail, problem, danger = false }: RowText
         </Text>
       </Reveal>
       <Reveal open={Boolean(detail)} inGap="$0.5">
-        <Text text="left" fontSize="$2" color="$textMuted">
+        <Text
+          text="left"
+          fontSize="$2"
+          color="$textMuted"
+          {...(detailLines ? { numberOfLines: detailLines } : {})}
+        >
           {detail}
         </Text>
       </Reveal>
+      {children}
     </YStack>
   );
 }
@@ -165,7 +181,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = RowTextProps & {
+type RowProps = Omit<RowTextProps, 'detailLines' | 'children'> & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
   readonly leading?: ReactNode;
@@ -233,19 +249,23 @@ export function Row({
 type SwitchRowProps = {
   readonly label: string;
   readonly hint?: string | undefined;
+  readonly hintLines?: number;
   readonly value: boolean | undefined;
   readonly saving?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
+  readonly children?: ReactNode;
 };
 
 export function SwitchRow({
   label,
   hint,
+  hintLines,
   value,
   saving = false,
   disabled = false,
   onChange,
+  children,
 }: SwitchRowProps) {
   const off = disabled || value === undefined;
   return (
@@ -262,7 +282,13 @@ export function SwitchRow({
       opacity={off ? unavailable : 1}
       onPress={off ? undefined : () => onChange(!value)}
     >
-      <RowText title={label} detail={value === undefined ? 'No data' : hint} />
+      <RowText
+        title={label}
+        detail={value === undefined ? 'No data' : hint}
+        detailLines={hintLines}
+      >
+        {children}
+      </RowText>
       <ToggleTrack on={value ?? false} busy={saving} />
     </RowFrame>
   );
