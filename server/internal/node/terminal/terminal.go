@@ -92,7 +92,7 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 			return completeFolder(ctx, body)
 		},
 		nodelink.MethodTmuxList: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return e.listTmux(ctx, hub), nil
+			return e.listTmux(ctx, hub)
 		},
 		nodelink.MethodTmuxAttach: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.attachTmux(ctx, hub, body, stream)

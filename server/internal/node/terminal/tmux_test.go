@@ -43,6 +43,15 @@ func (r *tmuxRig) list() []nodelink.TmuxSession {
 	return answer.Sessions
 }
 
+func (r *tmuxRig) only() nodelink.TmuxSession {
+	r.t.Helper()
+	listed := r.list()
+	if len(listed) != 1 {
+		r.t.Fatalf("%d sessions are listed, want one", len(listed))
+	}
+	return listed[0]
+}
+
 func (r *tmuxRig) try(request nodelink.TmuxAttach) (*kept, *nodelink.TmuxView, error) {
 	r.t.Helper()
 	request.KeepAs, request.Columns, request.Rows = uuid.NewString(), 60, 20
@@ -119,8 +128,8 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 			agent := r.computer.InstallAgent()
 			r.computer.Run("new-window", "-d", "-t", "work:", agent)
 			shells := append(r.shell("work:0"), r.shell("work:1")...)
-			r.computer.WaitUntil("the agent runs", func() bool { return r.list()[0].Windows[1].Panes[0].Agent == tmuxtest.Agent })
-			listed := r.list()[0]
+			r.computer.WaitUntil("the agent runs", func() bool { return r.only().Windows[1].Panes[0].Agent == tmuxtest.Agent })
+			listed := r.only()
 			if listed.Attached != 0 || len(listed.TerminalIDs) != 0 || listed.Name != "work" {
 				t.Fatalf("the session is %+v", listed)
 			}
@@ -133,13 +142,13 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 			opened.enter("echo typed-$((40+2))")
 			opened.waitFor("typed-42")
 			r.waitForWidth("work:", "60")
-			if again := r.list()[0]; again.Attached != 0 || !slices.Equal(again.TerminalIDs, []string{opened.id}) {
+			if again := r.only(); again.Attached != 0 || !slices.Equal(again.TerminalIDs, []string{opened.id}) {
 				t.Fatalf("with its terminal the session is %+v", again)
 			}
 			if view := r.change(nodelink.TmuxChange{TerminalID: opened.id, WindowID: listed.Windows[1].ID}); !view.Fits {
 				t.Fatalf("with its other window the terminal shows %+v", view)
 			}
-			if !r.list()[0].Windows[1].IsActive {
+			if !r.only().Windows[1].IsActive {
 				t.Fatal("the other window is not shown")
 			}
 			leave(r, opened.id)
@@ -196,7 +205,7 @@ func TestAPhoneDoesNotShrinkTheWindowAtTheDesk(t *testing.T) {
 	r := newTmuxRig(t)
 	r.computer.Session("work", "/bin/sh")
 	r.sitDown("work")
-	listed := r.list()[0]
+	listed := r.only()
 	if listed.Attached != 1 {
 		t.Fatalf("%d others are attached, want the desk", listed.Attached)
 	}
@@ -233,7 +242,7 @@ func TestADeskThatComesLaterGetsItsSize(t *testing.T) {
 	t.Parallel()
 	r := newTmuxRig(t)
 	r.computer.Session("work", "/bin/sh")
-	opened, _ := r.attach(nodelink.TmuxAttach{SessionID: r.list()[0].ID})
+	opened, _ := r.attach(nodelink.TmuxAttach{SessionID: r.only().ID})
 	opened.look(true)
 	r.waitForWidth("work:", "60")
 	r.sitDown("work")
@@ -249,21 +258,28 @@ func TestADeskThatComesLaterGetsItsSize(t *testing.T) {
 	}
 }
 
+func (r *tmuxRig) replaceTmux(beforeAttaching string, answer func(program, folder string) string) (folder string) {
+	r.t.Helper()
+	program, _, err := r.executor.tmux.Attach(r.t.Context(), tmux.Session{ID: "1-1-1"}, "", false)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	folder = r.t.TempDir()
+	script := "#!/bin/sh\ncase \"$*\" in *attach-session*) " + beforeAttaching + "exec " + program + " \"$@\";; esac\n" + answer(program, folder) + "\n"
+	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
+		r.t.Fatal(err)
+	}
+	r.t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return folder
+}
+
 func TestAnOldTmuxAsksBeforeItShrinksAWindow(t *testing.T) {
 	r := newTmuxRig(t)
 	r.computer.Session("work", "/bin/sh")
 	r.sitDown("work")
-	program, _, err := r.executor.tmux.Attach(t.Context(), tmux.Session{ID: "1-1-1"}, "", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	folder, version := t.TempDir(), r.computer.Run("display-message", "-p", "#{version}")
-	script := "#!/bin/sh\ncase \"$*\" in *attach-session*) exec " + program + " \"$@\";; esac\n" + program + " \"$@\" | sed 's/" + version + "/3.1c/'\n"
-	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))
-	id := r.list()[0].ID
+	version := r.computer.Run("display-message", "-p", "#{version}")
+	r.replaceTmux("", func(program, _ string) string { return program + " \"$@\" | sed 's/" + version + "/3.1c/'" })
+	id := r.only().ID
 	if _, _, err := r.try(nodelink.TmuxAttach{SessionID: id}); !nodelink.HasCode(err, nodelink.CodeWouldResize) {
 		t.Fatalf("an old tmux answers %v", err)
 	}
@@ -277,9 +293,9 @@ func TestATmuxSessionEndsWhenItIsAsked(t *testing.T) {
 	t.Parallel()
 	r := newTmuxRig(t)
 	r.computer.Session("one", "/bin/sh")
+	id := r.only().ID
 	r.computer.Session("two", "/bin/sh")
 	ending, staying := r.shell("one:"), r.shell("two:")
-	id := r.list()[0].ID
 	opened, _ := r.attach(nodelink.TmuxAttach{SessionID: id})
 	opened.look(true)
 	if err := r.hub.Call(t.Context(), nodelink.MethodTmuxEnd, nodelink.TmuxEnd{SessionID: id}, nil); err != nil {
@@ -302,7 +318,7 @@ func TestWhatIsGoneCannotBeAttached(t *testing.T) {
 		t.Fatalf("without a server these are listed: %+v", listed)
 	}
 	r.computer.Session("work", "/bin/sh")
-	id := r.list()[0].ID
+	id := r.only().ID
 	for what, request := range map[string]nodelink.TmuxAttach{
 		"another server": {SessionID: "1-1-0"},
 		"no session":     {SessionID: strings.TrimSuffix(id, "0") + "9"},
@@ -325,4 +341,37 @@ func TestOnlyATerminalOfTmuxIsFitted(t *testing.T) {
 	if !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Errorf("a shell answers %v", err)
 	}
+}
+
+func TestATmuxThatDoesNotAnswerIsNotAnEmptyComputer(t *testing.T) {
+	r := newTmuxRig(t)
+	r.computer.Session("work", "/bin/sh")
+	folder := r.replaceTmux("", func(program, folder string) string {
+		return "[ -e '" + folder + "/silent' ] && { trap '' PIPE; head -c 5000000 /dev/zero; exit 0; }\nexec " + program + " \"$@\""
+	})
+	opened, _ := r.attach(nodelink.TmuxAttach{SessionID: r.only().ID})
+	if err := os.WriteFile(filepath.Join(folder, "silent"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fits := true
+	for method, request := range map[string]any{
+		nodelink.MethodTmuxList:   struct{}{},
+		nodelink.MethodTmuxChange: nodelink.TmuxChange{TerminalID: opened.id, Fits: &fits},
+		nodelink.MethodTmuxEnd:    nodelink.TmuxEnd{SessionID: "1-1-0"},
+	} {
+		if err := r.hub.Call(t.Context(), method, request, nil); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+			t.Errorf("%s answers %v", method, err)
+		}
+	}
+}
+
+func TestAChangeWaitsUntilTheTerminalHasArrived(t *testing.T) {
+	r := newTmuxRig(t)
+	r.computer.Session("work", "/bin/sh")
+	r.replaceTmux("sleep 0.5; ", func(program, _ string) string { return "exec " + program + " \"$@\"" })
+	opened, _ := r.attach(nodelink.TmuxAttach{SessionID: r.only().ID})
+	if view := r.fit(opened.id, true); !view.Fits || view.Others != 0 {
+		t.Fatalf("right after it was opened the terminal shows %+v", view)
+	}
+	r.waitForWidth("work:", "60")
 }

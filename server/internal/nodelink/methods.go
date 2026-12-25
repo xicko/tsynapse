@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const TmuxAnswersWithin = 12 * time.Second
+
 type Capability string
 
 const (

@@ -13,6 +13,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -55,9 +56,35 @@ func connect(t *testing.T, settings config.Node) *link {
 	return linkTo(t, New(settings, slog.New(slog.DiscardHandler)).Handlers(nil))
 }
 
+type testLog struct {
+	t     *testing.T
+	mutex sync.Mutex
+	ended bool
+}
+
+func (l *testLog) Write(line []byte) (int, error) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if !l.ended {
+		l.t.Log(strings.TrimSpace(string(line)))
+	}
+	return len(line), nil
+}
+
+func newTestLogger(t *testing.T) *slog.Logger {
+	t.Helper()
+	log := &testLog{t: t}
+	t.Cleanup(func() {
+		log.mutex.Lock()
+		defer log.mutex.Unlock()
+		log.ended = true
+	})
+	return slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
+}
+
 func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
 	t.Helper()
-	logger := slog.New(slog.DiscardHandler)
+	logger := newTestLogger(t)
 	hubs := make(chan *nodelink.Peer, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)

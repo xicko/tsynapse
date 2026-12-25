@@ -49,7 +49,7 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, result any)
 
 func newExecutor(t *testing.T) *Executor {
 	t.Helper()
-	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+	executor := New(config.Node{}, newTestLogger(t))
 	executor.limits.look = 20 * time.Millisecond
 	t.Cleanup(executor.Close)
 	return executor

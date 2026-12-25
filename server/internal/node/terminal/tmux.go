@@ -19,14 +19,18 @@ const (
 	mostTmuxSessions = 100
 	mostTmuxWindows  = 100
 	mostTmuxPanes    = 50
-	tmuxPatience     = 20 * time.Second
+	tmuxPatience     = nodelink.TmuxAnswersWithin - tmux.ClosesWithin
+	arrivalPause     = 50 * time.Millisecond
 )
 
 var (
 	errTmuxGone       = nodelink.Errorf(nodelink.CodeNotFound, "the tmux session is gone")
 	errTmuxWindowGone = nodelink.Errorf(nodelink.CodeNotFound, "the tmux window is gone")
 	errWouldResize    = nodelink.Errorf(nodelink.CodeWouldResize, "this version of tmux would shrink the window for whoever has it open")
+	errTmuxSilent     = nodelink.Errorf(nodelink.CodeUnavailable, "tmux on this computer does not answer, try again in a moment")
 	errNotTmux        = nodelink.Errorf(nodelink.CodeInvalid, "this terminal does not show a tmux session")
+
+	errNotAttached = fmt.Errorf("%w: its terminal is not attached", tmux.ErrGone)
 )
 
 type attachment struct {
@@ -38,12 +42,16 @@ type attachment struct {
 	view nodelink.TmuxView
 }
 
-func (e *Executor) listTmux(ctx context.Context, hub node.Caller) nodelink.TmuxList {
+func (e *Executor) listTmux(ctx context.Context, hub node.Caller) (nodelink.TmuxList, error) {
+	ctx, cancel := context.WithTimeout(ctx, tmuxPatience)
+	defer cancel()
 	answer := nodelink.TmuxList{Sessions: []nodelink.TmuxSession{}}
 	sessions, err := e.tmux.List(ctx)
+	if errors.Is(err, tmux.ErrNotRunning) {
+		return answer, nil
+	}
 	if err != nil {
-		e.logger.Debug("no tmux sessions are listed", "error", err)
-		return answer
+		return answer, e.explainTmux(err)
 	}
 	own := e.of(hub)
 	for _, known := range sessions[:min(len(sessions), mostTmuxSessions)] {
@@ -62,7 +70,7 @@ func (e *Executor) listTmux(ctx context.Context, hub node.Caller) nodelink.TmuxL
 		}
 		answer.Sessions = append(answer.Sessions, listed)
 	}
-	return answer
+	return answer, nil
 }
 
 func windowsOf(session tmux.Session) []nodelink.TmuxWindow {
@@ -121,9 +129,11 @@ func (e *Executor) attachTmux(ctx context.Context, hub node.Caller, body json.Ra
 	if err := check(request.TerminalOpen); err != nil {
 		return nil, err
 	}
-	shown, err := e.tmux.Find(ctx, request.SessionID)
+	asking, cancel := context.WithTimeout(ctx, tmuxPatience)
+	defer cancel()
+	shown, err := e.tmux.Find(asking, request.SessionID)
 	if err != nil {
-		return nil, explainTmux(err)
+		return nil, e.explainTmux(err)
 	}
 	if request.WindowID != "" && !shown.HasWindow(request.WindowID) {
 		return nil, errTmuxWindowGone
@@ -133,7 +143,7 @@ func (e *Executor) attachTmux(ctx context.Context, hub node.Caller, body json.Ra
 	if sparesSize && !shown.CanSpareSize() {
 		return nil, errWouldResize
 	}
-	plan, err := e.prepareTmux(ctx, shown, request.WindowID, sparesSize)
+	plan, err := e.prepareTmux(asking, shown, request.WindowID, sparesSize)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +165,7 @@ func (e *Executor) prepareTmux(ctx context.Context, shown tmux.Session, windowID
 	}
 	program, arguments, err := e.tmux.Attach(ctx, shown, windowID, sparesSize)
 	if err != nil {
-		return launch{}, explainTmux(err)
+		return launch{}, e.explainTmux(err)
 	}
 	return launch{
 		path:        program,
@@ -165,11 +175,12 @@ func (e *Executor) prepareTmux(ctx context.Context, shown tmux.Session, windowID
 	}, nil
 }
 
-func explainTmux(err error) error {
+func (e *Executor) explainTmux(err error) error {
 	if errors.Is(err, tmux.ErrGone) || errors.Is(err, tmux.ErrNotRunning) {
 		return errTmuxGone
 	}
-	return fmt.Errorf("use tmux: %w", err)
+	e.logger.Warn("tmux does not answer", "error", err)
+	return errTmuxSilent
 }
 
 func (e *Executor) endTmux(ctx context.Context, body json.RawMessage) error {
@@ -177,8 +188,10 @@ func (e *Executor) endTmux(ctx context.Context, body json.RawMessage) error {
 	if err := json.Unmarshal(body, &request); err != nil {
 		return errNotValid
 	}
+	ctx, cancel := context.WithTimeout(ctx, tmuxPatience)
+	defer cancel()
 	if err := e.tmux.End(ctx, request.SessionID); err != nil {
-		return explainTmux(err)
+		return e.explainTmux(err)
 	}
 	return nil
 }
@@ -195,6 +208,8 @@ func (e *Executor) changeTmux(ctx context.Context, hub node.Caller, body json.Ra
 	if found.shows == nil {
 		return nil, errNotTmux
 	}
+	ctx, cancel := context.WithTimeout(ctx, tmuxPatience)
+	defer cancel()
 	found.shows.changing.Lock()
 	defer found.shows.changing.Unlock()
 	if request.WindowID != "" {
@@ -205,22 +220,38 @@ func (e *Executor) changeTmux(ctx context.Context, hub node.Caller, body json.Ra
 	if request.Fits != nil {
 		found.shows.isChosen = *request.Fits
 	}
-	if err := e.adjustTmux(ctx, found, true); err != nil {
-		return nil, explainTmux(err)
+	if err := e.adjustOnceAttached(ctx, found); err != nil {
+		return nil, e.explainTmux(err)
 	}
 	return found.tmuxView(), nil
+}
+
+func (e *Executor) adjustOnceAttached(ctx context.Context, kept *session) error {
+	for {
+		err := e.adjustTmux(ctx, kept, true)
+		if !errors.Is(err, errNotAttached) {
+			return err
+		}
+		select {
+		case <-time.After(arrivalPause):
+		case <-kept.alive.Done():
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 func (e *Executor) showWindow(ctx context.Context, sessionID, windowID string) error {
 	shown, err := e.tmux.Find(ctx, sessionID)
 	if err != nil {
-		return explainTmux(err)
+		return e.explainTmux(err)
 	}
 	if !shown.HasWindow(windowID) {
 		return errTmuxWindowGone
 	}
 	if err := e.tmux.Show(ctx, shown, windowID); err != nil {
-		return explainTmux(err)
+		return e.explainTmux(err)
 	}
 	return nil
 }
@@ -251,7 +282,7 @@ func (e *Executor) adjustTmux(ctx context.Context, kept *session, watched bool) 
 	}
 	shown, client, isAttached := clientOf(sessions, kept.console.leader())
 	if !isAttached {
-		return tmux.ErrGone
+		return errNotAttached
 	}
 	others := e.othersAt(shown)
 	takesSize := others == 0 || kept.shows.isChosen && watched || !shown.CanSpareSize()

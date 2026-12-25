@@ -18,8 +18,9 @@ import (
 )
 
 const (
-	patience    = 10 * time.Second
-	pipeGrace   = 200 * time.Millisecond
+	ClosesWithin = 4 * time.Second
+
+	patience    = 8 * time.Second
 	outputLimit = 4 << 20
 )
 
@@ -95,7 +96,7 @@ func ask(ctx context.Context, program string, arguments []string) (string, error
 	asked.Args = arguments
 	asked.Env = Environment(os.Environ())
 	asked.Stdout = output
-	asked.WaitDelay = pipeGrace
+	asked.WaitDelay = ClosesWithin
 	if err := asked.Run(); err != nil {
 		var exit *exec.ExitError
 		if ctx.Err() == nil && errors.As(err, &exit) {
