@@ -4934,6 +4934,15 @@ func (q *Queries) RemoveAgentApprovals(ctx context.Context, sessionID uuid.UUID)
 	return err
 }
 
+const removeAgentCrewNotes = `-- name: RemoveAgentCrewNotes :exec
+DELETE FROM agent_crew_notes WHERE worker_id = $1
+`
+
+func (q *Queries) RemoveAgentCrewNotes(ctx context.Context, workerID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeAgentCrewNotes, workerID)
+	return err
+}
+
 const removeAgentEvents = `-- name: RemoveAgentEvents :one
 WITH removed AS (
     DELETE FROM agent_events

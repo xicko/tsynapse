@@ -43,7 +43,11 @@ func TestNewsWaitForAManagerThatCannotHear(t *testing.T) {
 	worker := b.hired("attic", "fix")
 	b.connected(attic)
 	b.rests()
+	pushed := len(b.pushed())
 	b.finishes(worker, "Done.")
+	if told := b.pushed(); len(told) != pushed+1 || told[pushed] != "Finished on attic" {
+		t.Fatalf("a manager that is away hears nothing, and the owner got %q", told[pushed:])
+	}
 	b.tells()
 	b.node.sendErr = nodelink.Errorf(nodelink.CodeUnavailable, "not now")
 	b.connected(workshop, attic)
@@ -180,5 +184,21 @@ func TestANoteGoesWithItsWorker(t *testing.T) {
 	b.tells()
 	if sent := b.sentTo(b.manager); slices.ContainsFunc(sent, func(text string) bool { return strings.Contains(text, "fix") }) {
 		t.Fatalf("the manager was told of a deleted worker: %q", sent)
+	}
+}
+
+func TestWhatWorkersWroteGoesWithTheirOutput(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	worker := b.hired("attic", "fix")
+	b.reports(attic, worker, state(1, 1, stateWorking))
+	if answer := b.use(attic, worker, nodelink.CrewMessageManager, nodelink.CrewReport{Text: "a secret"}); answer.Failed {
+		t.Fatal(answer.Text)
+	}
+	b.ends(worker.ID)
+	b.clock.advance(91 * day)
+	b.forget()
+	if left := b.tableCount("SELECT count(*) FROM agent_crew_notes"); left != 0 {
+		t.Fatalf("%d notes stay", left)
 	}
 }

@@ -932,6 +932,9 @@ LIMIT sqlc.arg('row_limit')::bigint;
 -- name: NoteToldAgentCrewNews :exec
 UPDATE agent_crew_notes SET told_at = sqlc.arg('at')::timestamptz, body = '' WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 
+-- name: RemoveAgentCrewNotes :exec
+DELETE FROM agent_crew_notes WHERE worker_id = $1;
+
 -- name: GetLastAgentCrewNote :one
 SELECT kind FROM agent_crew_notes
 WHERE worker_id = $1 AND kind NOT IN ('message', 'sent')

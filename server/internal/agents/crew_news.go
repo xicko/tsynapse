@@ -239,7 +239,7 @@ func (s *Service) isHeardByManager(ctx context.Context, session store.AgentSessi
 		return false
 	}
 	manager, err := s.find(ctx, *taken.project.ManagerID)
-	return err == nil && hears(manager) && manager.QueueHeld == ""
+	return err == nil && hears(manager) && manager.QueueHeld == "" && manager.Continues == "" && s.isLinked(manager.NodeID)
 }
 
 func (s *Service) goesOnWithWorkers(ctx context.Context, session store.AgentSession, ended outcome) bool {
