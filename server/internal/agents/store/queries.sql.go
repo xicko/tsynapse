@@ -345,6 +345,144 @@ func (q *Queries) FindAgentAttachments(ctx context.Context, ids []uuid.UUID) ([]
 	return items, nil
 }
 
+const findAgentSessions = `-- name: FindAgentSessions :many
+SELECT
+    agent_sessions.id, agent_sessions.group_id, agent_sessions.node_id, agent_sessions.provider, agent_sessions.directory, agent_sessions.title, agent_sessions.prompt, agent_sessions.model, agent_sessions.approval_policy, agent_sessions.state, agent_sessions.resume_token, agent_sessions.failure, agent_sessions.created_by, agent_sessions.created_at, agent_sessions.updated_at, agent_sessions.ended_at, agent_sessions.run, agent_sessions.node_instance, agent_sessions.node_event, agent_sessions.last_sequence, agent_sessions.agent_idle, agent_sessions.unanswered, agent_sessions.last_tool, agent_sessions.quiet_since, agent_sessions.told_quiet, agent_sessions.told_away, agent_sessions.request_key, agent_sessions.position, agent_sessions.kept, agent_sessions.removed_through, agent_sessions.continues, agent_sessions.continue_at, agent_sessions.continue_told, agent_sessions.background, agent_sessions.attachments, agent_sessions.plan, agent_sessions.worktree_from, agent_sessions.worktree_directory, agent_sessions.worktree_branch, agent_sessions.worktree_removed, agent_sessions.effort, agent_sessions.begun_model, agent_sessions.begun_effort, agent_sessions.begun_policy, agent_sessions.settings_event, agent_sessions.room_used, agent_sessions.room_size, agent_sessions.running_model, agent_sessions.running_effort,
+    coalesce(hit.sequence, 0)::bigint AS hit_sequence,
+    coalesce(hit.kind, '')::text AS hit_kind,
+    coalesce(hit.body, '')::text AS hit_body
+FROM agent_sessions
+CROSS JOIN LATERAL (
+    SELECT coalesce(array_agg(wanted.pattern), '{}')::text[] AS patterns
+    FROM (
+        SELECT lower(normalize(given, NFC) COLLATE "pg_c_utf8") AS pattern FROM unnest($1::text[]) AS given
+    ) AS wanted
+    WHERE lower(normalize(concat_ws(E'\n',
+            agent_sessions.title,
+            agent_sessions.directory,
+            agent_sessions.worktree_branch,
+            ($2::text[])[array_position($3::text[], agent_sessions.node_id)]
+        ), NFC) COLLATE "pg_c_utf8") NOT LIKE wanted.pattern
+) AS missing
+LEFT JOIN LATERAL (
+    SELECT either.sequence, either.kind, either.body FROM (
+        (
+            SELECT agent_events.sequence, agent_events.kind, agent_events.body FROM agent_events
+            WHERE agent_events.session_id = agent_sessions.id
+                AND agent_events.kind IN ('prompt', 'message')
+                AND lower(agent_events.body COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+            ORDER BY agent_events.sequence DESC
+            LIMIT 1
+        )
+        UNION ALL
+        SELECT 0, 'prompt', agent_sessions.prompt
+        WHERE lower(agent_sessions.prompt COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+    ) AS either
+    ORDER BY either.sequence DESC
+    LIMIT 1
+) AS hit ON cardinality(missing.patterns) > 0
+WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
+    AND ($4::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
+        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $4::uuid
+    ))
+ORDER BY agent_sessions.updated_at DESC, agent_sessions.id DESC
+LIMIT $5::bigint
+`
+
+type FindAgentSessionsParams struct {
+	Patterns  []string
+	Computers []string
+	NodeIds   []string
+	Before    uuid.UUID
+	RowLimit  int64
+}
+
+type FindAgentSessionsRow struct {
+	AgentSession AgentSession
+	HitSequence  int64
+	HitKind      string
+	HitBody      string
+}
+
+func (q *Queries) FindAgentSessions(ctx context.Context, arg FindAgentSessionsParams) ([]FindAgentSessionsRow, error) {
+	rows, err := q.db.Query(ctx, findAgentSessions,
+		arg.Patterns,
+		arg.Computers,
+		arg.NodeIds,
+		arg.Before,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FindAgentSessionsRow{}
+	for rows.Next() {
+		var i FindAgentSessionsRow
+		if err := rows.Scan(
+			&i.AgentSession.ID,
+			&i.AgentSession.GroupID,
+			&i.AgentSession.NodeID,
+			&i.AgentSession.Provider,
+			&i.AgentSession.Directory,
+			&i.AgentSession.Title,
+			&i.AgentSession.Prompt,
+			&i.AgentSession.Model,
+			&i.AgentSession.ApprovalPolicy,
+			&i.AgentSession.State,
+			&i.AgentSession.ResumeToken,
+			&i.AgentSession.Failure,
+			&i.AgentSession.CreatedBy,
+			&i.AgentSession.CreatedAt,
+			&i.AgentSession.UpdatedAt,
+			&i.AgentSession.EndedAt,
+			&i.AgentSession.Run,
+			&i.AgentSession.NodeInstance,
+			&i.AgentSession.NodeEvent,
+			&i.AgentSession.LastSequence,
+			&i.AgentSession.AgentIdle,
+			&i.AgentSession.Unanswered,
+			&i.AgentSession.LastTool,
+			&i.AgentSession.QuietSince,
+			&i.AgentSession.ToldQuiet,
+			&i.AgentSession.ToldAway,
+			&i.AgentSession.RequestKey,
+			&i.AgentSession.Position,
+			&i.AgentSession.Kept,
+			&i.AgentSession.RemovedThrough,
+			&i.AgentSession.Continues,
+			&i.AgentSession.ContinueAt,
+			&i.AgentSession.ContinueTold,
+			&i.AgentSession.Background,
+			&i.AgentSession.Attachments,
+			&i.AgentSession.Plan,
+			&i.AgentSession.WorktreeFrom,
+			&i.AgentSession.WorktreeDirectory,
+			&i.AgentSession.WorktreeBranch,
+			&i.AgentSession.WorktreeRemoved,
+			&i.AgentSession.Effort,
+			&i.AgentSession.BegunModel,
+			&i.AgentSession.BegunEffort,
+			&i.AgentSession.BegunPolicy,
+			&i.AgentSession.SettingsEvent,
+			&i.AgentSession.RoomUsed,
+			&i.AgentSession.RoomSize,
+			&i.AgentSession.RunningModel,
+			&i.AgentSession.RunningEffort,
+			&i.HitSequence,
+			&i.HitKind,
+			&i.HitBody,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findLinkedAgentAttachments = `-- name: FindLinkedAgentAttachments :many
 SELECT attachment_id FROM agent_session_attachments
 WHERE session_id = $1 AND attachment_id = ANY($2::uuid[])

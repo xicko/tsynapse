@@ -163,6 +163,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-search': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Find agent sessions by their title, folder, branch and computer, and by what was said in them, the last changed first */
+    readonly get: operations['search-agent-sessions'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions': {
     readonly parameters: {
       readonly query?: never;
@@ -1967,6 +1984,18 @@ export interface components {
     readonly AgentEventList: {
       readonly items: readonly components['schemas']['AgentEvent'][];
     };
+    readonly AgentExcerpt: {
+      readonly after: string;
+      readonly before: string;
+      /** @enum {string} */
+      readonly kind: 'prompt' | 'message';
+      readonly match: string;
+      /**
+       * Format: int64
+       * @description The last event that holds the words, or 0 for the first prompt of the session
+       */
+      readonly sequence: number;
+    };
     readonly AgentFile: {
       /** @description What belongs into the message */
       readonly insert: string;
@@ -2099,6 +2128,11 @@ export interface components {
        * @description The tokens that the conversation takes
        */
       readonly used: number;
+    };
+    readonly AgentSearchHit: {
+      /** @description Missing when the title, the folder, the branch and the computer already hold all the words */
+      readonly excerpt?: components['schemas']['AgentExcerpt'];
+      readonly session: components['schemas']['AgentSession'];
     };
     readonly AgentSession: {
       /** @enum {string} */
@@ -3288,6 +3322,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageAgentSearchHit: {
+      readonly items: readonly components['schemas']['AgentSearchHit'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageAgentSession: {
       readonly items: readonly components['schemas']['AgentSession'][];
       /** @description Absent on the last page */
@@ -3901,6 +3940,7 @@ export type AgentCommand = components['schemas']['AgentCommand'];
 export type AgentCommandList = components['schemas']['AgentCommandList'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
+export type AgentExcerpt = components['schemas']['AgentExcerpt'];
 export type AgentFile = components['schemas']['AgentFile'];
 export type AgentFileList = components['schemas']['AgentFileList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
@@ -3914,6 +3954,7 @@ export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentRoom = components['schemas']['AgentRoom'];
+export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
@@ -3996,6 +4037,7 @@ export type NotificationSenderList = components['schemas']['NotificationSenderLi
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
+export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
 export type PageFile = components['schemas']['PageFile'];
@@ -4336,6 +4378,43 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentProviderList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'search-agent-sessions': {
+    readonly parameters: {
+      readonly query: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+        /** @description Words that the title, the folder, the branch, the computer or one message of a session holds, all of them, in any case */
+        readonly search: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAgentSearchHit'];
         };
       };
       /** @description Error */

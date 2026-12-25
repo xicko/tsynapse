@@ -348,3 +348,46 @@ SELECT id FROM agent_attachments WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 
 -- name: UnlinkLostAgentAttachment :exec
 DELETE FROM agent_session_attachments WHERE attachment_id = $1;
+
+-- name: FindAgentSessions :many
+SELECT
+    sqlc.embed(agent_sessions),
+    coalesce(hit.sequence, 0)::bigint AS hit_sequence,
+    coalesce(hit.kind, '')::text AS hit_kind,
+    coalesce(hit.body, '')::text AS hit_body
+FROM agent_sessions
+CROSS JOIN LATERAL (
+    SELECT coalesce(array_agg(wanted.pattern), '{}')::text[] AS patterns
+    FROM (
+        SELECT lower(normalize(given, NFC) COLLATE "pg_c_utf8") AS pattern FROM unnest(sqlc.arg('patterns')::text[]) AS given
+    ) AS wanted
+    WHERE lower(normalize(concat_ws(E'\n',
+            agent_sessions.title,
+            agent_sessions.directory,
+            agent_sessions.worktree_branch,
+            (sqlc.arg('computers')::text[])[array_position(sqlc.arg('node_ids')::text[], agent_sessions.node_id)]
+        ), NFC) COLLATE "pg_c_utf8") NOT LIKE wanted.pattern
+) AS missing
+LEFT JOIN LATERAL (
+    SELECT either.sequence, either.kind, either.body FROM (
+        (
+            SELECT agent_events.sequence, agent_events.kind, agent_events.body FROM agent_events
+            WHERE agent_events.session_id = agent_sessions.id
+                AND agent_events.kind IN ('prompt', 'message')
+                AND lower(agent_events.body COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+            ORDER BY agent_events.sequence DESC
+            LIMIT 1
+        )
+        UNION ALL
+        SELECT 0, 'prompt', agent_sessions.prompt
+        WHERE lower(agent_sessions.prompt COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
+    ) AS either
+    ORDER BY either.sequence DESC
+    LIMIT 1
+) AS hit ON cardinality(missing.patterns) > 0
+WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
+    AND (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
+        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
+    ))
+ORDER BY agent_sessions.updated_at DESC, agent_sessions.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;

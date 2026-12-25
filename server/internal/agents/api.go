@@ -233,6 +233,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)
 	s.registerSteering(api)
+	s.registerSearch(api)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
 	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
