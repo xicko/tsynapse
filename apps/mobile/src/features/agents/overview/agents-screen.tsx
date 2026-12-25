@@ -1,11 +1,13 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
-import { router, useIsFocused } from 'expo-router';
-import { useEffect, type ReactElement } from 'react';
+import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
-import { pageEdge, spaceBelow } from '@/components/page-column';
+import { textIn, useKeepInAddress } from '@/components/keep-in-address';
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
 import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
@@ -22,6 +24,7 @@ import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { ChangesPage } from '../changes/changes-screen';
+import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
 import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
@@ -207,6 +210,10 @@ export function AgentsScreen() {
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const changesKey = changes.shown && `changes ${changes.shown}`;
+  const address = useLocalSearchParams();
+  const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
+  const search = useSettled(typed.trim());
+  useKeepInAddress({ q: search || undefined });
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
@@ -221,7 +228,18 @@ export function AgentsScreen() {
           return <SessionPage sessionId={id} />;
         }}
       >
-        <OverviewList requests={requests} sessions={sessions} />
+        <PageColumn kind="list" pt="$2">
+          <XStack>
+            <SearchField label="Search agents" value={typed} onChange={setTyped} />
+          </XStack>
+        </PageColumn>
+        <Swap at={search ? 'found' : 'all'} style={{ flex: 1 }}>
+          {search ? (
+            <FoundSessions search={search} sessions={sessions} />
+          ) : (
+            <OverviewList requests={requests} sessions={sessions} />
+          )}
+        </Swap>
       </ListAndDetails>
       {useHasSidebar() ? <HeaderAction {...start} /> : <StartBar />}
     </>

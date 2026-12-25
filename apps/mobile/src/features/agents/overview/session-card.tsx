@@ -1,4 +1,4 @@
-import type { AgentSession } from '@tsynapse/api';
+import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Badge } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
@@ -22,9 +22,35 @@ type SessionCardProps = {
   readonly news: boolean;
   readonly now: number;
   readonly shown?: boolean | undefined;
+  readonly excerpt?: AgentExcerpt | undefined;
 };
 
-export function SessionCard({ session, computer, standstill, news, now, shown }: SessionCardProps) {
+function ExcerptText({
+  excerpt: { kind, before, match, after },
+}: {
+  readonly excerpt: AgentExcerpt;
+}) {
+  return (
+    <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
+      {kind === 'prompt' ? 'You: ' : ''}
+      {revealHidden(before)}
+      <Text fontSize="$2" fontWeight="600" color="$color" bg="$infoSurface">
+        {revealHidden(match)}
+      </Text>
+      {revealHidden(after)}
+    </Text>
+  );
+}
+
+export function SessionCard({
+  session,
+  computer,
+  standstill,
+  news,
+  now,
+  shown,
+  excerpt,
+}: SessionCardProps) {
   const { title, prompt, failure, updatedAt } = session;
   const model = modelOf(session, useSessionProvider(session));
   const place = [computer, folderName(session.directory), providerName(session.provider), model]
@@ -39,7 +65,7 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
         .join(', ')}
       shown={shown}
       menu={{ title: revealHidden(title), items }}
-      onPress={() => openSession(session.id)}
+      onPress={() => openSession(session.id, excerpt?.sequence)}
     >
       <XStack justify="space-between" items="center" gap="$3">
         <SessionState session={session} standstill={standstill} now={now} />
@@ -53,9 +79,13 @@ export function SessionCard({ session, computer, standstill, news, now, shown }:
       <Text fontWeight="600" numberOfLines={2}>
         {revealHidden(title)}
       </Text>
-      <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
-        {revealHidden(prompt.slice(0, promptPreview).trim())}
-      </Text>
+      {excerpt ? (
+        <ExcerptText excerpt={excerpt} />
+      ) : (
+        <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
+          {revealHidden(prompt.slice(0, promptPreview).trim())}
+        </Text>
+      )}
       {failure && !session.continues ? (
         <Text fontSize="$2" color="$dangerText" numberOfLines={3}>
           {revealHidden(failure)}
