@@ -11,12 +11,13 @@ export function gentleCapacity(capacity = capacityOf()) {
 }
 
 export async function runStage(checks, { capacity, start }) {
-  const waiting = [...checks];
+  const costOf = ({ cost = 1 }) => Math.min(cost, capacity);
+  const waiting = checks.toSorted((one, other) => costOf(other) - costOf(one));
   const running = new Set();
   let used = 0;
   while (waiting.length > 0 || running.size > 0) {
     for (const check of [...waiting]) {
-      const cost = Math.min(check.cost ?? 1, capacity);
+      const cost = costOf(check);
       if (used + cost > capacity) continue;
       used += cost;
       waiting.splice(waiting.indexOf(check), 1);
