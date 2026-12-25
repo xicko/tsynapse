@@ -17,6 +17,7 @@ import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { standstillOf } from '../standstill';
 import { SuggestionArea } from '../suggestions/suggestion-area';
+import { SessionTasks } from '../tasks/session-tasks';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
@@ -49,6 +50,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
         <PageTitle>{revealHidden(session.title)}</PageTitle>
         <SuggestionArea session={session} draftName={draftOf(session.id)}>
           <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
+          <SessionTasks tasks={session.tasks} />
           <View flex={1}>
             <SessionTimeline
               key={from ?? 'end'}
