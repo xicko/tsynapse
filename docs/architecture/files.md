@@ -135,6 +135,8 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - **Time.** Most answers take less than a second. The node stops after 9.5 seconds and the hub after 10, because the index of Windows can need that long for its first answer after a pause. When the app leaves the search or asks for other words, the request ends, and with it the program on the computer.
 - A node that is too old answers `outdated`, and the app says that `tsyn` there needs an update.
 
+Computers that sleep stand below the answers. Each one has a button that wakes it, and *Wake all* wakes all of them. The page waits as every other one that wakes a computer, and asks each computer as soon as its node is there. Nothing keeps it awake afterwards, so it sleeps again by its own rules. A computer that woke gets its place below the answers that are there already.
+
 In the app the page *Search all computers* asks after a pause of 400 ms. The search with ⌘K never asks a computer: its last entry opens this page with the same words.
 
 ### A file that somebody asks for
