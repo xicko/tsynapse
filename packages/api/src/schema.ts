@@ -4151,6 +4151,13 @@ export interface components {
        */
       readonly total: number;
     };
+    readonly MergeProjectInputBody: {
+      /**
+       * Format: uuid
+       * @description The project that stays, with its name and its manager
+       */
+      readonly into: string;
+    };
     readonly MirrorBatch: {
       /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
       readonly items: readonly components['schemas']['MirrorBatchItem'][];
@@ -5343,6 +5350,7 @@ export type LastBeside = components['schemas']['LastBeside'];
 export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
+export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];

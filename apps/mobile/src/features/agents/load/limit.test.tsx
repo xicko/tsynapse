@@ -136,3 +136,19 @@ test('a paused agent says so and leads to the limit', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'Change the limit' }));
   expect(await slider()).toBeOnTheScreen();
 });
+
+test('the card of a project and its page say that the limit pauses it', async () => {
+  const manager = agents.session({ title: 'Release 4' });
+  const worker = agents.session({ title: 'Saved cards', role: 'worker' });
+  agents.project(manager, [worker], { name: 'shop' });
+  limits = [{ nodeId: 'desk', percent: 0, changedAt }];
+  await agents.open('/agents');
+  const says = 'Paused, the limit is 0%';
+  expect(
+    await screen.findByRole('button', { name: new RegExp(`^shop, .*${says}`) }),
+  ).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: /^About the project, shop/ }));
+  expect(
+    await screen.findByRole('button', { name: new RegExp(`^Saved cards, .*${says}`) }),
+  ).toBeOnTheScreen();
+});

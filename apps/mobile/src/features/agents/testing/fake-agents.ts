@@ -6,6 +6,7 @@ import type {
   AgentHandOverRule,
   AgentHelper,
   AgentLoadList,
+  AgentProject,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,

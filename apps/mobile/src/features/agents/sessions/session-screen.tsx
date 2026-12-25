@@ -53,7 +53,10 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const now = useNow();
   const { standstillOf, isPaused } = useStandstill();
   const standstill = standstillOf(session, now);
-  const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
+  const approvals = useWaitingApprovals().data ?? [];
+  const approval =
+    approvals.find(({ sessionId }) => sessionId === session.id) ??
+    (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined);
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>

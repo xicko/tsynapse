@@ -4750,6 +4750,20 @@
         ],
         "type": "object"
       },
+      "MergeProjectInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "into": {
+            "description": "The project that stays, with its name and its manager",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "into"
+        ],
+        "type": "object"
+      },
       "MirrorBatch": {
         "additionalProperties": true,
         "properties": {

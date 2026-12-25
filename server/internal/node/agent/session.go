@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -156,15 +157,19 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,
 		deviceID:    request.DeviceID,
+		planning:    planning,
+		report:      s,
+		live:        s,
+		limits:      s.limits,
+		skills:      s.skills,
+		decide:      s.decide,
+		crew:        s.openCrew(request),
 
 		queueProgram: s.queueProgram,
-
-		planning: planning,
-		report:   s,
-		live:     s,
-		limits:   s.limits,
-		skills:   s.skills,
-		decide:   s.decide,
+	}
+	release := func() {
+		s.closeCrew()
+		s.skills.giveBack()
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	launched, err := provider.launch(settings)

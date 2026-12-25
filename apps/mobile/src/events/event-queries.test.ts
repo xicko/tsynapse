@@ -107,6 +107,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.approval.updated': ['approvals', 'approval', 'projects', 'project'],
   'agent.accounts.updated': ['accounts'],
   'agent.limits.updated': ['load', 'loadLimits'],
+  'agent.project.updated': [...sessionLists, 'session', 'otherSession'],
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],

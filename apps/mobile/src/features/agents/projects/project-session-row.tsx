@@ -12,9 +12,9 @@ import { hasNews, useSeenStore } from '../overview/seen-store';
 import { isRunning } from '../overview/arrange-sessions';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
-import { standstillOf } from '../standstill';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
+import { useStandstill } from '../use-standstill';
 
 export function ProjectSessionRow({ session }: { readonly session: AgentSession }) {
   const { hubUrl } = useHub();
@@ -22,7 +22,8 @@ export function ProjectSessionRow({ session }: { readonly session: AgentSession 
   const computers = useComputers();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   const items = useSessionMenu(session);
-  const standstill = standstillOf(session, computers.get(session.nodeId), now);
+  const { standstillOf } = useStandstill();
+  const standstill = standstillOf(session, now);
   const title = revealHidden(session.title);
   const place = `${computers.nameOf(session.nodeId)} · ${providerName(session.provider)}`;
   const when = shortTime(session.updatedAt, now);

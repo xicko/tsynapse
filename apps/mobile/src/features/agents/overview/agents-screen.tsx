@@ -75,8 +75,9 @@ type ProjectInListProps = Pick<RowProps, 'now' | 'sessions' | 'projects'> & List
 
 function ProjectInList({ project, news, now, sessions, projects }: ProjectInListProps) {
   const computers = useComputers();
+  const { standstillOf } = useStandstill();
   const { manager } = project;
-  const standstill = manager && standstillOf(manager, computers.get(manager.nodeId), now);
+  const standstill = manager && standstillOf(manager, now);
   if (manager && isLoneSession(project)) {
     return (
       <SessionCard
@@ -104,7 +105,6 @@ function ProjectInList({ project, news, now, sessions, projects }: ProjectInList
 
 function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
   const computers = useComputers();
-  const { standstillOf } = useStandstill();
   if (row.kind === 'heading') {
     return (
       <YStack px="$1" mt="$2" gap="$1">
@@ -143,13 +143,10 @@ function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
               shown={requests.isShown(approval.id)}
             />
           ))
-        : row.items.map(({ session, news }) => (
-            <SessionCard
-              key={session.id}
-              session={session}
-              computer={computers.nameOf(session.nodeId)}
-              standstill={standstillOf(session, now)}
-              news={news}
+        : row.items.map((item) => (
+            <ProjectInList
+              key={item.project.id}
+              {...item}
               now={now}
               sessions={sessions}
               projects={projects}
