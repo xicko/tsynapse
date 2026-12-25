@@ -47,6 +47,7 @@ function followApp(): () => void {
 
 function NativeLockGate({ children }: { readonly children: ReactNode }) {
   const enabled = useLockStore((state) => state.lockEnabled);
+  const lockAfter = useLockStore((state) => state.lockAfter);
   const locked = useLockStore(isLocked);
   const covered = useLockStore((state) => state.covered);
   const [started, setStarted] = useState(!locked);
@@ -59,6 +60,9 @@ function NativeLockGate({ children }: { readonly children: ReactNode }) {
     privacy.hideContentInRecentApps(true);
     return () => privacy.hideContentInRecentApps(false);
   }, [enabled]);
+  useEffect(() => {
+    tsynapseNative.bubbles?.useLock(enabled ? lockAfter : null);
+  }, [enabled, lockAfter]);
 
   if (!started) return <LockScreen canAsk={!covered} />;
   return (

@@ -41,7 +41,8 @@ export type RootDeed = {
     | 'app-installed'
     | 'adb-opened'
     | 'adb-closed'
-    | 'module-installed';
+    | 'module-installed'
+    | 'bubbles-allowed';
   readonly at: number;
   readonly detail: string | null;
 };
@@ -321,6 +322,16 @@ export type HomeWidgets = {
   readonly add: (kind: WidgetKind) => boolean;
 };
 
+export type BubbleOutcome = 'opened' | 'bubbles-off' | 'messages-off' | 'not-shown';
+
+export type SessionBubbles = {
+  readonly isSupported: () => boolean;
+  readonly open: (sessionId: string, title: string) => Promise<BubbleOutcome>;
+  readonly remove: (sessionId: string, withDraft: boolean) => Promise<void>;
+  readonly openSettings: () => boolean;
+  readonly useLock: (minutes: number | null) => void;
+};
+
 export type AppUpdateStep =
   | 'unknown'
   | 'hub-away'
@@ -375,5 +386,6 @@ export type TsynapseNative = {
   readonly share: ShareTarget | null;
   readonly transfers: NativeTransfers | null;
   readonly widgets: HomeWidgets | null;
+  readonly bubbles: SessionBubbles | null;
   readonly updates: AppUpdates | null;
 };

@@ -14,5 +14,6 @@ export const tsynapseNative: TsynapseNative = {
   share: null,
   transfers: null,
   widgets: null,
+  bubbles: null,
   updates: null,
 };

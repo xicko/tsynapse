@@ -208,3 +208,13 @@ describe('after the app was away', () => {
     await waitFor(() => expect(choice('30 minutes')).toBeChecked());
   });
 });
+
+test('the bubbles know whether the lock is on and after how many minutes', () => {
+  act(() => useLockStore.setState({ lockEnabled: false, lockAfter: 5 }));
+  open();
+  expect(phone.bubbleLock).toBeNull();
+  act(() => useLockStore.setState({ lockEnabled: true, unlocked: true }));
+  expect(phone.bubbleLock).toBe(5);
+  act(() => useLockStore.setState({ lockAfter: 0 }));
+  expect(phone.bubbleLock).toBe(0);
+});

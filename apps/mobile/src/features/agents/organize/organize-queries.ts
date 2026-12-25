@@ -5,6 +5,7 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions } from '@/queries/pages';
 
+import { removeBubble } from '../bubbles/open-bubble';
 import { agentKeys } from '../keys';
 
 export function useArchivedSessions() {
@@ -30,7 +31,10 @@ export function useOrganizeSession({ id: sessionId }: Pick<AgentSession, 'id'>) 
     mutationKey: agentKeys.organize(sessionId),
     mutationFn: (body: ChangeSessionInputBody) =>
       unwrap(api.PATCH('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, body })),
-    onSuccess: (session) => queryClient.setQueryData(agentKeys.session(sessionId), session),
+    onSuccess: (session) => {
+      if (session.archived) removeBubble(sessionId, false);
+      queryClient.setQueryData(agentKeys.session(sessionId), session);
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
       void queryClient.invalidateQueries({ queryKey: agentKeys.searches });

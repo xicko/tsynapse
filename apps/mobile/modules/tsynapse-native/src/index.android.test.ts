@@ -49,6 +49,10 @@ jest.mock('expo', () => {
     setByItself: jest.fn(),
     setUnfinishedWork: jest.fn(),
     openInstallPermission: jest.fn(() => true),
+    isSupported: jest.fn(() => true),
+    remove: jest.fn(() => Promise.resolve()),
+    openSettings: jest.fn(() => true),
+    useLock: jest.fn(),
   };
   return { requireNativeModule: () => android };
 });
@@ -129,6 +133,20 @@ test('a widget is asked for by its kind', () => {
   expect(tsynapseNative.widgets?.canAdd()).toBe(true);
   expect(tsynapseNative.widgets?.add('devices')).toBe(true);
   expect(called('addWidget')).toHaveBeenCalledWith('devices');
+});
+
+test('each request about bubbles reaches its own function of the phone', async () => {
+  const { bubbles } = tsynapseNative;
+  called('open')?.mockResolvedValueOnce('opened');
+  expect(bubbles?.isSupported()).toBe(true);
+  expect(await bubbles?.open('session-1', 'Fix the tests')).toBe('opened');
+  await bubbles?.remove('session-1', true);
+  expect(bubbles?.openSettings()).toBe(true);
+  bubbles?.useLock(5);
+  bubbles?.useLock(null);
+  expect(called('open')).toHaveBeenCalledWith('session-1', 'Fix the tests');
+  expect(called('remove')).toHaveBeenCalledWith('session-1', true);
+  expect(called('useLock')?.mock.calls).toEqual([[5], [null]]);
 });
 
 test('each request about files reaches its own function of the phone', async () => {

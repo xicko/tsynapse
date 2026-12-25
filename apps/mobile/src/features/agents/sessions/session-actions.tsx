@@ -7,6 +7,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 
+import { bubbleItems } from '../bubbles/open-bubble';
 import { useOrganizing } from '../organize/use-organizing';
 import { useSendLater } from '../queue/use-send-later';
 
@@ -63,6 +64,11 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
             </Button>
           </>
         ) : null}
+        {bubbleItems(session).map(({ name, label, icon, run }) => (
+          <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
+            {label}
+          </Button>
+        ))}
         <Button
           icon={Trash2}
           busy={removing}

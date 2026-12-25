@@ -13,6 +13,7 @@ import type { MenuItem } from '@tsynapse/ui';
 
 import { leaveShown } from '@/navigation/details/leave-shown';
 
+import { bubbleItems } from '../bubbles/open-bubble';
 import { useOrganizing } from '../organize/use-organizing';
 import { useSendLater } from '../queue/use-send-later';
 
@@ -37,7 +38,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const sendLater = useSendLater(session);
   if (!possible) return [];
   return [
-    { name: 'later', label: 'Send later', icon: CalendarClock, run: sendLater },
+    ...bubbleItems(session),
     { name: 'pin', ...pinWords(pinned), run: organizing.togglePinned },
     ...(knowsArchive
       ? [

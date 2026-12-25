@@ -25,6 +25,7 @@ const deeds: Readonly<Record<RootDeed['deed'], string>> = {
   codes: 'Allowed itself to read one-time codes',
   updates: 'Allowed itself to install updates',
   unused: 'Keeps its permissions while it is unused',
+  'bubbles-allowed': 'Allowed the bubbles of agent sessions',
   'listener-bound': 'Got the notifications back that Android had stopped',
   'app-installed': 'Installed version',
   'adb-opened': 'Opened ADB on port',

@@ -1,5 +1,6 @@
 import type {
   AppUpdateState,
+  BubbleOutcome,
   OpenedMessage,
   RootResult,
   RootState,
@@ -88,6 +89,10 @@ export const phone = {
   rootSetsUp: true,
   launcherAddsWidgets: true,
   takesWidget: true,
+  hasBubbles: false,
+  bubble: 'opened' as BubbleOutcome,
+  bubbleCalls: [] as string[],
+  bubbleLock: undefined as number | null | undefined,
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
@@ -115,6 +120,10 @@ export function resetPhone() {
   phone.rootSetsUp = true;
   phone.launcherAddsWidgets = true;
   phone.takesWidget = true;
+  phone.hasBubbles = false;
+  phone.bubble = 'opened';
+  phone.bubbleCalls = [];
+  phone.bubbleLock = undefined;
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
@@ -260,6 +269,21 @@ export const tsynapseNative: TsynapseNative = {
     add: (kind) => {
       phone.calls.push(`add ${kind}`);
       return phone.takesWidget;
+    },
+  },
+  bubbles: {
+    isSupported: () => phone.hasBubbles,
+    open: (sessionId, title) => {
+      phone.bubbleCalls.push(`open ${sessionId} ${title}`);
+      return Promise.resolve(phone.bubble);
+    },
+    remove: (sessionId, withDraft) => {
+      phone.bubbleCalls.push(`remove ${sessionId}${withDraft ? ' with its draft' : ''}`);
+      return Promise.resolve();
+    },
+    openSettings: () => open('bubble settings'),
+    useLock: (minutes) => {
+      phone.bubbleLock = minutes;
     },
   },
   updates: {

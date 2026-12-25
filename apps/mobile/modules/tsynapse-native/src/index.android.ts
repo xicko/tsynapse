@@ -11,6 +11,7 @@ import type {
   PhoneRoot,
   RootResult,
   ServiceState,
+  SessionBubbles,
   ShareTarget,
   TailnetState,
   TsynapseNative,
@@ -96,6 +97,14 @@ declare class RootModule extends NativeModule {
   setUp: PhoneRoot['setUp'];
 }
 
+declare class BubbleModule extends NativeModule {
+  isSupported: SessionBubbles['isSupported'];
+  open: SessionBubbles['open'];
+  remove: SessionBubbles['remove'];
+  openSettings: SessionBubbles['openSettings'];
+  useLock: SessionBubbles['useLock'];
+}
+
 declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
   read: AppUpdates['read'];
   look: AppUpdates['look'];
@@ -111,6 +120,7 @@ const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
 const root = requireNativeModule<RootModule>('TsynapseRoot');
+const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
@@ -214,6 +224,13 @@ export const tsynapseNative: TsynapseNative = {
   widgets: {
     canAdd: () => android.canAddWidgets(),
     add: (kind) => android.addWidget(kind),
+  },
+  bubbles: {
+    isSupported: () => bubbles.isSupported(),
+    open: (sessionId, title) => bubbles.open(sessionId, title),
+    remove: (sessionId, withDraft) => bubbles.remove(sessionId, withDraft),
+    openSettings: () => bubbles.openSettings(),
+    useLock: (minutes) => bubbles.useLock(minutes),
   },
   updates: {
     read: () => updates.read(),

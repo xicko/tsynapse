@@ -5,6 +5,7 @@ import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { withoutItem } from '@/queries/pages';
 
+import { removeBubble } from '../bubbles/open-bubble';
 import { agentKeys } from '../keys';
 import { discard } from '../voice/dictation';
 
@@ -23,7 +24,8 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
       }
     },
     onSuccess: (_, goOn) => {
-      discard(`${hubUrl}/${sessionDraft(sessionId)}`);
+      removeBubble(sessionId, true);
+      discard(`${hubUrl}/${draftOf(sessionId)}`);
       for (const queryKey of [agentKeys.recentSessions, agentKeys.archivedSessions]) {
         queryClient.setQueriesData({ queryKey }, withoutItem(sessionId));
       }
