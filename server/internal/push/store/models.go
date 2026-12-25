@@ -10,6 +10,18 @@ import (
 	"github.com/google/uuid"
 )
 
+type PushAnnounced struct {
+	Key          string
+	ID           uuid.UUID
+	Title        string
+	Body         string
+	Category     string
+	Data         []byte
+	ExceptDevice string
+	AnnouncedAt  time.Time
+	ExpiresAt    time.Time
+}
+
 type PushWithdrawn struct {
 	Key         string
 	ID          uuid.UUID

@@ -128,6 +128,7 @@ func (s *Service) sendUndelivered(recipientID string, tally *undeliveredFiles, m
 	ctx, cancel := context.WithTimeout(context.Background(), tellTimeout)
 	defer cancel()
 	message.Category = pushCategory
+	message.OnlyPushed = true
 	message.Quiet = tally.told
 	tally.told = true
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {

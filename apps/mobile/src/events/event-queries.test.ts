@@ -94,6 +94,8 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],
+  'message.announced': [],
+  'message.withdrawn': [],
 };
 
 function eventOf(type: HubEvent['type']): HubEvent {

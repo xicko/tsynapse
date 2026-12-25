@@ -12,6 +12,20 @@ import (
 	"github.com/google/uuid"
 )
 
+const deleteAnnouncements = `-- name: DeleteAnnouncements :exec
+DELETE FROM push_announced WHERE key = ANY($1::text[]) OR expires_at <= $2
+`
+
+type DeleteAnnouncementsParams struct {
+	Keys []string
+	Now  time.Time
+}
+
+func (q *Queries) DeleteAnnouncements(ctx context.Context, arg DeleteAnnouncementsParams) error {
+	_, err := q.db.Exec(ctx, deleteAnnouncements, arg.Keys, arg.Now)
+	return err
+}
+
 const deletePushToken = `-- name: DeletePushToken :exec
 DELETE FROM push_tokens WHERE device_id = $1 AND provider = $2
 `
@@ -75,6 +89,57 @@ func (q *Queries) KeepPushMessage(ctx context.Context, arg KeepPushMessageParams
 		arg.ExpiresAt,
 	)
 	return err
+}
+
+const listAnnouncements = `-- name: ListAnnouncements :many
+SELECT key, id, title, body, category, data, except_device, announced_at, expires_at FROM push_announced
+WHERE id < $1
+  AND except_device <> $2
+  AND expires_at > $3
+ORDER BY id DESC
+LIMIT $4::bigint
+`
+
+type ListAnnouncementsParams struct {
+	Before   uuid.UUID
+	DeviceID string
+	Now      time.Time
+	RowLimit int64
+}
+
+func (q *Queries) ListAnnouncements(ctx context.Context, arg ListAnnouncementsParams) ([]PushAnnounced, error) {
+	rows, err := q.db.Query(ctx, listAnnouncements,
+		arg.Before,
+		arg.DeviceID,
+		arg.Now,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PushAnnounced{}
+	for rows.Next() {
+		var i PushAnnounced
+		if err := rows.Scan(
+			&i.Key,
+			&i.ID,
+			&i.Title,
+			&i.Body,
+			&i.Category,
+			&i.Data,
+			&i.ExceptDevice,
+			&i.AnnouncedAt,
+			&i.ExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPushTokens = `-- name: ListPushTokens :many
@@ -175,6 +240,47 @@ type ReleasePushTokenParams struct {
 
 func (q *Queries) ReleasePushToken(ctx context.Context, arg ReleasePushTokenParams) error {
 	_, err := q.db.Exec(ctx, releasePushToken, arg.Provider, arg.Token, arg.DeviceID)
+	return err
+}
+
+const saveAnnouncement = `-- name: SaveAnnouncement :exec
+INSERT INTO push_announced (key, id, title, body, category, data, except_device, announced_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (key) DO UPDATE
+SET id = excluded.id,
+    title = excluded.title,
+    body = excluded.body,
+    category = excluded.category,
+    data = excluded.data,
+    except_device = excluded.except_device,
+    announced_at = excluded.announced_at,
+    expires_at = excluded.expires_at
+`
+
+type SaveAnnouncementParams struct {
+	Key          string
+	ID           uuid.UUID
+	Title        string
+	Body         string
+	Category     string
+	Data         []byte
+	ExceptDevice string
+	AnnouncedAt  time.Time
+	ExpiresAt    time.Time
+}
+
+func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementParams) error {
+	_, err := q.db.Exec(ctx, saveAnnouncement,
+		arg.Key,
+		arg.ID,
+		arg.Title,
+		arg.Body,
+		arg.Category,
+		arg.Data,
+		arg.ExceptDevice,
+		arg.AnnouncedAt,
+		arg.ExpiresAt,
+	)
 	return err
 }
 

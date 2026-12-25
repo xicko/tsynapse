@@ -21,6 +21,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
   switch (event.type) {
     case 'ready':
     case 'heartbeat':
+    case 'message.announced':
     case 'message.withdrawn':
       return [];
     case 'device.updated':

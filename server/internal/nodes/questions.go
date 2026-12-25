@@ -42,6 +42,7 @@ func (s *Service) askAbout(ctx context.Context, nodeID string, withheld []Withhe
 		Key:             questionKey(nodeID),
 		Data:            map[string]string{"deviceId": nodeID},
 		ExcludeDeviceID: nodeID,
+		OnlyPushed:      true,
 	})
 	if err != nil {
 		s.dependencies.Logger.Error("ask what a node may do", "node", nodeID, "error", err)

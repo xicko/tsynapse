@@ -86,9 +86,10 @@ func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, t
 			body = computer + " is not connected, so nobody can see what the agent does"
 		}
 		return core.Message{
-			Body: body,
-			Key:  sessionKey(session),
-			Data: map[string]string{"sessionId": session.ID.String()},
+			Body:       body,
+			Key:        sessionKey(session),
+			Data:       map[string]string{"sessionId": session.ID.String()},
+			OnlyPushed: true,
 		}
 	})
 }
@@ -96,9 +97,10 @@ func (s *Service) pushSilence(ctx context.Context, session store.AgentSession, t
 func (s *Service) pushUndelivered(ctx context.Context, session store.AgentSession) {
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
-			Body: "Your message was not delivered to " + computer,
-			Key:  sessionKey(session),
-			Data: map[string]string{"sessionId": session.ID.String()},
+			Body:       "Your message was not delivered to " + computer,
+			Key:        sessionKey(session),
+			Data:       map[string]string{"sessionId": session.ID.String()},
+			OnlyPushed: true,
 		}
 	})
 }

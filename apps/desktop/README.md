@@ -26,6 +26,7 @@ To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](h
 | `src-tauri/src/notify.rs`, `click.rs` | shows a message, takes it away, and hears a click |
 | `src-tauri/src/shown.rs` | which messages are on the screen |
 | `src-tauri/src/center.rs`, `toast.rs` | what the libraries leave out on macOS and on Windows |
+| `src-tauri/src/closing.rs` | whether somebody closed a message on a Mac |
 | `src-tauri/src/page.rs`, `stage.rs` | when a hidden page is closed, and how |
 | `src-tauri/src/desktop.rs` | the settings and the state that the page shows |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
@@ -45,7 +46,7 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 - **One instance.** Starting the app again shows the window that is there.
 - **Start at login** switches itself on after the first connection to a hub, and one message says so. Somebody who used the switch before that, or uses it later, has decided for good. A copy that runs from a disk image leaves it alone until it is installed. The app then starts without a window and without a page.
 - **Links** to other addresses open in the browser. The window only ever shows the app.
-- **Notifications** come from `tsyn news`, also when the page is closed and when the node is off. What the window in front shows already is left out: a note on the page of notes, and a request of an agent anywhere, because it has a line on every page. They are about mirrored notifications, notes, files, reminders, health changes, agent approvals and the end of an agent session. When the program cannot reach the hub, the settings screen says so under the switch. Approvals come first and always by themselves. More than three mirrored notifications and files at once are joined by where they come from, such as "Pixel: WhatsApp, 6 new messages". What came while the hub was out of reach or the computer was off shows when it is back: up to 7 days old, reminders up to 12 hours, and every approval that still waits. The very first start shows nothing. Device alerts and broadcasts only travel by push, so they do not show here yet.
+- **Notifications** come from `tsyn news`, also when the page is closed and when the node is off. What the window in front shows already is left out: a note on the page of notes, and a request of an agent anywhere, because it has a line on every page. They are about the same things as on a phone: mirrored notifications, notes, files, reminders, health changes, agents and their approvals, device alerts, broadcasts and problems of the hub. When the program cannot reach the hub, the settings screen says so under the switch. Approvals come first and always by themselves. More than three mirrored notifications and files at once are joined by where they come from, such as "Pixel: WhatsApp, 6 new messages". Of anything else the first 10 stand alone, and the rest is one message for each kind that quotes the first 5. What came while the hub was out of reach or the computer was off shows when it is back: up to 7 days old, reminders up to 12 hours, and every approval that still waits. The very first start shows nothing.
 - **The node** gets the hub of the app and nothing from the environment. It links only through Tailscale, or to a hub on the same computer. It starts again after 1 second, then after 2, 4 and up to 60. It ends when its input closes, so it also ends when the app is killed. It gets 20 seconds for that, because it stops running agents first. A changed switch or folder reaches it while it runs, so other terminals and agents go on. Only another hub starts it again. The settings screen shows its state, why a capability is missing and what the hub does not use it for.
 - **A node that the install command set up** works instead of the one of the app. The settings screen says so and hides the switches for files, the shell, agents and notifications, because they are set there. The app takes over about 10 seconds after the other one stopped.
 - **Shell and agents** are off. Switching one on needs a connection to the hub and asks in a window of the system. Changing the hub switches both off. The hub uses them only when it [trusts this computer](../../docs/security.md#nodes) with them.
@@ -68,6 +69,16 @@ A message that was read, answered or deleted on another device leaves this compu
 | macOS | The app looks in the notification center for its message and removes it. macOS gives such messages no name that the library passes on, so the app finds one by its text, and by the order when several look alike | A message from before a restart of the app stays |
 | Windows | Every message carries a short tag made from its name, and the app removes what has the tag. This also works after a restart of the app | |
 | Linux | The app closes the message by its number | A message from before a restart of the app stays. Some desktops keep a list of their own, and only they decide what happens to an entry whose message was closed |
+
+A click, and closing a message while somebody uses the computer, takes the message from the phones and the other computers. A request of an agent stays there until it is answered.
+
+| System | What counts as closed |
+|---|---|
+| macOS | The message is gone from the notification center and the app did not remove it. macOS does not say why a message is gone. So this only counts after a message stayed for 10 seconds once since the start of the app. Otherwise the list is switched off for the app, and every message would look closed |
+| Windows | The cross on the message while it is on the screen. Windows does not tell the app what happens later in the notification center |
+| Linux | Only a click. The library does not say whether somebody closed a message or its time was over |
+
+On macOS at most 20 messages wait for a click or for being closed at the same time.
 
 ## Notifications on Windows
 

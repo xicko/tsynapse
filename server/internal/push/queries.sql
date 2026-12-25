@@ -57,3 +57,27 @@ SELECT * FROM push_withdrawn
 WHERE id < @before
 ORDER BY id DESC
 LIMIT @row_limit::bigint;
+
+-- name: SaveAnnouncement :exec
+INSERT INTO push_announced (key, id, title, body, category, data, except_device, announced_at, expires_at)
+VALUES (@key, @id, @title, @body, @category, @data, @except_device, @announced_at, @expires_at)
+ON CONFLICT (key) DO UPDATE
+SET id = excluded.id,
+    title = excluded.title,
+    body = excluded.body,
+    category = excluded.category,
+    data = excluded.data,
+    except_device = excluded.except_device,
+    announced_at = excluded.announced_at,
+    expires_at = excluded.expires_at;
+
+-- name: DeleteAnnouncements :exec
+DELETE FROM push_announced WHERE key = ANY(@keys::text[]) OR expires_at <= @now;
+
+-- name: ListAnnouncements :many
+SELECT * FROM push_announced
+WHERE id < @before
+  AND except_device <> @device_id
+  AND expires_at > @now
+ORDER BY id DESC
+LIMIT @row_limit::bigint;

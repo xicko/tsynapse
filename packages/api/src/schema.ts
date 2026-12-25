@@ -593,6 +593,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/announcements': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the push messages that no other list has, such as device alerts and problems, so that a computer can show them, as long as they are useful, newest first */
+    readonly get: operations['list-announcements'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/audit-entries': {
     readonly parameters: {
       readonly query?: never;
@@ -2751,6 +2768,22 @@ export interface components {
       /** @description False when it holds something that would be lost, and nobody said yes to that */
       readonly removed: boolean;
     };
+    readonly Announcement: {
+      /** Format: date-time */
+      readonly announcedAt: string;
+      readonly body: string;
+      /** @description What it is about, like devices, problems or broadcast */
+      readonly category: string;
+      /** @description The ids of what it is about, like deviceId */
+      readonly data?: {
+        readonly [key: string]: string;
+      };
+      /** Format: uuid */
+      readonly id: string;
+      /** @description A newer one with the same key replaces it */
+      readonly key: string;
+      readonly title: string;
+    };
     readonly ArrivedGroup: {
       /**
        * Format: int64
@@ -3914,6 +3947,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageAnnouncement: {
+      readonly items: readonly components['schemas']['Announcement'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageAuditEntry: {
       readonly items: readonly components['schemas']['AuditEntry'][];
       /** @description Absent on the last page */
@@ -4645,6 +4683,7 @@ export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
+export type Announcement = components['schemas']['Announcement'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
@@ -4728,6 +4767,7 @@ export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
+export type PageAnnouncement = components['schemas']['PageAnnouncement'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
 export type PageFile = components['schemas']['PageFile'];
 export type PageFileArrival = components['schemas']['PageFileArrival'];
@@ -6085,6 +6125,40 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentTurnList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-announcements': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAnnouncement'];
         };
       };
       /** @description Error */

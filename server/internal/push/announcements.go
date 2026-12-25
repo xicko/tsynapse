@@ -1,0 +1,78 @@
+package push
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/push/store"
+)
+
+type Announcement struct {
+	ID          string            `json:"id" format:"uuid"`
+	Key         string            `json:"key" doc:"A newer one with the same key replaces it"`
+	Title       string            `json:"title"`
+	Body        string            `json:"body"`
+	Category    string            `json:"category" doc:"What it is about, like devices, problems or broadcast"`
+	Data        map[string]string `json:"data,omitempty" doc:"The ids of what it is about, like deviceId"`
+	AnnouncedAt time.Time         `json:"announcedAt"`
+}
+
+func (s *Service) announce(ctx context.Context, id uuid.UUID, outgoing core.Message) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	defer cancel()
+	if err := s.saveAnnouncement(ctx, id, outgoing); err != nil {
+		s.dependencies.Logger.Warn("the computers do not show a message", "category", outgoing.Category, "error", err)
+	}
+}
+
+func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing core.Message) error {
+	now := s.dependencies.Now()
+	if !outgoing.OnlyPushed {
+		return s.queries.DeleteAnnouncements(ctx, store.DeleteAnnouncementsParams{Keys: []string{outgoing.Key}, Now: now})
+	}
+	about, err := json.Marshal(outgoing.Data)
+	if err != nil {
+		return fmt.Errorf("write what a message is about: %w", err)
+	}
+	err = s.queries.SaveAnnouncement(ctx, store.SaveAnnouncementParams{
+		Key: outgoing.Key, ID: id, Title: outgoing.Title, Body: outgoing.Body, Category: outgoing.Category, Data: about,
+		ExceptDevice: outgoing.ExcludeDeviceID, AnnouncedAt: now, ExpiresAt: outgoing.ExpiresAt,
+	})
+	if err != nil {
+		return err
+	}
+	s.dependencies.Events.Publish(events.MessageAnnounced, nil)
+	return s.queries.DeleteAnnouncements(ctx, store.DeleteAnnouncementsParams{Keys: []string{}, Now: now})
+}
+
+func (s *Service) listAnnouncements(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[Announcement]], error) {
+	before, err := core.DecodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	caller, _ := identity.FromContext(ctx)
+	rows, err := s.queries.ListAnnouncements(ctx, store.ListAnnouncementsParams{
+		Before: before, DeviceID: caller.DeviceID, Now: s.dependencies.Now(), RowLimit: int64(input.Limit) + 1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list announcements: %w", err)
+	}
+	page := core.NewPage(rows, input.Limit, toAnnouncement, func(row store.PushAnnounced) uuid.UUID { return row.ID })
+	for index := range page.Items {
+		if err := json.Unmarshal(rows[index].Data, &page.Items[index].Data); err != nil {
+			return nil, fmt.Errorf("read what a message is about: %w", err)
+		}
+	}
+	return &core.Output[core.Page[Announcement]]{Body: page}, nil
+}
+
+func toAnnouncement(row store.PushAnnounced) Announcement {
+	return Announcement{ID: row.ID.String(), Key: row.Key, Title: row.Title, Body: row.Body, Category: row.Category, AnnouncedAt: row.AnnouncedAt}
+}

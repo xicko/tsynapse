@@ -783,7 +783,7 @@ The desktop app holds the hub address, the switches for this computer and both p
 
 `TSYN_NODE_STOP_WITH_INPUT` ties `tsyn node` and `tsyn news` to the program that started them: they end when their standard input closes. The desktop app sets it, so nothing is left behind when the app is killed.
 
-Its notifications come from `tsyn news`, not from the page, because the system stops a hidden page. The program follows the hub's events, but the events only say when to look. It then reads the newest entries of each list and prints what was not there before, as one line of JSON for each message. Every message has a name, such as `note:<id>`, and a line with names under `withdraw` takes messages away. It also looks after every `ready`, so nothing is missed while the socket was closed. After each look it writes the id of the newest entry of each list to `tsynapse/news-<hash of the hub address>.json` in the folder for settings of the user, and the next start goes on from there. The file has no text. The app shows a message unless its window is in front. It writes no text of a message to its log.
+Its notifications come from `tsyn news`, not from the page, because the system stops a hidden page. The program follows the hub's events, but the events only say when to look. It then reads the newest entries of each list and prints what was not there before, as one line of JSON for each message. Every message has a name, such as `note:<id>`, and a line with names under `withdraw` takes messages away. It also looks after every `ready`, so nothing is missed while the socket was closed. After each look it writes the id of the newest entry of each list to `tsynapse/news-<hash of the hub address>.json` in the folder for settings of the user, and the next start goes on from there. The file has no text. The app shows a message unless its window is in front with the page of that message. It writes no text of a message to its log.
 
 A page that nobody looked at for 10 minutes is closed and its memory given back. The app first sends it a `beforeunload` event, and a page that would lose something prevents that event, also while a terminal is open in it. `apps/desktop/src-tauri/src/page.rs` decides when, and `stage.rs` does it.
 
@@ -888,7 +888,15 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
 | `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
 
-With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
+With none of these set, `Send` only keeps what computers read, and `POST /broadcasts` answers 503.
+
+### What computers show
+
+A computer has no push service. `tsyn news` reads the lists of the hub instead, so it shows notes, files, mirrored notifications, jobs, agents and their requests from where they are.
+
+**What no list has is announced.** A feature marks such a message with `OnlyPushed`: a device that came or went, a problem of the hub, a broadcast, a computer that asks for permission, an agent that is silent, the morning, files that nobody takes. `push` keeps it in `push_announced` until its end, publishes `message.announced`, and lists it in `GET /announcements`, without what the asking device caused itself. A newer message with the same key replaces it. So a computer that was off for a day does not hear of a device that was away for an hour. The settings and the muted problems count before a message is sent, so they count for computers, too. Computers show every message without a sound.
+
+**Requests of agents, and the first 10 other messages, stand alone.** Of what is left, each kind makes one message that quotes the first 5 and opens their page, such as "7 more notes".
 
 ### Taking messages back
 
@@ -898,6 +906,9 @@ What was read, answered or deleted on one device leaves the others.
 - **Phones** get the keys in a data message without a text. The hub remembers for 7 days, in memory, which phone got which key, and gathers withdrawals, so a phone hears of up to 60 keys at once.
 - **Computers** ask. The hub keeps each key with a new id in `push_withdrawn` for 7 days, publishes `message.withdrawn`, and lists them in `GET /withdrawn-messages`. A computer that slept reads on from the last id it knows. This also works on a hub without Firebase.
 - **One message can show several items.** A chat is one message on a phone and one for each line on a computer. The feature names the items in `Shows`. When the phone message is read, the computers hear of every item, and when the last item is read or deleted, the phone message leaves, too. The hub knows this in memory only, so after a restart the lines of an older chat leave one by one.
+- **Computers tell, too.** The desktop app passes a click and a closed message to `tsyn news` as a line on its input, and that names the items to the hub with the same route. A closed message counts only while somebody used the computer in the last 2 minutes, because a message that vanishes from an empty room was not read. The same goes for a message that is left out because its page is in front. If the hub is away, the program tries again every 30 seconds.
+- **Pages tell, too.** An agent session that rests and was read to its end takes its message back everywhere. The page of notes names the new notes that it shows, in a browser only while somebody uses the page.
+- **A deleted or expired file** leaves with its message. A message about several files stays until the last of them is gone, and one about more than 500 stays until it is read.
 - **A withdrawal without its message does nothing.** `tsyn news` remembers what was withdrawn for as long as the hub does, so a note that was read while the computer was off is not shown when it is back.
 - **A notification that was dismissed on its phone** leaves the computers with `dismissedAt` in the list, so this works with an older hub, too.
 

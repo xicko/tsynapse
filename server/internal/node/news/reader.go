@@ -14,6 +14,7 @@ type topic string
 
 const (
 	withdrawn     topic = "withdrawn"
+	announced     topic = "announced"
 	approvals     topic = "approvals"
 	health        topic = "health"
 	notes         topic = "notes"
@@ -24,10 +25,11 @@ const (
 	arrivals      topic = "arrivals"
 )
 
-var topics = []topic{withdrawn, approvals, health, notes, jobs, sessions, notifications, arrivals, files}
+var topics = []topic{withdrawn, approvals, announced, health, notes, jobs, sessions, notifications, arrivals, files}
 
 var topicsOf = map[events.Type][]topic{
 	events.MessageWithdrawn:      {withdrawn},
+	events.MessageAnnounced:      {announced},
 	events.NotificationCreated:   {notifications},
 	events.NotificationDismissed: {notifications},
 	events.NoteCreated:           {notes},
@@ -76,6 +78,7 @@ func newReader(hub hub, logger *slog.Logger, waiting func(requests int)) *reader
 	r.withdraw, r.dismiss = func([]withdrawal) {}, func([]withdrawal) {}
 	r.sources = map[topic]source{
 		withdrawn:     &withdrawals{hub: hub, withdraw: func(items []withdrawal) { r.withdraw(items) }},
+		announced:     r.announcements(),
 		notifications: r.notifications(),
 		notes:         r.notes(),
 		files:         r.files(),

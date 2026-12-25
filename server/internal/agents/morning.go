@@ -216,7 +216,7 @@ func (s *Service) tellMorning(ctx context.Context) error {
 	}
 	if body := past.words(); past.hasNews && body != "" {
 		err = s.push.Send(ctx, core.Message{
-			Title: morningTitle, Body: body, Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(),
+			Title: morningTitle, Body: body, Category: morningCategory, Key: morningKey, ExpiresAt: now.Add(morningUseful).UTC(), OnlyPushed: true,
 		})
 	}
 	if err != nil {

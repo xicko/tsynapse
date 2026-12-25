@@ -53,6 +53,7 @@ func newDesktop(t *testing.T) *desktop {
 	d := &desktop{t: t, hub: &fakeHub{unknown: []string{"/file-entries"}, answers: map[string]string{
 		"/me":                 me,
 		"/withdrawn-messages": empty,
+		"/announcements":      empty,
 		"/devices":            `{"items":[{"id":"phone","displayName":"My phone"}]}`,
 		"/notifications":      empty,
 		"/notes":              empty,

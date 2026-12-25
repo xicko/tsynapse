@@ -26,6 +26,7 @@ type EventPayloads = {
   'backups.updated': undefined;
   'problem.updated': undefined;
   'terminals.updated': undefined;
+  'message.announced': undefined;
   'message.withdrawn': undefined;
 };
 
@@ -68,6 +69,7 @@ const eventTypes: Record<HubEventType, true> = {
   'backups.updated': true,
   'problem.updated': true,
   'terminals.updated': true,
+  'message.announced': true,
   'message.withdrawn': true,
 };
 

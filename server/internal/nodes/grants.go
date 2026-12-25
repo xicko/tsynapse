@@ -251,6 +251,7 @@ func (s *Service) announce(ctx context.Context, action string, input *TrustInput
 	message.Category = pushCategory
 	message.Key = "trust:" + input.target()
 	message.Urgent = true
+	message.OnlyPushed = true
 	message.Data = map[string]string{"deviceId": input.NodeID}
 	message.ExcludeDeviceID = caller.DeviceID
 	if err := s.dependencies.Push.Send(context.WithoutCancel(ctx), message); err != nil {

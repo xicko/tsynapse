@@ -64,6 +64,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-push-token", http.MethodDelete, "/devices/{deviceId}/push-tokens/{provider}", tag, "Forget the calling device push token", http.StatusNoContent), s.deleteToken)
 	huma.Register(api, core.Operation("read-messages", http.MethodPost, "/devices/{deviceId}/read-messages", tag, "Say which push messages were opened or removed on the calling device, so that they leave the others", http.StatusNoContent), s.read)
 	huma.Register(api, core.Operation("list-withdrawn-messages", http.MethodGet, "/withdrawn-messages", tag, "List which messages were read, answered or deleted in the last 7 days, so that a computer takes them away, newest first", http.StatusOK), s.listWithdrawn)
+	huma.Register(api, core.Operation("list-announcements", http.MethodGet, "/announcements", tag, "List the push messages that no other list has, such as device alerts and problems, so that a computer can show them, as long as they are useful, newest first", http.StatusOK), s.listAnnouncements)
 	huma.Register(api, core.Operation("put-activity", http.MethodPut, "/devices/{deviceId}/activity", tag, "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows", http.StatusNoContent), s.noteActivity)
 	huma.Register(api, core.Operation("test-push", http.MethodPost, "/devices/{deviceId}/push-tests", tag, "Send a test message to the calling device, and say why when that fails", http.StatusNoContent), s.test)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
@@ -123,10 +124,11 @@ func (s *Service) broadcast(ctx context.Context, input *BroadcastInput) (*core.E
 		return nil, huma.Error503ServiceUnavailable("push messages are not set up on this hub")
 	}
 	err := s.Send(ctx, core.Message{
-		Title:    input.Body.Title,
-		Body:     input.Body.Body,
-		Category: broadcastCategory,
-		Urgent:   input.Body.Urgent,
+		Title:      input.Body.Title,
+		Body:       input.Body.Body,
+		Category:   broadcastCategory,
+		Urgent:     input.Body.Urgent,
+		OnlyPushed: true,
 	})
 	if errors.Is(err, errQueueFull) || errors.Is(err, errStopped) {
 		return nil, huma.Error503ServiceUnavailable(err.Error())

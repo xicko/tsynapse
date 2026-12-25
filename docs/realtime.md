@@ -53,6 +53,7 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 | `backups.updated`        | none                         | a backup starts or ends, a computer copied one, or when and how backups are made changes              | refetches the state of the backups                                  |
 | `problem.updated`        | none                         | the hub finds a problem, one changes or is over, or a kind is muted                                   | refetches the problems                                              |
 | `terminals.updated`      | none                         | a terminal opens, ends or is closed, or its computer goes away or comes back. It says nothing more, because a terminal belongs to one person | refetches the list of the own terminals                             |
+| `message.announced`      | none                         | a message that only phones would get was sent, such as a device alert or a problem                     | nothing. `tsyn news` reads it and shows it on its computer |
 | `message.withdrawn`      | none                         | a message was read, answered or deleted somewhere                                                      | nothing. `tsyn news` reads which ones and takes them from the screen of its computer |
 
 A run of a job that starts has no event, except a prompt for an agent, which tells each step. While a run that the app knows is not finished, it asks every 2 seconds in the first minute and every 30 seconds after that, because a prompt can wait for hours.

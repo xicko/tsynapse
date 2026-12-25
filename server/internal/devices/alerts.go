@@ -133,6 +133,7 @@ func alertMessage(told []toldAlert) core.Message {
 			Urgent:          true,
 			Data:            map[string]string{"deviceId": only.deviceID},
 			ExcludeDeviceID: only.deviceID,
+			OnlyPushed:      true,
 		}
 	}
 	var parts []string
@@ -149,10 +150,11 @@ func alertMessage(told []toldAlert) core.Message {
 		}
 	}
 	return core.Message{
-		Title:    fmt.Sprintf("%d devices", len(told)),
-		Body:     strings.Join(parts, "\n"),
-		Category: alertCategory,
-		Key:      "devices",
-		Urgent:   true,
+		Title:      fmt.Sprintf("%d devices", len(told)),
+		Body:       strings.Join(parts, "\n"),
+		Category:   alertCategory,
+		Key:        "devices",
+		Urgent:     true,
+		OnlyPushed: true,
 	}
 }

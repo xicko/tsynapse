@@ -139,6 +139,7 @@ type Message struct {
 	Quiet           bool
 	GivesWay        bool
 	OnComputers     bool
+	OnlyPushed      bool
 	HappenedAt      time.Time
 	ExpiresAt       time.Time
 	EndsAt          time.Time

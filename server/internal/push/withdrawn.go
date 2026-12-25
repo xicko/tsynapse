@@ -27,6 +27,9 @@ func (s *Service) withdrawOnComputers(keys []string) {
 	ctx, cancel := context.WithTimeout(context.Background(), storeTimeout)
 	defer cancel()
 	now := s.dependencies.Now()
+	if err := s.queries.DeleteAnnouncements(ctx, store.DeleteAnnouncementsParams{Keys: keys, Now: now}); err != nil {
+		s.dependencies.Logger.Warn("some messages are still listed after they were read", "count", len(keys), "error", err)
+	}
 	if err := s.queries.SaveWithdrawnMessages(ctx, store.SaveWithdrawnMessagesParams{Keys: keys, WithdrawnAt: now}); err != nil {
 		s.dependencies.Logger.Warn("some messages stay on the computers after they were read", "count", len(keys), "error", err)
 		return

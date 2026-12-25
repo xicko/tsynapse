@@ -108,6 +108,7 @@ func (s *Service) send(ctx context.Context, message core.Message, about ...store
 		return nil
 	}
 	message.Category = category
+	message.OnlyPushed = true
 	message.ExpiresAt = s.dependencies.Now().Add(usefulFor)
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
 		return fmt.Errorf("tell the owner about a problem: %w", err)

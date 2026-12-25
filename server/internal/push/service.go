@@ -76,7 +76,7 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
-	if !s.configured() {
+	if !s.configured() && !outgoing.OnlyPushed {
 		return nil
 	}
 	id, err := uuid.NewV7()
@@ -97,6 +97,12 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 		if !outgoing.EndsAt.IsZero() && outgoing.EndsAt.Before(outgoing.ExpiresAt) {
 			outgoing.ExpiresAt = outgoing.EndsAt
 		}
+	}
+	if outgoing.OnlyPushed || (outgoing.OnComputers && !outgoing.GivesWay) {
+		s.announce(ctx, id, outgoing)
+	}
+	if !s.configured() {
+		return nil
 	}
 
 	s.mutex.Lock()

@@ -1854,6 +1854,49 @@
         ],
         "type": "object"
       },
+      "Announcement": {
+        "additionalProperties": false,
+        "properties": {
+          "announcedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "description": "What it is about, like devices, problems or broadcast",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The ids of what it is about, like deviceId",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "description": "A newer one with the same key replaces it",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "title",
+          "body",
+          "category",
+          "announcedAt"
+        ],
+        "type": "object"
+      },
       "ArrivedGroup": {
         "additionalProperties": false,
         "properties": {
@@ -4745,6 +4788,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AgentSession"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageAnnouncement": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Announcement"
             },
             "type": "array"
           },
@@ -8800,6 +8862,64 @@
         "summary": "List the turns of an agent session whose changes can be shown",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/announcements": {
+      "get": {
+        "operationId": "list-announcements",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAnnouncement"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the push messages that no other list has, such as device alerts and problems, so that a computer can show them, as long as they are useful, newest first",
+        "tags": [
+          "push"
         ]
       }
     },
