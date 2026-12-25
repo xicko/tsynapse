@@ -448,4 +448,4 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 
 ## Reporting
 
-This is a private repository. Open an issue with the `security` label.
+See [SECURITY.md](../SECURITY.md).

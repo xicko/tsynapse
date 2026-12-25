@@ -1,0 +1,55 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out real names, addresses, logins and keys, also in pictures and logs.
+  - type: textarea
+    id: now
+    attributes:
+      label: What happens
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: From a known start to the mistake. Say so if it happens only sometimes.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From Settings > Version, of the hub and of the app
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where you see it
+      multiple: true
+      options:
+        - Android app
+        - iPhone app
+        - Web app
+        - Desktop app on macOS
+        - Desktop app on Windows
+        - Desktop app on Linux
+        - tsyn on a computer
+        - The hub
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: From `hub.sh logs` or from `node.log` of the computer. Look through them first.
+      render: text

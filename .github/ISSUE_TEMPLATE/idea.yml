@@ -1,29 +1,23 @@
-name: Task
-description: A piece of work
+name: Idea
+description: Something that tsynapse should do
+labels: [enhancement]
 body:
   - type: textarea
     id: now
     attributes:
       label: Now
+      description: What you do today, and what is annoying about it
     validations:
       required: true
   - type: textarea
     id: want
     attributes:
       label: Want
+      description: What you would like to do instead
     validations:
       required: true
-  - type: textarea
-    id: where
-    attributes:
-      label: Where
   - type: textarea
     id: done
     attributes:
       label: Done when
-    validations:
-      required: true
-  - type: input
-    id: source
-    attributes:
-      label: Source
+      description: How somebody can see that it works

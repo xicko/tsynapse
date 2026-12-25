@@ -3,7 +3,7 @@ Pod::Spec.new do |s|
   s.version        = '0.1.0'
   s.summary        = 'Hashes a file on the device in steps'
   s.description    = 'Hashes a file on the device in steps'
-  s.license        = 'UNLICENSED'
+  s.license        = 'MIT'
   s.author         = 'tsynapse'
   s.homepage       = 'https://github.com/xicko/tsynapse'
   s.platforms      = { :ios => '16.4' }

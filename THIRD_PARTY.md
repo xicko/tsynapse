@@ -1,0 +1,21 @@
+# Work of others
+
+tsynapse is under the [MIT license](LICENSE). These parts of the repository belong to others and keep their own terms.
+
+| What | Where | Terms |
+| --- | --- | --- |
+| [Inter](https://github.com/rsms/inter) 4.1, a typeface | `packages/ui/assets/fonts` | [SIL Open Font License 1.1](packages/ui/assets/fonts/LICENSE) |
+| The server part of [scrcpy](https://github.com/Genymobile/scrcpy) 5.2, unchanged | `server/internal/node/screen/scrcpy` | [Apache License 2.0](server/internal/node/screen/scrcpy/LICENSE) |
+
+`tsyn licenses` prints the license of scrcpy, because every `tsyn` contains it.
+
+## Logos
+
+`packages/ui/assets/images` has the logos of Android, Apple, Linux and Windows. The apps show them only to say which system a device runs. They are trademarks of their owners and not under the MIT license. None of these owners has anything to do with tsynapse.
+
+- The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+- Tux, the penguin of Linux, was drawn by Larry Ewing with The GIMP.
+
+## Libraries
+
+The libraries that a build downloads are listed in `server/go.mod`, `pnpm-lock.yaml` and `apps/desktop/src-tauri/Cargo.lock`. They are under MIT, BSD, ISC, Apache 2.0 and similar terms, and a few under MPL 2.0.
